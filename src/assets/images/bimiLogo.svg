@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" viewBox="0 0 64 64">
+  <title>HB Hub</title>
+  <desc>The logo mail apps show next to HB Hub's emails (BIMI, the default._bimi DNS record). The favicon's mark (favicon.svg), redrawn for the SVG Tiny Portable/Secure format BIMI requires: a full orange square with no tilt or transparency, since mail apps crop it to a circle or rounded square themselves, and no scripts, fonts or links.</desc>
+  <rect width="64" height="64" fill="#f2711c"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M15 22h5.5v7.8h6V22H32v20h-5.5v-7.6h-6V42H15z M34 22h8.2c3.6 0 5.8 2 5.8 4.9 0 2-1 3.5-2.7 4.2 2.3.6 3.7 2.4 3.7 4.8 0 3.4-2.5 6.1-6.4 6.1H34z M39.5 26.2h2.4c1 0 1.6.6 1.6 1.7s-.6 1.7-1.6 1.7h-2.4z M39.5 33.6h2.9c1.2 0 1.9.8 1.9 2.1s-.7 2.1-1.9 2.1h-2.9z"/>
+</svg>
