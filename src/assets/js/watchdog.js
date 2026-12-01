@@ -13,13 +13,20 @@
 //   Not when it was stopped on purpose (AbortError), while the browser says it's offline, once the page is being left,
 //   or when the tab was hidden while it was on its way (phones freeze tabs in the background and break their requests).
 // - 'load': a picture, script, stylesheet, video or audio that didn't load, when the browser doesn't say it was an
-//   'http' one (waits LOAD_WAIT_MS for that first, so one isn't counted twice).
+//   'http' one (waits LOAD_WAIT_MS for that first, so one isn't counted twice). Not the pictures that are meant to fail
+//   now and then: JPEG XL ones (data-jxl, data-attachment-jxl) fail in browsers that can't show them and get drawn
+//   instead, and pictureQueue.js's (data-queued-picture) are tried again after a failed try (in Safari and Firefox
+//   every busy-server 508 shows up as a plain "didn't load"), so those only count once pictureQueue.js gives up on one
+//   (its 'picture:failed' event). Nor a file the CSP blocked, which is counted as 'csp' already.
 // - 'script': an uncaught JavaScript error (window 'error'), with its message and the file, line and column.
 // - 'promise': a promise that was rejected with nobody catching it (unhandledrejection), with the message and, where
 //   the stack says, the file, line and column.
 // - 'csp': something the Content-Security-Policy blocked (securitypolicyviolation), with the directive.
-// Left out: browser extensions' own errors (chrome-extension:// and the like), fonts from other sites that the CSP
-// blocked (ours are all self-hosted, so those come from extensions too), cross-origin scripts' "Script error."
+// Left out: browser extensions' own errors (chrome-extension:// and the like, and Safari's user scripts, whose file is
+// just "user-script"), fonts from other sites that the CSP blocked (ours are all self-hosted, so those come from
+// extensions too), inline styles the CSP blocked that weren't in one of our own files (the site has none, so they're
+// ad blockers' and cookie banners' from extensions, like "#didomi-popup"), what apps' built-in browsers put on every
+// page (IGNORED_ORIGINS: Facebook's and Instagram's pcm.js), cross-origin scripts' "Script error."
 // that says nothing, the harmless "ResizeObserver loop" warning, and the report itself. Addresses are kept as a path
 // on this site (/chat/), or with the origin for other sites (https://media.giphy.com/...), never with the query, and
 // URLs in messages lose their query too. A page that's an error as a whole (the hosting's 508 page) doesn't have this
@@ -42,6 +49,9 @@
     const MAX_ERRORS = 20; // different errors in one report, the same as HBHUB_WATCHDOG_MAX_ERRORS
     const MAX_MESSAGE = 300; // characters of a message, the same as HBHUB_WATCHDOG_MAX_MESSAGE
     const STORE_KEY = 'hbHubWatchdog';
+    // Other sites whose files the site never asks for, but that something else puts on the page: Facebook's,
+    // Instagram's and Messenger's built-in browsers add connect.facebook.net/.../pcm.js to every page they open
+    const IGNORED_ORIGINS = new Set(['https://connect.facebook.net']);
 
     const nativeFetch = window.fetch;
     if (typeof nativeFetch !== 'function') return;
@@ -53,6 +63,7 @@
     let isLeaving = false; // the page is being left: requests it had going break off, which isn't an error
     let hiddenAt = 0; // the last time the tab was hidden or frozen (Date.now()), see noteNetwork()
     const recentHttp = new Map(); // address => Date.now(), the 'http' ones, so a 'load' for the same one isn't counted too
+    const cspBlocked = new Set(); // addresses the CSP blocked, so the 'load' error that follows isn't counted too
 
     // Adds batch b into batch a (or returns b when there's no a)
     const merge = (a, b) => {
@@ -160,8 +171,12 @@
         return message === '' ? null : message.slice(0, MAX_MESSAGE);
     };
 
-    // Whether a file the error came from belongs to a browser extension rather than the site
-    const isExtension = (file) => /^(chrome|moz|safari|safari-web|ms-browser)-extension:/i.test(String(file ?? ''));
+    // Whether a file the error came from belongs to a browser extension rather than the site (Safari's user scripts
+    // are just "user-script", with no address at all)
+    const isExtension = (file) => /^((chrome|moz|safari|safari-web|ms-browser)-extension:|user-script\b)/i.test(String(file ?? ''));
+
+    // Whether an address (from addressOf()) is on one of IGNORED_ORIGINS
+    const isIgnored = (path) => path !== null && IGNORED_ORIGINS.has(path.replace(/^(https?:\/\/[^/]+).*$/, '$1'));
 
     // Counts one error: {kind, path, status, message, line} (path from addressOf(), line "120:5" or null)
     const note = (kind, { path = null, status = null, message = null, line = null } = {}) => {
@@ -269,15 +284,30 @@
     window.addEventListener('error', (event) => {
         const target = event.target;
         if (!(target instanceof Element) || !LOADS.has(target.tagName)) return;
+        // Meant to fail now and then (see the top): JPEG XL ones get drawn, queued ones tried again
+        if (target.matches('[data-jxl], [data-attachment-jxl], [data-queued-picture]')) return;
         const path = addressOf(target.currentSrc || target.src || target.href || target.data);
-        if (path === null) return;
+        if (path === null || isIgnored(path)) return;
         const at = Date.now();
         setTimeout(() => {
             const httpAt = recentHttp.get(path);
             if (httpAt !== undefined && httpAt >= at - WAIT_MS) return;
+            if (cspBlocked.has(path)) return;
             if (!isLeaving) note('load', { path, message: target.tagName.toLowerCase() });
         }, LOAD_WAIT_MS);
     }, true);
+
+    // A queued picture (pictureQueue.js) that still didn't load after its last try. detail: {address}
+    document.addEventListener('picture:failed', (event) => {
+        const path = addressOf(event.detail?.address);
+        if (path === null) return;
+        const at = Date.now();
+        setTimeout(() => { // like a 'load' above: not when the browser said its last try was an 'http' error
+            const httpAt = recentHttp.get(path);
+            if (httpAt !== undefined && httpAt >= at - WAIT_MS) return;
+            if (!isLeaving) note('load', { path, message: 'img (gave up after retries)' });
+        }, LOAD_WAIT_MS);
+    });
 
     // An uncaught JavaScript error
     window.addEventListener('error', (event) => {
@@ -320,9 +350,17 @@
     // (they'd turn into /games/matador/inline): then the file it happened in is the address, and the word goes in the message.
     document.addEventListener('securitypolicyviolation', (event) => {
         if (isExtension(event.sourceFile) || isExtension(event.blockedURI)) return;
+        // A file that isn't an address at all (not one of ours, or empty) isn't anything the site did
+        if (event.sourceFile && !/^https?:/i.test(event.sourceFile)) return;
         const isAddress = /^https?:/i.test(event.blockedURI ?? '');
         const blocked = isAddress ? addressOf(event.blockedURI) : null;
+        if (isIgnored(blocked)) return;
+        if (blocked !== null) cspBlocked.add(blocked);
         const directive = event.effectiveDirective || event.violatedDirective;
+        // The site has no inline styles, so one the CSP blocked that wasn't in one of our own files (no file, or another
+        // site's) was put there by an extension (ad blockers' hiding rules, cookie banners like "#didomi-popup")
+        const ownFile = addressOf(event.sourceFile);
+        if (!isAddress && directive?.startsWith('style-src') && (ownFile === null || /^https?:/i.test(ownFile))) return;
         // Every font we use is our own copy (assets/fonts/), so a font from another site was asked for by something the
         // browser put on the page, like an extension's CSS (Mulish from fonts.gstatic.com, say), and font loads don't name
         // a sourceFile for isExtension() to catch. If our own code ever linked an outside font, its stylesheet would still

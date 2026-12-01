@@ -9,6 +9,7 @@
 // An address that has loaded once is cached by the browser for good (the scripts send "immutable"), so the same picture
 // showing up again gets it straight away, without waiting its turn - otherwise the chat list would blink on every swap.
 // Without JS the pages have a <noscript> copy of each picture, which loads the normal way.
+// One given up on is told to the Watchdog (watchdog.js) as a 'picture:failed' event on document, detail {address}.
 (() => {
     const PICTURES_AT_ONCE = 2;
     const PICTURE_TRIES = 5;
@@ -33,8 +34,10 @@
                 resolve();
             });
             img.addEventListener('error', () => {
-                // Given up on, or taken off the page (a newer chat list) - no point trying that one again
+                // Given up on, or taken off the page (a newer chat list) - no point trying that one again. The Watchdog
+                // (watchdog.js) skips the failed tries in between and only counts one that's given up on.
                 if (tries >= PICTURE_TRIES || !img.isConnected) {
+                    if (img.isConnected) document.dispatchEvent(new CustomEvent('picture:failed', { detail: { address } }));
                     resolve();
                     return;
                 }
