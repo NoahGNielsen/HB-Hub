@@ -1,11 +1,13 @@
 /* Minesweeper's look, like Windows 95: a teal desktop, the board as a grey window, and a bar at the bottom with the
-   difficulty buttons. Only for the game in its frame (games/minesweeper/frame.php).
+   difficulty buttons. Only for the game on games/minesweeper/ (index.php), in its .minesweeper-game box.
    Copied from Nick Arocho's Minesweeper, https://github.com/nickarocho/minesweeper. Changed for HB Hub:
+   - every rule starts with .minesweeper-game, as the game sits right on an HB Hub page: the original's rules for
+     body, button and td would have reached the rest of the page too. What the original put on body is on that box
    - the original's copy of Microsoft Sans Serif is left out, as Microsoft's license doesn't let it be shared: the
      MS Sans Serif text uses the font if your computer has it, and one like it if not
-   - less room around the board, and the bar at the bottom sits under it instead of at the bottom of the screen, so the
-     frame on games/minesweeper/ can be as tall as the game (assets/js/minesweeper.js) without empty space
-   - the Hard board scrolls sideways when the frame is narrower than it, like on a phone */
+   - less room around the board, and the bar at the bottom sits under it instead of at the bottom of the screen, so
+     the box is only as tall as the game
+   - the Hard board scrolls sideways when the box is narrower than it, like on a phone */
 @font-face {
     font-family: "Digital Dismay";
     src: url("./digital-dismay.otf") format("truetype");
@@ -16,24 +18,32 @@
     src: url("./prstart.ttf");
 }
 
-* {
+.minesweeper-game,
+.minesweeper-game * {
     -o-user-select: none;
     user-select: none;
 }
 
-body {
+.minesweeper-game {
     background-color: #0D8584;
-    /* HB Hub: the frame is the window, so the bar at the bottom goes edge to edge, and flow-root keeps the board's margin
-       inside the body, so the body is exactly as tall as the game (what assets/js/minesweeper.js measures) */
-    margin: 0;
+    /* HB Hub: the box is the window, so the bar at the bottom goes edge to edge, and flow-root keeps the board's margin
+       inside the box */
     display: flow-root;
+    /* HB Hub: back to what the game had as a page of its own, instead of what it would get from HB Hub's page around
+       it (light text and Raleway for the dark theme, Raleway's lining numbers) */
+    color: black;
+    color-scheme: light;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 16px;
+    font-feature-settings: normal;
+    line-height: normal;
 }
 
-#board {
+.minesweeper-game #board {
     background-color: lightgray;
 }
 
-button {
+.minesweeper-game button {
     font-family: 'MS Sans Serif', 'Microsoft Sans Serif', Tahoma, Arial, sans-serif;
     text-align: left;
     font-size: 14px;
@@ -47,13 +57,13 @@ button {
     border-right: 2px solid #7B7B7B;
 }
 
-button:hover {
+.minesweeper-game button:hover {
     background-color: lightgray;
     color: slategray;
     cursor: pointer;
 }
 
-#clock {
+.minesweeper-game #clock {
     font-family: 'MS Sans Serif', 'Microsoft Sans Serif', Tahoma, Arial, sans-serif;
     font-size: 14px;
     display: inline;
@@ -69,31 +79,31 @@ button:hover {
     padding: 5px;
 }
 
-.flex-container {
+.minesweeper-game .flex-container {
     display: flex;
     justify-content: safe center; /* HB Hub: "safe" and the scrolling below, so the Hard board can be scrolled on a phone */
     overflow-x: auto;
     margin: 24px 10px;
 }
 
-#folder1 {
+.minesweeper-game #folder1 {
     display: inline;
     padding-right: 10px;
 }
 
-#folder2 {
+.minesweeper-game #folder2 {
     display: inline;
     padding-right: 10px;
 }
 
-#folder-bar {
+.minesweeper-game #folder-bar {
     background-color: #D3CEC4;
     border: none;
     text-align: left;
     padding: 2px 8px;
 }
 
-#footer {
+.minesweeper-game #footer {
     text-align: center;
     position: static;
     height: 36px;
@@ -104,7 +114,7 @@ button:hover {
     margin-bottom: 0px;
 }
 
-.menu a {
+.minesweeper-game .menu a {
     font-family: 'MS Sans Serif', 'Microsoft Sans Serif', Tahoma, Arial, sans-serif;
     color: black;
     text-decoration: none;
@@ -112,7 +122,7 @@ button:hover {
     letter-spacing: 0;
 }
 
-#reset {
+.minesweeper-game #reset {
     text-align: center;
     width: 35px;
     height: 35px;
@@ -122,7 +132,7 @@ button:hover {
     border-left: 2px solid #ffffff;
 }
 
-.revealed {
+.minesweeper-game .revealed {
     font-family: "Press Start";
     background-color: #C0C0C0;
     font-size: 80%;
@@ -130,28 +140,29 @@ button:hover {
     border: none;
 }
 
-#reset:hover {
+.minesweeper-game #reset:hover {
     text-align: center;
     cursor: pointer;
 }
 
-.sidebar {
+.minesweeper-game .sidebar {
     vertical-align: top;
     max-width: 300px;
     margin: 0 30px;
 }
 
-#size-btns {
+.minesweeper-game #size-btns,
+.minesweeper-game .size-btn {
     float: left;
     display: inline;
     margin: 2px;
 }
 
-#start {
+.minesweeper-game #start {
     float: left;
 }
 
-#status-bar  {
+.minesweeper-game #status-bar  {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
@@ -163,7 +174,7 @@ button:hover {
     border-left: 2px solid #7B7B7B;
 }
 
-td {
+.minesweeper-game td {
     height: 20px;
     width: 20px;
     background-color: #C0C0C0;
@@ -176,7 +187,7 @@ td {
     vertical-align: middle;
 }
 
-#timer, #bomb-counter {
+.minesweeper-game #timer, .minesweeper-game #bomb-counter {
     font-family: 'Digital Dismay';
     font-size: 35px;
     letter-spacing: 1px;
@@ -187,12 +198,12 @@ td {
     line-height: 1em;
 }
 
-#window-controls {
+.minesweeper-game #window-controls {
     float: right;
     cursor: pointer;
 }
 
-#window-title {
+.minesweeper-game #window-title {
     font-family: 'MS Sans Serif', 'Microsoft Sans Serif', Tahoma, Arial, sans-serif;
     letter-spacing: .5px;
     float: left;
@@ -200,7 +211,7 @@ td {
     font-size: 16px;
 }
 
-#window-title-bar {
+.minesweeper-game #window-title-bar {
     background: -moz-linear-gradient(left, rgba(33,41,89,1) 0%, rgba(33,41,89,1) 11%, rgba(80,114,161,1) 56%, rgba(117,172,219,0.7) 92%, rgba(125,185,232,0) 100%); /* FF3.6-15 */
     background: -webkit-linear-gradient(left, rgba(33,41,89,1) 0%,rgba(33,41,89,1) 11%,rgba(80,114,161,1) 56%,rgba(117,172,219,0.7) 92%,rgba(125,185,232,0) 100%); /* Chrome10-25,Safari5.1-6 */
     background: linear-gradient(to right, rgba(33,41,89,1) 0%,rgba(33,41,89,1) 11%,rgba(80,114,161,1) 56%,rgba(117,172,219,0.7) 92%,rgba(125,185,232,0) 100%); /* W3C, IE10+, FF16+, Chrome26+, Opera12+, Safari7+ */

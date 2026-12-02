@@ -219,7 +219,7 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
     RewriteRule ^play$ guestGames/index.php [L]
     RewriteRule ^play/$ /play [R=301,L]
     RewriteRule ^play/(wordle|minesweeper|sudoku|snake|tetris|blackjack|baccarat|roulette|slots)$ guestGames/$1/index.php [L]
-    RewriteRule ^play/(wordle|minesweeper|blackjack|baccarat|roulette|slots)/(guess|frame|move|play|spin)$ guestGames/$1/$2.php [L]
+    RewriteRule ^play/(wordle|minesweeper|blackjack|baccarat|roulette|slots)/(guess|move|play|spin)$ guestGames/$1/$2.php [L]
     RewriteRule ^play/ore-mining-inc$ guestGames/spaceOreMiner/index.php [L]
     RewriteRule ^play/ore-mining-inc/save$ guestGames/spaceOreMiner/save.php [L]
     # With a slash at the end (or Ore Mining Inc.'s old name), to the one address each page has

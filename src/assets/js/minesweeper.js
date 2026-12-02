@@ -1,42 +1,18 @@
-// Minesweeper's page (games/minesweeper/): makes the frame with the game in it (data-minesweeper-frame, frame.php)
-// exactly as tall as the game, so the page scrolls instead of the frame. It measures the frame's body (frame.php is on
-// the same site, so its page can be read from here) when it loads and every time its size changes, like when a
-// different difficulty is picked. The game itself is in assets/minesweeper/js/.
-// It also listens for the game's minesweeper:* events on this page's document (main.js sends them from inside the
-// frame): "new" (a new board, detail {size}), "won" ({size, ms, best, isBest}, the server's time and the player's
-// best), "tooFast" (the same, for a win the server's anticheat didn't count: faster than a person can click), "lost"
-// "scripted" (the game stopped itself: a click on the board was made by code, like from the console) and "error"
-// ({error}, the server's code). A win or an error goes in the line above the frame
-// (data-minesweeper-result), and the Leaderboard button (data-minesweeper-leaderboard) goes to the board being played.
+// Minesweeper's page (games/minesweeper/): everything around the game. The game itself is in assets/minesweeper/js/,
+// right on the page (data-minesweeper-game), and is loaded after this file, so these listeners are there for the
+// first board's "new".
+// It listens for the game's minesweeper:* events on the document (main.js sends them): "new" (a new board, detail
+// {size}), "won" ({size, ms, best, isBest}, the server's time and the player's best), "tooFast" (the same, for a win
+// the server's anticheat didn't count: faster than a person can click), "lost", "scripted" (the game stopped itself: a
+// click on the board was made by code, like from the console) and "error" ({error}, the server's code). A win or an
+// error goes in the line above the game (data-minesweeper-result), and the Leaderboard button
+// (data-minesweeper-leaderboard) goes to the board being played.
 // On the guest Minesweeper (/play/minesweeper, data-minesweeper-guest) there's no Leaderboard button, and a win's line
 // links to signing up instead of a best time.
 (() => {
-  const frame = document.querySelector('[data-minesweeper-frame]');
-  if (!frame) {
+  if (!document.querySelector('[data-minesweeper-game]')) {
     return;
   }
-
-  /**
-   * Sets the frame's height to the height of the page inside it.
-   */
-  const fit = () => {
-    const body = frame.contentDocument?.body;
-    if (body) {
-      frame.style.height = `${Math.ceil(body.getBoundingClientRect().height)}px`;
-    }
-  };
-
-  let observer = null;
-  frame.addEventListener('load', () => {
-    observer?.disconnect(); // from the page before, if the frame loaded again (like after the login)
-    const body = frame.contentDocument?.body;
-    if (!body) {
-      return;
-    }
-    fit();
-    observer = new ResizeObserver(fit);
-    observer.observe(body);
-  });
 
   const SIZES = { 9: ['easy', 'Easy'], 16: ['medium', 'Medium'], 30: ['hard', 'Hard'] }; // HBHUB_MINESWEEPER_SIZES
   const ERRORS = {

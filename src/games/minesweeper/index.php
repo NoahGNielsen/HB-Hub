@@ -1,16 +1,21 @@
 <?php
 // Minesweeper: the classic, Windows 95 look and all. This is a normal Games page (side bar, back link, title, a
-// Leaderboard button and the rules under it, from assets/php/games/minesweeper/rules.php), with the game itself in a
-// frame: frame.php, Nick Arocho's Minesweeper (see the credits), whose mines are on the server for the leaderboard
-// (assets/php/games/minesweeper/minesweeper.php). The frame is made as tall as the game by assets/js/minesweeper.js,
-// so it never needs its own scroll bar, and the same script fills in the line above it (data-minesweeper-result) with
-// how a game went: the time and your best after a win, or what went wrong.
+// Leaderboard button and the rules under it, from assets/php/games/minesweeper/rules.php), with the game itself right
+// on the page (data-minesweeper-game): Nick Arocho's Minesweeper (see the credits), whose code is in
+// assets/minesweeper/ (main.js builds the board into #board, cell.js has the cells, and main.css, its look, only
+// reaches inside .minesweeper-game). The mines are on the server for the leaderboard
+// (assets/php/games/minesweeper/minesweeper.php): main.js sends every square opened to the address in data-api. Only
+// the squares opened, the result and the time are kept, and a game closed halfway can't be picked up again: it counts
+// as left once another one is started. assets/js/minesweeper.js fills in the line above the game
+// (data-minesweeper-result) with how a game went: the time and your best after a win, or what went wrong.
+// The game's markup is the original's index.html, changed for HB Hub: the unused jQuery from code.jquery.com is left
+// out (the CSP wouldn't load it anyway), the bar at the bottom has no Start button (its picture was the Windows logo),
+// and the hint also says a right click flags a cell.
 //
 // It's also the guest Minesweeper at /play/minesweeper, for visitors without an account: guestGames/minesweeper/ sets
 // $guestGame and includes this page (see assets/php/guestGames/guestGames.php). Then it has the frontpage's top bar,
-// the guest bar and the text for search engines, no leaderboard, and the frame is the guest one
-// (/play/minesweeper/frame), whose games aren't stored. data-minesweeper-guest has where signing up goes, for the line
-// after a win.
+// the guest bar and the text for search engines, no leaderboard, and the squares go to /play/minesweeper/move, where
+// nothing is stored. data-minesweeper-guest has where signing up goes, for the line after a win.
 $guestGame ??= null;
 if ($guestGame === null) {
     require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
@@ -24,6 +29,7 @@ if ($guestGame === null) {
     <?php $headerHomeNav = $guestGame !== null; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
+    <link rel="stylesheet" href="/assets/minesweeper/css/main.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/minesweeper/css/main.css') ?>">
     <link rel="stylesheet" href="/assets/css/minesweeper.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/minesweeper.css') ?>">
     <?php if ($guestGame !== null): ?>
         <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/guestGames/head.php'; ?>
@@ -61,7 +67,22 @@ if ($guestGame === null) {
 
         <p class="minesweeper-result" data-minesweeper-result aria-live="polite" hidden></p>
 
-        <iframe class="minesweeper-frame" src="<?= $guestGame !== null ? '/play/minesweeper/frame' : '/games/minesweeper/frame' ?>" title="Minesweeper" data-minesweeper-frame></iframe>
+        <div class="minesweeper-game" data-minesweeper-game data-api="<?= $guestGame !== null ? '/play/minesweeper/move' : '/games/minesweeper/move' ?>">
+            <div class="flex-container">
+                <div class="game-board">
+                    <br>
+                    <table id="board"></table>
+                </div>
+            </div>
+            <section id="footer">
+                <div id="size-btns">
+                    <div class="size-btn"><button type="button" id="size-9"><img src="/assets/minesweeper/images/easy.png" alt=""> Easy</button></div>
+                    <div class="size-btn"><button type="button" id="size-16"><img src="/assets/minesweeper/images/medium.png" alt=""> Medium</button></div>
+                    <div class="size-btn"><button type="button" id="size-30"><img src="/assets/minesweeper/images/hard.png" alt=""> Hard</button></div>
+                </div>
+                <div id="clock"><em>"Shift + Click"</em> or right click to toggle <img src="/assets/minesweeper/images/flag.png" alt="a flag"></div>
+            </section>
+        </div>
 
         <section class="casino-card casino-rules" aria-labelledby="minesweeper-rules-title">
             <h2 id="minesweeper-rules-title">How to play</h2>
@@ -73,5 +94,7 @@ if ($guestGame === null) {
     <?php endif; ?>
     <?php $hbHubShowSiteFooter = $guestGame !== null; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>
     <script src="/assets/js/minesweeper.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/minesweeper.js') ?>" defer></script>
+    <script src="/assets/minesweeper/js/cell.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/minesweeper/js/cell.js') ?>" defer></script>
+    <script src="/assets/minesweeper/js/main.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/minesweeper/js/main.js') ?>" defer></script>
 </body>
 </html>

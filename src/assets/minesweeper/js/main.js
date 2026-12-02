@@ -2,8 +2,10 @@
 // clicks: a click reveals a cell, Shift + click or a right click flags it (a long press does that on most phones). Hit
 // a mine and every mine shows; open every cell without one and you win. The state is just the globals below (board is
 // rows of Cells, from cell.js).
-// Copied from Nick Arocho's Minesweeper, https://github.com/nickarocho/minesweeper, for the frame on games/minesweeper/
-// (frame.php). Changed for HB Hub:
+// Copied from Nick Arocho's Minesweeper, https://github.com/nickarocho/minesweeper, for the game on games/minesweeper/
+// (index.php, the data-minesweeper-game box). Changed for HB Hub:
+// - the game sits right on an HB Hub page, so it only looks for cells inside its own #board (the original searched
+//   the whole document, which had nothing else in it)
 // - the pictures are linked from /assets/minesweeper/images/, and the Read Me/Source Code links open safely in a new tab
 // - a click on a difficulty button's picture (not just its text) picks it too, instead of breaking the board
 // - a right click flags a cell too, a flag can be taken off again when the mine counter is at 0, and a click doesn't
@@ -13,8 +15,8 @@
 //   mines, never on or next to it), which answers with the cells that opened and their numbers, and the whole board
 //   once the game is over. Clicks are sent one after the other (queue), so fast clicking works. Flags stay here. A win
 //   the server's anticheat finds faster than a person can click ends as result 4: won here, but not on the leaderboard.
-//   The page around the frame (assets/js/minesweeper.js) hears how it went from the minesweeper:* events below.
-//   Where they're sent is the <body>'s data-api (frame.php): /play/minesweeper/move for the free game without an
+//   The page around the game (assets/js/minesweeper.js) hears how it went from the minesweeper:* events below.
+//   Where they're sent is the game box's data-api (index.php): /play/minesweeper/move for the free game without an
 //   account, whose "game" is a sealed token with the board in it instead of an id, but is used just the same here.
 // - anticheat: the whole file is in a function, so its state and functions (openCell(), board, ...) can't be reached
 //   from the console, and a click on the board made by code (el.click(), dispatchEvent(), an auto clicker browser
@@ -29,7 +31,7 @@ var sizeLookup = {
   '16': {totalBombs: 40, tableWidth: '420px'},
   '30': {totalBombs: 160, tableWidth: '794px'}
 };
-var api = document.body.dataset.api || '/games/minesweeper/move'; // HB Hub: where the cells go (frame.php)
+var api = document.querySelector('[data-minesweeper-game]').dataset.api || '/games/minesweeper/move'; // HB Hub: where the cells go (index.php)
 var colors = [
   '',
   '#0000FA',
@@ -97,13 +99,9 @@ function clickCell(e, flagging) {
   }
 }
 
-// HB Hub: tells the page around the frame (assets/js/minesweeper.js) something, as a minesweeper:<name> event.
+// HB Hub: tells the page around the game (assets/js/minesweeper.js) something, as a minesweeper:<name> event.
 function tellPage(name, detail) {
-  try {
-    window.parent.document.dispatchEvent(new CustomEvent('minesweeper:' + name, { detail: detail }));
-  } catch (e) {
-    // the frame opened on its own, or the page around it isn't HB Hub's: nobody to tell
-  }
+  document.dispatchEvent(new CustomEvent('minesweeper:' + name, { detail: detail }));
 }
 
 // HB Hub: sends a cell to the server to open it, after the clicks before it have their answers (the first one gives
@@ -242,7 +240,7 @@ function buildTable() {
   boardEl.innerHTML = topRow + `<tr>${'<td class="game-cell"></td>'.repeat(size)}</tr>`.repeat(size);
   boardEl.style.width = sizeLookup[size].tableWidth;
   createResetListener();
-  var cells = Array.from(document.querySelectorAll('td:not(.menu)'));
+  var cells = Array.from(boardEl.querySelectorAll('td:not(.menu)'));
   cells.forEach(function(cell, idx) {
     cell.setAttribute('data-row', Math.floor(idx / size));
     cell.setAttribute('data-col', idx % size);
@@ -287,7 +285,7 @@ function init() {
 function render() {
   document.getElementById('bomb-counter').innerText = bombCount.toString().padStart(3, '0');
   var seconds = timeElapsed % 60;
-  var tdList = Array.from(document.querySelectorAll('[data-row]'));
+  var tdList = Array.from(boardEl.querySelectorAll('[data-row]'));
   tdList.forEach(function(td) {
     var rowIdx = parseInt(td.getAttribute('data-row'));
     var colIdx = parseInt(td.getAttribute('data-col'));
@@ -312,7 +310,7 @@ function render() {
     document.getElementById('reset').innerHTML = '<img src="/assets/minesweeper/images/dead-face.png" alt="New game">';
     runCodeForAllCells(function(cell) {
       if (!cell.bomb && cell.flagged) {
-        var td = document.querySelector(`[data-row="${cell.row}"][data-col="${cell.col}"]`);
+        var td = boardEl.querySelector(`[data-row="${cell.row}"][data-col="${cell.col}"]`);
         td.innerHTML = wrongBombImage;
       }
     });
