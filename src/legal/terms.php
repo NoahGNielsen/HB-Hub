@@ -270,6 +270,11 @@ function termsNumber(int $number): string
                                 tæller ikke.
                             </li>
                             <li>
+                                <strong>Color Connect:</strong> Tiden måles uden pauser og tid væk fra siden. Kun opgaver løst uden
+                                hints tæller, og et nyt spil afslutter det igangværende. Ingen løsere, bots eller scripts: en opgave
+                                løst på under 75 millisekunder pr. felt på brættet tæller ikke.
+                            </li>
+                            <li>
                                 <strong>Snake:</strong> Serveren spiller med på sin egen kopi af brættet, og kun de æbler, den selv
                                 tæller, kommer på ranglisten. Et spil tæller kun som spillet, hvis det er sat op eller ned i fart,
                                 hvis serveren ikke kan lave de samme træk, hvis det holdes pause mere end 10 gange, eller hvis et

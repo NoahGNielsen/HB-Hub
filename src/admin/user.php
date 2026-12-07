@@ -297,7 +297,7 @@ function adminExportLog(PDO $db, int $userId): array
 // ?export=1: everything there is about the user as a JSON file, for a "send me my data" email (privacy.php). Every
 // table with something about them is here. Left out on purpose: the password hash and 2FA secret, session ids and the
 // device cookie's hash (they'd log you in), the files themselves (attachments, pictures) and anything that would give
-// away a game in progress (Minesweeper's mines, a Sudoku game's answer, a saved Matador game's card order). When a new
+// away a game in progress (Minesweeper's mines, a Sudoku or Color Connect game's answer, a saved Matador game's card order). When a new
 // table stores something about users, add it here too.
 // The admin log's rows about them only come along when the admin ticks it in the download menu (&adminLog=1), and
 // then anonymised (adminExportLog()), like privacy.php says they're handed out.
@@ -374,6 +374,8 @@ if (($_GET['export'] ?? null) === '1') {
         FROM `HBHub-MinesweeperGames` WHERE userId = ? ORDER BY gameId DESC', $one);
     $games['sudoku'] = adminExportRows($db, 'SELECT gameId, gameLevel, gameHints, gameResult, gameMs, gamePausedMs, gameStartTimestamp, gameEndTimestamp
         FROM `HBHub-SudokuGames` WHERE userId = ? ORDER BY gameId DESC', $one);
+    $games['colorConnect'] = adminExportRows($db, 'SELECT gameId, gameLevel, gameHints, gameResult, gameMs, gamePausedMs, gameStartTimestamp, gameEndTimestamp
+        FROM `HBHub-ColorConnectGames` WHERE userId = ? ORDER BY gameId DESC', $one);
     $games['snake'] = adminExportRows($db, 'SELECT gameId, gameSpeed, gameResult, gameScore, gameSteps, gamePauses, gameMs, gamePausedMs,
             gameCreatedTimestamp, gameStartTimestamp, gameEndTimestamp
         FROM `HBHub-SnakeGames` WHERE userId = ? ORDER BY gameId DESC', $one);

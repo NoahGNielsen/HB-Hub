@@ -857,6 +857,34 @@ CREATE TABLE `HBHub-SudokuGames` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-ColorConnectGames`
+--
+
+CREATE TABLE `HBHub-ColorConnectGames` (
+  `gameId` bigint UNSIGNED NOT NULL,
+  `userId` int UNSIGNED NOT NULL,
+  `gameLevel` tinyint UNSIGNED NOT NULL COMMENT '1 Easy (5x5)
+2 Medium (7x7)
+3 Hard (9x9)
+4 Expert (12x12)',
+  `gamePuzzle` varchar(144) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'While playing, the puzzle: one character per square, row by row, . for empty and a, b, c... for the dots of each colour (two each). Empty once the game is over',
+  `gameSolution` varchar(600) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'While playing, the lines the puzzle was made from, for hints: each colour''s squares joined by commas, the colours joined by semicolons. Never sent whole to the player. Empty once the game is over',
+  `gameHints` smallint UNSIGNED NOT NULL DEFAULT 0 COMMENT 'How many hints were used',
+  `gameResult` tinyint UNSIGNED NOT NULL COMMENT '0 Playing
+1 Solved (without a hint: on the leaderboard)
+2 Solved with hints (not on the leaderboard)
+3 Left (started another game first)
+4 Too fast (solved faster than a person can draw the lines, so not counted: the anticheat)',
+  `gameMs` int UNSIGNED DEFAULT NULL COMMENT 'How long a solved (or too fast) game took, in ms, without its pauses. NULL for the rest',
+  `gamePausedMs` int UNSIGNED NOT NULL DEFAULT 0 COMMENT 'How long it has been paused in all, in ms, not counting the pause it''s in now',
+  `gamePausedTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when the pause it''s in now started (Pause, or the player left the page), NULL while the clock runs',
+  `gameStartTimestamp` datetime(3) NOT NULL COMMENT 'UTC, when it started',
+  `gameEndTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when it was solved or left, NULL while playing'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Color Connect: every game played, for the leaderboard (src/assets/php/games/colorConnect/colorConnect.php). Others only see the totals on the leaderboard';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-SnakeGames`
 --
 
@@ -1644,6 +1672,14 @@ ALTER TABLE `HBHub-SudokuGames`
   ADD KEY `levelResult` (`gameLevel`,`gameResult`,`userId`,`gameMs`);
 
 --
+-- Indexes for table `HBHub-ColorConnectGames`
+--
+ALTER TABLE `HBHub-ColorConnectGames`
+  ADD PRIMARY KEY (`gameId`),
+  ADD KEY `userResult` (`userId`,`gameResult`),
+  ADD KEY `levelResult` (`gameLevel`,`gameResult`,`userId`,`gameMs`);
+
+--
 -- Indexes for table `HBHub-SnakeGames`
 --
 ALTER TABLE `HBHub-SnakeGames`
@@ -1981,6 +2017,12 @@ ALTER TABLE `HBHub-MinesweeperGames`
 -- AUTO_INCREMENT for table `HBHub-SudokuGames`
 --
 ALTER TABLE `HBHub-SudokuGames`
+  MODIFY `gameId` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `HBHub-ColorConnectGames`
+--
+ALTER TABLE `HBHub-ColorConnectGames`
   MODIFY `gameId` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
@@ -2361,6 +2403,12 @@ ALTER TABLE `HBHub-MinesweeperGames`
 --
 ALTER TABLE `HBHub-SudokuGames`
   ADD CONSTRAINT `fk_sudokugames_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-ColorConnectGames`
+--
+ALTER TABLE `HBHub-ColorConnectGames`
+  ADD CONSTRAINT `fk_colorconnectgames_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-SnakeGames`

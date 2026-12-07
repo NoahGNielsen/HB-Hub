@@ -417,6 +417,49 @@ a.casino-game:hover .casino-game-art {
   fill: #fff;
 }
 
+/* Color Connect: a dark 4x4 board with a red, a blue and a yellow line, each joining its two dots */
+.casino-game-colorconnect {
+  --game-from: #2a8a6f;
+  --game-to: #142a3d;
+  --game-mark: #e8453c;
+}
+
+.casino-game-colorconnect .casino-game-art {
+  fill: #1b2029;
+}
+
+.casino-game-colorconnect .casino-game-art-grid {
+  fill: none;
+  stroke: #2f3746;
+  stroke-width: 1.5;
+}
+
+/* The red line is the card's mark (--game-mark, the shared casino-game-art-line and -mark); blue and yellow are the
+   game's own --cc-color-1 and --cc-color-3 */
+.casino-game-colorconnect .casino-game-art-line {
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.casino-game-colorconnect .casino-game-art-blue {
+  fill: #3b7bf0;
+}
+
+.casino-game-colorconnect .casino-game-art-yellow {
+  fill: #f2d02c;
+}
+
+.casino-game-colorconnect .casino-game-art-line.casino-game-art-blue {
+  fill: none;
+  stroke: #3b7bf0;
+}
+
+.casino-game-colorconnect .casino-game-art-line.casino-game-art-yellow {
+  fill: none;
+  stroke: #f2d02c;
+}
+
 /* Snake: the game's terracotta and olive, a blue snake with googly eyes and a red apple */
 .casino-game-snake {
   --game-from: #c0663f;

@@ -177,6 +177,29 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </a>
                 </li>
                 <li>
+                    <a class="casino-game casino-game-colorconnect" href="/games/color-connect/">
+                        <span class="casino-game-cover">
+                            <span class="casino-game-kicker">Line puzzle</span>
+                            <span class="casino-game-name">Color Connect</span>
+                            <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
+                                <!-- A solved 4x4 board: a red, a blue and a yellow line, each joining its two dots and filling it between them -->
+                                <rect x="6" y="6" width="52" height="52" rx="5"/>
+                                <path class="casino-game-art-grid" d="M19 8V56 M32 8V56 M45 8V56 M8 19H56 M8 32H56 M8 45H56"/>
+                                <path class="casino-game-art-line" d="M12.5 12.5H51.5V25.5"/>
+                                <path class="casino-game-art-line casino-game-art-blue" d="M12.5 25.5V51.5H25.5V38.5"/>
+                                <path class="casino-game-art-line casino-game-art-yellow" d="M25.5 25.5H38.5V51.5H51.5V38.5"/>
+                                <circle class="casino-game-art-mark" cx="12.5" cy="12.5" r="5"/>
+                                <circle class="casino-game-art-mark" cx="51.5" cy="25.5" r="5"/>
+                                <circle class="casino-game-art-blue" cx="12.5" cy="25.5" r="5"/>
+                                <circle class="casino-game-art-blue" cx="25.5" cy="38.5" r="5"/>
+                                <circle class="casino-game-art-yellow" cx="25.5" cy="25.5" r="5"/>
+                                <circle class="casino-game-art-yellow" cx="51.5" cy="38.5" r="5"/>
+                            </svg>
+                        </span>
+                        <span class="casino-game-text">Join each pair of dots with a line and fill the whole board without crossing. A new puzzle every time, from 5&times;5 to 12&times;12, and a leaderboard for the fastest solves.</span>
+                    </a>
+                </li>
+                <li>
                     <a class="casino-game casino-game-snake" href="/games/snake/">
                         <span class="casino-game-cover">
                             <span class="casino-game-kicker">Arcade classic</span>

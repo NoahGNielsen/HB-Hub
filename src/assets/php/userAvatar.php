@@ -18,6 +18,7 @@ const HBHUB_PROFILE_BACK_PAGES = [
     '/games/wordle/leaderboard' => 'Wordle leaderboard',
     '/games/minesweeper/leaderboard' => 'Minesweeper leaderboard',
     '/games/sudoku/leaderboard' => 'Sudoku leaderboard',
+    '/games/color-connect/leaderboard' => 'Color Connect leaderboard',
     '/games/ore-mining-inc/leaderboard' => 'Ore Mining Inc. leaderboard',
 ];
 
@@ -33,7 +34,7 @@ function hbHubProfileUrl(int $userId, ?string $from = null): string
 /**
  * The profile's back link from its ?from= as [address, text], or null when there's none or it isn't one of
  * HBHUB_PROFILE_BACK_PAGES. Of the query only the leaderboards' own sort, dir, lang, size and level are kept, so it goes back to
- * the same sorting (and Wordle language, or Minesweeper or Sudoku difficulty).
+ * the same sorting (and Wordle language, or Minesweeper, Sudoku or Color Connect difficulty).
  */
 function hbHubProfileBackLink(mixed $from): ?array
 {

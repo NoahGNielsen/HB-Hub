@@ -1,0 +1,466 @@
+/* Color Connect (games/color-connect/): the level buttons, the board, the stats and tools next to it (under it on
+   phones), the paused cover and the result. Loaded after casino.css and games.css. colorConnect.js gives each square
+   its classes: cc-c0... (its colour), is-dot, is-filled (a line goes through it) with is-up / is-down / is-left /
+   is-right (which ways the line leaves it), is-joined (its colour's pair is joined), is-head (the loose end of a line),
+   is-drawing (the line being drawn) and is-cursor (where the keyboard is). The board gets is-size-5/7/9/12. A line is
+   drawn square by square: a bar up and/or down (.cc-pipe-v), one left and/or right (.cc-pipe-h), and a round joint in
+   the middle (.cc-node), so the corners come out rounded. */
+.color-connect {
+  --cc-line: color-mix(in srgb, var(--text) 10%, var(--background));
+  --cc-cell: var(--secondary);
+  --cc-pipe: 36%; /* how thick a line is, of a square */
+  --cc-dot-text: #11141a; /* the letters on the dots (Letters on): dark, to show on every line colour */
+  /* The colours of the lines, as COLOR_NAMES in colorConnect.js (red, blue, green, ...). Picked to tell apart on the
+     dark board; the Letters tool puts A, B, C... on the dots for anyone who can't. */
+  --cc-color-0: #e8453c;
+  --cc-color-1: #3b7bf0;
+  --cc-color-2: #2fae4f;
+  --cc-color-3: #f2d02c;
+  --cc-color-4: #f28a1f;
+  --cc-color-5: #2fd3e6;
+  --cc-color-6: #f06bc4;
+  --cc-color-7: #9a5cf0;
+  --cc-color-8: #a8693a;
+  --cc-color-9: #e9edf3;
+  --cc-color-10: #a6e33a;
+  --cc-color-11: #1f9e8f;
+  --cc-color-12: #a3264f;
+  --cc-color-13: #8a93a3;
+}
+
+.cc-c0 { --cc-color: var(--cc-color-0); }
+.cc-c1 { --cc-color: var(--cc-color-1); }
+.cc-c2 { --cc-color: var(--cc-color-2); }
+.cc-c3 { --cc-color: var(--cc-color-3); }
+.cc-c4 { --cc-color: var(--cc-color-4); }
+.cc-c5 { --cc-color: var(--cc-color-5); }
+.cc-c6 { --cc-color: var(--cc-color-6); }
+.cc-c7 { --cc-color: var(--cc-color-7); }
+.cc-c8 { --cc-color: var(--cc-color-8); }
+.cc-c9 { --cc-color: var(--cc-color-9); }
+.cc-c10 { --cc-color: var(--cc-color-10); }
+.cc-c11 { --cc-color: var(--cc-color-11); }
+.cc-c12 { --cc-color: var(--cc-color-12); }
+.cc-c13 { --cc-color: var(--cc-color-13); }
+
+/* Level buttons, each with its board size and best time */
+.cc-levels {
+  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--secondary);
+}
+
+.cc-level {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cc-level:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.cc-level:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cc-level.is-active {
+  background: var(--background);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cc-level-name {
+  font-weight: 700;
+}
+
+.cc-level-size {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.cc-level-best {
+  font-size: 0.78rem;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The board on the left, the stats and tools on the right; stacked on narrow screens */
+.cc-play {
+  margin-bottom: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px 28px;
+}
+
+.cc-main {
+  flex: 1 1 340px;
+  max-width: 520px;
+  min-width: 0;
+}
+
+.cc-bar {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cc-bar-level {
+  font-weight: 700;
+}
+
+.cc-bar-time {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-pause {
+  padding: 4px 12px;
+  border: 1px solid var(--cc-line);
+  border-radius: 8px;
+  background: var(--secondary);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cc-pause:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--secondary));
+}
+
+.cc-pause:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cc-pause:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cc-board-wrap {
+  position: relative;
+}
+
+/* The board: rows of squares with a 1px line between them (the board's own colour, showing through the gaps) */
+.cc-board {
+  aspect-ratio: 1;
+  display: grid;
+  gap: 1px;
+  border: 3px solid var(--cc-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--cc-line);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none; /* a drag draws a line instead of scrolling the page */
+  cursor: pointer;
+}
+
+.cc-board:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cc-row {
+  display: grid;
+  gap: 1px;
+}
+
+/* As many rows on the board as squares in a row (the sizes in HBHUB_COLOR_CONNECT_LEVELS) */
+.cc-board.is-size-5 { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+.cc-board.is-size-5 .cc-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.cc-board.is-size-7 { grid-template-rows: repeat(7, minmax(0, 1fr)); }
+.cc-board.is-size-7 .cc-row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cc-board.is-size-9 { grid-template-rows: repeat(9, minmax(0, 1fr)); }
+.cc-board.is-size-9 .cc-row { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.cc-board.is-size-12 { grid-template-rows: repeat(12, minmax(0, 1fr)); }
+.cc-board.is-size-12 .cc-row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+
+.cc-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: var(--cc-cell);
+  container-type: size; /* so the letter on a dot can size itself to the square */
+}
+
+/* A square a line goes through is tinted with its colour */
+.cc-cell.is-filled {
+  background: color-mix(in srgb, var(--cc-color) 18%, var(--cc-cell));
+}
+
+.cc-cell.is-filled.is-joined {
+  background: color-mix(in srgb, var(--cc-color) 26%, var(--cc-cell));
+}
+
+.cc-pipe-v,
+.cc-pipe-h,
+.cc-node {
+  position: absolute;
+  display: none;
+  background: var(--cc-color);
+}
+
+/* The bars go from the middle of the square to its edge, and 1px past it on the top and left, over the line between
+   the squares (the square on the other side covers the rest) */
+.cc-pipe-v {
+  left: calc(50% - var(--cc-pipe) / 2);
+  width: var(--cc-pipe);
+  top: 50%;
+  bottom: 50%;
+}
+
+.cc-pipe-h {
+  top: calc(50% - var(--cc-pipe) / 2);
+  height: var(--cc-pipe);
+  left: 50%;
+  right: 50%;
+}
+
+.cc-cell.is-up .cc-pipe-v { display: block; top: -1px; }
+.cc-cell.is-down .cc-pipe-v { display: block; bottom: 0; }
+.cc-cell.is-left .cc-pipe-h { display: block; left: -1px; }
+.cc-cell.is-right .cc-pipe-h { display: block; right: 0; }
+
+.cc-node {
+  top: calc(50% - var(--cc-pipe) / 2);
+  left: calc(50% - var(--cc-pipe) / 2);
+  width: var(--cc-pipe);
+  height: var(--cc-pipe);
+  border-radius: 50%;
+}
+
+.cc-cell.is-filled .cc-node {
+  display: block;
+}
+
+/* The loose end of a line gets a bigger round end, to show where it carries on from */
+.cc-cell.is-head .cc-node {
+  top: 30%;
+  left: 30%;
+  width: 40%;
+  height: 40%;
+}
+
+/* A dot: a big circle in its colour, with its letter when Letters is on, and a ring once its pair is joined */
+.cc-dot {
+  position: absolute;
+  inset: 16%;
+  display: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cc-color);
+  color: var(--cc-dot-text);
+  font-size: 46cqmin;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.cc-cell.is-dot .cc-dot {
+  display: grid;
+}
+
+.cc-cell.is-dot.is-joined .cc-dot {
+  box-shadow: 0 0 0 3px var(--cc-cell), 0 0 0 5px var(--cc-color);
+  inset: 20%;
+}
+
+.cc-cell.is-dot.is-drawing .cc-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-color) 45%, transparent);
+}
+
+/* Where the keyboard is: only drawn while the board has the keyboard's focus */
+.cc-board:focus-visible .cc-cell.is-cursor {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Paused, or making a puzzle: the lines and dots are hidden under a cover */
+.cc-board.is-paused .cc-cell {
+  background: var(--cc-cell);
+}
+
+.cc-board.is-paused .cc-cell > * {
+  visibility: hidden;
+}
+
+.cc-board.is-solved {
+  border-color: var(--casino-up, #2fa36b);
+  cursor: default;
+}
+
+.cc-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--background) 80%, transparent);
+  text-align: center;
+}
+
+.cc-cover[hidden] {
+  display: none;
+}
+
+.cc-cover p {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.cc-message {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* The stats and the tools */
+.cc-controls {
+  flex: 0 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 34px; /* level with the board, under the bar */
+}
+
+.cc-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cc-stat {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--secondary);
+}
+
+.cc-stat dt {
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.cc-stat dd {
+  margin: 2px 0 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cc-tool {
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  border-radius: 10px;
+  background: var(--secondary);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cc-tool svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cc-tool:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--secondary));
+}
+
+.cc-tool:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cc-tool.is-on {
+  background: color-mix(in srgb, var(--accent) 30%, var(--secondary));
+}
+
+.cc-tool-state {
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+}
+
+.cc-tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cc-result {
+  margin-bottom: 20px;
+  background: color-mix(in srgb, var(--casino-up, #2fa36b) 14%, var(--secondary));
+}
+
+.cc-result h2 {
+  margin: 0 0 8px;
+}
+
+.cc-result-text {
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.color-connect .casino-rules kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--cc-line);
+  border-radius: 5px;
+  background: var(--background);
+  font: inherit;
+  font-size: 0.85em;
+}
+
+/* Phones: the stats and tools go under the board */
+@media (max-width: 720px) {
+  .cc-levels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cc-controls {
+    flex: 1 1 100%;
+    max-width: 520px;
+    margin-top: 0;
+  }
+}
