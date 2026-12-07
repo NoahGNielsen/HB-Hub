@@ -1,0 +1,8 @@
+# Slope (games/slope/) only: Slope is a Unity WebGL build, and Unity's loader (assets/slopeGame/js/unityloader41.js)
+# runs the game's code as blob: scripts, unpacks its files in a blob: Web Worker, and the game's code calls eval().
+# The site's CSP (src/.htaccess) allows none of that, so this page gets the same CSP plus blob: and 'unsafe-eval' for
+# scripts and workers. Everything else stays as strict: the game still can't load or send anything outside HB Hub.
+# This replaces the header src/.htaccess sets, since Apache applies this folder's Header lines after the parent's.
+<IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; script-src 'self' blob: 'unsafe-eval' 'wasm-unsafe-eval' 'report-sample'; worker-src 'self' blob:; style-src 'self' 'report-sample'; font-src 'self';"
+</IfModule>

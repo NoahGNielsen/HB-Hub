@@ -1,20 +1,43 @@
+/*
+ * Slope (games/slope/): the box the Unity game draws in, and Unity's loading logo and bar, which
+ * assets/slopeGame/js/UnityProgress.js adds inside #gameContainer while the game downloads.
+ * From the game's own WebGL template, changed for HB Hub: everything is scoped to .webgl-content (the template's
+ * bare .progress, .title and .fullscreen rules would reach the rest of the page), the pictures point at
+ * /assets/slopeGame/img/ instead of /img/, the footer with the WebGL logo and full-screen button (whose pictures
+ * aren't here) is left out, and the box gets a size, since the canvas fills it and is 0 px tall in an empty div.
+ */
 .webgl-content * {
   border: 0;
   margin: 0;
-  padding: 0
+  padding: 0;
+}
+
+/* 960 x 600, the size the game was made for, shrinking with the page */
+.webgl-content #gameContainer {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  aspect-ratio: 960 / 600;
+  margin: 0 auto;
+  background: #231F20;
+}
+
+.webgl-content #gameContainer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .webgl-content .logo,
-.progress {
+.webgl-content .progress {
   position: absolute;
   left: 50%;
   top: 50%;
-  -webkit-transform: translate(-50%, -50%);
   transform: translate(-50%, -50%);
 }
 
 .webgl-content .logo {
-  background: url('/img/logo.png') no-repeat center / contain;
+  background: url('/assets/slopeGame/img/logo.png') no-repeat center / contain;
   width: 154px;
   height: 130px;
 }
@@ -26,60 +49,16 @@
 }
 
 .webgl-content .progress .empty {
-  background: url('/img/empty.png') no-repeat right / cover;
+  background: url('/assets/slopeGame/img/empty.png') no-repeat right / cover;
+  float: right;
   width: 100%;
   height: 100%;
   display: inline-block;
 }
 
 .webgl-content .progress .full {
-  background: url('/img/full.png') no-repeat left / cover;
+  background: url('/assets/slopeGame/img/full.png') no-repeat left / cover;
   float: left;
   width: 0%;
   height: 100%;
-}
-
-.webgl-content .logo.Dark {
-  background-image: url('/img/logo.png');
-}
-
-.webgl-content .progress.Dark .empty {
-  background-image: url('/img/empty.png');
-}
-
-.webgl-content .progress.Dark .full {
-  background-image: url('/img/full.png');
-}
-
-.webgl-content .footer {
-  margin-top: 5px;
-  height: 38px;
-  line-height: 38px;
-  font-family: Helvetica, Verdana, Arial, sans-serif;
-  font-size: 18px;
-}
-
-.webgl-content .footer .webgl-logo,
-.title,
-.fullscreen {
-  height: 100%;
-  display: inline-block;
-  background: transparent center no-repeat;
-}
-
-.webgl-content .footer .webgl-logo {
-  background-image: url('webgl-logo.png');
-  width: 204px;
-  float: left;
-}
-
-.webgl-content .footer .title {
-  margin-right: 10px;
-  float: right;
-}
-
-.webgl-content .footer .fullscreen {
-  background-image: url('fullscreen.png');
-  width: 38px;
-  float: right;
 }

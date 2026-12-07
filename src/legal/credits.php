@@ -70,7 +70,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                 </div>
                 <div>
                     <dt>Kodebiblioteker</dt>
-                    <dd>4</dd>
+                    <dd>5</dd>
                 </div>
                 <div>
                     <dt>Sortlister</dt>
@@ -195,9 +195,24 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">ISC-licens (angivet i package.json)</p>
                 </div>
             </div>
+            <div class="credits-library">
+                <!-- Slope's own loading logo (assets/slopeGame/img/logo.png) on its dark loading screen -->
+                <div class="credits-slope" aria-hidden="true">
+                    <img src="/assets/slopeGame/img/logo.png" alt="" width="154" height="130">
+                </div>
+                <div class="credits-library-text">
+                    <h3>Slope</h3>
+                    <p>
+                        Af Rob Kay, udgivet af IDnet. Hele spillet Slope i Spil-sektionen, som det blev lavet i Unity, med
+                        Unitys loader og indlæsningsbillede. Det kører kun i din browser og gemmer din bedste score dér.
+                    </p>
+                    <p class="credits-license">Ingen licens angivet</p>
+                </div>
+            </div>
             <p class="credits-fineprint">"QR Code" er et registreret varemærke tilhørende DENSO WAVE INCORPORATED.</p>
             <p class="credits-fineprint">HB Hub har intet med Microsoft at gøre. Windows er et varemærke tilhørende Microsoft Corporation.</p>
             <p class="credits-fineprint">HB Hub har intet med The Tetris Company at gøre. Tetris er et registreret varemærke tilhørende The Tetris Company, LLC.</p>
+            <p class="credits-fineprint">HB Hub har intet med Unity Technologies at gøre. Unity er et varemærke tilhørende Unity Technologies.</p>
         </section>
 
         <!-- Lists: where most of the blocked links in assets/urlBlacklist.txt come from (the IP loggers are picked by hand) -->
