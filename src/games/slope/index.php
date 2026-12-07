@@ -15,18 +15,25 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
-    <title>New Game - HB Hub</title>
+    <script src="assets/slopeGame/js/UnityProgress.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . 'assets/slopeGame/js/UnityProgress.js') ?>"></script>
+    <script src="js/unityloader41.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . 'assets/slopeGame/js/unityloader41.js') ?>"></script>
+    <script>
+    var gameInstance = UnityLoader.instantiate("gameContainer", "/assets/slopeGame/data/slope.json", { onProgress: UnityProgress, Module: { onRuntimeInitialized: function() { UnityProgress(gameInstance, "complete") } } });
+    </script>
+    <title>Slope - HB Hub</title>
     <meta name="robots" content="noindex">
-    <meta name="description" content="A new game on the HB Hub">
+    <meta name="description" content="Slope Game on the HB Hub">
 </head>
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games new-game" data-new-game>
         <a class="casino-back" href="/games/">&larr; Games</a>
         <div class="casino-title-row">
-            <h1>New Game</h1>
+            <h1>Slope</h1>
         </div>
-        <p class="casino-intro">This game isn't ready yet. Check back soon.</p>
+        <div class="webgl-content">
+    <div id="gameContainer" style="width: 100%; height: 100%; margin: 0;"></div>
+  </div>
 
         <div class="new-game-board" data-new-game-board></div>
     </main>
