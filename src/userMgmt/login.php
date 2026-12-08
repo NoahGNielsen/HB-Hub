@@ -263,8 +263,6 @@ $loginIsTotpStep = $loginReset === null && loginPendingUserId() !== null;
                         Tag fat i Noah eller August Stender fra 3.G, så nulstiller vi din adgangskode. Fang os på skolen, eller
                         skriv til os på Studie+: <strong>Noah Gaj Nedergaard Nielsen - HTX</strong> eller
                         <strong>August Qvick Stender - HTX</strong>.
-                        Derefter har du <?= HBHUB_PASSWORD_RESET_MINUTES ?> minutter til at skrive dit brugernavn her, så kan du
-                        vælge en ny adgangskode. Vi kan ikke sende dig din gamle, for den er kun gemt som en hash, som ingen kan læse.
                     </p>
                 </details>
             </section>
