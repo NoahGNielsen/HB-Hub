@@ -15,11 +15,12 @@
 
 /* The page around it (games/slope/): one centred column like the other Games pages, but as wide as the game, so the
    back link, the title row and the game all line up. The game is 960 x 600 (16:10), as big as fits: the screen's
-   height less the top bar and the title above it (about 200 px), never under 480 px wide, never over 1440 px with the
-   page's padding (16 px a side); the page's width wins when it's narrower */
+   height less the top bar and 120 px (about 105 px above the game - the page's top margin, the back link and the
+   title row - plus a small gap under it), never under 480 px wide, never over 1920 px with the page's padding (16 px
+   a side); the page's width wins when it's narrower */
 .casino.slope {
-  --slope-game-w: max(480px, calc((100dvh - var(--nav-top-h, 60px) - 200px) * 1.6));
-  max-width: min(1440px, calc(var(--slope-game-w) + 32px));
+  --slope-game-w: max(480px, calc((100dvh - var(--nav-top-h, 60px) - 120px) * 1.6));
+  max-width: min(1920px, calc(var(--slope-game-w) + 32px));
 }
 
 /* The Sound button and the Leaderboard button, side by side at the end of the title row. Stretched, like Slots'
