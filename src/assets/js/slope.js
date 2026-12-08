@@ -13,6 +13,10 @@
 // So after a LoadAd, the next save's CurrentScore is sent to games/slope/move as finish, with the game id from
 // data-slope-game ({"game": id}); the answer has the next id. The server only throws out scores that can't be real
 // (assets/php/games/slope/slope.php), and [data-slope-note] says so when one doesn't count.
+//
+// The sound: the build plays everything through one Web Audio AudioContext, which it makes itself. Before the loader
+// runs, AudioContext is swapped for one that hands the build a gain node as its .destination, so the Sound button
+// ([data-slope-sound]) can turn that node's volume to 0. Remembered in localStorage as hbHubSlopeSound ('on'/'off').
 (() => {
     const container = document.querySelector('[data-slope-game]');
     if (!container || typeof UnityLoader === 'undefined') return;
@@ -134,6 +138,62 @@
         }
         return put.apply(this, arguments);
     };
+
+    // ----- Sound: the Sound button mutes the game, remembered in this browser (SOUND_KEY)
+    const SOUND_KEY = 'hbHubSlopeSound';
+    const soundButton = document.querySelector('[data-slope-sound]');
+    const volumes = []; // the gain node of every AudioContext the build has made (one, in practice)
+    let isSoundOn = true;
+    try {
+        isSoundOn = localStorage.getItem(SOUND_KEY) !== 'off';
+    } catch {
+        // no storage (a private window): the sound is just on
+    }
+
+    // The build's AudioContext: the same as the browser's, except that .destination is a gain node of ours (which leads
+    // to the real speakers), so everything the build connects to "the speakers" goes through it
+    const RealAudioContext = window.AudioContext || window.webkitAudioContext;
+    if (RealAudioContext) {
+        const MutableAudioContext = class extends RealAudioContext {
+            constructor(...options) {
+                super(...options);
+                try {
+                    const volume = this.createGain();
+                    volume.gain.value = isSoundOn ? 1 : 0;
+                    volume.connect(super.destination);
+                    Object.defineProperty(this, 'destination', { get: () => volume });
+                    volumes.push(volume);
+                } catch {
+                    // Couldn't put ours in between: the game's sound just can't be muted
+                }
+            }
+        };
+        window.AudioContext = MutableAudioContext;
+        if (window.webkitAudioContext) window.webkitAudioContext = MutableAudioContext;
+    }
+
+    /** Shows on the Sound button whether the sound is on. */
+    const renderSound = () => {
+        if (!soundButton) return;
+        soundButton.setAttribute('aria-pressed', String(isSoundOn));
+        soundButton.title = isSoundOn ? 'Sound on' : 'Sound off';
+    };
+    renderSound();
+
+    soundButton?.addEventListener('click', () => {
+        isSoundOn = !isSoundOn;
+        try {
+            localStorage.setItem(SOUND_KEY, isSoundOn ? 'on' : 'off');
+        } catch {
+            // only kept until the page is closed
+        }
+        renderSound();
+        for (const volume of volumes) {
+            const now = volume.context.currentTime;
+            volume.gain.cancelScheduledValues(now);
+            volume.gain.setTargetAtTime(isSoundOn ? 1 : 0, now, 0.02);
+        }
+    });
 
     // The loader wants the element's id, and adds the canvas inside it
     UnityLoader.instantiate(container.id, container.dataset.slopeConfig, { onProgress: UnityProgress });

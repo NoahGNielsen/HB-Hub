@@ -8,6 +8,11 @@
   box-sizing: border-box;
 }
 
+/* The Games pages (games/) start closer to the top bar than the casino's */
+.casino.games {
+  margin-top: 24px;
+}
+
 .casino h1 {
   margin: 0 0 8px;
   font-size: 2rem;

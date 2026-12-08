@@ -21,6 +21,14 @@
   font-variant-numeric: lining-nums; /* Raleway's numbers are old-style, and a lobby is mostly counts and bets */
 }
 
+/* The Games lobbies start closer to the top bar, like the other Games pages (.casino.games in casino.css) */
+.lobby-matador,
+.lobby-chess,
+.lobby-uno,
+.lobby-doodle {
+  margin-top: 16px;
+}
+
 .lobby [hidden] {
   display: none !important;
 }

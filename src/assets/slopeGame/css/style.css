@@ -5,6 +5,7 @@
  * bare .progress, .title and .fullscreen rules would reach the rest of the page), the pictures point at
  * /assets/slopeGame/img/ instead of /img/, the footer with the WebGL logo and full-screen button (whose pictures
  * aren't here) is left out, and the box gets a size, since the canvas fills it and is 0 px tall in an empty div.
+ * The page's own bits (its width, the Sound button) are at the top.
  */
 .webgl-content * {
   border: 0;
@@ -12,11 +13,46 @@
   padding: 0;
 }
 
-/* 960 x 600, the size the game was made for, shrinking with the page */
+/* The page around it (games/slope/): wider than the other Games pages, to give the game room */
+.casino.slope {
+  max-width: 1440px;
+}
+
+/* The Sound button and the Leaderboard button, side by side at the end of the title row */
+.slope-title-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The Sound button: an icon, showing whether the sound is on (aria-pressed, set by slope.js), like the one in Slots */
+.slope-sound {
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slope-sound-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.slope-sound[aria-pressed="true"] .slope-sound-off,
+.slope-sound[aria-pressed="false"] .slope-sound-on {
+  display: none;
+}
+
+/* In the shape the game was made for (960 x 600), as big as fits: the page's width, and the screen's height less the
+   top bar and the title above it (about 200 px), but never smaller than 480 px wide unless the page is */
 .webgl-content #gameContainer {
   position: relative;
-  width: 100%;
-  max-width: 960px;
+  width: min(100%, max(480px, calc((100dvh - var(--nav-top-h, 60px) - 200px) * 1.6)));
   aspect-ratio: 960 / 600;
   margin: 0 auto;
   background: #231F20;
