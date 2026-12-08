@@ -26,7 +26,8 @@
 // just "user-script"), fonts from other sites that the CSP blocked (ours are all self-hosted, so those come from
 // extensions too), inline styles the CSP blocked that weren't in one of our own files (the site has none, so they're
 // ad blockers' and cookie banners' from extensions, like "#didomi-popup"), what apps' built-in browsers put on every
-// page (IGNORED_ORIGINS: Facebook's and Instagram's pcm.js), cross-origin scripts' "Script error."
+// page (IGNORED_HOSTS: Facebook's and Instagram's pcm.js), the trackers built into Slope's game that the CSP blocks on
+// purpose (IGNORED_HOSTS too, for every kind of error), cross-origin scripts' "Script error."
 // that says nothing, the harmless "ResizeObserver loop" warning, and the report itself. Addresses are kept as a path
 // on this site (/chat/), or with the origin for other sites (https://media.giphy.com/...), never with the query, and
 // URLs in messages lose their query too. A page that's an error as a whole (the hosting's 508 page) doesn't have this
@@ -49,9 +50,14 @@
     const MAX_ERRORS = 20; // different errors in one report, the same as HBHUB_WATCHDOG_MAX_ERRORS
     const MAX_MESSAGE = 300; // characters of a message, the same as HBHUB_WATCHDOG_MAX_MESSAGE
     const STORE_KEY = 'hbHubWatchdog';
-    // Other sites whose files the site never asks for, but that something else puts on the page: Facebook's,
-    // Instagram's and Messenger's built-in browsers add connect.facebook.net/.../pcm.js to every page they open
-    const IGNORED_ORIGINS = new Set(['https://connect.facebook.net']);
+    // Other sites whose errors aren't anything to fix, by host name (a name here covers its subdomains too, so
+    // 'id.net' is www.id.net and playtomic.id.net as well):
+    // - connect.facebook.net: Facebook's, Instagram's and Messenger's built-in browsers add .../pcm.js to every page
+    //   they open, a file the site never asks for.
+    // - unity3d.com, id.net, y8.com, dreamlo.com: the trackers, ads and logins built into Slope's Unity game
+    //   (assets/slopeGame/: Unity's analytics, the id.net/y8 portal it came from, dreamlo's high scores). The CSP blocks
+    //   all of them on purpose, so every game would fill the log with them ("Blocked by CSP", then "No answer").
+    const IGNORED_HOSTS = ['connect.facebook.net', 'unity3d.com', 'id.net', 'y8.com', 'dreamlo.com'];
 
     const nativeFetch = window.fetch;
     if (typeof nativeFetch !== 'function') return;
@@ -175,8 +181,12 @@
     // are just "user-script", with no address at all)
     const isExtension = (file) => /^((chrome|moz|safari|safari-web|ms-browser)-extension:|user-script\b)/i.test(String(file ?? ''));
 
-    // Whether an address (from addressOf()) is on one of IGNORED_ORIGINS
-    const isIgnored = (path) => path !== null && IGNORED_ORIGINS.has(path.replace(/^(https?:\/\/[^/]+).*$/, '$1'));
+    // Whether an address (from addressOf()) is on one of IGNORED_HOSTS or a subdomain of one. The site's own paths
+    // ("/chat/") have no host, so they never are.
+    const isIgnored = (path) => {
+        const host = /^https?:\/\/([^/:]+)/i.exec(path ?? '')?.[1]?.toLowerCase();
+        return host !== undefined && IGNORED_HOSTS.some((name) => host === name || host.endsWith('.' + name));
+    };
 
     // Counts one error: {kind, path, status, message, line} (path from addressOf(), line "120:5" or null)
     const note = (kind, { path = null, status = null, message = null, line = null } = {}) => {
@@ -191,7 +201,7 @@
     // An answer of 400 or more from address (anything not ours to report is skipped)
     const noteHttp = (address, status) => {
         const path = addressOf(address);
-        if (path === null) return;
+        if (path === null || isIgnored(path)) return;
         recentHttp.set(path, Date.now());
         note('http', { path, status });
     };
@@ -204,7 +214,7 @@
         if (isLeaving || navigator.onLine === false || error?.name === 'AbortError') return;
         if (document.visibilityState !== 'visible' || hiddenAt >= startedAt) return;
         const path = addressOf(address);
-        if (path !== null) note('network', { path, message: messageOf(error?.message) });
+        if (path !== null && !isIgnored(path)) note('network', { path, message: messageOf(error?.message) });
     };
 
     // The file, line and column an error's stack starts in, as [path, "120:5"], from the first frame that's a web address
