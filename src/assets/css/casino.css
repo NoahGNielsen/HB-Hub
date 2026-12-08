@@ -504,33 +504,47 @@ a.casino-game:hover .casino-game-art {
 .casino-game-blockfall .casino-game-art .is-mint { fill: #06d6a0; }
 .casino-game-blockfall .casino-game-art .is-violet { fill: #9b5de5; }
 
-/* Slope: the game's dark loading-screen grey with a neon green glow, the green grid slope, a red block and the ball */
+/* Slope: black with the game's neon green wireframe (a faint grid on the cover like its walls), the black ball with
+   green seams on a green-edged road, and red wireframe towers in the distance (--game-mark) */
 .casino-game-slope {
-  --game-from: #1f6b2a;
-  --game-to: #231f20;
-  --game-mark: #ff3b3b;
+  --game-from: #0a3a12;
+  --game-to: #000;
+  --game-mark: #ff2a2a;
+  --slope-green: #2bff4a;
 }
 
+.casino-game-slope .casino-game-cover {
+  background:
+    repeating-linear-gradient(0deg, rgba(43, 255, 74, 0.14) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, rgba(43, 255, 74, 0.14) 0 1px, transparent 1px 18px),
+    radial-gradient(circle at 85% 20%, rgba(43, 255, 74, 0.2), transparent 55%),
+    linear-gradient(135deg, var(--game-from), var(--game-to));
+}
+
+/* A green glow round the lines instead of the usual dark shadow */
 .casino-game-slope .casino-game-art {
-  fill: #e9ffe6;
+  fill: #000;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgba(43, 255, 74, 0.55));
 }
 
-.casino-game-slope .casino-game-art-road {
-  fill: #0d1a10;
-  stroke: #39ff6a;
+.casino-game-slope .casino-game-art-road,
+.casino-game-slope .casino-game-art-ball {
+  stroke: var(--slope-green);
   stroke-width: 2;
-  stroke-linejoin: round;
 }
 
 .casino-game-slope .casino-game-art-grid {
   fill: none;
-  stroke: #39ff6a;
-  stroke-width: 1;
-  opacity: 0.6;
+  stroke: var(--slope-green);
+  stroke-width: 1.8;
 }
 
-.casino-game-slope .casino-game-art-shine {
-  fill: #fff;
+.casino-game-slope .casino-game-art-tower {
+  fill: none;
+  stroke: var(--game-mark);
+  stroke-width: 1;
 }
 
 .casino-game-miner {

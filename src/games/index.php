@@ -248,12 +248,19 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <span class="casino-game-kicker">Arcade Classic</span>
                             <span class="casino-game-name">Slope</span>
                             <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
-                                <!-- The neon green slope running off into the distance, a red block on it and the ball rolling down -->
-                                <path class="casino-game-art-road" d="M24 6H40L60 60H4Z"/>
-                                <path class="casino-game-art-grid" d="M19.6 18H44.4 M14.4 32H49.6 M9.2 46H54.8 M28 6L18 60 M32 6V60 M36 6L46 60"/>
-                                <rect class="casino-game-art-mark" x="37" y="20" width="8" height="8" rx="1"/>
-                                <circle cx="25" cy="45" r="7"/>
-                                <circle class="casino-game-art-shine" cx="22.5" cy="42.5" r="2"/>
+                                <!-- The game as it looks: a narrow black road with neon green edges and rungs winding off into
+                                     the distance, red wireframe towers far away, and the black ball with its green seams
+                                     rolling down it in front -->
+                                <g class="casino-game-art-tower">
+                                    <rect x="19" y="9" width="5" height="11"/>
+                                    <path d="M19 13H24 M19 16.5H24 M21.5 9V20"/>
+                                    <rect x="38" y="5" width="6" height="15"/>
+                                    <path d="M38 9H44 M38 12.5H44 M38 16H44 M41 5V20"/>
+                                </g>
+                                <path class="casino-game-art-road" d="M14 63C22 40 26 24 29 4H34C33 24 40 40 50 63Z"/>
+                                <path class="casino-game-art-grid" d="M28.3 11H33.8 M27.3 17H33.9 M26.3 23H34.4"/>
+                                <circle class="casino-game-art-ball" cx="32" cy="42" r="15"/>
+                                <path class="casino-game-art-grid" d="M20 33Q32 28 44 33 M17.3 39Q32 46 46.7 39 M32 27Q26 42 32 57"/>
                             </svg>
                         </span>
                         <span class="casino-game-text">Roll a ball down an endless neon slope, dodge the red blocks and don't fall off the edge. It gets faster the further you go.</span>
