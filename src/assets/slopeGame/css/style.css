@@ -22,10 +22,11 @@
   max-width: min(1440px, calc(var(--slope-game-w) + 32px));
 }
 
-/* The Sound button and the Leaderboard button, side by side at the end of the title row */
+/* The Sound button and the Leaderboard button, side by side at the end of the title row. Stretched, like Slots'
+   (.sl-header-actions), so the Sound button is as tall as the Leaderboard button instead of only its icon's height */
 .slope-title-actions {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
 }
 
