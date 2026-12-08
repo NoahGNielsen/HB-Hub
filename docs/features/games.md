@@ -98,6 +98,13 @@
 | **Anticheat** | A game the server's copy can't play the same way, or ends at another tick, is "bad moves" (`gameResult` 5); ticks out of step with the server's clock (same leeway as Snake, checked before replaying) "out of time" (4); more than 10 pauses (6); an untrusted key press or tap "scripted" (3). They count as played only |
 | **Leaderboard** | `/games/tetris/leaderboard`: by best score (with average, lines and games played) |
 
+## Slope
+
+| | |
+|---|---|
+| **Slope** | At `/games/slope/`, with a card on the Games home: roll a ball down an endless neon slope without falling off. It's Slope's own Unity WebGL build (by Rob Kay, published by IDnet, credited on the credits page), its files in `src/assets/slopeGame/`, started by `assets/js/slope.js` on a normal Games page. Unity's loader needs `blob:` scripts and `eval()`, so `games/slope/.htaccess` has a CSP of its own for that page only |
+| **Saving** | Nothing is sent to HB Hub: the game keeps its best score in the browser itself (IndexedDB, `/idbfs`), plus a copy of its files (`UnityCache`) so it starts faster next time (both on the privacy page). No leaderboard, and no `/play` version for guests |
+
 ## Ore Mining Inc.
 
 | | |

@@ -243,6 +243,23 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </a>
                 </li>
                 <li>
+                    <a class="casino-game casino-game-slope" href="/games/slope/">
+                        <span class="casino-game-cover">
+                            <span class="casino-game-kicker">3D runner</span>
+                            <span class="casino-game-name">Slope</span>
+                            <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
+                                <!-- The neon green slope running off into the distance, a red block on it and the ball rolling down -->
+                                <path class="casino-game-art-road" d="M24 6H40L60 60H4Z"/>
+                                <path class="casino-game-art-grid" d="M19.6 18H44.4 M14.4 32H49.6 M9.2 46H54.8 M28 6L18 60 M32 6V60 M36 6L46 60"/>
+                                <rect class="casino-game-art-mark" x="37" y="20" width="8" height="8" rx="1"/>
+                                <circle cx="25" cy="45" r="7"/>
+                                <circle class="casino-game-art-shine" cx="22.5" cy="42.5" r="2"/>
+                            </svg>
+                        </span>
+                        <span class="casino-game-text">Roll a ball down an endless neon slope, dodge the red blocks and don't fall off the edge. It gets faster the further you go.</span>
+                    </a>
+                </li>
+                <li>
                     <a class="casino-game casino-game-miner" href="/games/ore-mining-inc/">
                         <span class="casino-game-cover">
                             <span class="casino-game-kicker">Clicker game</span>

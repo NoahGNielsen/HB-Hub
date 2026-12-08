@@ -504,6 +504,35 @@ a.casino-game:hover .casino-game-art {
 .casino-game-blockfall .casino-game-art .is-mint { fill: #06d6a0; }
 .casino-game-blockfall .casino-game-art .is-violet { fill: #9b5de5; }
 
+/* Slope: the game's dark loading-screen grey with a neon green glow, the green grid slope, a red block and the ball */
+.casino-game-slope {
+  --game-from: #1f6b2a;
+  --game-to: #231f20;
+  --game-mark: #ff3b3b;
+}
+
+.casino-game-slope .casino-game-art {
+  fill: #e9ffe6;
+}
+
+.casino-game-slope .casino-game-art-road {
+  fill: #0d1a10;
+  stroke: #39ff6a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.casino-game-slope .casino-game-art-grid {
+  fill: none;
+  stroke: #39ff6a;
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.casino-game-slope .casino-game-art-shine {
+  fill: #fff;
+}
+
 .casino-game-miner {
   --game-from: #3b2a78;
   --game-to: #0d0b26;

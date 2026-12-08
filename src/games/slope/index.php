@@ -3,8 +3,8 @@
 // link, title) with the game right on the page: Slope's own Unity WebGL build (see the credits), whose files are in
 // assets/slopeGame/ (js/unityloader41.js is Unity's loader, data/slope.json says which .unityweb files to fetch, and
 // css/style.css is the loading logo and bar, scoped to .webgl-content). assets/js/slope.js starts it in
-// #gameContainer. It has no card on the Games home and no leaderboard: the game keeps its best score itself, in the
-// browser (IndexedDB), and nothing is sent to HB Hub.
+// #gameContainer. It has a card on the Games home (casino-game-slope in casino.css) but no leaderboard: the game keeps
+// its best score itself, in the browser (IndexedDB), and nothing is sent to HB Hub.
 // Unity's loader runs the game's code from blob: URLs and the game calls eval(), which the site's CSP doesn't allow,
 // so this folder has its own .htaccess with a CSP that does, for this page only.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
