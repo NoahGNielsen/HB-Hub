@@ -13,9 +13,13 @@
   padding: 0;
 }
 
-/* The page around it (games/slope/): wider than the other Games pages, to give the game room */
+/* The page around it (games/slope/): one centred column like the other Games pages, but as wide as the game, so the
+   back link, the title row and the game all line up. The game is 960 x 600 (16:10), as big as fits: the screen's
+   height less the top bar and the title above it (about 200 px), never under 480 px wide, never over 1440 px with the
+   page's padding (16 px a side); the page's width wins when it's narrower */
 .casino.slope {
-  max-width: 1440px;
+  --slope-game-w: max(480px, calc((100dvh - var(--nav-top-h, 60px) - 200px) * 1.6));
+  max-width: min(1440px, calc(var(--slope-game-w) + 32px));
 }
 
 /* The Sound button and the Leaderboard button, side by side at the end of the title row */
@@ -48,22 +52,14 @@
   display: none;
 }
 
-/* Centres the game. Not with margin: 0 auto on the box: Unity's loader sets the box's style.margin to 0 inline when it
-   starts, which beats any stylesheet and leaves the game against the left edge */
-.webgl-content {
-  display: flex;
-  justify-content: center;
-}
-
-/* 3:2, as big as fits: the page's width, and the screen's height less the top bar and the title above it (about
-   200 px), but never smaller than 480 px wide unless the page is. The build's template says 960 x 600 (16:10), but its
-   menu scales with the width and runs past that: at 16:10 the bottom button (Leaderboard) is cut off, so the box is a
-   little taller. The game draws to fill whatever box it gets, so the 3D view just shows a bit more */
+/* The game fills the page's column (its size is set on .casino.slope above), in the shape it was made for. No margins
+   here: Unity's loader sets the box's style.margin to 0 inline when it starts, which beats any stylesheet.
+   (The build's menu runs a little past its bottom edge, so its Leaderboard button is cut off at any shape: the menu
+   scales with the height, so a taller box doesn't help) */
 .webgl-content #gameContainer {
   position: relative;
-  flex: none;
-  width: min(100%, max(480px, calc((100dvh - var(--nav-top-h, 60px) - 200px) * 1.5)));
-  aspect-ratio: 3 / 2;
+  width: 100%;
+  aspect-ratio: 960 / 600;
   background: #231F20;
 }
 
