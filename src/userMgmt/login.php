@@ -130,6 +130,15 @@ $loginIsTotpStep = loginPendingUserId() !== null;
                 <div class="onboarding-input-wrap">
                     <input type="password" id="login-password" name="password" maxlength="72" required autocomplete="current-password"<?= $loginName !== '' ? ' autofocus' : '' ?>>
                 </div>
+                <!-- There's no reset by email (accounts have none), so it says who to ask: an admin resets it on /admin/user -->
+                <details class="login-forgot">
+                    <summary>Glemt adgangskode?</summary>
+                    <p>
+                        Tag fat i Noah eller August Stender fra 3.G, så nulstiller vi din adgangskode. Fang os på skolen, eller
+                        skriv til os på Studie+: <strong>Noah Gaj Nedergaard Nielsen - HTX</strong> eller
+                        <strong>August Qvick Stender - HTX</strong>.
+                    </p>
+                </details>
             </section>
 
             <?php if ($loginError !== null): ?>

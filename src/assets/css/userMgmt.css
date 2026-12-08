@@ -540,6 +540,39 @@
   box-shadow: none;
 }
 
+/* "Forgot password?" under the password: a link-looking toggle that folds out who to ask */
+.login-forgot summary {
+  width: fit-content;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.login-forgot summary::-webkit-details-marker {
+  display: none;
+}
+
+.login-forgot summary:hover,
+.login-forgot summary:focus-visible {
+  text-decoration: underline;
+}
+
+.login-forgot summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.login-forgot p {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  animation: onboarding-in 0.25s ease;
+}
+
 /* Link between login and onboarding */
 .userMgmt-switch {
   margin: 20px 0 0;
@@ -638,6 +671,7 @@
   .onboarding-progress-steps li,
   .onboarding-tile-face,
   .onboarding-strength-bar,
+  .login-forgot p,
   .login .onboarding-btn-primary {
     animation: none;
     transition: none;

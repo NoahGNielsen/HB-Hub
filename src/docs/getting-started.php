@@ -42,6 +42,10 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             Et par forkerte adgangskoder i træk låser login et stykke tid. Det er forklaret i
                             <a href="/docs/two-factor#lockout">Totrinslogin og sikkerhed</a>.
                         </p>
+                        <p>
+                            Har du glemt din adgangskode, så tryk på <strong>Glemt adgangskode?</strong> under feltet til den.
+                            Der står, hvem du skal tage fat i for at få den nulstillet.
+                        </p>
                     </section>
 
                     <section id="around" aria-labelledby="docs-around">
