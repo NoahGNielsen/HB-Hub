@@ -24,8 +24,9 @@
 //   HBHUB_BLOCKFALL_LOCK_MIN. Moving or turning it while it rests starts that over again, up to
 //   HBHUB_BLOCKFALL_MAX_RESETS times, until it reaches a row lower than it has been before (which gives it all its
 //   resets back).
-// - Turning tries the piece where it is first, then each of HBHUB_BLOCKFALL_KICKS in turn (one or two squares to the
-//   side, or one up), and takes the first that fits. The O piece doesn't turn.
+// - Turning tries the piece where it is first, then the rest of the SRS wall kicks for that turn in order
+//   (HBHUB_BLOCKFALL_KICKS, or HBHUB_BLOCKFALL_KICKS_I for the I: sideways, up, or down into a gap), and takes the
+//   first that fits. The O piece doesn't turn.
 // - Inputs (one letter each): L / R move a square, D soft drops a row (1 point), F hard drops (2 points a row, and locks
 //   at once), + turns clockwise, - anticlockwise, H holds (swaps with the hold slot, once per piece).
 // - Lines: 100, 300, 500 or 800 points for 1-4 at once, times the level the piece locked on.
@@ -84,7 +85,22 @@ const HBHUB_BLOCKFALL_GRAVITY = [92, 74, 59, 47, 39, 32, 26, 21, 18, 15, 12, 10,
 const HBHUB_BLOCKFALL_LINE_POINTS = [0, 100, 300, 500, 800];
 const HBHUB_BLOCKFALL_SPIN_POINTS = [100, 800, 1200, 1600, 2600]; // a spin with 0-4 lines
 const HBHUB_BLOCKFALL_FULL_CLEAR_POINTS = [0, 800, 1200, 1800, 2000]; // on top, for a full clear with 1-4 lines
-const HBHUB_BLOCKFALL_KICKS = [[0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [-2, 0], [2, 0]]; // [x, y], y down
+// The wall kicks: the standard SRS tables (the guideline's), with y turned the other way round as it's down here.
+// [the turn it's at (0 as it comes in, 1 a turn clockwise, ...)][0 turning clockwise, 1 anticlockwise] => the [x, y]
+// moves to try, in order. They're what let a piece turn down into a gap under an overhang (the 2-row drops), so
+// J, L, S, Z and I can spin into places they can't slide into, not just T
+const HBHUB_BLOCKFALL_KICKS = [
+    [[[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]], [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]]], // 0->R, 0->L
+    [[[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]], [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]]], // R->2, R->0
+    [[[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]], [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]]], // 2->L, 2->R
+    [[[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]], [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]]], // L->0, L->2
+];
+const HBHUB_BLOCKFALL_KICKS_I = [ // the I piece's own, the same way round
+    [[[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]], [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]]], // 0->R, 0->L
+    [[[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]], [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]]], // R->2, R->0
+    [[[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]], [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]]], // 2->L, 2->R
+    [[[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]], [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]]], // L->0, L->2
+];
 
 // Each piece's squares the way it comes in, [x, y] in its box (4x4 for I and O, 3x3 for the rest). Turned clockwise
 // by (x, y) => (size - 1 - y, x), see hbHubBlockfallCells()
@@ -366,7 +382,8 @@ function hbHubBlockfallInput(array &$state, string $input, string $secret): void
                 break;
             }
             $rot = ($state['rot'] + ($input === '+' ? 1 : 3)) % 4;
-            foreach (HBHUB_BLOCKFALL_KICKS as [$dx, $dy]) {
+            $kicks = ($state['piece'] === 'I' ? HBHUB_BLOCKFALL_KICKS_I : HBHUB_BLOCKFALL_KICKS)[$state['rot']][$input === '+' ? 0 : 1];
+            foreach ($kicks as [$dx, $dy]) {
                 if (hbHubBlockfallFits($state, $state['piece'], $rot, $state['x'] + $dx, $state['y'] + $dy)) {
                     $state['rot'] = $rot;
                     $state['x'] += $dx;

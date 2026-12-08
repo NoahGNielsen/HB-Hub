@@ -36,8 +36,10 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                 almindelig linje imellem bryder rækken, men en brik uden linjer gør ikke.
                             </li>
                             <li>
-                                Drejer du en brik ind mod væggen eller en anden brik, skubber spillet den et felt til siden eller
-                                op, hvis der er plads, så den kan nå at komme på plads.
+                                Drejer du en brik ind mod væggen eller en anden brik, prøver spillet at skubbe den til siden, op
+                                eller ned på en plads, hvor den kan være (de samme "wall kicks" som i de fleste andre spil af den
+                                slags). Det betyder, at du kan dreje en brik ned i et hul under et overhæng, hvor den ikke kan
+                                glide ind fra siden. Det virker med alle brikker, ikke kun T, og giver et spin.
                             </li>
                         </ul>
                     </section>
