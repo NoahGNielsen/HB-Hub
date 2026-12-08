@@ -1125,13 +1125,10 @@ $adminMessageCounts = $statement->fetch();
                                             to type their name on the login page and choose a new password. Reset again starts the
                                             <?= HBHUB_PASSWORD_RESET_MINUTES ?> minutes over.
                                         <?php else: ?>
-                                            Gives them <?= HBHUB_PASSWORD_RESET_MINUTES ?> minutes to go to the login page and type their name:
-                                            instead of their password, it asks them to choose a new one. Nobody sees it, admins included.
-                                            Only do it when they're ready to do it straight away, as anyone who types their name in that
-                                            time can choose the password (two-factor login still asks for its code).
+                                            For <?= HBHUB_PASSWORD_RESET_MINUTES ?> minutes, typing their name on the login page lets them
+                                            choose a new password, so only do it when they're ready.
                                         <?php endif; ?>
-                                        Their old password works until then. Once the new one is saved, they're logged out
-                                        everywhere else, and a lock from wrong passwords is lifted.
+                                        The old one works until then.
                                     </p>
                                 </div>
                                 <?php if ($adminResetMinutes > 0): ?>
