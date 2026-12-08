@@ -245,7 +245,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <li>
                     <a class="casino-game casino-game-slope" href="/games/slope/">
                         <span class="casino-game-cover">
-                            <span class="casino-game-kicker">3D runner</span>
+                            <span class="casino-game-kicker">Arcade Classic</span>
                             <span class="casino-game-name">Slope</span>
                             <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
                                 <!-- The neon green slope running off into the distance, a red block on it and the ball rolling down -->
