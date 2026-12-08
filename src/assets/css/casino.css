@@ -189,11 +189,11 @@ a.casino-game:focus-visible {
   color: #fff;
 }
 
-/* The drawing, big and against the cover's right edge, behind the name */
+/* The drawing, big and a little in from the cover's right edge, behind the name */
 .casino-game-art {
   position: absolute;
   top: 50%;
-  right: 0;
+  right: 10px;
   width: 112px;
   height: 112px;
   fill: rgba(255, 255, 255, 0.9);
