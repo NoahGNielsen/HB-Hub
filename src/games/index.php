@@ -263,7 +263,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                                 <path class="casino-game-art-grid" d="M20 33Q32 28 44 33 M17.3 39Q32 46 46.7 39 M32 27Q26 42 32 57"/>
                             </svg>
                         </span>
-                        <span class="casino-game-text">Roll a ball down an endless neon slope, dodge the red blocks and don't fall off the edge. It gets faster the further you go.</span>
+                        <span class="casino-game-text">Roll a ball down an endless neon slope, dodge the red blocks and don't fall off the edge. It gets faster the further you go, and your best score goes on the leaderboard.</span>
                     </a>
                 </li>
                 <li>

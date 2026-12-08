@@ -288,6 +288,12 @@ function termsNumber(int $number): string
                                 knap kommer fra kode. Et nyt spil afslutter det igangværende.
                             </li>
                             <li>
+                                <strong>Slope:</strong> Når kuglen dør, sendes den score, spillet selv har gemt, til ranglisten.
+                                Serveren kan ikke kontrollere den, så en score, der kommer ind hurtigere, end spillet kan spilles,
+                                tæller kun som spillet. Det er ikke tilladt at sende en score, du ikke selv har spillet dig til
+                                (fx fra browserens konsol eller ved at ændre spillet), og sådanne scorer fjernes.
+                            </li>
+                            <li>
                                 <strong>Ore Mining Inc.:</strong> Spillet kører i én fane ad gangen, og højst 20 klik i sekundet
                                 tæller. Klik, der ligner automatisering, giver kun 20 % af det normale udbytte. Fremskridt, der ikke
                                 er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Star Shards har ingen værdi

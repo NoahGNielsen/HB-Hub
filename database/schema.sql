@@ -911,6 +911,24 @@ CREATE TABLE `HBHub-SnakeGames` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-SlopeGames`
+--
+
+CREATE TABLE `HBHub-SlopeGames` (
+  `gameId` bigint UNSIGNED NOT NULL,
+  `userId` int UNSIGNED NOT NULL,
+  `gameScore` int UNSIGNED NOT NULL DEFAULT 0 COMMENT 'The score the page sent when the ball died (the game''s own, which the server can''t check), 0 while playing',
+  `gameMs` int UNSIGNED DEFAULT NULL COMMENT 'ms from gameCreatedTimestamp to the score coming in (the game, and the menus before it). NULL while playing',
+  `gameResult` tinyint UNSIGNED NOT NULL COMMENT '0 Playing (made, waiting for the ball to die)
+1 Finished (on the leaderboard)
+2 Too fast (more points than the time allows, or sent too soon: counts as played only)',
+  `gameCreatedTimestamp` datetime(3) NOT NULL COMMENT 'UTC, when it was made (the Slope page was opened, or the last game ended)',
+  `gameEndTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when the score came in, NULL while playing'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Slope: every game played, for the leaderboard (src/assets/php/games/slope/slope.php). Others only see the totals on the leaderboard';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-MinerAnomalyTimes`
 --
 
@@ -1688,6 +1706,14 @@ ALTER TABLE `HBHub-SnakeGames`
   ADD KEY `speedUser` (`gameSpeed`,`userId`,`gameResult`,`gameScore`);
 
 --
+-- Indexes for table `HBHub-SlopeGames`
+--
+ALTER TABLE `HBHub-SlopeGames`
+  ADD PRIMARY KEY (`gameId`),
+  ADD KEY `userResult` (`userId`,`gameResult`),
+  ADD KEY `resultUser` (`gameResult`,`userId`,`gameScore`);
+
+--
 -- Indexes for table `HBHub-MinerAnomalyTimes`
 --
 ALTER TABLE `HBHub-MinerAnomalyTimes`
@@ -2029,6 +2055,12 @@ ALTER TABLE `HBHub-ColorConnectGames`
 -- AUTO_INCREMENT for table `HBHub-SnakeGames`
 --
 ALTER TABLE `HBHub-SnakeGames`
+  MODIFY `gameId` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `HBHub-SlopeGames`
+--
+ALTER TABLE `HBHub-SlopeGames`
   MODIFY `gameId` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
@@ -2415,6 +2447,12 @@ ALTER TABLE `HBHub-ColorConnectGames`
 --
 ALTER TABLE `HBHub-SnakeGames`
   ADD CONSTRAINT `fk_snakegames_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-SlopeGames`
+--
+ALTER TABLE `HBHub-SlopeGames`
+  ADD CONSTRAINT `fk_slopegames_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-MinerAnomalyTimes`

@@ -100,7 +100,7 @@ function hbHubRemoveAvatar(PDO $db, int $userId): void
  * userLastSeenTimestamp, and the name becomes "Deleted User", so their messages stay but nothing about them does.
  * Their profile picture (the row and its file on disk), every one of their sessions, their known devices (loginLimit.php) and browser fingerprints
  * (fingerprint.php), their Ore Mining Inc.
- * save (nobody else plays in it) and their Minesweeper, Sudoku, Color Connect, Snake and Tetris games are deleted too, and so are the files of their chat
+ * save (nobody else plays in it) and their Minesweeper, Sudoku, Color Connect, Snake, Tetris and Slope games are deleted too, and so are the files of their chat
  * attachments (the messages they were in stay, showing them as deleted) and their profile banner.
  * userNameLower and userPasswordHash end up NULL, so nobody can log in to it or find it in the user search.
  * userStatus, userRole and userFailedLoginCount end up NULL too, so a NULL userStatus means a deleted account.
@@ -135,6 +135,7 @@ function hbHubDeleteAccount(PDO $db, int $userId): void
         $db->prepare('DELETE FROM `HBHub-ColorConnectGames` WHERE userId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-SnakeGames` WHERE userId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-BlockfallGames` WHERE userId = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM `HBHub-SlopeGames` WHERE userId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-WordleRandomGames` WHERE userId = ?')->execute([$userId]);
         if ($avatarId !== null) {
             hbHubPictureDelete($db, (int) $avatarId); // its file is deleted once this is committed

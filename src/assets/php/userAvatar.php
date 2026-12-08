@@ -19,6 +19,7 @@ const HBHUB_PROFILE_BACK_PAGES = [
     '/games/minesweeper/leaderboard' => 'Minesweeper leaderboard',
     '/games/sudoku/leaderboard' => 'Sudoku leaderboard',
     '/games/color-connect/leaderboard' => 'Color Connect leaderboard',
+    '/games/slope/leaderboard' => 'Slope leaderboard',
     '/games/ore-mining-inc/leaderboard' => 'Ore Mining Inc. leaderboard',
 ];
 

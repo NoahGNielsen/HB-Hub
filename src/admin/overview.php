@@ -171,20 +171,16 @@ function adminOverviewCasino(PDO $db, int $weeksAgo = 0): array
  * two such games ending in the very same second would count as one. Matador's players who left mid-game get their row
  * when they leave, so only the rows from the game's end make up its games, while the leavers still count as players.
  * Games still being played, Minesweeper's and
- * Sudoku's and Color Connect's left ones, Doodle Chain's players who left before the chains were shown, and Snake's and Tetris's that were
- * left or stopped by their anticheat, don't count. Ore Mining Inc. has no
+ * Sudoku's and Color Connect's left ones, Doodle Chain's players who left before the chains were shown, Snake's and Tetris's that were
+ * left or stopped by their anticheat, and Slope's that came in too fast (or are still waiting for the ball to die), don't count. Ore Mining Inc. has no
  * games, so it's the players who saved in the last 7 days and everyone who has a save (null for
- * the games played, 'unit' => 'saves'). Slope sends nothing to HB Hub (its best score stays in the browser), so all
- * there is to count is how many times its page was opened in the 7 days (HBHub-PageViews, today and the 6 days
- * before, like "Most visited pages"; not counting those who turned "Anonymous usage statistics" off), with its players
- * and "ever" null, as page views keep no names and are only kept 90 days ('unit' => 'opens').
+ * the games played).
  *
  * $weeksAgo 1 gives the 7 days before that, and "ever" as it was a week ago, for the + or - under each number. Ore
  * Mining Inc.'s players are null then, as a save only keeps when it was last saved; its saves a week ago go by when
  * each game was started ("started" in saveState, Unix ms; one without it counts as older).
  *
- * @return array<string, array{week: ?int, players: ?int, ever: ?int, unit?: string}> the game's name => its numbers
- *         (unit: what the numbers count when it isn't games)
+ * @return array<string, array{week: ?int, players: ?int, ever: int}> the game's name => its numbers
  */
 function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
 {
@@ -205,6 +201,7 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
         'Color Connect' => ['HBHub-ColorConnectGames', 'gameEndTimestamp', 'gameResult IN (1, 2)', null, null],
         'Snake' => ['HBHub-SnakeGames', 'gameEndTimestamp', 'gameResult = 1', null, null],
         'Tetris' => ['HBHub-BlockfallGames', 'gameEndTimestamp', 'gameResult = 1', null, null],
+        'Slope' => ['HBHub-SlopeGames', 'gameEndTimestamp', 'gameResult = 1', null, null],
     ];
     $games = [];
     foreach ($tables as $name => [$table, $column, $finished, $key, $gameRows]) {
@@ -221,21 +218,14 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
             FROM `' . $table . '` WHERE (' . $finished . ')')->fetch(PDO::FETCH_NUM);
         $games[$name] = ['week' => (int) $week, 'players' => (int) $players, 'ever' => (int) $ever];
     }
-    // Slope: its page's views in the 7 days (page views are per day, so these go by viewDate; see above). The Games
-    // home links to /games/slope/, but /games/slope opens the same page
-    $opens = $db->query('SELECT COALESCE(SUM(viewCount), 0) FROM `HBHub-PageViews`
-        WHERE viewPath IN (\'/games/slope/\', \'/games/slope\')
-            AND viewDate > CURDATE() - INTERVAL ' . (7 * ($weeksAgo + 1)) . ' DAY
-            AND viewDate <= CURDATE() - INTERVAL ' . (7 * $weeksAgo) . ' DAY')->fetchColumn();
-    $games['Slope'] = ['week' => (int) $opens, 'players' => null, 'ever' => null, 'unit' => 'opens'];
     if ($weeksAgo > 0) {
         $ever = $db->query('SELECT COUNT(*) FROM `HBHub-MinerSaves`
             WHERE COALESCE(CAST(saveState->>\'$.started\' AS UNSIGNED), 0) < (UNIX_TIMESTAMP() - ' . (7 * $weeksAgo * 86400) . ') * 1000')->fetchColumn();
-        $games['Ore Mining Inc.'] = ['week' => null, 'players' => null, 'ever' => (int) $ever, 'unit' => 'saves'];
+        $games['Ore Mining Inc.'] = ['week' => null, 'players' => null, 'ever' => (int) $ever];
         return $games;
     }
     [$players, $ever] = $db->query('SELECT COALESCE(SUM(saveUpdatedTimestamp >= ' . $from . '), 0), COUNT(*) FROM `HBHub-MinerSaves`')->fetch(PDO::FETCH_NUM);
-    $games['Ore Mining Inc.'] = ['week' => null, 'players' => (int) $players, 'ever' => (int) $ever, 'unit' => 'saves'];
+    $games['Ore Mining Inc.'] = ['week' => null, 'players' => (int) $players, 'ever' => (int) $ever];
     return $games;
 }
 
@@ -839,12 +829,11 @@ $adminActivePercent = $adminTotals['accounts'] > 0 ? round($adminTotals['seenDay
                             <tbody>
                                 <?php foreach ($adminGames as $name => $game): ?>
                                     <?php $before = $adminGamesBefore[$name]; ?>
-                                    <?php $unit = $game['unit'] ?? null; ?>
-                                    <tr<?= ($game['players'] ?? $game['week']) === 0 ? ' class="is-quiet"' : '' ?>>
+                                    <tr<?= $game['players'] === 0 ? ' class="is-quiet"' : '' ?>>
                                         <th scope="row"><?= htmlspecialchars($name) ?></th>
-                                        <td><?= $game['week'] !== null ? number_format($game['week']) . ($unit === 'opens' ? ' <span class="admin-small" title="Times its page was opened: Slope sends nothing to HB Hub">opens</span>' : '') . adminOverviewDeltaHtml($game['week'], $before['week']) : '<span class="admin-muted" title="It has no games, only saves">–</span>' ?></td>
-                                        <td><?= $game['players'] !== null ? number_format($game['players']) . adminOverviewDeltaHtml($game['players'], $before['players']) : '<span class="admin-muted" title="Page views never keep who opened the page">–</span>' ?></td>
-                                        <td><?= $game['ever'] !== null ? number_format($game['ever']) . ($unit === 'saves' ? ' <span class="admin-small">saves</span>' : '') . adminOverviewDeltaHtml($game['ever'], $before['ever']) : '<span class="admin-muted" title="Page views are only kept 90 days">–</span>' ?></td>
+                                        <td><?= $game['week'] !== null ? number_format($game['week']) . adminOverviewDeltaHtml($game['week'], $before['week']) : '<span class="admin-muted" title="It has no games, only saves">–</span>' ?></td>
+                                        <td><?= number_format($game['players']) . adminOverviewDeltaHtml($game['players'], $before['players']) ?></td>
+                                        <td><?= number_format($game['ever']) . ($game['week'] === null ? ' <span class="admin-small">saves</span>' : '') . adminOverviewDeltaHtml($game['ever'], $before['ever']) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
