@@ -92,8 +92,9 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
         <a class="casino-back" href="/games/slope/">&larr; Slope</a>
         <h1>Slope leaderboard</h1>
         <p class="casino-intro">
-            The highest score in one game. Every game you finish on HB Hub is saved when the ball falls off or crashes.
-            A score that comes in faster than the game can be played only counts as played.
+            Players are ranked by their best score in one game. A game is saved when the ball falls off or crashes, and
+            Average is of every game that counts. A score that doesn't look like it came from a real game only counts as
+            played.
         </p>
 
         <section class="casino-card casino-board" aria-label="Slope leaderboard">

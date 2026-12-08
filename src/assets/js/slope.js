@@ -96,7 +96,7 @@
                 const answer = await post({ action: 'finish', game: gameId, score });
                 if (answer.next) {
                     gameId = answer.next.game;
-                    say(answer.result === 2 ? `That score (${score}) didn't count for the leaderboard: it came in faster than the game can be played.` : '');
+                    say(answer.result === 2 ? `That score (${score}) didn't count for the leaderboard, but the game counts as played.` : '');
                 } else if (answer.status === 404 || answer.status === 409) {
                     // Slope was opened in another tab, which cleared this one's game: get a new one for the next game
                     const fresh = await post({ action: 'new' });
