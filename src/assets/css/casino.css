@@ -354,7 +354,7 @@ a.casino-game:hover .casino-game-art {
 /* A bit bigger than the others: the name wraps and has the Beta badge, so this cover is taller and the
    usual 112px drawing looked small in it */
 .casino-game-doodle .casino-game-art {
-  right: -10px; /* 20px further right than the others */
+  right: 0; /* 10px further right than the others */
   width: 136px;
   height: 136px;
   fill: #fff;
