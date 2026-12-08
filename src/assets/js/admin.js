@@ -4,10 +4,9 @@
 // When the form bans a user's banner picture (admin/user.php, data-banner-check), a PNG check copy of it goes along too.
 // A form with data-reply-to (Reply, and mark completed on admin/feedback.php) asks for a message to that user instead,
 // which has to be filled in and is sent as `reply`. Those forms are hidden until this shows them, as they need the popup.
-// Generate fills in a random password for Reset password, shown so it can be passed on to the user,
-// on admin/person.php the buttons that wouldn't change any ticked account are greyed out,
+// On admin/person.php the buttons that wouldn't change any ticked account are greyed out,
 // and the chat's Background card shows the gradient as it's picked. On admin/crashes.php, Copy everything copies a crash report. (The pictures in the lists load two at a time, from pictureQueue.js.)
-// Without JS the forms are sent straight away with no reason, the password has to be typed in and there's no preview.
+// Without JS the forms are sent straight away with no reason and there's no preview.
 (() => {
     const main = document.querySelector('main.admin');
     if (!main || typeof HTMLDialogElement !== 'function') return;
@@ -164,45 +163,6 @@
         files.items.add(new File([blob], 'check.png', { type: 'image/png' }));
         input.files = files.files;
     }
-})();
-
-(() => {
-    const generate = document.querySelector('[data-password-generate]');
-    if (!generate) return;
-    const input = document.querySelector('#admin-new-password');
-
-    // No characters that look alike (0 O 1 l I), so it can be read out or typed in from a screen.
-    // One of each kind and 16 long, so it meets the strictest password rules.
-    const charSets = ['abcdefghijkmnopqrstuvwxyz', 'ABCDEFGHJKLMNPQRSTUVWXYZ', '23456789', '!?#%+-='];
-
-    function randomIndex(length) {
-        const range = 0x100000000;
-        const limit = range - (range % length);
-        let value;
-        do {
-            value = crypto.getRandomValues(new Uint32Array(1))[0];
-        } while (value >= limit);
-        return value % length;
-    }
-
-    function randomPassword() {
-        const all = charSets.join('');
-        const chars = charSets.map((set) => set[randomIndex(set.length)]);
-        while (chars.length < 16) chars.push(all[randomIndex(all.length)]);
-        // Shuffled, so the one of each kind aren't always first
-        for (let i = chars.length - 1; i > 0; i--) {
-            const j = randomIndex(i + 1);
-            [chars[i], chars[j]] = [chars[j], chars[i]];
-        }
-        return chars.join('');
-    }
-
-    generate.hidden = false;
-    generate.addEventListener('click', () => {
-        input.value = randomPassword();
-        input.focus();
-        input.select();
-    });
 })();
 
 // Person page (admin/person.php): a button is greyed out while none of its form's ticked accounts would be changed by

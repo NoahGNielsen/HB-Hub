@@ -186,17 +186,6 @@
   white-space: nowrap;
 }
 
-/* Password field with Generate next to it */
-.admin-password-row {
-  display: flex;
-  gap: 8px;
-}
-
-.admin-password-row input {
-  flex: 1;
-  min-width: 0;
-}
-
 /* Sessions, messages, chats and chips. Scroll sideways on a small screen instead of squashing. */
 .admin-table-wrap {
   overflow-x: auto;
@@ -1506,10 +1495,6 @@
   .admin-header {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .admin-password-row {
-    flex-direction: column;
   }
 
   .admin-search .settings-btn {

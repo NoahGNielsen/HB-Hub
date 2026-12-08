@@ -44,7 +44,13 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </p>
                         <p>
                             Har du glemt din adgangskode, så tryk på <strong>Glemt adgangskode?</strong> under feltet til den.
-                            Der står, hvem du skal tage fat i for at få den nulstillet.
+                            Der står, hvem du skal tage fat i for at få den nulstillet. Når en admin har nulstillet den, har du
+                            20 minutter til at gå til login og skrive dit brugernavn. Så beder siden dig om at vælge en ny
+                            adgangskode i stedet for den gamle, og du bliver logget ind, når den er gemt.
+                        </p>
+                        <p>
+                            Vi kan ikke finde din gamle adgangskode frem, for den gemmes kun som en hash: en envejskode, som ingen,
+                            heller ikke en admin, kan regne tilbage til adgangskoden. Vælg derfor en, du kan huske.
                         </p>
                     </section>
 

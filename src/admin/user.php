@@ -12,7 +12,7 @@
 // ban or unban, change the name, bio or status (or remove them), remove the picture or the banner picture (or remove
 // and ban it), set the gambling block (straight away, without the wait),
 // block Gambling and Games with an admin block they can't lift themselves (or lift it, see block.php),
-// reset the password, remove two-factor login, log out every session, add or remove chips, delete messages, delete
+// reset the password (they choose the new one on the login page, see passwordReset.php), remove two-factor login, log out every session, add or remove chips, delete messages, delete
 // attachments (one or all, which frees their tickets), add or take away attachment tickets and delete the account.
 // Chips change through hbHubCasinoChange() like in the games, logged with the reason "admin" and the admin's userId,
 // so the chip history shows who did it. Attachments are only listed (name, size, chat, tickets), never opened here.
@@ -37,7 +37,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/account.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userSettings.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/schoolClass.php'; // their class, as their profile shows it
-require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/password.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/passwordReset.php'; // Reset password, which they finish on the login page
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/block.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/notifications.php'; // taking back the @mentions in deleted messages
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/loginLimit.php';
@@ -46,7 +46,6 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/urlBlacklist.php'; // IP l
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/profile.php'; // their banner and status
 $siteConfig = require dirname($_SERVER['DOCUMENT_ROOT']) . '/hbHubSiteConfig.php';
 
-const ADMIN_STATUS_LOCKED = 3; // userStatus in HBHub-Users (ADMIN_STATUS_OFFLINE, 2, is in adminAccounts.php)
 const ADMIN_TRANSACTIONS_SHOWN = 25;
 const ADMIN_CHIPS_MAX = 1_000_000_000; // the most chips that can be added or removed at once, to catch a typo with too many zeros
 const ADMIN_TICKETS_MAX = 1000; // the most attachment tickets one user can have in all (userAttachmentTicketsExtra is a smallint)
@@ -64,13 +63,13 @@ $db = hbHubDatabase();
 [, $adminLockoutMinutes] = hbHubLoginLimits($siteConfig);
 $adminNameMax = max(1, min(35, (int) $siteConfig['user_name_maxSize'])); // names are capped at 35
 $adminDescriptionMax = max(1, min(255, (int) $siteConfig['user_description_maxSize']));
-$adminPasswordPolicy = hbHubPasswordPolicy($siteConfig);
 
 // Never the password hash or the 2FA secret, just whether there is one
 $statement = $db->prepare('SELECT userId, userName, userDescription, userSettings, userAvatarAttachmentId, ' . hbHubProfileBannerIdSql('u') . ' AS bannerId,
         userIpv4AdresseOnAccountCreate, userIpv6AdresseOnAccountCreate, userIpv4AdresseLastAccessed, userIpv6AdresseLastAccessed,
         userTotpSecret IS NOT NULL AS totpIsOn, userFailedLoginCount, userStatus, userRole, userCreatedTimestamp, userLastSeenTimestamp,
         userAccountLockedTimestamp, userBannedTimestamp, userBannedReason, userGhostBannedTimestamp, userAttachmentTicketsExtra,
+        userPasswordResetUntil, GREATEST(COALESCE(TIMESTAMPDIFF(SECOND, NOW(), userPasswordResetUntil), 0), 0) AS passwordResetSecondsLeft,
         COALESCE(userAccountLockedTimestamp + INTERVAL ? MINUTE > NOW(), 0) AS isLocked, ' . adminUserOnlineSql() . ' AS isOnline
     FROM `HBHub-Users` u WHERE userId = ?');
 $statement->execute([$adminLockoutMinutes, $targetId]);
@@ -303,7 +302,7 @@ function adminExportLog(PDO $db, int $userId): array
 // then anonymised (adminExportLog()), like privacy.php says they're handed out.
 if (($_GET['export'] ?? null) === '1') {
     $exportUser = $target;
-    unset($exportUser['isLocked'], $exportUser['isOnline']);
+    unset($exportUser['isLocked'], $exportUser['isOnline'], $exportUser['passwordResetSecondsLeft']);
     $exportUser['totpIsOn'] = (bool) $exportUser['totpIsOn'];
     $exportUser['userSettings'] = hbHubUserSettings($exportUser['userSettings']);
     $statement = $db->prepare('SELECT userDiscordId, userDiscordName FROM `HBHub-Users` WHERE userId = ?');
@@ -449,7 +448,6 @@ $adminValues = [
     'statusEmoji' => $adminStatus['emoji'],
     'statusText' => $adminStatus['text'],
     'statusClearAfter' => '', // the picker's default (hbHubProfileStatusClearOptions())
-    'newPassword' => '',
     'chips' => '',
     'tickets' => '',
 ];
@@ -602,23 +600,16 @@ switch ($adminAction) {
         adminRedirect($targetId, $blockAdminOn ? 'adminBlocked' : 'adminBlockLifted', 'block');
 
     case 'password':
-        // Shown to the admin as it's typed (or generated), to pass on to the user. Their locks are lifted too, their devices' as well.
-        $newPassword = is_string($_POST['newPassword'] ?? null) ? $_POST['newPassword'] : '';
-        $adminValues['newPassword'] = $newPassword;
-        $passwordError = hbHubPasswordError($newPassword, $newPassword, $adminPasswordPolicy, 'The new password');
-        if ($passwordError !== null) {
-            $adminErrors['password'] = $passwordError;
-            break;
+        // Nobody types a password here any more: it opens HBHUB_PASSWORD_RESET_MINUTES for them to choose one on the
+        // login page (passwordReset.php), which lifts their locks and logs them out everywhere once it's saved.
+        // Pressed again while open, the time starts over. Cancel reset (cancel=1) closes it.
+        if (($_POST['cancel'] ?? null) === '1') {
+            hbHubPasswordResetCancel($db, $targetId);
+            adminLog($db, $adminId, 'user.passwordCancel', $targetId);
+            adminRedirect($targetId, 'adminPasswordCancelled', 'security');
         }
-        $db->beginTransaction();
-        $db->prepare('UPDATE `HBHub-Users` SET userPasswordHash = ?, userFailedLoginCount = 0, userAccountLockedTimestamp = NULL,
-                userStatus = IF(userStatus = ?, ?, userStatus)
-            WHERE userId = ?')
-            ->execute([password_hash($newPassword, PASSWORD_DEFAULT), ADMIN_STATUS_LOCKED, ADMIN_STATUS_OFFLINE, $targetId]);
-        hbHubLoginUnlockAll($db, $targetId);
-        $db->prepare('DELETE FROM `HBHub-Sessions` WHERE userId = ?')->execute([$targetId]);
-        adminLog($db, $adminId, 'user.password', $targetId); // never the password itself
-        $db->commit();
+        hbHubPasswordResetOpen($db, $targetId);
+        adminLog($db, $adminId, 'user.password', $targetId);
         adminRedirect($targetId, 'adminPassword', 'security');
 
     case 'removeTotp':
@@ -1119,33 +1110,36 @@ $adminMessageCounts = $statement->fetch();
                             <span class="settings-status<?= $target['totpIsOn'] ? ' is-on' : '' ?>">2FA <?= $target['totpIsOn'] ? 'on' : 'off' ?></span>
                         </div>
 
-                        <form action="/admin/user?user=<?= $targetId ?>#security" method="post">
-                            <input type="hidden" name="action" value="password">
-                            <div class="settings-field">
-                                <label class="settings-label" for="admin-new-password">Reset password</label>
-                                <div class="admin-password-row">
-                                    <!-- Plain text, so it can be passed on to the user -->
-                                    <input type="text" id="admin-new-password" name="newPassword" minlength="<?= $adminPasswordPolicy['minLength'] ?>" maxlength="72"
-                                           required autocomplete="off" spellcheck="false" class="admin-mono"
-                                           value="<?= htmlspecialchars($adminValues['newPassword']) ?>" aria-describedby="admin-password-hint">
-                                    <button type="button" class="settings-btn" data-password-generate hidden>Generate</button>
-                                </div>
-                                <p class="settings-hint" id="admin-password-hint">
-                                    Type a new password or generate one, then give it to them. It has to follow the same rules as any other password.
-                                    They're logged out everywhere, and a lock from wrong passwords is lifted.
-                                </p>
-                                <?php if (isset($adminErrors['password'])): ?>
-                                    <p class="settings-error" role="alert"><?= htmlspecialchars($adminErrors['password']) ?></p>
-                                <?php endif; ?>
-                            </div>
-                            <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary">Reset password</button>
-                            </div>
-                        </form>
-
-                        <hr class="settings-divider">
-
                         <div class="settings-items">
+                            <!-- Reset password (assets/php/passwordReset.php): opens a short window for them to choose a new one
+                                 on the login page. Nobody types or sees the password here. -->
+                            <?php $adminResetMinutes = (int) ceil((int) $target['passwordResetSecondsLeft'] / 60); ?>
+                            <form class="settings-item" action="/admin/user?user=<?= $targetId ?>#security" method="post"
+                                  data-confirm="Reset <?= htmlspecialchars($target['userName']) ?>'s password?">
+                                <input type="hidden" name="action" value="password">
+                                <div class="settings-item-text">
+                                    <span class="settings-label">Reset password</span>
+                                    <p class="settings-hint">
+                                        <?php if ($adminResetMinutes > 0): ?>
+                                            <strong>Open now:</strong> they have <?= $adminResetMinutes ?> <?= $adminResetMinutes === 1 ? 'minute' : 'minutes' ?> left
+                                            to type their name on the login page and choose a new password. Reset again starts the
+                                            <?= HBHUB_PASSWORD_RESET_MINUTES ?> minutes over.
+                                        <?php else: ?>
+                                            Gives them <?= HBHUB_PASSWORD_RESET_MINUTES ?> minutes to go to the login page and type their name:
+                                            instead of their password, it asks them to choose a new one. Nobody sees it, admins included.
+                                            Only do it when they're ready to do it straight away, as anyone who types their name in that
+                                            time can choose the password (two-factor login still asks for its code).
+                                        <?php endif; ?>
+                                        Their old password works until then. Once the new one is saved, they're logged out
+                                        everywhere else, and a lock from wrong passwords is lifted.
+                                    </p>
+                                </div>
+                                <?php if ($adminResetMinutes > 0): ?>
+                                    <button type="submit" class="settings-btn settings-btn-danger" name="cancel" value="1"
+                                            data-confirm="Cancel the password reset for <?= htmlspecialchars($target['userName']) ?>?">Cancel reset</button>
+                                <?php endif; ?>
+                                <button type="submit" class="settings-btn settings-btn-primary"><?= $adminResetMinutes > 0 ? 'Reset again' : 'Reset password' ?></button>
+                            </form>
                             <?php if ($target['totpIsOn']): ?>
                                 <form class="settings-item" action="/admin/user?user=<?= $targetId ?>#security" method="post" data-confirm="Remove two-factor login from <?= htmlspecialchars($target['userName']) ?>'s account?">
                                     <input type="hidden" name="action" value="removeTotp">

@@ -1,5 +1,6 @@
 /* Onboarding (/onboarding) and login (/login). Login borrows the onboarding-* classes for its fields, errors and
-   buttons, so the two look alike; the header, progress, tiles, picture and password bits are only on onboarding. */
+   buttons, so the two look alike; the header, progress, tiles, picture and strength meter are only on onboarding.
+   Login's new password step (after a site admin reset it) borrows the password checklist too. */
 .onboarding,
 .login {
   --line: rgba(255, 255, 255, 0.1);
@@ -571,6 +572,43 @@
   border-radius: 10px;
   font-size: 0.9rem;
   animation: onboarding-in 0.25s ease;
+}
+
+/* Choosing a new password after a site admin reset it (login.php): who it's for and how long is left */
+.login-reset-intro {
+  margin: -10px 0 18px;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+/* ...and the box saying the password is only kept as a hash, so nobody can look it up for them later.
+   The warning's amber, as it's the thing to read before choosing. */
+.login-hash-notice {
+  --message-color: #ffb547;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 24px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--message-color);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--message-color) 12%, transparent);
+  font-size: 0.9rem;
+}
+
+.login-hash-notice p {
+  margin: 0;
+}
+
+.login-hash-notice-title {
+  color: var(--message-color);
+  font-weight: 700;
+}
+
+/* Cancel is a link to the login, drawn as a button */
+.login a.onboarding-btn {
+  text-decoration: none;
+  text-align: center;
 }
 
 /* Link between login and onboarding */

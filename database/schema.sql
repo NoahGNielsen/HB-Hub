@@ -1250,6 +1250,7 @@ CREATE TABLE `HBHub-Users` (
   `userCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `userLastSeenTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `userAccountLockedTimestamp` datetime DEFAULT NULL,
+  `userPasswordResetUntil` datetime DEFAULT NULL COMMENT 'A site admin reset the password: until then, typing the name on the login page lets them choose a new one (src/assets/php/passwordReset.php). NULL when there''s no reset open',
   `userBannedTimestamp` datetime DEFAULT NULL,
   `userBannedReason` tinyint UNSIGNED DEFAULT NULL COMMENT '1 By a site admin\r\n2 Automatically, for uploading a banned profile picture\r\nNULL when not banned',
   `userGhostBannedTimestamp` datetime DEFAULT NULL COMMENT 'When a site admin ghost banned the account: what they do in chats only shows to themselves. NULL when not ghost banned',

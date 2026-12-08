@@ -3,7 +3,8 @@
 // Discord account (discord.php, userMgmt/discord.php) ends up here too, in loginDiscord().
 // With two-factor login turned on (userTotpSecret), the right password only starts the login: it's kept as a
 // session waiting for the code (sessionTotpPending) for a few minutes, and loginCheckTotp() finishes it.
-// Wrong passwords and codes are counted, and locked out, by loginLimit.php.
+// Wrong passwords and codes are counted, and locked out, by loginLimit.php. Choosing a new password after a site admin
+// reset it (passwordReset.php) ends up here too, logging in with the new one.
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/totp.php';
@@ -270,6 +271,7 @@ function loginCancelPending(): void
  * once committed. A browser marked for this account being banned isn't anymore, as it's been unbanned since.
  * When a ghost-banned account is known in the browser, an account made in the last HBHUB_GHOST_NEW_ACCOUNT_DAYS that
  * logs in there is ghost banned too, and so is one known there when the ghost-banned one logs in (hbHubGhostBanFromDevice()).
+ * A password reset a site admin opened is closed, as they got in anyway (passwordReset.php).
  */
 function loginFinish(PDO $db, int $userId): string
 {
@@ -283,7 +285,8 @@ function loginFinish(PDO $db, int $userId): string
     // that device's own lock (hbHubLoginTrustDevice()), so logging in on your phone doesn't let someone carry on guessing.
     $isKnownDevice = hbHubKnownDevice($db, $userId) !== null;
     $db->prepare('UPDATE `HBHub-Users` SET ' . ($isKnownDevice ? '' : 'userFailedLoginCount = 0, userAccountLockedTimestamp = NULL, ')
-            . 'userStatus = ?, userLastSeenTimestamp = NOW(), userIpv4AdresseLastAccessed = ?, userIpv6AdresseLastAccessed = ?
+            . 'userStatus = ?, userLastSeenTimestamp = NOW(), userIpv4AdresseLastAccessed = ?, userIpv6AdresseLastAccessed = ?,
+            userPasswordResetUntil = NULL
         WHERE userId = ?')
         ->execute([LOGIN_STATUS_ONLINE, $ipv4, $ipv6, $userId]);
     hbHubLoginTrustDevice($db, $userId);

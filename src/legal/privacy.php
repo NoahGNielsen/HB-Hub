@@ -136,6 +136,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h3>Login og sikkerhed</h3>
                         <ul>
                             <li>Din adgangskode, udelukkende som en envejs-hash. Ingen, heller ikke en admin, kan læse den.</li>
+                            <li>Nulstiller en admin din adgangskode, gemmes tidspunktet, hvor du senest skal have valgt en ny (20 minutter efter). Adminen skriver ikke selv en adgangskode og kan heller ikke se den, du vælger. Tidspunktet slettes, når du har valgt en ny adgangskode eller logger ind på anden vis, eller hvis adminen annullerer nulstillingen.</li>
                             <li>Hemmeligheden bag dine totrinskoder, hvis du har slået totrinslogin til.</li>
                             <li>For hvert login: hvornår det startede, sidst blev brugt og udløber, samt et kort navn for browser og system (fx "Chrome on Windows"), udledt af din browsers user agent. Kun det korte navn gemmes. Du kan se og afslutte dine logins under Logged in devices på <a href="/settings#devices">indstillingssiden</a>.</li>
                             <li>Browsere, du har logget ind fra, genkendes ud fra en tilfældig token (vi gemmer kun en hash af den) sammen med antallet af forkerte adgangskodeforsøg.</li>

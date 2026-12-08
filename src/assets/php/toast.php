@@ -5,6 +5,7 @@
 const HBHUB_TOAST_COOKIE = 'hbHubToast';
 const HBHUB_TOASTS = [
     'login' => 'You are now logged in. Welcome back!',
+    'passwordReset' => 'Your new password has been saved, and you are now logged in. Welcome back!', // after a site admin reset it (login.php)
     'onboarding' => 'Your account has been created. Welcome to HB Hub!',
     'settings' => 'Your settings have been saved.',
     // The status popup on your own profile (otherPages/profile.php)
@@ -34,7 +35,8 @@ const HBHUB_TOASTS = [
     'adminGhostUnbanned' => 'The ghost ban has been lifted.',
     'adminBlocked' => 'Gambling and Games are now blocked for the user, and they can\'t lift it themselves.',
     'adminBlockLifted' => 'The admin block has been lifted.',
-    'adminPassword' => 'The password has been reset and the user has been logged out everywhere.',
+    'adminPassword' => 'The password has been reset. They can now type their name on the login page and choose a new one, until the time under Login runs out.',
+    'adminPasswordCancelled' => 'The password reset has been cancelled.',
     'adminTotpOff' => 'Two-factor login has been removed.',
     'adminLoggedOut' => 'The user has been logged out of every session.',
     'adminChipsAdded' => 'The chips have been added.',
