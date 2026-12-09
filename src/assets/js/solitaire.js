@@ -1,5 +1,6 @@
 // Solitaire (games/solitaire/): the classic Klondike, draw one, as many times through the deck as you like, but with
-// any card (not only a King) allowed on an empty column. Deals the cards, draws them into data-sol-table and handles the moves: a click (or Enter/Space, as every card you can move is a
+// any card (not only a King) allowed on an empty column. Deals the cards (only games that can be won: canBeWon() looks for
+// a way through each shuffle first), draws them into data-sol-table and handles the moves: a click (or Enter/Space, as every card you can move is a
 // button) sends a card where it fits best, a drag puts it where you drop it, and a click on the stock turns a card. It
 // also runs the tools (New game, Undo, Finish), the clock and the pause.
 // It all happens in the browser: nothing goes to the server, and there's no leaderboard. The game being played and the
@@ -41,6 +42,12 @@
         9: [[0, 0], [2, 0], [0, 1 / 3], [2, 1 / 3], [1, 0.5], [0, 2 / 3], [2, 2 / 3], [0, 1], [2, 1]],
         10: [[0, 0], [2, 0], [1, 1 / 6], [0, 1 / 3], [2, 1 / 3], [0, 2 / 3], [2, 2 / 3], [1, 5 / 6], [0, 1], [2, 1]],
     };
+    // How hard deal() works to give a game that can be won (canBeWon()). Tried on 500 shuffles: with 2,000 positions
+    // it found a way through 96% of them, mostly in under a millisecond and at most ~40 ms for one it gave up on
+    const SOLVER_NODES = 2000; // the positions it looks at before giving up on a shuffle
+    const SOLVER_DEPTH = 400; // and how many moves deep it goes
+    const DEAL_TRIES = 20; // shuffles tried before the last one is played anyway
+    const DEAL_BUDGET_MS = 1000; // nor any more after this long
     const UNDO_LIMIT = 200;
     const SAVE_EVERY_MS = 5000;
     const DRAG_START_PX = 6; // how far a card has to be pulled before it's a drag instead of a click
@@ -90,9 +97,9 @@
     }
 
     /**
-     * A new game: 1 to 7 cards in the columns with the last one face up, and the other 24 in the stock.
+     * One shuffle laid out: 1 to 7 cards in the columns with the last one face up, and the other 24 in the stock.
      */
-    function deal() {
+    function dealOnce() {
         const deck = shuffledDeck();
         const tableau = [];
         for (let column = 0; column < 7; column++) {
@@ -102,6 +109,152 @@
             stock: deck, waste: [], foundations: [[], [], [], []], tableau,
             moves: 0, ms: 0, started: false, won: false,
         };
+    }
+
+    /**
+     * A new game that can be won: shuffles until canBeWon() finds a way through one. Most shuffles can be, so it's
+     * usually the first or second; if none is found in DEAL_TRIES shuffles or DEAL_BUDGET_MS (a slow phone), the last
+     * one is played anyway rather than keep the page waiting.
+     */
+    function deal() {
+        const startedAt = performance.now();
+        let dealt = dealOnce();
+        for (let tries = 1; tries < DEAL_TRIES && performance.now() - startedAt < DEAL_BUDGET_MS; tries++) {
+            if (canBeWon(dealt)) break;
+            dealt = dealOnce();
+        }
+        return dealt;
+    }
+
+    // ---- Can a deal be won? ----
+
+    /**
+     * Whether the game dealt can be won, looked for with every card known (which is what "can be won" means for a
+     * deal: there's a way through, not that it's easy to see). A depth-first search over the positions, with a few
+     * shortcuts that keep it quick:
+     * - The stock and waste together are one heap you can take any card from: with one card turned at a time and as
+     *   many rounds as you like, any of them can be reached by turning cards, and turning changes nothing else.
+     * - A card goes up to its foundation at once when no column could still need it (an Ace or a 2, or both cards of
+     *   the other colour one rank lower are up already, so nothing is left that could go on it).
+     * - Only moves that do something are tried: a run in a column moves from its first face-up card (to turn over the
+     *   card under it, or to empty the column) or when the card it uncovers can go up; a whole column never moves to
+     *   an empty one; and of several empty columns only the first is tried (they're all the same).
+     * - A position seen before (with the columns in any order) isn't looked at again.
+     * The shortcuts can miss a way through now and then, and it gives up after SOLVER_NODES positions or SOLVER_DEPTH
+     * moves deep, so false means "none found", not "can't be won". That's fine for deal(), which just shuffles again:
+     * only true has to be right, and it always is, as every move it makes is one the player could make too.
+     */
+    function canBeWon(dealt) {
+        // A position: each column's face-down cards (down) and face-up run (up), top last, the number of cards on each
+        // foundation (found, by suit, which is also the rank of the card that goes there next) and the heap
+        const start = {
+            down: dealt.tableau.map((column) => column.filter((entry) => !entry.up).map((entry) => entry.c)),
+            up: dealt.tableau.map((column) => column.filter((entry) => entry.up).map((entry) => entry.c)),
+            found: dealt.foundations.map((foundation) => foundation.length),
+            heap: [...dealt.stock, ...dealt.waste],
+        };
+        const fitsOn = (card, onto) => isRed(card) !== isRed(onto) && rankOf(card) === rankOf(onto) - 1;
+        const goesUp = (card, found) => found[suitOf(card)] === rankOf(card);
+        const isSafeUp = (card, found) => {
+            const rank = rankOf(card);
+            if (rank <= 1) return true;
+            return isRed(card) ? found[0] >= rank && found[3] >= rank : found[1] >= rank && found[2] >= rank;
+        };
+        // Positions are never changed, only copied: a copy shares the columns, and a move puts new ones in its place
+        const copy = (s) => ({ down: s.down.slice(), up: s.up.slice(), found: s.found.slice(), heap: s.heap });
+        // Takes the top count cards off column t in s, turning over the card under them if that empties the run
+        const takeFrom = (s, t, count) => {
+            const up = s.up[t].slice(0, s.up[t].length - count);
+            if (!up.length && s.down[t].length) {
+                const down = s.down[t].slice();
+                up.push(down.pop());
+                s.down[t] = down;
+            }
+            s.up[t] = up;
+        };
+        // Puts up every card that's safe to (isSafeUp()), until there are none
+        const playSafeCards = (s) => {
+            for (let moved = true; moved;) {
+                moved = false;
+                for (let t = 0; t < 7; t++) {
+                    const top = s.up[t][s.up[t].length - 1];
+                    if (top !== undefined && goesUp(top, s.found) && isSafeUp(top, s.found)) {
+                        s.found[suitOf(top)]++;
+                        takeFrom(s, t, 1);
+                        moved = true;
+                    }
+                }
+                const card = s.heap.find((c) => goesUp(c, s.found) && isSafeUp(c, s.found));
+                if (card !== undefined) {
+                    s.found[suitOf(card)]++;
+                    s.heap = s.heap.filter((c) => c !== card);
+                    moved = true;
+                }
+            }
+        };
+        // The heap is whatever isn't in a column or up, so the columns (in any order) and foundations say it all
+        const asText = (cards) => String.fromCharCode(...cards.map((c) => c + 48));
+        const keyOf = (s) => `${s.found.join(',')};${s.down.map((down, t) => `${asText(down)}/${asText(s.up[t])}`).sort().join(';')}`;
+
+        const seen = new Set();
+        let nodes = 0;
+        const search = (s, depth) => {
+            playSafeCards(s);
+            if (s.found.every((n) => n === 13)) return true;
+            if (nodes >= SOLVER_NODES || depth >= SOLVER_DEPTH) return false;
+            const key = keyOf(s);
+            if (seen.has(key)) return false;
+            seen.add(key);
+            nodes++;
+
+            // Every move worth trying, each with how promising it looks (turning over a card in a long column most)
+            const tries = [];
+            const firstEmpty = s.up.findIndex((up) => !up.length); // a column with no face-up card has none at all
+            for (let t = 0; t < 7; t++) {
+                const up = s.up[t];
+                if (!up.length) continue;
+                const hidden = s.down[t].length;
+                const top = up[up.length - 1];
+                if (goesUp(top, s.found)) {
+                    const next = copy(s);
+                    next.found[suitOf(top)]++;
+                    takeFrom(next, t, 1);
+                    tries.push([up.length === 1 && hidden ? 10 + hidden : 3, next]);
+                }
+                for (let i = 0; i < up.length; i++) {
+                    if (i > 0 && !goesUp(up[i - 1], s.found)) continue;
+                    for (let d = 0; d < 7; d++) {
+                        if (d === t) continue;
+                        const onto = s.up[d];
+                        if (onto.length ? !fitsOn(up[i], onto[onto.length - 1]) : d !== firstEmpty || (i === 0 && !hidden)) continue;
+                        const next = copy(s);
+                        next.up[d] = onto.concat(up.slice(i));
+                        takeFrom(next, t, up.length - i);
+                        tries.push([i === 0 && hidden ? 10 + hidden : 2, next]);
+                    }
+                }
+            }
+            s.heap.forEach((card) => {
+                const rest = s.heap.filter((c) => c !== card);
+                if (goesUp(card, s.found)) {
+                    const next = copy(s);
+                    next.found[suitOf(card)]++;
+                    next.heap = rest;
+                    tries.push([3, next]);
+                }
+                for (let d = 0; d < 7; d++) {
+                    const onto = s.up[d];
+                    if (onto.length ? !fitsOn(card, onto[onto.length - 1]) : d !== firstEmpty) continue;
+                    const next = copy(s);
+                    next.up[d] = onto.concat(card);
+                    next.heap = rest;
+                    tries.push([onto.length ? 1 : 0, next]);
+                }
+            });
+            tries.sort((a, b) => b[0] - a[0]);
+            return tries.some(([, next]) => search(next, depth + 1));
+        };
+        return search(start, 0);
     }
 
     /**

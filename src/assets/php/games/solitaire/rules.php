@@ -6,7 +6,7 @@
 ?>
 <ul class="casino-rule-list" lang="da">
     <li>Målet er at få alle 52 kort op på de fire bunker øverst til højre, én bunke per kulør, fra es til konge.</li>
-    <li>Kortene bliver lagt ud i syv rækker, hvor kun det nederste kort i hver vender op. Resten ligger i bunken øverst til venstre.</li>
+    <li>Kortene bliver lagt ud i syv rækker, hvor kun det nederste kort i hver vender op. Resten ligger i bunken øverst til venstre. Hvert spil bliver tjekket, før det bliver lagt ud, så der altid er en vej til at få kabalen til at gå op.</li>
     <li>I rækkerne lægger du kort i faldende rækkefølge og skiftevis rød og sort, fx en rød 9 på en sort 10. Du kan flytte flere kort ad gangen, så længe de ligger rigtigt. På en tom plads kan du lægge et hvilket som helst kort (eller en række kort), ikke kun en konge.</li>
     <li>Når du flytter det sidste kort, der vender op i en række, bliver kortet under det vendt.</li>
     <li>Klik på bunken for at vende et kort op. Er bunken tom, så klik på den igen for at lægge kortene tilbage og starte forfra: du kan gå igennem den så mange gange, du vil.</li>

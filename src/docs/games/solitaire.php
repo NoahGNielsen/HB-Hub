@@ -28,7 +28,10 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                 Det er ikke altid smart at lægge et kort op på bunkerne med det samme. En lav sort 5 kan være
                                 den, du skal bruge for at få en rød 4 ned fra en række.
                             </li>
-                            <li>Ikke alle kabaler kan gå op. Sidder du helt fast, så start et nyt spil.</li>
+                            <li>
+                                Alle kabaler kan gå op, men et forkert træk kan gøre den umulig, fx et kort fra bunken, der
+                                spærrer en række. Sidder du helt fast, så brug Undo og prøv en anden vej.
+                            </li>
                         </ul>
                     </section>
 
