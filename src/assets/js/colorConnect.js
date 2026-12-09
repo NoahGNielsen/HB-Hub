@@ -218,7 +218,8 @@
 
     /**
      * Lines $paths with $path put in for $color: every other line is cut just before the first square $path goes
-     * through, the way drawing across a line cuts it. Returns the new lines.
+     * through. Drawing never goes onto another line (step()), so only a hint's line cuts anything. Returns the new
+     * lines.
      */
     function withPath(paths, color, path) {
         const taken = new Set(path);
@@ -475,8 +476,8 @@
 
     /**
      * The line being drawn goes one step to square $to: back along itself (shorter), or on to a square next to its
-     * end. Another colour's line there is cut (and comes back if the line goes back off it before it's let go).
-     * Returns whether it went.
+     * end. It can't go onto another colour's line: that has to be shortened or cleared first, so a line you've
+     * already drawn is never cut by drawing over it. Returns whether it went.
      */
     function step(to) {
         const { color, path } = drag;
@@ -488,6 +489,7 @@
             if (!touching(end, to, game.size) || isJoined(path, game.dots[color])) return false;
             const dot = game.dotColor[to];
             if (dot >= 0 && dot !== color) return false; // another colour's dot is in the way
+            if (drag.before.some((line, c) => c !== color && line.includes(to))) return false; // another colour's line is in the way
             path.push(to);
         }
         game.paths = withPath(drag.before, color, path);
