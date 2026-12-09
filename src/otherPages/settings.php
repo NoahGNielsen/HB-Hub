@@ -1264,8 +1264,7 @@ $settingsDeviceCount = count($settingsDevices);
                             <span class="settings-label">Count my games on the leaderboards</span>
                             <span class="settings-hint" id="settings-leaderboards-hint">
                                 Turn this off and the games you play from now on, in the casino and in the games, don't
-                                count towards any leaderboard. The ones you've already played stay on them. Ore Mining Inc.
-                                is one long game, so you're left off its leaderboard while this is off.
+                                count towards any leaderboard. The ones you've already played stay on them.
                             </span>
                         </span>
                         <input type="checkbox" class="settings-switch" name="leaderboards" value="1"<?= $settingsLeaderboardsOn ? ' checked' : '' ?>
