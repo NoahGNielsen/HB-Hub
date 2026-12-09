@@ -136,7 +136,7 @@
   const callout = root.querySelector('[data-blockfall-callout]');
   const note = root.querySelector('[data-blockfall-note]');
   const pad = root.querySelector('[data-blockfall-pad]');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotion = hbHubEffects.reducedMotion; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
   const guest = 'blockfallGuest' in root.dataset;
 
   const readJson = (text) => {
@@ -846,7 +846,7 @@
   // Drawing ----------------------------------------------------------------------------------------------------------
 
   const sharpen = (target, cols, rows) => {
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = hbHubEffects.canvasRatio();
     const width = Math.max(1, Math.round(target.clientWidth * ratio));
     target.width = width;
     target.height = Math.round((width * rows) / cols);

@@ -53,7 +53,7 @@
     const baseTitle = document.title;
     const DIE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
     const KINDS = { street: 'Title deed', ferry: 'Ferry', brewery: 'Brewery' };
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = hbHubEffects.reducedMotion.matches; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
 
     const find = (selector) => root.querySelector(selector);
     const message = find('[data-mt-message]');

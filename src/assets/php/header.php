@@ -31,6 +31,11 @@
 // The Watchdog's script (watchdog.js) is left out for a logged-in user who has turned "Error reports" off in the
 // settings (hbHubErrorReportsOn() in userSettings.php). Visitors who aren't logged in always have it.
 //
+// The games and the casino (/games/..., /casino/..., the free games at /play/...) get the user's "Effects" choice from
+// the settings' Gambling and Games panel (hbHubEffectsSetting() in userSettings.php, "auto" for visitors who aren't
+// logged in) in <meta name="hbhub-effects">, for effects.js, which every page loads. Every other page gets "normal",
+// so nothing changes there.
+//
 // On the test site (dev.noahgajnielsen.dk) every page also gets <meta name="robots" content="noindex, nofollow">.
 require_once __DIR__ . '/maintenance.php';
 require_once __DIR__ . '/userSettings.php';
@@ -39,6 +44,11 @@ require_once __DIR__ . '/userSettings.php';
 $headerUserSettings = hbHubUserSettings($hbHubUser['userSettings'] ?? null);
 $headerUsageStatsOn = !isset($hbHubUser) || hbHubUsageStatsOn($headerUserSettings);
 $headerErrorReportsOn = !isset($hbHubUser) || hbHubErrorReportsOn($headerUserSettings);
+
+// The Effects choice, on the game and casino pages only (see above)
+$headerRequestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$headerIsGamePage = is_string($headerRequestPath) && preg_match('~^/(games|casino|play)(/|$)~', $headerRequestPath) === 1;
+$headerEffects = !$headerIsGamePage ? 'normal' : (isset($hbHubUser) ? hbHubEffectsSetting($headerUserSettings) : 'auto');
 
 $headerCanonical = null;
 if (http_response_code() === 200) {
@@ -84,6 +94,9 @@ $headerKeywords = array_unique([
      Left out when "Error reports" is off in the settings (hbHubErrorReportsOn()). -->
 <script src="/assets/js/watchdog.js?v=<?= filemtime(__DIR__ . '/../js/watchdog.js') ?>" defer></script>
 <?php endif; ?>
+<!-- How much the games move and glow (effects.js). Before the pages' own scripts, so the games' own can read it. -->
+<meta name="hbhub-effects" content="<?= htmlspecialchars($headerEffects) ?>">
+<script src="/assets/js/effects.js?v=<?= filemtime(__DIR__ . '/../js/effects.js') ?>" defer></script>
 <?php if (!empty($hbHubFingerprintDue)): ?>
 <!-- Sends the browser's fingerprint, at most once a day per login (assets/php/fingerprint.php) -->
 <script src="/assets/js/deviceCheck.js?v=<?= filemtime(__DIR__ . '/../js/deviceCheck.js') ?>" defer></script>

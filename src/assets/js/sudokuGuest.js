@@ -476,7 +476,7 @@
         draw();
         save();
         updateClock();
-        if (game.solved) result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+        if (game.solved) result.scrollIntoView({ behavior: hbHubEffects.reducedMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
     }
 
     function startGame(level) {

@@ -105,7 +105,8 @@
   const scoreOut = root.querySelector('[data-snake-score]');
   const bestOut = root.querySelector('[data-snake-best]');
   const note = root.querySelector('[data-snake-note]');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotion = hbHubEffects.reducedMotion; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
+  const SHADOWS = hbHubEffects.shadows; // off for Maximum performance in the settings' Effects (effects.js): shadowBlur is slow
   const guest = 'snakeGuest' in root.dataset; // the guest Snake: no server (see the top)
 
   const readJson = (text) => {
@@ -636,7 +637,7 @@
    * Makes the canvas as sharp as the screen (its CSS size times the pixel ratio), and works out one square's size.
    */
   const resize = () => {
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = hbHubEffects.canvasRatio();
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     canvas.width = width;
     canvas.height = Math.round((width * ROWS) / COLS);
@@ -682,7 +683,7 @@
     red.addColorStop(0, '#ec5b4c');
     red.addColorStop(1, '#bf2c26');
     ctx.fillStyle = red;
-    ctx.shadowColor = COLOUR.shadow;
+    ctx.shadowColor = SHADOWS ? COLOUR.shadow : 'transparent';
     ctx.shadowBlur = size * 0.12;
     ctx.shadowOffsetY = size * 0.08;
     ctx.fill();
@@ -812,7 +813,7 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    ctx.shadowColor = COLOUR.shadow;
+    ctx.shadowColor = SHADOWS ? COLOUR.shadow : 'transparent';
     ctx.shadowBlur = size * 0.14;
     ctx.shadowOffsetY = size * 0.1;
     strokeLine(points, size * 0.8, COLOUR.snakeEdge);
@@ -854,7 +855,7 @@
       ctx.beginPath();
       ctx.arc(eye.x, eye.y, size * 0.29, 0, Math.PI * 2);
       ctx.fillStyle = COLOUR.eyeRing;
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
+      ctx.shadowColor = SHADOWS ? 'rgba(0, 0, 0, 0.2)' : 'transparent';
       ctx.shadowBlur = size * 0.06;
       ctx.fill();
       ctx.shadowColor = 'transparent';

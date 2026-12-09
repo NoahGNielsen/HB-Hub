@@ -114,6 +114,23 @@ function hbHubLeaderboardsFlag(PDO $db, int $userId): int
 }
 
 /**
+ * The choices for effects (the "Effects" choice in the settings' Gambling and Games panel), in the order they're shown:
+ * how much the games and the casino move and glow, for slower school computers. assets/js/effects.js says what each
+ * one does; auto (the default) is the site as it always was, unless the computer looks too weak for it.
+ */
+const HBHUB_EFFECTS_CHOICES = ['maxPerformance', 'performance', 'auto', 'quality'];
+
+/**
+ * The user's Effects choice (effects), one of HBHUB_EFFECTS_CHOICES. auto for accounts from before the setting, or when
+ * what's saved isn't one of them.
+ */
+function hbHubEffectsSetting(array $settings): string
+{
+    $effects = $settings['effects'] ?? 'auto';
+    return in_array($effects, HBHUB_EFFECTS_CHOICES, true) ? $effects : 'auto';
+}
+
+/**
  * Whether the user muted the chat right now, so it doesn't send them notifications (chatMuted in their settings,
  * keyed by chatId). A mute with a Unix time in chatMutedUntil ends then, one without lasts until they unmute it.
  */

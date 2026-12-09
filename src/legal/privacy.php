@@ -52,6 +52,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubGuestMinerRun:<tab id>' => 'Det samme som hbHubMinerRun, når du spiller uden en konto. Sendes kun med den næste gemning af gæstespillet, aldrig til en kontos spil.',
     'hbHubGuestPrompt' => 'Hvor mange sekunder du har spillet de gratis spil uden en konto, så opfordringen til at oprette dig kun vises en gang imellem.',
     'hbHubAppPrompt' => 'At opfordringen til at føje HB Hub til din hjemmeskærm er vist (eller at du allerede bruger den derfra), så den kun vises én gang.',
+    'hbHubEffectsAuto' => 'Kun når Effects står på Auto: om din computer ser ud til at være for langsom til spillenes effekter (ud fra grafikkortets navn, antal processorkerner og hukommelse), så det kun skal undersøges én gang pr. fane. Gemmes i session storage, sendes ingen steder hen og slettes, når fanen lukkes.',
     'hbHubCookieNotice' => 'At du har lukket cookie-beskeden.',
     'hbHubTermsAgreed, hbHubPrivacyAgreed' => 'Datoerne for de vilkår og den privatlivspolitik, du sidst har accepteret, så du kun får besked, når de ændres igen.',
 ];
@@ -120,7 +121,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <ul>
                             <li>Dit brugernavn og, hvis du tilføjer dem, profilbillede, bio, status (emoji, kort tekst og udløbstidspunkt), uddannelsesmærke og banner (to farver og en retning, et billede eller en GIF fra Giphy, som gemmes som GIF'ens id).</li>
                             <li>Din klasse: det år, du startede på HTX, og din studieretning, eller at du ikke går på HTX. Din årgang beregnes ud fra startåret. Går du på HTX, bliver du automatisk medlem af din klasses gruppechat.</li>
-                            <li>Dine indstillinger, fx hvilke chats du har gjort lydløse, skjult eller blokeret, dine notifikationsvalg, om Casino og Spil er blokeret (af dig eller af en side-admin), og om dine spil tæller på ranglisterne.</li>
+                            <li>Dine indstillinger, fx hvilke chats du har gjort lydløse, skjult eller blokeret, dine notifikationsvalg, om Casino og Spil er blokeret (af dig eller af en side-admin), og om dine spil tæller på ranglisterne, og hvor mange effekter spillene og casinoet viser (Effects).</li>
                             <li>Hvornår kontoen blev oprettet, og hvornår du sidst var aktiv.</li>
                             <li>
                                 Kobler du en Discord-konto til: dens Discord-id og brugernavn. Brugernavnet vises i dine indstillinger
