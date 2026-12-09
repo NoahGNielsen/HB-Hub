@@ -38,6 +38,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubMinerKeysHelp' => 'Om Ore Mining Inc. har vist dig vejledningen til genvejstasterne.',
     'hbHubMinerAutoWarp, hbHubMinerAutoCrunch' => 'Om Ore Mining Inc.s Autopilot og Auto Crunch er slået til eller fra.',
     'hbHubMinerAutoWarpTimes, hbHubMinerAutoCrunchTimes' => 'Den grænse, du har angivet for, hvornår Autopilot og Auto Crunch udfører et Warp Jump eller Big Crunch.',
+    'hbHubMinerSkipWarpConfirm, hbHubMinerSkipCrunchConfirm, hbHubMinerSkipRipConfirm' => 'Om Ore Mining Inc. skal springe spørgsmålet "er du sikker?" over ved Warp Jump, Big Crunch og Big Rip (Settings i spillet).',
     'hbHubMinerRun:<tab id>' => 'Mens Ore Mining Inc. er åbent: dine handlinger, der endnu ikke er gemt, og en løbende nedbrudslog, opdateret hvert sekund. Lukker eller går spillet ned før en gemning, sendes handlingerne med den første gemning, næste gang du åbner det, og slettes derefter. Nedbrudsloggen bliver liggende, til du har svaret på, om en nedbrudsrapport må sendes, og sendes kun, hvis du siger ja.',
     'hbHubMiner (IndexedDB)' => 'En nedbrudsrapport, som spillet skriver, hvis det fryser. Den sendes kun, hvis du siger ja, næste gang du åbner spillet, og slettes under alle omstændigheder. Spiller du uden en konto, sendes den aldrig.',
     '/idbfs, UnityCache (IndexedDB)' => 'Kun i Slope: spillets gemte data (/idbfs, bl.a. din bedste score og scoren i dit seneste spil) og en kopi af spillets filer, så det starter hurtigere næste gang (UnityCache). Begge skrives af spillet selv. Når et spil slutter, læser siden scoren i det spil fra /idbfs og sender den til HB Hub til ranglisten (se Casino og spil); resten forlader aldrig din browser.',
@@ -239,9 +240,14 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li>
                                 Ore Mining Inc.: dit gemte spil, dvs. din fremgang (ressourcer, bygninger, opgraderinger, færdigheder,
                                 præstationer, klik, Star Shards og køb i Shard Shop, valgte skins og effekter, Starbound Shifts og
-                                Anomalies, inklusive gemte Anomalies og bedste tider), hvornår du startede og sidst gemte, antallet af
+                                Anomalies, inklusive gemte Anomalies og bedste tider, hvor mange kometer der er gået siden den sidste
+                                Diamond Comet, og Milky Way: hvor dybt du har gravet, din Geology, dine bor og elektroner), hvornår du
+                                startede og sidst gemte, antallet af
                                 nylige gemninger (for at forhindre overbelastning), og et tilfældigt id for fanen. Hvert 30. sekund sender
                                 spillet dine handlinger siden sidste gemning, så serveren kan kontrollere dem; kun resultatet gemmes.
+                                Åbner du spillet på vores testside (dev.noahgajnielsen.dk), gemmes en kopi af dit spil for sig, kopieret
+                                fra dit rigtige spil første gang, så testsiden aldrig ændrer dit rigtige spil. Kopien er med på
+                                testsidens rangliste og slettes sammen med din konto.
                                 Spillet registrerer i din browser, hvordan du klikker, for at opdage autoklikkere, men sender kun, om et
                                 klik lignede en autoklikker, og det gemmes ikke. Ranglisten viser kun totaler, og fanen Rising viser kun
                                 spillere, der ikke har lært hele færdighedstræet.

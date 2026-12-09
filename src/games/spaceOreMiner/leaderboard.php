@@ -12,6 +12,8 @@
 // HBHub-MinerAnomalyTimes. Players' titles (hbHubMinerTitles()) are under their names on every tab.
 // The game is one save that never ends, so a player who has turned leaderboards off in their settings is left off every
 // tab for as long as it's off (hbHubLeaderboardsOn() in assets/php/userSettings.php), rather than only their new games.
+// On the dev site the first tabs are the dev site's own copies of the saves (hbHubMinerSavesTable()), so testing there
+// never shows up on the real one.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spaceOreMiner/miner.php';
@@ -198,7 +200,7 @@ $rows = [];
 if (in_array($board, LEADERBOARD_SORTED_BOARDS, true)) {
     $statement = $db->prepare('SELECT s.userId, u.userName, u.userAvatarAttachmentId, s.saveOreAllTime, s.saveOrePerSecond,
             s.saveDarkMatter, s.saveAntimatter, s.saveStrangeMatter, s.saveWarps, s.saveClicks, s.saveAchievements
-        FROM `HBHub-MinerSaves` s
+        FROM ' . hbHubMinerSavesTable() . ' s
         JOIN `HBHub-Users` u ON u.userId = s.userId
         WHERE s.saveOreAllTime > 0 AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . ($board === 'rising' ? ' AND s.saveSkills < ?' : '') . '
         ORDER BY ' . LEADERBOARD_COLUMNS[$sort][2] . ' ' . ($dir === 'asc' ? 'ASC' : 'DESC') . ', s.saveOreAllTime DESC, u.userName

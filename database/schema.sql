@@ -1047,6 +1047,31 @@ CREATE TABLE `HBHub-MinerSaves` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-MinerDevSaves`
+--
+
+CREATE TABLE `HBHub-MinerDevSaves` (
+  `userId` int UNSIGNED NOT NULL,
+  `saveState` json NOT NULL COMMENT 'The dev site''s copy of the game, the same shape as saveState in HBHub-MinerSaves',
+  `saveTab` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'As in HBHub-MinerSaves',
+  `saveOreAllTime` double NOT NULL DEFAULT 0 COMMENT 'For the dev site''s leaderboard, as in HBHub-MinerSaves (and the rest of these numbers)',
+  `saveOrePerSecond` double NOT NULL DEFAULT 0,
+  `saveDarkMatter` double NOT NULL DEFAULT 0,
+  `saveAntimatter` double NOT NULL DEFAULT 0,
+  `saveStrangeMatter` int UNSIGNED NOT NULL DEFAULT 0,
+  `saveWarps` int UNSIGNED NOT NULL DEFAULT 0,
+  `saveClicks` bigint UNSIGNED NOT NULL DEFAULT 0,
+  `saveAchievements` smallint UNSIGNED NOT NULL DEFAULT 0,
+  `saveSkills` tinyint UNSIGNED NOT NULL DEFAULT 0,
+  `saveStartTimestamp` datetime NOT NULL COMMENT 'UTC, when it was copied (or the first save, for a new game)',
+  `saveUpdatedTimestamp` datetime NOT NULL COMMENT 'UTC, the last save',
+  `saveRateCount` smallint UNSIGNED NOT NULL DEFAULT 0,
+  `saveRateTimestamp` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Ore Mining Inc. on the dev site only (dev.noahgajnielsen.dk): a copy of each player''s save, made the first time they open the game there, so testing never changes the real save in HBHub-MinerSaves (hbHubMinerSavesTable() in src/assets/php/games/spaceOreMiner/miner.php)';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-PageSources`
 --
 
@@ -1774,6 +1799,13 @@ ALTER TABLE `HBHub-MinerSaves`
   ADD KEY `oreAllTime` (`saveOreAllTime`);
 
 --
+-- Indexes for table `HBHub-MinerDevSaves`
+--
+ALTER TABLE `HBHub-MinerDevSaves`
+  ADD PRIMARY KEY (`userId`) COMMENT 'One save per user',
+  ADD KEY `oreAllTime` (`saveOreAllTime`);
+
+--
 -- Indexes for table `HBHub-PageSources`
 --
 ALTER TABLE `HBHub-PageSources`
@@ -2493,6 +2525,12 @@ ALTER TABLE `HBHub-MinerCrashReports`
 --
 ALTER TABLE `HBHub-MinerSaves`
   ADD CONSTRAINT `fk_minersaves_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-MinerDevSaves`
+--
+ALTER TABLE `HBHub-MinerDevSaves`
+  ADD CONSTRAINT `fk_minerdevsaves_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-RouletteBets`

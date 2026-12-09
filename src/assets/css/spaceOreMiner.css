@@ -1,7 +1,7 @@
-/* Ore Mining Inc. (games/spaceOreMiner/): the buttons at the top, the menu down the right side, the seven views (Ore: the asteroid and
+/* Ore Mining Inc. (games/spaceOreMiner/): the buttons at the top, the menu down the right side, the views (Ore: the asteroid and
    the store; Dark Matter: the Warp Jump; Antimatter: the Big Crunch; Strange Matter: the Big Rip and the skill tree;
    Engine: the Cosmic Engines; Anomalies: the challenge runs, with the banner over every view while in one; Shard Shop: spending
-   Star Shards), the popups (stats, achievements, how to play), the comet and the Star Shard flying across the
+   Star Shards; Skins; the Milky Way: digging into Earth and the atom, at the end), the popups (stats, achievements, settings, how to play), the comet and the Star Shard flying across the
    screen and the messages in the corner. Loaded after casino.css and games.css; spaceOreMiner.js fills it all in. The leaderboard
    loads it too, for its tabs (.miner-menu). */
 .casino.miner {
@@ -13,6 +13,7 @@
   --miner-engine: #ffa94d;
   --miner-anomaly: #ff5d73;
   --miner-shard: #ff9ee6; /* Star Shards, with --miner-diamond for their shimmer */
+  --miner-milky: #6fb7ff; /* the Milky Way */
   --miner-gap: 16px;
   max-width: 1180px;
   margin: 0 auto;
@@ -6562,6 +6563,467 @@ body:has(.miner[data-backdrop="aurora"]),
   .miner-shop-swatch[data-skin],
   .miner-asteroid:is([data-skin="prism"], [data-skin="lavaLamp"], [data-skin="northernLights"], [data-skin="pocketGalaxy"], [data-skin="disco"]),
   .miner-asteroid:is([data-skin="prism"], [data-skin="lavaLamp"], [data-skin="northernLights"], [data-skin="pocketGalaxy"], [data-skin="disco"]):is(.is-hit, .is-hit-again) {
+    animation: none;
+  }
+}
+
+/* ----- The Milky Way (9 Dec 2026, .miner-prestige.is-milky), in sky blue with Earth's green: built like the other
+   views, with a spiral galaxy turning in a ring on top. Under it Earth cut in half (.miner-planet, an SVG drawn in
+   index.php: the crust far thicker than it is, so it shows), with the shaft dug so far (spaceOreMiner.js moves its end),
+   the numbers and the layers next to it, the drills (cards like the Dark Matter upgrades), what the layers give, and
+   the atom: the Milky Way as the nucleus, a dashed shell for each planet and its electrons as round buttons spread
+   round it (--shell and --angle, from renderAtom()). is-paused while the player is in an Anomaly. Also the unlock card
+   at the top of the Dark Matter view, the test site's banner and the Settings popup. */
+.miner-menu-link.is-milkyWay {
+  --miner-view-colour: var(--miner-milky);
+}
+
+.miner-prestige.is-milky {
+  --view: var(--miner-milky);
+  --view-2: #5fd068;
+}
+
+.miner-prestige.is-milky .miner-art-ring.is-1 {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 2px dashed color-mix(in srgb, var(--view) 45%, transparent);
+  animation: miner-spin 50s linear infinite;
+}
+
+.miner-prestige.is-milky .miner-art-ring.is-2 {
+  width: 78%;
+  height: 78%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--view) 35%, transparent), transparent 70%);
+  animation: miner-throb 3s ease-in-out infinite alternate;
+}
+
+.miner-prestige-art > .miner-art-galaxy {
+  width: 70%;
+  height: 70%;
+  border-radius: 0;
+  animation: miner-spin 60s linear infinite;
+}
+
+/* The test site's banner (hbHubMinerIsDevSite()): a copy of the game, so nobody thinks it's their real one */
+.miner-dev-banner {
+  margin: 0 0 var(--miner-gap);
+  padding: 8px 12px;
+  border: 1px dashed #ffd95e;
+  border-radius: 12px;
+  background: color-mix(in srgb, #ffd95e 12%, var(--background));
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The unlock card at the top of the Dark Matter view, lit up (is-ready) once there's enough Dark Matter */
+.miner-milky-unlock {
+  --view: var(--miner-milky);
+  margin-bottom: var(--miner-gap);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid color-mix(in srgb, var(--view) 30%, transparent);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 0% 50%, color-mix(in srgb, var(--view) 22%, transparent), transparent 60%), var(--background);
+}
+
+.miner-milky-unlock.is-ready {
+  border-color: var(--view);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--view) 25%, transparent);
+}
+
+.miner-milky-unlock-icon {
+  width: 64px;
+  height: 64px;
+}
+
+.miner-milky-unlock-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.miner-milky-unlock-title {
+  margin: 0 0 4px;
+}
+
+.miner-milky-unlock-text {
+  margin: 0;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.miner-milky-unlock-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .miner-milky-unlock {
+    flex-wrap: wrap;
+  }
+}
+
+/* The view's body: Earth and its numbers side by side, then the lists and the atom across the whole width */
+.miner-milky {
+  margin-top: var(--miner-gap);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--miner-gap);
+  align-items: start;
+}
+
+.miner-milky-lists,
+.miner-atom-box {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 760px) {
+  .miner-milky {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.miner-milky-planet {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.miner-planet {
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.miner-planet:focus-visible {
+  outline: 3px solid var(--view);
+  outline-offset: 4px;
+}
+
+.miner-planet:disabled {
+  cursor: default;
+}
+
+.miner-planet.is-hit {
+  animation: miner-hit 0.12s;
+}
+
+.miner-planet.is-hit-again {
+  animation: miner-hit-again 0.12s;
+}
+
+.miner-planet-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 24px color-mix(in srgb, var(--view) 35%, transparent));
+  transition: filter 0.6s, opacity 0.6s;
+}
+
+.miner-planet-crust { fill: #8a6a4a; stroke: #3b7ddd; stroke-width: 3; }
+.miner-planet-mantle { fill: #c2551d; }
+.miner-planet-outer-core { fill: #f08a24; }
+.miner-planet-inner-core { fill: #ffd95e; }
+
+/* Grass and sea along the top, where the digging starts */
+.miner-planet-surface {
+  fill: none;
+  stroke: #5fd068;
+  stroke-width: 4;
+  stroke-dasharray: 22 12;
+}
+
+.miner-planet-shaft {
+  stroke: #14091f;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.miner-planet-drill {
+  fill: #e3e9f2;
+  stroke: #ffd95e;
+  stroke-width: 1.5;
+}
+
+.miner-planet.is-done .miner-planet-drill {
+  fill: #ffd95e;
+  filter: drop-shadow(0 0 6px #fff);
+}
+
+.miner-prestige.is-milky.is-paused .miner-planet-art {
+  filter: grayscale(0.7);
+  opacity: 0.6;
+}
+
+.miner-milky-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.miner-milky-numbers {
+  margin-top: 0;
+}
+
+/* The layers, each with its colour from the picture: dim until reached, outlined while the digging is in it */
+.miner-milky-layers {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.miner-milky-layer {
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-left: 6px solid var(--layer);
+  border-radius: 10px;
+  background: var(--background);
+  opacity: 0.5;
+}
+
+.miner-milky-layer.is-crust { --layer: #8a6a4a; }
+.miner-milky-layer.is-mantle { --layer: #c2551d; }
+.miner-milky-layer.is-outerCore { --layer: #f08a24; }
+.miner-milky-layer.is-innerCore { --layer: #ffd95e; }
+
+.miner-milky-layer.is-reached {
+  opacity: 1;
+}
+
+.miner-milky-layer.is-current {
+  box-shadow: inset 0 0 0 1px var(--layer);
+  font-weight: 700;
+}
+
+.miner-milky-layer-depth {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+/* What the layers give: dashed until reached */
+.miner-milky-perks {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  list-style: none;
+}
+
+.miner-milky-perk {
+  padding: 14px;
+  display: flex;
+  gap: 12px;
+  border: 1px dashed color-mix(in srgb, var(--text) 20%, transparent);
+  border-radius: 14px;
+  background: var(--background);
+  opacity: 0.7;
+}
+
+.miner-milky-perk.is-reached {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--view) 50%, transparent);
+  background: color-mix(in srgb, var(--view) 9%, var(--background));
+  opacity: 1;
+}
+
+.miner-milky-perk-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--view) 14%, transparent);
+  font-size: 1.4rem;
+}
+
+.miner-milky-perk-info {
+  display: grid;
+  gap: 4px;
+}
+
+.miner-milky-perk-name {
+  font-weight: 700;
+}
+
+.miner-milky-perk-text {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  opacity: 0.75;
+}
+
+.miner-milky-perk-where {
+  color: var(--view);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* The atom */
+.miner-atom {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+@media (max-width: 640px) {
+  .miner-atom {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+.miner-atom-picture {
+  --shell-gap: 52px; /* how much further out each shell is */
+  position: relative;
+  width: 260px;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.miner-atom-nucleus {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  translate: -50% -50%;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--view) 60%, transparent));
+  animation: miner-spin 40s linear infinite;
+}
+
+.miner-atom-shell {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--shell) * var(--shell-gap) * 2);
+  height: calc(var(--shell) * var(--shell-gap) * 2);
+  translate: -50% -50%;
+  border: 2px dashed color-mix(in srgb, var(--view) 45%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: miner-spin 30s linear infinite;
+}
+
+.miner-atom-electron {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--angle)) translate(calc(var(--shell) * var(--shell-gap))) rotate(calc(-1 * var(--angle)));
+  border: 2px solid color-mix(in srgb, var(--view) 60%, transparent);
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: box-shadow 0.2s, background 0.2s;
+}
+
+.miner-atom-electron.is-empty {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-style: dashed;
+  cursor: default;
+  opacity: 0.4;
+}
+
+.miner-atom-electron.is-learned {
+  background: var(--view);
+  color: var(--on-view);
+}
+
+.miner-atom-electron.is-excited {
+  box-shadow: 0 0 16px var(--view);
+}
+
+.miner-atom-electron[aria-pressed="true"] {
+  outline: 3px solid #ffd95e;
+  outline-offset: 2px;
+}
+
+.miner-atom-electron:focus-visible {
+  outline: 3px solid var(--text);
+}
+
+.miner-atom-info {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--background);
+}
+
+.miner-atom-name {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.miner-atom-text {
+  margin: 0 0 8px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.miner-atom-level {
+  margin: 0 0 12px;
+  color: var(--view);
+  font-weight: 700;
+}
+
+.miner-atom-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.miner-atom-cap {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* The Settings popup's switches */
+.miner-setting {
+  margin: 8px 0;
+}
+
+/* Blue Marble: the asteroid skin for reaching the centre of the Earth */
+:is(.miner-asteroid, .miner-shop-swatch)[data-skin="earth"] { --rock-light: #bfe8ff; --rock: #3b7ddd; --rock-dark: #0b2a5c; --rock-glow: rgba(95, 208, 104, 0.4); }
+.miner-comet[data-skin="earth"] { --miner-gold: #5fd068; }
+
+/* Less motion: the galaxy, the rings and the atom hold still, and Earth doesn't wobble */
+@media (prefers-reduced-motion: reduce) {
+  .miner-prestige.is-milky .miner-art-ring.is-1,
+  .miner-prestige.is-milky .miner-art-ring.is-2,
+  .miner-prestige-art > .miner-art-galaxy,
+  .miner-atom-nucleus,
+  .miner-atom-shell,
+  .miner-planet.is-hit,
+  .miner-planet.is-hit-again {
     animation: none;
   }
 }

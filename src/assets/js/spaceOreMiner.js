@@ -10,14 +10,17 @@
 // when it's closed. The server answers with the save as it worked it out, and the game carries on from that, with
 // whatever was done while the save was on its way done again on top.
 // Times are the server's Unix ms (the difference to this computer's clock is measured on every save).
-// The page has eight views (Ore, Dark Matter, Antimatter, Strange Matter, Engine, Anomalies, Shard Shop, Skins, in data-miner-view): the menu's links switch
+// The page has nine views (Ore, Dark Matter, Antimatter, Strange Matter, Engine, Anomalies, Milky Way, Shard Shop, Skins, in data-miner-view): the menu's links switch
 // between them here, with history.pushState, so the game keeps running instead of the page loading again. The Strange
 // Matter view has the skill tree, drawn here from the skills (see renderTree()). The Engine view is the Engine
 // the whole site is building together (see "The Cosmic Engine"): every save's answer says how far it is. The Anomalies view has
 // the challenge runs (see "Anomalies"): while the player is in one, its game is the one played (state), inside the
 // save (saveState), and a banner over every view says so. The Shard Shop view spends Star Shards (see "Star Shards"),
-// and the Skins view picks how the game looks (see "The Skins view").
-// Stats, achievements and how to play are popups (data-miner-popup), opened by the buttons by the title (data-miner-open).
+// the Skins view picks how the game looks (see "The Skins view"), and the Milky Way view digs into Earth for Geology,
+// the layers' perks and the atom's electrons (see "The Milky Way" and "The Milky Way view"; bought once with Dark Matter).
+// Stats, achievements, settings and how to play are popups (data-miner-popup), opened by the buttons by the title
+// (data-miner-open). The settings are the switches that skip the Warp Jump, Big Crunch and Big Rip's "are you sure?"
+// boxes, kept in localStorage (SKIP_CONFIRM_KEYS).
 // What hasn't been saved yet is also kept in the browser, so a page that crashes or freezes doesn't lose it: the next
 // one sends it with its first save. A watchdog worker (data-watchdog, spaceOreMinerWatchdog.js) notices when the page
 // freezes, and the next time the game is opened after one, it asks whether it may send a crash report. See "Crash
@@ -66,6 +69,9 @@
     const BACKDROPS = CONFIG.backdrops;
     const ENGINES = CONFIG.engines; // by number
     const SHOP = CONFIG.shop; // the Shard Shop, in its order
+    const PLANETS = CONFIG.planets; // the Milky Way's, in shell order (HBHUB_MINER_PLANETS)
+    const LAYER_PERKS = CONFIG.layerPerks;
+    const ELECTRONS = CONFIG.electrons;
 
     // ----- The game: the same as miner.php. s is the save (hbHubMinerNewState() there has its shape).
 
@@ -85,7 +91,7 @@
     const hasAnti = (s, id) => s.antiUpgrades.includes(id);
     const hasSkill = (s, id) => s.skills.includes(id);
     const mod = (s, id) => s.mods.includes(id); // an Anomaly's game with its rules (hbHubMinerMod())
-    const sum =(values) => values.reduce((total, value) => total + value, 0);
+    const sum = (values) => values.reduce((total, value) => total + value, 0);
 
     // Whether a skill can be learned now, Strange Matter aside (hbHubMinerSkillOpen())
     const skillOpen = (s, id) => !hasSkill(s, id) && SKILLS[id].after.every((afterId) => hasSkill(s, afterId));
@@ -275,7 +281,20 @@
     const darkBonus = (s) => (hasDark(s, 'reactor') ? CONFIG.darkBonusReactor : CONFIG.darkBonus) + skillEffects(s).darkBonus;
     const antiBonus = (s) => (hasAnti(s, 'antiReactor') ? CONFIG.antiBonusReactor : CONFIG.antiBonus) + skillEffects(s).antiBonus;
     const antiMultiplier = (s) => 1 + antiBonus(s) * s.antimatterEarned;
-    const strangeMultiplier = (s) => 1 + CONFIG.strangeBonus * s.strangeEarned;
+    // base to the power of a whole number, by squaring, with the same multiplications in the same order as
+    // hbHubMinerPowInt(), so both get the very same number (** and Math.pow can differ from PHP's in the last digit)
+    function powInt(base, exponent) {
+        let result = 1;
+        while (exponent > 0) {
+            if (exponent % 2 === 1) result *= base;
+            exponent = Math.floor(exponent / 2);
+            if (exponent > 0) base *= base;
+        }
+        return result;
+    }
+
+    // strangeBase to the power of the Strange Matter ever earned (hbHubMinerStrangeMultiplier())
+    const strangeMultiplier = (s) => Math.min(powInt(CONFIG.strangeBase, s.strangeEarned), Number.MAX_VALUE);
     const cometPower = (s) => (hasAnti(s, 'antiComets') ? 2 : 1) * skillEffects(s).cometPower;
     const upgradeCost = (s, id) => UPGRADES[id].cost * skillEffects(s).upgradeCost * engineEffects(s).upgradeCost;
 
@@ -473,24 +492,39 @@
     }
 
     const cometStay = (s) => Math.floor((has(s, 'magnet') ? CONFIG.cometStayMs * 2 : CONFIG.cometStayMs) * skillEffects(s).cometStay)
-        + engineEffects(s).cometStay;
+        + engineEffects(s).cometStay + Math.trunc(milkyEffects(s).cometStay);
 
     // How long a comet's effect lasts, in ms (hbHubMinerCometLength())
     const cometLength = (s, kind) => Math.floor(COMETS[kind].ms * (has(s, 'tail') ? 2 : 1) * skillEffects(s).cometLength
         * (kind === 'diamond' ? 1 : engineEffects(s).cometLength));
 
+    // The Diamond chance before the pity, 0 without Lucky Stars or Strange Diamonds (hbHubMinerDiamondChance())
+    function diamondChance(s) {
+        let chance = (has(s, 'luckyStars') ? CONFIG.diamondChance : 0) + skillEffects(s).diamond;
+        if (chance > 0) chance += engineEffects(s).diamond; // only adds to a chance there is
+        return chance;
+    }
+
+    // With the pity: more likely the longer since the last Diamond Comet, up to diamondPityMax (hbHubMinerCometKind())
     function cometKind(s) {
         const n = s.comet.n;
-        let diamondChance = (has(s, 'luckyStars') ? CONFIG.diamondChance : 0) + skillEffects(s).diamond;
-        if (diamondChance > 0) diamondChance += engineEffects(s).diamond; // only adds to a chance there is
-        if (diamondChance > 0 &&random(s.seed, n, SALT_DIAMOND) < diamondChance) return 'diamond';
+        let chance = diamondChance(s);
+        if (chance > 0) chance = Math.max(chance, Math.min(CONFIG.diamondPityMax, chance + (s.diamondPity ?? 0) * CONFIG.diamondPityStep));
+        if (chance > 0 && random(s.seed, n, SALT_DIAMOND) < chance) return 'diamond';
         const roll = random(s.seed, n, SALT_COMET_KIND);
         return roll < 0.45 ? 'frenzy' : (roll < 0.9 ? 'lucky' : 'storm');
+    }
+
+    // Counts the current comet towards the pity just before the next one is lined up (hbHubMinerCometGone())
+    function cometGone(s, kind) {
+        if (kind === 'diamond') s.diamondPity = 0;
+        else if (diamondChance(s) > 0) s.diamondPity = (s.diamondPity ?? 0) + 1;
     }
 
     function cometsPassed(s) {
         for (let skipped = 0; s.tick > s.comet.at + cometStay(s); skipped++) {
             const leftAt = s.comet.at + cometStay(s);
+            cometGone(s, cometKind(s));
             s.comet.n++;
             s.comet.at = (skipped < 10000 ? leftAt : s.tick) + cometWait(s, s.comet.n);
         }
@@ -533,6 +567,7 @@
                 shift(s, 'playing', next - s.tick, given);
             }
             earn(s, ore);
+            if (s.milkyWay) drillsDig(s, next - s.tick, s.tick >= fullUntil ? share * milkyEffects(s).awayDig : 1); // the Milky Way's drills
             s.tick = next;
             for (const [kind, running] of Object.entries(s.buffs)) {
                 if (running.until <= next) delete s.buffs[kind];
@@ -610,17 +645,18 @@
 
     function ripGain(s) {
         if (s.antimatterEarned < CONFIG.ripAnti) return 0;
-        return Math.max(0, Math.floor(strangeTotal(s.antimatterEarned) * skillEffects(s).strangeGain) - s.strangeEarned);
+        return Math.max(0, Math.floor(strangeTotal(s.antimatterEarned) * skillEffects(s).strangeGain * (1 + milkyEffects(s).strangeGain)) - s.strangeEarned);
     }
 
     // For the hint: the first Antimatter earned in this multiverse at which a Big Rip would give more than it does now,
     // and what it would give then ({at, gain}), or null past all numbers. Only for showing, so it's not in the PHP.
     function nextRip(s) {
         const effects = skillEffects(s);
+        const milkyGain = 1 + milkyEffects(s).strangeGain;
         const now = ripGain(s);
         let at = Math.max(s.antimatterEarned, CONFIG.ripAnti);
         for (let step = 0; step < 10000 && at < Infinity; step++) {
-            const gain = Math.max(0, Math.floor(strangeTotal(at) * effects.strangeGain) - s.strangeEarned);
+            const gain = Math.max(0, Math.floor(strangeTotal(at) * effects.strangeGain * milkyGain) - s.strangeEarned);
             if (gain > now) return { at, gain };
             at = nextStrange(at);
         }
@@ -676,6 +712,7 @@
         }
         s.comets++;
         if (kind === 'diamond') s.diamonds++;
+        cometGone(s, kind);
         s.comet.n++;
         s.comet.at = time + cometWait(s, s.comet.n);
         return { kind, ore };
@@ -812,6 +849,175 @@
         newRun(s);
     }
 
+    // ----- The Milky Way (the same as its part of miner.php): digging into the planets of PLANETS, with clicks and
+    // drills, for each planet's currency, the layer perks (LAYER_PERKS) and the atom's electrons (ELECTRONS). The player's
+    // own game's only: s.milkyWay is {planets: {id: {depth, currency, earned, clicks, drills}}, electrons: {id: level}}.
+
+    const planetEnd = (planetId) => Object.values(PLANETS[planetId].layers).at(-1).to;
+    const planetDone = (s, planetId) => s.milkyWay?.planets[planetId] !== undefined && s.milkyWay.planets[planetId].depth >= planetEnd(planetId);
+
+    // The layer a depth is in ({id, ...the layer}), or null at the centre
+    function layerAt(planetId, depth) {
+        const entry = Object.entries(PLANETS[planetId].layers).find(([, layer]) => layer.to > depth);
+        return entry ? { id: entry[0], ...entry[1] } : null;
+    }
+
+    // The layer perks reached, planet by planet and layer by layer from the top (hbHubMinerLayerPerks())
+    function layerPerks(s) {
+        const perks = [];
+        for (const [planetId, planet] of Object.entries(s.milkyWay?.planets ?? {})) {
+            let top = 0;
+            for (const layer of Object.values(PLANETS[planetId].layers)) {
+                if (layer.perk !== undefined && planet.depth >= top) perks.push(layer.perk);
+                top = layer.to;
+            }
+            if (planet.depth >= planetEnd(planetId)) perks.push(PLANETS[planetId].centrePerk);
+        }
+        return perks;
+    }
+
+    const electronValue = (id, level) => ELECTRONS[id].value * (1 + CONFIG.exciteStep * level);
+
+    // What the layer perks and electrons do together (hbHubMinerMilkyEffects())
+    function milkyEffects(s) {
+        const effects = { currency: 0, dig: 0, strangeGain: 0, cometStay: 0, awayDig: 1 };
+        if (!s.milkyWay) return effects;
+        for (const perkId of layerPerks(s)) {
+            const perk = LAYER_PERKS[perkId];
+            if (perk.times !== undefined) effects[perk.type] *= perk.times;
+            else effects[perk.type] += perk.value;
+        }
+        for (const [id, electron] of Object.entries(ELECTRONS)) {
+            if (s.milkyWay.electrons[id] !== undefined) effects[electron.type] += electronValue(id, s.milkyWay.electrons[id]);
+        }
+        return effects;
+    }
+
+    // How many times as fast digging goes: the ore per second's log10, rounded down to thousandths, and the dig
+    // electrons (hbHubMinerDigFactor())
+    function digFactor(s) {
+        const perSecond = Math.min(rate(s, Infinity), Number.MAX_VALUE);
+        const log = perSecond > 1 ? Math.floor(Math.log10(perSecond) * 1000) / 1000 : 0;
+        return (1 + log / CONFIG.digOreDivisor) * (1 + milkyEffects(s).dig);
+    }
+
+    function drillKm(s, planetId) {
+        let km = 0;
+        for (const [drillId, drill] of Object.entries(PLANETS[planetId].drills)) km += drill.km * s.milkyWay.planets[planetId].drills[drillId];
+        return km;
+    }
+
+    const drillCost = (s, planetId, drillId) => Math.ceil(PLANETS[planetId].drills[drillId].cost
+        * powInt(CONFIG.drillGrowth, s.milkyWay.planets[planetId].drills[drillId]));
+    const exciteCost = (id, level) => Math.ceil(ELECTRONS[id].cost[ELECTRONS[id].planet] * powInt(CONFIG.exciteCost, level + 1));
+    const exciteMax = (s) => CONFIG.excitePerPlanet * Object.keys(s.milkyWay?.planets ?? {}).length;
+
+    // Whether there's enough of each currency in costs ({planet: amount}), with canAfford()'s leeway
+    const canPay = (s, costs) => Object.entries(costs).every(([planetId, cost]) => s.milkyWay.planets[planetId] !== undefined
+        && cost <= s.milkyWay.planets[planetId].currency * (1 + 1e-9) + 1e-9);
+    function pay(s, costs) {
+        for (const [planetId, cost] of Object.entries(costs)) {
+            s.milkyWay.planets[planetId].currency = Math.max(0, s.milkyWay.planets[planetId].currency - cost);
+        }
+    }
+
+    // Digs km deeper, layer by layer, for each layer's currency per km (hbHubMinerDig())
+    function dig(s, planetId, km) {
+        const planet = s.milkyWay.planets[planetId];
+        const end = planetEnd(planetId);
+        while (km > 0 && planet.depth < end) {
+            const depth = planet.depth;
+            const layer = layerAt(planetId, depth);
+            const left = layer.to - depth;
+            const step = Math.min(km, left);
+            const gain = step * layer.perKm * (1 + milkyEffects(s).currency);
+            planet.depth = step >= left ? layer.to : depth + step;
+            planet.currency += gain;
+            planet.earned += gain;
+            km -= step;
+        }
+    }
+
+    // The drills dig for ms (share of it while away), never in an Anomaly's game (hbHubMinerDrillsDig())
+    function drillsDig(s, ms, share) {
+        if (!s.milkyWay || s.mods.length > 0) return;
+        let factor = null;
+        for (const planetId of Object.keys(s.milkyWay.planets)) {
+            const kmPerSecond = drillKm(s, planetId);
+            if (kmPerSecond > 0 && !planetDone(s, planetId)) {
+                factor ??= digFactor(s);
+                dig(s, planetId, kmPerSecond * factor * ms / 1000 * share);
+            }
+        }
+    }
+
+    // A new s.milkyWay, with Earth opened (hbHubMinerNormalizeMilkyWay([]))
+    const newMilkyWay = () => ({
+        planets: { earth: { depth: 0, currency: 0, earned: 0, clicks: 0, drills: Object.fromEntries(Object.keys(PLANETS.earth.drills).map((id) => [id, 0])) } },
+        electrons: {},
+    });
+
+    // The Milky Way's actions, or undefined for any other (hbHubMinerMilkyApply()). Never in an Anomaly.
+    function milkyApply(s, action) {
+        if (!['milkyWay', 'dig', 'drill', 'electron', 'excite'].includes(action.type)) return undefined;
+        if (s.anomaly || s.mods.length > 0) return false;
+        if (action.type === 'milkyWay') {
+            if (s.milkyWay || s.dark < CONFIG.milkyWayCost) return false;
+            s.dark -= CONFIG.milkyWayCost;
+            s.milkyWay = newMilkyWay();
+            return true;
+        }
+        if (!s.milkyWay) return false;
+        if (action.type === 'dig' || action.type === 'drill') {
+            const planetId = action.planet;
+            if (typeof planetId !== 'string' || !s.milkyWay.planets[planetId] || planetDone(s, planetId)) return false;
+            if (action.type === 'dig') {
+                const count = Math.trunc(action.count ?? 0);
+                if (count < 1) return false;
+                const perClick = CONFIG.earthClickKm * digFactor(s) * (action.auto === true ? CONFIG.autoValue : 1);
+                s.milkyWay.planets[planetId].clicks += count;
+                dig(s, planetId, perClick * count);
+                return true;
+            }
+            if (typeof action.id !== 'string' || !PLANETS[planetId].drills[action.id]) return false;
+            const cost = { [planetId]: drillCost(s, planetId, action.id) };
+            if (!canPay(s, cost)) return false;
+            pay(s, cost);
+            s.milkyWay.planets[planetId].drills[action.id]++;
+            return true;
+        }
+        const electron = ELECTRONS[action.id];
+        if (typeof action.id !== 'string' || !electron || !s.milkyWay.planets[electron.planet]) return false;
+        const level = s.milkyWay.electrons[action.id];
+        if (action.type === 'electron') {
+            if (level !== undefined || !canPay(s, electron.cost)) return false;
+            pay(s, electron.cost);
+            s.milkyWay.electrons[action.id] = 0;
+            return true;
+        }
+        if (level === undefined || !electron.excite || level >= exciteMax(s)) return false;
+        const cost = { [electron.planet]: exciteCost(action.id, level) };
+        if (!canPay(s, cost)) return false;
+        pay(s, cost);
+        s.milkyWay.electrons[action.id] = level + 1;
+        return true;
+    }
+
+    // The Milky Way's stats for the achievements (hbHubMinerMilkyStat())
+    function milkyStat(s, name) {
+        if (!s.milkyWay) return 0;
+        const planets = Object.values(s.milkyWay.planets);
+        const levels = Object.values(s.milkyWay.electrons);
+        switch (name) {
+            case 'milkyWay': return 1;
+            case 'drills': return sum(planets.map((planet) => sum(Object.values(planet.drills))));
+            case 'knowledge': return sum(planets.map((planet) => planet.earned));
+            case 'electrons': return levels.length;
+            case 'excited': return Math.max(0, ...levels);
+            default: return 0;
+        }
+    }
+
     // ----- Anomalies (hbHubMinerAnomaly*() in miner.php). s.anomaly is the one the player is in: {mods, started, goal,
     // state (its own game)}, and s.anomalies the ones finished, by key: {done, best}.
 
@@ -891,6 +1097,7 @@
         game.afterglow = 0; // the player's own game's, not this one's
         game.boosts = {}; // the same
         game.engineOpen = false;
+        game.diamondPity = 0; // its comets are its own
         game.seed = Math.floor(random(s.seed, s.tick, SALT_ANOMALY) * 0x7FFFFFFE) + 1;
         game.started = s.tick;
         if (ANOMALY_TIERS[ANOMALIES[mods[0]].tier].fresh) game = { ...game, ...structuredClone(CONFIG.anomalyFresh) }; // Tier III: from nothing
@@ -1008,6 +1215,8 @@
             delete s.saved[action.key];
             return true;
         }
+        const milky = milkyApply(s, action); // the Milky Way's, never played in an Anomaly
+        if (milky !== undefined) return milky;
         if (s.anomaly && action.type !== 'anomalyStart' && action.type !== 'anomalyQuit') {
             if (['skill', 'rip', 'donate'].includes(action.type)) return false;
             const result = apply(s.anomaly.state, action, null);
@@ -1140,6 +1349,7 @@
         if (unlock.stage) return (s.engineStage ?? 0) >= unlock.stage;
         if (unlock.crew) return (s.crews ?? []).includes(unlock.crew);
         if (unlock.shop) return (s.bought ?? []).includes(id);
+        if (unlock.planet) return planetDone(s, unlock.planet);
         return false;
     }
 
@@ -1149,6 +1359,8 @@
     function stat(s, name) {
         if (name.startsWith('anomaly:')) return anomalyDone(s, name.slice(8)) ? 1 : 0;
         if (name.startsWith('tier:')) return ANOMALY_IDS.filter((id) => ANOMALIES[id].tier === Number(name.slice(5)) && anomalyDone(s, id)).length;
+        if (name.startsWith('depth:')) return s.milkyWay?.planets[name.slice(6)]?.depth ?? 0;
+        if (['milkyWay', 'drills', 'electrons', 'excited', 'knowledge'].includes(name)) return milkyStat(s, name);
         switch (name) {
             case 'anomalies': return Object.keys(s.anomalies).length;
             case 'stack': return biggestStack(s);
@@ -1309,7 +1521,26 @@
     const otherTabDialog = root.querySelector('[data-miner-other-tab]');
     const keysDialog = root.querySelector('[data-miner-keys-dialog]');
     const soundButton = root.querySelector('[data-miner-sound]');
-    const reduceMotion = hbHubEffects.reducedMotion; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
+    // The Milky Way's view (renderMilkyWay()) and its unlock card in the Dark Matter view
+    const milkyView = root.querySelector('[data-miner-milky-view]');
+    const milkySections = root.querySelectorAll('[data-miner-milky-section]');
+    const milkyLocked = root.querySelector('[data-miner-milky-locked]');
+    const milkyAnomalyNote = root.querySelector('[data-miner-milky-anomaly]');
+    const knowledgeText = root.querySelector('[data-miner-knowledge]');
+    const milkyNumbers = Object.fromEntries([...root.querySelectorAll('[data-miner-milky]')].map((node) => [node.dataset.minerMilky, node]));
+    const earthButton = root.querySelector('[data-miner-dig="earth"]');
+    const shaft = root.querySelector('[data-miner-shaft]');
+    const drillHead = root.querySelector('[data-miner-drill-head]');
+    const layerItems = Object.fromEntries([...root.querySelectorAll('[data-miner-layer]')].map((node) => [node.dataset.minerLayer, node]));
+    const drillList = root.querySelector('[data-miner-drills]');
+    const layerPerkList = root.querySelector('[data-miner-layer-perks]');
+    const atomPicture = root.querySelector('[data-miner-atom]');
+    const electronInfo = Object.fromEntries([...root.querySelectorAll('[data-miner-electron]')].map((node) => [node.dataset.minerElectron, node]));
+    const electronLearn = root.querySelector('[data-miner-electron-learn]');
+    const electronExcite = root.querySelector('[data-miner-electron-excite]');
+    const milkyUnlock = root.querySelector('[data-miner-milky-unlock]');
+    const milkyBuy = root.querySelector('[data-miner-milky-buy]');
+    const reduceMotion =hbHubEffects.reducedMotion; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
     let isDrawnInSoftware = false; // no graphics card to draw with, so the animations are stopped too (see drawLess())
 
     // Whether to keep things still: the player asked for less motion (on the computer, or with the settings' Effects),
@@ -1450,6 +1681,29 @@
     // Whether the popup about the hot keys has been shown in this browser (see showKeysHelp())
     const KEYS_HELP_KEY = 'hbHubMinerKeysHelp';
 
+    // The Settings popup's switches: skip the box that asks "are you sure?" before a Warp Jump, Big Crunch or Big Rip
+    // (the button, or W, X and R, then does it at once). Each 'on' or 'off' in this browser, off to start with.
+    const SKIP_CONFIRM_KEYS = { warp: 'hbHubMinerSkipWarpConfirm', crunch: 'hbHubMinerSkipCrunchConfirm', rip: 'hbHubMinerSkipRipConfirm' };
+    const skipConfirm = { warp: false, crunch: false, rip: false };
+    try {
+        for (const [name, key] of Object.entries(SKIP_CONFIRM_KEYS)) skipConfirm[name] = localStorage.getItem(key) === 'on';
+    } catch {
+        // no storage: the boxes always show
+    }
+    for (const checkbox of root.querySelectorAll('[data-miner-skip]')) {
+        const name = checkbox.dataset.minerSkip;
+        checkbox.checked = skipConfirm[name];
+        checkbox.addEventListener('change', () => {
+            skipConfirm[name] = checkbox.checked;
+            note('Skip the ' + name + ' box ' + (checkbox.checked ? 'on' : 'off'));
+            try {
+                localStorage.setItem(SKIP_CONFIRM_KEYS[name], checkbox.checked ? 'on' : 'off');
+            } catch {
+                // only kept until the page is closed
+            }
+        });
+    }
+
     const serverNow = () => Date.now() + clockOffset;
 
     // Runs the game up to now, but no further than the server will count as playing since its last save (after time
@@ -1476,11 +1730,13 @@
         followGame(was, action.type === 'anomalyQuit' ? 'quit' : action.type === 'anomalySave' ? 'saved' : null);
         announceGiven(given);
         if (!result) return false;
-        if (!['click', 'buy', 'upgrade'].includes(action.type)) note('Did ' + action.type + (action.id ? ' ' + action.id : '')); // not the ones Auto Buy does all the time
+        if (!['click', 'buy', 'upgrade', 'dig'].includes(action.type)) note('Did ' + action.type + (action.id ? ' ' + action.id : '')); // not the ones Auto Buy does all the time, or clicks
 
-        // Clicks in the same second go as one (unless one looks like an auto-clicker's and the other doesn't)
+        // Clicks in the same second go as one (unless one looks like an auto-clicker's and the other doesn't), on the
+        // asteroid and on each planet
         const last = pending[pending.length - 1];
-        if (action.type === 'click' && last?.type === 'click' && at - last.at < 1000 && last.auto === action.auto) {
+        if ((action.type === 'click' || action.type === 'dig') && last?.type === action.type && last.planet === action.planet
+            && at - last.at < 1000 && last.auto === action.auto) {
             last.count += action.count;
         } else {
             pending.push({ ...action, at });
@@ -1519,6 +1775,7 @@
         darkKey = '';
         antiKey = '';
         treeKey = '';
+        milkyKey = '';
     }
 
     const KEEPALIVE_BYTES = 60000; // a bit under the 64 KB browsers allow a keepalive request
@@ -1815,6 +2072,9 @@
             step('tick: Skins');
             renderSkins(); // a skin can come from an Anomaly finished or a stage done
         }
+        step('tick: Milky Way');
+        renderMilkyWay(); // only the unlock card's button while its view isn't open
+        announceLayers(); // the drills reach new layers by themselves
         step('tick: menu');
         renderMenu();
         step(null);
@@ -1855,6 +2115,8 @@
         renderEngine();
         renderAnomalyBanner();
         renderAnomalies();
+        renderMilkyWay();
+        announceLayers();
         renderMenu();
         renderAchievements();
         renderStats();
@@ -1871,8 +2133,17 @@
         menuCounts.darkMatter.textContent = state.warps > 0 ? format(state.dark) : '';
         menuCounts.antimatter.textContent = state.crunches > 0 ? format(state.antimatter) : '';
         menuCounts.strangeMatter.textContent = saveState.rips > 0 ? format(saveState.strange) : '';
-        menuNews.darkMatter.hidden = warpGain(state) < 1
+        const canUnlockMilkyWay = !saveState.milkyWay && saveState.anomaly === null && saveState.dark >= CONFIG.milkyWayCost;
+        menuNews.darkMatter.hidden = warpGain(state) < 1 && !canUnlockMilkyWay
             && !Object.entries(DARK_UPGRADES).some(([id, upgrade]) => !hasDark(state, id) && state.dark >= upgrade.cost);
+        // The Milky Way: an electron to learn or excite (not the drills, which are like the buildings)
+        const milkyWay = saveState.milkyWay ?? null;
+        menuNews.milkyWay.hidden = milkyWay === null || saveState.anomaly !== null || !Object.entries(ELECTRONS).some(([id, electron]) => {
+            const level = milkyWay.electrons[id];
+            if (milkyWay.planets[electron.planet] === undefined) return false;
+            if (level === undefined) return canPay(saveState, electron.cost);
+            return electron.excite && level < exciteMax(saveState) && canPay(saveState, { [electron.planet]: exciteCost(id, level) });
+        });
         menuNews.antimatter.hidden = crunchGain(state) < 1
             && !Object.entries(ANTI_UPGRADES).some(([id, upgrade]) => !hasAnti(state, id) && state.antimatter >= upgrade.cost);
         menuNews.strangeMatter.hidden = saveState.anomaly !== null || (ripGain(state) < 1
@@ -2534,6 +2805,7 @@
             ...(Object.keys(saveState.anomalies).length > 0 ? [['Anomalies finished', ANOMALY_IDS.filter((id) => saveState.anomalies[id]).length + ' / ' + ANOMALY_IDS.length]] : []),
             ...(Object.keys(saveState.anomalies).length > 0 ? [['Biggest stack finished', String(biggestStack(saveState))]] : []),
             ...(saveState.engineGiven > 0 ? [['Starbound Parts given', format(saveState.engineGiven)]] : []),
+            ...(saveState.milkyWay ? [['Dug into Earth', formatKm(saveState.milkyWay.planets.earth.depth)], ['Human Knowledge', format(milkyStat(saveState, 'knowledge'))]] : []),
             ['Playing since', formatDate(saveState.started)],
             ['This run started', formatDate(saveState.runStarted)],
         ];
@@ -2561,9 +2833,11 @@
     // Where a skin comes from: how to get it (not had yet), or where it came from (had). The Shard Shop's say what they
     // look like instead, with their price while they're still in the shop.
     const SKIN_UNLOCK_TEXT = (unlock) => (unlock.anomaly ? 'Finish ' + ANOMALIES[unlock.anomaly].name + '.'
+        : unlock.planet ? 'Dig to the centre of ' + PLANETS[unlock.planet].name + ' in the Milky Way.'
         : unlock.stage ? 'Comes with the ' + engineNameOf(Math.ceil(unlock.stage / CONFIG.engineStageTotal)) + '\'s ' + ENGINE_STAGES[unlock.stage - 1].name + '.'
             : 'For everyone who gives parts to the ' + engineNameOf(unlock.crew) + '\'s last stage, ' + ENGINE_STAGES[unlock.crew * CONFIG.engineStageTotal - 1].name + '.');
     const SKIN_FROM_TEXT = (unlock) => (unlock.anomaly ? 'For finishing ' + ANOMALIES[unlock.anomaly].name + '.'
+        : unlock.planet ? 'For digging to the centre of ' + PLANETS[unlock.planet].name + '.'
         : unlock.stage ? 'From the ' + engineNameOf(Math.ceil(unlock.stage / CONFIG.engineStageTotal)) + '\'s ' + ENGINE_STAGES[unlock.stage - 1].name + '.'
             : 'For giving parts to the ' + engineNameOf(unlock.crew) + '\'s last stage.');
     const shopPriceText = (id) => SHOP[id].text + ' ' + SHOP[id].cost + ' Star Shards in the Shard Shop.';
@@ -2673,6 +2947,288 @@
         renderSkins();
     });
 
+    // ----- The Milky Way view (the rules are in "The Milky Way" further up): Earth to click, its numbers, the drills, the
+    // layers' perks and the atom. Everything in it is the player's own game's (saveState), never an Anomaly's, and while
+    // the player is in an Anomaly it all waits (the buttons are off). Also the unlock card in the Dark Matter view.
+
+    // How far down Earth's picture the shaft goes for a depth: [km, share of the radius] at each layer's bottom, the
+    // same as the circles in index.php. The crust is drawn far thicker than it is (35 km of 6,371), or it'd be a line.
+    const PLANET_ART = { earth: [[0, 0], [35, 0.06], [2890, 0.46], [5150, 0.81], [6371, 1]] };
+    function shaftShare(planetId, depth) {
+        const stops = PLANET_ART[planetId];
+        for (let i = 1; i < stops.length; i++) {
+            const [toKm, toShare] = stops[i];
+            const [fromKm, fromShare] = stops[i - 1];
+            if (depth <= toKm) return fromShare + (toShare - fromShare) * (depth - fromKm) / (toKm - fromKm);
+        }
+        return 1;
+    }
+
+    // A distance for people: cm under a metre, metres under a km, then km
+    function formatKm(km) {
+        const trim = (number, decimals) => number.toLocaleString('en-US', { maximumFractionDigits: decimals });
+        if (km < 0.001) return trim(km * 100000, 1) + ' cm';
+        if (km < 1) return trim(km * 1000, 1) + ' m';
+        return trim(km, km < 100 ? 2 : 0) + ' km';
+    }
+
+    // What a layer perk or an electron does, for value of it
+    function milkyEffectText(type, value, times) {
+        const percent = Number((value * 100).toFixed(1));
+        switch (type) {
+            case 'currency': return '+' + percent + '% of every planet\'s finds for each km';
+            case 'dig': return '+' + percent + '% digging speed';
+            case 'strangeGain': return '+' + percent + '% Strange Matter from each Big Rip';
+            case 'cometStay': return 'Comets stay ' + Number((value / 1000).toFixed(1)) + ' seconds longer';
+            case 'awayDig': return 'Digging goes ' + times + ' times as fast while you\'re away';
+            default: return '';
+        }
+    }
+
+    // A price in the planets' currencies: "500 Geology"
+    const milkyCostText = (costs) => Object.entries(costs).map(([planetId, cost]) => format(cost) + ' ' + PLANETS[planetId].currency).join(' and ');
+
+    let milkyKey = '';
+    let pickedElectron = Object.keys(ELECTRONS)[0]; // the one described next to the atom
+
+    function renderMilkyWay() {
+        const milkyWay = saveState.milkyWay ?? null;
+        const inAnomaly = saveState.anomaly !== null;
+
+        // The unlock card in the Dark Matter view, until it's bought
+        milkyUnlock.hidden = milkyWay !== null;
+        if (milkyWay === null) {
+            milkyBuy.disabled = inAnomaly || saveState.dark < CONFIG.milkyWayCost;
+            milkyUnlock.classList.toggle('is-ready', !milkyBuy.disabled);
+        }
+
+        milkyView.classList.toggle('is-locked', milkyWay === null);
+        milkySections.forEach((section) => { section.hidden = milkyWay === null; });
+        milkyLocked.hidden = milkyWay !== null;
+        if (milkyWay === null || milkyView.hidden) return;
+
+        const planetId = 'earth'; // the only planet so far, and the only one drawn
+        const planet = milkyWay.planets[planetId];
+        const isDone = planetDone(saveState, planetId);
+        const layer = layerAt(planetId, planet.depth);
+        const factor = digFactor(saveState);
+        milkyView.classList.toggle('is-paused', inAnomaly);
+        milkyAnomalyNote.hidden = !inAnomaly;
+        knowledgeText.textContent = format(milkyStat(saveState, 'knowledge'));
+        milkyNumbers.depth.textContent = formatKm(planet.depth);
+        milkyNumbers.layer.textContent = layer ? layer.name : 'The centre!';
+        milkyNumbers.currency.textContent = format(planet.currency, { decimals: true });
+        milkyNumbers.click.textContent = isDone ? '-' : formatKm(CONFIG.earthClickKm * factor);
+        milkyNumbers.drills.textContent = isDone ? '-' : formatKm(drillKm(saveState, planetId) * factor * 3600) + ' an hour';
+        const shaftEnd = String(10 + 90 * shaftShare(planetId, planet.depth)); // the circles' top is at 10, their radius 90
+        shaft.setAttribute('y2', shaftEnd);
+        drillHead.setAttribute('cy', shaftEnd);
+        earthButton.disabled = inAnomaly || isDone;
+        earthButton.classList.toggle('is-done', isDone);
+        for (const [layerId, item] of Object.entries(layerItems)) {
+            item.classList.toggle('is-current', layer?.id === layerId);
+        }
+
+        // The rest is only built again when something in it changes
+        const drills = Object.entries(PLANETS[planetId].drills).map(([id, drill]) => {
+            const cost = drillCost(saveState, planetId, id);
+            return { id, drill, cost, owned: planet.drills[id], speed: formatKm(drill.km * factor * 3600), canBuy: !inAnomaly && !isDone && canPay(saveState, { [planetId]: cost }) };
+        });
+        const reached = layerPerks(saveState);
+        const electron = ELECTRONS[pickedElectron];
+        const level = milkyWay.electrons[pickedElectron];
+        const max = exciteMax(saveState);
+        const exciteCosts = level !== undefined ? { [electron.planet]: exciteCost(pickedElectron, level) } : null;
+        const canLearn = level === undefined && !inAnomaly && milkyWay.planets[electron.planet] !== undefined && canPay(saveState, electron.cost);
+        const canExcite = exciteCosts !== null && electron.excite && level < max && !inAnomaly && canPay(saveState, exciteCosts);
+        const key = JSON.stringify([drills.map((row) => [row.owned, row.speed, row.canBuy]), reached, milkyWay.electrons, pickedElectron, max, canLearn, canExcite, inAnomaly]);
+        if (key === milkyKey) return;
+        milkyKey = key;
+
+        for (const [layerId, item] of Object.entries(layerItems)) {
+            const layerTop = [0, ...Object.values(PLANETS[planetId].layers).map((other) => other.to)][Object.keys(PLANETS[planetId].layers).indexOf(layerId)];
+            item.classList.toggle('is-reached', planet.depth >= layerTop);
+        }
+
+        drillList.replaceChildren(...drills.map((row) => {
+            const item = element('li');
+            const button = element('button', 'miner-perk is-milky');
+            button.type = 'button';
+            button.dataset.drill = row.id;
+            button.dataset.planet = planetId;
+            button.classList.toggle('is-affordable', row.canBuy);
+            button.disabled = inAnomaly || isDone;
+            button.append(
+                iconBox('miner-perk-icon', row.drill.icon),
+                element('span', 'miner-perk-name', row.drill.name + (row.owned > 0 ? ' × ' + row.owned : '')),
+                element('span', 'miner-perk-text', row.drill.text + ' Each digs ' + row.speed + ' an hour now.'),
+                element('span', 'miner-perk-cost', format(row.cost) + ' ' + PLANETS[planetId].currency),
+            );
+            item.append(button);
+            return item;
+        }));
+
+        // The layers' perks, from the top down, then the centre's
+        const perkRows = [];
+        let layerTop = 0;
+        for (const other of Object.values(PLANETS[planetId].layers)) {
+            if (other.perk !== undefined) perkRows.push([other.perk, 'Reach the ' + other.name + ', ' + format(layerTop) + ' km down.']);
+            layerTop = other.to;
+        }
+        const skin = SKINS[PLANETS[planetId].skin];
+        perkRows.push([PLANETS[planetId].centrePerk, 'Reach the centre, ' + format(layerTop) + ' km down. Also gives the '
+            + (skin ? skin.name + ' ' : '') + 'asteroid skin.']);
+        layerPerkList.replaceChildren(...perkRows.map(([perkId, where]) => {
+            const perk = LAYER_PERKS[perkId];
+            const isReached = reached.includes(perkId);
+            const item = element('li', 'miner-milky-perk' + (isReached ? ' is-reached' : ''));
+            const info = element('div', 'miner-milky-perk-info');
+            info.append(
+                element('span', 'miner-milky-perk-name', perk.name),
+                element('span', 'miner-milky-perk-text', perk.text),
+                element('span', 'miner-milky-perk-where', isReached ? 'Yours for good.' : where),
+            );
+            item.append(iconBox('miner-milky-perk-icon', isReached ? 'sparkles' : 'lock'), info);
+            return item;
+        }));
+
+        renderAtom(milkyWay);
+
+        electronInfo.name.textContent = electron.name;
+        electronInfo.text.textContent = electron.text;
+        electronInfo.level.textContent = level === undefined
+            ? 'Not learned yet. It gives ' + milkyEffectText(electron.type, electronValue(pickedElectron, 0)) + '.'
+            : (electron.excite ? 'Energy level ' + level + ' of ' + max + ': ' : 'Learned: ')
+                + milkyEffectText(electron.type, electronValue(pickedElectron, level)) + '.';
+        electronLearn.hidden = level !== undefined;
+        electronLearn.disabled = !canLearn;
+        electronLearn.textContent = 'Learn for ' + milkyCostText(electron.cost);
+        electronExcite.hidden = level === undefined || !electron.excite || level >= max;
+        electronExcite.disabled = !canExcite;
+        if (!electronExcite.hidden) {
+            electronExcite.textContent = 'Excite for ' + milkyCostText(exciteCosts) + ' (+'
+                + Number((electron.value * CONFIG.exciteStep * 100).toFixed(1)) + '%)';
+        }
+        electronInfo.cap.hidden = level === undefined || !electron.excite || level < max;
+    }
+
+    // The atom: a shell for each planet opened (shell n has room for 2n² electrons, spread round it), each electron a
+    // button, and the slots with no electron yet as dots
+    function renderAtom(milkyWay) {
+        atomPicture.querySelectorAll('.miner-atom-shell, .miner-atom-electron').forEach((node) => node.remove());
+        for (const planetId of Object.keys(milkyWay.planets)) {
+            const shell = PLANETS[planetId].shell;
+            const slots = 2 * shell * shell;
+            const ring = element('span', 'miner-atom-shell');
+            ring.style.setProperty('--shell', String(shell));
+            atomPicture.append(ring);
+            const electrons = Object.keys(ELECTRONS).filter((id) => ELECTRONS[id].planet === planetId);
+            for (let slot = 0; slot < slots; slot++) {
+                const id = electrons[slot];
+                const level = id === undefined ? undefined : milkyWay.electrons[id];
+                const node = id === undefined ? element('span', 'miner-atom-electron is-empty') : element('button', 'miner-atom-electron');
+                if (id !== undefined) {
+                    node.type = 'button';
+                    node.dataset.electron = id;
+                    node.setAttribute('aria-pressed', String(id === pickedElectron));
+                    node.setAttribute('aria-label', ELECTRONS[id].name + (level === undefined ? ', not learned' : ', energy level ' + level));
+                    node.classList.toggle('is-learned', level !== undefined);
+                    node.classList.toggle('is-excited', (level ?? 0) > 0);
+                    if (level !== undefined && ELECTRONS[id].excite) node.textContent = String(level);
+                }
+                node.style.setProperty('--shell', String(shell));
+                node.style.setProperty('--angle', (360 * slot / slots - 90) + 'deg');
+                atomPicture.append(node);
+            }
+        }
+    }
+
+    // A message when the digging reaches a new layer (by a click or by the drills, now or while away)
+    let seenLayers = null; // planet id => the layer id it was in ('centre' at the centre), once looked at
+    function announceLayers() {
+        const milkyWay = saveState?.milkyWay ?? null;
+        if (milkyWay === null) return;
+        const now = Object.fromEntries(Object.entries(milkyWay.planets).map(([id, planet]) => [id, layerAt(id, planet.depth)?.id ?? 'centre']));
+        for (const [planetId, layerId] of Object.entries(now)) {
+            if (seenLayers === null || seenLayers[planetId] === undefined || seenLayers[planetId] === layerId) continue;
+            const planet = PLANETS[planetId];
+            const isCentre = layerId === 'centre';
+            const perk = LAYER_PERKS[isCentre ? planet.centrePerk : planet.layers[layerId].perk];
+            toast('earth', (isCentre ? 'You dug to the centre of ' + planet.name + '!' : 'You dug down to ' + planet.name + '\'s '
+                + planet.layers[layerId].name + '!') + (perk ? ' ' + perk.name + ': ' + perk.text : '')
+                + (isCentre && SKINS[planet.skin] ? ' And ' + SKINS[planet.skin].name + ' is a new asteroid skin.' : ''), 'is-welcome', 9000);
+            sound('achievement');
+        }
+        seenLayers = now;
+    }
+
+    // Digging: a click on Earth. It counts like a click on the asteroid (the same limit and auto-clicker check).
+    earthButton.addEventListener('click', (event) => {
+        const auto = looksAuto(event, event.detail === 0);
+        if (!takeClickToken()) return;
+        if (!act(auto ? { type: 'dig', planet: 'earth', count: 1, auto: true } : { type: 'dig', planet: 'earth', count: 1 })) return;
+        sound('click');
+        // The wobble, started over (like the asteroid's)
+        const hit = earthButton.classList.contains('is-hit') ? 'is-hit-again' : 'is-hit';
+        earthButton.classList.remove('is-hit', 'is-hit-again');
+        earthButton.classList.add(hit);
+        announceLayers();
+        renderMilkyWay();
+    });
+    earthButton.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.repeat) event.preventDefault(); // holding Enter only counts once
+    });
+
+    drillList.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-drill]');
+        if (!button) return;
+        const id = button.dataset.drill;
+        if (!act({ type: 'drill', planet: button.dataset.planet, id })) return;
+        sound('buy');
+        renderMilkyWay();
+        saveSoon();
+        drillList.querySelector('[data-drill="' + id + '"]')?.focus(); // the list was built again
+    });
+
+    atomPicture.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-electron]');
+        if (!button) return;
+        pickedElectron = button.dataset.electron;
+        renderMilkyWay();
+        atomPicture.querySelector('[data-electron="' + pickedElectron + '"]')?.focus();
+    });
+
+    electronLearn.addEventListener('click', () => {
+        if (!act({ type: 'electron', id: pickedElectron })) return;
+        sound('buy');
+        toast('atom', 'You learned the ' + ELECTRONS[pickedElectron].name + '.');
+        renderMilkyWay();
+        saveSoon();
+    });
+    electronExcite.addEventListener('click', () => {
+        if (!act({ type: 'excite', id: pickedElectron })) return;
+        sound('buy');
+        renderMilkyWay();
+        saveSoon();
+        if (!electronExcite.hidden) electronExcite.focus();
+    });
+
+    milkyBuy.addEventListener('click', () => {
+        if (!act({ type: 'milkyWay' })) return;
+        sound('warp');
+        toast('milkyWay', 'The Milky Way is open! Click Earth to start digging.', 'is-welcome', 9000);
+        saveSoon();
+        history.pushState(null, '', menu.querySelector('[data-miner-view-link="milkyWay"]').href);
+        showView('milkyWay');
+        renderAll();
+    });
+    root.querySelector('[data-miner-milky-to-dark]').addEventListener('click', (event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        history.pushState(null, '', menu.querySelector('[data-miner-view-link="darkMatter"]').href);
+        showView('darkMatter');
+    });
+
     // ----- Messages in the corner
 
     // iconName is one of the icons (see iconBox()) to show in front of the text, or '' for none. Gives back the <li>, so
@@ -2717,6 +3273,10 @@
         ['Shard Shop insists its Ore Crates are "ethically sourced". The ore was not asked.', (s) => (s.shardsCaught ?? 0) > 0],
         ['Local alien files complaint about missing moon.', (s) => s.buildings.excavator > 0],
         ['Scientists confirm: asteroid is "still mostly rock".'],
+        ['Geologists baffled by a 10 cm hole in Earth, dug from another galaxy.', (s) => !!s.milkyWay],
+        ['Hand Auger owners report blisters, and progress.', (s) => (s.milkyWay?.planets.earth?.drills.auger ?? 0) > 0],
+        ['The mantle is confirmed to be "very warm". The drill crew asks for ice cream.', (s) => (s.milkyWay?.planets.earth?.depth ?? 0) >= 35],
+        ['Electron caught spinning the wrong way. It says it\'s "just being strange".', (s) => Object.keys(s.milkyWay?.electrons ?? {}).length > 0],
         ['Space Pickaxe Guy asks for a pickaxe that works in zero gravity.', (s) => s.buildings.pickaxe > 0],
         ['Mining Drones form a union. Demands: more batteries, fewer asteroids.', (s) => s.buildings.drone > 0],
         ['Laser Drill accidentally writes "HI MOM" on the side of Mars.', (s) => s.buildings.laser > 0],
@@ -3275,13 +3835,16 @@
     const AUTO_HOLD_MS = 10;
     const AUTO_STEADY_MS = 20;
 
-    asteroid.addEventListener('pointerdown', (event) => {
-        press = { id: event.pointerId, at: event.timeStamp };
-    });
-    asteroid.addEventListener('pointerup', (event) => {
-        if (press?.id === event.pointerId) lastHold = event.timeStamp - press.at;
-        press = null;
-    });
+    // How long each press on the asteroid (or a planet in the Milky Way) was held
+    for (const target of [asteroid, earthButton]) {
+        target.addEventListener('pointerdown', (event) => {
+            press = { id: event.pointerId, at: event.timeStamp };
+        });
+        target.addEventListener('pointerup', (event) => {
+            if (press?.id === event.pointerId) lastHold = event.timeStamp - press.at;
+            press = null;
+        });
+    }
 
     // Whether a click (or the Space press that mined) looks like an auto-clicker's. fromKeyboard: it had no pointer.
     function looksAuto(event, fromKeyboard) {
@@ -3302,16 +3865,21 @@
         return Math.max(...gaps) - Math.min(...gaps) <= AUTO_STEADY_MS;
     }
 
-    // Mines once, for a click on the asteroid or Space (event is the click or the keydown)
-    function mine(event, fromKeyboard) {
-        const auto = looksAuto(event, fromKeyboard);
-
-        // Only as many clicks as the server counts (clicksPerSecond, with a second's worth to start with)
+    // Whether one more click counts: only as many as the server counts (clicksPerSecond, with a second's worth to start
+    // with), the asteroid's and the planets' together, as the server counts them
+    function takeClickToken() {
         const now = performance.now();
         clickTokens = Math.min(CONFIG.clicksPerSecond, clickTokens + (now - clickTokensAt) / 1000 * CONFIG.clicksPerSecond);
         clickTokensAt = now;
-        if (clickTokens < 1) return;
+        if (clickTokens < 1) return false;
         clickTokens--;
+        return true;
+    }
+
+    // Mines once, for a click on the asteroid or Space (event is the click or the keydown)
+    function mine(event, fromKeyboard) {
+        const auto = looksAuto(event, fromKeyboard);
+        if (!takeClickToken()) return;
 
         const result = act(auto ? { type: 'click', count: 1, auto: true } : { type: 'click', count: 1 });
         if (!result) return;
@@ -3781,6 +4349,10 @@
     warpButton.addEventListener('click', () => {
         const gain = warpGain(state);
         if (gain < 1) return;
+        if (skipConfirm.warp) { // the Settings popup's switch
+            doWarp(false);
+            return;
+        }
         const keepSkills = state.skills.filter((id) => SKILLS[id].type === 'keep').map((id) => 'what ' + SKILLS[id].name + ' keeps');
         const kept = [...(hasDark(state, 'memory') ? ['your click upgrades'] : []), ...(hasAnti(state, 'eternal') ? ['Bulk Buying and your comet upgrades'] : []),
             ...keepSkills];
@@ -3839,6 +4411,10 @@
     crunchButton.addEventListener('click', () => {
         const gain = crunchGain(state);
         if (gain < 1) return;
+        if (skipConfirm.crunch) {
+            doCrunch(false);
+            return;
+        }
         const percent = format(antiBonus(state) * 100 * gain);
         crunchDialogText.textContent = 'You\'ll get ' + format(gain) + ' Antimatter, which makes everything mine '
             + percent + '% faster and Warp Jumps give ' + percent
@@ -3952,14 +4528,24 @@
     ripButton.addEventListener('click', () => {
         const gain = ripGain(state);
         if (gain < 1) return;
+        if (skipConfirm.rip) {
+            doRip();
+            return;
+        }
+        // What it does to production: the multiplier with the new Strange Matter, next to the one now
+        const faster = strangeMultiplier({ strangeEarned: state.strangeEarned + gain }) / strangeMultiplier(state) - 1;
         ripDialogText.textContent = 'You\'ll get ' + format(gain) + ' Strange Matter to spend on skills, and it makes everything mine '
-            + format(CONFIG.strangeBonus * 100 * gain) + '% faster for good. Your ore, buildings, upgrades, Dark Matter and Antimatter start over'
+            + format(faster * 100, { decimals: true }) + '% faster for good. Your ore, buildings, upgrades, Dark Matter and Antimatter start over'
             + (skillEffects(state).keepAnti ? ', but you keep your Antimatter upgrades.' : ', and so do your Antimatter upgrades.');
         ripDialog.showModal();
     });
     root.querySelector('[data-miner-rip-cancel]').addEventListener('click', () => ripDialog.close());
     root.querySelector('[data-miner-rip-confirm]').addEventListener('click', () => {
         ripDialog.close();
+        doRip();
+    });
+
+    function doRip() {
         const gain = act({ type: 'rip' });
         if (!gain) return;
         sound('rip');
@@ -3967,7 +4553,7 @@
         toast('bigRip', 'The multiverse tore apart and started over. You got ' + format(gain) + ' Strange Matter.', 'is-comet', 7000);
         renderAll();
         saveSoon();
-    });
+    }
 
     // A skill opens its panel (or closes it, if it's the one already open). The panel closes again with its ×, Escape
     // or a click anywhere outside it and the skills.
@@ -4680,6 +5266,7 @@
         darkKey = '';
         antiKey = '';
         treeKey = '';
+        milkyKey = '';
         anomaliesKey = '';
         shownComet = -1;
         if (!was || saveState.anomaly) return;
@@ -5181,6 +5768,7 @@
         }
         if (view === 'shop' && isPlaying) renderShop();
         if (view === 'skins' && isPlaying) renderSkins();
+        if (view === 'milkyWay' && isPlaying) renderMilkyWay();
     }
 
     menu.addEventListener('click', (event) => {

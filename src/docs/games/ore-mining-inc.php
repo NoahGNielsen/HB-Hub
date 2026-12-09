@@ -3,7 +3,7 @@
 // assets/php/games/spaceOreMiner/miner.php, so a new one or a new price shows up here by itself), the comets, Star
 // Shards and the Shard Shop (from HBHUB_MINER_SHOP), the three
 // prestiges, the skill tree, the Cosmic Engines (the first two builds' stages straight from HBHUB_MINER_ENGINE_STAGES
-// and HBHUB_MINER_ENGINES, with their default costs, and a table of the builds after them from HBHUB_MINER_BUILDS), the Anomalies (from HBHUB_MINER_ANOMALIES and HBHUB_MINER_ANOMALY_TIERS), saving and the game's own How to
+// and HBHUB_MINER_ENGINES, with their default costs, and a table of the builds after them from HBHUB_MINER_BUILDS), the Anomalies (from HBHUB_MINER_ANOMALIES and HBHUB_MINER_ANOMALY_TIERS), the Milky Way (Earth's layers, drills and electrons from HBHUB_MINER_PLANETS, HBHUB_MINER_LAYER_PERKS and HBHUB_MINER_ELECTRONS), saving and the game's own How to
 // play (rules.php, included as the game shows it).
 // How much Strange Matter a Big Rip gives is still being balanced, so it's only described, never given as numbers.
 // The page is in Danish like the rest of the docs, but the game is in English, so everything named in the game
@@ -117,6 +117,12 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             </table>
                         </div>
                         <p>Diamond Rush er sjælden. Forskellige kometers effekter lægges sammen: et Diamond Rush, der bliver fanget under en Supernova, ganges oven i den. Kometopgraderinger i butikken får kometer til at komme oftere, blive længere og give mere.</p>
+                        <p>
+                            Diamond Comets dukker kun op med Lucky Stars eller færdigheden Strange Diamonds. Derefter stiger chancen for
+                            en med <?= number_format(HBHUB_MINER_DIAMOND_PITY_STEP * 100, 1, ',', '.') ?> procentpoint for hver komet,
+                            der ikke var en, op til <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> %, og starter forfra, når en Diamond Comet
+                            dukker op.
+                        </p>
                     </section>
 
                     <section id="star-shards" aria-labelledby="docs-star-shards">
@@ -183,7 +189,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                         <td>Big Rip <kbd>R</kbd></td>
                                         <td>Efter <?= number_format(HBHUB_MINER_RIP_ANTI, 0, ',', '.') ?> Antimatter i et multivers</td>
                                         <td>Alt ovenfor, også Antimatter og dens opgraderinger</td>
-                                        <td>Strange Matter: mere for hver ti gange så meget Antimatter, men langsomt. Hver, du nogensinde har tjent, er +<?= HBHUB_MINER_STRANGE_BONUS * 100 ?> % produktion for altid, og den køber færdigheder</td>
+                                        <td>Strange Matter: mere for hver ti gange så meget Antimatter, men langsomt. Hver, du nogensinde har tjent, gør al produktion <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, oven i alle dem før (de ganges sammen), og den køber færdigheder</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -407,6 +413,94 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             </div>
                         <?php endforeach; ?>
                         <p>Målene kan stadig ændre sig, efterhånden som Anomalies bliver balanceret.</p>
+                    </section>
+
+                    <?php $docsEarth = HBHUB_MINER_PLANETS['earth']; ?>
+                    <section id="milky-way" aria-labelledby="docs-milky-way">
+                        <h2 id="docs-milky-way">Milky Way</h2>
+                        <p>
+                            For <?= number_format(HBHUB_MINER_MILKY_WAY_COST, 0, ',', '.') ?> Dark Matter låser du Milky Way op øverst i
+                            Dark Matter-visningen. Den er din for altid: Big Crunch og Big Rip rører den ikke. Her graver du dig ned i
+                            Jorden, ved at klikke på den og med bor, gennem dens rigtige lag, for Geology. Intet i Milky Way gør din
+                            minedrift hurtigere: lagene giver andre fordele, og Geology lærer elektroner i atomet. Den står stille,
+                            mens du er i en Anomaly.
+                        </p>
+                        <p>
+                            Hvert klik graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 0, ',', '.') ?> cm. Al gravning går
+                            hurtigere, jo mere malm du miner i sekundet: den ganges med 1 + log10(malm i sekundet) /
+                            <?= HBHUB_MINER_DIG_ORE_DIVISOR ?>, så en, der miner en kvintillion malm i sekundet, graver fire gange så
+                            hurtigt som en ny spiller. Bor graver også, mens du er væk, med samme andel af farten som malmen.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Lag</th><th scope="col">Dybde</th><th scope="col">Geology for hver km</th><th scope="col">Når du når det</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php $docsTop = 0; foreach ($docsEarth['layers'] as $docsLayer): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsLayer['name']) ?></td>
+                                            <td><?= number_format($docsTop, 0, ',', '.') ?>-<?= number_format($docsLayer['to'], 0, ',', '.') ?> km</td>
+                                            <td><?= $docsLayer['perKm'] ?></td>
+                                            <td><?= isset($docsLayer['perk']) ? htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['text']) : '-' ?></td>
+                                        </tr>
+                                    <?php $docsTop = $docsLayer['to']; endforeach; ?>
+                                    <tr>
+                                        <td>Centrum</td>
+                                        <td><?= number_format($docsTop, 0, ',', '.') ?> km</td>
+                                        <td>-</td>
+                                        <td>
+                                            <?= htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsEarth['centrePerk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsEarth['centrePerk']]['text']) ?>
+                                            Og asteroideskinnet <?= htmlspecialchars(HBHUB_MINER_SKINS[$docsEarth['skin']]['name']) ?>.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <h3>Bor</h3>
+                        <p>Hvert bor koster <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % mere end det før af samme slags.</p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Bor</th><th scope="col">Det første koster</th><th scope="col">Graver i timen</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($docsEarth['drills'] as $docsDrill): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsDrill['name']) ?></td>
+                                            <td><?= number_format($docsDrill['cost'], 0, ',', '.') ?> Geology</td>
+                                            <td><?= number_format($docsDrill['km'] * 3600 * 1000, 2, ',', '.') ?> m, før farten fra din malm</td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <h3>Atomet</h3>
+                        <p>
+                            Atomets kerne er Milky Way, og hver planet åbner en elektronskal om den, med plads til 2n² elektroner, som i
+                            rigtig fysik. Jorden er skal 1, med plads til 2. Human Knowledge er al den Geology, du nogensinde har gravet op.
+                            En lært elektron kan exciteres til et højere energiniveau: hvert giver +<?= HBHUB_MINER_EXCITE_STEP * 100 ?> % af
+                            elektronens grundeffekt og koster <?= number_format(HBHUB_MINER_EXCITE_COST, 1, ',', '.') ?> gange niveauet før.
+                            Du kan nå <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet; derefter står der
+                            <em>The next energy level needs a new planet</em>.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Elektron</th><th scope="col">Koster</th><th scope="col">Hvad den gør</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach (HBHUB_MINER_ELECTRONS as $docsElectron): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsElectron['name']) ?></td>
+                                            <td><?= number_format($docsElectron['cost']['earth'], 0, ',', '.') ?> Geology</td>
+                                            <td><?= htmlspecialchars($docsElectron['text']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>Tallene kan stadig ændre sig, efterhånden som Milky Way bliver balanceret. Flere planeter kommer senere.</p>
                     </section>
 
                     <section id="rules" aria-labelledby="docs-rules">

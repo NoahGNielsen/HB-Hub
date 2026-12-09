@@ -7,16 +7,19 @@
 // (claiming the game for this tab, with the random id in data-tab), runs the game, fills everything in, and saves
 // every 30 seconds. data-config has the game's data and numbers (hbHubMinerConfig()), so the script plays by the same
 // rules as the server, and data-icons is where the game's drawn icons are (assets/images/spaceOreMiner/icons.svg).
-// It has eight views, picked in the menu down the right side (over the views on small screens; Project Starbound and
-// Anomalies in a second group, the Shard Shop and Skins in a third): Ore (the asteroid and the store, the default), Dark Matter
+// It has nine views, picked in the menu down the right side (over the views on small screens; Project Starbound,
+// Anomalies and the Milky Way in a second group, the Shard Shop and Skins in a third): Ore (the asteroid and the store, the default), Dark Matter
 // (?view=darkMatter, the Warp Jump), Antimatter (?view=antimatter, the Big Crunch), Strange Matter
 // (?view=strangeMatter, the Big Rip and the skill tree), Project Starbound (?view=starbound, the Engine the whole site
 // builds together, see assets/php/games/spaceOreMiner/engine.php), Anomalies (?view=anomalies, the challenge runs,
-// HBHUB_MINER_ANOMALIES; while the player is in one, a banner over every view says so), the Shard Shop (?view=shop,
+// HBHUB_MINER_ANOMALIES; while the player is in one, a banner over every view says so), the Milky Way (?view=milkyWay,
+// digging into Earth and the atom, bought once with Dark Matter, HBHUB_MINER_PLANETS), the Shard Shop (?view=shop,
 // spending Star Shards, HBHUB_MINER_SHOP) and Skins (?view=skins, picking the asteroid skin, click effect, background
 // and sparks). They're all on the page, and the script switches between them without
 // loading it again (changing the address, so Back works), so the game keeps running; ?view= only picks the one shown
-// first. Stats, achievements and how to play are popups.
+// first. Stats, achievements, settings (the switches that skip the Warp Jump, Big Crunch and Big Rip's "are you sure?"
+// boxes, kept in this browser) and how to play are popups.
+// On the test site (hbHubMinerIsDevSite()) the game is a copy of the player's real one, and a banner over the views says so.
 // data-watchdog is the worker that notices when the page freezes (spaceOreMinerWatchdog.js). After a crash, the next
 // time the game is opened, the script asks in data-miner-crash-dialog whether it may send a crash report (with a
 // warning in it when the player has turned "Error reports" off in the settings).
@@ -42,11 +45,12 @@ const MINER_VIEWS = [ // ?view= => [the menu's text (HTML), its address after th
     'strangeMatter' => ['Strange Matter', '?view=strangeMatter'],
     'starbound' => ['<span class="miner-menu-long">Project </span>Starbound', '?view=starbound'], // just "Starbound" in the bar on small screens
     'anomalies' => ['Anomalies', '?view=anomalies'],
+    'milkyWay' => ['Milky Way', '?view=milkyWay'],
     'shop' => ['Shard Shop', '?view=shop'],
     'skins' => ['Skins', '?view=skins'],
 ];
 // The groups of the menu after the first: view => its group (1 the second, 2 the third)
-const MINER_LATER_VIEWS = ['starbound' => 1, 'anomalies' => 1, 'shop' => 2, 'skins' => 2];
+const MINER_LATER_VIEWS = ['starbound' => 1, 'anomalies' => 1, 'milkyWay' => 1, 'shop' => 2, 'skins' => 2];
 $minerAddress = $guestGame !== null ? $guestGame['path'] : '/games/ore-mining-inc/';
 // Project Starbound's view was ?view=engine before it was renamed: old links and bookmarks go to the new one
 if (($_GET['view'] ?? null) === 'engine') {
@@ -112,6 +116,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <?= hbHubMinerIcon('trophy', 'miner-title-icon') ?> <span class="miner-title-label">Achievements</span>
                     <span class="miner-title-count" data-miner-achievement-count>0 / <?= count(HBHUB_MINER_ACHIEVEMENTS) ?></span>
                 </button>
+                <button type="button" class="casino-btn miner-title-btn" data-miner-open="settings" aria-haspopup="dialog"><?= hbHubMinerIcon('gear', 'miner-title-icon') ?> <span class="miner-title-label">Settings</span></button>
                 <button type="button" class="casino-btn miner-title-btn" data-miner-open="help" aria-haspopup="dialog"><?= hbHubMinerIcon('question', 'miner-title-icon') ?> <span class="miner-title-label">How to play</span></button>
             </div>
         </div>
@@ -148,6 +153,10 @@ if ($guestGame === null && $minerErrorReportsOn) {
         </nav>
 
         <div class="miner-stage">
+        <?php if ($guestGame === null && hbHubMinerIsDevSite()): ?>
+            <!-- The test site plays a copy of the player's game (HBHub-MinerDevSaves, see hbHubMinerSavesTable()) -->
+            <p class="miner-dev-banner">Test site: this is a copy of your game. Nothing here changes your real one.</p>
+        <?php endif; ?>
         <!-- Only while the player is in an Anomaly (renderAnomalyBanner() in spaceOreMiner.js): which, how long it's
              been (or how long is left), the Antimatter towards its goal, and the ways out (keeping the run, or not) -->
         <div class="miner-anomaly-banner" data-miner-anomaly-banner hidden>
@@ -235,6 +244,22 @@ if ($guestGame === null && $minerErrorReportsOn) {
              the jump on the other: the Dark Matter you have, how far along the next jump is and its button. The upgrades
              are under it, cheapest first. spaceOreMiner.js puts is-ready on the section when a jump can be done. -->
         <section class="miner-view casino-card miner-prestige is-dark" aria-labelledby="miner-warp-title" data-miner-view="darkMatter" data-miner-warp-view<?= $minerView !== 'darkMatter' ? ' hidden' : '' ?>>
+            <!-- Buying the Milky Way (HBHUB_MINER_MILKY_WAY_COST), once: only there until it's bought. spaceOreMiner.js
+                 shows it and lights it up when there's enough Dark Matter. -->
+            <div class="miner-milky-unlock" data-miner-milky-unlock hidden>
+                <?= hbHubMinerIcon('milkyWay', 'miner-milky-unlock-icon') ?>
+                <div class="miner-milky-unlock-main">
+                    <h3 class="miner-milky-unlock-title">The Milky Way</h3>
+                    <p class="miner-milky-unlock-text">
+                        Unlocks the Milky Way: dig into Earth and the rest of our solar system. You've learned to jump
+                        between galaxies, but never looked at your own.
+                    </p>
+                </div>
+                <button type="button" class="miner-prestige-btn miner-milky-unlock-btn" data-miner-milky-buy disabled>
+                    <span class="miner-prestige-btn-text">Unlock</span>
+                    <span class="miner-prestige-btn-gain"><?= number_format(HBHUB_MINER_MILKY_WAY_COST) ?> Dark Matter</span>
+                </button>
+            </div>
             <div class="miner-prestige-hero">
                 <!-- A dark core bending the light around it, with the rings of what it's pulling in -->
                 <div class="miner-prestige-art" aria-hidden="true">
@@ -463,9 +488,10 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <li class="miner-prestige-fact">
                         <?= hbHubMinerIcon('strangeStar', 'miner-prestige-fact-icon') ?>
                         <div>
-                            <p class="miner-prestige-fact-title">+<?= HBHUB_MINER_STRANGE_BONUS * 100 ?>% each, for good</p>
+                            <p class="miner-prestige-fact-title">×<?= HBHUB_MINER_STRANGE_BASE ?> each, for good</p>
                             <p class="miner-prestige-fact-text">
-                                Every Strange Matter you've ever earned speeds up all your mining, even after you spend it.
+                                Every Strange Matter you've ever earned makes all your mining <?= (HBHUB_MINER_STRANGE_BASE - 1) * 100 ?>% faster, on top of all the
+                                ones before it, even after you spend it.
                                 The accountants have stopped asking. The skills you buy with it below are permanent too.
                             </p>
                         </div>
@@ -1007,6 +1033,113 @@ if ($guestGame === null && $minerErrorReportsOn) {
             </div>
         </section>
 
+        <!-- The Milky Way (HBHUB_MINER_PLANETS and the rest of its block in miner.php): locked until it's bought with Dark
+             Matter (then only the picture, dimmed, and the lock, which points to the Dark Matter view). Then, filled in by
+             spaceOreMiner.js (renderMilkyWay()): Earth cut in half, to click for digging, with the shaft down to how
+             deep it's dug; its numbers, the drills and the layers' perks; and the atom, the Milky Way as its nucleus and
+             a shell of electrons for each planet, with the one picked described next to it. -->
+        <section class="miner-view casino-card miner-prestige is-milky is-locked" aria-labelledby="miner-milky-title" data-miner-view="milkyWay" data-miner-milky-view<?= $minerView !== 'milkyWay' ? ' hidden' : '' ?>>
+            <div class="miner-prestige-hero">
+                <!-- A spiral galaxy turning slowly, the one we live in -->
+                <div class="miner-prestige-art" aria-hidden="true">
+                    <span class="miner-art-ring is-1"></span>
+                    <span class="miner-art-ring is-2"></span>
+                    <?= hbHubMinerIcon('milkyWay', 'miner-art-galaxy') ?>
+                </div>
+                <div class="miner-prestige-main">
+                    <h2 id="miner-milky-title" class="miner-prestige-title">The Milky Way</h2>
+                    <p class="miner-prestige-balance"><span class="miner-prestige-amount" data-miner-knowledge>0</span> Human Knowledge</p>
+                    <p class="miner-locked" data-miner-milky-locked>
+                        <?= hbHubMinerIcon('lock', 'miner-locked-icon') ?>
+                        <span>
+                            You've mined galaxies on the other side of the universe, but never the one you live in.
+                            Unlock it for <?= number_format(HBHUB_MINER_MILKY_WAY_COST) ?> Dark Matter in the
+                            <a href="<?= htmlspecialchars($minerAddress . '?view=darkMatter') ?>" data-miner-milky-to-dark>Dark Matter view</a>.
+                        </span>
+                    </p>
+                    <div data-miner-milky-section hidden>
+                        <p class="miner-prestige-hint">
+                            Human Knowledge is all the Geology (and the other planets' finds, one day) you've ever dug up.
+                            Digging never speeds up your mining, but the layers and the atom give you other things.
+                        </p>
+                        <p class="miner-prestige-hint miner-shop-note" data-miner-milky-anomaly hidden>
+                            You're in an Anomaly: the Milky Way is for your own game, so the digging waits until you're back.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="miner-milky" data-miner-milky-section hidden>
+                <!-- Earth: one big button, cut in half to show the layers, with the shaft dug so far -->
+                <div class="miner-milky-planet">
+                    <button type="button" class="miner-planet" data-miner-dig="earth" aria-describedby="miner-earth-numbers">
+                        <svg class="miner-planet-art" viewBox="0 0 200 200" aria-hidden="true">
+                            <circle class="miner-planet-crust" cx="100" cy="100" r="90"/>
+                            <circle class="miner-planet-mantle" cx="100" cy="100" r="84.6"/>
+                            <circle class="miner-planet-outer-core" cx="100" cy="100" r="48.6"/>
+                            <circle class="miner-planet-inner-core" cx="100" cy="100" r="17.1"/>
+                            <path class="miner-planet-surface" d="M10 100A90 90 0 0 1 190 100"/>
+                            <line class="miner-planet-shaft" x1="100" y1="10" x2="100" y2="10" data-miner-shaft/>
+                            <circle class="miner-planet-drill" cx="100" cy="10" r="3.5" data-miner-drill-head/>
+                        </svg>
+                        <span class="games-visually-hidden">Dig into Earth</span>
+                    </button>
+                    <p class="miner-milky-hint">Click Earth to dig. Your ore per second makes every click and drill dig faster.</p>
+                </div>
+
+                <div class="miner-milky-side">
+                    <dl class="miner-numbers miner-milky-numbers" id="miner-earth-numbers">
+                        <div><dt>Depth</dt><dd data-miner-milky="depth">0 m</dd></div>
+                        <div><dt>Layer</dt><dd data-miner-milky="layer">Crust</dd></div>
+                        <div><dt>Geology</dt><dd data-miner-milky="currency">0</dd></div>
+                        <div><dt>Each click</dt><dd data-miner-milky="click">0 cm</dd></div>
+                        <div><dt>Drills</dt><dd data-miner-milky="drills">0 m an hour</dd></div>
+                    </dl>
+                    <!-- The layers from the top down (HBHUB_MINER_PLANETS), each lit up once it's reached -->
+                    <ol class="miner-milky-layers" data-miner-layers>
+                        <?php $layerTop = 0; foreach (HBHUB_MINER_PLANETS['earth']['layers'] as $layerId => $layer): ?>
+                            <li class="miner-milky-layer is-<?= $layerId ?>" data-miner-layer="<?= $layerId ?>">
+                                <span class="miner-milky-layer-name"><?= htmlspecialchars($layer['name']) ?></span>
+                                <span class="miner-milky-layer-depth"><?= number_format($layerTop) ?>&ndash;<?= number_format($layer['to']) ?> km</span>
+                            </li>
+                        <?php $layerTop = $layer['to']; endforeach; ?>
+                    </ol>
+                </div>
+
+                <div class="miner-milky-lists">
+                    <h3 class="miner-store-title">Drills</h3>
+                    <ul class="miner-perks miner-milky-drills" data-miner-drills></ul>
+                    <h3 class="miner-store-title">What the layers give</h3>
+                    <ul class="miner-milky-perks" data-miner-layer-perks></ul>
+                </div>
+
+                <!-- The atom: the Milky Way in the middle, a shell around it for each planet with room for 2n² electrons,
+                     and the electron picked described on the side -->
+                <div class="miner-atom-box">
+                    <h3 class="miner-store-title">The atom</h3>
+                    <div class="miner-atom">
+                        <div class="miner-atom-picture" data-miner-atom>
+                            <?= hbHubMinerIcon('milkyWay', 'miner-atom-nucleus') ?>
+                            <!-- the shells and their electrons (buttons), from renderAtom() -->
+                        </div>
+                        <div class="miner-atom-info" data-miner-electron-info>
+                            <p class="miner-atom-name" data-miner-electron="name">Pick an electron</p>
+                            <p class="miner-atom-text" data-miner-electron="text">
+                                Each planet opens a shell of electrons around the nucleus. Learn one with the planet's finds,
+                                then excite it to make it stronger.
+                            </p>
+                            <p class="miner-atom-level" data-miner-electron="level"></p>
+                            <div class="miner-atom-actions">
+                                <button type="button" class="casino-btn casino-btn-primary" data-miner-electron-learn hidden>Learn</button>
+                                <button type="button" class="casino-btn" data-miner-electron-excite hidden>Excite</button>
+                            </div>
+                            <p class="miner-atom-cap" data-miner-electron="cap" hidden>The next energy level needs a new planet</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- The Shard Shop (HBHUB_MINER_SHOP): on top a big Star Shard and how many you have, then a list per section,
              filled in by spaceOreMiner.js (renderShop()) -->
         <section class="miner-view casino-card miner-prestige is-shop" aria-labelledby="miner-shop-title" data-miner-view="shop"<?= $minerView !== 'shop' ? ' hidden' : '' ?>>
@@ -1102,6 +1235,27 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <button type="button" class="miner-popup-close" data-miner-close aria-label="Close">&times;</button>
                 </div>
                 <ul class="miner-achievement-list" data-miner-achievements></ul>
+            </div>
+        </dialog>
+
+        <!-- Settings: kept in this browser only (localStorage, see SKIP_CONFIRM_KEYS in spaceOreMiner.js) -->
+        <dialog class="games-dialog miner-popup" data-miner-popup="settings" aria-labelledby="miner-settings-title">
+            <div class="miner-popup-body">
+                <div class="miner-popup-head">
+                    <h2 id="miner-settings-title">Settings</h2>
+                    <button type="button" class="miner-popup-close" data-miner-close aria-label="Close">&times;</button>
+                </div>
+                <p>Skip the "are you sure?" box, so the button does it straight away:</p>
+                <label class="miner-sparks-switch miner-setting">
+                    <input type="checkbox" data-miner-skip="warp"> Skip the Warp Jump box
+                </label>
+                <label class="miner-sparks-switch miner-setting">
+                    <input type="checkbox" data-miner-skip="crunch"> Skip the Big Crunch box
+                </label>
+                <label class="miner-sparks-switch miner-setting">
+                    <input type="checkbox" data-miner-skip="rip"> Skip the Big Rip box
+                </label>
+                <p class="miner-engine-small">These are saved in this browser, so they're off again on another computer.</p>
             </div>
         </dialog>
 

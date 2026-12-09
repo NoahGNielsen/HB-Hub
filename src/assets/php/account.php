@@ -127,6 +127,7 @@ function hbHubDeleteAccount(PDO $db, int $userId): void
         $db->prepare('DELETE FROM `HBHub-LoginDevices` WHERE userId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-DeviceFingerprints` WHERE userId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-MinerSaves` WHERE userId = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM `HBHub-MinerDevSaves` WHERE userId = ?')->execute([$userId]); // the dev site's copy
         $db->prepare('DELETE FROM `HBHub-MinerAnomalyTimes` WHERE timeUserId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-MinerCrashReports` WHERE crashReportUserId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-Watchdog` WHERE watchdogUserId = ?')->execute([$userId]);

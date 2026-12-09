@@ -306,8 +306,10 @@ function termsNumber(int $number): string
                                 uden for spillet og kan ikke købes, sælges eller overføres. Starbound Parts givet til Project Starbound
                                 kan ikke tages tilbage, og dit navn og antal dele vises for alle med en konto. Forlader du en Anomaly,
                                 før den er færdig, mister du forsøget, og et byggeris sidste trin mister en del af indholdet, hvis det
-                                ikke fyldes i tide. Butikken, byggerierne, Anomalies og deres fordele kan ændres, efterhånden som
-                                spillet balanceres, og fremskridt, titler og dele opnået ved snyd kan fjernes.
+                                ikke fyldes i tide. Butikken, byggerierne, Anomalies, Milky Way, bonusserne fra Dark Matter,
+                                Antimatter og Strange Matter og deres fordele kan ændres, efterhånden som spillet balanceres, og
+                                fremskridt, titler og dele opnået ved snyd kan fjernes. På vores testside (dev.noahgajnielsen.dk)
+                                spiller du en kopi af dit spil: intet, du gør dér, overføres til dit rigtige spil.
                             </li>
                         </ul>
                         <h3>Gratis spil uden konto</h3>
