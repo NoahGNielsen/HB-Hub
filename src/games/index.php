@@ -200,6 +200,30 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </a>
                 </li>
                 <li>
+                    <a class="casino-game casino-game-solitaire" href="/games/solitaire/">
+                        <span class="casino-game-cover">
+                            <span class="casino-game-kicker">Card game</span>
+                            <span class="casino-game-name">Solitaire</span>
+                            <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
+                                <!-- Three cards fanned out: a face-down one at the back, a black King and a red Ace of hearts in front -->
+                                <g transform="rotate(-22 32 60)">
+                                    <rect class="casino-game-art-back" x="19" y="8" width="26" height="38" rx="4"/>
+                                </g>
+                                <g transform="rotate(-6 32 60)">
+                                    <rect x="19" y="8" width="26" height="38" rx="4"/>
+                                    <text class="casino-game-art-corner" x="22" y="16">K</text>
+                                </g>
+                                <g transform="rotate(12 32 60)">
+                                    <rect x="19" y="8" width="26" height="38" rx="4"/>
+                                    <text class="casino-game-art-corner casino-game-art-red" x="22" y="16">A</text>
+                                    <path class="casino-game-art-mark" d="M32 36C24 30 24 23 28.5 23C30.5 23 31.5 24.5 32 25.5C32.5 24.5 33.5 23 35.5 23C40 23 40 30 32 36Z"/>
+                                </g>
+                            </svg>
+                        </span>
+                        <span class="casino-game-text">The classic card game. Build the four piles up from Ace to King by moving cards between the seven columns, and see how fast you can win.</span>
+                    </a>
+                </li>
+                <li>
                     <a class="casino-game casino-game-snake" href="/games/snake/">
                         <span class="casino-game-cover">
                             <span class="casino-game-kicker">Arcade classic</span>

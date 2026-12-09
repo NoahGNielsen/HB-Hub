@@ -1,0 +1,617 @@
+// Solitaire (games/solitaire/): the classic Klondike, draw one, as many times through the deck as you like. Deals the
+// cards, draws them into data-sol-table and handles the moves: a click (or Enter/Space, as every card you can move is a
+// button) sends a card where it fits best, a drag puts it where you drop it, and a click on the stock turns a card. It
+// also runs the tools (New game, Undo, Finish), the clock and the pause.
+// It all happens in the browser: nothing goes to the server, and there's no leaderboard. The game being played and the
+// stats are kept in localStorage under STORAGE_KEY, so a game can be closed and picked up later in the same browser:
+//   {game: {stock, waste, foundations, tableau, moves, ms, started, won}, played, won, bestMs}
+// A card is a number from 0 to 51: suit = Math.floor(card / 13) (0 spades, 1 hearts, 2 diamonds, 3 clubs: 1 and 2 are
+// red) and rank = card % 13 (0 is the Ace, 12 the King). stock, waste and the four foundations are lists of cards with
+// the top one last; each of the seven tableau columns is a list of {c: card, up: whether it's face up}, top last.
+// A pile's id (data-sol-pile) is 'stock', 'waste', 'f0'...'f3' (the foundations) or 't0'...'t6' (the columns).
+// Undo only lasts as long as the page.
+(() => {
+    const root = document.querySelector('[data-sol]');
+    if (!root) return;
+
+    const STORAGE_KEY = 'hbHubSolitaire';
+    const SUITS = ['♠', '♥', '♦', '♣']; // the suits' symbols, as in blackjackTable.js
+    const SUIT_NAMES = ['spades', 'hearts', 'diamonds', 'clubs'];
+    const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const RANK_NAMES = ['Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
+    // How far down its column each card sits below the one before it, in card heights (--sol-y in solitaire.css)
+    const FAN_DOWN = 0.1;
+    const FAN_UP = 0.24;
+    const UNDO_LIMIT = 200;
+    const SAVE_EVERY_MS = 5000;
+    const DRAG_START_PX = 6; // how far a card has to be pulled before it's a drag instead of a click
+    const FINISH_STEP_MS = 90; // the time between cards going up when Finish plays them
+
+    const table = root.querySelector('[data-sol-table]');
+    const cover = root.querySelector('[data-sol-cover]');
+    const resumeButton = root.querySelector('[data-sol-resume]');
+    const pauseButton = root.querySelector('[data-sol-pause]');
+    const movesText = root.querySelector('[data-sol-moves]');
+    const timeText = root.querySelector('[data-sol-time]');
+    const message = root.querySelector('[data-sol-message]');
+    const wonText = root.querySelector('[data-sol-won]');
+    const bestText = root.querySelector('[data-sol-best]');
+    const undoButton = root.querySelector('[data-sol-tool="undo"]');
+    const finishButton = root.querySelector('[data-sol-tool="finish"]');
+    const result = root.querySelector('[data-sol-result]');
+    const resultText = root.querySelector('[data-sol-result-text]');
+    const confirmDialog = root.querySelector('[data-sol-confirm]');
+    const piles = {};
+    table.querySelectorAll('[data-sol-pile]').forEach((element) => { piles[element.dataset.solPile] = element; });
+
+    const suitOf = (card) => Math.floor(card / 13);
+    const rankOf = (card) => card % 13;
+    const isRed = (card) => suitOf(card) === 1 || suitOf(card) === 2;
+    const cardName = (card) => `${RANK_NAMES[rankOf(card)]} of ${SUIT_NAMES[suitOf(card)]}`;
+
+    // ---- A new deal, and the saved one ----
+
+    /**
+     * The 52 cards in a random order (Fisher-Yates, with the browser's crypto random numbers).
+     */
+    function shuffledDeck() {
+        const deck = Array.from({ length: 52 }, (_, i) => i);
+        const random = new Uint32Array(52);
+        crypto.getRandomValues(random);
+        for (let i = deck.length - 1; i > 0; i--) {
+            const j = random[i] % (i + 1);
+            [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        return deck;
+    }
+
+    /**
+     * A new game: 1 to 7 cards in the columns with the last one face up, and the other 24 in the stock.
+     */
+    function deal() {
+        const deck = shuffledDeck();
+        const tableau = [];
+        for (let column = 0; column < 7; column++) {
+            tableau.push(deck.splice(0, column + 1).map((c, i) => ({ c, up: i === column })));
+        }
+        return {
+            stock: deck, waste: [], foundations: [[], [], [], []], tableau,
+            moves: 0, ms: 0, started: false, won: false,
+        };
+    }
+
+    /**
+     * Whether a saved game is one that can be played: the right shape, and every card exactly once.
+     */
+    function isValidGame(saved) {
+        if (!saved || typeof saved !== 'object') return false;
+        const { stock, waste, foundations, tableau } = saved;
+        const isCardList = (list) => Array.isArray(list) && list.every((c) => Number.isInteger(c) && c >= 0 && c < 52);
+        if (!isCardList(stock) || !isCardList(waste)) return false;
+        if (!Array.isArray(foundations) || foundations.length !== 4 || !foundations.every(isCardList)) return false;
+        if (!Array.isArray(tableau) || tableau.length !== 7) return false;
+        if (!tableau.every((column) => Array.isArray(column) && isCardList(column.map((entry) => entry?.c)))) return false;
+        const all = [...stock, ...waste, ...foundations.flat(), ...tableau.flat().map((entry) => entry.c)];
+        return all.length === 52 && new Set(all).size === 52
+            && Number.isFinite(saved.moves) && Number.isFinite(saved.ms);
+    }
+
+    function load() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+            if (saved && typeof saved === 'object') return saved;
+        } catch {
+            // no storage, or something broken in it
+        }
+        return {};
+    }
+
+    const saved = load();
+    const count = (value) => (Number.isInteger(value) && value >= 0 ? value : 0);
+    const store = {
+        game: null,
+        played: count(saved.played),
+        won: count(saved.won),
+        bestMs: Number.isFinite(saved.bestMs) && saved.bestMs > 0 ? saved.bestMs : null,
+    };
+
+    let game = isValidGame(saved.game) ? saved.game : deal();
+    game.tableau.forEach((column) => column.forEach((entry) => { entry.up = entry.up === true; }));
+    game.started = game.started === true;
+    game.won = game.won === true;
+
+    let undo = []; // the game before each move, as JSON
+    let paused = false;
+    let busy = false; // Finish is playing the cards up, so nothing else can be done
+    let runningSince = 0; // performance.now() when the clock last started, 0 while stopped
+    let lastSave = 0;
+    let messageTimer = 0;
+
+    const playedMs = () => game.ms + (runningSince ? performance.now() - runningSince : 0);
+
+    function save() {
+        if (runningSince) {
+            game.ms = playedMs();
+            runningSince = performance.now();
+        }
+        store.game = game;
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        } catch {
+            // no storage: the game only lasts as long as the page
+        }
+    }
+
+    // ---- The rules ----
+
+    const pileCards = (id) => {
+        if (id === 'stock') return game.stock;
+        if (id === 'waste') return game.waste;
+        if (id[0] === 'f') return game.foundations[Number(id.slice(1))];
+        return game.tableau[Number(id.slice(1))];
+    };
+    const cardAt = (id, index) => (id[0] === 't' ? pileCards(id)[index]?.c : pileCards(id)[index]);
+    const topOf = (id) => {
+        const cards = pileCards(id);
+        return cards.length ? cardAt(id, cards.length - 1) : null;
+    };
+
+    /**
+     * The cards that would move if the card at index in pile id is picked up (it and everything on it), or null when
+     * it can't be: only the top card of the waste or a foundation, and only face-up cards in a column (a face-up run
+     * in a column is always in order, as nothing else can be put there).
+     */
+    function pickUp(id, index) {
+        const cards = pileCards(id);
+        if (index < 0 || index >= cards.length) return null;
+        if (id === 'waste' || id[0] === 'f') return index === cards.length - 1 ? [cards[index]] : null;
+        if (id[0] === 't') return cards[index].up ? cards.slice(index).map((entry) => entry.c) : null;
+        return null;
+    }
+
+    /**
+     * Whether cards (the bottom one first) can go on pile to: a foundation takes one card, an Ace when it's empty and
+     * otherwise the next one up in its suit; a column takes a King when it's empty and otherwise the next one down in
+     * the other colour.
+     */
+    function canPlace(cards, to) {
+        const top = topOf(to);
+        const first = cards[0];
+        if (to[0] === 'f') {
+            if (cards.length !== 1) return false;
+            return top === null ? rankOf(first) === 0 : suitOf(first) === suitOf(top) && rankOf(first) === rankOf(top) + 1;
+        }
+        if (to[0] === 't') {
+            return top === null ? rankOf(first) === 12 : isRed(first) !== isRed(top) && rankOf(first) === rankOf(top) - 1;
+        }
+        return false;
+    }
+
+    /**
+     * Where a click on a card sends it: up to a foundation if it's a single card that fits there, otherwise to a column
+     * it fits on (one with cards before an empty one, and never a King that's already at the top of its column to
+     * another empty one). null when it fits nowhere.
+     */
+    function bestTarget(id, index) {
+        const cards = pickUp(id, index);
+        if (!cards) return null;
+        if (id[0] !== 'f') {
+            for (let f = 0; f < 4; f++) if (canPlace(cards, `f${f}`)) return `f${f}`;
+        }
+        const columns = [0, 1, 2, 3, 4, 5, 6].map((t) => `t${t}`).filter((to) => to !== id);
+        const filled = columns.find((to) => topOf(to) !== null && canPlace(cards, to));
+        if (filled) return filled;
+        if (id[0] === 't' && index === 0) return null; // a King on an empty column already
+        return columns.find((to) => topOf(to) === null && canPlace(cards, to)) ?? null;
+    }
+
+    function rememberForUndo() {
+        undo.push(JSON.stringify({
+            stock: game.stock, waste: game.waste, foundations: game.foundations, tableau: game.tableau, moves: game.moves,
+        }));
+        if (undo.length > UNDO_LIMIT) undo.shift();
+    }
+
+    // The first move of a game starts the clock and counts it as played
+    function startIfNew() {
+        if (game.started) return;
+        game.started = true;
+        store.played++;
+    }
+
+    /**
+     * Moves the card at index in pile from (and everything on it) to pile to, turning over the card it uncovers.
+     */
+    function move(from, index, to) {
+        rememberForUndo();
+        startIfNew();
+        const source = pileCards(from);
+        const moving = source.splice(index);
+        if (to[0] === 't') pileCards(to).push(...moving.map((card) => (from[0] === 't' ? card : { c: card, up: true })));
+        else pileCards(to).push(...moving.map((card) => (from[0] === 't' ? card.c : card)));
+        if (from[0] === 't' && source.length && !source[source.length - 1].up) source[source.length - 1].up = true;
+        game.moves++;
+        afterMove();
+    }
+
+    // A click on the stock: turns its top card over onto the waste, or, when it's empty, puts the waste back
+    function drawStock() {
+        if (!game.stock.length && !game.waste.length) return;
+        rememberForUndo();
+        startIfNew();
+        if (game.stock.length) game.waste.push(game.stock.pop());
+        else game.stock = game.waste.reverse().splice(0);
+        game.moves++;
+        afterMove();
+    }
+
+    const hasWon = () => game.foundations.every((foundation) => foundation.length === 13);
+    const canFinish = () => !game.won && !game.stock.length && !game.waste.length
+        && game.tableau.every((column) => column.every((entry) => entry.up));
+
+    function afterMove() {
+        if (hasWon()) {
+            game.ms = playedMs();
+            runningSince = 0;
+            game.won = true;
+            store.won++;
+            const isBest = store.bestMs === null || game.ms < store.bestMs;
+            if (isBest) store.bestMs = game.ms;
+            undo = [];
+            resultText.textContent = `You won in ${formatTime(game.ms)} with ${game.moves} moves. `
+                + (isBest ? "That's your best time yet!" : `Your best time is ${formatTime(store.bestMs)}.`);
+        }
+        save();
+        draw();
+        updateClock();
+    }
+
+    // Finish: every card left goes up to the foundations, one at a time
+    function finish() {
+        if (!canFinish() || busy || paused) return;
+        busy = true;
+        const step = () => {
+            if (game.won || paused) {
+                busy = false;
+                draw();
+                return;
+            }
+            for (let t = 0; t < 7; t++) {
+                const column = game.tableau[t];
+                if (!column.length) continue;
+                const to = [0, 1, 2, 3].map((f) => `f${f}`).find((f) => canPlace([column[column.length - 1].c], f));
+                if (to) {
+                    move(`t${t}`, column.length - 1, to);
+                    setTimeout(step, FINISH_STEP_MS);
+                    return;
+                }
+            }
+            busy = false; // can't happen with every card face up, but never get stuck
+            draw();
+        };
+        step();
+    }
+
+    function takeBack() {
+        if (busy || paused || drag || game.won || !undo.length) return;
+        Object.assign(game, JSON.parse(undo.pop()));
+        save();
+        draw();
+    }
+
+    // ---- Drawing ----
+
+    function say(text, keepFor = 2500) {
+        clearTimeout(messageTimer);
+        message.textContent = text;
+        if (keepFor) messageTimer = setTimeout(() => { message.textContent = ''; }, keepFor);
+    }
+
+    const formatTime = (ms) => {
+        const seconds = Math.floor(ms / 1000);
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor(seconds / 60) % 60;
+        const s = String(seconds % 60).padStart(2, '0');
+        return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+    };
+
+    /**
+     * One card, the way the casino's tables draw them (blackjackTable.js): its rank and suit in the top corner and a
+     * big suit in the bottom one. A card you can do something with is a button (pile and index say where it is),
+     * the others are pictures.
+     */
+    function cardElement(card, faceUp, pile = null, index = 0) {
+        const element = document.createElement(pile !== null ? 'button' : 'span');
+        element.className = 'sol-card';
+        if (pile !== null) {
+            element.type = 'button';
+            element.dataset.solFrom = pile;
+            element.dataset.solIndex = index;
+        } else {
+            element.setAttribute('role', 'img');
+        }
+        if (!faceUp) {
+            element.classList.add('is-back');
+            element.setAttribute('aria-label', 'Face-down card');
+            return element;
+        }
+        element.classList.add(isRed(card) ? 'is-red' : 'is-black');
+        element.setAttribute('aria-label', cardName(card));
+        const corner = document.createElement('span');
+        corner.className = 'sol-card-corner';
+        corner.textContent = RANKS[rankOf(card)] + SUITS[suitOf(card)];
+        const pip = document.createElement('span');
+        pip.className = 'sol-card-pip';
+        pip.textContent = SUITS[suitOf(card)];
+        element.append(corner, pip);
+        return element;
+    }
+
+    // An empty place on the table: a dashed outline, with a mark of what goes there
+    function slotElement(mark, label, isButton = false) {
+        const element = document.createElement(isButton ? 'button' : 'span');
+        element.className = 'sol-slot';
+        if (isButton) element.type = 'button';
+        else element.setAttribute('aria-hidden', 'true');
+        if (label) element.setAttribute('aria-label', label);
+        element.textContent = mark;
+        return element;
+    }
+
+    function drawPiles() {
+        // The stock's top card is a button that draws, not a card you can pick up. Once it's empty, its place is a
+        // button that puts the waste back (while there's a waste)
+        if (game.stock.length) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'sol-card is-back';
+            button.dataset.solStock = '';
+            button.setAttribute('aria-label', `Draw a card (${game.stock.length} left)`);
+            piles.stock.replaceChildren(button);
+        } else if (game.waste.length) {
+            const button = slotElement('↻', 'Turn the waste back over', true);
+            button.dataset.solStock = '';
+            piles.stock.replaceChildren(button);
+        } else {
+            piles.stock.replaceChildren(slotElement('', ''));
+        }
+        piles.stock.classList.toggle('is-deep', game.stock.length > 1);
+
+        // The waste and the foundations show their top card, with the one under it behind it for when it's dragged
+        const drawTopTwo = (id, emptyMark) => {
+            const cards = pileCards(id);
+            const children = [slotElement(emptyMark, '')];
+            if (cards.length > 1) children.push(cardElement(cards[cards.length - 2], true));
+            if (cards.length) children.push(cardElement(cards[cards.length - 1], true, id, cards.length - 1));
+            piles[id].replaceChildren(...children);
+        };
+        drawTopTwo('waste', '');
+        for (let f = 0; f < 4; f++) drawTopTwo(`f${f}`, 'A');
+
+        game.tableau.forEach((column, t) => {
+            const id = `t${t}`;
+            const children = [slotElement('K', '')];
+            let y = 0;
+            column.forEach((entry, i) => {
+                const element = cardElement(entry.c, entry.up, entry.up ? id : null, i);
+                element.style.setProperty('--sol-y', y);
+                children.push(element);
+                y += entry.up ? FAN_UP : FAN_DOWN;
+            });
+            piles[id].replaceChildren(...children);
+            piles[id].style.setProperty('--sol-depth', column.length ? y - (column[column.length - 1].up ? FAN_UP : FAN_DOWN) : 0);
+        });
+    }
+
+    function draw() {
+        // Keyboard focus stays on the same card (or its pile) when the table is drawn again
+        const focused = document.activeElement;
+        const focusedCard = focused instanceof Element && table.contains(focused) ? focused.getAttribute('aria-label') : null;
+        const focusedPile = focused instanceof Element ? focused.closest('[data-sol-pile]')?.dataset.solPile : null;
+
+        drawPiles();
+        table.classList.toggle('is-paused', paused);
+        table.classList.toggle('is-won', game.won);
+        cover.hidden = !paused;
+        movesText.textContent = `${game.moves} ${game.moves === 1 ? 'move' : 'moves'}`;
+        timeText.textContent = formatTime(playedMs());
+        pauseButton.textContent = paused ? 'Carry on' : 'Pause';
+        pauseButton.setAttribute('aria-pressed', String(paused));
+        pauseButton.disabled = !game.started || game.won;
+        undoButton.disabled = busy || game.won || !undo.length;
+        finishButton.disabled = busy || !canFinish();
+        result.hidden = !game.won;
+        wonText.textContent = `${store.won}/${store.played}`;
+        bestText.textContent = store.bestMs === null ? '-' : formatTime(store.bestMs);
+
+        if (focusedCard !== null) {
+            const buttons = [...table.querySelectorAll('button')];
+            const again = buttons.find((button) => button.getAttribute('aria-label') === focusedCard)
+                ?? (focusedPile ? [...piles[focusedPile].querySelectorAll('button')].pop() : null)
+                ?? piles.stock.querySelector('button');
+            again?.focus({ preventScroll: true });
+        }
+    }
+
+    // ---- The clock: runs once a game has started, while the page is on screen and it isn't paused ----
+
+    function updateClock() {
+        const shouldRun = game.started && !game.won && !paused && document.visibilityState === 'visible';
+        if (shouldRun && !runningSince) runningSince = performance.now();
+        if (!shouldRun && runningSince) {
+            game.ms = playedMs();
+            runningSince = 0;
+            save();
+        }
+    }
+
+    function setPaused(on) {
+        if (!game.started || game.won || busy) return;
+        paused = on;
+        updateClock();
+        draw();
+        if (!on) piles.stock.querySelector('button')?.focus({ preventScroll: true });
+    }
+
+    function startGame() {
+        if (runningSince) runningSince = 0;
+        game = deal();
+        undo = [];
+        paused = false;
+        message.textContent = '';
+        save();
+        draw();
+        updateClock();
+    }
+
+    // A new game, asking first if one that has been started is being played
+    function askNewGame() {
+        if (busy) return;
+        if (!game.started || game.won || typeof confirmDialog.showModal !== 'function') {
+            startGame();
+            return;
+        }
+        confirmDialog.returnValue = '';
+        confirmDialog.addEventListener('close', () => {
+            if (confirmDialog.returnValue === 'yes') startGame();
+        }, { once: true });
+        confirmDialog.showModal();
+    }
+
+    // ---- Input ----
+
+    const canPlay = () => !game.won && !paused && !busy;
+    let drag = null; // a card being pulled: {pointer, from, index, x, y, layer (once it's moving), lifted}
+    let ignoreClickUntil = 0;
+
+    // A click (or Enter/Space) on a card sends it where it fits best; on the stock it draws
+    table.addEventListener('click', (event) => {
+        if (performance.now() < ignoreClickUntil || !canPlay()) return;
+        if (event.target.closest('[data-sol-stock]')) {
+            drawStock();
+            return;
+        }
+        const card = event.target.closest('[data-sol-from]');
+        if (!card) return;
+        const from = card.dataset.solFrom;
+        const index = Number(card.dataset.solIndex);
+        const to = bestTarget(from, index);
+        if (to) move(from, index, to);
+        else say(`The ${cardName(cardAt(from, index))} can't go anywhere right now.`);
+    });
+
+    table.addEventListener('pointerdown', (event) => {
+        if (event.button > 0 || drag || !canPlay()) return;
+        const card = event.target.closest('[data-sol-from]');
+        if (!card) return;
+        drag = {
+            pointer: event.pointerId, from: card.dataset.solFrom, index: Number(card.dataset.solIndex),
+            x: event.clientX, y: event.clientY, layer: null, lifted: [],
+        };
+    });
+
+    // Once the card has been pulled far enough, it and the cards on it are lifted into a layer that follows the pointer
+    function liftCards() {
+        const elements = [...piles[drag.from].querySelectorAll('[data-sol-from]')]
+            .filter((element) => Number(element.dataset.solIndex) >= drag.index);
+        if (!elements.length) return false;
+        const first = elements[0].getBoundingClientRect();
+        const layer = document.createElement('div');
+        layer.className = 'sol-drag';
+        layer.setAttribute('aria-hidden', 'true');
+        layer.style.setProperty('--sol-card-w', `${first.width}px`);
+        layer.style.left = `${first.left}px`;
+        layer.style.top = `${first.top}px`;
+        elements.forEach((element) => {
+            const copy = element.cloneNode(true);
+            copy.removeAttribute('style'); // its --sol-y: set again below through the CSSOM, which the CSP allows
+            copy.tabIndex = -1;
+            copy.style.top = `${element.getBoundingClientRect().top - first.top}px`;
+            layer.append(copy);
+            element.classList.add('is-lifted');
+        });
+        document.body.append(layer);
+        drag.layer = layer;
+        drag.lifted = elements;
+        try { table.setPointerCapture(drag.pointer); } catch { /* not a real pointer: the table still gets the moves */ }
+        return true;
+    }
+
+    table.addEventListener('pointermove', (event) => {
+        if (!drag || drag.pointer !== event.pointerId) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.layer) {
+            if (event.buttons === 0) { drag = null; return; } // let go somewhere else before it was a drag
+            if (Math.hypot(dx, dy) < DRAG_START_PX) return;
+            if (!liftCards()) { drag = null; return; }
+        }
+        event.preventDefault();
+        drag.layer.style.transform = `translate(${dx}px, ${dy}px)`;
+    });
+
+    // The pile under the pointer when the cards are let go (the dragged layer lets the pointer through)
+    function pileAt(x, y) {
+        const element = document.elementFromPoint(x, y);
+        const pile = element?.closest('[data-sol-pile]');
+        return pile && table.contains(pile) ? pile.dataset.solPile : null;
+    }
+
+    function letGo(event, drop) {
+        if (!drag || drag.pointer !== event.pointerId) return;
+        const { from, index, layer, lifted } = drag;
+        drag = null;
+        if (!layer) return; // not pulled far enough: it's a click
+        ignoreClickUntil = performance.now() + 100;
+        layer.remove();
+        lifted.forEach((element) => element.classList.remove('is-lifted'));
+        const to = drop ? pileAt(event.clientX, event.clientY) : null;
+        const cards = pickUp(from, index);
+        if (to && to !== from && cards && canPlace(cards, to)) move(from, index, to);
+    }
+    table.addEventListener('pointerup', (event) => letGo(event, true));
+    table.addEventListener('pointercancel', (event) => letGo(event, false));
+
+    root.addEventListener('click', (event) => {
+        const tool = event.target.closest('[data-sol-tool]');
+        if (!tool) return;
+        const name = tool.dataset.solTool;
+        if (name === 'new') askNewGame();
+        if (name === 'undo') takeBack();
+        if (name === 'finish') finish();
+    });
+
+    pauseButton.addEventListener('click', () => setPaused(!paused));
+    resumeButton.addEventListener('click', () => setPaused(false));
+
+    // Ctrl + Z is undo anywhere on the page (not while a card is being dragged: takeBack() waits for it)
+    document.addEventListener('keydown', (event) => {
+        if (!event.ctrlKey || event.altKey || event.metaKey || event.key.toLowerCase() !== 'z') return;
+        if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], dialog')) return;
+        if (confirmDialog.open) return;
+        event.preventDefault();
+        takeBack();
+    });
+
+    document.addEventListener('visibilitychange', updateClock);
+    window.addEventListener('pagehide', save);
+
+    setInterval(() => {
+        timeText.textContent = formatTime(playedMs());
+        if (runningSince && performance.now() - lastSave > SAVE_EVERY_MS) {
+            lastSave = performance.now();
+            save();
+        }
+    }, 250);
+
+    // ---- Start: the game from last time, or a new deal ----
+
+    if (game.won) {
+        resultText.textContent = `You won in ${formatTime(game.ms)} with ${game.moves} moves.`;
+    } else if (game.started) {
+        say('Your game from last time. Press New game for a new one.', 4000);
+    }
+    save();
+    draw();
+    updateClock();
+})();

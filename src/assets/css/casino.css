@@ -467,6 +467,33 @@ a.casino-game:hover .casino-game-art {
   stroke: #f2d02c;
 }
 
+/* Solitaire: a deep blue table with three cards fanned out, the back one face down in the accent orange of the cards'
+   backs (solitaire.css) and a red heart on the front one, in the cards' red (--sol-card-red) */
+.casino-game-solitaire {
+  --game-from: #2459a8;
+  --game-to: #0f2141;
+  --game-mark: #c8323c;
+}
+
+.casino-game-solitaire .casino-game-art {
+  fill: #fdfdfd;
+}
+
+.casino-game-solitaire .casino-game-art-back {
+  fill: var(--accent);
+  stroke: #fdfdfd;
+  stroke-width: 2.5;
+}
+
+.casino-game-solitaire .casino-game-art-corner {
+  font: 800 8px "Raleway", sans-serif;
+  fill: #1a1d23;
+}
+
+.casino-game-solitaire .casino-game-art-corner.casino-game-art-red {
+  fill: #c8323c;
+}
+
 /* Snake: the game's terracotta and olive, a blue snake with googly eyes and a red apple */
 .casino-game-snake {
   --game-from: #c0663f;

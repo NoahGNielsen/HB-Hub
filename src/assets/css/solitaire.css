@@ -1,0 +1,414 @@
+/* Solitaire (games/solitaire/): the table (the stock, the waste and the four foundations along the top, the seven
+   columns under them), the bar over it, the stats and tools next to it (under it on phones), the paused cover and the
+   result. Loaded after casino.css and games.css. Laid out like Color Connect's page (colorConnect.css).
+   solitaire.js draws the cards: .sol-card (a button when you can do something with it), with is-red / is-black, or
+   is-back face down, and is-lifted while it's being dragged (a copy in .sol-drag follows the pointer). In a column
+   each card has --sol-y, how far down it sits in card heights, and the column has --sol-depth, the last card's. An
+   empty place is a .sol-slot. The cards look like the casino's (blackjack.css), sized to fit seven across. */
+.solitaire {
+  --sol-line: color-mix(in srgb, var(--text) 10%, var(--background));
+  --sol-gap: 6px;
+  --sol-card-face: #fdfdfd;
+  --sol-card-red: #c8323c;
+  --sol-card-black: #1a1d23;
+}
+
+/* The board on the left, the stats and tools on the right; stacked on narrow screens */
+.sol-play {
+  margin-bottom: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px 28px;
+}
+
+.sol-main {
+  flex: 1 1 420px;
+  max-width: 640px;
+  min-width: 0;
+}
+
+.sol-bar {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sol-bar-moves {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sol-bar-time {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sol-pause {
+  padding: 4px 12px;
+  border: 1px solid var(--sol-line);
+  border-radius: 8px;
+  background: var(--secondary);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sol-pause:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--secondary));
+}
+
+.sol-pause:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sol-pause:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sol-table-wrap {
+  position: relative;
+}
+
+/* The table. A size container, so a card is a seventh of its width (less the gaps) and 1.4 times as tall */
+.sol-table,
+.sol-drag {
+  --sol-card-h: calc(var(--sol-card-w) * 1.4);
+  --sol-card-radius: min(8px, calc(var(--sol-card-w) * 0.12));
+}
+
+.sol-table {
+  --sol-card-w: calc((100cqi - 6 * var(--sol-gap)) / 7);
+  container-type: inline-size;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 3px solid var(--sol-line);
+  border-radius: 10px;
+  background: var(--secondary);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sol-table.is-won {
+  border-color: var(--casino-up, #2fa36b);
+}
+
+.sol-top,
+.sol-tableau {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--sol-gap);
+}
+
+/* The foundations sit over the last four columns, with a gap over the third */
+.sol-top [data-sol-pile="f0"] {
+  grid-column-start: 4;
+}
+
+.sol-pile {
+  position: relative;
+  height: var(--sol-card-h);
+}
+
+/* A column is as tall as its cards, and as the tallest column (the grid stretches them all), so a card can be dropped
+   anywhere under one */
+.sol-column {
+  height: auto;
+  min-height: calc(var(--sol-card-h) * (1 + var(--sol-depth, 0)));
+}
+
+/* A card, as the casino's tables draw them (blackjack.css .bj-card): the rank and suit in the top corner, on one line
+   so it shows on a card further down a column, and a big suit in the bottom one */
+.sol-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--sol-card-w);
+  height: var(--sol-card-h);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border: none;
+  border-radius: var(--sol-card-radius);
+  background: var(--sol-card-face);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  color: var(--sol-card-black);
+  font: inherit;
+  text-align: left;
+}
+
+.sol-column .sol-card {
+  top: calc(var(--sol-y, 0) * var(--sol-card-h));
+}
+
+.sol-card.is-red {
+  color: var(--sol-card-red);
+}
+
+.sol-card-corner {
+  position: absolute;
+  top: calc(var(--sol-card-w) * 0.06);
+  left: calc(var(--sol-card-w) * 0.08);
+  font-size: calc(var(--sol-card-w) * 0.24);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.sol-card-pip {
+  position: absolute;
+  right: calc(var(--sol-card-w) * 0.1);
+  bottom: calc(var(--sol-card-w) * 0.06);
+  font-size: calc(var(--sol-card-w) * 0.5);
+  line-height: 1;
+}
+
+.sol-card.is-back {
+  border: 3px solid var(--sol-card-face);
+  background: repeating-linear-gradient(45deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, #000) 6px 12px);
+}
+
+/* The stock with more than one card in it: a second card's edge under the top one */
+.sol-stock.is-deep::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: var(--sol-card-w);
+  height: var(--sol-card-h);
+  border-radius: var(--sol-card-radius);
+  background: color-mix(in srgb, var(--accent) 70%, #000);
+}
+
+button.sol-card {
+  cursor: pointer;
+  touch-action: none; /* a drag moves the card instead of scrolling the page */
+}
+
+button.sol-card:hover {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+button.sol-card:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sol-card.is-lifted {
+  visibility: hidden;
+}
+
+.sol-table.is-paused .sol-card,
+.sol-table.is-paused .sol-stock::before {
+  visibility: hidden;
+}
+
+.sol-table.is-won button.sol-card {
+  cursor: default;
+}
+
+/* An empty place: a dashed outline with a faint mark of what goes there (A on a foundation, K on a column, the arrow
+   that puts the waste back on the stock) */
+.sol-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--sol-card-w);
+  height: var(--sol-card-h);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: var(--sol-card-radius);
+  background: none;
+  color: color-mix(in srgb, var(--text) 30%, transparent);
+  font: inherit;
+  font-size: calc(var(--sol-card-w) * 0.36);
+  font-weight: 800;
+}
+
+button.sol-slot {
+  cursor: pointer;
+}
+
+button.sol-slot:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+button.sol-slot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The cards being dragged, over everything and letting the pointer through to the pile under them */
+.sol-drag {
+  position: fixed;
+  z-index: 1000;
+  width: var(--sol-card-w);
+  pointer-events: none;
+}
+
+.sol-drag .sol-card {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.sol-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--background) 80%, transparent);
+  text-align: center;
+}
+
+.sol-cover[hidden] {
+  display: none;
+}
+
+.sol-cover p {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.sol-message {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* The stats and the tools */
+.sol-controls {
+  flex: 0 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 34px; /* level with the table, under the bar */
+}
+
+.sol-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sol-stat {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--secondary);
+}
+
+.sol-stat dt {
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.sol-stat dd {
+  margin: 2px 0 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sol-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sol-tool {
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  border-radius: 10px;
+  background: var(--secondary);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sol-tool svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sol-tool:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--secondary));
+}
+
+.sol-tool:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sol-tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sol-result {
+  margin-bottom: 20px;
+  background: color-mix(in srgb, var(--casino-up, #2fa36b) 14%, var(--secondary));
+}
+
+.sol-result h2 {
+  margin: 0 0 8px;
+}
+
+.sol-result-text {
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.solitaire .casino-rules kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--sol-line);
+  border-radius: 5px;
+  background: var(--background);
+  font: inherit;
+  font-size: 0.85em;
+}
+
+/* Phones: the stats and tools go under the table, and the table's edges come in */
+@media (max-width: 720px) {
+  .sol-controls {
+    flex: 1 1 100%;
+    max-width: 640px;
+    margin-top: 0;
+  }
+
+  .sol-table {
+    --sol-gap: 4px;
+    padding: 8px;
+  }
+}
