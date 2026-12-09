@@ -217,8 +217,8 @@ button.sol-card:focus-visible {
   cursor: default;
 }
 
-/* An empty place: a dashed outline with a faint mark of what goes there (A on a foundation, K on a column, the arrow
-   that puts the waste back on the stock) */
+/* An empty place: a dashed outline with a faint mark of what goes there (A on a foundation, the arrow that puts the
+   waste back on the stock; none on a column, which takes any card) */
 .sol-slot {
   position: absolute;
   top: 0;

@@ -21,8 +21,8 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         <ul>
                             <li>Vend kortene i de lange rækker først: det er dér, de fleste kort gemmer sig.</li>
                             <li>
-                                Lad være med at tømme en række, før du har en konge at lægge på pladsen. En tom plads kan kun
-                                bruges til en konge.
+                                En tom række er guld værd: alle kort kan lægges dér, så brug den til at grave et kort fri,
+                                der ligger i vejen, i stedet for at fylde den op med det samme.
                             </li>
                             <li>
                                 Det er ikke altid smart at lægge et kort op på bunkerne med det samme. En lav sort 5 kan være

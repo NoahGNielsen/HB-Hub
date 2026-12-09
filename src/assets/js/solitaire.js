@@ -1,5 +1,5 @@
-// Solitaire (games/solitaire/): the classic Klondike, draw one, as many times through the deck as you like. Deals the
-// cards, draws them into data-sol-table and handles the moves: a click (or Enter/Space, as every card you can move is a
+// Solitaire (games/solitaire/): the classic Klondike, draw one, as many times through the deck as you like, but with
+// any card (not only a King) allowed on an empty column. Deals the cards, draws them into data-sol-table and handles the moves: a click (or Enter/Space, as every card you can move is a
 // button) sends a card where it fits best, a drag puts it where you drop it, and a click on the stock turns a card. It
 // also runs the tools (New game, Undo, Finish), the clock and the pause.
 // It all happens in the browser: nothing goes to the server, and there's no leaderboard. The game being played and the
@@ -171,7 +171,8 @@
 
     /**
      * Whether cards (the bottom one first) can go on pile to: a foundation takes one card, an Ace when it's empty and
-     * otherwise the next one up in its suit; a column takes a King when it's empty and otherwise the next one down in
+     * otherwise the next one up in its suit; a column takes any card when it's empty (not only a King, as in strict
+     * Klondike, so a game can't get stuck on a card buried under its own column) and otherwise the next one down in
      * the other colour.
      */
     function canPlace(cards, to) {
@@ -182,14 +183,14 @@
             return top === null ? rankOf(first) === 0 : suitOf(first) === suitOf(top) && rankOf(first) === rankOf(top) + 1;
         }
         if (to[0] === 't') {
-            return top === null ? rankOf(first) === 12 : isRed(first) !== isRed(top) && rankOf(first) === rankOf(top) - 1;
+            return top === null || (isRed(first) !== isRed(top) && rankOf(first) === rankOf(top) - 1);
         }
         return false;
     }
 
     /**
      * Where a click on a card sends it: up to a foundation if it's a single card that fits there, otherwise to a column
-     * it fits on (one with cards before an empty one, and never a King that's already at the top of its column to
+     * it fits on (one with cards before an empty one, and never a card that's already at the top of its column to
      * another empty one). null when it fits nowhere.
      */
     function bestTarget(id, index) {
@@ -201,7 +202,7 @@
         const columns = [0, 1, 2, 3, 4, 5, 6].map((t) => `t${t}`).filter((to) => to !== id);
         const filled = columns.find((to) => topOf(to) !== null && canPlace(cards, to));
         if (filled) return filled;
-        if (id[0] === 't' && index === 0) return null; // a King on an empty column already
+        if (id[0] === 't' && index === 0) return null; // already the bottom of its own column
         return columns.find((to) => topOf(to) === null && canPlace(cards, to)) ?? null;
     }
 
@@ -390,7 +391,7 @@
 
         game.tableau.forEach((column, t) => {
             const id = `t${t}`;
-            const children = [slotElement('K', '')];
+            const children = [slotElement('', '')]; // any card goes on an empty column, so no mark
             let y = 0;
             column.forEach((entry, i) => {
                 const element = cardElement(entry.c, entry.up, entry.up ? id : null, i);
