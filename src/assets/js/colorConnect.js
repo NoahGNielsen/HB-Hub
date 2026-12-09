@@ -613,7 +613,7 @@
             draw();
             save();
             updateClock();
-            result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+            result.scrollIntoView({ behavior: hbHubEffects.reducedMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
         } catch (error) {
             if (game?.id !== id) return;
             busy = false;

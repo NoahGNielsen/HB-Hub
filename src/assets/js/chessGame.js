@@ -320,7 +320,7 @@
     // came in at once while it was out of view), and not when motion is turned down.
 
     const SLIDE_MS = 250;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reducedMotion = hbHubEffects.reducedMotion; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
     let slidPly = null; // the move the board was last drawn at
 
     function slideLastMove() {

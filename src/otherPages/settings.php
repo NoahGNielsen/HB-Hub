@@ -15,7 +15,9 @@
 // - Notifications (#notifications): a browser notification and/or a sound for new messages while the site is open
 //   (assets/js/notifications.js, assets/js/messageSound.js)
 // - Gambling and Games (#block): blocking them, during school hours or all the time (assets/php/block.php), and whether
-//   new games count on the leaderboards (leaderboards, on by default, hbHubLeaderboardsOn() in assets/php/userSettings.php)
+//   new games count on the leaderboards (leaderboards, on by default, hbHubLeaderboardsOn() in assets/php/userSettings.php),
+//   and how much the games and the casino move and glow (effects, auto by default, hbHubEffectsSetting() in
+//   assets/php/userSettings.php, used by assets/js/effects.js)
 // - Attachments (#attachments): whether the chat's attachment tray has the "Keep original pictures/videos" boxes
 //   (chatKeepOriginal, off by default, so pictures and videos are always converted unless it's turned on)
 // Security
@@ -33,7 +35,7 @@
 // - Delete account (#delete): after entering the password
 // The password and 2FA codes typed in to confirm a change count towards the login lock (assets/php/loginLimit.php).
 //
-// Saving: the forms that are plain settings (profile, notifications, block, leaderboards, improve, keepOriginal, discordProfile) have
+// Saving: the forms that are plain settings (profile, notifications, block, leaderboards, effects, improve, keepOriginal, discordProfile) have
 // data-autosave, and settings.js sends them by themselves as they're changed, with Accept: application/json. Those get
 // a JSON answer instead of a redirect: {"ok": true, ...} (with what the page needs to show the new state, see
 // settingsRedirect()), 422 {"error": "invalid", "errors": {field: message}} when something on the form isn't right
@@ -602,6 +604,18 @@ if ($settingsAction === 'leaderboards') {
     settingsRedirect('settings', 'block');
 }
 
+if ($settingsAction === 'effects') {
+    // Only the four choices; anything else is left as it was (assets/js/effects.js does the rest in the browser)
+    $effects = $_POST['effects'] ?? null;
+    if (in_array($effects, HBHUB_EFFECTS_CHOICES, true)) {
+        hbHubChangeUserSettings($db, $userId, function (array $settings) use ($effects): array {
+            $settings['effects'] = $effects;
+            return $settings;
+        });
+    }
+    settingsRedirect('settings', 'block');
+}
+
 if ($settingsAction === 'logout') {
     // Only this device - the user's other sessions stay logged in
     $db->prepare('DELETE FROM `HBHub-Sessions` WHERE sessionId = ?')->execute([$_COOKIE[HBHUB_SESSION_COOKIE]]);
@@ -650,6 +664,7 @@ $settingsErrorReportsOn = hbHubErrorReportsOn($savedSettings);
 $settingsUsageStatsOn = hbHubUsageStatsOn($savedSettings);
 $settingsKeepOriginalOn = hbHubChatKeepOriginalOn($savedSettings);
 $settingsLeaderboardsOn = hbHubLeaderboardsOn($savedSettings);
+$settingsEffects = hbHubEffectsSetting($savedSettings);
 $navMessageSound = true; // messageSound.js, so ticking the sound box plays it (navPanel.php)
 $settingsBlock = hbHubBlockSettings($savedSettings);
 $settingsBlockIsActive = hbHubBlockIsActive($settingsBlock);
@@ -1270,6 +1285,32 @@ $settingsDeviceCount = count($settingsDevices);
                         <input type="checkbox" class="settings-switch" name="leaderboards" value="1"<?= $settingsLeaderboardsOn ? ' checked' : '' ?>
                                aria-describedby="settings-leaderboards-hint">
                     </label>
+                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
+                </form>
+                <!-- Effects (hbHubEffectsSetting() in assets/php/userSettings.php, assets/js/effects.js): how much the games move and glow -->
+                <form class="settings-group" action="/settings#block" method="post" data-autosave>
+                    <input type="hidden" name="action" value="effects">
+                    <fieldset class="settings-choices">
+                        <legend class="settings-label">Effects</legend>
+                        <?php foreach ([
+                            'maxPerformance' => ['Maximum performance', 'Every effect off: nothing moves, bounces or fades, and the games are drawn as simply as they can be.'],
+                            'performance' => ['Performance', 'Fewer effects: things that move all the time hold still (like the drones in Ore Mining Inc.), with no confetti or sparks.'],
+                            'auto' => ['Auto', 'The usual effects, unless your computer looks too slow for them. Then you get Performance.'],
+                            'quality' => ['Quality', 'Every effect on, even on a slow computer, and the games are drawn sharper.'],
+                        ] as $effects => [$label, $description]): ?>
+                            <label class="settings-choice">
+                                <input type="radio" name="effects" value="<?= $effects ?>"<?= $settingsEffects === $effects ? ' checked' : '' ?>>
+                                <span class="settings-choice-text">
+                                    <span><?= htmlspecialchars($label) ?></span>
+                                    <span class="settings-choice-hint"><?= htmlspecialchars($description) ?></span>
+                                </span>
+                            </label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                    <p class="settings-hint">
+                        For the games and the casino, on this account. A game that's already open uses the new one once
+                        it's reloaded.
+                    </p>
                     <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
                 </form>
             </section>
