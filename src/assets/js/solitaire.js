@@ -10,6 +10,10 @@
 // the top one last; each of the seven tableau columns is a list of {c: card, up: whether it's face up}, top last.
 // A pile's id (data-sol-pile) is 'stock', 'waste', 'f0'...'f3' (the foundations) or 't0'...'t6' (the columns).
 // Undo only lasts as long as the page.
+// The cards move: every time the table is drawn again, each card that changed place glides there from where it was
+// (and turns over on the way if it was face down), a new game is dealt out of the stock, a card that can't go anywhere
+// gives a little shake, and the Kings hop when a game is won. None of it when motion is turned down (the computer's
+// prefers-reduced-motion, or the settings' Effects choice: hbHubEffects in effects.js).
 (() => {
     const root = document.querySelector('[data-sol]');
     if (!root) return;
@@ -26,6 +30,11 @@
     const SAVE_EVERY_MS = 5000;
     const DRAG_START_PX = 6; // how far a card has to be pulled before it's a drag instead of a click
     const FINISH_STEP_MS = 90; // the time between cards going up when Finish plays them
+    const SLIDE_MS = 250; // a card gliding from one pile to another (as a chess piece does, chessGame.js)
+    const TURN_MS = 300; // a card turned over on its way: the same as .sol-card.is-turning's 0.3s in solitaire.css
+    const DEAL_STEP_MS = 25; // the time between cards leaving the stock when a new game is dealt
+    const NUDGE_MS = 300; // the shake of a card that can't go anywhere
+    const IS_REDUCED_MOTION = hbHubEffects.reducedMotion.matches; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
 
     const table = root.querySelector('[data-sol-table]');
     const cover = root.querySelector('[data-sol-cover]');
@@ -126,6 +135,10 @@
     let runningSince = 0; // performance.now() when the clock last started, 0 while stopped
     let lastSave = 0;
     let messageTimer = 0;
+    // How the next draw() brings the cards in, besides gliding each from where it was: 'deal' (all out of the stock),
+    // 'reset' (the waste turned back over onto the stock) or a Map of card => DOMRect where dragged cards were let go
+    let arrival = null;
+    let celebrate = false; // the game was won just now (not before the page opened), so the Kings hop
 
     const playedMs = () => game.ms + (runningSince ? performance.now() - runningSince : 0);
 
@@ -240,8 +253,12 @@
         if (!game.stock.length && !game.waste.length) return;
         rememberForUndo();
         startIfNew();
-        if (game.stock.length) game.waste.push(game.stock.pop());
-        else game.stock = game.waste.reverse().splice(0);
+        if (game.stock.length) {
+            game.waste.push(game.stock.pop());
+        } else {
+            game.stock = game.waste.reverse().splice(0);
+            arrival = 'reset';
+        }
         game.moves++;
         afterMove();
     }
@@ -255,6 +272,7 @@
             game.ms = playedMs();
             runningSince = 0;
             game.won = true;
+            celebrate = true;
             store.won++;
             const isBest = store.bestMs === null || game.ms < store.bestMs;
             if (isBest) store.bestMs = game.ms;
@@ -274,7 +292,8 @@
         const step = () => {
             if (game.won || paused) {
                 busy = false;
-                draw();
+                // The winning move has drawn the table already: drawing it again would start the Kings' hop over
+                if (!game.won) draw();
                 return;
             }
             for (let t = 0; t < 7; t++) {
@@ -319,11 +338,12 @@
     /**
      * One card, the way the casino's tables draw them (blackjackTable.js): its rank and suit in the top corner and a
      * big suit in the bottom one. A card you can do something with is a button (pile and index say where it is),
-     * the others are pictures.
+     * the others are pictures. data-sol-card is the card, face down too, so slideCards() can find it again.
      */
     function cardElement(card, faceUp, pile = null, index = 0) {
         const element = document.createElement(pile !== null ? 'button' : 'span');
         element.className = 'sol-card';
+        element.dataset.solCard = card;
         if (pile !== null) {
             element.type = 'button';
             element.dataset.solFrom = pile;
@@ -367,6 +387,7 @@
             button.type = 'button';
             button.className = 'sol-card is-back';
             button.dataset.solStock = '';
+            button.dataset.solCard = game.stock[game.stock.length - 1]; // so it's seen flying over to the waste
             button.setAttribute('aria-label', `Draw a card (${game.stock.length} left)`);
             piles.stock.replaceChildren(button);
         } else if (game.waste.length) {
@@ -404,15 +425,110 @@
         });
     }
 
+    // ---- Motion: the cards are drawn straight where they belong, then each one that moved is sent back to where it
+    // was on screen and glides home (measured, not worked out, so it's right whatever the screen's size) ----
+
+    // The middle of an element on screen. Cards are compared by their middles, as one squeezed edge on mid-turn is
+    // narrower but still centred on the same place
+    const centre = (element) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    };
+
+    // Where every card on the table is on screen now (mid-flight ones included), and whether it's face up (one still
+    // turning counts as face down, so it turns again rather than its face popping up)
+    function cardPositions() {
+        const found = new Map();
+        table.querySelectorAll('[data-sol-card]').forEach((element) => {
+            const up = !element.classList.contains('is-back') && !element.classList.contains('is-turning');
+            found.set(element.dataset.solCard, { at: centre(element), up });
+        });
+        return found;
+    }
+
+    /**
+     * Makes element (already drawn where it belongs) start dx, dy pixels away and glide home, over the other cards.
+     * turn: it was face down, and comes round to its face on the way (squeezed edge on halfway, where its back, the
+     * ::after of .is-turning in solitaire.css, drops away). delay: it waits where it starts first, for the deal.
+     */
+    function fly(element, dx, dy, { turn = false, delay = 0 } = {}) {
+        const at = (share, width) => ({ transform: `translate(${dx * share}px, ${dy * share}px) scaleX(${width})`, zIndex: 2 });
+        // A turn runs at an even pace with the easing on each half, so it's edge on exactly when the back drops away
+        const frames = turn
+            ? [{ ...at(1, 1), easing: 'ease-in' }, { ...at(0.5, 0), offset: 0.5, easing: 'ease-out' }, at(0, 1)]
+            : [at(1, 1), at(0, 1)];
+        if (turn) {
+            element.classList.add('is-turning');
+            element.style.animationDelay = `${delay}ms`; // the back's own (CSS) animation waits as long
+        }
+        // A card waiting on the stock to be dealt lets clicks through to it until it's home (any other card in flight
+        // is still where a click on it should land)
+        if (delay > 0) element.classList.add('is-flying');
+        const animation = element.animate(frames, {
+            duration: turn ? TURN_MS : SLIDE_MS, delay, easing: turn ? 'linear' : 'ease-out', fill: 'backwards',
+        });
+        animation.onfinish = () => element.classList.remove('is-turning', 'is-flying');
+    }
+
+    /**
+     * After the table is drawn: each card glides from where it was before (before, from cardPositions()), or from
+     * where arrival says. A card that wasn't on screen before (the one under a pile's top card, the stock's next)
+     * is simply there.
+     */
+    function slideCards(before) {
+        // (A pile in the top row is exactly one card, so its middle is a card's middle there)
+        if (arrival === 'deal') {
+            const stock = centre(piles.stock);
+            // Dealt a row at a time, left to right, as at a real table
+            game.tableau.forEach((column, t) => {
+                piles[`t${t}`].querySelectorAll('[data-sol-card]').forEach((element, i) => {
+                    const at = centre(element);
+                    const order = i * 7 - (i * (i - 1)) / 2 + (t - i); // the cards dealt before this one
+                    fly(element, stock.x - at.x, stock.y - at.y, {
+                        turn: !element.classList.contains('is-back'), delay: order * DEAL_STEP_MS,
+                    });
+                });
+            });
+            return;
+        }
+        const letGoAt = arrival instanceof Map ? arrival : null;
+        table.querySelectorAll('[data-sol-card]').forEach((element) => {
+            const card = element.dataset.solCard;
+            const was = before.get(card);
+            let from = letGoAt?.get(card) ?? was?.at;
+            if (!from && arrival === 'reset' && piles.stock.contains(element)) from = centre(piles.waste);
+            if (!from) return;
+            const at = centre(element);
+            const dx = from.x - at.x;
+            const dy = from.y - at.y;
+            const turn = was !== undefined && !was.up && !element.classList.contains('is-back');
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && !turn) return;
+            fly(element, dx, dy, { turn });
+        });
+    }
+
+    // A card that can't go anywhere shakes its head
+    function nudge(element) {
+        if (IS_REDUCED_MOTION) return;
+        element.animate([
+            { transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' },
+            { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' },
+        ], { duration: NUDGE_MS, easing: 'ease-in-out' });
+    }
+
     function draw() {
         // Keyboard focus stays on the same card (or its pile) when the table is drawn again
         const focused = document.activeElement;
         const focusedCard = focused instanceof Element && table.contains(focused) ? focused.getAttribute('aria-label') : null;
         const focusedPile = focused instanceof Element ? focused.closest('[data-sol-pile]')?.dataset.solPile : null;
 
+        const before = IS_REDUCED_MOTION ? null : cardPositions();
         drawPiles();
+        if (before) slideCards(before);
+        arrival = null;
         table.classList.toggle('is-paused', paused);
         table.classList.toggle('is-won', game.won);
+        table.classList.toggle('is-celebrating', game.won && celebrate && !IS_REDUCED_MOTION);
         cover.hidden = !paused;
         movesText.textContent = `${game.moves} ${game.moves === 1 ? 'move' : 'moves'}`;
         timeText.textContent = formatTime(playedMs());
@@ -459,6 +575,8 @@
         game = deal();
         undo = [];
         paused = false;
+        celebrate = false;
+        arrival = 'deal';
         message.textContent = '';
         save();
         draw();
@@ -497,8 +615,12 @@
         const from = card.dataset.solFrom;
         const index = Number(card.dataset.solIndex);
         const to = bestTarget(from, index);
-        if (to) move(from, index, to);
-        else say(`The ${cardName(cardAt(from, index))} can't go anywhere right now.`);
+        if (to) {
+            move(from, index, to);
+        } else {
+            say(`The ${cardName(cardAt(from, index))} can't go anywhere right now.`);
+            nudge(card);
+        }
     });
 
     table.addEventListener('pointerdown', (event) => {
@@ -526,6 +648,7 @@
         elements.forEach((element) => {
             const copy = element.cloneNode(true);
             copy.removeAttribute('style'); // its --sol-y: set again below through the CSSOM, which the CSP allows
+            copy.classList.remove('is-turning'); // picked up mid-turn: the copy is already face up
             copy.tabIndex = -1;
             copy.style.top = `${element.getBoundingClientRect().top - first.top}px`;
             layer.append(copy);
@@ -564,11 +687,22 @@
         drag = null;
         if (!layer) return; // not pulled far enough: it's a click
         ignoreClickUntil = performance.now() + 100;
+        // Where each card was let go, so it glides on from there into its new pile, or back to its old one
+        const letGoAt = new Map([...layer.children].map((copy) => [copy.dataset.solCard, centre(copy)]));
         layer.remove();
         lifted.forEach((element) => element.classList.remove('is-lifted'));
         const to = drop ? pileAt(event.clientX, event.clientY) : null;
         const cards = pickUp(from, index);
-        if (to && to !== from && cards && canPlace(cards, to)) move(from, index, to);
+        if (to && to !== from && cards && canPlace(cards, to)) {
+            arrival = letGoAt;
+            move(from, index, to);
+        } else if (!IS_REDUCED_MOTION) {
+            lifted.forEach((element) => {
+                const from = letGoAt.get(element.dataset.solCard);
+                const at = centre(element);
+                if (from) fly(element, from.x - at.x, from.y - at.y);
+            });
+        }
     }
     table.addEventListener('pointerup', (event) => letGo(event, true));
     table.addEventListener('pointercancel', (event) => letGo(event, false));
@@ -612,6 +746,7 @@
     } else if (game.started) {
         say('Your game from last time. Press New game for a new one.', 4000);
     }
+    if (!isValidGame(saved.game)) arrival = 'deal'; // a new deal, not the game from last time
     save();
     draw();
     updateClock();
