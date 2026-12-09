@@ -23,9 +23,24 @@
     const SUIT_NAMES = ['spades', 'hearts', 'diamonds', 'clubs'];
     const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
     const RANK_NAMES = ['Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
-    // How far down its column each card sits below the one before it, in card heights (--sol-y in solitaire.css)
+    // How far down its column each card sits below the one before it, in card heights (--sol-y in solitaire.css). A
+    // face-up card shows enough of itself for its corner's rank and suit (.sol-card-corner) to show
     const FAN_DOWN = 0.1;
-    const FAN_UP = 0.24;
+    const FAN_UP = 0.3;
+    // Where the pips go on a 2 to a 10, laid out as on a real card: [column, row] for each, the column 0 (left), 1
+    // (middle) or 2 (right) and the row from 0 (top) to 1 (bottom). They become --sol-pip-x/--sol-pip-y in
+    // solitaire.css, and the ones under the middle stand on their heads
+    const PIP_LAYOUTS = {
+        2: [[1, 0], [1, 1]],
+        3: [[1, 0], [1, 0.5], [1, 1]],
+        4: [[0, 0], [2, 0], [0, 1], [2, 1]],
+        5: [[0, 0], [2, 0], [1, 0.5], [0, 1], [2, 1]],
+        6: [[0, 0], [2, 0], [0, 0.5], [2, 0.5], [0, 1], [2, 1]],
+        7: [[0, 0], [2, 0], [1, 0.25], [0, 0.5], [2, 0.5], [0, 1], [2, 1]],
+        8: [[0, 0], [2, 0], [1, 0.25], [0, 0.5], [2, 0.5], [1, 0.75], [0, 1], [2, 1]],
+        9: [[0, 0], [2, 0], [0, 1 / 3], [2, 1 / 3], [1, 0.5], [0, 2 / 3], [2, 2 / 3], [0, 1], [2, 1]],
+        10: [[0, 0], [2, 0], [1, 1 / 6], [0, 1 / 3], [2, 1 / 3], [0, 2 / 3], [2, 2 / 3], [1, 5 / 6], [0, 1], [2, 1]],
+    };
     const UNDO_LIMIT = 200;
     const SAVE_EVERY_MS = 5000;
     const DRAG_START_PX = 6; // how far a card has to be pulled before it's a drag instead of a click
@@ -335,10 +350,50 @@
         return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
     };
 
+    // A small span with a class and some text, for the bits of a card's face
+    const faceBit = (className, text) => {
+        const bit = document.createElement('span');
+        bit.className = className;
+        bit.textContent = text;
+        return bit;
+    };
+
     /**
-     * One card, the way the casino's tables draw them (blackjackTable.js): its rank and suit in the top corner and a
-     * big suit in the bottom one. A card you can do something with is a button (pile and index say where it is),
-     * the others are pictures. data-sol-card is the card, face down too, so slideCards() can find it again.
+     * What's printed on a face-up card, as on a classic deck: the rank over the suit in the top corner and again, upside
+     * down, in the bottom one, and in the middle one big suit on an Ace, the pips laid out on a 2 to a 10
+     * (PIP_LAYOUTS), or a frame with the letter and suit on a Jack, Queen or King. All decoration: the card's
+     * aria-label says what it is.
+     */
+    function cardFace(card) {
+        const rank = rankOf(card);
+        const suit = SUITS[suitOf(card)];
+        const corner = (extra) => {
+            const element = faceBit(`sol-card-corner${extra}`, '');
+            element.append(faceBit('sol-card-rank', RANKS[rank]), faceBit('sol-card-suit', suit));
+            return element;
+        };
+        const bits = [corner(''), corner(' is-flipped')];
+        if (rank === 0) {
+            bits.push(faceBit('sol-card-ace', suit));
+        } else if (rank >= 10) {
+            const court = faceBit('sol-card-court', '');
+            court.append(faceBit('sol-card-court-letter', RANKS[rank]), faceBit('sol-card-court-suit', suit));
+            bits.push(court);
+        } else {
+            PIP_LAYOUTS[rank + 1].forEach(([x, y]) => {
+                const pip = faceBit(y > 0.5 ? 'sol-card-pip is-flipped' : 'sol-card-pip', suit);
+                pip.style.setProperty('--sol-pip-x', x);
+                pip.style.setProperty('--sol-pip-y', y);
+                bits.push(pip);
+            });
+        }
+        return bits;
+    }
+
+    /**
+     * One card, printed as a classic deck's are (cardFace()). A card you can do something with is a button (pile and
+     * index say where it is), the others are pictures. data-sol-card is the card, face down too, so slideCards() can
+     * find it again.
      */
     function cardElement(card, faceUp, pile = null, index = 0) {
         const element = document.createElement(pile !== null ? 'button' : 'span');
@@ -358,17 +413,11 @@
         }
         element.classList.add(isRed(card) ? 'is-red' : 'is-black');
         element.setAttribute('aria-label', cardName(card));
-        const corner = document.createElement('span');
-        corner.className = 'sol-card-corner';
-        corner.textContent = RANKS[rankOf(card)] + SUITS[suitOf(card)];
-        const pip = document.createElement('span');
-        pip.className = 'sol-card-pip';
-        pip.textContent = SUITS[suitOf(card)];
-        element.append(corner, pip);
+        element.append(...cardFace(card));
         return element;
     }
 
-    // An empty place on the table: a dashed outline, with a mark of what goes there
+    // An empty place on the table: a card-shaped outline on the felt, with a mark of what goes there
     function slotElement(mark, label, isButton = false) {
         const element = document.createElement(isButton ? 'button' : 'span');
         element.className = 'sol-slot';
@@ -648,6 +697,13 @@
         elements.forEach((element) => {
             const copy = element.cloneNode(true);
             copy.removeAttribute('style'); // its --sol-y: set again below through the CSSOM, which the CSP allows
+            // The same for its pips' places (cardFace()), rather than trusting the cloned style attributes
+            const pips = element.querySelectorAll('.sol-card-pip');
+            copy.querySelectorAll('.sol-card-pip').forEach((pip, i) => {
+                pip.removeAttribute('style');
+                pip.style.setProperty('--sol-pip-x', pips[i].style.getPropertyValue('--sol-pip-x'));
+                pip.style.setProperty('--sol-pip-y', pips[i].style.getPropertyValue('--sol-pip-y'));
+            });
             copy.classList.remove('is-turning'); // picked up mid-turn: the copy is already face up
             copy.tabIndex = -1;
             copy.style.top = `${element.getBoundingClientRect().top - first.top}px`;

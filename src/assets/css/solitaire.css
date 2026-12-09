@@ -4,15 +4,32 @@
    solitaire.js draws the cards: .sol-card (a button when you can do something with it), with is-red / is-black, or
    is-back face down, and is-lifted while it's being dragged (a copy in .sol-drag follows the pointer). In a column
    each card has --sol-y, how far down it sits in card heights, and the column has --sol-depth, the last card's. An
-   empty place is a .sol-slot. The cards look like the casino's (blackjack.css), sized to fit seven across.
+   empty place is a .sol-slot. It looks like the classic game: a green felt table (the casino's felt, casino.css) and
+   a classic deck, sized to fit seven across. A face-up card has its rank over its suit in two corners
+   (.sol-card-corner, the bottom one is-flipped) and in the middle an Ace's big suit (.sol-card-ace), the pips
+   (.sol-card-pip, each with --sol-pip-x 0-2 and --sol-pip-y 0-1 from PIP_LAYOUTS in solitaire.js) or a Jack's,
+   Queen's or King's frame (.sol-card-court). A face-down card has a blue lattice back (--sol-back).
    The cards' gliding is done in solitaire.js (the Web Animations API); here is the back of a card turning over
    (is-turning) and the Kings' hop when a game is won (the table's is-celebrating). */
 .solitaire {
   --sol-line: color-mix(in srgb, var(--text) 10%, var(--background));
   --sol-gap: 6px;
+  --sol-felt-from: #1d8a57; /* the casino's felt (the Blackjack tile's, casino.css) */
+  --sol-felt-to: #0a3a24;
+}
+
+/* The cards' colours, on the page and on the copies being dragged (.sol-drag sits in <body>, outside .solitaire) */
+.solitaire,
+.sol-drag {
   --sol-card-face: #fdfdfd;
   --sol-card-red: #c8323c;
   --sol-card-black: #1a1d23;
+  --sol-card-font: Georgia, "Times New Roman", serif; /* the serif of a printed deck */
+  --sol-back-ink: #1f4f9e;
+  --sol-back:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.2) 0 1.5px, transparent 1.5px 7px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.2) 0 1.5px, transparent 1.5px 7px),
+    radial-gradient(circle at 50% 50%, #2b64c0, var(--sol-back-ink));
 }
 
 /* The board on the left, the stats and tools on the right; stacked on narrow screens */
@@ -93,9 +110,12 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  border: 3px solid var(--sol-line);
+  border: 3px solid color-mix(in srgb, var(--sol-felt-to) 70%, #000);
   border-radius: 10px;
-  background: var(--secondary);
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255, 255, 255, 0.14), transparent 70%),
+    linear-gradient(160deg, var(--sol-felt-from), var(--sol-felt-to));
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.3);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -128,8 +148,8 @@
   min-height: calc(var(--sol-card-h) * (1 + var(--sol-depth, 0)));
 }
 
-/* A card, as the casino's tables draw them (blackjack.css .bj-card): the rank and suit in the top corner, on one line
-   so it shows on a card further down a column, and a big suit in the bottom one */
+/* A card, a classic deck's: white, with the rank over the suit in the top-left corner (all a card further down a
+   column shows of it: FAN_UP in solitaire.js leaves room for both) and again upside down in the bottom-right one */
 .sol-card {
   position: absolute;
   top: 0;
@@ -145,6 +165,7 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   color: var(--sol-card-black);
   font: inherit;
+  font-family: var(--sol-card-font);
   text-align: left;
 }
 
@@ -156,27 +177,94 @@
   color: var(--sol-card-red);
 }
 
+/* The rank over the suit, both centred on the same line down; 0.04 + 0.2 + 0.16 card widths tall, which is less than
+   the 0.3 card heights (0.42 widths) a fanned card shows */
 .sol-card-corner {
   position: absolute;
-  top: calc(var(--sol-card-w) * 0.06);
-  left: calc(var(--sol-card-w) * 0.08);
-  font-size: calc(var(--sol-card-w) * 0.24);
-  font-weight: 800;
+  top: calc(var(--sol-card-w) * 0.04);
+  left: calc(var(--sol-card-w) * 0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   line-height: 1;
   white-space: nowrap;
 }
 
-.sol-card-pip {
+.sol-card-corner.is-flipped {
+  top: auto;
+  left: auto;
+  right: calc(var(--sol-card-w) * 0.05);
+  bottom: calc(var(--sol-card-w) * 0.04);
+  rotate: 180deg;
+}
+
+.sol-card-rank {
+  font-size: calc(var(--sol-card-w) * 0.2);
+  font-weight: 700;
+  letter-spacing: -0.08em; /* so a 10 is as narrow as the other ranks, clear of the pips */
+}
+
+.sol-card-suit {
+  font-size: calc(var(--sol-card-w) * 0.16);
+}
+
+/* The middle of an Ace: one big suit */
+.sol-card-ace {
   position: absolute;
-  right: calc(var(--sol-card-w) * 0.1);
-  bottom: calc(var(--sol-card-w) * 0.06);
-  font-size: calc(var(--sol-card-w) * 0.5);
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  font-size: calc(var(--sol-card-w) * 0.6);
   line-height: 1;
 }
 
+/* A pip of a 2 to a 10: three columns between the corners, the rows from under the top corner to over the bottom one,
+   and the lower half upside down as on a real card */
+.sol-card-pip {
+  position: absolute;
+  top: calc(var(--sol-card-h) * (0.22 + 0.56 * var(--sol-pip-y)));
+  left: calc(var(--sol-card-w) * (0.33 + 0.17 * var(--sol-pip-x)));
+  translate: -50% -50%;
+  font-size: calc(var(--sol-card-w) * 0.22);
+  line-height: 1;
+}
+
+.sol-card-pip.is-flipped {
+  rotate: 180deg;
+}
+
+/* A Jack, Queen or King: a frame in the middle, as a printed court card's picture sits in one, with a big letter and
+   its suit in it */
+.sol-card-court {
+  position: absolute;
+  inset: 12% 24%; /* clear of the corners */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--sol-card-w) * 0.02);
+  border: 1px solid currentColor;
+  border-radius: calc(var(--sol-card-radius) * 0.6);
+  background: color-mix(in srgb, currentColor 9%, var(--sol-card-face));
+  box-shadow: inset 0 0 0 2px var(--sol-card-face), inset 0 0 0 3px color-mix(in srgb, currentColor 35%, transparent);
+  line-height: 1;
+}
+
+.sol-card-court-letter {
+  font-size: calc(var(--sol-card-w) * 0.36);
+  font-weight: 700;
+}
+
+.sol-card-court-suit {
+  font-size: calc(var(--sol-card-w) * 0.22);
+}
+
+/* A face-down card: a white edge round a blue lattice, with a thin white line inside the edge */
 .sol-card.is-back {
   border: 3px solid var(--sol-card-face);
-  background: repeating-linear-gradient(45deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, #000) 6px 12px);
+  background: var(--sol-back);
+  outline: 1px solid rgba(255, 255, 255, 0.55);
+  outline-offset: -6px;
 }
 
 /* The stock with more than one card in it: a second card's edge under the top one */
@@ -187,8 +275,10 @@
   left: 3px;
   width: var(--sol-card-w);
   height: var(--sol-card-h);
+  box-sizing: border-box;
+  border: 1px solid var(--sol-card-face);
   border-radius: var(--sol-card-radius);
-  background: color-mix(in srgb, var(--accent) 70%, #000);
+  background: var(--sol-back);
 }
 
 button.sol-card {
@@ -216,7 +306,9 @@ button.sol-card:focus-visible {
   box-sizing: border-box;
   border: 3px solid var(--sol-card-face);
   border-radius: inherit;
-  background: repeating-linear-gradient(45deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, #000) 6px 12px);
+  background: var(--sol-back);
+  outline: 1px solid rgba(255, 255, 255, 0.55);
+  outline-offset: -6px;
   opacity: 0;
   animation: sol-turn-cover 0.3s both;
 }
@@ -283,8 +375,8 @@ button.sol-card:focus-visible {
   cursor: default;
 }
 
-/* An empty place: a dashed outline with a faint mark of what goes there (A on a foundation, the arrow that puts the
-   waste back on the stock; none on a column, which takes any card) */
+/* An empty place: a card-shaped outline pressed into the felt, with a faint mark of what goes there (A on a
+   foundation, the arrow that puts the waste back on the stock; none on a column, which takes any card) */
 .sol-slot {
   position: absolute;
   top: 0;
@@ -297,13 +389,14 @@ button.sol-card:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px dashed color-mix(in srgb, var(--text) 18%, transparent);
+  border: 2px solid rgba(255, 255, 255, 0.25);
   border-radius: var(--sol-card-radius);
-  background: none;
-  color: color-mix(in srgb, var(--text) 30%, transparent);
+  background: rgba(0, 0, 0, 0.12);
+  color: rgba(255, 255, 255, 0.4);
   font: inherit;
+  font-family: var(--sol-card-font);
   font-size: calc(var(--sol-card-w) * 0.36);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 button.sol-slot {
@@ -311,7 +404,7 @@ button.sol-slot {
 }
 
 button.sol-slot:hover {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 button.sol-slot:focus-visible {
