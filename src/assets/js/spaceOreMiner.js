@@ -1309,10 +1309,11 @@
     const otherTabDialog = root.querySelector('[data-miner-other-tab]');
     const keysDialog = root.querySelector('[data-miner-keys-dialog]');
     const soundButton = root.querySelector('[data-miner-sound]');
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const reduceMotion = hbHubEffects.reducedMotion; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
     let isDrawnInSoftware = false; // no graphics card to draw with, so the animations are stopped too (see drawLess())
 
-    // Whether to keep things still: the player asked for less motion, or the computer can't keep up with it
+    // Whether to keep things still: the player asked for less motion (on the computer, or with the settings' Effects),
+    // or the computer can't keep up with it
     function isMotionReduced() {
         return reduceMotion.matches || isDrawnInSoftware;
     }
@@ -5405,9 +5406,10 @@
 
     // On such a computer, plays it the way prefers-reduced-motion does (no endless animations, bits or swoops): the
     // stylesheet's @media (prefers-reduced-motion: reduce) blocks are switched to always apply, and isMotionReduced()
-    // says yes. Only once, for the rest of the page's life.
+    // says yes. Only once, for the rest of the page's life. Not when the player picked Quality in the settings' Effects
+    // (effects.js), which asks for every effect whatever the computer.
     function drawLess() {
-        if (isDrawnInSoftware || gpu === null || !SOFTWARE_GPU.test(gpu)) return;
+        if (isDrawnInSoftware || gpu === null || !SOFTWARE_GPU.test(gpu) || hbHubEffects.chosen === 'quality') return;
         isDrawnInSoftware = true;
         const loosen = (rules) => {
             for (const rule of rules) {
@@ -5490,6 +5492,7 @@
             [lateKeys && state && hasDark(state, 'lateKeys'), 'Late-game keys'],
             [isSoundOn, 'Sound'],
             [reduceMotion.matches, 'Reduced motion'],
+            [hbHubEffects.chosen !== 'auto', 'Effects: ' + hbHubEffects.chosen],
             [isDrawnInSoftware, 'Drawn without a graphics card'],
         ];
         return {

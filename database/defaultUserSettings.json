@@ -28,6 +28,7 @@
     },
     "blockAdmin": false,
     "leaderboards": true,
+    "effects": "auto",
     "chatHidden": {
         "chatId": true,
         "chatId2": true

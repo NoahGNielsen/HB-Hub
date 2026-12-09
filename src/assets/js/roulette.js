@@ -19,7 +19,7 @@
 
     const API = root.dataset.api;
     const IS_GUEST = 'guest' in root.dataset;
-    const IS_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const IS_REDUCED_MOTION = hbHubEffects.reducedMotion.matches; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
     const GUEST_SPIN_MS = 5000;
     const POLL_MS = 1000;
     const SYNC_DELAY_MS = 300; // the bets go to the server this long after the last change, so a few clicks are one request

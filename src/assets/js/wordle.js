@@ -55,7 +55,7 @@
     const tabStatus = root.querySelector('[data-wordle-status]');
     const randomDialog = root.querySelector('[data-wordle-random-dialog]'); // only on the daily word
     const RANDOM_DIALOG_MS = 1200; // how long the finished board shows before the popup opens over it
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const reduceMotion = hbHubEffects.reducedMotion; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
 
     let game = JSON.parse(root.dataset.game);
     let typed = []; // the letters of the guess being typed

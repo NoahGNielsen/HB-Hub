@@ -24,7 +24,7 @@
 
     const API = root.dataset.api;
     const IS_GUEST = 'guest' in root.dataset;
-    const IS_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const IS_REDUCED_MOTION = hbHubEffects.reducedMotion.matches; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
     const REELS = JSON.parse(root.dataset.reels); // [[symbol, ...], x3], the strips from the top
     const SYMBOLS = JSON.parse(root.dataset.symbols); // symbol => [name, what's shown]
     const LINES = JSON.parse(root.dataset.lines); // [[row on each reel], ...]
@@ -413,7 +413,7 @@
     }
 
     function sizeCanvas() {
-        const ratio = window.devicePixelRatio || 1;
+        const ratio = hbHubEffects.canvasRatio();
         canvasWidth = canvas.clientWidth;
         canvasHeight = canvas.clientHeight;
         canvas.width = Math.round(canvasWidth * ratio);
