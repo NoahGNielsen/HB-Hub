@@ -680,6 +680,12 @@
   gap: 4px;
 }
 
+/* Lots of seats (Doodle Chain's 20) go in rows of 10 */
+.lobby-seat-dots.is-rows {
+  display: inline-grid;
+  grid-template-columns: repeat(10, 10px);
+}
+
 .lobby-seat {
   width: 10px;
   height: 10px;

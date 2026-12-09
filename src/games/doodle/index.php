@@ -135,6 +135,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
                 <ul class="lobby-facts">
                     <li><?= HBHUB_DOODLE_MIN_PLAYERS ?>-<?= HBHUB_DOODLE_MAX_PLAYERS ?> players</li>
                     <li><?= implode(', ', array_slice(HBHUB_DOODLE_DRAW_CHOICES, 0, -1)) ?> or <?= HBHUB_DOODLE_DRAW_CHOICES[array_key_last(HBHUB_DOODLE_DRAW_CHOICES)] ?> seconds to draw</li>
+                    <li>Short games</li>
                     <li>Beta</li>
                 </ul>
             </div>

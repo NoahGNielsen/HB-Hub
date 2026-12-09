@@ -620,6 +620,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Under the game the list has the whole width, so up to 20 players go side by side instead of one long column */
+  .doodle-players {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
   .doodle-tool-actions {
     margin-left: 0;
   }

@@ -873,6 +873,7 @@
     // undo what the host has just clicked)
     function fillSettings() {
         settingsForm.elements.drawSeconds.value = String(game.settings.drawSeconds);
+        settingsForm.elements.shortGame.value = game.settings.shortGame ? 'on' : 'off';
     }
 
     function renderSettings() {
@@ -901,6 +902,7 @@
         event.preventDefault(); // it's closed once it's saved, not straight away
         const data = await act('settings', {
             drawSeconds: settingsForm.elements.drawSeconds.value,
+            shortGame: settingsForm.elements.shortGame.value,
         }, settingsMessage);
         if (data && !data.error) settingsDialog.close();
     });
