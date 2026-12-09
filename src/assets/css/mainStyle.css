@@ -702,3 +702,18 @@ body:has(> .site-footer) {
 .app-prompt-btn:hover {
   filter: brightness(1.1);
 }
+
+/* Effects: Maximum performance (the settings' Effects choice, assets/js/effects.js puts it on <html> on the game and
+   casino pages). On top of every "less motion" version, which effects.js already switches on, every CSS animation and
+   transition is cut short, so nothing moves, bounces or fades. They're made nearly instant rather than removed, so
+   animationend and transitionend still come and a script waiting for one carries on. */
+:root[data-effects="maxPerformance"] *,
+:root[data-effects="maxPerformance"] *::before,
+:root[data-effects="maxPerformance"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}

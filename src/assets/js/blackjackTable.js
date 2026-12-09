@@ -435,7 +435,7 @@
     // Only the biggest one's banner is shown. Sparks, confetti and fireworks are particles on one canvas over the page
     // (made here, so the guest table gets it too), drawn only while there are any. With reduced motion it's only the
     // banner, standing still.
-    const IS_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const IS_REDUCED_MOTION = hbHubEffects.reducedMotion.matches; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
     const CONFETTI = ['#e8b931', '#ff4f6d', '#4fc3f7', '#81e36b', '#ff7ab8', '#b388ff', '#ffffff'];
     const GOLD = ['#ffd23f', '#ffe48a', '#e8b931', '#fff6cf'];
     const SPARKS = ['#ffd23f', '#ffffff', '#7dffb0'];
@@ -581,7 +581,7 @@
     }
 
     function sizeCanvas() {
-        const ratio = window.devicePixelRatio || 1;
+        const ratio = hbHubEffects.canvasRatio();
         fxCanvas.width = Math.round(window.innerWidth * ratio);
         fxCanvas.height = Math.round(window.innerHeight * ratio);
         fxContext.setTransform(ratio, 0, 0, ratio, 0, 0);

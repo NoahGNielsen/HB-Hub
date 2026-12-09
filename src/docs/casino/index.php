@@ -136,6 +136,15 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             de runder, du spiller derefter, ikke på ranglisterne (heller ikke på forsiden), mens dem, du allerede har
                             spillet, bliver der.
                         </p>
+                        <p>
+                            Er casinoet tungt på din computer, kan du vælge <strong>Effects</strong> under
+                            <strong>Gambling and Games</strong> i dine <a href="/settings#block">indstillinger</a>:
+                            <strong>Maximum performance</strong> slår alle effekter fra, så intet bevæger sig, hopper eller toner ind,
+                            <strong>Performance</strong> skruer ned for dem (fx stopper hjulet og hjulene på spilleautomaten med det samme, og der er
+                            ingen konfetti eller gnister), <strong>Auto</strong> viser de almindelige effekter, medmindre din
+                            computer ser ud til at være for langsom til dem, og <strong>Quality</strong> slår alle effekter til, også
+                            på en langsom computer, og tegner spillene skarpere. Auto er valgt fra start.
+                        </p>
                     </section>
 
                     <section id="not-money" aria-labelledby="docs-not-money">
