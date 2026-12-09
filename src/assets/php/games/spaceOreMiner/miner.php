@@ -1173,48 +1173,57 @@ const HBHUB_MINER_LIGHT_MS = 7200000; // to reach the goal in, in Speed of Light
 // ----- The Milky Way: a world of its own, bought once with Dark Matter ('milkyWay' in the save, kept for good: Big
 // Crunches and Big Rips never touch it). The player digs into the planets of our own solar system (Earth for now) by
 // clicking them and with drills, through their real layers, for each planet's own currency (Earth's is Geology). Each
-// layer reached gives a perk (HBHUB_MINER_LAYER_PERKS) and the currencies buy electrons in the atom
+// layer reached gives a perk (HBHUB_MINER_LAYER_PERKS) and a new drill, and the currencies buy electrons in the atom
 // (HBHUB_MINER_ELECTRONS). None of it ever multiplies production. All the numbers to balance it are in this block.
-// Balanced with a sim (an active top player, ~1e30 ore per second, 3 hours a day online): the bottom of the crust in
-// about 1.6 days, the centre of the Earth in about 46 days.
+// The drills are the engine: a click digs a little by itself and a second of the drills' work, so clicking matters for
+// the first minutes and the drills take over after about ten. The deeper layers are harder ('hard'), so the start is
+// fast and the core is the grind. Balanced with a sim (3 hours a day online in three sessions, 3 clicks a second while
+// on, buying the best drill or electron by payback, drills at HBHUB_MINER_DRILL_AWAY while away). A top player (~1e125
+// ore a second, digging 2.25 times as fast as with none): the first Hand Auger paid back in about 1 minute, the bottom
+// of the crust in about 1 day, the outer core in 17 days, the inner core in 32 and the centre in about 46 days. A new
+// player (~1e10 ore a second): about 2 minutes, 2.3 days and 95 days, so about twice as slow.
 const HBHUB_MINER_MILKY_WAY_COST = 100; // Dark Matter, to unlock it
-const HBHUB_MINER_EARTH_CLICK_KM = 0.0001; // km one click on a planet digs (10 cm), before the speed-ups (hbHubMinerDigFactor())
-// The ore per second speeds digging up by 1 + log10(ore per second) / this (so a player on 1e30 ore a second digs 4 times
-// as fast as a new one, not 1e30 times)
-const HBHUB_MINER_DIG_ORE_DIVISOR = 10;
+const HBHUB_MINER_EARTH_CLICK_KM = 0.000025; // km one click on a planet digs by itself (2.5 cm), before the speed-ups (hbHubMinerDigFactor())
+// The ore per second speeds digging up by 1 + log10(ore per second) / this (so a player on 1e125 ore a second digs about
+// twice as fast as one on 1e10, not 1e115 times)
+const HBHUB_MINER_DIG_ORE_DIVISOR = 100;
 const HBHUB_MINER_DRILL_GROWTH = 1.15; // each drill costs this much more than the one before (like the buildings)
+const HBHUB_MINER_DRILL_AWAY = 0.25; // the share of their speed the drills dig at while you're away (times awayDig perks)
 const HBHUB_MINER_EXCITE_STEP = 0.2; // each energy level adds this share of an electron's base effect (added, never multiplied)
 const HBHUB_MINER_EXCITE_COST = 1.5; // level n costs the electron's own price times this to the power of n
 const HBHUB_MINER_EXCITE_PER_PLANET = 5; // the highest energy level, for each planet opened
 
 // The planets, one electron shell each ('shell' n holds 2n² electrons, as in real physics). 'currency' is what digging it
-// gives. 'layers' from the top down: 'to' is how deep (km) the layer goes, 'perKm' the currency for each km dug in it, and
-// 'perk' the HBHUB_MINER_LAYER_PERKS id reaching the top of it gives (so the first layer has none). The bottom of the
-// last layer is the planet's centre, where digging ends: it gives 'centrePerk' and the asteroid skin 'skin'
-// (HBHUB_MINER_SKINS). 'drills' dig 'km' a second each (before the speed-ups), cost 'cost' of the currency for the first
-// and HBHUB_MINER_DRILL_GROWTH times as much for each next one. More planets (the Moon, Mars, ...) only need adding here,
-// with their electrons in HBHUB_MINER_ELECTRONS.
+// gives. 'layers' from the top down: 'to' is how deep (km) the layer goes, 'perKm' the currency for each km dug in it,
+// 'hard' how far the same work digs in it (0.5 = half as far) and 'perk' the HBHUB_MINER_LAYER_PERKS id reaching the top
+// of it gives (so the first layer has none). The bottom of the last layer is the planet's centre, where digging ends: it
+// gives 'centrePerk' and the asteroid skin 'skin' (HBHUB_MINER_SKINS). 'drills' dig 'km' a second each (before the
+// speed-ups and the hardness), cost 'cost' of the currency for the first and HBHUB_MINER_DRILL_GROWTH times as much for
+// each next one, and can only be bought once the digging reaches the top of their 'from' layer (none: from the start).
+// More planets (the Moon, Mars, ...) only need adding here, with their electrons in HBHUB_MINER_ELECTRONS.
 const HBHUB_MINER_PLANETS = [
     'earth' => ['name' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample',
         'layers' => [
-            'crust' => ['name' => 'Crust', 'to' => 35, 'perKm' => 30],
-            'mantle' => ['name' => 'Mantle', 'to' => 2890, 'perKm' => 20, 'perk' => 'bedrockSurvey'],
-            'outerCore' => ['name' => 'Outer Core', 'to' => 5150, 'perKm' => 30, 'perk' => 'mantleConvection'],
-            'innerCore' => ['name' => 'Inner Core', 'to' => 6371, 'perKm' => 45, 'perk' => 'geomagnetic'],
+            'crust' => ['name' => 'Crust', 'to' => 35, 'perKm' => 20000, 'hard' => 1],
+            'mantle' => ['name' => 'Mantle', 'to' => 2890, 'perKm' => 34000, 'hard' => 0.5, 'perk' => 'bedrockSurvey'],
+            'outerCore' => ['name' => 'Outer Core', 'to' => 5150, 'perKm' => 36000, 'hard' => 0.1, 'perk' => 'mantleConvection'],
+            'innerCore' => ['name' => 'Inner Core', 'to' => 6371, 'perKm' => 40000, 'hard' => 0.02, 'perk' => 'geomagnetic'],
         ],
         'drills' => [
-            'auger' => ['name' => 'Hand Auger', 'plural' => 'Hand Augers', 'icon' => 'auger', 'cost' => 5, 'km' => 6e-7,
-                'text' => 'A long screw and a lot of patience. Digs about 2 metres an hour, on a good day.'],
-            'rig' => ['name' => 'Rotary Rig', 'plural' => 'Rotary Rigs', 'icon' => 'rotaryRig', 'cost' => 250, 'km' => 6e-6,
-                'text' => 'A proper drilling rig, the kind with a tower and a hard hat rule.'],
-            'bore' => ['name' => 'Deep Bore', 'plural' => 'Deep Bores', 'icon' => 'deepBore', 'cost' => 15000, 'km' => 6e-5,
-                'text' => 'Bores so deep the rock comes up warm. Do not ask what it is warmed by.'],
+            'auger' => ['name' => 'Hand Auger', 'plural' => 'Hand Augers', 'icon' => 'auger', 'cost' => 5, 'km' => 2e-6,
+                'text' => 'A long screw and a lot of patience. Digs about 7 metres an hour, on a good day.'],
+            'rig' => ['name' => 'Rotary Rig', 'plural' => 'Rotary Rigs', 'icon' => 'rotaryRig', 'cost' => 80, 'km' => 2e-5,
+                'from' => 'mantle', 'text' => 'A proper drilling rig, the kind with a tower and a hard hat rule.'],
+            'bore' => ['name' => 'Deep Bore', 'plural' => 'Deep Bores', 'icon' => 'deepBore', 'cost' => 380, 'km' => 5e-5,
+                'from' => 'outerCore', 'text' => 'Bores so deep the rock comes up warm. Do not ask what it is warmed by.'],
+            'lance' => ['name' => 'Plasma Lance', 'plural' => 'Plasma Lances', 'icon' => 'plasmaLance', 'cost' => 1850, 'km' => 1.7e-4,
+                'from' => 'innerCore', 'text' => 'Melts a way through solid iron. The iron had it coming.'],
         ]],
 ];
 
 // What reaching a layer gives, kept for good. 'type' says what (never production):
 // - currency: 'value' more of every planet currency for each km dug (0.25 = +25%).
-// - awayDig: the planets are dug 'times' as fast while you're away (on top of the usual offline share).
+// - awayDig: the planets are dug 'times' as fast while you're away (on top of HBHUB_MINER_DRILL_AWAY).
 // - cometStay: comets stay on screen 'value' ms longer.
 // - strangeGain: Big Rips give 'value' more Strange Matter (0.1 = +10%), added to the electrons' (hbHubMinerRipGain()).
 const HBHUB_MINER_LAYER_PERKS = [
@@ -1235,9 +1244,9 @@ const HBHUB_MINER_LAYER_PERKS = [
 // switch something on can't. A shell holds 2n² of them at most.
 const HBHUB_MINER_ELECTRONS = [
     'earthStrange' => ['name' => 'Strange Electron', 'planet' => 'earth', 'type' => 'strangeGain', 'value' => 0.1, 'excite' => true,
-        'cost' => ['earth' => 500], 'text' => 'Big Rips give 10% more Strange Matter. It spins the other way, which is strange even for an electron.'],
+        'cost' => ['earth' => 4000], 'text' => 'Big Rips give 10% more Strange Matter. It spins the other way, which is strange even for an electron.'],
     'earthDig' => ['name' => 'Digging Electron', 'planet' => 'earth', 'type' => 'dig', 'value' => 0.25, 'excite' => true,
-        'cost' => ['earth' => 200], 'text' => 'Earth is dug 25% faster. It never sits still anyway, so it might as well dig.'],
+        'cost' => ['earth' => 1500], 'text' => 'Earth is dug 25% faster. It never sits still anyway, so it might as well dig.'],
 ];
 
 /**
@@ -1399,6 +1408,7 @@ function hbHubMinerConfig(): array
         'milkyWayCost' => HBHUB_MINER_MILKY_WAY_COST,
         'earthClickKm' => HBHUB_MINER_EARTH_CLICK_KM,
         'digOreDivisor' => HBHUB_MINER_DIG_ORE_DIVISOR,
+        'drillAway' => HBHUB_MINER_DRILL_AWAY,
         'planets' => HBHUB_MINER_PLANETS,
         'layerPerks' => HBHUB_MINER_LAYER_PERKS,
         'electrons' => HBHUB_MINER_ELECTRONS,
@@ -2627,8 +2637,8 @@ function hbHubMinerAdvance(array &$state, int $to, int $fullUntil = PHP_INT_MAX,
             hbHubMinerShift($state, 'playing', $next - $state['tick'], $given);
         }
         hbHubMinerEarn($state, $ore);
-        if ($state['milkyWay'] !== null) { // the Milky Way's drills, at the same share while away (and its own perks)
-            hbHubMinerDrillsDig($state, $next - $state['tick'], $state['tick'] >= $fullUntil ? $share * hbHubMinerMilkyEffects($state)['awayDig'] : 1.0);
+        if ($state['milkyWay'] !== null) { // the Milky Way's drills: HBHUB_MINER_DRILL_AWAY while away (and its own perks)
+            hbHubMinerDrillsDig($state, $next - $state['tick'], $state['tick'] >= $fullUntil ? HBHUB_MINER_DRILL_AWAY * hbHubMinerMilkyEffects($state)['awayDig'] : 1.0);
         }
         $state['tick'] = $next;
         $state['buffs'] = array_filter($state['buffs'], static fn (array $buff): bool => $buff['until'] > $next);
@@ -3208,13 +3218,14 @@ function hbHubMinerPay(array &$state, array $costs): void
 }
 
 /**
- * Digs $km deeper into $planetId, layer by layer: each km gives that layer's 'perKm' of the planet's currency (more with
+ * Digs into $planetId with $work (km, as it would go in rock of hardness 1), layer by layer: each layer only goes its
+ * 'hard' of that far (0.5 = half as far), and each km dug gives that layer's 'perKm' of the planet's currency (more with
  * the currency perks, as they are when that layer is dug). Stops at the centre.
  */
-function hbHubMinerDig(array &$state, string $planetId, float $km): void
+function hbHubMinerDig(array &$state, string $planetId, float $work): void
 {
     $end = hbHubMinerPlanetEnd($planetId);
-    while ($km > 0 && $state['milkyWay']['planets'][$planetId]['depth'] < $end) {
+    while ($work > 0 && $state['milkyWay']['planets'][$planetId]['depth'] < $end) {
         $depth = $state['milkyWay']['planets'][$planetId]['depth'];
         foreach (HBHUB_MINER_PLANETS[$planetId]['layers'] as $layer) {
             if ($layer['to'] > $depth) {
@@ -3222,13 +3233,35 @@ function hbHubMinerDig(array &$state, string $planetId, float $km): void
             }
         }
         $left = $layer['to'] - $depth;
-        $step = min($km, $left);
-        $gain = $step * $layer['perKm'] * (1 + hbHubMinerMilkyEffects($state)['currency']);
-        $state['milkyWay']['planets'][$planetId]['depth'] = $step >= $left ? (float) $layer['to'] : $depth + $step;
+        $need = $left / $layer['hard']; // the work it takes to dig to the bottom of this layer
+        $used = min($work, $need);
+        $km = $used >= $need ? $left : $used * $layer['hard'];
+        $gain = $km * $layer['perKm'] * (1 + hbHubMinerMilkyEffects($state)['currency']);
+        $state['milkyWay']['planets'][$planetId]['depth'] = $used >= $need ? (float) $layer['to'] : $depth + $km;
         $state['milkyWay']['planets'][$planetId]['currency'] += $gain;
         $state['milkyWay']['planets'][$planetId]['earned'] += $gain;
-        $km -= $step;
+        $work -= $used;
     }
+}
+
+/**
+ * Whether $drillId can be bought on $planetId yet: a drill with 'from' only once the digging has reached the top of
+ * that layer (each layer brings a new, stronger drill).
+ */
+function hbHubMinerDrillOpen(array $state, string $planetId, string $drillId): bool
+{
+    $from = HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['from'] ?? null;
+    if ($from === null) {
+        return true;
+    }
+    $top = 0;
+    foreach (HBHUB_MINER_PLANETS[$planetId]['layers'] as $layerId => $layer) {
+        if ($layerId === $from) {
+            break;
+        }
+        $top = $layer['to'];
+    }
+    return $state['milkyWay']['planets'][$planetId]['depth'] >= $top;
 }
 
 /**
@@ -3254,9 +3287,10 @@ function hbHubMinerDrillsDig(array &$state, int $ms, float $share): void
  * The Milky Way's actions (see hbHubMinerApply()), or null when $action isn't one of them:
  * - ['type' => 'milkyWay']: unlocks it for HBHUB_MINER_MILKY_WAY_COST Dark Matter, which opens Earth.
  * - ['type' => 'dig', 'planet' => id, 'count' => n, 'auto' => true when they look like an auto-clicker's]: n clicks on
- *   the planet, HBHUB_MINER_EARTH_CLICK_KM each (HBHUB_MINER_AUTO_VALUE of it for 'auto'), times hbHubMinerDigFactor().
+ *   the planet, each digging HBHUB_MINER_EARTH_CLICK_KM plus a second of the planet's drills (HBHUB_MINER_AUTO_VALUE of it for
+ *   'auto'), times hbHubMinerDigFactor(), through the layers' hardness (hbHubMinerDig()).
  *   They count towards the same HBHUB_MINER_CLICKS_PER_SECOND as the asteroid's (hbHubMinerReplay()).
- * - ['type' => 'drill', 'planet' => id, 'id' => drill id]: buys one, for the planet's currency.
+ * - ['type' => 'drill', 'planet' => id, 'id' => drill id]: buys one, for the planet's currency, once its layer is reached.
  * - ['type' => 'electron', 'id' => id]: learns an electron, for its 'cost'.
  * - ['type' => 'excite', 'id' => id]: raises a learned electron one energy level, up to hbHubMinerExciteMax().
  * None of them can be done in an Anomaly, or on a planet that's dug to its centre (apart from electrons).
@@ -3293,13 +3327,16 @@ function hbHubMinerMilkyApply(array &$state, array $action): ?bool
             if ($count < 1) {
                 return false;
             }
-            $perClick = HBHUB_MINER_EARTH_CLICK_KM * hbHubMinerDigFactor($state) * (($action['auto'] ?? false) === true ? HBHUB_MINER_AUTO_VALUE : 1);
+            // A click digs a little by itself and a second of what the drills dig
+            $perClick = (HBHUB_MINER_EARTH_CLICK_KM + hbHubMinerDrillKm($state, $planetId)) * hbHubMinerDigFactor($state)
+                * (($action['auto'] ?? false) === true ? HBHUB_MINER_AUTO_VALUE : 1);
             $state['milkyWay']['planets'][$planetId]['clicks'] += $count;
             hbHubMinerDig($state, $planetId, $perClick * $count);
             return true;
         }
         $drillId = $action['id'] ?? null;
-        if (!is_string($drillId) || !isset(HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId])) {
+        if (!is_string($drillId) || !isset(HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId])
+            || !hbHubMinerDrillOpen($state, $planetId, $drillId)) {
             return false;
         }
         $cost = [$planetId => hbHubMinerDrillCost($state, $planetId, $drillId)];

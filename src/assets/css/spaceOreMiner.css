@@ -6568,8 +6568,9 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 /* ----- The Milky Way (9 Dec 2026, .miner-prestige.is-milky), in sky blue with Earth's green: built like the other
-   views, with a spiral galaxy turning in a ring on top. Under it Earth cut in half (.miner-planet, an SVG drawn in
-   index.php: the crust far thicker than it is, so it shows), with the shaft dug so far (spaceOreMiner.js moves its end),
+   views, with a spiral galaxy turning in a ring on top. Under it Earth as a globe with a wedge cut out down to the centre
+   (.miner-planet, an SVG drawn in index.php: the crust far thicker than it is, so it shows), with the rig, the shaft and
+   the drill bit (spaceOreMiner.js moves its end, the digging front and is-drilling),
    the numbers and the layers next to it, the drills (cards like the Dark Matter upgrades), what the layers give, and
    the atom: the Milky Way as the nucleus, a dashed shell for each planet and its electrons as round buttons spread
    round it (--shell and --angle, from renderAtom()). is-paused while the player is in an Anomaly. Also the unlock card
@@ -6729,39 +6730,123 @@ body:has(.miner[data-backdrop="aurora"]),
   transition: filter 0.6s, opacity 0.6s;
 }
 
-.miner-planet-crust { fill: #8a6a4a; stroke: #3b7ddd; stroke-width: 3; }
-.miner-planet-mantle { fill: #c2551d; }
-.miner-planet-outer-core { fill: #f08a24; }
-.miner-planet-inner-core { fill: #ffd95e; }
+/* The globe: a thin glow of air round it, green land with a little desert, the ice at the bottom and wisps of cloud
+   (the sea and the night side are gradients in the SVG) */
+.miner-planet-air { fill: none; stroke: #8fd3ff; stroke-width: 3; opacity: 0.35; }
+.miner-planet-land { fill: #4caf50; stroke: #2f7d39; stroke-width: 0.8; }
+.miner-planet-desert { fill: #d8c27a; opacity: 0.85; }
+.miner-planet-ice { fill: #eef6ff; opacity: 0.9; }
+.miner-planet-clouds { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; opacity: 0.45; }
 
-/* Grass and sea along the top, where the digging starts */
+/* The wedge cut out: the crust with its strata, the mantle and outer core moving slowly (dashed loops that flow), the
+   inner core glowing, thin lines between the layers, its two cut edges and the grass along its top */
+.miner-planet-crust { fill: #8a6a4a; }
+.miner-planet-strata { fill: none; stroke: #5e452e; stroke-width: 0.7; stroke-dasharray: 6 3; }
+.miner-planet-border { fill: none; stroke: rgba(20, 9, 31, 0.35); stroke-width: 0.7; }
+.miner-planet-edge { fill: none; stroke: rgba(20, 9, 31, 0.55); stroke-width: 1.6; stroke-linejoin: round; }
+
 .miner-planet-surface {
   fill: none;
   stroke: #5fd068;
-  stroke-width: 4;
-  stroke-dasharray: 22 12;
-}
-
-.miner-planet-shaft {
-  stroke: #14091f;
-  stroke-width: 4;
+  stroke-width: 3;
   stroke-linecap: round;
 }
 
-.miner-planet-drill {
-  fill: #e3e9f2;
-  stroke: #ffd95e;
-  stroke-width: 1.5;
+.miner-planet-flow {
+  fill: none;
+  stroke: rgba(255, 214, 150, 0.4);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  animation: miner-planet-flow 6s linear infinite;
 }
 
-.miner-planet.is-done .miner-planet-drill {
-  fill: #ffd95e;
-  filter: drop-shadow(0 0 6px #fff);
+.miner-planet-flow.is-back {
+  animation-direction: reverse;
 }
+
+.miner-planet-flow.is-core {
+  stroke: rgba(255, 246, 200, 0.45);
+  stroke-dasharray: 10 6;
+  animation-duration: 14s;
+}
+
+@keyframes miner-planet-flow {
+  to { stroke-dashoffset: -32; }
+}
+
+.miner-planet-glow {
+  animation: miner-planet-glow 3s ease-in-out infinite;
+}
+
+@keyframes miner-planet-glow {
+  50% { opacity: 0.45; }
+}
+
+/* What's not reached yet is a bit darker, up to a dashed ring at the depth dug so far */
+.miner-planet-unknown { fill: rgba(10, 4, 20, 0.28); }
+.miner-planet-front { fill: none; stroke: #fff; stroke-width: 0.8; stroke-dasharray: 2 2.5; opacity: 0.7; }
+
+.miner-planet.is-done :is(.miner-planet-unknown, .miner-planet-front) {
+  display: none;
+}
+
+/* The shaft (with a lighter line down its middle), the rig on the surface and the drill bit at the bottom: the bit
+   spins and the rig's light blinks while there are drills digging */
+.miner-planet-shaft {
+  stroke: #14091f;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+
+.miner-planet-shaft-wall {
+  stroke: #4a3a5c;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.miner-planet-rig rect { fill: #5d6b7a; }
+.miner-planet-rig path { fill: none; stroke: #e3e9f2; stroke-width: 1.3; stroke-linejoin: round; }
+.miner-planet-rig-light { fill: #ff6a5a; }
+
+.miner-planet.is-drilling .miner-planet-rig-light {
+  animation: miner-planet-blink 1.2s steps(1) infinite;
+}
+
+@keyframes miner-planet-blink {
+  50% { opacity: 0.2; }
+}
+
+.miner-planet-bit { fill: #e3e9f2; stroke: #8a96a8; stroke-width: 0.6; stroke-linejoin: round; }
+.miner-planet-bit-thread { fill: none; stroke: #5d6b7a; stroke-width: 0.8; }
+.miner-planet-bit-glow { opacity: 0.35; transition: opacity 0.2s; }
+
+.miner-planet.is-drilling .miner-planet-bit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: miner-planet-spin 0.3s linear infinite;
+}
+
+@keyframes miner-planet-spin {
+  50% { scale: -1 1; }
+}
+
+.miner-planet:is(.is-hit, .is-hit-again) .miner-planet-bit-glow {
+  opacity: 1;
+}
+
+.miner-planet.is-done .miner-planet-bit { fill: #ffd95e; }
+.miner-planet.is-done .miner-planet-bit-glow { opacity: 1; }
+
 
 .miner-prestige.is-milky.is-paused .miner-planet-art {
   filter: grayscale(0.7);
   opacity: 0.6;
+}
+
+/* A drill whose layer isn't reached yet: dashed and faint, with where it opens instead of a price */
+.miner-perk.is-milky.is-locked {
+  border-style: dashed;
+  opacity: 0.4;
 }
 
 .miner-milky-hint {
@@ -7015,7 +7100,7 @@ body:has(.miner[data-backdrop="aurora"]),
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="earth"] { --rock-light: #bfe8ff; --rock: #3b7ddd; --rock-dark: #0b2a5c; --rock-glow: rgba(95, 208, 104, 0.4); }
 .miner-comet[data-skin="earth"] { --miner-gold: #5fd068; }
 
-/* Less motion: the galaxy, the rings and the atom hold still, and Earth doesn't wobble */
+/* Less motion: the galaxy, the rings and the atom hold still, and Earth doesn't wobble, flow, glow, blink or spin */
 @media (prefers-reduced-motion: reduce) {
   .miner-prestige.is-milky .miner-art-ring.is-1,
   .miner-prestige.is-milky .miner-art-ring.is-2,
@@ -7023,6 +7108,10 @@ body:has(.miner[data-backdrop="aurora"]),
   .miner-atom-nucleus,
   .miner-atom-shell,
   .miner-planet.is-hit,
+  .miner-planet-flow,
+  .miner-planet-glow,
+  .miner-planet.is-drilling .miner-planet-rig-light,
+  .miner-planet.is-drilling .miner-planet-bit,
   .miner-planet.is-hit-again {
     animation: none;
   }

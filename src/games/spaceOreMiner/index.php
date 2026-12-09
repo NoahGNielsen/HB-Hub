@@ -1070,21 +1070,109 @@ if ($guestGame === null && $minerErrorReportsOn) {
             </div>
 
             <div class="miner-milky" data-miner-milky-section hidden>
-                <!-- Earth: one big button, cut in half to show the layers, with the shaft dug so far -->
+                <!-- Earth: one big button, with a wedge cut out to show the layers and the shaft dug so far -->
                 <div class="miner-milky-planet">
                     <button type="button" class="miner-planet" data-miner-dig="earth" aria-describedby="miner-earth-numbers">
-                        <svg class="miner-planet-art" viewBox="0 0 200 200" aria-hidden="true">
-                            <circle class="miner-planet-crust" cx="100" cy="100" r="90"/>
-                            <circle class="miner-planet-mantle" cx="100" cy="100" r="84.6"/>
-                            <circle class="miner-planet-outer-core" cx="100" cy="100" r="48.6"/>
-                            <circle class="miner-planet-inner-core" cx="100" cy="100" r="17.1"/>
-                            <path class="miner-planet-surface" d="M10 100A90 90 0 0 1 190 100"/>
+                        <!-- The globe (sea, land, clouds, the night side), with a wedge cut out of the top down to the
+                             centre that shows the layers (the crust far thicker than it is, or it'd be a line): the rig on
+                             the surface, the shaft dug so far and the drill bit at its end (spaceOreMiner.js moves them and
+                             the dashed digging front, data-miner-front, and dims what's not reached yet) -->
+                        <svg class="miner-planet-art" viewBox="-10 -20 220 220" aria-hidden="true">
+                            <defs>
+                                <radialGradient id="miner-earth-sea" cx="0.36" cy="0.32" r="0.75">
+                                    <stop offset="0" stop-color="#6cc4ff"/>
+                                    <stop offset="0.55" stop-color="#2a6fd0"/>
+                                    <stop offset="1" stop-color="#0b2a5c"/>
+                                </radialGradient>
+                                <radialGradient id="miner-earth-night" cx="0.3" cy="0.26" r="0.85">
+                                    <stop offset="0.55" stop-color="#050214" stop-opacity="0"/>
+                                    <stop offset="1" stop-color="#050214" stop-opacity="0.7"/>
+                                </radialGradient>
+                                <radialGradient id="miner-earth-mantle" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="84.6">
+                                    <stop offset="0.57" stop-color="#f27b2c"/>
+                                    <stop offset="1" stop-color="#8f3413"/>
+                                </radialGradient>
+                                <radialGradient id="miner-earth-outer" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="48.6">
+                                    <stop offset="0.35" stop-color="#ffc861"/>
+                                    <stop offset="1" stop-color="#ee8420"/>
+                                </radialGradient>
+                                <radialGradient id="miner-earth-inner" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="17.1">
+                                    <stop offset="0" stop-color="#fffdf0"/>
+                                    <stop offset="0.6" stop-color="#ffe680"/>
+                                    <stop offset="1" stop-color="#ffbe3a"/>
+                                </radialGradient>
+                                <radialGradient id="miner-earth-glow">
+                                    <stop offset="0" stop-color="#fff6c8" stop-opacity="0.9"/>
+                                    <stop offset="1" stop-color="#ffd95e" stop-opacity="0"/>
+                                </radialGradient>
+                                <clipPath id="miner-earth-globe"><circle cx="100" cy="100" r="90"/></clipPath>
+                                <clipPath id="miner-earth-wedge"><path d="M100 100L36.36 36.36A90 90 0 0 1 163.64 36.36Z"/></clipPath>
+                            </defs>
+
+                            <circle class="miner-planet-air" cx="100" cy="100" r="94"/>
+                            <g clip-path="url(#miner-earth-globe)">
+                                <circle cx="100" cy="100" r="90" fill="url(#miner-earth-sea)"/>
+                                <g class="miner-planet-land">
+                                    <path d="M18 74C28 60 46 62 52 74C58 86 48 96 54 108C60 120 72 128 66 142C61 154 50 160 46 174C40 162 36 150 38 138C40 126 28 118 22 106C16 94 12 84 18 74Z"/>
+                                    <path d="M128 110C140 102 156 106 164 116C172 126 172 140 164 150C158 158 152 168 144 178C138 166 134 156 128 148C120 136 118 120 128 110Z"/>
+                                    <path d="M164 58C178 56 194 68 196 84C198 96 188 104 176 100C166 96 160 86 160 74Z"/>
+                                    <path d="M152 162C160 157 172 160 170 169C168 176 157 177 152 171Z"/>
+                                    <path d="M84 150C90 146 98 150 96 156C94 161 86 161 84 156Z"/>
+                                </g>
+                                <g class="miner-planet-desert">
+                                    <path d="M136 120C144 116 154 120 156 128C150 134 140 132 136 126Z"/>
+                                    <path d="M34 120C40 118 46 124 44 132C38 132 34 128 34 120Z"/>
+                                </g>
+                                <ellipse class="miner-planet-ice" cx="100" cy="190" rx="44" ry="10"/>
+                                <g class="miner-planet-clouds">
+                                    <path d="M24 96C34 92 44 94 50 90"/>
+                                    <path d="M70 128C82 124 96 128 108 122"/>
+                                    <path d="M120 168C130 164 142 168 150 164"/>
+                                    <path d="M150 92C160 88 172 92 184 88"/>
+                                </g>
+                                <circle cx="100" cy="100" r="90" fill="url(#miner-earth-night)"/>
+                            </g>
+
+                            <g class="miner-planet-cut" clip-path="url(#miner-earth-wedge)">
+                                <circle class="miner-planet-crust" cx="100" cy="100" r="90"/>
+                                <circle class="miner-planet-strata" cx="100" cy="100" r="88"/>
+                                <circle class="miner-planet-strata" cx="100" cy="100" r="86.3"/>
+                                <circle cx="100" cy="100" r="84.6" fill="url(#miner-earth-mantle)"/>
+                                <ellipse class="miner-planet-flow" cx="79" cy="44" rx="10" ry="7"/>
+                                <ellipse class="miner-planet-flow is-back" cx="121" cy="44" rx="10" ry="7"/>
+                                <ellipse class="miner-planet-flow" cx="100" cy="27" rx="8" ry="4"/>
+                                <circle cx="100" cy="100" r="48.6" fill="url(#miner-earth-outer)"/>
+                                <circle class="miner-planet-flow is-core" cx="100" cy="100" r="33"/>
+                                <circle class="miner-planet-glow" cx="100" cy="100" r="27" fill="url(#miner-earth-glow)"/>
+                                <circle cx="100" cy="100" r="17.1" fill="url(#miner-earth-inner)"/>
+                                <circle class="miner-planet-border" cx="100" cy="100" r="84.6"/>
+                                <circle class="miner-planet-border" cx="100" cy="100" r="48.6"/>
+                                <circle class="miner-planet-border" cx="100" cy="100" r="17.1"/>
+                                <circle class="miner-planet-unknown" cx="100" cy="100" r="90" data-miner-front/>
+                                <circle class="miner-planet-front" cx="100" cy="100" r="90" data-miner-front/>
+                            </g>
+                            <path class="miner-planet-edge" d="M36.36 36.36L100 100L163.64 36.36"/>
+                            <path class="miner-planet-surface" d="M36.36 36.36A90 90 0 0 1 163.64 36.36"/>
+
                             <line class="miner-planet-shaft" x1="100" y1="10" x2="100" y2="10" data-miner-shaft/>
-                            <circle class="miner-planet-drill" cx="100" cy="10" r="3.5" data-miner-drill-head/>
+                            <line class="miner-planet-shaft-wall" x1="100" y1="10" x2="100" y2="10" data-miner-shaft/>
+                            <g class="miner-planet-rig">
+                                <rect x="88" y="7" width="24" height="4" rx="1"/>
+                                <path d="M93 7L100 -12L107 7M95 1H105M97.5 -5.5H102.5M95 1L102.5 -5.5M105 1L97.5 -5.5"/>
+                                <circle class="miner-planet-rig-light" cx="100" cy="-13" r="1.8"/>
+                            </g>
+                            <g transform="translate(100 10)" data-miner-drill-head>
+                                <circle class="miner-planet-bit-glow" r="9" fill="url(#miner-earth-glow)"/>
+                                <g class="miner-planet-bit">
+                                    <path d="M-4 -5H4V-1L0 6L-4 -1Z"/>
+                                    <path class="miner-planet-bit-thread" d="M-4 -3L4 -1M-3.2 0.5L3.2 2.2"/>
+                                </g>
+                            </g>
                         </svg>
                         <span class="games-visually-hidden">Dig into Earth</span>
                     </button>
-                    <p class="miner-milky-hint">Click Earth to dig. Your ore per second makes every click and drill dig faster.</p>
+
+                    <p class="miner-milky-hint">Click Earth to dig: each click digs a bit and a second of your drills' work. Your ore per second makes it all dig faster, and the deeper layers are harder.</p>
                 </div>
 
                 <div class="miner-milky-side">
@@ -1100,7 +1188,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <?php $layerTop = 0; foreach (HBHUB_MINER_PLANETS['earth']['layers'] as $layerId => $layer): ?>
                             <li class="miner-milky-layer is-<?= $layerId ?>" data-miner-layer="<?= $layerId ?>">
                                 <span class="miner-milky-layer-name"><?= htmlspecialchars($layer['name']) ?></span>
-                                <span class="miner-milky-layer-depth"><?= number_format($layerTop) ?>&ndash;<?= number_format($layer['to']) ?> km</span>
+                                <span class="miner-milky-layer-depth"><?= number_format($layerTop) ?>&ndash;<?= number_format($layer['to']) ?> km<?php if ($layer['hard'] < 1): ?>, digs at <?= round($layer['hard'] * 100) ?>%<?php endif; ?></span>
                             </li>
                         <?php $layerTop = $layer['to']; endforeach; ?>
                     </ol>

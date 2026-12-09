@@ -119,13 +119,21 @@ $rulesNumber = static function (float $number): string {
             $rulesTop = $rulesLayer['to'];
         } ?>
         <?= htmlspecialchars(implode(', ', array_slice($rulesLayers, 0, -1)) . ' og ' . end($rulesLayers)) ?>, hvor centrum
-        er. Hvert klik på Jorden graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 0, ',', '.') ?> cm (og tæller
-        med i de samme <?= HBHUB_MINER_CLICKS_PER_SECOND ?> klik i sekundet som asteroiden), og bor
-        (<?= htmlspecialchars(implode(', ', array_column(array_slice($rulesEarth['drills'], 0, -1), 'name')) . ' og ' . end($rulesEarth['drills'])['name']) ?>,
-        hver <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % dyrere end den før) graver for dig, også mens du er væk,
-        med samme andel af farten som malmen. Jo mere malm du miner i sekundet, jo hurtigere graver du: farten ganges med
-        1 + log10(malm i sekundet) / <?= HBHUB_MINER_DIG_ORE_DIVISOR ?>, så en, der miner en kvintillion (10<sup>30</sup>)
-        malm i sekundet, graver fire gange så hurtigt som en ny spiller. Hver km giver Geology, og hvert nyt lag giver en
+        er. Hvert klik på Jorden graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 1, ',', '.') ?> cm plus et
+        sekunds arbejde fra dine bor (og tæller med i de samme <?= HBHUB_MINER_CLICKS_PER_SECOND ?> klik i sekundet som
+        asteroiden). Borene er motoren: de graver for dig, også mens du er væk (med
+        <?= round(HBHUB_MINER_DRILL_AWAY * 100) ?> % af farten), og hvert lag åbner et nyt og stærkere bor
+        (<?php $rulesDrills = []; foreach ($rulesEarth['drills'] as $rulesDrill) {
+            $rulesDrills[] = $rulesDrill['name'] . (isset($rulesDrill['from']) ? ' fra ' . $rulesEarth['layers'][$rulesDrill['from']]['name'] : ' fra start');
+        } echo htmlspecialchars(implode(', ', array_slice($rulesDrills, 0, -1)) . ' og ' . end($rulesDrills)); ?>,
+        hver <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % dyrere end den før af samme slags). Jo dybere, jo hårdere
+        er laget, så samme arbejde graver kortere:
+        <?php $rulesHard = []; foreach ($rulesEarth['layers'] as $rulesLayer) {
+            $rulesHard[] = $rulesLayer['name'] . ' ' . round($rulesLayer['hard'] * 100) . ' %';
+        } echo htmlspecialchars(implode(', ', $rulesHard)); ?> af farten. Jo mere malm du miner i sekundet, jo hurtigere
+        graver du: farten ganges med 1 + log10(malm i sekundet) / <?= HBHUB_MINER_DIG_ORE_DIVISOR ?>, så en, der miner
+        10<sup>125</sup> malm i sekundet, graver cirka dobbelt så hurtigt som en, der miner 10<sup>10</sup>. Hver km giver
+        Geology (mere jo dybere), og hvert nyt lag giver en
         fordel for altid: Mantle +<?= $rulesPerks['bedrockSurvey']['value'] * 100 ?> % Geology for hver km, Outer Core
         <?= $rulesPerks['mantleConvection']['times'] ?> gange så hurtig gravning, mens du er væk, Inner Core kometer, der bliver
         <?= $rulesPerks['geomagnetic']['value'] / 1000 ?> sekunder længere, og centrum

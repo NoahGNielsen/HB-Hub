@@ -426,28 +426,33 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             mens du er i en Anomaly.
                         </p>
                         <p>
-                            Hvert klik graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 0, ',', '.') ?> cm. Al gravning går
-                            hurtigere, jo mere malm du miner i sekundet: den ganges med 1 + log10(malm i sekundet) /
-                            <?= HBHUB_MINER_DIG_ORE_DIVISOR ?>, så en, der miner en kvintillion malm i sekundet, graver fire gange så
-                            hurtigt som en ny spiller. Bor graver også, mens du er væk, med samme andel af farten som malmen.
+                            Borene er motoren. Hvert klik graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 1, ',', '.') ?> cm
+                            plus et sekunds arbejde fra dine bor, så klik betyder mest de første minutter, og derefter tager borene over.
+                            Borene graver også, mens du er væk, med <?= round(HBHUB_MINER_DRILL_AWAY * 100) ?> % af farten. Al gravning
+                            går hurtigere, jo mere malm du miner i sekundet: den ganges med 1 + log10(malm i sekundet) /
+                            <?= HBHUB_MINER_DIG_ORE_DIVISOR ?>, så en, der miner 10<sup>125</sup> malm i sekundet, graver cirka dobbelt
+                            så hurtigt som en, der miner 10<sup>10</sup>. Jo dybere du kommer, jo hårdere er laget: samme arbejde graver
+                            kun den andel af vejen, der står under <em>Fart</em> i tabellen. Til gengæld giver hver km mere Geology.
                         </p>
                         <div class="docs-table-wrap">
                             <table class="docs-table">
                                 <thead>
-                                    <tr><th scope="col">Lag</th><th scope="col">Dybde</th><th scope="col">Geology for hver km</th><th scope="col">Når du når det</th></tr>
+                                    <tr><th scope="col">Lag</th><th scope="col">Dybde</th><th scope="col">Geology for hver km</th><th scope="col">Fart</th><th scope="col">Når du når det</th></tr>
                                 </thead>
                                 <tbody>
                                     <?php $docsTop = 0; foreach ($docsEarth['layers'] as $docsLayer): ?>
                                         <tr>
                                             <td><?= htmlspecialchars($docsLayer['name']) ?></td>
                                             <td><?= number_format($docsTop, 0, ',', '.') ?>-<?= number_format($docsLayer['to'], 0, ',', '.') ?> km</td>
-                                            <td><?= $docsLayer['perKm'] ?></td>
+                                            <td><?= number_format($docsLayer['perKm'], 0, ',', '.') ?></td>
+                                            <td><?= round($docsLayer['hard'] * 100) ?> %</td>
                                             <td><?= isset($docsLayer['perk']) ? htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['text']) : '-' ?></td>
                                         </tr>
                                     <?php $docsTop = $docsLayer['to']; endforeach; ?>
                                     <tr>
                                         <td>Centrum</td>
                                         <td><?= number_format($docsTop, 0, ',', '.') ?> km</td>
+                                        <td>-</td>
                                         <td>-</td>
                                         <td>
                                             <?= htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsEarth['centrePerk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsEarth['centrePerk']]['text']) ?>
@@ -458,18 +463,22 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             </table>
                         </div>
                         <h3>Bor</h3>
-                        <p>Hvert bor koster <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % mere end det før af samme slags.</p>
+                        <p>
+                            Hvert lag åbner et nyt og stærkere bor. Hvert bor koster <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % mere
+                            end det før af samme slags.
+                        </p>
                         <div class="docs-table-wrap">
                             <table class="docs-table">
                                 <thead>
-                                    <tr><th scope="col">Bor</th><th scope="col">Det første koster</th><th scope="col">Graver i timen</th></tr>
+                                    <tr><th scope="col">Bor</th><th scope="col">Kan købes fra</th><th scope="col">Det første koster</th><th scope="col">Graver i timen</th></tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($docsEarth['drills'] as $docsDrill): ?>
                                         <tr>
                                             <td><?= htmlspecialchars($docsDrill['name']) ?></td>
+                                            <td><?= isset($docsDrill['from']) ? htmlspecialchars($docsEarth['layers'][$docsDrill['from']]['name']) : 'Start' ?></td>
                                             <td><?= number_format($docsDrill['cost'], 0, ',', '.') ?> Geology</td>
-                                            <td><?= number_format($docsDrill['km'] * 3600 * 1000, 2, ',', '.') ?> m, før farten fra din malm</td>
+                                            <td><?= number_format($docsDrill['km'] * 3600 * 1000, 2, ',', '.') ?> m i skorpen, før farten fra din malm</td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>

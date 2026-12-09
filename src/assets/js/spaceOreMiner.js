@@ -567,7 +567,7 @@
                 shift(s, 'playing', next - s.tick, given);
             }
             earn(s, ore);
-            if (s.milkyWay) drillsDig(s, next - s.tick, s.tick >= fullUntil ? share * milkyEffects(s).awayDig : 1); // the Milky Way's drills
+            if (s.milkyWay) drillsDig(s, next - s.tick, s.tick >= fullUntil ? CONFIG.drillAway * milkyEffects(s).awayDig : 1); // the Milky Way's drills (drillAway while away)
             s.tick = next;
             for (const [kind, running] of Object.entries(s.buffs)) {
                 if (running.until <= next) delete s.buffs[kind];
@@ -921,21 +921,36 @@
         }
     }
 
-    // Digs km deeper, layer by layer, for each layer's currency per km (hbHubMinerDig())
-    function dig(s, planetId, km) {
+    // Digs with work (km in rock of hardness 1), layer by layer: each layer only goes its hard of that far, and gives its
+    // currency per km (hbHubMinerDig())
+    function dig(s, planetId, work) {
         const planet = s.milkyWay.planets[planetId];
         const end = planetEnd(planetId);
-        while (km > 0 && planet.depth < end) {
+        while (work > 0 && planet.depth < end) {
             const depth = planet.depth;
             const layer = layerAt(planetId, depth);
             const left = layer.to - depth;
-            const step = Math.min(km, left);
-            const gain = step * layer.perKm * (1 + milkyEffects(s).currency);
-            planet.depth = step >= left ? layer.to : depth + step;
+            const need = left / layer.hard; // the work it takes to dig to the bottom of this layer
+            const used = Math.min(work, need);
+            const km = used >= need ? left : used * layer.hard;
+            const gain = km * layer.perKm * (1 + milkyEffects(s).currency);
+            planet.depth = used >= need ? layer.to : depth + km;
             planet.currency += gain;
             planet.earned += gain;
-            km -= step;
+            work -= used;
         }
+    }
+
+    // Whether a drill can be bought yet: one with 'from' once the digging reaches the top of that layer (hbHubMinerDrillOpen())
+    function drillOpen(s, planetId, drillId) {
+        const from = PLANETS[planetId].drills[drillId].from;
+        if (from === undefined || from === null) return true;
+        let top = 0;
+        for (const [layerId, layer] of Object.entries(PLANETS[planetId].layers)) {
+            if (layerId === from) break;
+            top = layer.to;
+        }
+        return s.milkyWay.planets[planetId].depth >= top;
     }
 
     // The drills dig for ms (share of it while away), never in an Anomaly's game (hbHubMinerDrillsDig())
@@ -974,12 +989,13 @@
             if (action.type === 'dig') {
                 const count = Math.trunc(action.count ?? 0);
                 if (count < 1) return false;
-                const perClick = CONFIG.earthClickKm * digFactor(s) * (action.auto === true ? CONFIG.autoValue : 1);
+                // A click digs a little by itself and a second of what the drills dig
+                const perClick = (CONFIG.earthClickKm + drillKm(s, planetId)) * digFactor(s) * (action.auto === true ? CONFIG.autoValue : 1);
                 s.milkyWay.planets[planetId].clicks += count;
                 dig(s, planetId, perClick * count);
                 return true;
             }
-            if (typeof action.id !== 'string' || !PLANETS[planetId].drills[action.id]) return false;
+            if (typeof action.id !== 'string' || !PLANETS[planetId].drills[action.id] || !drillOpen(s, planetId, action.id)) return false;
             const cost = { [planetId]: drillCost(s, planetId, action.id) };
             if (!canPay(s, cost)) return false;
             pay(s, cost);
@@ -1529,7 +1545,8 @@
     const knowledgeText = root.querySelector('[data-miner-knowledge]');
     const milkyNumbers = Object.fromEntries([...root.querySelectorAll('[data-miner-milky]')].map((node) => [node.dataset.minerMilky, node]));
     const earthButton = root.querySelector('[data-miner-dig="earth"]');
-    const shaft = root.querySelector('[data-miner-shaft]');
+    const shafts = root.querySelectorAll('[data-miner-shaft]'); // the shaft and its lighter middle
+    const digFronts = root.querySelectorAll('[data-miner-front]'); // the dashed ring at the depth dug, and the dimming under it
     const drillHead = root.querySelector('[data-miner-drill-head]');
     const layerItems = Object.fromEntries([...root.querySelectorAll('[data-miner-layer]')].map((node) => [node.dataset.minerLayer, node]));
     const drillList = root.querySelector('[data-miner-drills]');
@@ -3018,21 +3035,28 @@
         milkyNumbers.depth.textContent = formatKm(planet.depth);
         milkyNumbers.layer.textContent = layer ? layer.name : 'The centre!';
         milkyNumbers.currency.textContent = format(planet.currency, { decimals: true });
-        milkyNumbers.click.textContent = isDone ? '-' : formatKm(CONFIG.earthClickKm * factor);
-        milkyNumbers.drills.textContent = isDone ? '-' : formatKm(drillKm(saveState, planetId) * factor * 3600) + ' an hour';
-        const shaftEnd = String(10 + 90 * shaftShare(planetId, planet.depth)); // the circles' top is at 10, their radius 90
-        shaft.setAttribute('y2', shaftEnd);
-        drillHead.setAttribute('cy', shaftEnd);
+        const hard = layer ? layer.hard : 1; // how far the work goes in the layer the digging is in
+        milkyNumbers.click.textContent = isDone ? '-' : formatKm((CONFIG.earthClickKm + drillKm(saveState, planetId)) * factor * hard);
+        milkyNumbers.drills.textContent = isDone ? '-' : formatKm(drillKm(saveState, planetId) * factor * hard * 3600) + ' an hour';
+        const share = shaftShare(planetId, planet.depth);
+        const shaftEnd = String(10 + 90 * share); // the circles' top is at 10, their radius 90
+        shafts.forEach((line) => line.setAttribute('y2', shaftEnd));
+        drillHead.setAttribute('transform', 'translate(100 ' + shaftEnd + ')');
+        digFronts.forEach((circle) => circle.setAttribute('r', String(90 * (1 - share))));
         earthButton.disabled = inAnomaly || isDone;
         earthButton.classList.toggle('is-done', isDone);
+        earthButton.classList.toggle('is-drilling', !isDone && !inAnomaly && drillKm(saveState, planetId) > 0);
         for (const [layerId, item] of Object.entries(layerItems)) {
             item.classList.toggle('is-current', layer?.id === layerId);
         }
 
         // The rest is only built again when something in it changes
+        const layerTops = Object.fromEntries(Object.keys(PLANETS[planetId].layers)
+            .map((layerId, index) => [layerId, [0, ...Object.values(PLANETS[planetId].layers).map((other) => other.to)][index]]));
         const drills = Object.entries(PLANETS[planetId].drills).map(([id, drill]) => {
             const cost = drillCost(saveState, planetId, id);
-            return { id, drill, cost, owned: planet.drills[id], speed: formatKm(drill.km * factor * 3600), canBuy: !inAnomaly && !isDone && canPay(saveState, { [planetId]: cost }) };
+            const isOpen = drillOpen(saveState, planetId, id);
+            return { id, drill, cost, isOpen, owned: planet.drills[id], speed: formatKm(drill.km * factor * hard * 3600), canBuy: isOpen && !inAnomaly && !isDone && canPay(saveState, { [planetId]: cost }) };
         });
         const reached = layerPerks(saveState);
         const electron = ELECTRONS[pickedElectron];
@@ -3041,15 +3065,15 @@
         const exciteCosts = level !== undefined ? { [electron.planet]: exciteCost(pickedElectron, level) } : null;
         const canLearn = level === undefined && !inAnomaly && milkyWay.planets[electron.planet] !== undefined && canPay(saveState, electron.cost);
         const canExcite = exciteCosts !== null && electron.excite && level < max && !inAnomaly && canPay(saveState, exciteCosts);
-        const key = JSON.stringify([drills.map((row) => [row.owned, row.speed, row.canBuy]), reached, milkyWay.electrons, pickedElectron, max, canLearn, canExcite, inAnomaly]);
+        const key = JSON.stringify([drills.map((row) => [row.owned, row.speed, row.canBuy, row.isOpen]), reached, milkyWay.electrons, pickedElectron, max, canLearn, canExcite, inAnomaly]);
         if (key === milkyKey) return;
         milkyKey = key;
 
         for (const [layerId, item] of Object.entries(layerItems)) {
-            const layerTop = [0, ...Object.values(PLANETS[planetId].layers).map((other) => other.to)][Object.keys(PLANETS[planetId].layers).indexOf(layerId)];
-            item.classList.toggle('is-reached', planet.depth >= layerTop);
+            item.classList.toggle('is-reached', planet.depth >= layerTops[layerId]);
         }
 
+        // The drills, each layer's new one locked (with where it opens) until the digging gets there
         drillList.replaceChildren(...drills.map((row) => {
             const item = element('li');
             const button = element('button', 'miner-perk is-milky');
@@ -3057,16 +3081,20 @@
             button.dataset.drill = row.id;
             button.dataset.planet = planetId;
             button.classList.toggle('is-affordable', row.canBuy);
-            button.disabled = inAnomaly || isDone;
+            button.classList.toggle('is-locked', !row.isOpen);
+            button.disabled = inAnomaly || isDone || !row.isOpen;
+            const from = PLANETS[planetId].layers[row.drill.from];
             button.append(
-                iconBox('miner-perk-icon', row.drill.icon),
+                iconBox('miner-perk-icon', row.isOpen ? row.drill.icon : 'lock'),
                 element('span', 'miner-perk-name', row.drill.name + (row.owned > 0 ? ' × ' + row.owned : '')),
-                element('span', 'miner-perk-text', row.drill.text + ' Each digs ' + row.speed + ' an hour now.'),
-                element('span', 'miner-perk-cost', format(row.cost) + ' ' + PLANETS[planetId].currency),
+                element('span', 'miner-perk-text', row.drill.text + (row.isOpen ? ' Each digs ' + row.speed + ' an hour here.' : '')),
+                element('span', 'miner-perk-cost', row.isOpen ? format(row.cost) + ' ' + PLANETS[planetId].currency
+                    : 'Opens in the ' + from.name + ', ' + format(layerTops[row.drill.from]) + ' km down'),
             );
             item.append(button);
             return item;
         }));
+
 
         // The layers' perks, from the top down, then the centre's
         const perkRows = [];
