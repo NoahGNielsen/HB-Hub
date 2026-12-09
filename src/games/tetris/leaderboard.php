@@ -38,7 +38,7 @@ $statement = $db->prepare("SELECT g.userId, u.userName, u.userAvatarAttachmentId
         SUM(IF($counts, g.gameLines, 0)) AS totalLines
     FROM `HBHub-BlockfallGames` g
     JOIN `HBHub-Users` u ON u.userId = g.userId
-    WHERE g.gameMode = ? AND g.gameStartTimestamp IS NOT NULL AND u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE g.gameMode = ? AND g.gameStartTimestamp IS NOT NULL AND g.gameLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY g.userId, u.userName, u.userAvatarAttachmentId
     HAVING counted > 0");
 $statement->execute([HBHUB_BLOCKFALL_MODE_ENDURO, LEADERBOARD_STATUS_BANNED]);

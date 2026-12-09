@@ -5,6 +5,7 @@
 // Someone who leaves a game while it's being played, and the host hasn't paused it, gets a lost row straight away
 // (hbHubMatadorRecordLeft(), from room.php's hbHubMatadorRemoveSeat()), and none when the game ends.
 require_once __DIR__ . '/../../database.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether it counts on the leaderboard
 
 /**
  * Stores how the game in the room ended for every player in it. Players whose account is gone, and players who already
@@ -48,8 +49,8 @@ function hbHubMatadorRecordLeft(PDO $db, array &$room, int $seat, int $userId): 
 function hbHubMatadorInsertResult(PDO $db, array $room, int $seat, int $userId, bool $won, bool $left): void
 {
     $db->prepare('INSERT INTO `HBHub-MatadorResults`
-            (roomId, roomType, userId, seatNumber, playersInGame, playerWon, playerLeft, gameRounds, resultTimestamp)
-        SELECT ?, ?, userId, ?, ?, ?, ?, ?, UTC_TIMESTAMP() FROM `HBHub-Users` WHERE userId = ?')
+            (roomId, roomType, userId, seatNumber, playersInGame, playerWon, playerLeft, gameRounds, resultLeaderboard, resultTimestamp)
+        SELECT ?, ?, userId, ?, ?, ?, ?, ?, ' . hbHubLeaderboardsOnSql() . ', UTC_TIMESTAMP() FROM `HBHub-Users` WHERE userId = ?')
         ->execute([
             $room['roomId'],
             $room['roomType'],

@@ -37,6 +37,7 @@
 // Used by games/color-connect/move (the JSON), games/color-connect/index (the game being played, and the best times)
 // and games/color-connect/leaderboard.
 require_once __DIR__ . '/../../database.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether a new game counts on the leaderboard
 
 const HBHUB_COLOR_CONNECT_LEVELS = [ // gameLevel in HBHub-ColorConnectGames => the level, as LEVELS in colorConnect.js
     // size: squares on each side. colors: [fewest, most] pairs of dots. Fewer colours on a board means longer lines
@@ -370,9 +371,9 @@ function hbHubColorConnectNew(PDO $db, int $userId, mixed $levelKey): array|stri
                 gameEndTimestamp = UTC_TIMESTAMP(3)
             WHERE userId = ? AND gameResult = ?')
             ->execute([HBHUB_COLOR_CONNECT_LEFT, $userId, HBHUB_COLOR_CONNECT_PLAYING]);
-        $db->prepare('INSERT INTO `HBHub-ColorConnectGames` (userId, gameLevel, gamePuzzle, gameSolution, gameResult, gameStartTimestamp)
-            VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3))')
-            ->execute([$userId, $level, $made['puzzle'], $made['solution'], HBHUB_COLOR_CONNECT_PLAYING]);
+        $db->prepare('INSERT INTO `HBHub-ColorConnectGames` (userId, gameLevel, gamePuzzle, gameSolution, gameResult, gameLeaderboard, gameStartTimestamp)
+            VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))')
+            ->execute([$userId, $level, $made['puzzle'], $made['solution'], HBHUB_COLOR_CONNECT_PLAYING, hbHubLeaderboardsFlag($db, $userId)]);
         $gameId = (int) $db->lastInsertId();
         $db->commit();
     } catch (Throwable $e) {

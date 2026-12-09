@@ -5,6 +5,7 @@
 // stopped. Only someone who left while the host had paused the game (excused) gets none.
 require_once __DIR__ . '/../../database.php';
 require_once __DIR__ . '/game.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether it counts on the leaderboard
 
 const HBHUB_UNO_RESULT_LOSS = 0; // playerResult
 const HBHUB_UNO_RESULT_WIN = 1;
@@ -23,8 +24,8 @@ function hbHubUnoRecordResults(PDO $db, array &$room): void
     $game['recorded'] = true;
 
     $statement = $db->prepare('INSERT INTO `HBHub-UnoResults`
-            (roomId, roomType, userId, playerResult, playerPoints, playerCardsLeft, gamePlayers, gameTurns, resultTimestamp)
-        SELECT ?, ?, userId, ?, ?, ?, ?, ?, UTC_TIMESTAMP()
+            (roomId, roomType, userId, playerResult, playerPoints, playerCardsLeft, gamePlayers, gameTurns, resultLeaderboard, resultTimestamp)
+        SELECT ?, ?, userId, ?, ?, ?, ?, ?, ' . hbHubLeaderboardsOnSql() . ', UTC_TIMESTAMP()
         FROM `HBHub-Users` WHERE userId = ?');
     $winner = $game['result']['winner'];
     foreach ($game['players'] as $player) {

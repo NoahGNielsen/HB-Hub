@@ -41,7 +41,7 @@ $statement = $db->prepare('SELECT g.userId, u.userName, u.userAvatarAttachmentId
         MIN(g.gameMs) AS best, AVG(g.gameMs) AS average
     FROM `HBHub-SudokuGames` g
     JOIN `HBHub-Users` u ON u.userId = g.userId
-    WHERE g.gameLevel = ? AND g.gameResult = ? AND u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE g.gameLevel = ? AND g.gameResult = ? AND g.gameLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY g.userId, u.userName, u.userAvatarAttachmentId');
 $statement->execute([$level, HBHUB_SUDOKU_SOLVED, LEADERBOARD_STATUS_BANNED]);
 

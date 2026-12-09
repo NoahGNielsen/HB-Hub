@@ -30,6 +30,7 @@
 // Used by games/sudoku/move (the JSON), games/sudoku/index (the game being played, and the best times) and
 // games/sudoku/leaderboard.
 require_once __DIR__ . '/../../database.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether a new game counts on the leaderboard
 
 const HBHUB_SUDOKU_LEVELS = [ // gameLevel in HBHub-SudokuGames => the level, as DIFFICULTY_NAMES in sudoku.js
     // clues: the fewest numbers a puzzle may start with (fewer is harder). It often ends a few above that, as squares
@@ -385,9 +386,9 @@ function hbHubSudokuNew(PDO $db, int $userId, mixed $levelKey): array|string
                 gameEndTimestamp = UTC_TIMESTAMP(3)
             WHERE userId = ? AND gameResult = ?')
             ->execute([HBHUB_SUDOKU_LEFT, $userId, HBHUB_SUDOKU_PLAYING]);
-        $db->prepare('INSERT INTO `HBHub-SudokuGames` (userId, gameLevel, gamePuzzle, gameSolution, gameResult, gameStartTimestamp)
-            VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3))')
-            ->execute([$userId, $level, $made['puzzle'], $made['solution'], HBHUB_SUDOKU_PLAYING]);
+        $db->prepare('INSERT INTO `HBHub-SudokuGames` (userId, gameLevel, gamePuzzle, gameSolution, gameResult, gameLeaderboard, gameStartTimestamp)
+            VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))')
+            ->execute([$userId, $level, $made['puzzle'], $made['solution'], HBHUB_SUDOKU_PLAYING, hbHubLeaderboardsFlag($db, $userId)]);
         $gameId = (int) $db->lastInsertId();
         $db->commit();
     } catch (Throwable $e) {

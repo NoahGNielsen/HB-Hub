@@ -102,6 +102,7 @@ CREATE TABLE `HBHub-BaccaratPlayerRounds` (
   `playerPayout` bigint UNSIGNED NOT NULL COMMENT 'What the bets paid back, the bets included',
   `playerNet` bigint NOT NULL COMMENT 'Chips won (positive) or lost (negative) in the round',
   `playerResult` varchar(4) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'win, loss or push, by whether the bets won or lost chips together',
+  `playerLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was paid out',
   `playerTimestamp` datetime NOT NULL COMMENT 'UTC, when the round was paid out'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -222,6 +223,7 @@ CREATE TABLE `HBHub-BlackjackPlayerRounds` (
   `playerAutoStands` smallint UNSIGNED NOT NULL DEFAULT '0' COMMENT 'Stood for the player: out of time, away or gone',
   `playerInsuranceTaken` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when insurance was offered and taken',
   `playerHandsDetail` json NOT NULL COMMENT 'Every hand: [{"cards": ["AS", "KD"], "bet": 10, "doubled": false, "result": "blackjack", "payout": 25}]',
+  `playerLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was paid out',
   `playerTimestamp` datetime NOT NULL COMMENT 'UTC, when the round was paid out'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -297,6 +299,7 @@ CREATE TABLE `HBHub-BlockfallGames` (
   `gamePausedTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when the pause it''s in now started, NULL while the clock runs',
   `gameMs` int UNSIGNED DEFAULT NULL COMMENT 'How long it was played, in ms, without its pauses. Set when it ends with a report (not when it''s left or scripted)',
   `gameResult` tinyint UNSIGNED NOT NULL COMMENT '0 Playing (or ready to start, while gameStartTimestamp is NULL)\r\n1 Finished (topped out, or in the old Rush and Sprint modes their time up or 20 lines): counts\r\n2 Left (started another game first)\r\n3 Scripted (a key press or tap came from code)\r\n4 Out of time (the ticks didn''t keep time with the server''s clock)\r\n5 Bad moves (the server''s copy couldn''t play the same game)\r\n6 Too many pauses\r\n3-6 are the anticheat, and only count as played',
+  `gameLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was made',
   `gameCreatedTimestamp` datetime(3) NOT NULL COMMENT 'UTC, when it was made (the Blockfall page was opened, or the last game ended)',
   `gameStartTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when the first piece came in, NULL until then (a game never started is deleted when the next one is made)',
   `gameEndTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when it ended, NULL while playing'
@@ -446,6 +449,7 @@ CREATE TABLE `HBHub-ChessResults` (
   `resultReason` varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'How it ended: checkmate, resign, time, abandoned, left, bothLeft (a loss for both), stalemate, repetition, fiftyMoves, material or agreement',
   `gameMoves` smallint UNSIGNED NOT NULL COMMENT 'Full moves played (White''s and Black''s count as one)',
   `gameClock` varchar(8) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT 'The time control, like 10+0 (minutes + seconds per move), NULL without a clock',
+  `resultLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was stored',
   `resultTimestamp` datetime NOT NULL COMMENT 'UTC, when the game ended'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -663,6 +667,7 @@ CREATE TABLE `HBHub-MatadorResults` (
   `playerWon` tinyint(1) NOT NULL COMMENT '1 for the winner, 0 for everyone who went bankrupt or left',
   `playerLeft` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when they left the game while it was played and not paused (a loss, stored when they left)',
   `gameRounds` smallint UNSIGNED NOT NULL COMMENT 'The round the game was won in, or they left in',
+  `resultLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was stored',
   `resultTimestamp` datetime NOT NULL COMMENT 'UTC, when the game was won, or they left it'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -783,6 +788,7 @@ CREATE TABLE `HBHub-WordleGames` (
   `gameDate` date NOT NULL COMMENT 'The day of the word, in Danish time',
   `gameGuesses` varchar(35) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'The guesses so far, oldest first and lowercase, like crane,slate (up to 6 words of 5 letters)',
   `gameResult` tinyint UNSIGNED NOT NULL COMMENT '0 Playing (counted as lost once its day is over)\r\n1 Won\r\n2 Lost',
+  `gameLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was started',
   `gameStartTimestamp` datetime NOT NULL COMMENT 'UTC, the first guess',
   `gameEndTimestamp` datetime DEFAULT NULL COMMENT 'UTC, when it was won or lost, NULL while playing'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -829,6 +835,7 @@ CREATE TABLE `HBHub-MinesweeperGames` (
   `gameResult` tinyint UNSIGNED NOT NULL COMMENT '0 Playing\r\n1 Won\r\n2 Lost (opened a mine)\r\n3 Left (started another game first)\r\n4 Too fast (won faster than a person can click, so not counted: the anticheat)\r\n5 Scripted (the game saw a click on the board made by code, like from the console, and stopped)',
   `gameMs` int UNSIGNED DEFAULT NULL COMMENT 'How long a won (or too fast) game took, in ms, from the first click to the one that won. NULL for the rest',
   `gameClicksNeeded` smallint UNSIGNED DEFAULT NULL COMMENT 'The fewest clicks the board could be won in (its 3BV), for the anticheat. Set for won and too fast games, NULL for the rest',
+  `gameLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was started',
   `gameStartTimestamp` datetime(3) NOT NULL COMMENT 'UTC, the first click',
   `gameEndTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when it was won, lost or left, NULL while playing'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Minesweeper: every game played, for the leaderboard (src/assets/php/games/minesweeper/minesweeper.php). Others only see the totals on the leaderboard';
@@ -850,6 +857,7 @@ CREATE TABLE `HBHub-SudokuGames` (
   `gameMs` int UNSIGNED DEFAULT NULL COMMENT 'How long a solved (or too fast) game took, in ms, without its pauses. NULL for the rest',
   `gamePausedMs` int UNSIGNED NOT NULL DEFAULT 0 COMMENT 'How long it has been paused in all, in ms, not counting the pause it''s in now',
   `gamePausedTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when the pause it''s in now started (Pause, or the player left the page), NULL while the clock runs',
+  `gameLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was started',
   `gameStartTimestamp` datetime(3) NOT NULL COMMENT 'UTC, when it started',
   `gameEndTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when it was solved or left, NULL while playing'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Sudoku: every game played, for the leaderboard (src/assets/php/games/sudoku/sudoku.php). Others only see the totals on the leaderboard';
@@ -878,6 +886,7 @@ CREATE TABLE `HBHub-ColorConnectGames` (
   `gameMs` int UNSIGNED DEFAULT NULL COMMENT 'How long a solved (or too fast) game took, in ms, without its pauses. NULL for the rest',
   `gamePausedMs` int UNSIGNED NOT NULL DEFAULT 0 COMMENT 'How long it has been paused in all, in ms, not counting the pause it''s in now',
   `gamePausedTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when the pause it''s in now started (Pause, or the player left the page), NULL while the clock runs',
+  `gameLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was started',
   `gameStartTimestamp` datetime(3) NOT NULL COMMENT 'UTC, when it started',
   `gameEndTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when it was solved or left, NULL while playing'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Color Connect: every game played, for the leaderboard (src/assets/php/games/colorConnect/colorConnect.php). Others only see the totals on the leaderboard';
@@ -903,6 +912,7 @@ CREATE TABLE `HBHub-SnakeGames` (
   `gamePausedTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when the pause it''s in now started, NULL while the clock runs',
   `gameMs` int UNSIGNED DEFAULT NULL COMMENT 'How long it was played, in ms, without its pauses. Set when it ends with a report (not when it''s left or scripted)',
   `gameResult` tinyint UNSIGNED NOT NULL COMMENT '0 Playing (or ready to start, while gameStartTimestamp is NULL)\r\n1 Finished (crashed or filled the board: on the leaderboard)\r\n2 Left (started another game first)\r\n3 Scripted (a key press or swipe came from code)\r\n4 Out of time (the steps didn''t keep time with the server''s clock)\r\n5 Bad moves (a step the server''s copy couldn''t make)\r\n6 Too many pauses\r\n3-6 are the anticheat, and only count as played',
+  `gameLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was made',
   `gameCreatedTimestamp` datetime(3) NOT NULL COMMENT 'UTC, when it was made (the Snake page was opened, or the last game ended)',
   `gameStartTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when the snake started moving, NULL until then (a game never started is deleted when the next one is made)',
   `gameEndTimestamp` datetime(3) DEFAULT NULL COMMENT 'UTC, when it ended, NULL while playing'
@@ -919,6 +929,7 @@ CREATE TABLE `HBHub-SlopeGames` (
   `userId` int UNSIGNED NOT NULL,
   `gameScore` int UNSIGNED NOT NULL DEFAULT 0 COMMENT 'The score the page sent when the ball died (the game''s own, which the server can''t check), 0 while playing',
   `gameMs` int UNSIGNED DEFAULT NULL COMMENT 'ms from gameCreatedTimestamp to the score coming in (the game, and the menus before it). NULL while playing',
+  `gameLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was made',
   `gameResult` tinyint UNSIGNED NOT NULL COMMENT '0 Playing (made, waiting for the ball to die)
 1 Finished (on the leaderboard)
 2 Too fast (more points than the time allows, or sent too soon: counts as played only)',
@@ -1090,6 +1101,7 @@ CREATE TABLE `HBHub-RouletteSpins` (
   `spinPayout` bigint UNSIGNED NOT NULL COMMENT 'What the winning bets paid back, the bets included, 0 when none won',
   `spinNet` bigint NOT NULL COMMENT 'Chips won (positive) or lost (negative) on the spin',
   `spinBets` json NOT NULL COMMENT 'Every bet and its chips, like {"17": 10, "0-1-2-3": 20, "red": 50} (src/assets/php/casino/roulette/roulette.php)',
+  `spinLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was paid out',
   `spinTimestamp` datetime NOT NULL COMMENT 'UTC'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -1140,6 +1152,7 @@ CREATE TABLE `HBHub-SlotSpins` (
   `spinStops` varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'Where each reel stopped on its strip, like "3,17,9" (src/assets/php/casino/slots/slots.php)',
   `spinPayout` bigint UNSIGNED NOT NULL COMMENT 'What the winning lines paid back, 0 when none won',
   `spinNet` bigint NOT NULL COMMENT 'Chips won (positive) or lost (negative) on the spin',
+  `spinLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was spun',
   `spinTimestamp` datetime NOT NULL COMMENT 'UTC'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -1186,6 +1199,7 @@ CREATE TABLE `HBHub-UnoResults` (
   `playerCardsLeft` tinyint UNSIGNED NOT NULL COMMENT 'The cards left in their hand when the game ended (0 for the winner and for players who left, unless everyone had gone)',
   `gamePlayers` tinyint UNSIGNED NOT NULL COMMENT 'How many were dealt in (2-6)',
   `gameTurns` int UNSIGNED NOT NULL COMMENT 'Cards played in the game',
+  `resultLeaderboard` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 counts on the leaderboards, 0 when the player had leaderboards turned off in their settings (userSettings.leaderboards) when it was stored',
   `resultTimestamp` datetime NOT NULL COMMENT 'UTC, when the game ended'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

@@ -27,6 +27,7 @@
         "pendingFrom": null
     },
     "blockAdmin": false,
+    "leaderboards": true,
     "chatHidden": {
         "chatId": true,
         "chatId2": true

@@ -49,7 +49,7 @@ $statement = $db->prepare('SELECT g.userId, u.userName, u.userAvatarAttachmentId
         AVG(IF(g.gameResult = ?, g.gameMs, NULL)) AS average
     FROM `HBHub-MinesweeperGames` g
     JOIN `HBHub-Users` u ON u.userId = g.userId
-    WHERE g.gameSize = ? AND u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE g.gameSize = ? AND g.gameLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY g.userId, u.userName, u.userAvatarAttachmentId
     HAVING wins > 0');
 $statement->execute([HBHUB_MINESWEEPER_WON, HBHUB_MINESWEEPER_WON, HBHUB_MINESWEEPER_WON, $size, LEADERBOARD_STATUS_BANNED]);

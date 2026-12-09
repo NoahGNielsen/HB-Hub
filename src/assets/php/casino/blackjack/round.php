@@ -30,6 +30,7 @@
 require_once __DIR__ . '/cards.php';
 require_once __DIR__ . '/../wallet.php';
 require_once __DIR__ . '/social.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether it counts on the leaderboards
 
 const HBHUB_BLACKJACK_GAME = 'blackjack'; // transactionGame in HBHub-CasinoTransactions
 const HBHUB_BLACKJACK_PHASES = ['waiting' => 1, 'betting' => 2, 'insurance' => 3, 'playing' => 4, 'dealer' => 5, 'results' => 6]; // roomPhase
@@ -667,8 +668,8 @@ function hbHubBlackjackRecordPlayer(PDO $db, array $room, array $player, int $pl
 
     $db->prepare('INSERT INTO `HBHub-BlackjackPlayerRounds` (roundId, roomId, roomType, userId, seatNumber, playersInRound,
             playerBet, playerWagered, playerInsurance, playerPayout, playerInsurancePayout, playerNet, playerResult, playerHands,
-            playerHits, playerStands, playerDoubles, playerSplits, playerAutoStands, playerInsuranceTaken, playerHandsDetail, playerTimestamp)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+            playerHits, playerStands, playerDoubles, playerSplits, playerAutoStands, playerInsuranceTaken, playerHandsDetail, playerLeaderboard, playerTimestamp)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
         ->execute([
             $room['state']['round']['id'],
             $room['roomId'],
@@ -691,6 +692,7 @@ function hbHubBlackjackRecordPlayer(PDO $db, array $room, array $player, int $pl
             $stats['autoStands'],
             $player['insurance'] > 0 ? 1 : 0,
             json_encode($hands, JSON_THROW_ON_ERROR),
+            hbHubLeaderboardsFlag($db, $player['userId']),
         ]);
 }
 

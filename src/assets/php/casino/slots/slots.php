@@ -17,6 +17,7 @@
 // The strips and the pays are tuned together: hbHubSlotsReturn() works out exactly what the machine pays back (about
 // 96%), so check it after changing either.
 require_once __DIR__ . '/../wallet.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether a spin counts on the leaderboards
 
 const HBHUB_SLOTS_GAME = 'slots'; // transactionGame in HBHub-CasinoTransactions
 const HBHUB_SLOTS_BET_STEP = 10; // every bet in steps of 10, like at the other tables, so it splits evenly across the 5 lines
@@ -228,9 +229,9 @@ function hbHubSlotsSpin(PDO $db, int $userId, int $bet, string $requestId): ?arr
         }
 
         $spin = hbHubSlotsResolve($bet);
-        $db->prepare('INSERT INTO `HBHub-SlotSpins` (userId, spinRequestId, spinBet, spinStops, spinPayout, spinNet, spinTimestamp)
-            VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
-            ->execute([$userId, $requestId, $bet, implode(',', $spin['stops']), $spin['payout'], $spin['net']]);
+        $db->prepare('INSERT INTO `HBHub-SlotSpins` (userId, spinRequestId, spinBet, spinStops, spinPayout, spinNet, spinLeaderboard, spinTimestamp)
+            VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+            ->execute([$userId, $requestId, $bet, implode(',', $spin['stops']), $spin['payout'], $spin['net'], hbHubLeaderboardsFlag($db, $userId)]);
         $spinId = (int) $db->lastInsertId();
 
         hbHubCasinoChange($db, $userId, -$bet, 'bet', HBHUB_SLOTS_GAME, $spinId);

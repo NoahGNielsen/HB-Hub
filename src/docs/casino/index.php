@@ -130,6 +130,12 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <a href="/casino/">Casinoets forside</a> viser top 5 på casinoets rangliste og din egen plads på den, og
                             under hvert spil, hvor mange borde der er åbne, og hvor mange der spiller lige nu.
                         </p>
+                        <p>
+                            Vil du ikke være med på ranglisterne, kan du slå <strong>Count my games on the leaderboards</strong> fra
+                            under <strong>Gambling and Games</strong> i dine <a href="/settings#block">indstillinger</a>. Så tæller
+                            de runder, du spiller derefter, ikke på ranglisterne (heller ikke på forsiden), mens dem, du allerede har
+                            spillet, bliver der.
+                        </p>
                     </section>
 
                     <section id="not-money" aria-labelledby="docs-not-money">

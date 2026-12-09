@@ -40,7 +40,7 @@ $statement = $db->prepare('SELECT p.userId, u.userName, u.userAvatarAttachmentId
         SUM(p.playerResult = \'push\') AS draws
     FROM `HBHub-BaccaratPlayerRounds` p
     JOIN `HBHub-Users` u ON u.userId = p.userId
-    WHERE u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE p.playerLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY p.userId, u.userName, u.userAvatarAttachmentId');
 $statement->execute([LEADERBOARD_STATUS_BANNED]);
 

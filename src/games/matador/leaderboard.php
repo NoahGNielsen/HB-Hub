@@ -40,7 +40,7 @@ $statement = $db->prepare('SELECT r.userId, u.userName, u.userAvatarAttachmentId
         MIN(CASE WHEN r.playerWon = 1 THEN r.gameRounds END) AS fastestWin
     FROM `HBHub-MatadorResults` r
     JOIN `HBHub-Users` u ON u.userId = r.userId
-    WHERE u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE r.resultLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY r.userId, u.userName, u.userAvatarAttachmentId');
 $statement->execute([LEADERBOARD_STATUS_BANNED]);
 

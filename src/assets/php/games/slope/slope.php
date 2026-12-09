@@ -28,6 +28,7 @@
 // score is lost (the page then asks for a new game and carries on).
 // Used by games/slope/move, games/slope/index (the next game) and games/slope/leaderboard.
 require_once __DIR__ . '/../../database.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether a new game counts on the leaderboard
 
 const HBHUB_SLOPE_PLAYING = 0; // gameResult in HBHub-SlopeGames: made, waiting for the ball to die
 const HBHUB_SLOPE_FINISHED = 1; // died, the score taken: on the leaderboard
@@ -48,8 +49,8 @@ function hbHubSlopeNew(PDO $db, int $userId, bool $deleteWaiting = true): array
         $db->prepare('DELETE FROM `HBHub-SlopeGames` WHERE userId = ? AND gameResult = ?')
             ->execute([$userId, HBHUB_SLOPE_PLAYING]);
     }
-    $db->prepare('INSERT INTO `HBHub-SlopeGames` (userId, gameResult, gameCreatedTimestamp) VALUES (?, ?, UTC_TIMESTAMP(3))')
-        ->execute([$userId, HBHUB_SLOPE_PLAYING]);
+    $db->prepare('INSERT INTO `HBHub-SlopeGames` (userId, gameResult, gameLeaderboard, gameCreatedTimestamp) VALUES (?, ?, ?, UTC_TIMESTAMP(3))')
+        ->execute([$userId, HBHUB_SLOPE_PLAYING, hbHubLeaderboardsFlag($db, $userId)]);
     return ['game' => (int) $db->lastInsertId()];
 }
 

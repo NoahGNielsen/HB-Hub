@@ -66,6 +66,7 @@
 // left). gameState and gameSecret are emptied once a game is over.
 // Used by games/tetris/move, games/tetris/index (the next game, and the bests) and games/tetris/leaderboard.
 require_once __DIR__ . '/../../database.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether a new game counts on the leaderboard
 
 // The rules (as the constants at the top of assets/js/blockfall.js) -------------------------------------------------
 
@@ -535,9 +536,9 @@ function hbHubBlockfallNew(PDO $db, int $userId): array
                 gameEndTimestamp = UTC_TIMESTAMP(3)
             WHERE userId = ? AND gameResult = ?')
             ->execute([HBHUB_BLOCKFALL_LEFT, $userId, HBHUB_BLOCKFALL_PLAYING]);
-        $db->prepare('INSERT INTO `HBHub-BlockfallGames` (userId, gameSecret, gameState, gameResult, gameCreatedTimestamp)
-            VALUES (?, ?, \'\', ?, UTC_TIMESTAMP(3))')
-            ->execute([$userId, $secret, HBHUB_BLOCKFALL_PLAYING]);
+        $db->prepare('INSERT INTO `HBHub-BlockfallGames` (userId, gameSecret, gameState, gameResult, gameLeaderboard, gameCreatedTimestamp)
+            VALUES (?, ?, \'\', ?, ?, UTC_TIMESTAMP(3))')
+            ->execute([$userId, $secret, HBHUB_BLOCKFALL_PLAYING, hbHubLeaderboardsFlag($db, $userId)]);
         $gameId = (int) $db->lastInsertId();
         $db->commit();
     } catch (Throwable $e) {

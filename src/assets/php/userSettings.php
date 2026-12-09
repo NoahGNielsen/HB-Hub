@@ -77,6 +77,43 @@ function hbHubChatKeepOriginalOn(array $settings): bool
 }
 
 /**
+ * Whether the user's new games count towards the leaderboards (leaderboards, the switch in the settings' Gambling and
+ * Games panel). On unless they've turned it off, so accounts from before the setting have it on.
+ *
+ * It's taken when a game's row is written, into that row's own column (gameLeaderboard, playerLeaderboard,
+ * spinLeaderboard or resultLeaderboard in the games' tables), and every leaderboard only counts the rows where it's 1.
+ * So turning it off leaves the games they've already played on the leaderboards, and turning it back on doesn't bring
+ * back the ones played while it was off. Ore Mining Inc. is one game that never ends, so its leaderboard leaves the
+ * player out for as long as it's off instead (hbHubLeaderboardsOnSql()).
+ * A new leaderboard, or a new table one is made from, has to do the same.
+ */
+function hbHubLeaderboardsOn(array $settings): bool
+{
+    return ($settings['leaderboards'] ?? true) !== false;
+}
+
+/**
+ * hbHubLeaderboardsOn() in SQL, for a query that has HBHub-Users' userSettings column ($column, like "u.userSettings"):
+ * 1 when it's on, 0 when it's off. For an INSERT ... SELECT FROM `HBHub-Users`, or a WHERE.
+ */
+function hbHubLeaderboardsOnSql(string $column = 'userSettings'): string
+{
+    return '(COALESCE(' . $column . '->>\'$.leaderboards\', \'\') <> \'false\')';
+}
+
+/**
+ * Whether the user's new games count towards the leaderboards right now, as 1 or 0 for a game row's leaderboard
+ * column (see hbHubLeaderboardsOn()). 1 for an account that isn't there.
+ */
+function hbHubLeaderboardsFlag(PDO $db, int $userId): int
+{
+    $statement = $db->prepare('SELECT ' . hbHubLeaderboardsOnSql() . ' FROM `HBHub-Users` WHERE userId = ?');
+    $statement->execute([$userId]);
+    $on = $statement->fetchColumn(); // false when there's no such account
+    return $on !== false && (int) $on === 0 ? 0 : 1;
+}
+
+/**
  * Whether the user muted the chat right now, so it doesn't send them notifications (chatMuted in their settings,
  * keyed by chatId). A mute with a Unix time in chatMutedUntil ends then, one without lasts until they unmute it.
  */

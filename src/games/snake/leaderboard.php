@@ -45,7 +45,7 @@ $statement = $db->prepare('SELECT g.userId, u.userName, u.userAvatarAttachmentId
         AVG(IF(g.gameResult = ?, g.gameScore, NULL)) AS average, SUM(IF(g.gameResult = ?, g.gameScore, 0)) AS apples
     FROM `HBHub-SnakeGames` g
     JOIN `HBHub-Users` u ON u.userId = g.userId
-    WHERE g.gameSpeed = ? AND g.gameStartTimestamp IS NOT NULL AND u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE g.gameSpeed = ? AND g.gameStartTimestamp IS NOT NULL AND g.gameLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY g.userId, u.userName, u.userAvatarAttachmentId
     HAVING counted > 0');
 $statement->execute([HBHUB_SNAKE_FINISHED, HBHUB_SNAKE_FINISHED, HBHUB_SNAKE_FINISHED, HBHUB_SNAKE_FINISHED, $speed,

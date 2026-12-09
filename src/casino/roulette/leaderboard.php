@@ -42,7 +42,7 @@ $statement = $db->prepare('SELECT s.userId, u.userName, u.userAvatarAttachmentId
         SUM(s.spinNet) AS net
     FROM `HBHub-RouletteSpins` s
     JOIN `HBHub-Users` u ON u.userId = s.userId
-    WHERE u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE s.spinLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY s.userId, u.userName, u.userAvatarAttachmentId');
 $statement->execute([LEADERBOARD_STATUS_BANNED]);
 

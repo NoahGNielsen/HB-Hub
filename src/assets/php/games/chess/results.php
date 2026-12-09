@@ -5,6 +5,7 @@
 // had gone without the pause (bothLeft), it's a loss for both.
 require_once __DIR__ . '/../../database.php';
 require_once __DIR__ . '/game.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether it counts on the leaderboard
 
 const HBHUB_CHESS_RESULT_LOSS = 0; // playerResult
 const HBHUB_CHESS_RESULT_DRAW = 1;
@@ -26,8 +27,8 @@ function hbHubChessRecordResults(PDO $db, array &$room): void
     }
 
     $statement = $db->prepare('INSERT INTO `HBHub-ChessResults`
-            (roomId, roomType, userId, opponentUserId, playerColour, playerResult, resultReason, gameMoves, gameClock, resultTimestamp)
-        SELECT ?, ?, userId, (SELECT o.userId FROM `HBHub-Users` o WHERE o.userId = ?), ?, ?, ?, ?, ?, UTC_TIMESTAMP()
+            (roomId, roomType, userId, opponentUserId, playerColour, playerResult, resultReason, gameMoves, gameClock, resultLeaderboard, resultTimestamp)
+        SELECT ?, ?, userId, (SELECT o.userId FROM `HBHub-Users` o WHERE o.userId = ?), ?, ?, ?, ?, ?, ' . hbHubLeaderboardsOnSql() . ', UTC_TIMESTAMP()
         FROM `HBHub-Users` WHERE userId = ?');
     foreach (['w' => 'white', 'b' => 'black'] as $colour => $side) {
         $winner = $game['result']['winner'];

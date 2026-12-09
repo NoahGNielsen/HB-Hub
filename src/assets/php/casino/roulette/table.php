@@ -21,6 +21,7 @@
 require_once __DIR__ . '/roulette.php';
 require_once __DIR__ . '/../access.php';
 require_once __DIR__ . '/../../userAvatar.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether a spin counts on the leaderboards
 
 const HBHUB_ROULETTE_TABLE_ID = 1; // tableId in HBHub-RouletteTable, its only row
 const HBHUB_ROULETTE_BET_MS = 20000; // how long betting stays open after the round's first bet
@@ -143,9 +144,10 @@ function hbHubRouletteTableSpin(PDO $db, array &$table, int $now): void
         }
 
         $spin = hbHubRouletteResolve($bets, $number);
-        $db->prepare('INSERT INTO `HBHub-RouletteSpins` (userId, spinRound, spinNumber, spinWagered, spinPayout, spinNet, spinBets, spinTimestamp)
-            VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
-            ->execute([$userId, $table['round'], $number, $wagered, $spin['payout'], $spin['net'], json_encode($bets, JSON_FORCE_OBJECT)]);
+        $db->prepare('INSERT INTO `HBHub-RouletteSpins` (userId, spinRound, spinNumber, spinWagered, spinPayout, spinNet, spinBets, spinLeaderboard, spinTimestamp)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+            ->execute([$userId, $table['round'], $number, $wagered, $spin['payout'], $spin['net'], json_encode($bets, JSON_FORCE_OBJECT),
+                hbHubLeaderboardsFlag($db, $userId)]);
         $spinId = (int) $db->lastInsertId();
 
         hbHubCasinoChange($db, $userId, -$wagered, 'bet', HBHUB_ROULETTE_GAME, $spinId);

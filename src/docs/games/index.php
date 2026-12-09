@@ -102,6 +102,13 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             overskrift for at sortere efter den. Sejrsprocenten (eller scoren, i skak) tæller først, når du har spillet
                             5 spil, så ét heldigt spil ikke kan komme øverst.
                         </p>
+                        <p>
+                            Vil du ikke være med på ranglisterne, kan du slå <strong>Count my games on the leaderboards</strong> fra
+                            under <strong>Gambling and Games</strong> i dine <a href="/settings#block">indstillinger</a>. Så tæller
+                            de spil, du starter derefter, ikke på ranglisterne, mens dem, du allerede har spillet, bliver der. Din
+                            egen statistik og dine bedste tider tæller dem stadig. Ore Mining Inc. er ét langt spil, så der er du
+                            ikke med på ranglisten, så længe den er slået fra.
+                        </p>
                     </section>
 
                     <section id="fair" aria-labelledby="docs-fair">

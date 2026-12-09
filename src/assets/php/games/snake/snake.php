@@ -38,6 +38,7 @@
 // so there's only ever one. gameSnake and gameSecret are emptied once a game is over, when only the result is needed.
 // Used by games/snake/move, games/snake/index (the next game, and the best scores) and games/snake/leaderboard.
 require_once __DIR__ . '/../../database.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether a new game counts on the leaderboard
 
 const HBHUB_SNAKE_COLS = 20; // the board, as COLS, ROWS and START_LENGTH in assets/js/snake.js
 const HBHUB_SNAKE_ROWS = 12;
@@ -231,9 +232,9 @@ function hbHubSnakeNew(PDO $db, int $userId): array
                 gameEndTimestamp = UTC_TIMESTAMP(3)
             WHERE userId = ? AND gameResult = ?')
             ->execute([HBHUB_SNAKE_LEFT, $userId, HBHUB_SNAKE_PLAYING]);
-        $db->prepare('INSERT INTO `HBHub-SnakeGames` (userId, gameSecret, gameSnake, gameDir, gameApple, gameResult, gameCreatedTimestamp)
-            VALUES (?, ?, ?, \'r\', ?, ?, UTC_TIMESTAMP(3))')
-            ->execute([$userId, $secret, hbHubSnakePack($cells), $apple, HBHUB_SNAKE_PLAYING]);
+        $db->prepare('INSERT INTO `HBHub-SnakeGames` (userId, gameSecret, gameSnake, gameDir, gameApple, gameResult, gameLeaderboard, gameCreatedTimestamp)
+            VALUES (?, ?, ?, \'r\', ?, ?, ?, UTC_TIMESTAMP(3))')
+            ->execute([$userId, $secret, hbHubSnakePack($cells), $apple, HBHUB_SNAKE_PLAYING, hbHubLeaderboardsFlag($db, $userId)]);
         $gameId = (int) $db->lastInsertId();
         $db->commit();
     } catch (Throwable $e) {

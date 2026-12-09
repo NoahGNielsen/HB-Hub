@@ -14,6 +14,7 @@
 // and by the guest version at /play/wordle (guestGames/wordle/), where a visitor without an account plays the same
 // words: their game is only kept in their own browser (see "Guests" at the bottom).
 require_once __DIR__ . '/../../database.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether a new game counts on the leaderboard
 require_once __DIR__ . '/../../guestGames/guestGames.php';
 
 const HBHUB_WORDLE_LANGUAGES = ['en' => 'English', 'da' => 'Danish']; // wordLanguage / gameLanguage
@@ -207,8 +208,8 @@ function hbHubWordleGuess(PDO $db, int $userId, string $language, mixed $word, m
 
     $db->beginTransaction();
     try {
-        $db->prepare('INSERT IGNORE INTO `HBHub-WordleGames` (userId, gameLanguage, gameDate, gameGuesses, gameResult, gameStartTimestamp)
-            VALUES (?, ?, ?, \'\', ?, UTC_TIMESTAMP())')->execute([$userId, $language, $date, HBHUB_WORDLE_PLAYING]);
+        $db->prepare('INSERT IGNORE INTO `HBHub-WordleGames` (userId, gameLanguage, gameDate, gameGuesses, gameResult, gameLeaderboard, gameStartTimestamp)
+            VALUES (?, ?, ?, \'\', ?, ?, UTC_TIMESTAMP())')->execute([$userId, $language, $date, HBHUB_WORDLE_PLAYING, hbHubLeaderboardsFlag($db, $userId)]);
         $game = hbHubWordleGame($db, $userId, $language, $date, true);
 
         $error = match (true) {
@@ -526,9 +527,10 @@ function hbHubWordleImport(PDO $db, int $userId, array $tokens): array
         }
         $result = hbHubWordleResult($guesses, hbHubWordleDailyWord($db, $language, $date));
         $statement = $db->prepare('INSERT IGNORE INTO `HBHub-WordleGames` (userId, gameLanguage, gameDate, gameGuesses, gameResult,
-                gameStartTimestamp, gameEndTimestamp)
-            VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), IF(? = ?, NULL, UTC_TIMESTAMP()))');
-        $statement->execute([$userId, $language, $date, implode(',', $guesses), $result, $result, HBHUB_WORDLE_PLAYING]);
+                gameLeaderboard, gameStartTimestamp, gameEndTimestamp)
+            VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), IF(? = ?, NULL, UTC_TIMESTAMP()))');
+        $statement->execute([$userId, $language, $date, implode(',', $guesses), $result, hbHubLeaderboardsFlag($db, $userId),
+            $result, HBHUB_WORDLE_PLAYING]);
         if ($statement->rowCount() > 0) {
             $imported[] = $language;
         }

@@ -5,7 +5,8 @@
 // game, all of it together, and their chips now. The rounds come from HBHub-BlackjackPlayerRounds,
 // HBHub-BaccaratPlayerRounds, HBHub-RouletteSpins and HBHub-SlotSpins (playerNet / spinNet: chips won or lost,
 // insurance included), the chips from HBHub-CasinoWallets.
-// A game someone has never played is null.
+// A game someone has never played is null. Only rounds played while leaderboards were on in the player's settings count
+// (playerLeaderboard / spinLeaderboard, hbHubLeaderboardsOn() in userSettings.php), on the casino home too.
 require_once __DIR__ . '/../database.php';
 
 const HBHUB_CASINO_LEADERBOARD_GAMES = ['blackjack', 'baccarat', 'roulette', 'slots'];
@@ -27,13 +28,13 @@ function hbHubCasinoLeaderboardRows(PDO $db): array
         FROM (
             SELECT userId, COUNT(*) AS blackjackRounds, SUM(playerNet) AS blackjackNet,
                 0 AS baccaratRounds, 0 AS baccaratNet, 0 AS rouletteRounds, 0 AS rouletteNet, 0 AS slotsRounds, 0 AS slotsNet
-            FROM `HBHub-BlackjackPlayerRounds` GROUP BY userId
+            FROM `HBHub-BlackjackPlayerRounds` WHERE playerLeaderboard = 1 GROUP BY userId
             UNION ALL
-            SELECT userId, 0, 0, COUNT(*), SUM(playerNet), 0, 0, 0, 0 FROM `HBHub-BaccaratPlayerRounds` GROUP BY userId
+            SELECT userId, 0, 0, COUNT(*), SUM(playerNet), 0, 0, 0, 0 FROM `HBHub-BaccaratPlayerRounds` WHERE playerLeaderboard = 1 GROUP BY userId
             UNION ALL
-            SELECT userId, 0, 0, 0, 0, COUNT(*), SUM(spinNet), 0, 0 FROM `HBHub-RouletteSpins` GROUP BY userId
+            SELECT userId, 0, 0, 0, 0, COUNT(*), SUM(spinNet), 0, 0 FROM `HBHub-RouletteSpins` WHERE spinLeaderboard = 1 GROUP BY userId
             UNION ALL
-            SELECT userId, 0, 0, 0, 0, 0, 0, COUNT(*), SUM(spinNet) FROM `HBHub-SlotSpins` GROUP BY userId
+            SELECT userId, 0, 0, 0, 0, 0, 0, COUNT(*), SUM(spinNet) FROM `HBHub-SlotSpins` WHERE spinLeaderboard = 1 GROUP BY userId
         ) g
         JOIN `HBHub-Users` u ON u.userId = g.userId
         LEFT JOIN `HBHub-CasinoWallets` w ON w.userId = g.userId

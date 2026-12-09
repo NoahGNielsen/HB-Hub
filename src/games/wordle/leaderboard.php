@@ -39,7 +39,7 @@ $podium = $sort !== 'player' && $dir === LEADERBOARD_COLUMNS[$sort][1];
 $statement = $db->prepare('SELECT g.userId, u.userName, u.userAvatarAttachmentId, g.gameDate, g.gameResult, g.gameGuesses
     FROM `HBHub-WordleGames` g
     JOIN `HBHub-Users` u ON u.userId = g.userId
-    WHERE g.gameLanguage = ? AND ' . HBHUB_WORDLE_COUNTED_SQL . ' AND u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE g.gameLanguage = ? AND ' . HBHUB_WORDLE_COUNTED_SQL . ' AND g.gameLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     ORDER BY g.userId, g.gameDate');
 $statement->execute([$language, $today, LEADERBOARD_STATUS_BANNED]);
 

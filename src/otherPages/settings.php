@@ -14,7 +14,8 @@
 // Preferences
 // - Notifications (#notifications): a browser notification and/or a sound for new messages while the site is open
 //   (assets/js/notifications.js, assets/js/messageSound.js)
-// - Gambling and Games (#block): blocking them, during school hours or all the time (assets/php/block.php)
+// - Gambling and Games (#block): blocking them, during school hours or all the time (assets/php/block.php), and whether
+//   new games count on the leaderboards (leaderboards, on by default, hbHubLeaderboardsOn() in assets/php/userSettings.php)
 // - Attachments (#attachments): whether the chat's attachment tray has the "Keep original pictures/videos" boxes
 //   (chatKeepOriginal, off by default, so pictures and videos are always converted unless it's turned on)
 // Security
@@ -32,7 +33,7 @@
 // - Delete account (#delete): after entering the password
 // The password and 2FA codes typed in to confirm a change count towards the login lock (assets/php/loginLimit.php).
 //
-// Saving: the forms that are plain settings (profile, notifications, block, improve, keepOriginal, discordProfile) have
+// Saving: the forms that are plain settings (profile, notifications, block, leaderboards, improve, keepOriginal, discordProfile) have
 // data-autosave, and settings.js sends them by themselves as they're changed, with Accept: application/json. Those get
 // a JSON answer instead of a redirect: {"ok": true, ...} (with what the page needs to show the new state, see
 // settingsRedirect()), 422 {"error": "invalid", "errors": {field: message}} when something on the form isn't right
@@ -591,6 +592,16 @@ if ($settingsAction === 'block') {
     }
 }
 
+if ($settingsAction === 'leaderboards') {
+    // Only games made from now on take it (hbHubLeaderboardsOn() in assets/php/userSettings.php)
+    $leaderboardsOn = ($_POST['leaderboards'] ?? null) === '1';
+    hbHubChangeUserSettings($db, $userId, function (array $settings) use ($leaderboardsOn): array {
+        $settings['leaderboards'] = $leaderboardsOn;
+        return $settings;
+    });
+    settingsRedirect('settings', 'block');
+}
+
 if ($settingsAction === 'logout') {
     // Only this device - the user's other sessions stay logged in
     $db->prepare('DELETE FROM `HBHub-Sessions` WHERE sessionId = ?')->execute([$_COOKIE[HBHUB_SESSION_COOKIE]]);
@@ -638,6 +649,7 @@ $settingsNotificationSoundOn = ($savedSettings['notificationSound'] ?? false) ==
 $settingsErrorReportsOn = hbHubErrorReportsOn($savedSettings);
 $settingsUsageStatsOn = hbHubUsageStatsOn($savedSettings);
 $settingsKeepOriginalOn = hbHubChatKeepOriginalOn($savedSettings);
+$settingsLeaderboardsOn = hbHubLeaderboardsOn($savedSettings);
 $navMessageSound = true; // messageSound.js, so ticking the sound box plays it (navPanel.php)
 $settingsBlock = hbHubBlockSettings($savedSettings);
 $settingsBlockIsActive = hbHubBlockIsActive($settingsBlock);
@@ -1218,7 +1230,7 @@ $settingsDeviceCount = count($settingsDevices);
             <!-- Gambling and Games -->
             <section class="settings-card settings-panel" id="block" aria-labelledby="settings-block-heading" data-settings-panel>
                 <?= settingsPanelHead('block', 'Gambling and Games', 'Keeps you away from the casino and the games.', true) ?>
-                <form action="/settings#block" method="post" data-autosave>
+                <form class="settings-group" action="/settings#block" method="post" data-autosave>
                     <input type="hidden" name="action" value="block">
                     <fieldset class="settings-choices">
                         <legend class="settings-label">Block them</legend>
@@ -1242,6 +1254,23 @@ $settingsDeviceCount = count($settingsDevices);
                     <?php $settingsBlockPending = settingsBlockPending($settingsBlock); ?>
                     <p class="settings-notice" data-block-pending<?= $settingsBlockPending === null ? ' hidden' : '' ?>><?= htmlspecialchars($settingsBlockPending ?? '') ?></p>
                     <?= settingsErrorSlot($settingsErrors, 'block') ?>
+                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
+                </form>
+                <!-- Leaderboards (hbHubLeaderboardsOn() in assets/php/userSettings.php): whether new games count on them -->
+                <form class="settings-group" action="/settings#block" method="post" data-autosave>
+                    <input type="hidden" name="action" value="leaderboards">
+                    <label class="settings-checkbox settings-line">
+                        <span class="settings-item-text">
+                            <span class="settings-label">Count my games on the leaderboards</span>
+                            <span class="settings-hint" id="settings-leaderboards-hint">
+                                Turn this off and the games you play from now on, in the casino and in the games, don't
+                                count towards any leaderboard. The ones you've already played stay on them. Ore Mining Inc.
+                                is one long game, so you're left off its leaderboard while this is off.
+                            </span>
+                        </span>
+                        <input type="checkbox" class="settings-switch" name="leaderboards" value="1"<?= $settingsLeaderboardsOn ? ' checked' : '' ?>
+                               aria-describedby="settings-leaderboards-hint">
+                    </label>
                     <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
                 </form>
             </section>

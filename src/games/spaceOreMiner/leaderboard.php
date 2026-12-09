@@ -10,10 +10,13 @@
 // Strange Matter, ore, Engine Shifts and Anomalies. They're always by parts. anomalies has the fastest times for one
 // Anomaly or stack (?anomaly=key) and weekly the fastest this week (or ?week=n) for the weekly Anomaly, both from
 // HBHub-MinerAnomalyTimes. Players' titles (hbHubMinerTitles()) are under their names on every tab.
+// The game is one save that never ends, so a player who has turned leaderboards off in their settings is left off every
+// tab for as long as it's off (hbHubLeaderboardsOn() in assets/php/userSettings.php), rather than only their new games.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spaceOreMiner/miner.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userSettings.php';
 hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 
 const LEADERBOARD_ROWS = 200;
@@ -140,7 +143,7 @@ if ($board === 'starbound' || $board === 'starboundAll') {
             SUM(IF(c.contributionSource = ?, c.contributionParts, 0)) AS fromAnomalies
         FROM `HBHub-MinerContributions` c
         JOIN `HBHub-Users` u ON u.userId = c.contributionUserId
-        WHERE (? OR c.contributionEngineId = ?) AND u.userStatus IS NOT NULL AND u.userStatus <> ?
+        WHERE (? OR c.contributionEngineId = ?) AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . '
         GROUP BY c.contributionUserId, u.userName, u.userAvatarAttachmentId
         ORDER BY parts DESC, MIN(c.contributionId)
         LIMIT ' . LEADERBOARD_ROWS);
@@ -175,7 +178,7 @@ if ($board === 'anomalies' || $board === 'weekly') {
     $statement = $db->prepare('SELECT t.timeUserId AS userId, u.userName, u.userAvatarAttachmentId, t.timeBest, t.timeDone, t.timeUpdatedTimestamp
         FROM `HBHub-MinerAnomalyTimes` t
         JOIN `HBHub-Users` u ON u.userId = t.timeUserId
-        WHERE t.timeWeek = ? AND t.timeAnomaly = ? AND u.userStatus IS NOT NULL AND u.userStatus <> ?
+        WHERE t.timeWeek = ? AND t.timeAnomaly = ? AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . '
         ORDER BY t.timeBest, t.timeUpdatedTimestamp
         LIMIT ' . LEADERBOARD_ROWS);
     $statement->execute([$timeWeek, $anomalyKey, LEADERBOARD_STATUS_BANNED]);
@@ -197,7 +200,7 @@ if (in_array($board, LEADERBOARD_SORTED_BOARDS, true)) {
             s.saveDarkMatter, s.saveAntimatter, s.saveStrangeMatter, s.saveWarps, s.saveClicks, s.saveAchievements
         FROM `HBHub-MinerSaves` s
         JOIN `HBHub-Users` u ON u.userId = s.userId
-        WHERE s.saveOreAllTime > 0 AND u.userStatus IS NOT NULL AND u.userStatus <> ?' . ($board === 'rising' ? ' AND s.saveSkills < ?' : '') . '
+        WHERE s.saveOreAllTime > 0 AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . ($board === 'rising' ? ' AND s.saveSkills < ?' : '') . '
         ORDER BY ' . LEADERBOARD_COLUMNS[$sort][2] . ' ' . ($dir === 'asc' ? 'ASC' : 'DESC') . ', s.saveOreAllTime DESC, u.userName
         LIMIT ' . LEADERBOARD_ROWS);
     $statement->execute($board === 'rising' ? [LEADERBOARD_STATUS_BANNED, count(HBHUB_MINER_SKILLS)] : [LEADERBOARD_STATUS_BANNED]);

@@ -120,7 +120,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <ul>
                             <li>Dit brugernavn og, hvis du tilføjer dem, profilbillede, bio, status (emoji, kort tekst og udløbstidspunkt), uddannelsesmærke og banner (to farver og en retning, et billede eller en GIF fra Giphy, som gemmes som GIF'ens id).</li>
                             <li>Din klasse: det år, du startede på HTX, og din studieretning, eller at du ikke går på HTX. Din årgang beregnes ud fra startåret. Går du på HTX, bliver du automatisk medlem af din klasses gruppechat.</li>
-                            <li>Dine indstillinger, fx hvilke chats du har gjort lydløse, skjult eller blokeret, dine notifikationsvalg, og om Casino og Spil er blokeret (af dig eller af en side-admin).</li>
+                            <li>Dine indstillinger, fx hvilke chats du har gjort lydløse, skjult eller blokeret, dine notifikationsvalg, om Casino og Spil er blokeret (af dig eller af en side-admin), og om dine spil tæller på ranglisterne.</li>
                             <li>Hvornår kontoen blev oprettet, og hvornår du sidst var aktiv.</li>
                             <li>
                                 Kobler du en Discord-konto til: dens Discord-id og brugernavn. Brugernavnet vises i dine indstillinger
@@ -214,6 +214,14 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <ul>
                             <li>Din chipsaldo og alle ændringer af den (indsatser, gevinster, daglige chips og justeringer foretaget af en side-admin, med hvilken admin), samt hvornår du sidst hentede de daglige chips, hvor mange dage i træk, hvor meget din 3-timersbonus giver, og hvornår den næste kan hentes.</li>
                             <li>Dine runder i casinospillene (bl.a. Blackjack, Baccarat, Roulette og Slots), som bruges til ranglisterne. Andre ser kun dine totaler: runder, sejre, nederlag, sejrsprocent, største gevinst, vundne og tabte chips samt din nuværende saldo. Casinoets forside viser toppen af ranglisten og antallet af aktive spillere uden navne.</li>
+                            <li>
+                                Ranglister: slår du <strong>Count my games on the leaderboards</strong> fra under Gambling and Games i
+                                dine <a href="/settings#block">indstillinger</a>, gemmes det ved hvert nyt spil og hver ny runde (i
+                                casinoet og i spillene), at det ikke tæller på ranglisterne, og så kommer det ikke med på dem. Spillet
+                                gemmes stadig, som beskrevet her, til din egen statistik. De spil, du allerede har spillet, bliver
+                                på ranglisterne. I Ore Mining Inc. er du ikke med på ranglisten, så længe indstillingen er slået fra.
+                                Den er slået til som standard.
+                            </li>
                             <li>Blackjack: ved et bord med andre ser alle ved bordet dit navn, dit profilbillede, dine kort og dine indsatser. Dine emotes (👏 😬 💀 🤑) og drikkepenge til dealeren vises for alle ved bordet med dit navn og beløbet. Bordet gemmer kun de seneste 12 emotes og drikkepenge, og hvor meget dealeren har fået i alt; det slettes, når bordet lukker. Drikkepenge står i din chiplog som enhver anden ændring af din saldo.</li>
                             <li>Roulette er ét fælles bord. Mens du har indsatser på bordet, kan alle med siden åben se dit navn, dit profilbillede, dine indsatser, og om du er klar. Efter spinnet vises dit resultat, indtil næste runde starter.</li>
                             <li>Skak og Matador: pladser, træk, gemte spil, resultater (at forlade et spil tæller som et nederlag) og spillets chat.</li>

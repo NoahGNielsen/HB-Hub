@@ -41,7 +41,7 @@ $statement = $db->prepare('SELECT r.userId, u.userName, u.userAvatarAttachmentId
         MIN(CASE WHEN r.playerResult = ? AND r.resultReason = \'checkmate\' THEN r.gameMoves END) AS fastestMate
     FROM `HBHub-ChessResults` r
     JOIN `HBHub-Users` u ON u.userId = r.userId
-    WHERE u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE r.resultLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY r.userId, u.userName, u.userAvatarAttachmentId');
 $statement->execute([HBHUB_CHESS_RESULT_WIN, HBHUB_CHESS_RESULT_DRAW, HBHUB_CHESS_RESULT_WIN, LEADERBOARD_STATUS_BANNED]);
 

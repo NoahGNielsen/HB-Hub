@@ -242,6 +242,12 @@ function termsNumber(int $number): string
                                 ved offentlige spil alle) se spillet uden at spille med. Tilskuere kan ikke gøre noget i spillet eller
                                 læse dets chat, og du kan ikke se med, mens du selv er med i et spil af samme slags.
                             </li>
+                            <li>
+                                Du kan selv slå <strong>Count my games on the leaderboards</strong> fra i dine
+                                <a href="/settings#block">indstillinger</a>. Så tæller de spil og runder, du spiller derefter, ikke på
+                                ranglisterne, heller ikke hvis du slår den til igen. De spil, du allerede har spillet, bliver på
+                                ranglisterne, og i Ore Mining Inc. er du ikke med på ranglisten, så længe den er slået fra.
+                            </li>
                             <li>Admins kan fjerne resultater fra ranglisterne og nulstille spil, hvor der er snydt.</li>
                         </ul>
                         <h3>Regler for de enkelte spil</h3>

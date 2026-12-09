@@ -42,7 +42,7 @@ $statement = $db->prepare('SELECT r.userId, u.userName, u.userAvatarAttachmentId
         MAX(CASE WHEN r.playerResult = ? THEN r.playerPoints END) AS bestWin
     FROM `HBHub-UnoResults` r
     JOIN `HBHub-Users` u ON u.userId = r.userId
-    WHERE u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE r.resultLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY r.userId, u.userName, u.userAvatarAttachmentId');
 $statement->execute([HBHUB_UNO_RESULT_WIN, HBHUB_UNO_RESULT_WIN, LEADERBOARD_STATUS_BANNED]);
 

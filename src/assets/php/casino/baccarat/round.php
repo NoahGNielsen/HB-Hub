@@ -30,6 +30,7 @@
 // Every player's part of a round is stored when it's paid out (hbHubBaccaratRecordPlayer()), for the leaderboard.
 require_once __DIR__ . '/cards.php';
 require_once __DIR__ . '/../wallet.php';
+require_once __DIR__ . '/../../userSettings.php'; // whether it counts on the leaderboards
 
 const HBHUB_BACCARAT_GAME = 'baccarat'; // transactionGame in HBHub-CasinoTransactions
 const HBHUB_BACCARAT_PHASES = ['waiting' => 1, 'betting' => 2, 'dealing' => 3, 'results' => 4]; // roomPhase
@@ -399,8 +400,8 @@ function hbHubBaccaratRecordPlayer(PDO $db, array $room, array $player, int $pla
 
     $db->prepare('INSERT INTO `HBHub-BaccaratPlayerRounds` (roundId, roomId, roomType, userId, seatNumber, playersInRound,
             playerBetPlayer, playerBetBanker, playerBetTie, playerBetPlayerPair, playerBetBankerPair,
-            playerWagered, playerPayout, playerNet, playerResult, playerTimestamp)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+            playerWagered, playerPayout, playerNet, playerResult, playerLeaderboard, playerTimestamp)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
         ->execute([
             $room['state']['round']['id'],
             $room['roomId'],
@@ -417,6 +418,7 @@ function hbHubBaccaratRecordPlayer(PDO $db, array $room, array $player, int $pla
             $player['payout'],
             $player['net'],
             $result,
+            hbHubLeaderboardsFlag($db, $player['userId']),
         ]);
 }
 

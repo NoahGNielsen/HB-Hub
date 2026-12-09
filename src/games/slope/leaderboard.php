@@ -35,7 +35,7 @@ $statement = $db->prepare('SELECT g.userId, u.userName, u.userAvatarAttachmentId
         AVG(IF(g.gameResult = ?, g.gameScore, NULL)) AS average
     FROM `HBHub-SlopeGames` g
     JOIN `HBHub-Users` u ON u.userId = g.userId
-    WHERE g.gameResult <> ? AND u.userStatus IS NOT NULL AND u.userStatus <> ?
+    WHERE g.gameResult <> ? AND g.gameLeaderboard = 1 AND u.userStatus IS NOT NULL AND u.userStatus <> ?
     GROUP BY g.userId, u.userName, u.userAvatarAttachmentId
     HAVING counted > 0');
 $statement->execute([HBHUB_SLOPE_FINISHED, HBHUB_SLOPE_FINISHED, HBHUB_SLOPE_FINISHED, HBHUB_SLOPE_PLAYING,
