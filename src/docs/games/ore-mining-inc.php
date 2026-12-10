@@ -539,5 +539,11 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             tast, der bliver holdt nede) miner kun <?= HBHUB_MINER_AUTO_VALUE * 100 ?> %, indtil tempoet ændrer sig.
                             Autoklikkere og scripts er alligevel ikke tilladt.
                         </p>
+                        <p>
+                            Under <strong>Settings</strong> i spillet kan du vælge, hvordan store tal skrives: med navne
+                            (<strong>Names</strong>, fx 1,23 million) eller videnskabeligt (<strong>Scientific</strong>, fx
+                            1,23 &times; 10&#x2076;). Det gælder alle tal fra en million og op, også på ranglisten, og ændrer kun,
+                            hvordan tallene ser ud. Valget gemmes i din browser.
+                        </p>
                     </section>
 <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/bottom.php'; ?>

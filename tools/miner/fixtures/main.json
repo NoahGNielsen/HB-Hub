@@ -1,0 +1,4747 @@
+{
+ "start": {
+  "seed": 123456,
+  "tick": 1796634000000,
+  "started": 1796634000000,
+  "runStarted": 1796634000000
+ },
+ "saves": [
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634000000
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634000050
+    },
+    {
+     "type": "comet",
+     "at": 1796634000060
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634001236
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634002176
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634003461
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634004231
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634004281
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634005810
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634006220
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634007169
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634008093
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634008143
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634009760
+    },
+    {
+     "type": "comet",
+     "at": 1796634009820
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634010070
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634011117
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634012418
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634012468
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634013210
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634014020
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634015823
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634016513
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634016563
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634017309
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634018240
+    },
+    {
+     "type": "comet",
+     "at": 1796634018300
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634019576
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634020047
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634020097
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634021408
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634022173
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634023887
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634024080
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634024130
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634025631
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634026489
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634027170
+    },
+    {
+     "type": "comet",
+     "at": 1796634027230
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634028359
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634028409
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634029160
+    }
+   ],
+   "now": 1796634030000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634030725
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634031026
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634032573
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634032623
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634033456
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634034093
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634035313
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634036238
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634036288
+    },
+    {
+     "type": "comet",
+     "at": 1796634036298
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634037419
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634038829
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634039879
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634040714
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634040764
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634041501
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634042478
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634043309
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634044401
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634044451
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634045056
+    },
+    {
+     "type": "comet",
+     "at": 1796634045116
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634046410
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634047630
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634048402
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634048452
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634049385
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634050369
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634051329
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634052842
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634052892
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634053739
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634054113
+    },
+    {
+     "type": "comet",
+     "at": 1796634054173
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634055115
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634056352
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634056402
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634057302
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634058347
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634059554
+    }
+   ],
+   "now": 1796634060000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634060256
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634060306
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634061595
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634062706
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634063322
+    },
+    {
+     "type": "comet",
+     "at": 1796634063382
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634064268
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634064318
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634065653
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634066465
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634067329
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634068350
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634068400
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634069289
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634070097
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634071368
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634072316
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634072366
+    },
+    {
+     "type": "comet",
+     "at": 1796634072376
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634073783
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634074868
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634075209
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634076177
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634076227
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634077886
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634078565
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634079803
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634080612
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634080662
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634081117
+    },
+    {
+     "type": "comet",
+     "at": 1796634081177
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634082036
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634083157
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634084140
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634084190
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634085194
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634086670
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634087861
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634088406
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634088456
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634089443
+    }
+   ],
+   "now": 1796634090000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634090076
+    },
+    {
+     "type": "comet",
+     "at": 1796634090136
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634091136
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634092545
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634092595
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634093199
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634094433
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634095458
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634096567
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634096617
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634097721
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634098044
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634099664
+    },
+    {
+     "type": "comet",
+     "at": 1796634099724
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634100482
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634100532
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634101343
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634102330
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634103761
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634104823
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634104873
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634105659
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634106554
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634107421
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634108791
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634108841
+    },
+    {
+     "type": "comet",
+     "at": 1796634108851
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634109866
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634110432
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634111022
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634112432
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634112482
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634113489
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634114525
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634115116
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634116725
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634116775
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634117079
+    },
+    {
+     "type": "comet",
+     "at": 1796634117139
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634118883
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634119364
+    }
+   ],
+   "now": 1796634120000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634120891
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634120941
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634121276
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634122836
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634123830
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634124765
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634124815
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634125050
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634126225
+    },
+    {
+     "type": "comet",
+     "at": 1796634126285
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634127657
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634128218
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634128268
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634129562
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634130720
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634131241
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634132592
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634132642
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634133217
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634134107
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634135333
+    },
+    {
+     "type": "comet",
+     "at": 1796634135393
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634136480
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634136530
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634137839
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634138087
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634139625
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634140472
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634140522
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634141345
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634142141
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634143034
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634144615
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634144665
+    },
+    {
+     "type": "comet",
+     "at": 1796634144675
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634145630
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634146086
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634147494
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634148691
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634148741
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634149657
+    }
+   ],
+   "now": 1796634150000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634150476
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634151193
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634152526
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634152576
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634153611
+    },
+    {
+     "type": "comet",
+     "at": 1796634153671
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634154438
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634155304
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634156699
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634156749
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634157389
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634158129
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634159676
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634160745
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634160795
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634161004
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634162494
+    },
+    {
+     "type": "comet",
+     "at": 1796634162554
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634163669
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634164402
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634164452
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634165286
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634166676
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634167655
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634168415
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634168465
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634169196
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634170596
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634171160
+    },
+    {
+     "type": "comet",
+     "at": 1796634171220
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634172320
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634172370
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634173797
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634174296
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634175504
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634176726
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634176776
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634177058
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634178295
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634179712
+    }
+   ],
+   "now": 1796634180000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634180694
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634180744
+    },
+    {
+     "type": "comet",
+     "at": 1796634180754
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634181734
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634182353
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634183792
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634184241
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634184291
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634185658
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634186427
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634187061
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634188755
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634188805
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634189008
+    },
+    {
+     "type": "comet",
+     "at": 1796634189068
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634190195
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634191548
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634192372
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634192422
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634193062
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634194209
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634195508
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634196032
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634196082
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634197445
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634198792
+    },
+    {
+     "type": "comet",
+     "at": 1796634198852
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634199679
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634200467
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634200517
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634201062
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634202180
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634203790
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634204739
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634204789
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634205245
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634206165
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634207064
+    },
+    {
+     "type": "comet",
+     "at": 1796634207124
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634208806
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634208856
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634209875
+    }
+   ],
+   "now": 1796634210000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634210351
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634211126
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634212784
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634212834
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634213173
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634214220
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634215682
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634216206
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634216256
+    },
+    {
+     "type": "comet",
+     "at": 1796634216266
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634217272
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634218421
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634219566
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634220474
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634220524
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634221566
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634222807
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634223397
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634224383
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634224433
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634225638
+    },
+    {
+     "type": "comet",
+     "at": 1796634225698
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634226723
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634227778
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634228075
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634228125
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634229836
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634230770
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634231493
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634232379
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634232429
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634233037
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634234738
+    },
+    {
+     "type": "comet",
+     "at": 1796634234798
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634235195
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634236178
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634236228
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634237471
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634238858
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634239095
+    }
+   ],
+   "now": 1796634240000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634240669
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634240719
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634241431
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634242669
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634243202
+    },
+    {
+     "type": "comet",
+     "at": 1796634243262
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634244761
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634244811
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634245306
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634246391
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634247593
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634248783
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634248833
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634249635
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634250153
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634251079
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634252137
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634252187
+    },
+    {
+     "type": "comet",
+     "at": 1796634252197
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634253213
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634254066
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634255362
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634256702
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634256752
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634257122
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634258825
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634259761
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634260566
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634260616
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634261169
+    },
+    {
+     "type": "comet",
+     "at": 1796634261229
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634262611
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634263255
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634264616
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634264666
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634265752
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634266480
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634267665
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634268195
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634268245
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634269021
+    }
+   ],
+   "now": 1796634270000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634270532
+    },
+    {
+     "type": "comet",
+     "at": 1796634270592
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634271348
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634272697
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634272747
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634273802
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634274692
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634275647
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634276039
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634276089
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634277898
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634278569
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634279505
+    },
+    {
+     "type": "comet",
+     "at": 1796634279565
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634280672
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634280722
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634281855
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634282549
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634283392
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634284209
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634284259
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634285593
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634286011
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634287670
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634288618
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634288668
+    },
+    {
+     "type": "comet",
+     "at": 1796634288678
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634289474
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634290388
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634291049
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634292846
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634292896
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634293639
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634294865
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634295861
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634296163
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634296213
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634297818
+    },
+    {
+     "type": "comet",
+     "at": 1796634297878
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634298278
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634299551
+    }
+   ],
+   "now": 1796634300000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634300095
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634300145
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634301877
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634302694
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634303042
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634304225
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634304275
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634305241
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634306730
+    },
+    {
+     "type": "comet",
+     "at": 1796634306790
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634307701
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634308110
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634308160
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634309305
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634310082
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634311585
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634312715
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634312765
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634313481
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634314085
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634315296
+    },
+    {
+     "type": "comet",
+     "at": 1796634315356
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634316833
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634316883
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634317266
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634318076
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634319072
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634320252
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634320302
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634321396
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634322246
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634323402
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634324755
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634324805
+    },
+    {
+     "type": "comet",
+     "at": 1796634324815
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634325389
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634326487
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634327366
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634328330
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634328380
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634329585
+    }
+   ],
+   "now": 1796634330000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634330440
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634331604
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634332701
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634332751
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634333182
+    },
+    {
+     "type": "comet",
+     "at": 1796634333242
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634334508
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634335643
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634336257
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634336307
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634337453
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634338472
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634339174
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634340424
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634340474
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634341195
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634342301
+    },
+    {
+     "type": "comet",
+     "at": 1796634342361
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634343343
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634344727
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634344777
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634345591
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634346725
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634347632
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634348241
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634348291
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634349104
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634350282
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634351854
+    },
+    {
+     "type": "comet",
+     "at": 1796634351914
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634352184
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634352234
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634353766
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634354156
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634355287
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634356839
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634356889
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634357466
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634358310
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634359070
+    }
+   ],
+   "now": 1796634360000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634360577
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634360627
+    },
+    {
+     "type": "comet",
+     "at": 1796634360637
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634361893
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634362864
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634363175
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634364054
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634364104
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634365084
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634366686
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634367044
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634368566
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634368616
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634369281
+    },
+    {
+     "type": "comet",
+     "at": 1796634369341
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634370588
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634371388
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634372768
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634372818
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634373101
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634374016
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634375684
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634376378
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634376428
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634377549
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634378198
+    },
+    {
+     "type": "comet",
+     "at": 1796634378258
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634379323
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634380078
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634380128
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634381837
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634382100
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634383544
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634384558
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634384608
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634385129
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634386407
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634387287
+    },
+    {
+     "type": "comet",
+     "at": 1796634387347
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634388220
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634388270
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634389442
+    }
+   ],
+   "now": 1796634390000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634390162
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634391051
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634392034
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634392084
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634393726
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634394823
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634395378
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634396646
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634396696
+    },
+    {
+     "type": "comet",
+     "at": 1796634396706
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634397756
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634398077
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634399764
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634400323
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634400373
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634401077
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634402007
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634403195
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634404265
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634404315
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634405037
+    },
+    {
+     "type": "comet",
+     "at": 1796634405097
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634406420
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634407199
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634408201
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634408251
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634409214
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634410491
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634411873
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634412346
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634412396
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634413408
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634414551
+    },
+    {
+     "type": "comet",
+     "at": 1796634414611
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634415329
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634416477
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634416527
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634417091
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634418701
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634419672
+    }
+   ],
+   "now": 1796634420000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634420277
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634420327
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634421209
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634422449
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634423331
+    },
+    {
+     "type": "comet",
+     "at": 1796634423391
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634424038
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634424088
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634425026
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634426265
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634427353
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634428001
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634428051
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634429220
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634430631
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634431579
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634432638
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634432688
+    },
+    {
+     "type": "comet",
+     "at": 1796634432698
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634433141
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634434643
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634435006
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634436418
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634436468
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634437455
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634438499
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634439876
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634440425
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634440475
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634441884
+    },
+    {
+     "type": "comet",
+     "at": 1796634441944
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634442459
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634443049
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634444194
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634444244
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634445264
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634446218
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634447759
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634448270
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634448320
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634449188
+    }
+   ],
+   "now": 1796634450000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634450534
+    },
+    {
+     "type": "comet",
+     "at": 1796634450594
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634451769
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634452355
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634452405
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634453110
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634454682
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634455517
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634456189
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634456239
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634457664
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634458368
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634459615
+    },
+    {
+     "type": "comet",
+     "at": 1796634459675
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634460859
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634460909
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634461416
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634462558
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634463828
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634464209
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634464259
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634465234
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634466028
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634467342
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634468118
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634468168
+    },
+    {
+     "type": "comet",
+     "at": 1796634468178
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634469104
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634470843
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634471682
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634472570
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634472620
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634473191
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634474875
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634475084
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634476217
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634476267
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634477185
+    },
+    {
+     "type": "comet",
+     "at": 1796634477245
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634478529
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634479405
+    }
+   ],
+   "now": 1796634480000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634480852
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634480902
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634481144
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634482185
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634483360
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634484540
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634484590
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634485355
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634486000
+    },
+    {
+     "type": "comet",
+     "at": 1796634486060
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634487299
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634488327
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634488377
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634489236
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634490767
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634491124
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634492066
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634492116
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634493119
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634494769
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634495872
+    },
+    {
+     "type": "comet",
+     "at": 1796634495932
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634496350
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634496400
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634497165
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634498267
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634499886
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634500887
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634500937
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634501081
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634502167
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634503116
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634504713
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634504763
+    },
+    {
+     "type": "comet",
+     "at": 1796634504773
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634505689
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634506729
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634507444
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634508055
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634508105
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634509672
+    }
+   ],
+   "now": 1796634510000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634510890
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634511593
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634512780
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634512830
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634513510
+    },
+    {
+     "type": "comet",
+     "at": 1796634513570
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634514707
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634515017
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634516410
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634516460
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634517895
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634518717
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634519742
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634520268
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634520318
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634521548
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634522635
+    },
+    {
+     "type": "comet",
+     "at": 1796634522695
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634523192
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634524259
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634524309
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634525898
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634526466
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634527881
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634528410
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634528460
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634529653
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634530790
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634531042
+    },
+    {
+     "type": "comet",
+     "at": 1796634531102
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634532590
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634532640
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634533763
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634534584
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634535690
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634536466
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634536516
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634537105
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634538303
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634539834
+    }
+   ],
+   "now": 1796634540000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634540166
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634540216
+    },
+    {
+     "type": "comet",
+     "at": 1796634540226
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634541100
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634542312
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634543059
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634544189
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634544239
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634545510
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634546089
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634547537
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634548187
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634548237
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634549794
+    },
+    {
+     "type": "comet",
+     "at": 1796634549854
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634550410
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634551879
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634552748
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634552798
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634553705
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634554710
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634555213
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634556206
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634556256
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634557315
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634558695
+    },
+    {
+     "type": "comet",
+     "at": 1796634558755
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634559141
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634560244
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634560294
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634561130
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634562598
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634563778
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634564560
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634564610
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634565509
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634566365
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634567230
+    },
+    {
+     "type": "comet",
+     "at": 1796634567290
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634568646
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634568696
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634569281
+    }
+   ],
+   "now": 1796634570000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634570082
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634571490
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634572146
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634572196
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634573212
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634574486
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634575330
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634576736
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634576786
+    },
+    {
+     "type": "comet",
+     "at": 1796634576796
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634577341
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634578716
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634579225
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634580321
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634580371
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634581256
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634582899
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634583133
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634584410
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634584460
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634585718
+    },
+    {
+     "type": "comet",
+     "at": 1796634585778
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634586421
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634587520
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634588483
+    },
+    {
+     "type": "buy",
+     "building": "drone",
+     "amount": 1,
+     "at": 1796634588533
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634589270
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634590444
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634591310
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634592039
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634592089
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634593427
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634594852
+    },
+    {
+     "type": "comet",
+     "at": 1796634594912
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634595226
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634596825
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634596875
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634597677
+    },
+    {
+     "type": "click",
+     "count": 6,
+     "at": 1796634598758
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634599691
+    }
+   ],
+   "now": 1796634600000
+  },
+  {
+   "actions": [],
+   "now": 1796667000000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667000062
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667001383
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667002013
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667003178
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667004585
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667005721
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667006786
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667007608
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667008636
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667009321
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667010723
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667011573
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667012441
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667013506
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667014588
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667015594
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667016699
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667017618
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667018556
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667019304
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667020837
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667021477
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667022868
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667023562
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667024604
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667025071
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667026311
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667027309
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667028854
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667029443
+    }
+   ],
+   "now": 1796667030000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667030625
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667031499
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667032413
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667033051
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667034793
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667035063
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667036197
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667037491
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667038891
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667039812
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667040507
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667041786
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667042197
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667043623
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667044761
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667045809
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667046778
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667047102
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667048713
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667049577
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667050788
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667051787
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667052540
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667053768
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667054297
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667055085
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667056340
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667057308
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667058144
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667059797
+    }
+   ],
+   "now": 1796667060000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667060177
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667061229
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667062275
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667063631
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667064168
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667065068
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667066807
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667067611
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667068865
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667069144
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667070364
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667071434
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667072286
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667073060
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667074294
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667075660
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667076524
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667077551
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667078427
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667079839
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667080502
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667081625
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667082185
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667083347
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667084506
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667085052
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667086683
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667087507
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667088139
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796667089607
+    }
+   ],
+   "now": 1796667090000
+  }
+ ]
+}

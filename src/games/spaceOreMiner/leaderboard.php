@@ -73,13 +73,16 @@ function leaderboardNumberNames(): array
 
 /**
  * A big number, short: 1,234 under a million, then like 1.23 million, as HTML. The word goes in its own span, which
- * casino.css puts small under the number, so names like "quattuordecillion" don't make the table too wide.
+ * casino.css puts small under the number, so names like "quattuordecillion" don't make the table too wide. It carries
+ * the scientific way too (hbHubMinerScientific()), which assets/js/minerLeaderboard.js puts in for players who picked
+ * that in the game's Settings popup.
  */
 function leaderboardNumber(float $number): string
 {
     foreach (leaderboardNumberNames() as [$size, $word]) {
         if ($number >= $size) {
-            return number_format($number / $size, 2) . ' <span class="casino-table-unit">' . $word . '</span>';
+            return '<span data-miner-scientific="' . htmlspecialchars(hbHubMinerScientific($number)) . '">'
+                . number_format($number / $size, 2) . ' <span class="casino-table-unit">' . $word . '</span></span>';
         }
     }
     return number_format(floor($number));
@@ -226,6 +229,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
 <head>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
     <script src="/assets/js/pictureQueue.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/pictureQueue.js') ?>" defer></script>
+    <script src="/assets/js/minerLeaderboard.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/minerLeaderboard.js') ?>" defer></script>
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
     <link rel="stylesheet" href="/assets/css/spaceOreMiner.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/spaceOreMiner.css') ?>">

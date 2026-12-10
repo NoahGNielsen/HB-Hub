@@ -1419,9 +1419,29 @@
         return names.map(([word, short], index) => [Number('1e' + (3 * index + 6)), word, short]).reverse();
     })();
 
-    // 1,234 / 1.23M, or 1.234 million with long. decimals: one decimal under 100, for rates like 0.1
+    // How big numbers are written, from the Settings popup, kept in this browser (NOTATION_KEY): names (1.23M, or
+    // 1.234 million) or scientific (1.23 × 10⁶). Only how they look: nothing in the game changes.
+    const NOTATION_KEY = 'hbHubMinerNotation'; // 'names' or 'scientific'
+    let notation = 'names';
+    try {
+        if (localStorage.getItem(NOTATION_KEY) === 'scientific') notation = 'scientific';
+    } catch {
+        // no storage: names
+    }
+    const SUPERSCRIPT_DIGITS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+
+    // 3.90 × 10¹⁴¹: two decimals, a real ×, and the power in superscript digits, so it works in plain text (every number
+    // is put in with textContent or an aria-label). hbHubMinerScientific() in miner.php is the same, for the leaderboard.
+    function scientific(number) {
+        const [mantissa, power] = number.toExponential(2).split('e');
+        return mantissa + ' × 10' + String(Number(power)).replace(/\d/g, (digit) => SUPERSCRIPT_DIGITS[digit]);
+    }
+
+    // 1,234 / 1.23M, or 1.234 million with long. decimals: one decimal under 100, for rates like 0.1. From a million up,
+    // scientific() instead when that's the setting (long or not).
     function format(number, { long = false, decimals = false } = {}) {
         if (!Number.isFinite(number)) return '∞';
+        if (notation === 'scientific' && number >= 1e6) return scientific(number);
         for (const [size, word, short] of BIG_NUMBERS) {
             if (number >= size) {
                 return long ? (number / size).toFixed(3) + ' ' + word : String(Number((number / size).toFixed(2))) + short;
@@ -1718,6 +1738,25 @@
             } catch {
                 // only kept until the page is closed
             }
+        });
+    }
+
+    // The Settings popup's number setting (see notation): everything is drawn again with the new one
+    for (const radio of root.querySelectorAll('[data-miner-notation]')) {
+        radio.checked = radio.value === notation;
+        radio.addEventListener('change', () => {
+            if (!radio.checked) return;
+            notation = radio.value === 'scientific' ? 'scientific' : 'names';
+            note('Numbers: ' + notation);
+            try {
+                localStorage.setItem(NOTATION_KEY, notation);
+            } catch {
+                // only kept until the page is closed
+            }
+            if (!state) return;
+            storeKey = darkKey = antiKey = treeKey = skinsKey = milkyKey = shopKey = '';
+            engineListsKey = shiftsKey = rocketKey = stagesKey = anomaliesKey = anomalyBannerKey = '';
+            renderAll(false);
         });
     }
 

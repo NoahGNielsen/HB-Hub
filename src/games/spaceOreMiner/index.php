@@ -1343,7 +1343,16 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 <label class="miner-sparks-switch miner-setting">
                     <input type="checkbox" data-miner-skip="rip"> Skip the Big Rip box
                 </label>
-                <p class="miner-engine-small">These are saved in this browser, so they're off again on another computer.</p>
+                <fieldset class="miner-setting-group">
+                    <legend>Big numbers</legend>
+                    <label class="miner-sparks-switch miner-setting">
+                        <input type="radio" name="miner-notation" value="names" data-miner-notation checked> Names (1.23 million)
+                    </label>
+                    <label class="miner-sparks-switch miner-setting">
+                        <input type="radio" name="miner-notation" value="scientific" data-miner-notation> Scientific (1.23 &times; 10&#x2076;)
+                    </label>
+                </fieldset>
+                <p class="miner-engine-small">These are saved in this browser, so they're back to the start on another computer.</p>
             </div>
         </dialog>
 

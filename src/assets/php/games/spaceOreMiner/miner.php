@@ -1841,6 +1841,19 @@ function hbHubMinerEncode(array $state): string
     return json_encode(hbHubMinerView($state), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
 }
 
+/**
+ * A number the scientific way, 3.90 × 10¹⁴¹: two decimals, a real ×, and the power in superscript digits, for players
+ * who picked that in the game's Settings popup (scientific() in assets/js/spaceOreMiner.js is the same). Only used
+ * from a million up, where the names (million, billion, ...) start.
+ */
+function hbHubMinerScientific(float $number): string
+{
+    [$mantissa, $power] = explode('e', sprintf('%.2e', $number));
+    return $mantissa . " \u{00D7} 10" . strtr((string) (int) $power, ['0' => "\u{2070}", '1' => "\u{00B9}", '2' => "\u{00B2}",
+        '3' => "\u{00B3}", '4' => "\u{2074}", '5' => "\u{2075}", '6' => "\u{2076}", '7' => "\u{2077}", '8' => "\u{2078}",
+        '9' => "\u{2079}"]);
+}
+
 function hbHubMinerHas(array $state, string $upgradeId): bool
 {
     return in_array($upgradeId, $state['upgrades'], true);

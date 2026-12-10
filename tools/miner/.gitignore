@@ -1,0 +1,5 @@
+# Made by config.sh and parity.sh, and the sims' logs
+config.json
+parity-php.json
+sim/*.log
+sim/out/

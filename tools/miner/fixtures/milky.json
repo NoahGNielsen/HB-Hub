@@ -1,0 +1,4115 @@
+{
+ "start": {
+  "seed": 987654,
+  "tick": 1796634000000,
+  "started": 1788858000000,
+  "runStarted": 1796547600000,
+  "ore": 1e+40,
+  "runOre": 1e+41,
+  "universeOre": 1e+42,
+  "allOre": 1e+43,
+  "buildings": {
+   "pickaxe": 200,
+   "drone": 188,
+   "laser": 176,
+   "rig": 164,
+   "base": 152,
+   "freighter": 140,
+   "station": 128,
+   "excavator": 116,
+   "cracker": 104,
+   "siphon": 92,
+   "forge": 80,
+   "nebula": 68,
+   "dyson": 56,
+   "wormhole": 44,
+   "multiverse": 32,
+   "timeQuarry": 20,
+   "stringLoom": 10,
+   "bigBangReactor": 10,
+   "realityPrinter": 10,
+   "infinityMine": 10
+  },
+  "dark": 250,
+  "darkEarned": 900,
+  "strangeEarned": 40,
+  "strange": 40,
+  "milkyWay": null
+ },
+ "saves": [
+  {
+   "actions": [
+    {
+     "type": "milkyWay",
+     "at": 1796634000852
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634000862
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634001163
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634001183
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634002289
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634003245
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634004214
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634004234
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634005233,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634006195
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634007449
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634007469
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634008586
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634009228
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634010890
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634010910
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634011190
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634012092
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634013395
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634013415
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634014245
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634015690
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634016104
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634016124
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634017869
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634018119
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634019701
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634019721
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634020104
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634021439
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634022116,
+     "auto": true
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634022136
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634023804
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634024288
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634025669
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634025689
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634026018
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634027803
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634028487
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634028507
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634029277
+    }
+   ],
+   "now": 1796634030000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634030076
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634031774
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634031794
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634032562
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634033605
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634034072
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634034092
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634035344
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634036612
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634037361
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634037381
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634038334
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634039240,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634040632
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634040652
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634041792
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634042061
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634043153
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634043173
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634044805
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634045826
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634046845
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634046865
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634047531
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634048601
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634049011
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634049031
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634050283
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634051245
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634052100
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634052120
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634053391
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634054775
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634055281
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634055301
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634056134,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634057332
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634058701
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634058721
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634059549
+    }
+   ],
+   "now": 1796634060000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634060597
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634061514
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634061534
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634062687
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634063108
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634064708
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634064728
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634065790
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634066617
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634067275
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634067295
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634068800
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634069240
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634070703
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634070723
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634071750
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634072600
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634073803,
+     "auto": true
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634073823
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634074095
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634075028
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634076026
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634076046
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634077772
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634078664
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634079296
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634079316
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634080085
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634081456
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634082702
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634082722
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634083381
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634084831
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634085625
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634085645
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634086836
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634087206
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634088400
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634088420
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634089641
+    }
+   ],
+   "now": 1796634090000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634090811,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634091346
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634091366
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634092387
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634093444
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634094333
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634094353
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634095798
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634096301
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634097262
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634097282
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634098719
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634099864
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634100055
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634100075
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634101231
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634102673
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634103146
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634103166
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634104084
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634105758
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634106433
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634106453
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634107611,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634108596
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634109172
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634109192
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634110903
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634111432
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634112246
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634112266
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634113102
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634114885
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634115479
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634115499
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634116488
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634117092
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634118587
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634118607
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634119060
+    }
+   ],
+   "now": 1796634120000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634120781
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634121279
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634121299
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634122749
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634123790
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634124750,
+     "auto": true
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634124770
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634125133
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634126564
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634127623
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634127643
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634128779
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634129340
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634130892
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634130912
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634131842
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634132892
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634133385
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634133405
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634134274
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634135565
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634136740
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634136760
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634137892
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634138419
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634139885
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634139905
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634140408
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634141511,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634142757
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634142777
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634143255
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634144532
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634145610
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634145630
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634146164
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634147353
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634148839
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634148859
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634149834
+    }
+   ],
+   "now": 1796634150000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634150011
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634151781
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634151801
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634152046
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634153373
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634154682
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634154702
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634155591
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634156841
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634157745
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634157765
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634158012,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634159796
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634160701
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634160721
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634161550
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634162604
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634163700
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634163720
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634164075
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634165793
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634166230
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634166250
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634167370
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634168532
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634169535
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634169555
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634170157
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634171396
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634172529
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634172549
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634173602
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634174772
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634175557,
+     "auto": true
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634175577
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634176667
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634177767
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634178735
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634178755
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634179863
+    }
+   ],
+   "now": 1796634180000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634180753
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634181565
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634181585
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634182463
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634183489
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634184870
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634184890
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634185071
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634186242
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634187700
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634187720
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634188466
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634189413
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634190400
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634190420
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634191042
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634192047,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634193252
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634193272
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634194432
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634195862
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634196542
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634196562
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634197515
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634198028
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634199860
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634199880
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634200702
+    },
+    {
+     "type": "electron",
+     "id": "earthDig",
+     "at": 1796634200732
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634201230
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634202100
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634202120
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634203783
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634204869
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634205593
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634205613
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634206104
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634207152
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634208212
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634208232
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634209672,
+     "auto": true
+    }
+   ],
+   "now": 1796634210000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634210553
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634211815
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634211835
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634212175
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634213493
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634214797
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634214817
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634215040
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634216687
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634217204
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634217224
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634218783
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634219639
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634220495
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634220515
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634221314
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634222267
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634223676
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634223696
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634224805
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634225896
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634226492,
+     "auto": true
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634226512
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634227279
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634228653
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634229101
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634229121
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634230848
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634231040
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634232294
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634232314
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634233847
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634234615
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634235784
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634235804
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634236414
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634237471
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634238834
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634238854
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634239749
+    }
+   ],
+   "now": 1796634240000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634240722
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634241518
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634241538
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634242658
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634243572,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634244287
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634244307
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634245615
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634246234
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634247839
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634247859
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634248725
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634249481
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634250757
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634250777
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634251744
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634252448
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634253612
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634253632
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634254856
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634255529
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634256438
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634256458
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634257628
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634258168
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634259311
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634259331
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634260753,
+     "auto": true
+    },
+    {
+     "type": "excite",
+     "id": "earthDig",
+     "at": 1796634260783
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634261420
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634262201
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634262221
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634263211
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634264123
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634265489
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634265509
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634266494
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634267441
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634268064
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634268084
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634269899
+    }
+   ],
+   "now": 1796634270000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634270513
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634271096
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634271116
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634272150
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634273642
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634274713
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634274733
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634275417
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634276467
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634277889,
+     "auto": true
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634277909
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634278057
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634279678
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634280706
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634280726
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634281618
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634282569
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634283813
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634283833
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634284156
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634285221
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634286310
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634286330
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634287010
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634288703
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634289451
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634289471
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634290869
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634291851
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634292527
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634292547
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634293747
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634294477,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634295392
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634295412
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634296303
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634297103
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634298429
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634298449
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634299816
+    }
+   ],
+   "now": 1796634300000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634300762
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634301619
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634301639
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634302344
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634303118
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634304799
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634304819
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634305661
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634306850
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634307342
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634307362
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634308593
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634309783
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634310832
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634310852
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634311779,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634312524
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634313612
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634313632
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634314736
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634315901
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634316096
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634316116
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634317445
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634318869
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634319541
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634319561
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634320022
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634321029
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634322326
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634322346
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634323106
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634324377
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634325776
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634325796
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634326587
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634327181
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634328468,
+     "auto": true
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634328488
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634329102
+    }
+   ],
+   "now": 1796634330000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634330390
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634331241
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634331261
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634332629
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634333489
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634334674
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634334694
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634335656
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634336422
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634337137
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634337157
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634338881
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634339681
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634340144
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634340164
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634341350
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634342316
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634343617
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634343637
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634344834
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634345515,
+     "auto": true
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634346447
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634346467
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634347191
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634348512
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634349301
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "rig",
+     "at": 1796634349321
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634350202
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634351023
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634352041
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796634352061
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634353576
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634354058
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634355588
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "lance",
+     "at": 1796634355608
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634356600
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796634357567
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 4,
+     "at": 1796634358891
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "bore",
+     "at": 1796634358911
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "at": 1796634359767
+    }
+   ],
+   "now": 1796634360000
+  },
+  {
+   "actions": [],
+   "now": 1796663160000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663160472
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663160477
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663161227
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663161232
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663162531
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663162536
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663163636
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663163641
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663164143
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663164148
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663165257
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663165262
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663166663
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663166668
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663167344
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663167349
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663168024
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663168029
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663169230
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663169235
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663170156
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663170161
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663171084
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663171089
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663172074
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663172079
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663173246
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663173251
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663174229
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663174234
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663175284
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663175289
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663176694
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663176699
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663177596
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663177601
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663178068
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663178073
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663179052
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663179057
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663180735
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663180740
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663181190
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663181195
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663182160
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663182165
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663183474
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663183479
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663184875
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663184880
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663185398
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663185403
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663186738
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663186743
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663187162
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663187167
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663188517
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663188522
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663189346
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663189351
+    }
+   ],
+   "now": 1796663190000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663190891
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663190896
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663191322
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663191327
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663192688
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663192693
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663193867
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663193872
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663194669
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663194674
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663195785
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663195790
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663196198
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663196203
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663197061
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663197066
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663198020
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663198025
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663199073
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663199078
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663200505
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663200510
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663201861
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663201866
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663202656
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663202661
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663203307
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663203312
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663204094
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663204099
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663205613
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663205618
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663206688
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663206693
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663207723
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663207728
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663208189
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663208194
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663209643
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663209648
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663210401
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663210406
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663211707
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663211712
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663212705
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663212710
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663213013
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663213018
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663214034
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663214039
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663215252
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663215257
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663216481
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663216486
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663217569
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663217574
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663218788
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663218793
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663219855
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663219860
+    }
+   ],
+   "now": 1796663220000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663220278
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663220283
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663221483
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663221488
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663222433
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663222438
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663223671
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663223676
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663224561
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663224566
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663225839
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663225844
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663226230
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663226235
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663227185
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663227190
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663228703
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663228708
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663229273
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663229278
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663230158
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663230163
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663231029
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663231034
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663232092
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663232097
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663233152
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663233157
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663234191
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663234196
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663235052
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663235057
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663236592
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663236597
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663237568
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663237573
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663238692
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663238697
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663239636
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663239641
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663240262
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663240267
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663241746
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663241751
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663242794
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663242799
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663243843
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663243848
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663244701
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663244706
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663245771
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663245776
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663246705
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663246710
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663247435
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663247440
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663248551
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663248556
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 6,
+     "at": 1796663249203
+    },
+    {
+     "type": "drill",
+     "planet": "earth",
+     "id": "auger",
+     "at": 1796663249208
+    }
+   ],
+   "now": 1796663250000
+  }
+ ]
+}

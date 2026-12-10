@@ -7096,6 +7096,18 @@ body:has(.miner[data-backdrop="aurora"]),
   margin: 8px 0;
 }
 
+/* The Settings popup's big numbers choice (names or scientific) */
+.miner-setting-group {
+  margin: 14px 0 0;
+  padding: 0;
+  border: none;
+}
+
+.miner-setting-group legend {
+  padding: 0;
+  font-weight: 700;
+}
+
 /* Blue Marble: the asteroid skin for reaching the centre of the Earth */
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="earth"] { --rock-light: #bfe8ff; --rock: #3b7ddd; --rock-dark: #0b2a5c; --rock-glow: rgba(95, 208, 104, 0.4); }
 .miner-comet[data-skin="earth"] { --miner-gold: #5fd068; }
