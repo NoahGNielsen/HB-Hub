@@ -6,7 +6,8 @@
     <title>Grafer og lineær regression i fysik | Matfys, kom nu lidt!</title>
     <meta name="description" content="Gode grafer i fysik: akser med enheder, lineær regression, linearisering af frit fald og pendul, og hvorfor R² ikke er nok.">
     <link rel="canonical" href="https://matfyskomnulidt.dk/grafer-og-regression/">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#fbfcfe">
 
     <meta property="og:type" content="article">
     <meta property="og:locale" content="da_DK">
@@ -14,63 +15,169 @@
     <meta property="og:title" content="Grafer og lineær regression i fysik | Matfys, kom nu lidt!">
     <meta property="og:description" content="Gode grafer i fysik: akser med enheder, lineær regression, linearisering af frit fald og pendul, og hvorfor R² ikke er nok.">
     <meta property="og:url" content="https://matfyskomnulidt.dk/grafer-og-regression/">
+    <meta property="og:image" content="https://matfyskomnulidt.dk/images/del/grafer-og-regression.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Målepunkter for faldstrækningen s afsat mod t² med en ret tendenslinje gennem (0, 0).">
     <meta property="article:published_time" content="2026-10-27">
+    <meta property="article:modified_time" content="2026-12-10">
+    <meta property="article:section" content="Fysik">
+    <meta name="twitter:card" content="summary_large_image">
 
+    <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/style.css">
 
     <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        "headline": "Grafer og lineær regression i fysik",
-        "description": "Gode grafer i fysik: akser med enheder, lineær regression, linearisering af frit fald og pendul, og hvorfor R² ikke er nok.",
-        "datePublished": "2026-10-27",
-        "inLanguage": "da-DK",
-        "url": "https://matfyskomnulidt.dk/grafer-og-regression/",
-        "mainEntityOfPage": "https://matfyskomnulidt.dk/grafer-og-regression/",
-        "isPartOf": {
-            "@type": "Blog",
-            "name": "Matfys, kom nu lidt!",
-            "url": "https://matfyskomnulidt.dk/"
+{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "BlogPosting",
+            "@id": "https://matfyskomnulidt.dk/grafer-og-regression/#indlaeg",
+            "headline": "Grafer og lineær regression i fysik",
+            "description": "Gode grafer i fysik: akser med enheder, lineær regression, linearisering af frit fald og pendul, og hvorfor R² ikke er nok.",
+            "image": [
+                "https://matfyskomnulidt.dk/images/del/grafer-og-regression.png",
+                "https://matfyskomnulidt.dk/images/grafer-og-regression.svg"
+            ],
+            "datePublished": "2026-10-27",
+            "dateModified": "2026-12-10",
+            "inLanguage": "da-DK",
+            "url": "https://matfyskomnulidt.dk/grafer-og-regression/",
+            "mainEntityOfPage": "https://matfyskomnulidt.dk/grafer-og-regression/",
+            "author": {
+                "@type": "Organization",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/"
+            },
+            "publisher": {
+                "@type": "Organization",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://matfyskomnulidt.dk/images/apple-touch-icon.png"
+                }
+            },
+            "isPartOf": {
+                "@type": "Blog",
+                "@id": "https://matfyskomnulidt.dk/#blog",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/"
+            },
+            "articleSection": "Fysik"
+        },
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Forside",
+                    "item": "https://matfyskomnulidt.dk/"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Grafer og lineær regression i fysik",
+                    "item": "https://matfyskomnulidt.dk/grafer-og-regression/"
+                }
+            ]
         }
-    }
+    ]
+}
     </script>
 </head>
 <body>
-    <header class="site-header">
-        <p class="site-title"><a href="/" rel="noopener">Matfys, kom nu lidt!</a></p>
-        <p class="tagline">En lille elevblog om matematik og fysik på HANSENBERG i Kolding.</p>
-    </header>
+    <a class="skip-link" href="#indhold">Gå til indholdet</a>
+    <div class="sheet">
+        <header class="site-header">
+            <p class="site-title"><a href="/">Matfys, kom nu lidt!</a></p>
+            <nav class="site-nav" aria-label="Emner">
+                <ul>
+                    <li><a href="/#matematik">Matematik</a></li>
+                    <li><a href="/#fysik">Fysik</a></li>
+                    <li><a href="/hb-hub/">HB Hub</a></li>
+                </ul>
+            </nav>
+        </header>
 
-    <main>
-        <article>
-            <h1>Grafer og lineær regression i fysik</h1>
-            <p class="meta"><time datetime="2026-10-27">27. oktober 2026</time></p>
+        <main id="indhold">
+            <article class="post">
+                <header>
+                    <h1>Grafer og lineær regression i fysik</h1>
+                    <p class="meta"><time datetime="2026-10-27">27. oktober 2026</time><span>Opdateret <time datetime="2026-12-10">10. december 2026</time></span><a href="/#fysik">Fysik</a></p>
+                </header>
+                <figure class="post-figure">
+                    <img src="/images/grafer-og-regression.svg" width="480" height="300" alt="Målepunkter for faldstrækningen s afsat mod t² med en ret tendenslinje gennem (0, 0)." fetchpriority="high">
+                    <figcaption>Frit fald lineariseret: s mod t² giver en ret linje med hældningen g/2.</figcaption>
+                </figure>
+
             <p>
                 En god graf kan stå alene. Sæt den uafhængige variabel (den, du selv styrer) på x-aksen,
                 og skriv både størrelse og enhed på akserne, fx "t / s" og "s / m". Målepunkter skal vises som
                 punkter, ikke forbindes med streger, og tendenslinjen er den model, du sammenligner med.
             </p>
+            <h2>Linearisering: frit fald og pendul</h2>
             <p>
                 Mange sammenhænge i fysik er ikke lineære, men kan gøres det. Ved frit fald gælder
                 s = ½ · g · t<sup>2</sup>. Afsætter du s som funktion af t<sup>2</sup>, får du en ret linje
                 gennem (0, 0) med hældningen g/2, og så kan du aflæse g direkte. For et pendul gælder
                 T<sup>2</sup> = (4π<sup>2</sup> / g) · L, så her afsætter du T<sup>2</sup> mod L.
             </p>
+            <h2>R<sup>2</sup> er ikke nok</h2>
             <p>
                 Pas på med at stole blindt på R<sup>2</sup>. En værdi tæt på 1 betyder, at punkterne ligger tæt
                 ved linjen, ikke at modellen er den rigtige. Se også på, om punkterne ligger skiftevis over og
                 under linjen, eller om de danner en bue. En bue er et tegn på, at sammenhængen ikke er lineær.
             </p>
-        </article>
+            </article>
 
-        <p class="back-link"><a href="/" rel="noopener">← Alle indlæg</a></p>
-    </main>
+            <aside class="related" aria-labelledby="laes-ogsaa">
+                <h2 id="laes-ogsaa">Læs også</h2>
+                <ul>
+                    <li><a href="/fysikrapporter/">Fysikrapporter uden panik</a></li>
+                    <li><a href="/usikkerhed/">Usikkerhed og fejlkilder: skriv mere end "menneskelige fejl"</a></li>
+                    <li><a href="/">Alle indlæg på forsiden</a></li>
+                </ul>
+            </aside>
+        </main>
 
-    <footer class="site-footer">
-        <p>
-            &copy; Matfys, kom nu lidt! 2026
-        </p>
-    </footer>
+        <footer class="site-footer">
+            <div>
+                <h2>Om bloggen</h2>
+                <p>
+                    Matfys, kom nu lidt! er en elevblog om matematik og fysik på HTX, skrevet af elever på HANSENBERG
+                    i Kolding. Bloggen er ikke en del af skolens egne sider.
+                </p>
+                <p>
+                    Vil du snakke opgaverne igennem med klassen, så kan I gøre det i klassechatten på
+                    <a href="https://hbhub.noahgajnielsen.dk/?utm_source=matfyskomnulidt.dk">HB Hub</a>.
+                </p>
+            </div>
+            <nav aria-labelledby="fod-matematik">
+                <h2 id="fod-matematik">Matematik</h2>
+                <ul>
+                    <li><a href="/mundtlig-eksamen/">Mundtlig eksamen i matematik: sådan forbereder du dig</a></li>
+                    <li><a href="/integralregning/">Integralregning: areal, stamfunktioner og rumfang</a></li>
+                    <li><a href="/vektorer/">Vektorer uden hovedpine</a></li>
+                    <li><a href="/differentialregning/">Differentialregning: fra sekant til tangent</a></li>
+                    <li><a href="/matematik-a/">Sådan kommer du igennem Matematik A på HANSENBERG</a></li>
+                </ul>
+            </nav>
+            <nav aria-labelledby="fod-fysik">
+                <h2 id="fod-fysik">Fysik</h2>
+                <ul>
+                    <li><a href="/energibevarelse/">Energibevarelse: den formel, der redder dig i mekanik</a></li>
+                    <li><a href="/grafer-og-regression/">Grafer og lineær regression i fysik</a></li>
+                    <li><a href="/usikkerhed/">Usikkerhed og fejlkilder: skriv mere end "menneskelige fejl"</a></li>
+                    <li><a href="/fysikrapporter/">Fysikrapporter uden panik</a></li>
+                </ul>
+            </nav>
+            <p class="copyright">&copy; Matfys, kom nu lidt! 2026</p>
+        </footer>
+    </div>
 </body>
 </html>

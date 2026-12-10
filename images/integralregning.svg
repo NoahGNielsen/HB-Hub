@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">Arealet mellem en parabel f og en ret linje g, mellem skæringspunkterne a og b</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+    <pattern id="h" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V10" stroke="#d8434c" stroke-width="2" opacity=".45"/></pattern>
+    <marker id="ax" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#17213a"/></marker>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <path d="M64.6 196.9Q225 5 385.4 128.1Z" fill="url(#h)"/>
+  <g stroke="#17213a" stroke-width="2" fill="none">
+    <path d="M40 260H466" marker-end="url(#ax)"/>
+    <path d="M50 270V22" marker-end="url(#ax)"/>
+  </g>
+  <g stroke="#556077" stroke-width="1.5" stroke-dasharray="5 5">
+    <path d="M64.6 196.9V260"/>
+    <path d="M385.4 128.1V260"/>
+  </g>
+  <path d="M50 215Q260 -55 470 215" fill="none" stroke="#1f4fb8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M50 200L470 110" stroke="#17213a" stroke-width="2.5" stroke-linecap="round"/>
+  <g font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="18" fill="#17213a">
+    <text x="256" y="68">f</text>
+    <text x="452" y="100">g</text>
+    <text x="60" y="284">a</text>
+    <text x="380" y="284">b</text>
+  </g>
+  <text x="225" y="138" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#17213a">∫ (<tspan font-style="italic">f</tspan> − <tspan font-style="italic">g</tspan>) d<tspan font-style="italic">x</tspan></text>
+</svg>

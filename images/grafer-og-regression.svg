@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">Målepunkter for faldstrækning s mod t² med en ret tendenslinje gennem (0, 0)</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+    <marker id="ax" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#17213a"/></marker>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <g stroke="#17213a" stroke-width="2" fill="none">
+    <path d="M40 260H462" marker-end="url(#ax)"/>
+    <path d="M50 270V22" marker-end="url(#ax)"/>
+  </g>
+  <path d="M50 260L440 65" stroke="#d8434c" stroke-width="2.5" stroke-linecap="round"/>
+  <g fill="#1f4fb8">
+    <circle cx="100" cy="238" r="5.5"/>
+    <circle cx="150" cy="206" r="5.5"/>
+    <circle cx="200" cy="188" r="5.5"/>
+    <circle cx="250" cy="155" r="5.5"/>
+    <circle cx="300" cy="138" r="5.5"/>
+    <circle cx="350" cy="107" r="5.5"/>
+    <circle cx="400" cy="88" r="5.5"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="17" fill="#17213a">
+    <text x="62" y="34"><tspan font-style="italic">s</tspan> / m</text>
+    <text x="400" y="288"><tspan font-style="italic">t</tspan><tspan font-size="11" dy="-7">2</tspan><tspan dy="7"> / s</tspan><tspan font-size="11" dy="-7">2</tspan></text>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="16" fill="#d8434c">
+    <text x="90" y="70"><tspan font-style="italic">s</tspan> = 4,91 · <tspan font-style="italic">t</tspan><tspan font-size="11" dy="-7">2</tspan></text>
+    <text x="90" y="96" fill="#556077">R<tspan font-size="11" dy="-7">2</tspan><tspan dy="7"> = 0,998</tspan></text>
+  </g>
+</svg>

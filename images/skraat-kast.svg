@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 360" width="520" height="360" role="img" aria-labelledby="t">
+  <title id="t">Et skråt kast: en bold følger en parabel, med hastighedsvektoren tegnet som tangent i tre punkter</title>
+  <defs>
+    <marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d8434c"/></marker>
+    <marker id="ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#17213a"/></marker>
+  </defs>
+  <path d="M20 320H500" stroke="#17213a" stroke-width="2.5"/>
+  <g stroke="#17213a" stroke-width="1.5"><path d="M40 320l-12 12M80 320l-12 12M120 320l-12 12M160 320l-12 12M200 320l-12 12M240 320l-12 12M280 320l-12 12M320 320l-12 12M360 320l-12 12M400 320l-12 12M440 320l-12 12M480 320l-12 12"/></g>
+  <path d="M40 320Q260 -160 480 320" fill="none" stroke="#1f4fb8" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path d="M106 197.6L144.4 139" stroke="#d8434c" stroke-width="3.5" stroke-linecap="round" marker-end="url(#red)"/>
+  <path d="M260 80L330 80" stroke="#d8434c" stroke-width="3.5" stroke-linecap="round" marker-end="url(#red)"/>
+  <path d="M414 197.6L452.4 256.2" stroke="#d8434c" stroke-width="3.5" stroke-linecap="round" marker-end="url(#red)"/>
+  <path d="M260 92V146" stroke="#17213a" stroke-width="2" stroke-linecap="round" marker-end="url(#ink)"/>
+  <g fill="#1f4fb8">
+    <circle cx="106" cy="197.6" r="10"/>
+    <circle cx="260" cy="80" r="10"/>
+    <circle cx="414" cy="197.6" r="10"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="22">
+    <text x="146" y="134" fill="#d8434c">v</text>
+    <text x="336" y="76" fill="#d8434c">v</text>
+    <text x="458" y="256" fill="#d8434c">v</text>
+    <text x="268" y="140" fill="#17213a">g</text>
+  </g>
+</svg>

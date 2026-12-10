@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">To vektorer a og b med vinklen v imellem sig og projektionen af a på b</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+    <marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f4fb8"/></marker>
+    <marker id="ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#17213a"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d8434c"/></marker>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <path d="M250 80L266.8 218.6" stroke="#556077" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <path d="M257.5 219.5L256.3 209.6L266.2 208.4" fill="none" stroke="#556077" stroke-width="1.5"/>
+  <path d="M90 240L420 200" stroke="#17213a" stroke-width="3" stroke-linecap="round" marker-end="url(#ink)"/>
+  <path d="M90 240L250 80" stroke="#1f4fb8" stroke-width="3" stroke-linecap="round" marker-end="url(#blue)"/>
+  <path d="M92 252L264 231.2" stroke="#d8434c" stroke-width="4" stroke-linecap="round" marker-end="url(#red)"/>
+  <path d="M139.6 234A50 50 0 0 0 125.4 204.6" fill="none" stroke="#17213a" stroke-width="1.5"/>
+  <circle cx="90" cy="240" r="4" fill="#17213a"/>
+  <g font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="20">
+    <text x="146" y="140" fill="#1f4fb8">a</text>
+    <text x="424" y="226" fill="#17213a">b</text>
+    <text x="148" y="226" fill="#17213a">v</text>
+  </g>
+  <text x="150" y="282" font-family="'Segoe UI', Arial, sans-serif" font-size="15" fill="#d8434c">projektionen af <tspan font-family="Georgia, serif" font-style="italic">a</tspan> på <tspan font-family="Georgia, serif" font-style="italic">b</tspan></text>
+</svg>

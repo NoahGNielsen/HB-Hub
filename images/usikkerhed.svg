@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">Tilfældige fejl spreder målingerne til begge sider af tabelværdien, systematiske fejl trækker dem alle samme vej</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+    <marker id="r1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#556077"/></marker>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <path d="M300 50V250" stroke="#d8434c" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="308" y="40" font-family="'Segoe UI', Arial, sans-serif" font-size="14" fill="#d8434c">tabelværdi</text>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="16" fill="#17213a" font-weight="600">
+    <text x="40" y="78">Tilfældige fejl</text>
+    <text x="40" y="188">Systematiske fejl</text>
+  </g>
+  <g stroke="#17213a" stroke-width="2"><path d="M40 115H450M40 225H450"/></g>
+  <g fill="#1f4fb8">
+    <circle cx="238" cy="115" r="6"/><circle cx="262" cy="115" r="6"/><circle cx="281" cy="115" r="6"/><circle cx="293" cy="115" r="6"/>
+    <circle cx="309" cy="115" r="6"/><circle cx="322" cy="115" r="6"/><circle cx="345" cy="115" r="6"/><circle cx="368" cy="115" r="6"/>
+    <circle cx="370" cy="225" r="6"/><circle cx="378" cy="225" r="6"/><circle cx="384" cy="225" r="6"/><circle cx="391" cy="225" r="6"/><circle cx="398" cy="225" r="6"/>
+  </g>
+  <path d="M304 255H380" stroke="#556077" stroke-width="1.5" marker-start="url(#r1)" marker-end="url(#r1)"/>
+  <text x="342" y="280" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="14" fill="#556077">afvigelse</text>
+</svg>

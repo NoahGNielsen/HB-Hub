@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">En fysikrapports afsnit i rækkefølge: formål, teori, forsøgsopstilling, måleresultater, databehandling, fejlkilder og konklusion</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <path d="M60 0V300" stroke="#d8434c" stroke-width="2"/>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="17" fill="#17213a">
+    <text x="40" y="52" text-anchor="end" fill="#556077">1</text><text x="80" y="52" font-weight="600">Formål</text>
+    <text x="40" y="86" text-anchor="end" fill="#556077">2</text><text x="80" y="86" font-weight="600">Teori</text>
+    <text x="40" y="120" text-anchor="end" fill="#556077">3</text><text x="80" y="120" font-weight="600">Forsøgsopstilling</text>
+    <text x="40" y="154" text-anchor="end" fill="#556077">4</text><text x="80" y="154" font-weight="600">Måleresultater</text>
+    <text x="40" y="188" text-anchor="end" fill="#556077">5</text><text x="80" y="188" font-weight="600">Databehandling</text>
+    <text x="40" y="222" text-anchor="end" fill="#556077">6</text><text x="80" y="222" font-weight="600">Fejlkilder</text>
+    <text x="40" y="256" text-anchor="end" fill="#556077">7</text><text x="80" y="256" font-weight="600">Konklusion</text>
+  </g>
+  <g stroke="#1f4fb8" stroke-width="2" stroke-linecap="round" opacity=".55">
+    <path d="M160 47H420"/>
+    <path d="M140 81H380"/>
+    <path d="M250 115H440"/>
+    <path d="M235 149H410"/>
+    <path d="M230 183H430"/>
+    <path d="M180 217H360"/>
+    <path d="M190 251H400"/>
+  </g>
+</svg>

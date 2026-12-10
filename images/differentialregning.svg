@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">Grafen for f med en sekant gennem x₀ og x₀ + h og tangenten i x₀</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+    <marker id="ax" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#17213a"/></marker>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <g stroke="#17213a" stroke-width="2" fill="none">
+    <path d="M40 260H462" marker-end="url(#ax)"/>
+    <path d="M50 270V22" marker-end="url(#ax)"/>
+  </g>
+  <g stroke="#556077" stroke-width="1.5" stroke-dasharray="5 5">
+    <path d="M180 216.8V260"/>
+    <path d="M342.5 138.8V260"/>
+  </g>
+  <path d="M50 236Q245 236 440 63.2" fill="none" stroke="#1f4fb8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M115 248L401 110.7" stroke="#556077" stroke-width="2" stroke-dasharray="9 6" stroke-linecap="round"/>
+  <path d="M69.5 249.4L336 170.7" stroke="#d8434c" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="180" cy="216.8" r="5.5" fill="#17213a"/>
+  <circle cx="342.5" cy="138.8" r="5.5" fill="#17213a"/>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#17213a">
+    <text x="448" y="62" font-style="italic">f</text>
+    <text x="170" y="284" font-style="italic">x<tspan font-size="12" dy="4">0</tspan></text>
+    <text x="318" y="284" font-style="italic">x<tspan font-size="12" dy="4">0</tspan><tspan dy="-4"> + h</tspan></text>
+  </g>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="15">
+    <text x="300" y="200" fill="#d8434c">tangent</text>
+    <text x="402" y="150" fill="#556077">sekant</text>
+  </g>
+</svg>

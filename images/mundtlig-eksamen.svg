@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">Et kartotekskort med en disposition til mundtlig eksamen: definition, sætning, bevis og eksempel</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+  </defs>
+  <rect width="480" height="300" fill="#f4f7fb"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <g transform="rotate(-2.5 240 150)">
+    <rect x="58" y="40" width="364" height="222" rx="4" fill="#fff" stroke="#17213a" stroke-width="2"/>
+    <path d="M58 82H422" stroke="#d8434c" stroke-width="2"/>
+    <g stroke="#bfd0e6" stroke-width="1"><path d="M58 122H422M58 158H422M58 194H422M58 230H422"/></g>
+    <text x="76" y="70" font-family="'Segoe UI', Arial, sans-serif" font-size="18" font-weight="700" fill="#17213a">Differentialregning</text>
+    <g font-family="Georgia, 'Times New Roman', serif" font-size="16" fill="#1f4fb8">
+      <text x="76" y="116">Definition: f′(x₀) som grænseværdi</text>
+      <text x="76" y="152">Sætning: (f · g)′ = f′ · g + f · g′</text>
+      <text x="76" y="188">Bevis: start med differenskvotienten</text>
+      <text x="76" y="224">Eksempel: tangentens ligning</text>
+    </g>
+  </g>
+</svg>
