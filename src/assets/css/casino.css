@@ -307,8 +307,8 @@ a.casino-game:hover .casino-game-art {
   --game-mark: #e8b931;
 }
 
-/* The UNO cards in the game's own colours (yellow is --game-mark), with solid white borders so the cards under them
-   don't show through */
+/* The UNO cards (a card back and a Wild Draw Four) in the game's colours (yellow is --game-mark), with solid white
+   borders so the card under the front one doesn't show through */
 .casino-game-uno .casino-game-art {
   fill: #fff;
 }
@@ -321,10 +321,20 @@ a.casino-game:hover .casino-game-art {
   fill: #3a9a4a;
 }
 
-/* The numbers: chunky, slanted and outlined in black like on the real cards. The big one in the oval is in the card's
-   colour, the small corner ones are white */
+.casino-game-uno .casino-game-art-blue {
+  fill: #1c6dd0; /* --uno-blue in uno.css */
+}
+
+/* The wild card and the card back are black, like in the game (--uno-black in uno.css) */
+.casino-game-uno .casino-game-art-black {
+  fill: #1b1b1b;
+}
+
+/* The writing: chunky, slanted and outlined in black like on the real cards. The big +4 in the oval and the small
+   corner ones are white (like .uno-card.is-wild in uno.css); "UNO" on the back is yellow */
 .casino-game-uno .casino-game-art-number,
-.casino-game-uno .casino-game-art-corner {
+.casino-game-uno .casino-game-art-corner,
+.casino-game-uno .casino-game-art-logo {
   font-family: "Arial Black", Arial, sans-serif;
   font-weight: 900;
   font-style: italic;
@@ -333,14 +343,20 @@ a.casino-game:hover .casino-game-art {
 }
 
 .casino-game-uno .casino-game-art-number {
-  font-size: 15px;
-  fill: #d63a2f;
+  font-size: 12px;
+  fill: #fff;
   stroke-width: 1.2px;
 }
 
 .casino-game-uno .casino-game-art-corner {
   font-size: 6px;
   fill: #fff;
+  stroke-width: 0.8px;
+}
+
+.casino-game-uno .casino-game-art-logo {
+  font-size: 6.5px;
+  fill: var(--game-mark);
   stroke-width: 0.8px;
 }
 
