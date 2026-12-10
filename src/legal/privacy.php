@@ -53,7 +53,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubGuestMinerRun:<tab id>' => 'Det samme som hbHubMinerRun, når du spiller uden en konto. Sendes kun med den næste gemning af gæstespillet, aldrig til en kontos spil.',
     'hbHubGuestPrompt' => 'Hvor mange sekunder du har spillet de gratis spil uden en konto, så opfordringen til at oprette dig kun vises en gang imellem.',
     'hbHubAppPrompt' => 'At opfordringen til at føje HB Hub til din hjemmeskærm er vist (eller at du allerede bruger den derfra), så den kun vises én gang.',
-    'hbHubEffectsAuto' => 'Kun når Effects står på Auto: om din computer ser ud til at være for langsom til spillenes effekter (ud fra grafikkortets navn, antal processorkerner og hukommelse), så det kun skal undersøges én gang pr. fane. Gemmes i session storage, sendes ingen steder hen og slettes, når fanen lukkes.',
+    'hbHubEffectsAuto' => 'Kun når Effects står på Auto: at spillene hakkede så meget (målt ud fra, hvor mange billeder i sekundet siden tegner), at der er skruet ned for effekterne, så de næste sider i fanen starter sådan. Gemmes i session storage, sendes ingen steder hen og slettes, når fanen lukkes.',
     'hbHubCookieNotice' => 'At du har lukket cookie-beskeden.',
     'hbHubTermsAgreed, hbHubPrivacyAgreed' => 'Datoerne for de vilkår og den privatlivspolitik, du sidst har accepteret, så du kun får besked, når de ændres igen.',
 ];

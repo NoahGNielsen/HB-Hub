@@ -7,7 +7,8 @@
 // - performance: the games' "less motion" versions, the ones they already have for prefers-reduced-motion (Ore Mining
 //   Inc.'s drones and buildings hold still, no confetti or sparks, the roulette wheel and slot reels stop at once...)
 // - auto: the default. As the site always was (so the "less motion" versions only when the computer asks for less
-//   motion), unless the computer looks too weak for the effects: then it's performance. See autoLevel().
+//   motion), unless the page really can't keep up with the effects: when the frame rate stays very low for several
+//   seconds, it turns into performance there and then, and stays that way in the tab. See watchFrameRate().
 // - quality: every effect on, even when the computer asks for less motion or looks weak, and the canvas games drawn at
 //   least twice as sharp as the screen (smoother edges)
 // - normal: what header.php puts on the pages that aren't games or casino (the chat, the settings...), so nothing changes
@@ -17,20 +18,32 @@
 // switched to always or never apply (forceMotionQueries()), and the games' scripts read window.hbHubEffects instead of
 // asking the browser themselves:
 //   hbHubEffects.chosen        the choice above
-//   hbHubEffects.level         what it comes to here: maxPerformance, performance, normal or quality (auto turned into one)
-//   hbHubEffects.reducedMotion like matchMedia('(prefers-reduced-motion: reduce)'): .matches (and addEventListener)
+//   hbHubEffects.level         what it comes to here: maxPerformance, performance, normal or quality (auto turned into
+//                              one; it can go from normal to performance while the page is open)
+//   hbHubEffects.reducedMotion like matchMedia('(prefers-reduced-motion: reduce)'): .matches (and addEventListener).
+//                              .matches can turn true while the page is open (auto, see above), so a script that reads
+//                              it each time follows along; one that kept it in a constant does on the next page
 //   hbHubEffects.canvasRatio() the devicePixelRatio to size a canvas with
 //   hbHubEffects.shadows       whether a canvas game draws its shadows (shadowBlur is slow without a graphics card)
 // The level is also on <html data-effects="...">, for CSS.
 //
-// auto's answer is kept in session storage (hbHubEffectsAuto: "performance" or "normal"), so the graphics card is only
-// looked up once a tab. Nothing is sent anywhere.
+// When auto has turned the effects down, that's kept in session storage (hbHubEffectsAuto: "lowFps"), so the next pages
+// in the tab start with them down instead of being slow for a few seconds first. Nothing is sent anywhere.
+//
+// auto used to guess from the computer instead (2 cores or fewer, 2 GB of memory or less, or no graphics card meant
+// performance), which turned the effects down on lots of school computers that ran them fine. Tabs from then can still
+// have "performance" or "normal" saved: those are ignored, so they're measured like any other.
 (() => {
     const AUTO_KEY = 'hbHubEffectsAuto';
+    const AUTO_LOW = 'lowFps';
     const CHOICES = ['maxPerformance', 'performance', 'auto', 'quality', 'normal'];
-    // The "graphics cards" that are really the processor drawing everything itself (the same list as Ore Mining Inc.'s
-    // drawLess() in spaceOreMiner.js): Windows without a driver for the real card, and Chrome's and Linux's own ones
-    const SOFTWARE_GPU = /Basic Render Driver|SwiftShader|llvmpipe|softpipe|Software Adapter/i;
+    // auto turns the effects down when the page draws fewer than LOW_FPS frames a second for LOW_SECONDS seconds in a
+    // row. Kept low on purpose: a game that's a bit choppy is still better with its effects than without them, so it's
+    // only for computers where the page is close to unusable. The first WARM_UP_MS after the page opens (or comes back
+    // into view) don't count, because loading the page always makes a few slow frames, however fast the computer.
+    const LOW_FPS = 10;
+    const LOW_SECONDS = 5;
+    const WARM_UP_MS = 3000;
     // A media feature that's always true, and one that's always false (a browser without "not (...)" reads the whole
     // query as not all, which is false too)
     const ALWAYS = '(min-width: 0px)';
@@ -41,57 +54,32 @@
     const osReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     /**
-     * The graphics card's name, or null when the browser won't say (no WebGL, or it hides it).
-     */
-    const graphicsCard = () => {
-        try {
-            const gl = document.createElement('canvas').getContext('webgl');
-            if (!gl) return null;
-            const info = gl.getExtension('WEBGL_debug_renderer_info');
-            const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-            gl.getExtension('WEBGL_lose_context')?.loseContext(); // give the context straight back
-            return typeof name === 'string' ? name : null;
-        } catch {
-            return null;
-        }
-    };
-
-    /**
-     * What auto comes to: performance on a computer that looks too weak for the effects, normal otherwise. Weak is no
-     * graphics card to draw with (the processor does it, which is what made Ore Mining Inc. freeze on some school
-     * computers), 2 processor cores or fewer, or 2 GB of memory or less (only Chrome and Edge say). Brave makes up the
-     * number of cores, so that's not asked there.
+     * What auto starts as: performance when an earlier page in this tab already turned the effects down, normal
+     * otherwise (and then watchFrameRate() keeps an eye on it).
      */
     const autoLevel = () => {
         try {
-            const saved = sessionStorage.getItem(AUTO_KEY);
-            if (saved === 'performance' || saved === 'normal') return saved;
+            return sessionStorage.getItem(AUTO_KEY) === AUTO_LOW ? 'performance' : 'normal';
         } catch {
-            // no session storage (blocked): just works it out again
+            return 'normal'; // no session storage (blocked): every page measures for itself
         }
-        const isBrave = typeof navigator.brave === 'object' && navigator.brave !== null;
-        const cores = isBrave ? 0 : navigator.hardwareConcurrency || 0;
-        const memory = navigator.deviceMemory || 0;
-        const isWeak = (cores > 0 && cores <= 2) || (memory > 0 && memory <= 2) || SOFTWARE_GPU.test(graphicsCard() ?? '');
-        const level = isWeak ? 'performance' : 'normal';
-        try {
-            sessionStorage.setItem(AUTO_KEY, level);
-        } catch {
-            // see above
-        }
-        return level;
     };
 
-    const level = chosen === 'auto' ? autoLevel() : chosen;
+    // Both can change once while the page is open: auto going from normal to performance (lowerEffects())
+    let level = chosen === 'auto' ? autoLevel() : chosen;
     // Whether the "less motion" versions are on: always, never, or (null) as the computer asks
-    const forcedMotion = level === 'maxPerformance' || level === 'performance' ? true : level === 'quality' ? false : null;
+    const forcedMotionFor = (lvl) => (lvl === 'maxPerformance' || lvl === 'performance' ? true : lvl === 'quality' ? false : null);
+    let forcedMotion = forcedMotionFor(level);
 
-    const reducedMotion = forcedMotion === null ? osReducedMotion : {
-        matches: forcedMotion,
+    const reducedMotion = Object.freeze({
+        get matches() {
+            return forcedMotion ?? osReducedMotion.matches;
+        },
         media: '(prefers-reduced-motion: reduce)',
-        addEventListener() {}, // it never changes while the page is open
-        removeEventListener() {},
-    };
+        // Only the computer's own setting changes it with an event (when it's forced, nothing does)
+        addEventListener: (...args) => osReducedMotion.addEventListener(...args),
+        removeEventListener: (...args) => osReducedMotion.removeEventListener(...args),
+    });
 
     /**
      * Turns a stylesheet's @media (prefers-reduced-motion: reduce) blocks always on (and its no-preference ones off),
@@ -123,7 +111,9 @@
 
     window.hbHubEffects = Object.freeze({
         chosen,
-        level,
+        get level() {
+            return level;
+        },
         reducedMotion,
         shadows: level !== 'maxPerformance',
         /**
@@ -139,11 +129,76 @@
     });
     document.documentElement.dataset.effects = level;
 
-    if (forcedMotion !== null) {
-        // This runs deferred, so the stylesheets in <head> have loaded; ones added later are caught as they load
+    // This runs deferred, so the stylesheets in <head> have loaded; ones added later are caught as they load (and skipped
+    // while nothing is forced)
+    for (const sheet of document.styleSheets) forceMotionQueries(sheet);
+    document.addEventListener('load', (event) => {
+        if (event.target instanceof HTMLLinkElement && event.target.rel === 'stylesheet') forceMotionQueries(event.target.sheet);
+    }, true);
+
+    /**
+     * auto's switch from normal to performance, there and then: the stylesheets' "less motion" blocks switched on, the
+     * level on <html>, reducedMotion.matches true, and saved for the tab's next pages. Tells the games with an
+     * effects:lowered event on document ({detail: {fps}}), for Ore Mining Inc.'s crash reports.
+     */
+    const lowerEffects = (fps) => {
+        level = 'performance';
+        forcedMotion = forcedMotionFor(level);
+        document.documentElement.dataset.effects = level;
         for (const sheet of document.styleSheets) forceMotionQueries(sheet);
-        document.addEventListener('load', (event) => {
-            if (event.target instanceof HTMLLinkElement && event.target.rel === 'stylesheet') forceMotionQueries(event.target.sheet);
-        }, true);
-    }
+        try {
+            sessionStorage.setItem(AUTO_KEY, AUTO_LOW);
+        } catch {
+            // no session storage: the next page measures again
+        }
+        document.dispatchEvent(new CustomEvent('effects:lowered', { detail: { fps } }));
+    };
+
+    /**
+     * For auto: counts the frames the page draws, a second at a time, while it's in view, and calls lowerEffects() once
+     * LOW_SECONDS seconds in a row came out under LOW_FPS. A hidden tab draws nothing, so the count starts over (warm-up
+     * included) when it comes back. Stops for good once it has turned the effects down.
+     */
+    const watchFrameRate = () => {
+        let countFrom = 0; // when the second being counted started (performance.now() ms)
+        let frames = 0;
+        let lowSeconds = 0;
+        // Which counting run is the live one: a frame asked for before the tab was hidden can still come once it's back,
+        // after visibilitychange has started a new run, and would count every frame twice
+        let run = 0;
+        const restart = () => {
+            countFrom = performance.now() + WARM_UP_MS;
+            frames = 0;
+            lowSeconds = 0;
+            run++;
+        };
+        const counter = (myRun) => (now) => frame(now, myRun);
+        const frame = (now, myRun) => {
+            if (myRun !== run || document.hidden) return; // visibilitychange starts it again
+            if (now >= countFrom) {
+                frames++;
+                const elapsed = now - countFrom;
+                if (elapsed >= 1000) {
+                    const fps = (frames - 1) * 1000 / elapsed; // the first frame only marks the start
+                    lowSeconds = fps < LOW_FPS ? lowSeconds + 1 : 0;
+                    if (lowSeconds >= LOW_SECONDS) {
+                        lowerEffects(Math.round(fps));
+                        return;
+                    }
+                    countFrom = now;
+                    frames = 1;
+                }
+            }
+            requestAnimationFrame(counter(myRun));
+        };
+        const onVisibility = () => {
+            if (document.hidden || level !== 'normal') return;
+            restart();
+            requestAnimationFrame(counter(run));
+        };
+        document.addEventListener('visibilitychange', onVisibility);
+        onVisibility();
+    };
+
+    if (chosen === 'auto' && level === 'normal') watchFrameRate();
 })();

@@ -116,7 +116,7 @@ function hbHubLeaderboardsFlag(PDO $db, int $userId): int
 /**
  * The choices for effects (the "Effects" choice in the settings' Gambling and Games panel), in the order they're shown:
  * how much the games and the casino move and glow, for slower school computers. assets/js/effects.js says what each
- * one does; auto (the default) is the site as it always was, unless the computer looks too weak for it.
+ * one does; auto (the default) is the site as it always was, unless the frame rate stays very low (then performance).
  */
 const HBHUB_EFFECTS_CHOICES = ['maxPerformance', 'performance', 'auto', 'quality'];
 
