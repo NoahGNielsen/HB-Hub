@@ -103,7 +103,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <li>
                     <a class="casino-game casino-game-doodle" href="/games/doodle/">
                         <span class="casino-game-cover">
-                            <span class="casino-game-kicker">3 to 10 players</span>
+                            <span class="casino-game-kicker">3 to 20 players</span>
                             <span class="casino-game-name">Doodle Chain <span class="casino-game-badge">Beta</span></span>
                             <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
                                 <!-- A speech bubble with a pink squiggle in it, and a yellow pencil drawing next to it -->

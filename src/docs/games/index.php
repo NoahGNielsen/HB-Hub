@@ -22,7 +22,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                     <tr><td><a href="/docs/games/matador">Matador</a></td><td>Det danske brætspil: køb gader, byg hoteller, og gør dine venner fallit.</td><td>2-4</td></tr>
                                     <tr><td><a href="/docs/games/chess">Skak</a></td><td>Skak, med eller uden ur.</td><td>2</td></tr>
                                     <tr><td><a href="/docs/games/uno">UNO</a></td><td>Kortspillet. Bliv af med dine kort først, og glem ikke at sige UNO!</td><td>2-6</td></tr>
-                                    <tr><td><a href="/docs/games/doodle">Doodle Chain</a></td><td>Skriv, tegn og gæt i en kæde, og se, hvor galt det gik.</td><td>3-10</td></tr>
+                                    <tr><td><a href="/docs/games/doodle">Doodle Chain</a></td><td>Skriv, tegn og gæt i en kæde, og se, hvor galt det gik.</td><td>3-20</td></tr>
                                     <tr><td><a href="/docs/games/wordle">Wordle</a></td><td>Gæt dagens ord på fem bogstaver, på engelsk og på dansk.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/minesweeper">Minesweeper</a></td><td>Klassikeren: ryd brættet uden at åbne en mine.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/sudoku">Sudoku</a></td><td>Fyld brættet med 1 til 9 i hver række, kolonne og boks, fra Easy til Expert.</td><td>Kun dig</td></tr>
