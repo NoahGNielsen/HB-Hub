@@ -181,3 +181,47 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     ]);
     write('landmarks', { start, saves });
 }
+
+// What finished Anomalies give: one save with every Anomaly finished (one of them only in a stack) and an Anomaly
+// carried on from before whose stored goal is above the new, 15% lower one (it finishes at the first check), then digs
+// (Hands Only), electrons excited past the old top level (Naked Singularity) and time going by with Strange Matter at
+// 300 (where 1 + Strange Matter is more than 1.008^300); and one with only Iron Universe and The Gauntlet, a saved
+// Anomaly whose goal goes down when it's carried on, and Strange Matter at 3000
+{
+    const record = { done: 1, best: 3600000, engine: 1 };
+    const ids = ['deadHands+darkSky', 'inflation', 'bareMetal', 'entropy', 'minimalist', 'oneTrack', 'unstableVacuum', 'speedOfLight',
+        'nakedSingularity', 'ironUniverse', 'handsOnly', 'gauntlet'];
+    const base = {
+        tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 10, darkEarned: 5000, strange: 0,
+        milkyWay: {
+            planets: { earth: { depth: 20, currency: 1e12, earned: 1e12, clicks: 0, drills: { auger: 10 }, unlocked: ['auger'], tree: {} } },
+            electrons: { earthDig: 5 }, abilities: {},
+        },
+    };
+    const game = { tick: T0, started: T0 - 3600000, runStarted: T0 - 3600000, ore: 1e10, runOre: 1e12, antimatterEarned: 0.9e17,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 20])) };
+    const all = {
+        ...base, seed: 9001, strangeEarned: 300, anomalies: Object.fromEntries(ids.map((id) => [id, record])),
+        anomaly: { mods: ['bareMetal'], started: T0 - 3600000, goal: 1e17, state: game },
+    };
+    const saves = playing(T0, 6, (at, second) => {
+        const out = [{ type: 'dig', planet: 'earth', count: 10, at }, { type: 'click', count: 5, at: at + 5 }];
+        if (second % 20 === 3) out.push({ type: 'excite', id: 'earthDig', at: at + 40 });
+        return out;
+    });
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 6 * 3600000 });
+    write('cleared', { start: all, saves });
+
+    const some = {
+        ...base, seed: 9002, strangeEarned: 3000,
+        anomalies: { ironUniverse: record, gauntlet: record, darkSky: record },
+        anomaly: null,
+        saved: { darkSky: { mods: ['darkSky'], started: T0 - 7200000, goal: 3e18, state: { ...game, antimatterEarned: 2.7e18 } } },
+    };
+    const later = playing(T0, 2, (at, second) => (second === 4 ? [{ type: 'anomalyResume', key: 'darkSky', at }] : [{ type: 'click', count: 5, at }]));
+    later.push({ actions: [], now: later[later.length - 1].now + 3600000 });
+    write('clearedSome', { start: some, saves: later });
+}

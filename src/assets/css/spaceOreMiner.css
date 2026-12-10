@@ -7570,3 +7570,8 @@ body:has(.miner[data-backdrop="aurora"]),
   display: block;
   font-weight: 800;
 }
+
+/* A Tier III Anomaly's reward (anomalyStats()): a whole row, as it's a sentence */
+.miner-anomaly-stat.is-wide {
+  grid-column: 1 / -1;
+}

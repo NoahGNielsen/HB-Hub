@@ -47,7 +47,9 @@ $rulesNumber = static function (float $number): string {
         Hver Strange Matter, du nogensinde har tjent, gør al minedrift
         <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, og de ganges sammen:
         100 giver &times;<?= number_format(HBHUB_MINER_STRANGE_BASE ** 100, 2, ',', '.') ?>, og 1.000 giver
-        &times;<?= number_format(HBHUB_MINER_STRANGE_BASE ** 1000, 0, ',', '.') ?>.
+        &times;<?= number_format(HBHUB_MINER_STRANGE_BASE ** 1000, 0, ',', '.') ?>. Det er aldrig mindre end 1 + din Strange
+        Matter, og grundtallet (<?= number_format(HBHUB_MINER_STRANGE_BASE, 3, ',', '.') ?>) bliver større med Iron Universe
+        og alle Tier III-Anomalies.
     </li>
     <li>
         Strange Matter bruges i færdighedstræet, på <?= count(HBHUB_MINER_SKILLS) ?> færdigheder, du beholder for altid. Det
@@ -70,7 +72,8 @@ $rulesNumber = static function (float $number): string {
     <li>
         Når Diamond Comets kan dukke op (med Lucky Stars eller Strange Diamonds), stiger chancen for en med
         <?= number_format(HBHUB_MINER_DIAMOND_PITY_STEP * 100, 1, ',', '.') ?> procentpoint for hver komet, der ikke var en,
-        op til <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> %, og starter forfra, når en Diamond Comet dukker op. Så går der
+        op til <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> % (<?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> %, når du har gennemført
+        alle Tier II-Anomalies), og starter forfra, når en Diamond Comet dukker op. Så går der
         aldrig alt for længe mellem dem. En Anomaly tæller for sig.
     </li>
     <li>
@@ -107,7 +110,14 @@ $rulesNumber = static function (float $number): string {
         efter den første (bortset fra Unstable Vacuum, som kun kan spilles alene, og et par par, der ikke kan klares
         sammen). Hver uge er der en ugentlig Anomaly, en stak, der er den samme for alle og værd
         <?= HBHUB_MINER_ANOMALY_WEEKLY ?> gange så mange dele den uge. At gennemføre Anomalies giver også asteroideskins,
-        som du vælger i Skins-visningen.
+        som du vælger i Skins-visningen. De lange Anomalies giver noget for altid, når du har gennemført dem (også for dem, der allerede har):
+        Iron Universe Strange Matters grundtal +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_IRON, 3, ',', '.') ?>, The Gauntlet
+        <?= round((1 - HBHUB_MINER_CLEARED_GOAL) * 100) ?> % lavere mål i alle Anomalies (også den ugentlige), Hands Only
+        dobbelt så lange klik på planeterne og Naked Singularity <?= HBHUB_MINER_CLEARED_EXCITE ?> energiniveauer mere til
+        elektronerne. Alle Tier I giver +<?= HBHUB_MINER_CLEARED_CURRENCY * 100 ?> % Geology, alle Tier II
+        Diamond Comet-chancen op til <?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> %, og alle Tier III grundtallet
+        +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> mere og titlen Tamer of Rifts på ranglisten. En Anomaly, du var i gang med,
+        får det lavere mål med det samme.
     </li>
     <?php $rulesEarth = HBHUB_MINER_PLANETS['earth']; $rulesPerks = HBHUB_MINER_LAYER_PERKS; ?>
     <li>
@@ -171,7 +181,8 @@ $rulesNumber = static function (float $number): string {
         <?php endforeach; ?>
         En lært elektron kan exciteres til et højere energiniveau, for +<?= HBHUB_MINER_EXCITE_STEP * 100 ?> % af dens
         grundeffekt hver gang, til <?= number_format(HBHUB_MINER_EXCITE_COST, 1, ',', '.') ?> gange prisen for niveauet før,
-        op til <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet. Intet i Milky Way gør din
+        op til <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet (og <?= HBHUB_MINER_CLEARED_EXCITE ?>
+        mere med Naked Singularity gennemført). Intet i Milky Way gør din
         minedrift hurtigere, og den står stille, mens du er i en Anomaly.
     </li>
     <li>

@@ -83,6 +83,16 @@ const HBHUB_MINER_DIAMOND_CHANCE = 0.05; // with Lucky Stars
 // diamondPity, back to 0 when a Diamond Comet shows up (see hbHubMinerCometKind() and hbHubMinerCometGone()).
 const HBHUB_MINER_DIAMOND_PITY_STEP = 0.005;
 const HBHUB_MINER_DIAMOND_PITY_MAX = 0.25;
+
+// What finishing the long Anomalies gives for good, from the player's finished ones (hbHubMinerClearedList(), the save's
+// 'cleared'): the Tier III ones each, and every Anomaly of a tier ('tier1' to 'tier3'). None of it is main production.
+const HBHUB_MINER_CLEARED_STRANGE_IRON = 0.001; // Iron Universe: Strange Matter's base +this (1.005 -> 1.006)
+const HBHUB_MINER_CLEARED_STRANGE_TIER3 = 0.002; // every Tier III one: +this more (1.008 with Iron Universe)
+const HBHUB_MINER_CLEARED_GOAL = 0.85; // The Gauntlet: every Anomaly's goal times this, the weekly one's too
+const HBHUB_MINER_CLEARED_DIG_CLICKS = 2; // Hands Only: clicks on the planets dig this many times as far
+const HBHUB_MINER_CLEARED_EXCITE = 5; // Naked Singularity: the electrons' highest energy level +this
+const HBHUB_MINER_CLEARED_CURRENCY = 0.1; // every Tier I one: +10% Geology (each planet's currency)
+const HBHUB_MINER_CLEARED_PITY_MAX = 0.3; // every Tier II one: the Diamond Comet pity goes up to this instead
 const HBHUB_MINER_CRIT_CHANCE = 0.05;
 const HBHUB_MINER_CRIT_MULTIPLIER = 10;
 const HBHUB_MINER_HEAD_START = 10; // Mining Drones with Head Start
@@ -619,13 +629,13 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'skillAll' => ['name' => 'Know-It-All', 'text' => 'Learn every skill in the skill tree.', 'stat' => 'allSkills', 'at' => 1],
     // The endgame: Anomalies (alone or in a stack counts, see hbHubMinerAnomalyDone()) and the Cosmic Engine
     'anomaly1' => ['name' => 'Something\'s Off', 'text' => 'Finish an Anomaly.', 'stat' => 'anomalies', 'at' => 1],
-    'tier1All' => ['name' => 'Ripple Effect', 'text' => 'Finish every Tier I Anomaly.', 'stat' => 'tier:1', 'at' => 4],
-    'tier2All' => ['name' => 'Torn to Pieces', 'text' => 'Finish every Tier II Anomaly.', 'stat' => 'tier:2', 'at' => 5],
-    'nakedSingularity' => ['name' => 'Nothing to Hide', 'text' => 'Finish Naked Singularity.', 'stat' => 'anomaly:nakedSingularity', 'at' => 1],
-    'ironUniverse' => ['name' => 'Iron Will', 'text' => 'Finish Iron Universe.', 'stat' => 'anomaly:ironUniverse', 'at' => 1],
-    'handsOnly' => ['name' => 'Hands Down', 'text' => 'Finish Hands Only.', 'stat' => 'anomaly:handsOnly', 'at' => 1],
-    'gauntlet' => ['name' => 'Gauntlet Runner', 'text' => 'Finish The Gauntlet.', 'stat' => 'anomaly:gauntlet', 'at' => 1],
-    'tier3All' => ['name' => 'Singular', 'text' => 'Finish every Tier III Anomaly.', 'stat' => 'tier:3', 'at' => 4],
+    'tier1All' => ['name' => 'Ripple Effect', 'text' => 'Finish every Tier I Anomaly. +10% Geology for good.', 'stat' => 'tier:1', 'at' => 4],
+    'tier2All' => ['name' => 'Torn to Pieces', 'text' => 'Finish every Tier II Anomaly. The Diamond Comet pity goes up to 30%.', 'stat' => 'tier:2', 'at' => 5],
+    'nakedSingularity' => ['name' => 'Nothing to Hide', 'text' => 'Finish Naked Singularity. Electrons go 5 energy levels higher.', 'stat' => 'anomaly:nakedSingularity', 'at' => 1],
+    'ironUniverse' => ['name' => 'Iron Will', 'text' => 'Finish Iron Universe. Strange Matter\'s base +0.001.', 'stat' => 'anomaly:ironUniverse', 'at' => 1],
+    'handsOnly' => ['name' => 'Hands Down', 'text' => 'Finish Hands Only. Clicks on the planets dig twice as far.', 'stat' => 'anomaly:handsOnly', 'at' => 1],
+    'gauntlet' => ['name' => 'Gauntlet Runner', 'text' => 'Finish The Gauntlet. Every Anomaly\'s goal is 15% lower.', 'stat' => 'anomaly:gauntlet', 'at' => 1],
+    'tier3All' => ['name' => 'Singular', 'text' => 'Finish every Tier III Anomaly. Strange Matter\'s base +0.002 and the title Tamer of Rifts.', 'stat' => 'tier:3', 'at' => 4],
     'stack2' => ['name' => 'Double Trouble', 'text' => 'Finish a stack of 2 Anomalies.', 'stat' => 'stack', 'at' => 2],
     'stack4' => ['name' => 'Four of a Kind', 'text' => 'Finish a stack of 4 Anomalies.', 'stat' => 'stack', 'at' => 4],
     // (id from when it was 6: no stack of 6 can be done any more, see HBHUB_MINER_ANOMALY_CLASHES)
@@ -963,9 +973,9 @@ const HBHUB_MINER_SHIFT_QUICK_MS = 60000; // quickWarps: less than a minute
 // after the first. The weekly Anomaly (hbHubMinerWeeklyMods()) is a stack picked from the week, the same for
 // everyone, worth HBHUB_MINER_ANOMALY_WEEKLY times as much that week.
 const HBHUB_MINER_ANOMALY_TIERS = [
-    1 => ['name' => 'Ripples', 'parts' => 25, 'afterglow' => 3600000, 'unlock' => 'strange', 'noAuto' => false, 'fresh' => false],
-    2 => ['name' => 'Tears', 'parts' => 100, 'afterglow' => 10800000, 'unlock' => 'theory', 'noAuto' => true, 'fresh' => false],
-    3 => ['name' => 'Singularities', 'parts' => 400, 'afterglow' => 43200000, 'unlock' => 'theory', 'noAuto' => false, 'fresh' => true],
+    1 => ['name' => 'Ripples', 'reward' => '+10% Geology for good', 'parts' => 25, 'afterglow' => 3600000, 'unlock' => 'strange', 'noAuto' => false, 'fresh' => false],
+    2 => ['name' => 'Tears', 'reward' => 'the Diamond Comet pity goes up to 30%', 'parts' => 100, 'afterglow' => 10800000, 'unlock' => 'theory', 'noAuto' => true, 'fresh' => false],
+    3 => ['name' => 'Singularities', 'reward' => 'Strange Matter\'s base +0.002 and the title Tamer of Rifts', 'parts' => 400, 'afterglow' => 43200000, 'unlock' => 'theory', 'noAuto' => false, 'fresh' => true],
 ];
 const HBHUB_MINER_ANOMALIES = [
     'deadHands' => ['name' => 'Dead Hands', 'icon' => 'glove', 'tier' => 1, 'goal' => 3e20,
@@ -987,12 +997,16 @@ const HBHUB_MINER_ANOMALIES = [
     'speedOfLight' => ['name' => 'Speed of Light', 'icon' => 'warp', 'tier' => 2, 'goal' => 1e20,
         'text' => 'Reach the goal within 2 hours of starting, time away included, or the Anomaly is over.'],
     'nakedSingularity' => ['name' => 'Naked Singularity', 'icon' => 'strangelet', 'tier' => 3, 'goal' => 1e5, 'parts' => 800,
+        'reward' => 'Electrons go 5 energy levels higher',
         'text' => 'No twist at all, just the whole game from nothing, past a Big Rip: earn ten times the Antimatter one needs.'],
     'ironUniverse' => ['name' => 'Iron Universe', 'icon' => 'rig', 'tier' => 3, 'goal' => 1e21, 'stat' => 'runOre',
+        'reward' => 'Strange Matter\'s base +0.001',
         'text' => 'No Warp Jumps at all: mine everything in one run.'],
     'handsOnly' => ['name' => 'Hands Only', 'icon' => 'neutronFist', 'tier' => 3, 'goal' => 1e6, 'stat' => 'darkEarned',
+        'reward' => 'Clicks on the planets dig twice as far',
         'text' => 'Buildings mine nothing by themselves. Each click (and each auto-click) mines 20% of what they would in a second instead.'],
     'gauntlet' => ['name' => 'The Gauntlet', 'icon' => 'gauntlet', 'tier' => 3, 'goal' => 3, 'stat' => 'darkEarned', 'parts' => 3000,
+        'reward' => 'Every Anomaly\'s goal is 15% lower, the weekly one\'s too',
         'afterglow' => 86400000, 'rules' => ['deadHands', 'darkSky', 'inflation', 'entropy'],
         'text' => 'Dead Hands, Dark Sky, Inflation and Entropy all at once, from nothing. Every run starts with one Space Pickaxe Guy, and Entropy stops after halving production twice.'],
 ];
@@ -1165,8 +1179,9 @@ const HBHUB_MINER_BACKDROPS = [
 ];
 
 // Titles by players' names on the leaderboard, the first one a player has (games/spaceOreMiner/leaderboard.php): for
-// finishing an 'anomaly', or for giving parts to 'engine' (by its number) once its title stage is done
+// finishing an 'anomaly' or every Anomaly of a 'tier', or for giving parts to 'engine' (by its number) once its title stage is done
 const HBHUB_MINER_TITLES = [
+    'tamer' => ['name' => 'Tamer of Rifts', 'tier' => 3], // every Anomaly of the tier finished
     'gauntlet' => ['name' => 'Gauntlet Runner', 'anomaly' => 'gauntlet'],
     'singularity' => ['name' => 'Singularity', 'anomaly' => 'nakedSingularity'],
     'forgemaster' => ['name' => 'Forgemaster', 'engine' => 2],
@@ -1524,6 +1539,13 @@ function hbHubMinerConfig(): array
         'strangeBase' => HBHUB_MINER_STRANGE_BASE,
         'diamondPityStep' => HBHUB_MINER_DIAMOND_PITY_STEP,
         'diamondPityMax' => HBHUB_MINER_DIAMOND_PITY_MAX,
+        'clearedStrangeIron' => HBHUB_MINER_CLEARED_STRANGE_IRON,
+        'clearedStrangeTier3' => HBHUB_MINER_CLEARED_STRANGE_TIER3,
+        'clearedGoal' => HBHUB_MINER_CLEARED_GOAL,
+        'clearedDigClicks' => HBHUB_MINER_CLEARED_DIG_CLICKS,
+        'clearedExcite' => HBHUB_MINER_CLEARED_EXCITE,
+        'clearedCurrency' => HBHUB_MINER_CLEARED_CURRENCY,
+        'clearedPityMax' => HBHUB_MINER_CLEARED_PITY_MAX,
         'milkyWayCost' => HBHUB_MINER_MILKY_WAY_COST,
         'earthClickKm' => HBHUB_MINER_EARTH_CLICK_KM,
         'landmarks' => HBHUB_MINER_LANDMARKS,
@@ -1799,6 +1821,7 @@ function hbHubMinerNewState(int $now): array
         'effect' => null,
         'diamondPity' => 0,
         'milkyWay' => null,
+        'cleared' => [], // hbHubMinerClearedList(), worked out again on every load
     ];
     $state['comet']['at'] = $now + hbHubMinerCometWait($state, 0);
     return $state;
@@ -1877,6 +1900,19 @@ function hbHubMinerNormalize(array $saved, int $now): array
         }
     }
     $state['saved'] = $saved;
+
+    // What the finished Anomalies give: from the record of them every time (so it holds for everyone who already has
+    // them), and the same in the Anomaly being played and the saved ones, whose goals can only go down with it. In an
+    // Anomaly's own game (normalized above, with an empty record) it's set from here, the player's.
+    $state['cleared'] = hbHubMinerClearedList($state);
+    if ($state['anomaly'] !== null) {
+        $state['anomaly']['state']['cleared'] = $state['cleared'];
+        hbHubMinerAnomalyLowerGoal($state['anomaly'], $state['cleared']);
+    }
+    foreach ($state['saved'] as $key => $anomaly) {
+        $state['saved'][$key]['state']['cleared'] = $state['cleared'];
+        hbHubMinerAnomalyLowerGoal($state['saved'][$key], $state['cleared']);
+    }
 
     foreach (['ore', 'runOre', 'universeOre', 'allOre', 'clickOre'] as $key) {
         $state[$key] = (float) $state[$key];
@@ -2401,12 +2437,66 @@ function hbHubMinerPowInt(float $base, int $exponent): float
 }
 
 /**
- * What Strange Matter does to production: HBHUB_MINER_STRANGE_BASE to the power of the Strange Matter ever earned (never
- * past the biggest float, so production can't become INF).
+ * Strange Matter's base: HBHUB_MINER_STRANGE_BASE, more with Iron Universe and every Tier III Anomaly finished.
+ */
+function hbHubMinerStrangeBase(array $state): float
+{
+    $base = HBHUB_MINER_STRANGE_BASE;
+    if (hbHubMinerHasCleared($state, 'ironUniverse')) {
+        $base += HBHUB_MINER_CLEARED_STRANGE_IRON;
+    }
+    if (hbHubMinerHasCleared($state, 'tier3')) {
+        $base += HBHUB_MINER_CLEARED_STRANGE_TIER3;
+    }
+    return $base;
+}
+
+/**
+ * What Strange Matter does to production: hbHubMinerStrangeBase() to the power of the Strange Matter ever earned, but
+ * never less than 1 + it (what it was before the base, so nobody has less than then), and never past the biggest float,
+ * so production can't become INF.
  */
 function hbHubMinerStrangeMultiplier(array $state): float
 {
-    return min(hbHubMinerPowInt(HBHUB_MINER_STRANGE_BASE, (int) $state['strangeEarned']), PHP_FLOAT_MAX);
+    $strange = (int) $state['strangeEarned'];
+    return min(max(1.0 + $strange, hbHubMinerPowInt(hbHubMinerStrangeBase($state), $strange)), PHP_FLOAT_MAX);
+}
+
+/**
+ * The finished Anomalies that give something (HBHUB_MINER_CLEARED_*), from the save's record of them: every Anomaly
+ * finished (alone or in a stack) and 'tier1' to 'tier3' for a whole tier. Kept in the save as 'cleared', worked out on
+ * every load and each time one is finished; an Anomaly's own game gets the player's (its own record is empty).
+ *
+ * @return list<string>
+ */
+function hbHubMinerClearedList(array $state): array
+{
+    $cleared = [];
+    foreach (array_keys(HBHUB_MINER_ANOMALIES) as $anomalyId) {
+        if (hbHubMinerAnomalyDone($state, $anomalyId)) {
+            $cleared[] = $anomalyId;
+        }
+    }
+    foreach (array_keys(HBHUB_MINER_ANOMALY_TIERS) as $tier) {
+        $all = true;
+        foreach (HBHUB_MINER_ANOMALIES as $anomalyId => $anomaly) {
+            if ($anomaly['tier'] === $tier && !in_array($anomalyId, $cleared, true)) {
+                $all = false;
+            }
+        }
+        if ($all) {
+            $cleared[] = 'tier' . $tier;
+        }
+    }
+    return $cleared;
+}
+
+/**
+ * Whether the player has finished $id (an Anomaly, or 'tier1' to 'tier3'), for what it gives.
+ */
+function hbHubMinerHasCleared(array $state, string $id): bool
+{
+    return in_array($id, $state['cleared'] ?? [], true);
 }
 
 /**
@@ -2697,7 +2787,8 @@ function hbHubMinerCometKind(array $state): string
     $n = $state['comet']['n'];
     $diamondChance = hbHubMinerDiamondChance($state);
     if ($diamondChance > 0) {
-        $diamondChance = max($diamondChance, min(HBHUB_MINER_DIAMOND_PITY_MAX, $diamondChance + $state['diamondPity'] * HBHUB_MINER_DIAMOND_PITY_STEP));
+        $pityMax = hbHubMinerHasCleared($state, 'tier2') ? HBHUB_MINER_CLEARED_PITY_MAX : HBHUB_MINER_DIAMOND_PITY_MAX;
+        $diamondChance = max($diamondChance, min($pityMax, $diamondChance + $state['diamondPity'] * HBHUB_MINER_DIAMOND_PITY_STEP));
     }
     if ($diamondChance > 0 && hbHubMinerRandom($state['seed'], $n, HBHUB_MINER_SALT_DIAMOND) < $diamondChance) {
         return 'diamond';
@@ -3331,6 +3422,9 @@ function hbHubMinerMilkyEffects(array $state): array
             $effects[$electron['type']] += hbHubMinerElectronValue($electronId, $state['milkyWay']['electrons'][$electronId]);
         }
     }
+    if (hbHubMinerHasCleared($state, 'tier1')) {
+        $effects['currency'] += HBHUB_MINER_CLEARED_CURRENCY;
+    }
     return $effects;
 }
 
@@ -3498,11 +3592,13 @@ function hbHubMinerExciteCost(string $electronId, int $level): float
 }
 
 /**
- * The highest energy level an electron can have: HBHUB_MINER_EXCITE_PER_PLANET for each planet opened.
+ * The highest energy level an electron can have: HBHUB_MINER_EXCITE_PER_PLANET for each planet opened, and
+ * HBHUB_MINER_CLEARED_EXCITE more with Naked Singularity finished.
  */
 function hbHubMinerExciteMax(array $state): int
 {
-    return HBHUB_MINER_EXCITE_PER_PLANET * count($state['milkyWay']['planets'] ?? []);
+    return HBHUB_MINER_EXCITE_PER_PLANET * count($state['milkyWay']['planets'] ?? [])
+        + (hbHubMinerHasCleared($state, 'nakedSingularity') ? HBHUB_MINER_CLEARED_EXCITE : 0);
 }
 
 /**
@@ -3680,6 +3776,9 @@ function hbHubMinerMilkyApply(array &$state, array $action): ?bool
                 return false;
             }
             $times = ($action['auto'] ?? false) === true ? HBHUB_MINER_AUTO_VALUE : 1;
+            if (hbHubMinerHasCleared($state, 'handsOnly')) {
+                $times *= HBHUB_MINER_CLEARED_DIG_CLICKS;
+            }
             foreach (HBHUB_MINER_DRILL_ABILITIES as $abilityId => $ability) { // Elbow Grease
                 if ($ability['planet'] === $planetId && $ability['type'] === 'clicks' && hbHubMinerAbilityOn($state, $abilityId)) {
                     $times *= $ability['value'];
@@ -3838,11 +3937,27 @@ function hbHubMinerAnomalyRules(array $mods): array
 
 /**
  * The goal of an Anomaly with these $mods: the lowest of their goals (with the highest, a stack with the Unstable
- * Vacuum, which runs out of Warp Jumps around its own, could never be done).
+ * Vacuum, which runs out of Warp Jumps around its own, could never be done), times HBHUB_MINER_CLEARED_GOAL once The
+ * Gauntlet is in the player's $cleared (hbHubMinerClearedList()).
+ *
+ * @param list<string> $cleared
  */
-function hbHubMinerAnomalyGoal(array $mods): float
+function hbHubMinerAnomalyGoal(array $mods, array $cleared = []): float
 {
-    return (float) min(array_map(static fn (string $id): float => HBHUB_MINER_ANOMALIES[$id]['goal'], $mods));
+    $goal = (float) min(array_map(static fn (string $id): float => HBHUB_MINER_ANOMALIES[$id]['goal'], $mods));
+    return in_array('gauntlet', $cleared, true) ? $goal * HBHUB_MINER_CLEARED_GOAL : $goal;
+}
+
+/**
+ * An Anomaly started (or saved) before something lowered its goal gets the lower one: its stored goal only ever goes
+ * down, to what it would be if it started now with the player's $cleared. On load, going back into a saved one and each
+ * time its game goes forward; one already past the new goal finishes at the next check, its time counted from its start.
+ *
+ * @param list<string> $cleared
+ */
+function hbHubMinerAnomalyLowerGoal(array &$anomaly, array $cleared): void
+{
+    $anomaly['goal'] = min($anomaly['goal'], hbHubMinerAnomalyGoal($anomaly['mods'], $cleared));
 }
 
 /**
@@ -3994,7 +4109,7 @@ function hbHubMinerAnomalyStart(array &$state, mixed $mods): bool
     }
     hbHubMinerNewMultiverse($game);
     $game['comet'] = ['n' => 0, 'at' => $game['tick'] + hbHubMinerCometWait($game, 0)];
-    $state['anomaly'] = ['mods' => $mods, 'started' => $state['tick'], 'goal' => hbHubMinerAnomalyGoal($mods), 'state' => $game];
+    $state['anomaly'] = ['mods' => $mods, 'started' => $state['tick'], 'goal' => hbHubMinerAnomalyGoal($mods, $state['cleared']), 'state' => $game];
     $state['lastAnomaly'] = hbHubMinerAnomalyKey($mods);
     return true;
 }
@@ -4041,6 +4156,8 @@ function hbHubMinerAnomalyResume(array &$state, mixed $key, ?array &$given): boo
     unset($state['saved'][$key]);
     $anomaly['state']['engineStage'] = $state['engineStage'];
     $anomaly['state']['engineIgnited'] = $state['engineIgnited'];
+    $anomaly['state']['cleared'] = $state['cleared'];
+    hbHubMinerAnomalyLowerGoal($anomaly, $state['cleared']);
     $state['anomaly'] = $anomaly;
     $state['lastAnomaly'] = $key;
     hbHubMinerAdvanceGame($state, $state['tick'], $anomaly['state']['tick'], $given);
@@ -4057,6 +4174,9 @@ function hbHubMinerAnomalyResume(array &$state, mixed $key, ?array &$given): boo
  */
 function hbHubMinerAnomalyCheck(array &$state, ?array &$given): void
 {
+    if ($state['anomaly'] !== null) {
+        hbHubMinerAnomalyLowerGoal($state['anomaly'], $state['cleared']);
+    }
     $anomaly = $state['anomaly'];
     if ($anomaly === null || $anomaly['state'][hbHubMinerAnomalyStat($anomaly['mods'])] < $anomaly['goal']) {
         return;
@@ -4073,6 +4193,7 @@ function hbHubMinerAnomalyCheck(array &$state, ?array &$given): void
     }
     $state['anomalies'][$key] = ['done' => ($record['done'] ?? 0) + 1, 'best' => $record !== null ? min($record['best'], $ms) : $ms,
         'engine' => $engineNumber];
+    $state['cleared'] = hbHubMinerClearedList($state); // what it gives holds from now on
     if ($isWeekly) {
         $state['weeklies']++;
     }
@@ -4096,6 +4217,7 @@ function hbHubMinerAdvanceGame(array &$state, int $to, int $fullUntil = PHP_INT_
     if ($state['anomaly'] === null) {
         return hbHubMinerAdvance($state, $to, $fullUntil, $given);
     }
+    hbHubMinerAnomalyLowerGoal($state['anomaly'], $state['cleared']);
     $limit = in_array('speedOfLight', $state['anomaly']['mods'], true) ? $state['anomaly']['started'] + HBHUB_MINER_LIGHT_MS : PHP_INT_MAX;
     $runOreGoal = hbHubMinerAnomalyStat($state['anomaly']['mods']) === 'runOre' ? $state['anomaly']['goal'] : INF;
     $nothing = null;

@@ -295,7 +295,24 @@
     }
 
     // strangeBase to the power of the Strange Matter ever earned (hbHubMinerStrangeMultiplier())
-    const strangeMultiplier = (s) => Math.min(powInt(CONFIG.strangeBase, s.strangeEarned), Number.MAX_VALUE);
+    // What the finished Anomalies give (s.cleared, hbHubMinerClearedList(): Anomaly ids and 'tier1' to 'tier3')
+    const hasCleared = (s, id) => (s.cleared ?? []).includes(id);
+    function clearedList(s) {
+        const cleared = ANOMALY_IDS.filter((id) => anomalyDone(s, id));
+        for (const tier of Object.keys(ANOMALY_TIERS).map(Number)) {
+            if (ANOMALY_IDS.every((id) => ANOMALIES[id].tier !== tier || cleared.includes(id))) cleared.push('tier' + tier);
+        }
+        return cleared;
+    }
+    // Strange Matter's base, more with Iron Universe and every Tier III one finished (hbHubMinerStrangeBase())
+    function strangeBase(s) {
+        let base = CONFIG.strangeBase;
+        if (hasCleared(s, 'ironUniverse')) base += CONFIG.clearedStrangeIron;
+        if (hasCleared(s, 'tier3')) base += CONFIG.clearedStrangeTier3;
+        return base;
+    }
+    // Never less than 1 + Strange Matter (hbHubMinerStrangeMultiplier())
+    const strangeMultiplier = (s) => Math.min(Math.max(1 + s.strangeEarned, powInt(strangeBase(s), s.strangeEarned)), Number.MAX_VALUE);
     const cometPower = (s) => (hasAnti(s, 'antiComets') ? 2 : 1) * skillEffects(s).cometPower;
     const upgradeCost = (s, id) => UPGRADES[id].cost * skillEffects(s).upgradeCost * engineEffects(s).upgradeCost;
 
@@ -510,7 +527,8 @@
     function cometKind(s) {
         const n = s.comet.n;
         let chance = diamondChance(s);
-        if (chance > 0) chance = Math.max(chance, Math.min(CONFIG.diamondPityMax, chance + (s.diamondPity ?? 0) * CONFIG.diamondPityStep));
+        const pityMax = hasCleared(s, 'tier2') ? CONFIG.clearedPityMax : CONFIG.diamondPityMax;
+        if (chance > 0) chance = Math.max(chance, Math.min(pityMax, chance + (s.diamondPity ?? 0) * CONFIG.diamondPityStep));
         if (chance > 0 && random(s.seed, n, SALT_DIAMOND) < chance) return 'diamond';
         const roll = random(s.seed, n, SALT_COMET_KIND);
         return roll < 0.45 ? 'frenzy' : (roll < 0.9 ? 'lucky' : 'storm');
@@ -897,6 +915,7 @@
         for (const [id, electron] of Object.entries(ELECTRONS)) {
             if (s.milkyWay.electrons[id] !== undefined) effects[electron.type] += electronValue(id, s.milkyWay.electrons[id]);
         }
+        if (hasCleared(s, 'tier1')) effects.currency += CONFIG.clearedCurrency;
         return effects;
     }
 
@@ -975,7 +994,7 @@
     }
 
     const exciteCost = (id, level) => Math.ceil(ELECTRONS[id].cost[ELECTRONS[id].planet] * powInt(CONFIG.exciteCost, level + 1));
-    const exciteMax = (s) => CONFIG.excitePerPlanet * Object.keys(s.milkyWay?.planets ?? {}).length;
+    const exciteMax = (s) => CONFIG.excitePerPlanet * Object.keys(s.milkyWay?.planets ?? {}).length + (hasCleared(s, 'nakedSingularity') ? CONFIG.clearedExcite : 0);
 
     // Whether there's enough of each currency in costs ({planet: amount}), with canAfford()'s leeway
     const canPay = (s, costs) => Object.entries(costs).every(([planetId, cost]) => s.milkyWay.planets[planetId] !== undefined
@@ -1096,6 +1115,7 @@
                 const count = Math.trunc(action.count ?? 0);
                 if (count < 1) return false;
                 let times = action.auto === true ? CONFIG.autoValue : 1;
+                if (hasCleared(s, 'handsOnly')) times *= CONFIG.clearedDigClicks;
                 for (const [abilityId, ability] of Object.entries(ABILITIES)) { // Elbow Grease
                     if (ability.planet === planetId && ability.type === 'clicks' && abilityOn(s, abilityId)) times *= ability.value;
                 }
@@ -1182,7 +1202,13 @@
         || CONFIG.anomalyClashes.some(([a, b]) => mods.includes(a) && mods.includes(b)));
     // The rules an Anomaly's game has: each one, and its 'rules' (hbHubMinerAnomalyRules())
     const anomalyRules = (mods) => [...new Set(mods.flatMap((id) => [id, ...(ANOMALIES[id].rules ?? [])]))];
-    const anomalyGoal = (mods) => Math.min(...mods.map((id) => ANOMALIES[id].goal));
+    // Times clearedGoal once The Gauntlet is finished (hbHubMinerAnomalyGoal())
+    function anomalyGoal(mods, cleared = []) {
+        const goal = Math.min(...mods.map((id) => ANOMALIES[id].goal));
+        return cleared.includes('gauntlet') ? goal * CONFIG.clearedGoal : goal;
+    }
+    // A stored goal only ever goes down (hbHubMinerAnomalyLowerGoal())
+    const anomalyLowerGoal = (anomaly, cleared) => { anomaly.goal = Math.min(anomaly.goal, anomalyGoal(anomaly.mods, cleared)); };
     const anomalyStat = (mods) => ANOMALIES[mods[0]].stat ?? 'antimatterEarned';
     function anomalyParts(s, mods, isWeekly) {
         let parts = 0;
@@ -1246,7 +1272,7 @@
         if (ANOMALY_TIERS[ANOMALIES[mods[0]].tier].fresh) game = { ...game, ...structuredClone(CONFIG.anomalyFresh) }; // Tier III: from nothing
         newMultiverse(game);
         game.comet = { n: 0, at: game.tick + cometWait(game, 0) };
-        s.anomaly = { mods, started: s.tick, goal: anomalyGoal(mods), state: game };
+        s.anomaly = { mods, started: s.tick, goal: anomalyGoal(mods, s.cleared ?? []), state: game };
         s.lastAnomaly = anomalyKey(mods);
         return true;
     }
@@ -1277,6 +1303,8 @@
         delete s.saved[key];
         anomaly.state.engineStage = s.engineStage;
         anomaly.state.engineIgnited = s.engineIgnited;
+        anomaly.state.cleared = [...(s.cleared ?? [])];
+        anomalyLowerGoal(anomaly, s.cleared ?? []);
         s.anomaly = anomaly;
         s.lastAnomaly = key;
         advanceGame(s, s.tick, anomaly.state.tick, given);
@@ -1286,6 +1314,7 @@
     // Done once its goal is reached: its time goes in s.anomalies, its parts in given, the player leaves it, and their
     // own game gets its Afterglow, added to any still running (hbHubMinerAnomalyCheck())
     function anomalyCheck(s, given) {
+        if (s.anomaly) anomalyLowerGoal(s.anomaly, s.cleared ?? []);
         const anomaly = s.anomaly;
         if (!anomaly || anomaly.state[anomalyStat(anomaly.mods)] < anomaly.goal) return;
         const key = anomalyKey(anomaly.mods);
@@ -1298,6 +1327,7 @@
         const number = engineNumber(s);
         if (record !== null && (record.engine ?? 1) >= number && ms >= record.best) parts = Math.floor(parts * CONFIG.anomalyRepeat);
         s.anomalies[key] = { done: (record?.done ?? 0) + 1, best: record !== null ? Math.min(record.best, ms) : ms, engine: number };
+        s.cleared = clearedList(s); // what it gives holds from now on
         if (isWeekly) s.weeklies = (s.weeklies ?? 0) + 1;
         if (given !== null && s.warps >= 1) give(s, given, [CONFIG.sourceAnomaly, parts, key, ms, isWeekly ? week : null]);
         anomalyLeave(s);
@@ -1307,6 +1337,7 @@
     // advance() for the game being played; Speed of Light is over at lightMs (hbHubMinerAdvanceGame())
     function advanceGame(s, to, fullUntil = Infinity, given = null) {
         if (!s.anomaly) return advance(s, to, fullUntil, given);
+        anomalyLowerGoal(s.anomaly, s.cleared ?? []);
         const limit = s.anomaly.mods.includes('speedOfLight') ? s.anomaly.started + CONFIG.lightMs : Infinity;
         const runOreGoal = anomalyStat(s.anomaly.mods) === 'runOre' ? s.anomaly.goal : Infinity; // reached by time going by
         const offlineOre = advance(s.anomaly.state, Math.min(to, limit), fullUntil, null, runOreGoal);
@@ -5001,7 +5032,7 @@
             return;
         }
         // What it does to production: the multiplier with the new Strange Matter, next to the one now
-        const faster = strangeMultiplier({ strangeEarned: state.strangeEarned + gain }) / strangeMultiplier(state) - 1;
+        const faster = strangeMultiplier({ ...state, strangeEarned: state.strangeEarned + gain }) / strangeMultiplier(state) - 1;
         ripDialogText.textContent = 'You\'ll get ' + format(gain) + ' Strange Matter to spend on skills, and it makes everything mine '
             + format(faster * 100, { decimals: true }) + '% faster for good. Your ore, buildings, upgrades, Dark Matter and Antimatter start over'
             + (skillEffects(state).keepAnti ? ', but you keep your Antimatter upgrades.' : ', and so do your Antimatter upgrades.');
@@ -5800,7 +5831,7 @@
     // What an Anomaly's goal counts, in words (anomalyStat())
     const GOAL_STAT_TEXT = { antimatterEarned: 'Antimatter', runOre: 'ore this run', darkEarned: 'Dark Matter' };
     function goalText(mods) {
-        const goal = format(anomalyGoal(mods));
+        const goal = format(anomalyGoal(mods, saveState.cleared ?? []));
         const stat = anomalyStat(mods);
         return stat === 'runOre' ? 'mine ' + goal + ' ore in one run' : 'earn ' + goal + ' ' + GOAL_STAT_TEXT[stat] + ' in it';
     }
@@ -5816,12 +5847,14 @@
     function anomalyStats(list, mods, record) {
         const stat = anomalyStat(mods);
         list.replaceChildren(...[
-            ['Goal', format(anomalyGoal(mods)) + ' ' + (stat === 'runOre' ? 'ore in a run' : GOAL_STAT_TEXT[stat])],
+            ['Goal', format(anomalyGoal(mods, saveState.cleared ?? [])) + ' ' + (stat === 'runOre' ? 'ore in a run' : GOAL_STAT_TEXT[stat])],
             ['Parts', format(partsNow(mods))],
             ['Afterglow', afterglowNow(mods)],
             ['Best time', record ? formatClock(record.best) : '-'],
+            // what finishing it gives for good (HBHUB_MINER_CLEARED_*), the Tier III ones'
+            ...(mods.length === 1 && ANOMALIES[mods[0]].reward ? [['Reward', ANOMALIES[mods[0]].reward]] : []),
         ].map(([name, value]) => {
-            const tile = element('div', 'miner-anomaly-stat');
+            const tile = element('div', 'miner-anomaly-stat' + (name === 'Reward' ? ' is-wide' : ''));
             tile.append(element('dt', '', name), element('dd', '', value));
             return tile;
         }));
@@ -5955,7 +5988,8 @@
             headText.append(element('h3', 'miner-store-title', 'Tier ' + TIER_NUMERALS[tierNumber] + ': ' + tier.name),
                 element('p', 'miner-engine-sub', (tier.fresh ? 'From nothing: no skills, no Strange Matter and no upgrades. They don\'t stack.'
                     : 'With your skills and Strange Matter, but no Dark Matter or Antimatter.')
-                    + (tier.noAuto ? ' Autopilot and Auto Crunch are off in these.' : '')));
+                    + (tier.noAuto ? ' Autopilot and Auto Crunch are off in these.' : '')
+                    + (tier.reward ? ' Finish them all: ' + tier.reward + '.' : '')));
             const chip = element('p', 'miner-engine-chip' + (doneHere === ids.length ? ' is-lit' : ''), doneHere + ' / ' + ids.length + ' finished');
             head.append(element('span', 'miner-anomaly-numeral', TIER_NUMERALS[tierNumber]), headText, chip);
             box.append(head);

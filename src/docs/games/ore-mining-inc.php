@@ -120,8 +120,8 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         <p>
                             Diamond Comets dukker kun op med Lucky Stars eller færdigheden Strange Diamonds. Derefter stiger chancen for
                             en med <?= number_format(HBHUB_MINER_DIAMOND_PITY_STEP * 100, 1, ',', '.') ?> procentpoint for hver komet,
-                            der ikke var en, op til <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> %, og starter forfra, når en Diamond Comet
-                            dukker op.
+                            der ikke var en, op til <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> % (<?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> %
+                            med alle Tier II-Anomalies gennemført), og starter forfra, når en Diamond Comet dukker op.
                         </p>
                     </section>
 
@@ -412,6 +412,23 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                 </table>
                             </div>
                         <?php endforeach; ?>
+                        <h3>Belønninger for altid</h3>
+                        <p>
+                            De lange Anomalies giver noget for altid, når du har gennemført dem, alene eller i en stak. Det gælder
+                            også for dem, der allerede havde gennemført dem, og intet af det er produktion:
+                        </p>
+                        <ul>
+                            <li><strong>Iron Universe:</strong> Strange Matters grundtal +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_IRON, 3, ',', '.') ?> (<?= number_format(HBHUB_MINER_STRANGE_BASE, 3, ',', '.') ?> bliver <?= number_format(HBHUB_MINER_STRANGE_BASE + HBHUB_MINER_CLEARED_STRANGE_IRON, 3, ',', '.') ?>).</li>
+                            <li><strong>The Gauntlet:</strong> alle Anomalies' mål er <?= round((1 - HBHUB_MINER_CLEARED_GOAL) * 100) ?> % lavere, også den ugentliges. En Anomaly, du er i gang med eller har gemt, får det lavere mål med det samme.</li>
+                            <li><strong>Hands Only:</strong> klik på planeterne graver dobbelt så langt.</li>
+                            <li><strong>Naked Singularity:</strong> elektronerne kan nå <?= HBHUB_MINER_CLEARED_EXCITE ?> energiniveauer mere.</li>
+                            <li><strong>Alle Tier I:</strong> +<?= HBHUB_MINER_CLEARED_CURRENCY * 100 ?> % Geology.</li>
+                            <li><strong>Alle Tier II:</strong> chancen for en Diamond Comet stiger op til <?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> % i stedet for <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> %.</li>
+                            <li><strong>Alle Tier III:</strong> grundtallet +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> mere (<?= number_format(HBHUB_MINER_STRANGE_BASE + HBHUB_MINER_CLEARED_STRANGE_IRON + HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> i alt) og titlen <strong>Tamer of Rifts</strong> på ranglisten.</li>
+                        </ul>
+                        <p>
+                            Strange Matter gør aldrig din produktion mindre end 1 + din Strange Matter gange, uanset grundtallet.
+                        </p>
                         <p>Målene kan stadig ændre sig, efterhånden som Anomalies bliver balanceret.</p>
                     </section>
 
@@ -569,7 +586,8 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             rigtig fysik. Jorden er skal 1, med plads til 2. Human Knowledge er al den Geology, du nogensinde har gravet op.
                             En lært elektron kan exciteres til et højere energiniveau: hvert giver +<?= HBHUB_MINER_EXCITE_STEP * 100 ?> % af
                             elektronens grundeffekt og koster <?= number_format(HBHUB_MINER_EXCITE_COST, 1, ',', '.') ?> gange niveauet før.
-                            Du kan nå <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet; derefter står der
+                            Du kan nå <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet (<?= HBHUB_MINER_CLEARED_EXCITE ?>
+                            mere med Naked Singularity gennemført); derefter står der
                             <em>The next energy level needs a new planet</em>.
                         </p>
                         <div class="docs-table-wrap">
