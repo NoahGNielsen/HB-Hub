@@ -1773,6 +1773,7 @@
     let state = null;
     let isPlaying = false;
     let pending = []; // done since the last save was sent: what hbHubMinerApply() takes, plus at
+    const pendingInDiamonds = new WeakMap(); // a pending dig => whether it started in diamond country (see act())
     let isSending = false;
     let lastServerTick = 0; // the time of the save the server last made
     let clockOffset = 0; // the server's clock minus this computer's
@@ -1915,6 +1916,9 @@
         const at = Math.round(state.tick);
         const given = IS_GUEST ? null : [];
         const was = anomalyNow();
+        // Whether a dig starts in diamond country (digShards()), for the merging below
+        const inDiamonds = action.type === 'dig' && saveState.milkyWay?.planets[action.planet] !== undefined
+            && saveState.milkyWay.planets[action.planet].depth >= CONFIG.digShardFrom && saveState.milkyWay.planets[action.planet].depth < CONFIG.digShardTo;
         const result = apply(saveState, action, given);
         followGame(was, action.type === 'anomalyQuit' ? 'quit' : action.type === 'anomalySave' ? 'saved' : null);
         announceGiven(given);
@@ -1927,11 +1931,15 @@
         const last = pending[pending.length - 1];
         const abilityEnded = (from, to) => Object.entries(saveState.milkyWay?.abilities ?? {})
             .some(([id, startedAt]) => ABILITIES[id] !== undefined && startedAt + ABILITIES[id].ms > from && startedAt + ABILITIES[id].ms <= to);
+        // Nor across the edge of diamond country, where the server would roll all of them for Star Shards or none.
         if ((action.type === 'click' || action.type === 'dig') && last?.type === action.type && last.planet === action.planet
-            && at - last.at < 1000 && last.auto === action.auto && !(action.type === 'dig' && abilityEnded(last.at, at))) {
+            && at - last.at < 1000 && last.auto === action.auto
+            && !(action.type === 'dig' && (abilityEnded(last.at, at) || pendingInDiamonds.get(last) !== inDiamonds))) {
             last.count += action.count;
         } else {
-            pending.push({ ...action, at });
+            const item = { ...action, at };
+            pending.push(item);
+            if (action.type === 'dig') pendingInDiamonds.set(item, inDiamonds);
         }
         if (pending.length >= CONFIG.maxActions / 2) save();
         return result;
