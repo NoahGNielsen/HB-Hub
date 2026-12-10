@@ -531,7 +531,7 @@ CREATE TABLE `HBHub-DoodleResults` (
   `userId` int UNSIGNED NOT NULL,
   `playerLeft` tinyint UNSIGNED NOT NULL COMMENT '0 Still in the room when the chains were shown\r\n1 Left before the game was over',
   `playerEntries` tinyint UNSIGNED NOT NULL COMMENT 'Texts and drawings they handed in in the game',
-  `gamePlayers` tinyint UNSIGNED NOT NULL COMMENT 'How many were dealt in (3-10)',
+  `gamePlayers` tinyint UNSIGNED NOT NULL COMMENT 'How many were dealt in (3-20)',
   `resultTimestamp` datetime NOT NULL COMMENT 'UTC, when the game ended'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Doodle Chain games played, one row per player per game (src/assets/php/games/doodle/results.php), for the admin panel';
 
@@ -562,7 +562,7 @@ CREATE TABLE `HBHub-DoodleRooms` (
 CREATE TABLE `HBHub-DoodleSeats` (
   `roomId` int UNSIGNED NOT NULL,
   `userId` int UNSIGNED NOT NULL,
-  `seatNumber` tinyint UNSIGNED NOT NULL COMMENT '1-10, the player''s seat in roomState',
+  `seatNumber` tinyint UNSIGNED NOT NULL COMMENT '1-20, the player''s seat in roomState',
   `seatJoinedTimestamp` datetime NOT NULL COMMENT 'UTC',
   `seatLastSeenTimestamp` datetime NOT NULL COMMENT 'UTC, kept up to date while the game is open, to tell who is away'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

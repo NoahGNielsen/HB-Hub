@@ -37,10 +37,13 @@ Last updated 07/12-26
   headless-browser scripts, batch jobs) writes its output line by line to a file as it goes, never only at the end, so
   a run that hangs or gets killed still leaves its results and can be checked while it runs. See "Long runs" below.
 
+
+  When you update an site located in the sitemap, remember to updates its lastmod :)
+
 ## What this is
 
 HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's school, with a virtual-chip casino
-(Blackjack, Baccarat, Roulette, Slots) and games (Matador, chess, UNO, Doodle Chain, Wordle, Minesweeper, Sudoku, Color Connect, Snake, Tetris, Slope, Ore Mining Inc.). The feature list is in
+(Blackjack, Baccarat, Roulette, Slots) and games (Matador, chess, UNO, Doodle Chain, Wordle, Minesweeper, Sudoku, Color Connect, Solitaire, Snake, Tetris, Slope, Ore Mining Inc.). The feature list is in
 [docs/features/](docs/features/index.md); keep it up to date when a feature changes.
 
 - **PHP 8.4 + PDO + MySQL 8.4.** No framework, no Composer packages, no build step.

@@ -215,6 +215,18 @@ $gameConfig = [
                         </label>
                     <?php endforeach; ?>
                 </fieldset>
+                <fieldset class="casino-choices" data-doodle-settings-fields>
+                    <legend class="casino-label">Game length</legend>
+                    <?php foreach ([
+                        'off' => ['Normal (default)', 'The more players, the more drawings in each chain: ' . HBHUB_DOODLE_MIN_DRAWINGS . ' to ' . HBHUB_DOODLE_MAX_DRAWINGS . '.'],
+                        'on' => ['Short game', 'Every chain has ' . HBHUB_DOODLE_SHORT_DRAWINGS . ' drawings, however many play.'],
+                    ] as $value => [$label, $hint]): ?>
+                        <label class="casino-choice">
+                            <input type="radio" name="shortGame" value="<?= $value ?>">
+                            <span><strong><?= $label ?></strong> <span class="casino-hint"><?= $hint ?></span></span>
+                        </label>
+                    <?php endforeach; ?>
+                </fieldset>
                 <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spectatorSetting.php'; ?>
                 <p class="doodle-message" role="alert" data-doodle-settings-message></p>
                 <div class="games-dialog-actions">

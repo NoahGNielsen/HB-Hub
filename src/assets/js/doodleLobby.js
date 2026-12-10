@@ -37,11 +37,11 @@
         return node;
     }
 
-    // The seats as dots, filled for the ones taken, then "3/10"
+    // The seats as dots, filled for the ones taken, then "3/20". More than 10 go in rows of 10, so they fit on a phone
     function seats(room) {
         const wrap = element('span', 'lobby-seats');
         wrap.title = room.players + ' of ' + room.seats + ' seats taken';
-        const dots = element('span', 'lobby-seat-dots');
+        const dots = element('span', 'lobby-seat-dots' + (room.seats > 10 ? ' is-rows' : ''));
         dots.setAttribute('aria-hidden', 'true');
         for (let seat = 0; seat < room.seats; seat++) {
             dots.append(element('span', 'lobby-seat' + (seat < room.players ? ' is-taken' : '')));

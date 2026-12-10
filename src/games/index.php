@@ -70,26 +70,30 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <span class="casino-game-kicker">2 to 6 players</span>
                             <span class="casino-game-name">UNO <span class="casino-game-badge">Beta</span></span>
                             <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
-                                <!-- A fanned-out hand of three UNO cards: a green 3, a yellow 5 and a red 7 in front. Each has the
-                                     white border and its number in the corner; the front one also has the tilted white oval with
-                                     the big number in it, and the upside-down number in the bottom corner -->
+                                <!-- Two cards: a face-down one at the back (black, with UNO in yellow on the red oval, like the
+                                     game's card back) and a Wild Draw Four in front of it: black, with the tilted oval split
+                                     into the four colours, a big white +4 in it and +4 in both corners (the bottom one upside
+                                     down). Both have the white border -->
                                 <g transform="rotate(-20 32 60)">
                                     <rect x="19" y="6" width="26" height="40" rx="4"/>
-                                    <rect class="casino-game-art-green" x="21.5" y="8.5" width="21" height="35" rx="2.5"/>
-                                    <text class="casino-game-art-corner" x="23.5" y="15.5">3</text>
+                                    <rect class="casino-game-art-black" x="21.5" y="8.5" width="21" height="35" rx="2.5"/>
+                                    <ellipse class="casino-game-art-red" cx="32" cy="26" rx="7.5" ry="13" transform="rotate(35 32 26)"/>
+                                    <text class="casino-game-art-logo" x="32" y="28.5" text-anchor="middle" transform="rotate(-25 32 26)">UNO</text>
                                 </g>
-                                <g>
+                                <g transform="rotate(14 32 60)">
                                     <rect x="19" y="6" width="26" height="40" rx="4"/>
-                                    <rect class="casino-game-art-mark" x="21.5" y="8.5" width="21" height="35" rx="2.5"/>
-                                    <text class="casino-game-art-corner" x="23.5" y="15.5">5</text>
-                                </g>
-                                <g transform="rotate(20 32 60)">
-                                    <rect x="19" y="6" width="26" height="40" rx="4"/>
-                                    <rect class="casino-game-art-red" x="21.5" y="8.5" width="21" height="35" rx="2.5"/>
-                                    <ellipse cx="32" cy="26" rx="7.5" ry="13" transform="rotate(35 32 26)"/>
-                                    <text class="casino-game-art-number" x="32" y="31.5" text-anchor="middle">7</text>
-                                    <text class="casino-game-art-corner" x="23.5" y="15.5">7</text>
-                                    <text class="casino-game-art-corner" transform="translate(40.5 36.5) rotate(180)">7</text>
+                                    <rect class="casino-game-art-black" x="21.5" y="8.5" width="21" height="35" rx="2.5"/>
+                                    <!-- The oval as four quarters, going round clockwise from the top: red, blue, yellow, green
+                                         (the same order as the wild cards' oval in uno.css) -->
+                                    <g transform="rotate(35 32 26)">
+                                        <path class="casino-game-art-red" d="M32 26V13A7.5 13 0 0 1 39.5 26Z"/>
+                                        <path class="casino-game-art-blue" d="M32 26H39.5A7.5 13 0 0 1 32 39Z"/>
+                                        <path class="casino-game-art-mark" d="M32 26V39A7.5 13 0 0 1 24.5 26Z"/>
+                                        <path class="casino-game-art-green" d="M32 26H24.5A7.5 13 0 0 1 32 13Z"/>
+                                    </g>
+                                    <text class="casino-game-art-number" x="32" y="30.5" text-anchor="middle">+4</text>
+                                    <text class="casino-game-art-corner" x="23.5" y="15.5">+4</text>
+                                    <text class="casino-game-art-corner" transform="translate(40.5 36.5) rotate(180)">+4</text>
                                 </g>
                             </svg>
                         </span>
@@ -99,7 +103,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <li>
                     <a class="casino-game casino-game-doodle" href="/games/doodle/">
                         <span class="casino-game-cover">
-                            <span class="casino-game-kicker">3 to 10 players</span>
+                            <span class="casino-game-kicker">3 to 20 players</span>
                             <span class="casino-game-name">Doodle Chain <span class="casino-game-badge">Beta</span></span>
                             <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
                                 <!-- A speech bubble with a pink squiggle in it, and a yellow pencil drawing next to it -->
@@ -197,6 +201,34 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             </svg>
                         </span>
                         <span class="casino-game-text">Join each pair of dots with a line and fill the whole board without crossing. A new puzzle every time, from 5&times;5 to 12&times;12, and a leaderboard for the fastest solves.</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="casino-game casino-game-solitaire" href="/games/solitaire/">
+                        <span class="casino-game-cover">
+                            <span class="casino-game-kicker">Card game</span>
+                            <span class="casino-game-name">Solitaire</span>
+                            <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
+                                <!-- The game as it's laid out: a column with two face-down cards at the top and a cascade of
+                                     red King, black Queen and red Jack of hearts under them, and next to it a foundation pile
+                                     with the Ace of spades on top -->
+                                <rect class="casino-game-art-back" x="5" y="2" width="24" height="32" rx="3"/>
+                                <rect class="casino-game-art-back" x="5" y="7" width="24" height="32" rx="3"/>
+                                <rect x="5" y="12" width="24" height="32" rx="3"/>
+                                <text class="casino-game-art-corner casino-game-art-red" x="7.5" y="18.5">K</text>
+                                <rect x="5" y="20" width="24" height="32" rx="3"/>
+                                <text class="casino-game-art-corner" x="7.5" y="26.5">Q</text>
+                                <rect x="5" y="28" width="24" height="32" rx="3"/>
+                                <text class="casino-game-art-corner casino-game-art-red" x="7.5" y="34.5">J</text>
+                                <path class="casino-game-art-mark" transform="translate(17 42) scale(0.8)" d="M0 13C-8 7-8 0-3.5 0C-1.5 0-0.5 1.5 0 2.5C0.5 1.5 1.5 0 3.5 0C8 0 8 7 0 13Z"/>
+                                <rect x="39" y="10" width="24" height="32" rx="3"/>
+                                <rect x="37.5" y="8.5" width="24" height="32" rx="3"/>
+                                <rect x="36" y="7" width="24" height="32" rx="3"/>
+                                <text class="casino-game-art-corner" x="38.5" y="13.5">A</text>
+                                <path class="casino-game-art-spade" transform="translate(48 16) scale(0.8)" d="M0 0C-8 6-8 13-3.5 13C-1.5 13-0.5 11.5 0 10.5C0.5 11.5 1.5 13 3.5 13C8 13 8 6 0 0Z M0 10L3 17H-3Z"/>
+                            </svg>
+                        </span>
+                        <span class="casino-game-text">The classic card game. Build the four piles up from Ace to King by moving cards between the seven columns, and see how fast you can win.</span>
                     </a>
                 </li>
                 <li>

@@ -15,12 +15,14 @@
     </li>
     <li>
         Hvor mange tegninger der er i hver kæde, afhænger af, hvor mange I er: 2 tegninger med 3 til 6 spillere, 3 med 7
-        eller 8 og 4 med 9 eller 10. En kæde slutter altid med et gæt, så med 3 til 6 spillere er der 5 runder: skriv,
-        tegn, gæt, tegn, gæt.
+        eller 8 og <?= HBHUB_DOODLE_MAX_DRAWINGS ?> med 9 eller flere. En kæde slutter altid med et gæt, så med 3 til 6
+        spillere er der 5 runder: skriv, tegn, gæt, tegn, gæt. Vælger værten et kort spil (<strong>Short game</strong>),
+        er der altid <?= HBHUB_DOODLE_SHORT_DRAWINGS ?> tegninger i hver kæde, uanset hvor mange I er.
     </li>
     <li>
-        Hver kæde kommer forbi alle de andre, før den kommer tilbage til nogen. Kun med 3 eller 4 spillere får du en
-        kæde igen, du har haft før. Du ser kun det, du lige har fået, aldrig det, der kom før.
+        Hver kæde går videre fra spiller til spiller i samme rækkefølge. Kun med 3 eller 4 spillere får du en kæde igen,
+        du har haft før, og er I mange, når en kæde ikke rundt til alle. Du ser kun det, du lige har fået, aldrig det,
+        der kom før.
     </li>
     <li>
         Tryk på <strong>Done</strong>, når du er færdig. Runden slutter, når alle er færdige, eller tiden er gået. Når tiden

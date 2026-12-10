@@ -22,11 +22,12 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                     <tr><td><a href="/docs/games/matador">Matador</a></td><td>Det danske brætspil: køb gader, byg hoteller, og gør dine venner fallit.</td><td>2-4</td></tr>
                                     <tr><td><a href="/docs/games/chess">Skak</a></td><td>Skak, med eller uden ur.</td><td>2</td></tr>
                                     <tr><td><a href="/docs/games/uno">UNO</a></td><td>Kortspillet. Bliv af med dine kort først, og glem ikke at sige UNO!</td><td>2-6</td></tr>
-                                    <tr><td><a href="/docs/games/doodle">Doodle Chain</a></td><td>Skriv, tegn og gæt i en kæde, og se, hvor galt det gik.</td><td>3-10</td></tr>
+                                    <tr><td><a href="/docs/games/doodle">Doodle Chain</a></td><td>Skriv, tegn og gæt i en kæde, og se, hvor galt det gik.</td><td>3-20</td></tr>
                                     <tr><td><a href="/docs/games/wordle">Wordle</a></td><td>Gæt dagens ord på fem bogstaver, på engelsk og på dansk.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/minesweeper">Minesweeper</a></td><td>Klassikeren: ryd brættet uden at åbne en mine.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/sudoku">Sudoku</a></td><td>Fyld brættet med 1 til 9 i hver række, kolonne og boks, fra Easy til Expert.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/color-connect">Color Connect</a></td><td>Forbind prikkerne i samme farve, og fyld brættet uden at krydse.</td><td>Kun dig</td></tr>
+                                    <tr><td><a href="/docs/games/solitaire">Solitaire</a></td><td>Kabalen: byg de fire bunker op fra es til konge.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/snake">Snake</a></td><td>Klassikeren: spis æblerne, og bliv længere uden at ramme kanten eller dig selv.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/tetris">Tetris</a></td><td>Puslespillet med faldende brikker: ryd hele linjer, før brønden bliver fuld.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/ore-mining-inc">Ore Mining Inc.</a></td><td>Et clickerspil om at mine asteroider, og siden hele multiverset.</td><td>Kun dig</td></tr>
@@ -114,8 +115,8 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <strong>Gambling and Games</strong> i dine <a href="/settings#block">indstillinger</a>:
                             <strong>Maximum performance</strong> slår alle effekter fra, så intet bevæger sig, hopper eller toner ind,
                             <strong>Performance</strong> skruer ned for dem (fx står dronerne i Ore Mining Inc. stille, og der er
-                            ingen konfetti eller gnister), <strong>Auto</strong> viser de almindelige effekter, medmindre din
-                            computer ser ud til at være for langsom til dem, og <strong>Quality</strong> slår alle effekter til, også
+                            ingen konfetti eller gnister), <strong>Auto</strong> viser de almindelige effekter og skruer kun ned for dem, hvis
+                            spillet hakker meget i flere sekunder i træk, og <strong>Quality</strong> slår alle effekter til, også
                             på en langsom computer, og tegner spillene skarpere. Auto er valgt fra start.
                         </p>
                     </section>

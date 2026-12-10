@@ -6044,6 +6044,11 @@
         note('No graphics card to draw with (' + gpu + '), so the animations are off');
     }
 
+    // Effects: Auto (effects.js) turning the effects down because the frame rate stayed very low
+    document.addEventListener('effects:lowered', (event) => {
+        note('The frame rate stayed very low (' + event.detail.fps + ' fps), so Effects: Auto turned the effects down');
+    });
+
     function beat() {
         step('beat');
         const now = Date.now();
@@ -6109,6 +6114,7 @@
             [isSoundOn, 'Sound'],
             [reduceMotion.matches, 'Reduced motion'],
             [hbHubEffects.chosen !== 'auto', 'Effects: ' + hbHubEffects.chosen],
+            [hbHubEffects.chosen === 'auto' && hbHubEffects.level === 'performance', 'Effects: auto, turned down for a low frame rate'],
             [isDrawnInSoftware, 'Drawn without a graphics card'],
         ];
         return {

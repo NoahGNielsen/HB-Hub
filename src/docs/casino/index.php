@@ -141,8 +141,8 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <strong>Gambling and Games</strong> i dine <a href="/settings#block">indstillinger</a>:
                             <strong>Maximum performance</strong> slår alle effekter fra, så intet bevæger sig, hopper eller toner ind,
                             <strong>Performance</strong> skruer ned for dem (fx stopper hjulet og hjulene på spilleautomaten med det samme, og der er
-                            ingen konfetti eller gnister), <strong>Auto</strong> viser de almindelige effekter, medmindre din
-                            computer ser ud til at være for langsom til dem, og <strong>Quality</strong> slår alle effekter til, også
+                            ingen konfetti eller gnister), <strong>Auto</strong> viser de almindelige effekter og skruer kun ned for dem, hvis
+                            siden hakker meget i flere sekunder i træk, og <strong>Quality</strong> slår alle effekter til, også
                             på en langsom computer, og tegner spillene skarpere. Auto er valgt fra start.
                         </p>
                     </section>

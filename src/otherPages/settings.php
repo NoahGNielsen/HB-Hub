@@ -1295,7 +1295,7 @@ $settingsDeviceCount = count($settingsDevices);
                         <?php foreach ([
                             'maxPerformance' => ['Maximum performance', 'Every effect off: nothing moves, bounces or fades, and the games are drawn as simply as they can be.'],
                             'performance' => ['Performance', 'Fewer effects: things that move all the time hold still (like the drones in Ore Mining Inc.), with no confetti or sparks.'],
-                            'auto' => ['Auto', 'The usual effects, unless your computer looks too slow for them. Then you get Performance.'],
+                            'auto' => ['Auto', 'The usual effects. Only if a game keeps stuttering badly for several seconds do you get Performance instead.'],
                             'quality' => ['Quality', 'Every effect on, even on a slow computer, and the games are drawn sharper.'],
                         ] as $effects => [$label, $description]): ?>
                             <label class="settings-choice">

@@ -4,11 +4,14 @@
 // The texts and drawings themselves are rows in HBHub-DoodleEntries (room.php), not in the state.
 //
 // How a game goes, for N players (the order they sat in when it started, game.order):
-// - There are N chains, each with D = floor((N - 1) / 2) drawings but never fewer than HBHUB_DOODLE_MIN_DRAWINGS (2),
-//   so 2D + 1 steps: write, then draw and guess D times. That's N steps for an odd N and N - 1 for an even one (5 for 3
-//   or 4 players), so a chain always ends with a guess (hbHubDoodleSteps()). In step s, the player at place i in the
-//   order works on chain (i + s) % N, so chain c is started by the player at place c and passes every player once
-//   before it comes round to anyone again - which only happens with 3 or 4 players, where the chain is longer than N.
+// - There are N chains, each with D = floor((N - 1) / 2) drawings but never fewer than HBHUB_DOODLE_MIN_DRAWINGS (2) or
+//   more than HBHUB_DOODLE_MAX_DRAWINGS (4), and always HBHUB_DOODLE_SHORT_DRAWINGS (2) in a short game (the host's
+//   shortGame setting). D is fixed when the game starts (game.drawings), so 2D + 1 steps: write, then draw and guess D
+//   times, and a chain always ends with a guess (hbHubDoodleSteps()). In step s, the player at place i in the order
+//   works on chain (i + s) % N, so chain c is started by the player at place c and goes round the players in order. With
+//   up to 10 players a normal game's chain passes every player once (N or N - 1 steps); with more it stops at 9 steps,
+//   before it has reached everyone. It only comes round to anyone again with 3 or 4 players, where the chain is longer
+//   than N.
 // - Even steps are written, odd steps are drawn: step 0 everyone writes something to draw, step 1 they draw the text
 //   they're handed, step 2 they describe the drawing they're handed, and so on.
 // - A step ends when everyone still in the room is done, or when its time is up (plus HBHUB_DOODLE_LATE_MS for what the
@@ -20,11 +23,12 @@
 // The state:
 //   phase: 'lobby' (waiting for players) | 'playing' | 'reveal'
 //   players: [{seat, userId, name}] who sits in the room, in seat order
-//   settings: {drawSeconds}
+//   settings: {drawSeconds, shortGame} (shortGame missing in older rooms: off)
 //   spectators: true while the host lets people watch (spectator mode, ../spectators.php). On in a new room; missing (older rooms) means off
 //   gameCount: games started in the room (the game's number, gameNumber in HBHub-DoodleEntries)
 //   note: a line about the last thing that happened between games ("Alice left."), or null
 //   game: null before the first game, otherwise {number, order: [userId], names: [name] (same places as order),
+//         drawings (per chain, from hbHubDoodleDrawings() when it started; missing in games started before it was kept),
 //         step, stepEndsMs, done: [userId] (handed in this step), reveal: null | {chain, shown, finished}}
 //
 // Drawings are sent and kept as JSON: a list of strokes, each [colour, size, x, y, x, y, ...], with the points on a
@@ -38,11 +42,13 @@
 // stroke through its corners (a circle through many points round it), so it needs nothing here.
 
 const HBHUB_DOODLE_MIN_PLAYERS = 3;
-const HBHUB_DOODLE_MAX_PLAYERS = 10; // seatNumber in HBHub-DoodleSeats
+const HBHUB_DOODLE_MAX_PLAYERS = 20; // seatNumber in HBHub-DoodleSeats
 const HBHUB_DOODLE_MIN_DRAWINGS = 2; // drawings per chain however few play, so 3 or 4 players still get two
+const HBHUB_DOODLE_MAX_DRAWINGS = 4; // drawings per chain however many play, so a big game doesn't go on for ages
+const HBHUB_DOODLE_SHORT_DRAWINGS = 2; // drawings per chain in a short game (the shortGame setting)
 const HBHUB_DOODLE_WRITE_SECONDS = 45;
 const HBHUB_DOODLE_DRAW_CHOICES = [60, 90, 120]; // the host's choices for the time to draw
-const HBHUB_DOODLE_DEFAULT_SETTINGS = ['drawSeconds' => 90];
+const HBHUB_DOODLE_DEFAULT_SETTINGS = ['drawSeconds' => 90, 'shortGame' => false];
 const HBHUB_DOODLE_LATE_MS = 4000; // a step waits this much past its time for what the pages send at zero
 const HBHUB_DOODLE_TEXT_MAX = 100; // entryText in HBHub-DoodleEntries
 const HBHUB_DOODLE_KIND_TEXT = 1; // entryKind in HBHub-DoodleEntries
@@ -86,7 +92,7 @@ function hbHubDoodleNewPlayer(int $seat, int $userId, string $name): array
 /**
  * The room's settings, with the default for anything missing.
  *
- * @return array{drawSeconds: int}
+ * @return array{drawSeconds: int, shortGame: bool}
  */
 function hbHubDoodleSettings(array $state): array
 {
@@ -94,21 +100,25 @@ function hbHubDoodleSettings(array $state): array
     if (!in_array($settings['drawSeconds'], HBHUB_DOODLE_DRAW_CHOICES, true)) {
         $settings['drawSeconds'] = HBHUB_DOODLE_DEFAULT_SETTINGS['drawSeconds'];
     }
+    if (!is_bool($settings['shortGame'])) {
+        $settings['shortGame'] = HBHUB_DOODLE_DEFAULT_SETTINGS['shortGame'];
+    }
     return $settings;
 }
 
 /**
- * "90 s to draw", for the lobby list and under the game's name.
+ * "90 s to draw" (and ", short game" when it is one), for the lobby list and under the game's name.
  */
 function hbHubDoodleSettingsText(array $settings): string
 {
-    return $settings['drawSeconds'] . ' s to draw';
+    return $settings['drawSeconds'] . ' s to draw' . ($settings['shortGame'] ? ', short game' : '');
 }
 
 /**
- * The host changes the time to draw, while no game is being played. Returns null when it's changed, otherwise why not.
+ * The host changes the time to draw and whether it's a short game ($shortGame: "on", "off" or null to keep it), while
+ * no game is being played. Returns null when they're changed, otherwise why not.
  */
-function hbHubDoodleChangeSettings(array &$state, bool $isHost, mixed $drawSeconds): ?string
+function hbHubDoodleChangeSettings(array &$state, bool $isHost, mixed $drawSeconds, mixed $shortGame): ?string
 {
     if (!$isHost) {
         return 'Only the host can change the settings.';
@@ -120,7 +130,12 @@ function hbHubDoodleChangeSettings(array &$state, bool $isHost, mixed $drawSecon
     if (!in_array($seconds, HBHUB_DOODLE_DRAW_CHOICES, true)) {
         return 'Pick one of the times.';
     }
-    $state['settings'] = ['drawSeconds' => $seconds] + hbHubDoodleSettings($state);
+    if ($shortGame !== null && !in_array($shortGame, ['on', 'off'], true)) {
+        return 'Choose the game\'s length.';
+    }
+    // Missing (a page opened before the setting was there) keeps it as it is
+    $isShort = $shortGame === null ? hbHubDoodleSettings($state)['shortGame'] : $shortGame === 'on';
+    $state['settings'] = ['drawSeconds' => $seconds, 'shortGame' => $isShort] + hbHubDoodleSettings($state);
     return null;
 }
 
@@ -147,6 +162,7 @@ function hbHubDoodleStart(array &$state, bool $isHost, int $nowMs): ?string
         'number' => $state['gameCount'],
         'order' => array_column($state['players'], 'userId'),
         'names' => array_column($state['players'], 'name'),
+        'drawings' => hbHubDoodleDrawings(count($state['players']), hbHubDoodleSettings($state)['shortGame']),
         'step' => 0,
         'stepEndsMs' => $nowMs + hbHubDoodleStepSeconds($state, 0) * 1000,
         'done' => [],
@@ -165,19 +181,24 @@ function hbHubDoodleStepKind(int $step): string
 
 /**
  * How many drawings each chain has for that many players: floor((players - 1) / 2), but at least
- * HBHUB_DOODLE_MIN_DRAWINGS, so 2 for 3 to 6 players, 3 for 7 or 8 and 4 for 9 or 10.
+ * HBHUB_DOODLE_MIN_DRAWINGS and at most HBHUB_DOODLE_MAX_DRAWINGS, so 2 for 3 to 6 players, 3 for 7 or 8 and 4 for 9 or
+ * more. A short game always has HBHUB_DOODLE_SHORT_DRAWINGS.
  */
-function hbHubDoodleDrawings(int $players): int
+function hbHubDoodleDrawings(int $players, bool $isShort = false): int
 {
-    return max(HBHUB_DOODLE_MIN_DRAWINGS, intdiv($players - 1, 2));
+    if ($isShort) {
+        return HBHUB_DOODLE_SHORT_DRAWINGS;
+    }
+    return min(HBHUB_DOODLE_MAX_DRAWINGS, max(HBHUB_DOODLE_MIN_DRAWINGS, intdiv($players - 1, 2)));
 }
 
 /**
- * How many steps the game has, so how long each chain is: the first text, then a drawing and a guess per drawing.
+ * How many steps the game has, so how long each chain is: the first text, then a drawing and a guess per drawing. A
+ * game started before game.drawings was kept had at most 10 players, so working it out gives what it started with.
  */
 function hbHubDoodleSteps(array $game): int
 {
-    return 2 * hbHubDoodleDrawings(count($game['order'])) + 1;
+    return 2 * ($game['drawings'] ?? hbHubDoodleDrawings(count($game['order']))) + 1;
 }
 
 function hbHubDoodleStepSeconds(array $state, int $step): int
