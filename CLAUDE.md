@@ -37,6 +37,9 @@ Last updated 07/12-26
   headless-browser scripts, batch jobs) writes its output line by line to a file as it goes, never only at the end, so
   a run that hangs or gets killed still leaves its results and can be checked while it runs. See "Long runs" below.
 
+
+  When you update an site located in the sitemap, remember to updates its lastmod :)
+
 ## What this is
 
 HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's school, with a virtual-chip casino
