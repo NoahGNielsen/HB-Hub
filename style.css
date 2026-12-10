@@ -1,0 +1,58 @@
+/* Styles for matfyskomnulidt.dk: one plain, readable column for the blog posts. */
+
+body {
+    margin: 0;
+    padding: 0 1rem;
+    background: #fafaf7;
+    color: #222;
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1.6;
+}
+
+.site-header,
+main,
+.site-footer {
+    max-width: 40rem;
+    margin: 0 auto;
+}
+
+.site-header {
+    padding: 2.5rem 0 1rem;
+    border-bottom: 2px solid #222;
+}
+
+.site-header h1 {
+    margin: 0;
+    font-size: 2.2rem;
+}
+
+.tagline {
+    margin: 0.25rem 0 0;
+    color: #555;
+}
+
+article {
+    padding: 1.5rem 0;
+    border-bottom: 1px solid #ddd;
+}
+
+article h2 {
+    margin: 0;
+    font-size: 1.4rem;
+}
+
+.meta {
+    margin: 0.25rem 0 1rem;
+    color: #777;
+    font-size: 0.9rem;
+}
+
+a {
+    color: #0b5cad;
+}
+
+.site-footer {
+    padding: 1.5rem 0 3rem;
+    color: #555;
+    font-size: 0.9rem;
+}

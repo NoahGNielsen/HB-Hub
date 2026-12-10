@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://matfyskomnulidt.dk/sitemap.xml
