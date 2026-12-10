@@ -3265,7 +3265,7 @@
         for (const drillId of Object.keys(PLANETS[planetId].drills)) {
             km += drillOutput(s, planetId, drillId) * (1 + treeCount(s, planetId, drillId, 'click') * TREE.click1.value);
         }
-        let times = 1;
+        let times = hasCleared(s, 'handsOnly') ? CONFIG.clearedDigClicks : 1; // as a dig does it
         for (const [abilityId, ability] of Object.entries(ABILITIES)) {
             if (ability.planet === planetId && ability.type === 'clicks' && abilityOn(s, abilityId)) times *= ability.value;
         }

@@ -45,11 +45,13 @@ $rulesNumber = static function (float $number): string {
     </li>
     <li>
         Hver Strange Matter, du nogensinde har tjent, gør al minedrift
-        <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, og de ganges sammen:
-        100 giver &times;<?= number_format(HBHUB_MINER_STRANGE_BASE ** 100, 2, ',', '.') ?>, og 1.000 giver
-        &times;<?= number_format(HBHUB_MINER_STRANGE_BASE ** 1000, 0, ',', '.') ?>. Det er aldrig mindre end 1 + din Strange
-        Matter, og grundtallet (<?= number_format(HBHUB_MINER_STRANGE_BASE, 3, ',', '.') ?>) bliver større med Iron Universe
-        og alle Tier III-Anomalies.
+        <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, og de ganges sammen,
+        men det giver aldrig mindre end 1 + din Strange Matter gange: 100 giver &times;101, og grundtallet
+        (<?= number_format(HBHUB_MINER_STRANGE_BASE, 3, ',', '.') ?>) tager først over ved omkring
+        <?php $rulesStrangeFrom = 1; while (HBHUB_MINER_STRANGE_BASE ** $rulesStrangeFrom <= 1 + $rulesStrangeFrom) { $rulesStrangeFrom++; } ?>
+        <?= number_format(round($rulesStrangeFrom, -1), 0, ',', '.') ?> Strange Matter; 3.000 giver
+        &times;<?= number_format(HBHUB_MINER_STRANGE_BASE ** 3000, 0, ',', '.') ?>. Grundtallet bliver større med Iron Universe
+        og alle Tier III-Anomalies, så det tager over tidligere.
     </li>
     <li>
         Strange Matter bruges i færdighedstræet, på <?= count(HBHUB_MINER_SKILLS) ?> færdigheder, du beholder for altid. Det

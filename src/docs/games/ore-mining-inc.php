@@ -189,7 +189,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                         <td>Big Rip <kbd>R</kbd></td>
                                         <td>Efter <?= number_format(HBHUB_MINER_RIP_ANTI, 0, ',', '.') ?> Antimatter i et multivers</td>
                                         <td>Alt ovenfor, også Antimatter og dens opgraderinger</td>
-                                        <td>Strange Matter: mere for hver ti gange så meget Antimatter, men langsomt. Hver, du nogensinde har tjent, gør al produktion <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, oven i alle dem før (de ganges sammen), og den køber færdigheder</td>
+                                        <td>Strange Matter: mere for hver ti gange så meget Antimatter, men langsomt. Hver, du nogensinde har tjent, gør al produktion <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, oven i alle dem før (de ganges sammen, men aldrig mindre end 1 + din Strange Matter gange), og den køber færdigheder</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -427,7 +427,9 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <li><strong>Alle Tier III:</strong> grundtallet +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> mere (<?= number_format(HBHUB_MINER_STRANGE_BASE + HBHUB_MINER_CLEARED_STRANGE_IRON + HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> i alt) og titlen <strong>Tamer of Rifts</strong> på ranglisten.</li>
                         </ul>
                         <p>
-                            Strange Matter gør aldrig din produktion mindre end 1 + din Strange Matter gange, uanset grundtallet.
+                            Strange Matter gør aldrig din produktion mindre end 1 + din Strange Matter gange, uanset grundtallet. Grundtallet
+                            tæller derfor først, når det giver mere end det: med <?= number_format(HBHUB_MINER_STRANGE_BASE, 3, ',', '.') ?> fra
+                            omkring 1.460 Strange Matter, med 1,006 fra omkring 1.180 og med 1,008 fra omkring 850.
                         </p>
                         <p>Målene kan stadig ændre sig, efterhånden som Anomalies bliver balanceret.</p>
                     </section>
