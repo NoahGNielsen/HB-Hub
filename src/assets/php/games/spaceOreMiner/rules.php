@@ -122,11 +122,27 @@ $rulesNumber = static function (float $number): string {
         er. Hvert klik på Jorden graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 1, ',', '.') ?> cm plus et
         sekunds arbejde fra dine bor (og tæller med i de samme <?= HBHUB_MINER_CLICKS_PER_SECOND ?> klik i sekundet som
         asteroiden). Borene er motoren: de graver for dig, også mens du er væk (med
-        <?= round(HBHUB_MINER_DRILL_AWAY * 100) ?> % af farten), og hvert lag åbner et nyt og stærkere bor
+        <?= round(HBHUB_MINER_DRILL_AWAY * 100) ?> % af farten). Der er fire slags bor, og de stærkere låses op med Geology
         (<?php $rulesDrills = []; foreach ($rulesEarth['drills'] as $rulesDrill) {
-            $rulesDrills[] = $rulesDrill['name'] . (isset($rulesDrill['from']) ? ' fra ' . $rulesEarth['layers'][$rulesDrill['from']]['name'] : ' fra start');
-        } echo htmlspecialchars(implode(', ', array_slice($rulesDrills, 0, -1)) . ' og ' . end($rulesDrills)); ?>,
-        hver <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % dyrere end den før af samme slags). Jo dybere, jo hårdere
+            $rulesDrills[] = $rulesDrill['name'] . ($rulesDrill['unlock'] > 0 ? ' for ' . number_format($rulesDrill['unlock'], 0, ',', '.') . ' Geology' : ' fra start');
+        } echo htmlspecialchars(implode(', ', array_slice($rulesDrills, 0, -1)) . ' og ' . end($rulesDrills)); ?>).
+        Hvert bor er <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % dyrere end det før af samme slags, og du kan have
+        op til <?= HBHUB_MINER_DRILL_CAP ?> af hver slags. Hver slags bor har sit eget færdighedstræ, købt med Geology, med
+        fire linjer på tre trin: plads til flere bor (op til <?= HBHUB_MINER_DRILL_TREE['cap3']['value'] ?>), dobbelt så
+        hurtige bor, et sekunds arbejde mere fra boret i hvert klik og <?= round((1 - HBHUB_MINER_DRILL_TREE['cheap1']['value']) * 100) ?> %
+        billigere bor. Trinene åbner, når du ejer <?= htmlspecialchars(implode(', ', array_slice(HBHUB_MINER_TREE_ROWS, 0, -1)) . ' og ' . HBHUB_MINER_TREE_ROWS[count(HBHUB_MINER_TREE_ROWS) - 1]) ?>
+        bor af den slags. Dertil Teamwork (+<?= HBHUB_MINER_DRILL_TREE['synergy']['value'] * 100 ?> % for hvert bor, du
+        ejer af de andre slags), Rich Seams (+<?= HBHUB_MINER_DRILL_TREE['rich']['value'] * 100 ?> % Geology fra borets
+        km), en evne og til sidst Master, der gør boret <?= HBHUB_MINER_DRILL_TREE['ultimate']['value'] ?> gange så
+        hurtigt. Evnerne bruges med en knap og er klar igen et stykke tid efter:
+        <?php $rulesAbilities = []; foreach (HBHUB_MINER_DRILL_ABILITIES as $rulesAbility) {
+            $rulesAbilities[] = $rulesAbility['name'] . ' (' . ($rulesAbility['type'] === 'clicks' ? 'klik graver ' . $rulesAbility['value'] . ' gange så langt'
+                : ($rulesAbility['type'] === 'away' ? 'borene graver med fuld fart, mens du er væk'
+                : ($rulesAbility['type'] === 'drills' ? 'borene graver ' . $rulesAbility['value'] . ' gange så hurtigt' : 'alle lag er bløde som jord')))
+                . ' i ' . ($rulesAbility['ms'] >= 3600000 ? $rulesAbility['ms'] / 3600000 . ' timer' : $rulesAbility['ms'] / 1000 . ' sekunder')
+                . ', klar igen efter ' . ($rulesAbility['cooldown'] >= 3600000 ? $rulesAbility['cooldown'] / 3600000 . ' timer' : $rulesAbility['cooldown'] / 60000 . ' minutter') . ')';
+        } echo htmlspecialchars(implode(', ', array_slice($rulesAbilities, 0, -1)) . ' og ' . end($rulesAbilities)); ?>.
+        Jo dybere, jo hårdere
         er laget, så samme arbejde graver kortere:
         <?php $rulesHard = []; foreach ($rulesEarth['layers'] as $rulesLayer) {
             $rulesHard[] = $rulesLayer['name'] . ' ' . round($rulesLayer['hard'] * 100) . ' %';

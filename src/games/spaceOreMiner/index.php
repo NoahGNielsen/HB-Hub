@@ -1196,7 +1196,9 @@ if ($guestGame === null && $minerErrorReportsOn) {
 
                 <div class="miner-milky-lists">
                     <h3 class="miner-store-title">Drills</h3>
-                    <ul class="miner-perks miner-milky-drills" data-miner-drills></ul>
+                    <p class="miner-engine-small">Each kind of drill has its own skill tree, bought with Geology. Its diamond node gives the drill an ability.</p>
+                    <!-- Built by renderDrills() in spaceOreMiner.js: one card each, with Buy, Skill tree and the ability -->
+                    <ul class="miner-drill-cards" data-miner-drills></ul>
                     <h3 class="miner-store-title">What the layers give</h3>
                     <ul class="miner-milky-perks" data-miner-layer-perks></ul>
                 </div>
@@ -1323,6 +1325,30 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <button type="button" class="miner-popup-close" data-miner-close aria-label="Close">&times;</button>
                 </div>
                 <ul class="miner-achievement-list" data-miner-achievements></ul>
+            </div>
+        </dialog>
+
+        <!-- A drill's skill tree (HBHUB_MINER_DRILL_TREE), drawn by renderTree() in spaceOreMiner.js for the drill picked -->
+        <dialog class="games-dialog miner-popup miner-tree-popup" data-miner-popup="tree" aria-labelledby="miner-tree-title">
+            <div class="miner-popup-body">
+                <div class="miner-popup-head">
+                    <h2 id="miner-tree-title" data-miner-tree-title>Skill tree</h2>
+                    <button type="button" class="miner-popup-close" data-miner-close aria-label="Close">&times;</button>
+                </div>
+                <p class="miner-tree-sub" data-miner-tree-sub></p>
+                <div class="miner-tree-layout">
+                    <div class="miner-tree-scroll">
+                        <div class="miner-tree-canvas" data-miner-tree-canvas>
+                            <svg class="miner-tree-lines" viewBox="0 0 780 520" preserveAspectRatio="none" aria-hidden="true" data-miner-tree-lines></svg>
+                        </div>
+                    </div>
+                    <div class="miner-tree-info" data-miner-tree-info aria-live="polite"></div>
+                </div>
+                <ul class="miner-tree-legend" aria-label="What the colours mean">
+                    <li class="is-owned">Owned</li>
+                    <li class="is-ready">Ready to buy</li>
+                    <li class="is-locked">Locked</li>
+                </ul>
             </div>
         </dialog>
 

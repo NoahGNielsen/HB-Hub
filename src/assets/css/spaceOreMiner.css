@@ -7128,3 +7128,435 @@ body:has(.miner[data-backdrop="aurora"]),
     animation: none;
   }
 }
+
+/* The Milky Way's drill cards (renderDrills() in spaceOreMiner.js): four in a row where there's room, each with the
+   owned/cap bar, its speed, the tree's progress, the ability's button (amber) and Buy (blue) / Skill tree */
+.miner-drill-cards {
+  margin: 0 0 var(--miner-gap);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  list-style: none;
+}
+
+.miner-drill-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid #2a3140;
+  border-radius: 14px;
+  background: var(--secondary);
+}
+
+.miner-drill-card.is-affordable {
+  border-color: color-mix(in srgb, var(--miner-milky) 60%, transparent);
+}
+
+.miner-drill-card.is-locked {
+  border-style: dashed;
+}
+
+.miner-drill-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.miner-drill-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.miner-drill-icon .miner-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.miner-drill-card.is-locked .miner-drill-icon {
+  opacity: 0.6;
+}
+
+.miner-drill-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.miner-drill-name {
+  font-weight: 800;
+}
+
+.miner-drill-owned,
+.miner-drill-upgrades {
+  font-size: 0.85rem;
+  color: var(--primary);
+}
+
+.miner-drill-rate {
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.miner-drill-bar {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: none;
+  border-radius: 4px;
+  background: #262c37;
+  overflow: hidden;
+}
+
+.miner-drill-bar::-webkit-progress-bar {
+  background: #262c37;
+}
+
+.miner-drill-bar::-webkit-progress-value {
+  border-radius: 4px;
+  background: #5fd068;
+}
+
+.miner-drill-bar::-moz-progress-bar {
+  border-radius: 4px;
+  background: #5fd068;
+}
+
+.miner-drill-ability {
+  min-height: 44px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--miner-engine);
+  border-radius: 12px;
+  background: #2a2016;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.miner-drill-ability:disabled {
+  border-color: #3a4252;
+  background: transparent;
+  color: var(--primary);
+  cursor: default;
+}
+
+.miner-drill-ability.is-on {
+  border-color: var(--miner-engine);
+  color: var(--miner-engine);
+}
+
+.miner-drill-ability-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.miner-drill-ability-icon .miner-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.miner-drill-buttons {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.miner-drill-buy,
+.miner-drill-tree,
+.miner-tree-buy {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.miner-drill-buy,
+.miner-tree-buy {
+  flex: 1 1 auto;
+  border: none;
+  background: var(--miner-milky);
+  color: var(--background);
+}
+
+.miner-drill-tree {
+  flex: none;
+  border: 1px solid #3a4252;
+  background: transparent;
+  color: var(--text);
+}
+
+.miner-drill-buy:disabled,
+.miner-tree-buy:disabled {
+  background: #2a3140;
+  color: var(--primary);
+  cursor: default;
+}
+
+:is(.miner-drill-buy, .miner-drill-tree, .miner-drill-ability, .miner-tree-buy, .miner-tree-node):focus-visible {
+  outline: 3px solid var(--miner-gold);
+  outline-offset: 2px;
+}
+
+/* A drill's skill tree (renderTree()): the nodes on a 780 × 520 drawing that keeps its shape (scrolls sideways on
+   narrow screens), with the picked node's details beside it */
+.games-dialog.miner-popup.miner-tree-popup {
+  width: min(1140px, calc(100vw - 32px));
+}
+
+.miner-tree-sub {
+  color: var(--primary);
+  font-size: 0.9rem;
+}
+
+.miner-tree-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 16px;
+  align-items: start;
+}
+
+.miner-tree-scroll {
+  overflow-x: auto;
+  border-radius: 16px;
+}
+
+.miner-tree-canvas {
+  position: relative;
+  min-width: 560px;
+  aspect-ratio: 780 / 520;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 0%, #1c2433 0%, #12161d 70%);
+  border: 1px solid #2a3140;
+}
+
+.miner-tree-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.miner-tree-lines line {
+  stroke: #3a4252;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.miner-tree-lines line.is-owned {
+  stroke: var(--miner-milky);
+}
+
+.miner-tree-root,
+.miner-tree-label,
+.miner-tree-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.miner-tree-root {
+  padding: 6px 12px 6px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid #5fd068;
+  border-radius: 12px;
+  background: #16261b;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.miner-tree-root-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.miner-tree-root-icon .miner-icon,
+.miner-tree-node-icon .miner-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.miner-tree-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.miner-tree-node {
+  width: 8.5%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  min-width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #5a6478;
+  border-radius: 12px;
+  background: #151920;
+  cursor: pointer;
+}
+
+/* Sized from the node's width (a height in % would grow the node instead) */
+.miner-tree-node-icon {
+  width: 60%;
+  aspect-ratio: 1;
+  display: block;
+}
+
+.miner-tree-node-icon .miner-icon {
+  display: block;
+}
+
+.miner-tree-node.is-locked .miner-tree-node-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.miner-tree-node.is-ready {
+  border: 2px solid #3a4252;
+  background: #1b2029;
+}
+
+.miner-tree-node.is-owned {
+  border: 2px solid var(--miner-milky);
+  background: #223349;
+}
+
+.miner-tree-node.is-circle {
+  border-radius: 50%;
+}
+
+.miner-tree-node.is-diamond {
+  border-radius: 8px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.miner-tree-node.is-diamond .miner-tree-node-icon {
+  transform: rotate(-45deg);
+}
+
+.miner-tree-node.is-diamond.is-owned {
+  border-color: var(--miner-engine);
+  background: #2a2016;
+}
+
+.miner-tree-node.is-hexagon {
+  width: 11%;
+  border: none;
+  border-radius: 0;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0% 50%);
+  background: #2a3140;
+}
+
+.miner-tree-node.is-hexagon.is-ready {
+  background: #4a4128;
+}
+
+.miner-tree-node.is-hexagon.is-owned {
+  background: var(--miner-gold);
+}
+
+.miner-tree-node.is-picked {
+  box-shadow: 0 0 0 3px var(--background), 0 0 0 6px var(--miner-gold);
+}
+
+.miner-tree-info {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #2a3140;
+  border-radius: 16px;
+  background: var(--background);
+}
+
+.miner-tree-kind {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2a3140;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.miner-tree-name {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.games-dialog .miner-tree-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #c9d1dd;
+}
+
+.miner-tree-details {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 0.85rem;
+}
+
+.miner-tree-details dt {
+  color: var(--primary);
+}
+
+.miner-tree-details dd {
+  margin: 0;
+}
+
+.miner-tree-legend {
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--primary);
+}
+
+.miner-tree-legend li::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  display: inline-block;
+  vertical-align: -1px;
+  border-radius: 3px;
+}
+
+.miner-tree-legend .is-owned::before {
+  border: 2px solid var(--miner-milky);
+  background: #223349;
+}
+
+.miner-tree-legend .is-ready::before {
+  border: 2px solid #3a4252;
+  background: #1b2029;
+}
+
+.miner-tree-legend .is-locked::before {
+  border: 1px dashed #5a6478;
+  background: #151920;
+}
+
+@media (max-width: 860px) {
+  .miner-tree-layout {
+    grid-template-columns: 1fr;
+  }
+}

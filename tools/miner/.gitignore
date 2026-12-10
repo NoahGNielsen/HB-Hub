@@ -3,3 +3,6 @@ config.json
 parity-php.json
 sim/*.log
 sim/out/
+preview/www/
+preview/save.json
+preview/hbHubSiteConfig.php

@@ -26,13 +26,21 @@ export function rulesSource() {
     return { body, names: [...names] };
 }
 
-/** Runs the rules with config (the parsed hbHubMinerConfig()) and returns {name: value} for all of them. */
-export function loadRules(config) {
-    const { body, names } = rulesSource();
+/**
+ * Runs the rules with config (the parsed hbHubMinerConfig()) and returns {name: value} for all of them. patches: [from,
+ * to] text replacements in the rules first (each must match once), for the sims only (never the parity test), and
+ * globals: names the patched code can read (e.g. SIM_ORE_RATE).
+ */
+export function loadRules(config, { patches = [], globals = {} } = {}) {
+    let { body, names } = rulesSource();
+    for (const [from, to] of patches) {
+        if (body.split(from).length !== 2) throw new Error('rules.mjs: the patch must match once: ' + from);
+        body = body.replace(from, () => to);
+    }
     const root = { dataset: { config: JSON.stringify(config), save: '/save', tab: 'test', icons: '/icons.svg' } };
     const fakeDocument = { querySelector: () => root };
     const code = '(function (document) {\n' + body + '\nreturn {' + names.join(', ') + '};\n})';
-    const context = vm.createContext({ console, Math, JSON, Number, Object, Array, String, Set, Map, Infinity, NaN, isFinite, parseInt, parseFloat, Date });
+    const context = vm.createContext({ console, Math, JSON, Number, Object, Array, String, Set, Map, Infinity, NaN, isFinite, parseInt, parseFloat, Date, ...globals });
     const factory = vm.runInContext(code, context, { filename: 'spaceOreMiner.rules.js' });
     return factory(fakeDocument);
 }

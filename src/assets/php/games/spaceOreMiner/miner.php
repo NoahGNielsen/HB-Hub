@@ -1199,7 +1199,9 @@ const HBHUB_MINER_EXCITE_PER_PLANET = 5; // the highest energy level, for each p
 // of it gives (so the first layer has none). The bottom of the last layer is the planet's centre, where digging ends: it
 // gives 'centrePerk' and the asteroid skin 'skin' (HBHUB_MINER_SKINS). 'drills' dig 'km' a second each (before the
 // speed-ups and the hardness), cost 'cost' of the currency for the first and HBHUB_MINER_DRILL_GROWTH times as much for
-// each next one, and can only be bought once the digging reaches the top of their 'from' layer (none: from the start).
+// each next one, and are unlocked for 'unlock' of it (0: from the start). Each has its own skill tree
+// (HBHUB_MINER_DRILL_TREE), whose nodes cost more the higher its 'tier' (0 to 3), and whose diamond node gives its
+// 'ability' (HBHUB_MINER_DRILL_ABILITIES).
 // More planets (the Moon, Mars, ...) only need adding here, with their electrons in HBHUB_MINER_ELECTRONS.
 const HBHUB_MINER_PLANETS = [
     'earth' => ['name' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample',
@@ -1210,15 +1212,88 @@ const HBHUB_MINER_PLANETS = [
             'innerCore' => ['name' => 'Inner Core', 'to' => 6371, 'perKm' => 40000, 'hard' => 0.02, 'perk' => 'geomagnetic'],
         ],
         'drills' => [
-            'auger' => ['name' => 'Hand Auger', 'plural' => 'Hand Augers', 'icon' => 'auger', 'cost' => 5, 'km' => 2e-6,
-                'text' => 'A long screw and a lot of patience. Digs about 7 metres an hour, on a good day.'],
-            'rig' => ['name' => 'Rotary Rig', 'plural' => 'Rotary Rigs', 'icon' => 'rotaryRig', 'cost' => 80, 'km' => 2e-5,
-                'from' => 'mantle', 'text' => 'A proper drilling rig, the kind with a tower and a hard hat rule.'],
-            'bore' => ['name' => 'Deep Bore', 'plural' => 'Deep Bores', 'icon' => 'deepBore', 'cost' => 380, 'km' => 5e-5,
-                'from' => 'outerCore', 'text' => 'Bores so deep the rock comes up warm. Do not ask what it is warmed by.'],
-            'lance' => ['name' => 'Plasma Lance', 'plural' => 'Plasma Lances', 'icon' => 'plasmaLance', 'cost' => 1850, 'km' => 1.7e-4,
-                'from' => 'innerCore', 'text' => 'Melts a way through solid iron. The iron had it coming.'],
+            'auger' => ['name' => 'Hand Auger', 'plural' => 'Hand Augers', 'icon' => 'auger', 'cost' => 5, 'km' => 5e-9,
+                'unlock' => 0, 'tier' => 0, 'ability' => 'elbowGrease',
+                'text' => 'A long screw and a lot of patience. Mostly patience.'],
+            'rig' => ['name' => 'Rotary Rig', 'plural' => 'Rotary Rigs', 'icon' => 'rotaryRig', 'cost' => 80, 'km' => 5e-8,
+                'unlock' => 430, 'tier' => 1, 'ability' => 'nightShift',
+                'text' => 'A proper drilling rig, the kind with a tower and a hard hat rule.'],
+            'bore' => ['name' => 'Deep Bore', 'plural' => 'Deep Bores', 'icon' => 'deepBore', 'cost' => 380, 'km' => 1.3e-7,
+                'unlock' => 1000, 'tier' => 2, 'ability' => 'seismicPulse',
+                'text' => 'Bores so deep the rock comes up warm. Do not ask what it is warmed by.'],
+            'lance' => ['name' => 'Plasma Lance', 'plural' => 'Plasma Lances', 'icon' => 'plasmaLance', 'cost' => 1850, 'km' => 4.3e-7,
+                'unlock' => 13000, 'tier' => 3, 'ability' => 'meltdown',
+                'text' => 'Melts a way through solid iron. The iron had it coming.'],
         ]],
+];
+
+// How many of each drill can be owned before its tree's More drills nodes ('cap' ones) raise it
+const HBHUB_MINER_DRILL_CAP = 25;
+// Each drill's skill tree, the same for every drill. A node costs HBHUB_MINER_TREE_COST times its 'price', times
+// HBHUB_MINER_TREE_TIER to the power of the drill's 'tier', in the planet's currency. It needs the nodes in 'needs', and
+// HBHUB_MINER_TREE_ROWS[row - 1] of that drill owned. 'type' says what it does, for that drill only:
+// - cap: up to 'value' of it can be owned (the highest of these bought).
+// - speed: it digs 'value' times as fast (each multiplies).
+// - click: each click on the planet also digs 'value' more seconds of what it digs (added up).
+// - cheap: it costs 'value' times as much (each multiplies).
+// - synergy: it digs 'value' more (0.01 = +1%) for each drill of the planet's other kinds owned.
+// - rich: what it digs gives 'value' more of the currency (0.5 = +50%), clicks' share of it too.
+// - ability: the drill's HBHUB_MINER_DRILL_ABILITIES ability can be used.
+// - ultimate: it digs 'value' times as fast.
+// 'line' and 'row' place it in the tree (the four lines of three, and the special nodes between them).
+const HBHUB_MINER_TREE_COST = 310;
+const HBHUB_MINER_TREE_TIER = 3;
+const HBHUB_MINER_TREE_ROWS = [10, 25, 50];
+const HBHUB_MINER_DRILL_TREE = [
+    'cap1' => ['name' => 'Bigger Shed', 'type' => 'cap', 'value' => 50, 'line' => 'cap', 'row' => 1, 'price' => 1, 'needs' => [],
+        'text' => 'Room for up to 50 of them.'],
+    'cap2' => ['name' => 'Second Shed', 'type' => 'cap', 'value' => 75, 'line' => 'cap', 'row' => 2, 'price' => 4, 'needs' => ['cap1'],
+        'text' => 'Room for up to 75 of them.'],
+    'cap3' => ['name' => 'Drill Yard', 'type' => 'cap', 'value' => 100, 'line' => 'cap', 'row' => 3, 'price' => 16, 'needs' => ['cap2'],
+        'text' => 'Room for up to 100 of them.'],
+    'speed1' => ['name' => 'Sharper Bits', 'type' => 'speed', 'value' => 2, 'line' => 'speed', 'row' => 1, 'price' => 1, 'needs' => [],
+        'text' => 'They dig twice as fast.'],
+    'speed2' => ['name' => 'Better Grip', 'type' => 'speed', 'value' => 2, 'line' => 'speed', 'row' => 2, 'price' => 4, 'needs' => ['speed1'],
+        'text' => 'They dig twice as fast again.'],
+    'speed3' => ['name' => 'Diamond Tips', 'type' => 'speed', 'value' => 2, 'line' => 'speed', 'row' => 3, 'price' => 16, 'needs' => ['speed2'],
+        'text' => 'They dig twice as fast again.'],
+    'click1' => ['name' => 'Hand Crank', 'type' => 'click', 'value' => 1, 'line' => 'click', 'row' => 1, 'price' => 1, 'needs' => [],
+        'text' => 'Each click on the planet also digs one more second of what they dig.'],
+    'click2' => ['name' => 'Two Hands', 'type' => 'click', 'value' => 1, 'line' => 'click', 'row' => 2, 'price' => 4, 'needs' => ['click1'],
+        'text' => 'Each click digs one more second of what they dig.'],
+    'click3' => ['name' => 'Rhythm', 'type' => 'click', 'value' => 1, 'line' => 'click', 'row' => 3, 'price' => 16, 'needs' => ['click2'],
+        'text' => 'Each click digs one more second of what they dig.'],
+    'cheap1' => ['name' => 'Bulk Steel', 'type' => 'cheap', 'value' => 0.9, 'line' => 'cheap', 'row' => 1, 'price' => 1, 'needs' => [],
+        'text' => 'They cost 10% less.'],
+    'cheap2' => ['name' => 'Spare Parts', 'type' => 'cheap', 'value' => 0.9, 'line' => 'cheap', 'row' => 2, 'price' => 4, 'needs' => ['cheap1'],
+        'text' => 'They cost 10% less again.'],
+    'cheap3' => ['name' => 'Own Factory', 'type' => 'cheap', 'value' => 0.9, 'line' => 'cheap', 'row' => 3, 'price' => 16, 'needs' => ['cheap2'],
+        'text' => 'They cost 10% less again.'],
+    'synergy' => ['name' => 'Teamwork', 'type' => 'synergy', 'value' => 0.01, 'line' => 'synergy', 'row' => 3, 'price' => 32,
+        'needs' => ['cap3'], 'text' => 'They dig 1% faster for each drill of the other kinds you own.'],
+    'rich' => ['name' => 'Rich Seams', 'type' => 'rich', 'value' => 0.5, 'line' => 'rich', 'row' => 3, 'price' => 32,
+        'needs' => ['cheap3'], 'text' => 'What they dig gives 50% more of the planet\'s currency.'],
+    'ability' => ['name' => 'Ability', 'type' => 'ability', 'line' => 'ability', 'row' => 2, 'price' => 8,
+        'needs' => ['speed2', 'click2'], 'text' => 'Unlocks the drill\'s ability.'],
+    'ultimate' => ['name' => 'Master', 'type' => 'ultimate', 'value' => 10, 'line' => 'ultimate', 'row' => 3, 'price' => 160,
+        'needs' => ['cap3', 'speed3', 'click3', 'cheap3', 'synergy', 'rich', 'ability'],
+        'text' => 'They dig 10 times as fast.'],
+];
+// The drills' abilities (their tree's diamond node): used with the ability action, each lasts 'ms' from then on and can
+// be used again 'cooldown' ms after it was. Only for the Milky Way, never in an Anomaly. 'type':
+// - clicks: clicks on the drill's planet dig 'value' times as much.
+// - away: while away, the planet's drills dig at full speed instead of HBHUB_MINER_DRILL_AWAY of it.
+// - drills: the planet's drills dig 'value' times as fast.
+// - hardness: digging the planet ignores the layers' hardness (it digs as fast as in hardness 1).
+const HBHUB_MINER_DRILL_ABILITIES = [
+    'elbowGrease' => ['name' => 'Elbow Grease', 'planet' => 'earth', 'drill' => 'auger', 'type' => 'clicks', 'value' => 5,
+        'ms' => 30000, 'cooldown' => 300000, 'text' => 'Clicks on Earth dig 5 times as much for 30 seconds.'],
+    'nightShift' => ['name' => 'Night Shift', 'planet' => 'earth', 'drill' => 'rig', 'type' => 'away',
+        'ms' => 28800000, 'cooldown' => 86400000, 'text' => 'For 8 hours, Earth\'s drills dig at full speed while you\'re away.'],
+    'seismicPulse' => ['name' => 'Seismic Pulse', 'planet' => 'earth', 'drill' => 'bore', 'type' => 'drills', 'value' => 3,
+        'ms' => 60000, 'cooldown' => 1800000, 'text' => 'All of Earth\'s drills dig 3 times as fast for a minute.'],
+    'meltdown' => ['name' => 'Meltdown', 'planet' => 'earth', 'drill' => 'lance', 'type' => 'hardness',
+        'ms' => 30000, 'cooldown' => 7200000, 'text' => 'For 30 seconds, digging Earth ignores how hard the rock is.'],
 ];
 
 // What reaching a layer gives, kept for good. 'type' says what (never production):
@@ -1413,6 +1488,12 @@ function hbHubMinerConfig(): array
         'layerPerks' => HBHUB_MINER_LAYER_PERKS,
         'electrons' => HBHUB_MINER_ELECTRONS,
         'drillGrowth' => HBHUB_MINER_DRILL_GROWTH,
+        'drillCap' => HBHUB_MINER_DRILL_CAP,
+        'treeCost' => HBHUB_MINER_TREE_COST,
+        'treeTier' => HBHUB_MINER_TREE_TIER,
+        'treeRows' => HBHUB_MINER_TREE_ROWS,
+        'drillTree' => HBHUB_MINER_DRILL_TREE,
+        'drillAbilities' => HBHUB_MINER_DRILL_ABILITIES,
         'exciteStep' => HBHUB_MINER_EXCITE_STEP,
         'exciteCost' => HBHUB_MINER_EXCITE_COST,
         'excitePerPlanet' => HBHUB_MINER_EXCITE_PER_PLANET,
@@ -1771,9 +1852,19 @@ function hbHubMinerNormalizeMilkyWay(mixed $milkyWay): ?array
             continue; // not opened
         }
         $saved = is_array($savedPlanets[$planetId] ?? null) ? $savedPlanets[$planetId] : [];
+        $savedUnlocked = is_array($saved['unlocked'] ?? null) ? $saved['unlocked'] : [];
         $drills = [];
+        $unlocked = [];
+        $tree = [];
         foreach ($planet['drills'] as $drillId => $drill) {
             $drills[$drillId] = max(0, (int) ($saved['drills'][$drillId] ?? 0));
+            // Unlocked: bought, free, or (a save from before unlocking) owned already
+            if ($drill['unlock'] <= 0 || $drills[$drillId] > 0 || in_array($drillId, $savedUnlocked, true)) {
+                $unlocked[] = $drillId;
+            }
+            $savedTree = is_array($saved['tree'][$drillId] ?? null) ? $saved['tree'][$drillId] : [];
+            $tree[$drillId] = array_values(array_filter(array_keys(HBHUB_MINER_DRILL_TREE),
+                static fn (string $nodeId): bool => in_array($nodeId, $savedTree, true)));
         }
         $planets[$planetId] = [
             'depth' => min(max(0.0, (float) ($saved['depth'] ?? 0)), (float) hbHubMinerPlanetEnd($planetId)),
@@ -1781,6 +1872,8 @@ function hbHubMinerNormalizeMilkyWay(mixed $milkyWay): ?array
             'earned' => max(0.0, (float) ($saved['earned'] ?? 0)),
             'clicks' => max(0, (int) ($saved['clicks'] ?? 0)),
             'drills' => $drills,
+            'unlocked' => $unlocked, // drill ids, in HBHUB_MINER_PLANETS's order
+            'tree' => $tree, // drill id => the HBHUB_MINER_DRILL_TREE nodes bought, in its order
         ];
     }
     $electrons = [];
@@ -1789,7 +1882,14 @@ function hbHubMinerNormalizeMilkyWay(mixed $milkyWay): ?array
             $electrons[(string) $electronId] = HBHUB_MINER_ELECTRONS[$electronId]['excite'] ? max(0, (int) $level) : 0;
         }
     }
-    return ['planets' => $planets, 'electrons' => $electrons];
+    // HBHUB_MINER_DRILL_ABILITIES id => when it was last used (ms)
+    $abilities = [];
+    foreach (is_array($milkyWay['abilities'] ?? null) ? $milkyWay['abilities'] : [] as $abilityId => $at) {
+        if (isset(HBHUB_MINER_DRILL_ABILITIES[$abilityId]) && is_numeric($at)) {
+            $abilities[(string) $abilityId] = (int) $at;
+        }
+    }
+    return ['planets' => $planets, 'electrons' => $electrons, 'abilities' => $abilities];
 }
 
 /**
@@ -1822,6 +1922,7 @@ function hbHubMinerView(array $state): array
     $state['anomalies'] = (object) $state['anomalies'];
     if ($state['milkyWay'] !== null) {
         $state['milkyWay']['electrons'] = (object) $state['milkyWay']['electrons'];
+        $state['milkyWay']['abilities'] = (object) $state['milkyWay']['abilities'];
     }
     if ($state['anomaly'] !== null) {
         $state['anomaly']['state'] = hbHubMinerView($state['anomaly']['state']);
@@ -2635,6 +2736,15 @@ function hbHubMinerAdvance(array &$state, int $to, int $fullUntil = PHP_INT_MAX,
         if ($state['afterglow'] > $state['tick'] && $state['afterglow'] < $next) {
             $next = $state['afterglow'];
         }
+        // A drill's ability running out (hbHubMinerAbilityOn()), in the player's own game
+        if ($state['milkyWay'] !== null && $state['mods'] === []) {
+            foreach ($state['milkyWay']['abilities'] as $abilityId => $at) {
+                $end = $at + HBHUB_MINER_DRILL_ABILITIES[$abilityId]['ms'];
+                if ($end > $state['tick'] && $end < $next) {
+                    $next = $end;
+                }
+            }
+        }
 
         $rate = hbHubMinerRate($state, $state['tick']);
         $share = $state['tick'] >= $fullUntil ? hbHubMinerEngineEffects($state)['offline'] * (hbHubMinerHasDark($state, 'timeDilation') ? 2 : 1)
@@ -2651,7 +2761,7 @@ function hbHubMinerAdvance(array &$state, int $to, int $fullUntil = PHP_INT_MAX,
         }
         hbHubMinerEarn($state, $ore);
         if ($state['milkyWay'] !== null) { // the Milky Way's drills: HBHUB_MINER_DRILL_AWAY while away (and its own perks)
-            hbHubMinerDrillsDig($state, $next - $state['tick'], $state['tick'] >= $fullUntil ? HBHUB_MINER_DRILL_AWAY * hbHubMinerMilkyEffects($state)['awayDig'] : 1.0);
+            hbHubMinerDrillsDig($state, $next - $state['tick'], $state['tick'] >= $fullUntil);
         }
         $state['tick'] = $next;
         $state['buffs'] = array_filter($state['buffs'], static fn (array $buff): bool => $buff['until'] > $next);
@@ -3169,24 +3279,145 @@ function hbHubMinerDigFactor(array $state): float
 }
 
 /**
- * The km a second $planetId's drills dig together, before the speed-ups.
+ * How many of $drillId's tree nodes of $type (HBHUB_MINER_DRILL_TREE) are bought on $planetId.
  */
-function hbHubMinerDrillKm(array $state, string $planetId): float
+function hbHubMinerTreeCount(array $state, string $planetId, string $drillId, string $type): int
 {
-    $km = 0.0;
-    foreach (HBHUB_MINER_PLANETS[$planetId]['drills'] as $drillId => $drill) {
-        $km += $drill['km'] * $state['milkyWay']['planets'][$planetId]['drills'][$drillId];
+    $count = 0;
+    foreach ($state['milkyWay']['planets'][$planetId]['tree'][$drillId] as $nodeId) {
+        if (HBHUB_MINER_DRILL_TREE[$nodeId]['type'] === $type) {
+            $count++;
+        }
+    }
+    return $count;
+}
+
+/**
+ * Whether $drillId's tree node $nodeId is bought on $planetId.
+ */
+function hbHubMinerHasNode(array $state, string $planetId, string $drillId, string $nodeId): bool
+{
+    return in_array($nodeId, $state['milkyWay']['planets'][$planetId]['tree'][$drillId], true);
+}
+
+/**
+ * Whether the ability $abilityId (HBHUB_MINER_DRILL_ABILITIES) is running at the game's time: used no more than its
+ * 'ms' ago. hbHubMinerAdvance() stops at the end of one, so it's the same all through each piece of time.
+ */
+function hbHubMinerAbilityOn(array $state, string $abilityId): bool
+{
+    $at = $state['milkyWay']['abilities'][$abilityId] ?? null;
+    return $at !== null && $state['tick'] >= $at && $state['tick'] < $at + HBHUB_MINER_DRILL_ABILITIES[$abilityId]['ms'];
+}
+
+/**
+ * Whether an ability of $type is running for $planetId (see hbHubMinerAbilityOn()).
+ */
+function hbHubMinerPlanetAbility(array $state, string $planetId, string $type): bool
+{
+    foreach (HBHUB_MINER_DRILL_ABILITIES as $abilityId => $ability) {
+        if ($ability['planet'] === $planetId && $ability['type'] === $type && hbHubMinerAbilityOn($state, $abilityId)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * How many of $drillId can be owned on $planetId: HBHUB_MINER_DRILL_CAP, or its highest 'cap' node.
+ */
+function hbHubMinerDrillCap(array $state, string $planetId, string $drillId): int
+{
+    $cap = HBHUB_MINER_DRILL_CAP;
+    foreach ($state['milkyWay']['planets'][$planetId]['tree'][$drillId] as $nodeId) {
+        if (HBHUB_MINER_DRILL_TREE[$nodeId]['type'] === 'cap') {
+            $cap = max($cap, HBHUB_MINER_DRILL_TREE[$nodeId]['value']);
+        }
+    }
+    return $cap;
+}
+
+/**
+ * The km a second all of $planetId's $drillId dig, before the speed-ups and the hardness: their 'km', times 2 for each
+ * Faster node, more for each drill of the other kinds with Teamwork, times the Master node and times a Seismic Pulse.
+ */
+function hbHubMinerDrillOutput(array $state, string $planetId, string $drillId): float
+{
+    $planet = $state['milkyWay']['planets'][$planetId];
+    $km = HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['km'] * $planet['drills'][$drillId];
+    foreach ($planet['tree'][$drillId] as $nodeId) {
+        $node = HBHUB_MINER_DRILL_TREE[$nodeId];
+        if ($node['type'] === 'speed' || $node['type'] === 'ultimate') {
+            $km *= $node['value'];
+        } elseif ($node['type'] === 'synergy') {
+            $km *= 1 + $node['value'] * (array_sum($planet['drills']) - $planet['drills'][$drillId]);
+        }
+    }
+    foreach (HBHUB_MINER_DRILL_ABILITIES as $abilityId => $ability) {
+        if ($ability['planet'] === $planetId && $ability['type'] === 'drills' && hbHubMinerAbilityOn($state, $abilityId)) {
+            $km *= $ability['value'];
+        }
     }
     return $km;
 }
 
 /**
- * What the next drill of $drillId on $planetId costs, rounded up, in the planet's currency.
+ * The km a second $planetId's drills dig together, before the speed-ups and the hardness (hbHubMinerDrillOutput()).
+ */
+function hbHubMinerDrillKm(array $state, string $planetId): float
+{
+    $km = 0.0;
+    foreach (array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']) as $drillId) {
+        $km += hbHubMinerDrillOutput($state, $planetId, $drillId);
+    }
+    return $km;
+}
+
+/**
+ * How much more of the currency what $drillId digs gives (1.5 with Rich Seams).
+ */
+function hbHubMinerDrillGeology(array $state, string $planetId, string $drillId): float
+{
+    return 1 + (hbHubMinerHasNode($state, $planetId, $drillId, 'rich') ? HBHUB_MINER_DRILL_TREE['rich']['value'] : 0);
+}
+
+/**
+ * What the next drill of $drillId on $planetId costs, rounded up, in the planet's currency: less with its Cheaper nodes.
  */
 function hbHubMinerDrillCost(array $state, string $planetId, string $drillId): float
 {
     return ceil(HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['cost']
-        * hbHubMinerPowInt(HBHUB_MINER_DRILL_GROWTH, $state['milkyWay']['planets'][$planetId]['drills'][$drillId]));
+        * hbHubMinerPowInt(HBHUB_MINER_DRILL_GROWTH, $state['milkyWay']['planets'][$planetId]['drills'][$drillId])
+        * hbHubMinerPowInt(HBHUB_MINER_DRILL_TREE['cheap1']['value'], hbHubMinerTreeCount($state, $planetId, $drillId, 'cheap')));
+}
+
+/**
+ * What $drillId's tree node $nodeId costs on $planetId, in the planet's currency.
+ */
+function hbHubMinerNodeCost(string $planetId, string $drillId, string $nodeId): float
+{
+    return ceil(HBHUB_MINER_TREE_COST * HBHUB_MINER_DRILL_TREE[$nodeId]['price']
+        * hbHubMinerPowInt(HBHUB_MINER_TREE_TIER, HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['tier']));
+}
+
+/**
+ * Whether $drillId's tree node $nodeId can be bought on $planetId now (apart from the price): the drill unlocked, the
+ * node not bought yet, its 'needs' bought, and enough of the drill owned for its row.
+ */
+function hbHubMinerNodeOpen(array $state, string $planetId, string $drillId, string $nodeId): bool
+{
+    $planet = $state['milkyWay']['planets'][$planetId];
+    $node = HBHUB_MINER_DRILL_TREE[$nodeId];
+    if (!in_array($drillId, $planet['unlocked'], true) || in_array($nodeId, $planet['tree'][$drillId], true)
+        || $planet['drills'][$drillId] < HBHUB_MINER_TREE_ROWS[$node['row'] - 1]) {
+        return false;
+    }
+    foreach ($node['needs'] as $needId) {
+        if (!in_array($needId, $planet['tree'][$drillId], true)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /**
@@ -3232,12 +3463,14 @@ function hbHubMinerPay(array &$state, array $costs): void
 
 /**
  * Digs into $planetId with $work (km, as it would go in rock of hardness 1), layer by layer: each layer only goes its
- * 'hard' of that far (0.5 = half as far), and each km dug gives that layer's 'perKm' of the planet's currency (more with
- * the currency perks, as they are when that layer is dug). Stops at the centre.
+ * 'hard' of that far (0.5 = half as far; during a Meltdown every layer goes as far as hardness 1), and each km dug gives
+ * that layer's 'perKm' of the planet's currency (more with the currency perks, as they are when that layer is dug),
+ * times $geology (1.5 for a drill with Rich Seams). Stops at the centre.
  */
-function hbHubMinerDig(array &$state, string $planetId, float $work): void
+function hbHubMinerDig(array &$state, string $planetId, float $work, float $geology = 1.0): void
 {
     $end = hbHubMinerPlanetEnd($planetId);
+    $melting = hbHubMinerPlanetAbility($state, $planetId, 'hardness');
     while ($work > 0 && $state['milkyWay']['planets'][$planetId]['depth'] < $end) {
         $depth = $state['milkyWay']['planets'][$planetId]['depth'];
         foreach (HBHUB_MINER_PLANETS[$planetId]['layers'] as $layer) {
@@ -3245,11 +3478,12 @@ function hbHubMinerDig(array &$state, string $planetId, float $work): void
                 break;
             }
         }
+        $hard = $melting ? 1 : $layer['hard'];
         $left = $layer['to'] - $depth;
-        $need = $left / $layer['hard']; // the work it takes to dig to the bottom of this layer
+        $need = $left / $hard; // the work it takes to dig to the bottom of this layer
         $used = min($work, $need);
-        $km = $used >= $need ? $left : $used * $layer['hard'];
-        $gain = $km * $layer['perKm'] * (1 + hbHubMinerMilkyEffects($state)['currency']);
+        $km = $used >= $need ? $left : $used * $hard;
+        $gain = $km * $layer['perKm'] * (1 + hbHubMinerMilkyEffects($state)['currency']) * $geology;
         $state['milkyWay']['planets'][$planetId]['depth'] = $used >= $need ? (float) $layer['to'] : $depth + $km;
         $state['milkyWay']['planets'][$planetId]['currency'] += $gain;
         $state['milkyWay']['planets'][$planetId]['earned'] += $gain;
@@ -3258,40 +3492,55 @@ function hbHubMinerDig(array &$state, string $planetId, float $work): void
 }
 
 /**
- * Whether $drillId can be bought on $planetId yet: a drill with 'from' only once the digging has reached the top of
- * that layer (each layer brings a new, stronger drill).
+ * $count clicks on $planetId: each digs HBHUB_MINER_EARTH_CLICK_KM by itself, then a second of each drill's output (one
+ * more for each of its Clicks nodes), with that drill's Rich Seams, all times hbHubMinerDigFactor() and $times (the
+ * auto-clicker's share, Elbow Grease, ...). In that order, so the script digs the same.
  */
-function hbHubMinerDrillOpen(array $state, string $planetId, string $drillId): bool
+function hbHubMinerDigClicks(array &$state, string $planetId, int $count, float $times): void
 {
-    $from = HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['from'] ?? null;
-    if ($from === null) {
-        return true;
-    }
-    $top = 0;
-    foreach (HBHUB_MINER_PLANETS[$planetId]['layers'] as $layerId => $layer) {
-        if ($layerId === $from) {
-            break;
+    $factor = hbHubMinerDigFactor($state);
+    hbHubMinerDig($state, $planetId, HBHUB_MINER_EARTH_CLICK_KM * $factor * $times * $count);
+    foreach (array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']) as $drillId) {
+        $km = hbHubMinerDrillOutput($state, $planetId, $drillId);
+        if ($km > 0) {
+            $seconds = 1 + hbHubMinerTreeCount($state, $planetId, $drillId, 'click') * HBHUB_MINER_DRILL_TREE['click1']['value'];
+            hbHubMinerDig($state, $planetId, $km * $seconds * $factor * $times * $count,
+                hbHubMinerDrillGeology($state, $planetId, $drillId));
         }
-        $top = $layer['to'];
     }
-    return $state['milkyWay']['planets'][$planetId]['depth'] >= $top;
 }
 
 /**
- * The drills dig for $ms of the player's own game's time ($share of it, while away), at the speed of the start of it
- * (hbHubMinerAdvance() moves time on in pieces where nothing changes). Nothing in an Anomaly's game.
+ * Whether $drillId is unlocked on $planetId (bought with its 'unlock', see hbHubMinerNormalizeMilkyWay()).
  */
-function hbHubMinerDrillsDig(array &$state, int $ms, float $share): void
+function hbHubMinerDrillUnlocked(array $state, string $planetId, string $drillId): bool
+{
+    return in_array($drillId, $state['milkyWay']['planets'][$planetId]['unlocked'], true);
+}
+
+/**
+ * The drills dig for $ms of the player's own game's time, at the speed of the start of it (hbHubMinerAdvance() moves
+ * time on in pieces where nothing changes), each drill with its own Rich Seams. While $away, at HBHUB_MINER_DRILL_AWAY
+ * of it (times the awayDig perks), or all of it during a Night Shift. Nothing in an Anomaly's game.
+ */
+function hbHubMinerDrillsDig(array &$state, int $ms, bool $away): void
 {
     if ($state['milkyWay'] === null || $state['mods'] !== []) {
         return;
     }
     $factor = null;
     foreach (array_keys($state['milkyWay']['planets']) as $planetId) {
-        $kmPerSecond = hbHubMinerDrillKm($state, $planetId);
-        if ($kmPerSecond > 0 && !hbHubMinerPlanetDone($state, $planetId)) {
-            $factor ??= hbHubMinerDigFactor($state);
-            hbHubMinerDig($state, $planetId, $kmPerSecond * $factor * $ms / 1000 * $share);
+        if (hbHubMinerPlanetDone($state, $planetId)) {
+            continue;
+        }
+        $share = !$away || hbHubMinerPlanetAbility($state, $planetId, 'away') ? 1.0
+            : HBHUB_MINER_DRILL_AWAY * hbHubMinerMilkyEffects($state)['awayDig'];
+        foreach (array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']) as $drillId) {
+            $km = hbHubMinerDrillOutput($state, $planetId, $drillId);
+            if ($km > 0) {
+                $factor ??= hbHubMinerDigFactor($state);
+                hbHubMinerDig($state, $planetId, $km * $factor * $ms / 1000 * $share, hbHubMinerDrillGeology($state, $planetId, $drillId));
+            }
         }
     }
 }
@@ -3300,18 +3549,24 @@ function hbHubMinerDrillsDig(array &$state, int $ms, float $share): void
  * The Milky Way's actions (see hbHubMinerApply()), or null when $action isn't one of them:
  * - ['type' => 'milkyWay']: unlocks it for HBHUB_MINER_MILKY_WAY_COST Dark Matter, which opens Earth.
  * - ['type' => 'dig', 'planet' => id, 'count' => n, 'auto' => true when they look like an auto-clicker's]: n clicks on
- *   the planet, each digging HBHUB_MINER_EARTH_CLICK_KM plus a second of the planet's drills (HBHUB_MINER_AUTO_VALUE of it for
- *   'auto'), times hbHubMinerDigFactor(), through the layers' hardness (hbHubMinerDig()).
- *   They count towards the same HBHUB_MINER_CLICKS_PER_SECOND as the asteroid's (hbHubMinerReplay()).
- * - ['type' => 'drill', 'planet' => id, 'id' => drill id]: buys one, for the planet's currency, once its layer is reached.
+ *   the planet (hbHubMinerDigClicks(): HBHUB_MINER_AUTO_VALUE of it for 'auto', more during Elbow Grease), through the
+ *   layers' hardness (hbHubMinerDig()). They count towards the same HBHUB_MINER_CLICKS_PER_SECOND as the asteroid's
+ *   (hbHubMinerReplay()).
+ * - ['type' => 'unlock', 'planet' => id, 'id' => drill id]: unlocks the drill, for its 'unlock' of the planet's currency.
+ * - ['type' => 'drill', 'planet' => id, 'id' => drill id]: buys one, for the planet's currency, once it's unlocked and
+ *   while fewer than hbHubMinerDrillCap() are owned.
+ * - ['type' => 'node', 'planet' => id, 'drill' => drill id, 'node' => HBHUB_MINER_DRILL_TREE id]: buys a node of the
+ *   drill's skill tree (hbHubMinerNodeOpen()), for hbHubMinerNodeCost().
+ * - ['type' => 'ability', 'id' => HBHUB_MINER_DRILL_ABILITIES id]: uses a drill's ability, once its tree's ability node
+ *   is bought and its 'cooldown' since the last time has passed.
  * - ['type' => 'electron', 'id' => id]: learns an electron, for its 'cost'.
  * - ['type' => 'excite', 'id' => id]: raises a learned electron one energy level, up to hbHubMinerExciteMax().
- * None of them can be done in an Anomaly, or on a planet that's dug to its centre (apart from electrons).
+ * None of them can be done in an Anomaly, or on a planet that's dug to its centre (apart from electrons and abilities).
  */
 function hbHubMinerMilkyApply(array &$state, array $action): ?bool
 {
     $type = $action['type'] ?? null;
-    if (!in_array($type, ['milkyWay', 'dig', 'drill', 'electron', 'excite'], true)) {
+    if (!in_array($type, ['milkyWay', 'dig', 'unlock', 'drill', 'node', 'ability', 'electron', 'excite'], true)) {
         return null;
     }
     if ($state['anomaly'] !== null || $state['mods'] !== []) {
@@ -3330,7 +3585,23 @@ function hbHubMinerMilkyApply(array &$state, array $action): ?bool
         return false;
     }
 
-    if ($type === 'dig' || $type === 'drill') {
+    if ($type === 'ability') {
+        $abilityId = $action['id'] ?? null;
+        if (!is_string($abilityId) || !isset(HBHUB_MINER_DRILL_ABILITIES[$abilityId])) {
+            return false;
+        }
+        $ability = HBHUB_MINER_DRILL_ABILITIES[$abilityId];
+        $last = $state['milkyWay']['abilities'][$abilityId] ?? null;
+        if (!isset($state['milkyWay']['planets'][$ability['planet']])
+            || !hbHubMinerHasNode($state, $ability['planet'], $ability['drill'], 'ability')
+            || ($last !== null && $state['tick'] < $last + $ability['cooldown'])) {
+            return false;
+        }
+        $state['milkyWay']['abilities'][$abilityId] = $state['tick'];
+        return true;
+    }
+
+    if (in_array($type, ['dig', 'unlock', 'drill', 'node'], true)) {
         $planetId = $action['planet'] ?? null;
         if (!is_string($planetId) || !isset($state['milkyWay']['planets'][$planetId]) || hbHubMinerPlanetDone($state, $planetId)) {
             return false;
@@ -3340,16 +3611,49 @@ function hbHubMinerMilkyApply(array &$state, array $action): ?bool
             if ($count < 1) {
                 return false;
             }
-            // A click digs a little by itself and a second of what the drills dig
-            $perClick = (HBHUB_MINER_EARTH_CLICK_KM + hbHubMinerDrillKm($state, $planetId)) * hbHubMinerDigFactor($state)
-                * (($action['auto'] ?? false) === true ? HBHUB_MINER_AUTO_VALUE : 1);
+            $times = ($action['auto'] ?? false) === true ? HBHUB_MINER_AUTO_VALUE : 1;
+            foreach (HBHUB_MINER_DRILL_ABILITIES as $abilityId => $ability) { // Elbow Grease
+                if ($ability['planet'] === $planetId && $ability['type'] === 'clicks' && hbHubMinerAbilityOn($state, $abilityId)) {
+                    $times *= $ability['value'];
+                }
+            }
             $state['milkyWay']['planets'][$planetId]['clicks'] += $count;
-            hbHubMinerDig($state, $planetId, $perClick * $count);
+            hbHubMinerDigClicks($state, $planetId, $count, $times);
             return true;
         }
-        $drillId = $action['id'] ?? null;
-        if (!is_string($drillId) || !isset(HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId])
-            || !hbHubMinerDrillOpen($state, $planetId, $drillId)) {
+        $drillId = $type === 'node' ? ($action['drill'] ?? null) : ($action['id'] ?? null);
+        if (!is_string($drillId) || !isset(HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId])) {
+            return false;
+        }
+        $planet = $state['milkyWay']['planets'][$planetId];
+        if ($type === 'unlock') {
+            $cost = [$planetId => (float) HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['unlock']];
+            if (in_array($drillId, $planet['unlocked'], true) || !hbHubMinerCanPay($state, $cost)) {
+                return false;
+            }
+            hbHubMinerPay($state, $cost);
+            $unlocked = array_merge($planet['unlocked'], [$drillId]);
+            $state['milkyWay']['planets'][$planetId]['unlocked'] = array_values(array_filter(
+                array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']), static fn (string $id): bool => in_array($id, $unlocked, true)));
+            return true;
+        }
+        if ($type === 'node') {
+            $nodeId = $action['node'] ?? null;
+            if (!is_string($nodeId) || !isset(HBHUB_MINER_DRILL_TREE[$nodeId]) || !hbHubMinerNodeOpen($state, $planetId, $drillId, $nodeId)) {
+                return false;
+            }
+            $cost = [$planetId => hbHubMinerNodeCost($planetId, $drillId, $nodeId)];
+            if (!hbHubMinerCanPay($state, $cost)) {
+                return false;
+            }
+            hbHubMinerPay($state, $cost);
+            $tree = array_merge($planet['tree'][$drillId], [$nodeId]);
+            $state['milkyWay']['planets'][$planetId]['tree'][$drillId] = array_values(array_filter(
+                array_keys(HBHUB_MINER_DRILL_TREE), static fn (string $id): bool => in_array($id, $tree, true))); // in the tree's order
+            return true;
+        }
+        if (!hbHubMinerDrillUnlocked($state, $planetId, $drillId)
+            || $planet['drills'][$drillId] >= hbHubMinerDrillCap($state, $planetId, $drillId)) {
             return false;
         }
         $cost = [$planetId => hbHubMinerDrillCost($state, $planetId, $drillId)];

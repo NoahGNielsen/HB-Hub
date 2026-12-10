@@ -464,26 +464,82 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </div>
                         <h3>Bor</h3>
                         <p>
-                            Hvert lag åbner et nyt og stærkere bor. Hvert bor koster <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % mere
-                            end det før af samme slags.
+                            Der er fire slags bor. Hand Auger har du fra start, og de stærkere låses op med Geology på deres kort. Hvert
+                            bor koster <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % mere end det før af samme slags, og du kan have
+                            op til <?= HBHUB_MINER_DRILL_CAP ?> af hver slags, til færdighedstræet giver plads til flere.
                         </p>
                         <div class="docs-table-wrap">
                             <table class="docs-table">
                                 <thead>
-                                    <tr><th scope="col">Bor</th><th scope="col">Kan købes fra</th><th scope="col">Det første koster</th><th scope="col">Graver i timen</th></tr>
+                                    <tr><th scope="col">Bor</th><th scope="col">Låses op for</th><th scope="col">Det første koster</th><th scope="col">Graver i timen</th></tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($docsEarth['drills'] as $docsDrill): ?>
                                         <tr>
                                             <td><?= htmlspecialchars($docsDrill['name']) ?></td>
-                                            <td><?= isset($docsDrill['from']) ? htmlspecialchars($docsEarth['layers'][$docsDrill['from']]['name']) : 'Start' ?></td>
+                                            <td><?= $docsDrill['unlock'] > 0 ? number_format($docsDrill['unlock'], 0, ',', '.') . ' Geology' : 'Start' ?></td>
                                             <td><?= number_format($docsDrill['cost'], 0, ',', '.') ?> Geology</td>
-                                            <td><?= number_format($docsDrill['km'] * 3600 * 1000, 2, ',', '.') ?> m i skorpen, før farten fra din malm</td>
+                                            <td><?= $docsDrill['km'] * 3600 < 0.001 ? number_format($docsDrill['km'] * 3600 * 100000, 1, ',', '.') . ' cm' : number_format($docsDrill['km'] * 3600 * 1000, 2, ',', '.') . ' m' ?> i skorpen, før farten fra din malm</td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
                         </div>
+                        <h3>Borenes færdighedstræer</h3>
+                        <p>
+                            Hver slags bor har sit eget færdighedstræ (knappen <strong>Skill tree</strong> på borets kort), købt med
+                            Geology. Træet gør kun den slags bor bedre. Det har fire linjer på tre trin, og hvert trin åbner, når du ejer
+                            <?= htmlspecialchars(implode(', ', array_slice(HBHUB_MINER_TREE_ROWS, 0, -1)) . ' og ' . HBHUB_MINER_TREE_ROWS[count(HBHUB_MINER_TREE_ROWS) - 1]) ?>
+                            bor af den slags. En opgradering koster <?= number_format(HBHUB_MINER_TREE_COST, 0, ',', '.') ?> Geology gange
+                            dens pris i tabellen, og <?= HBHUB_MINER_TREE_TIER ?> gange så meget for hvert stærkere bor (Rotary Rig
+                            <?= HBHUB_MINER_TREE_TIER ?> gange, Deep Bore <?= HBHUB_MINER_TREE_TIER ** 2 ?> gange og Plasma Lance
+                            <?= HBHUB_MINER_TREE_TIER ** 3 ?> gange).
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Opgradering</th><th scope="col">Giver</th><th scope="col">Pris</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach (HBHUB_MINER_DRILL_TREE as $docsNode): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsNode['name']) ?></td>
+                                            <td><?= htmlspecialchars(match ($docsNode['type']) {
+                                                'cap' => 'Plads til ' . $docsNode['value'] . ' bor',
+                                                'speed' => 'Boret graver ' . $docsNode['value'] . ' gange så hurtigt',
+                                                'click' => 'Hvert klik graver et sekunds arbejde mere fra boret',
+                                                'cheap' => 'Boret bliver ' . round((1 - $docsNode['value']) * 100) . ' % billigere',
+                                                'synergy' => '+' . $docsNode['value'] * 100 . ' % fart for hvert bor, du ejer af de andre slags',
+                                                'rich' => '+' . $docsNode['value'] * 100 . ' % Geology fra borets km',
+                                                'ability' => 'Borets evne (se nedenfor)',
+                                                default => 'Boret graver ' . $docsNode['value'] . ' gange så hurtigt (kræver alle de andre)',
+                                            }) ?></td>
+                                            <td><?= $docsNode['price'] ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>
+                            Evnerne bruges med en knap på borets kort og er klar igen et stykke tid efter, at de blev brugt. De virker
+                            ikke i en Anomaly.
+                        </p>
+                        <ul>
+                            <?php foreach (HBHUB_MINER_DRILL_ABILITIES as $docsAbility): ?>
+                                <li>
+                                    <strong><?= htmlspecialchars($docsAbility['name']) ?></strong>
+                                    (<?= htmlspecialchars($docsEarth['drills'][$docsAbility['drill']]['name']) ?>):
+                                    <?= htmlspecialchars(match ($docsAbility['type']) {
+                                        'clicks' => 'klik på Jorden graver ' . $docsAbility['value'] . ' gange så langt',
+                                        'away' => 'borene graver med fuld fart, mens du er væk',
+                                        'drills' => 'borene graver ' . $docsAbility['value'] . ' gange så hurtigt',
+                                        default => 'alle lag er bløde som jord',
+                                    } . ' i ' . ($docsAbility['ms'] >= 3600000 ? $docsAbility['ms'] / 3600000 . ' timer' : $docsAbility['ms'] / 1000 . ' sekunder')
+                                        . '. Klar igen ' . ($docsAbility['cooldown'] >= 3600000 ? $docsAbility['cooldown'] / 3600000 . ' timer' : $docsAbility['cooldown'] / 60000 . ' minutter')
+                                        . ' efter, at den blev brugt.') ?>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
                         <h3>Atomet</h3>
                         <p>
                             Atomets kerne er Milky Way, og hver planet åbner en elektronskal om den, med plads til 2n² elektroner, som i

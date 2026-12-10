@@ -88,3 +88,75 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     saves.push(...playing(last + 30 * 86400000, 2, (at) => [{ type: 'dig', planet: 'earth', count: 6, at }]));
     write('deep', { start, saves });
 }
+
+// The drills' skill trees: unlocking, buying up to the cap, every node, every ability (Night Shift across time away)
+{
+    const start = {
+        seed: 31337, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 0, darkEarned: 2000, strangeEarned: 100, strange: 100,
+        milkyWay: { planets: { earth: { depth: 30, currency: 1e13, earned: 1e13, clicks: 0, drills: { auger: 8, rig: 0, bore: 0, lance: 0 } } }, electrons: {} },
+    };
+    const drills = ['auger', 'rig', 'bore', 'lance'];
+    const nodes = Object.keys(CONFIG.drillTree);
+    const saves = playing(T0, 14, (at, second) => {
+        const out = [{ type: 'dig', planet: 'earth', count: 5, at }];
+        if (second < 4) out.push({ type: 'unlock', planet: 'earth', id: drills[second], at: at + 5 }); // auger's again fails
+        for (const drill of drills) out.push({ type: 'drill', planet: 'earth', id: drill, at: at + 10 });
+        if (second % 2 === 1) {
+            const drill = drills[Math.floor(rnd() * 4)];
+            out.push({ type: 'node', planet: 'earth', drill, node: nodes[Math.floor(rnd() * nodes.length)], at: at + 20 });
+        }
+        if (second % 30 === 29) for (const ability of Object.keys(CONFIG.drillAbilities)) out.push({ type: 'ability', id: ability, at: at + 30 });
+        return out;
+    });
+    // Every node of every drill, in order, then the abilities, then away for 10 hours (8 of them in a Night Shift)
+    let last = saves[saves.length - 1].now;
+    const buyAll = [];
+    let at = last + 1000;
+    for (let round = 0; round < 3; round++) {
+        for (const drill of drills) {
+            for (let i = 0; i < 40; i++) buyAll.push({ type: 'drill', planet: 'earth', id: drill, at: at++ });
+            for (const node of nodes) buyAll.push({ type: 'node', planet: 'earth', drill, node, at: at++ });
+        }
+    }
+    for (const ability of Object.keys(CONFIG.drillAbilities)) buyAll.push({ type: 'ability', id: ability, at: at += 500 });
+    buyAll.push({ type: 'dig', planet: 'earth', count: 10, at: at += 500 });
+    saves.push({ actions: buyAll, now: last + 30000 });
+    last += 30000;
+    saves.push({ actions: [], now: last + 10 * 3600000 });
+    last += 10 * 3600000;
+    saves.push(...playing(last, 2, (a) => [{ type: 'dig', planet: 'earth', count: 6, at: a }, { type: 'ability', id: 'seismicPulse', at: a + 1 }, { type: 'ability', id: 'elbowGrease', at: a + 2 }]));
+    write('tree', { start, saves });
+}
+
+// The abilities on a half-built tree: Night Shift and then 10 hours away (8 at full speed, 2 at the away share),
+// Meltdown in the inner core, Seismic Pulse and Elbow Grease while clicking
+{
+    const half = ['cap1', 'cap2', 'speed1', 'speed2', 'click1', 'click2', 'cheap1', 'ability'];
+    const start = {
+        seed: 4242, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 0, darkEarned: 2000, strangeEarned: 100, strange: 100,
+        milkyWay: {
+            planets: { earth: { depth: 5300, currency: 1e9, earned: 1e9, clicks: 0, drills: { auger: 60, rig: 55, bore: 40, lance: 30 },
+                unlocked: ['auger', 'rig', 'bore', 'lance'], tree: { auger: half, rig: half, bore: [...half, 'synergy'], lance: half } } },
+            electrons: { earthDig: 3 }, abilities: { seismicPulse: T0 - 1700000 },
+        },
+    };
+    const saves = playing(T0, 4, (at, second) => {
+        const out = [{ type: 'dig', planet: 'earth', count: 6, at }];
+        if (second === 2) out.push({ type: 'ability', id: 'meltdown', at: at + 1 });
+        if (second === 40) out.push({ type: 'ability', id: 'elbowGrease', at: at + 1 });
+        if (second === 50) out.push({ type: 'ability', id: 'seismicPulse', at: at + 1 }); // its cooldown is over by then
+        if (second === 70) out.push({ type: 'ability', id: 'elbowGrease', at: at + 1 }); // still cooling down
+        if (second === 100) out.push({ type: 'ability', id: 'nightShift', at: at + 1 });
+        return out;
+    });
+    const last = saves[saves.length - 1].now;
+    saves.push({ actions: [], now: last + 10 * 3600000 });
+    saves.push(...playing(last + 10 * 3600000, 2, (a) => [{ type: 'dig', planet: 'earth', count: 6, at: a }, { type: 'ability', id: 'nightShift', at: a + 2 }]));
+    write('abilities', { start, saves });
+}

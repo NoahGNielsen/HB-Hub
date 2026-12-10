@@ -553,6 +553,12 @@
                 if (s.engineIgnited > 0 && edge > s.tick && edge < next) next = edge;
             }
             if (s.afterglow > s.tick && s.afterglow < next) next = s.afterglow; // the Afterglow running out
+            if (s.milkyWay && s.mods.length === 0) { // a drill's ability running out (abilityOn()), in the player's own game
+                for (const [abilityId, at] of Object.entries(s.milkyWay.abilities ?? {})) {
+                    const end = at + ABILITIES[abilityId].ms;
+                    if (end > s.tick && end < next) next = end;
+                }
+            }
 
             const perSecond = rate(s, s.tick);
             const share = s.tick >= fullUntil ? engineEffects(s).offline * (hasDark(s, 'timeDilation') ? 2 : 1) * skillEffects(s).offline : 1;
@@ -567,7 +573,7 @@
                 shift(s, 'playing', next - s.tick, given);
             }
             earn(s, ore);
-            if (s.milkyWay) drillsDig(s, next - s.tick, s.tick >= fullUntil ? CONFIG.drillAway * milkyEffects(s).awayDig : 1); // the Milky Way's drills (drillAway while away)
+            if (s.milkyWay) drillsDig(s, next - s.tick, s.tick >= fullUntil); // the Milky Way's drills (drillAway while away)
             s.tick = next;
             for (const [kind, running] of Object.entries(s.buffs)) {
                 if (running.until <= next) delete s.buffs[kind];
@@ -901,14 +907,72 @@
         return (1 + log / CONFIG.digOreDivisor) * (1 + milkyEffects(s).dig);
     }
 
-    function drillKm(s, planetId) {
-        let km = 0;
-        for (const [drillId, drill] of Object.entries(PLANETS[planetId].drills)) km += drill.km * s.milkyWay.planets[planetId].drills[drillId];
+    const TREE = CONFIG.drillTree; // HBHUB_MINER_DRILL_TREE, the same for every drill
+    const ABILITIES = CONFIG.drillAbilities; // HBHUB_MINER_DRILL_ABILITIES
+
+    // How many of a drill's tree nodes of type are bought (hbHubMinerTreeCount())
+    const treeCount = (s, planetId, drillId, type) => s.milkyWay.planets[planetId].tree[drillId].filter((nodeId) => TREE[nodeId].type === type).length;
+    const hasNode = (s, planetId, drillId, nodeId) => s.milkyWay.planets[planetId].tree[drillId].includes(nodeId);
+
+    // Whether an ability is running at the game's time (hbHubMinerAbilityOn())
+    function abilityOn(s, abilityId) {
+        const at = s.milkyWay.abilities?.[abilityId];
+        return at !== undefined && at !== null && s.tick >= at && s.tick < at + ABILITIES[abilityId].ms;
+    }
+    const planetAbility = (s, planetId, type) => Object.entries(ABILITIES)
+        .some(([abilityId, ability]) => ability.planet === planetId && ability.type === type && abilityOn(s, abilityId));
+
+    // How many of a drill can be owned (hbHubMinerDrillCap())
+    function drillCap(s, planetId, drillId) {
+        let cap = CONFIG.drillCap;
+        for (const nodeId of s.milkyWay.planets[planetId].tree[drillId]) {
+            if (TREE[nodeId].type === 'cap') cap = Math.max(cap, TREE[nodeId].value);
+        }
+        return cap;
+    }
+
+    // The km a second all of a planet's drillId dig, before the speed-ups and the hardness (hbHubMinerDrillOutput())
+    function drillOutput(s, planetId, drillId) {
+        const planet = s.milkyWay.planets[planetId];
+        let km = PLANETS[planetId].drills[drillId].km * planet.drills[drillId];
+        for (const nodeId of planet.tree[drillId]) {
+            const node = TREE[nodeId];
+            if (node.type === 'speed' || node.type === 'ultimate') {
+                km *= node.value;
+            } else if (node.type === 'synergy') {
+                let others = 0;
+                for (const [id, count] of Object.entries(planet.drills)) others += id === drillId ? 0 : count;
+                km *= 1 + node.value * others;
+            }
+        }
+        for (const [abilityId, ability] of Object.entries(ABILITIES)) {
+            if (ability.planet === planetId && ability.type === 'drills' && abilityOn(s, abilityId)) km *= ability.value;
+        }
         return km;
     }
 
+    function drillKm(s, planetId) {
+        let km = 0;
+        for (const drillId of Object.keys(PLANETS[planetId].drills)) km += drillOutput(s, planetId, drillId);
+        return km;
+    }
+
+    const drillGeology = (s, planetId, drillId) => 1 + (hasNode(s, planetId, drillId, 'rich') ? TREE.rich.value : 0);
     const drillCost = (s, planetId, drillId) => Math.ceil(PLANETS[planetId].drills[drillId].cost
-        * powInt(CONFIG.drillGrowth, s.milkyWay.planets[planetId].drills[drillId]));
+        * powInt(CONFIG.drillGrowth, s.milkyWay.planets[planetId].drills[drillId])
+        * powInt(TREE.cheap1.value, treeCount(s, planetId, drillId, 'cheap')));
+    const nodeCost = (planetId, drillId, nodeId) => Math.ceil(CONFIG.treeCost * TREE[nodeId].price
+        * powInt(CONFIG.treeTier, PLANETS[planetId].drills[drillId].tier));
+
+    // Whether a tree node can be bought now, apart from the price (hbHubMinerNodeOpen())
+    function nodeOpen(s, planetId, drillId, nodeId) {
+        const planet = s.milkyWay.planets[planetId];
+        const node = TREE[nodeId];
+        if (!planet.unlocked.includes(drillId) || planet.tree[drillId].includes(nodeId)
+            || planet.drills[drillId] < CONFIG.treeRows[node.row - 1]) return false;
+        return node.needs.every((needId) => planet.tree[drillId].includes(needId));
+    }
+
     const exciteCost = (id, level) => Math.ceil(ELECTRONS[id].cost[ELECTRONS[id].planet] * powInt(CONFIG.exciteCost, level + 1));
     const exciteMax = (s) => CONFIG.excitePerPlanet * Object.keys(s.milkyWay?.planets ?? {}).length;
 
@@ -921,19 +985,21 @@
         }
     }
 
-    // Digs with work (km in rock of hardness 1), layer by layer: each layer only goes its hard of that far, and gives its
-    // currency per km (hbHubMinerDig())
-    function dig(s, planetId, work) {
+    // Digs with work (km in rock of hardness 1), layer by layer: each layer only goes its hard of that far (all of it
+    // during a Meltdown), and gives its currency per km, times geology (hbHubMinerDig())
+    function dig(s, planetId, work, geology = 1) {
         const planet = s.milkyWay.planets[planetId];
         const end = planetEnd(planetId);
+        const melting = planetAbility(s, planetId, 'hardness');
         while (work > 0 && planet.depth < end) {
             const depth = planet.depth;
             const layer = layerAt(planetId, depth);
+            const hard = melting ? 1 : layer.hard;
             const left = layer.to - depth;
-            const need = left / layer.hard; // the work it takes to dig to the bottom of this layer
+            const need = left / hard; // the work it takes to dig to the bottom of this layer
             const used = Math.min(work, need);
-            const km = used >= need ? left : used * layer.hard;
-            const gain = km * layer.perKm * (1 + milkyEffects(s).currency);
+            const km = used >= need ? left : used * hard;
+            const gain = km * layer.perKm * (1 + milkyEffects(s).currency) * geology;
             planet.depth = used >= need ? layer.to : depth + km;
             planet.currency += gain;
             planet.earned += gain;
@@ -941,40 +1007,57 @@
         }
     }
 
-    // Whether a drill can be bought yet: one with 'from' once the digging reaches the top of that layer (hbHubMinerDrillOpen())
-    function drillOpen(s, planetId, drillId) {
-        const from = PLANETS[planetId].drills[drillId].from;
-        if (from === undefined || from === null) return true;
-        let top = 0;
-        for (const [layerId, layer] of Object.entries(PLANETS[planetId].layers)) {
-            if (layerId === from) break;
-            top = layer.to;
+    // count clicks on a planet: its own bit, then a second of each drill (more with Clicks nodes), times the dig factor
+    // and times (hbHubMinerDigClicks())
+    function digClicks(s, planetId, count, times) {
+        const factor = digFactor(s);
+        dig(s, planetId, CONFIG.earthClickKm * factor * times * count);
+        for (const drillId of Object.keys(PLANETS[planetId].drills)) {
+            const km = drillOutput(s, planetId, drillId);
+            if (km > 0) {
+                const seconds = 1 + treeCount(s, planetId, drillId, 'click') * TREE.click1.value;
+                dig(s, planetId, km * seconds * factor * times * count, drillGeology(s, planetId, drillId));
+            }
         }
-        return s.milkyWay.planets[planetId].depth >= top;
     }
 
-    // The drills dig for ms (share of it while away), never in an Anomaly's game (hbHubMinerDrillsDig())
-    function drillsDig(s, ms, share) {
+    const drillUnlocked = (s, planetId, drillId) => s.milkyWay.planets[planetId].unlocked.includes(drillId);
+
+    // The drills dig for ms, each with its own Rich Seams: while away at drillAway of it, or all of it in a Night Shift.
+    // Never in an Anomaly's game (hbHubMinerDrillsDig()).
+    function drillsDig(s, ms, away) {
         if (!s.milkyWay || s.mods.length > 0) return;
         let factor = null;
         for (const planetId of Object.keys(s.milkyWay.planets)) {
-            const kmPerSecond = drillKm(s, planetId);
-            if (kmPerSecond > 0 && !planetDone(s, planetId)) {
-                factor ??= digFactor(s);
-                dig(s, planetId, kmPerSecond * factor * ms / 1000 * share);
+            if (planetDone(s, planetId)) continue;
+            const share = !away || planetAbility(s, planetId, 'away') ? 1 : CONFIG.drillAway * milkyEffects(s).awayDig;
+            for (const drillId of Object.keys(PLANETS[planetId].drills)) {
+                const km = drillOutput(s, planetId, drillId);
+                if (km > 0) {
+                    factor ??= digFactor(s);
+                    dig(s, planetId, km * factor * ms / 1000 * share, drillGeology(s, planetId, drillId));
+                }
             }
         }
     }
 
     // A new s.milkyWay, with Earth opened (hbHubMinerNormalizeMilkyWay([]))
     const newMilkyWay = () => ({
-        planets: { earth: { depth: 0, currency: 0, earned: 0, clicks: 0, drills: Object.fromEntries(Object.keys(PLANETS.earth.drills).map((id) => [id, 0])) } },
+        planets: {
+            earth: {
+                depth: 0, currency: 0, earned: 0, clicks: 0,
+                drills: Object.fromEntries(Object.keys(PLANETS.earth.drills).map((id) => [id, 0])),
+                unlocked: Object.keys(PLANETS.earth.drills).filter((id) => PLANETS.earth.drills[id].unlock <= 0),
+                tree: Object.fromEntries(Object.keys(PLANETS.earth.drills).map((id) => [id, []])),
+            },
+        },
         electrons: {},
+        abilities: {},
     });
 
     // The Milky Way's actions, or undefined for any other (hbHubMinerMilkyApply()). Never in an Anomaly.
     function milkyApply(s, action) {
-        if (!['milkyWay', 'dig', 'drill', 'electron', 'excite'].includes(action.type)) return undefined;
+        if (!['milkyWay', 'dig', 'unlock', 'drill', 'node', 'ability', 'electron', 'excite'].includes(action.type)) return undefined;
         if (s.anomaly || s.mods.length > 0) return false;
         if (action.type === 'milkyWay') {
             if (s.milkyWay || s.dark < CONFIG.milkyWayCost) return false;
@@ -983,23 +1066,52 @@
             return true;
         }
         if (!s.milkyWay) return false;
-        if (action.type === 'dig' || action.type === 'drill') {
+        if (action.type === 'ability') {
+            const ability = ABILITIES[action.id];
+            if (typeof action.id !== 'string' || !ability) return false;
+            const last = s.milkyWay.abilities[action.id];
+            if (!s.milkyWay.planets[ability.planet] || !hasNode(s, ability.planet, ability.drill, 'ability')
+                || (last !== undefined && s.tick < last + ability.cooldown)) return false;
+            s.milkyWay.abilities[action.id] = s.tick;
+            return true;
+        }
+        if (['dig', 'unlock', 'drill', 'node'].includes(action.type)) {
             const planetId = action.planet;
             if (typeof planetId !== 'string' || !s.milkyWay.planets[planetId] || planetDone(s, planetId)) return false;
             if (action.type === 'dig') {
                 const count = Math.trunc(action.count ?? 0);
                 if (count < 1) return false;
-                // A click digs a little by itself and a second of what the drills dig
-                const perClick = (CONFIG.earthClickKm + drillKm(s, planetId)) * digFactor(s) * (action.auto === true ? CONFIG.autoValue : 1);
+                let times = action.auto === true ? CONFIG.autoValue : 1;
+                for (const [abilityId, ability] of Object.entries(ABILITIES)) { // Elbow Grease
+                    if (ability.planet === planetId && ability.type === 'clicks' && abilityOn(s, abilityId)) times *= ability.value;
+                }
                 s.milkyWay.planets[planetId].clicks += count;
-                dig(s, planetId, perClick * count);
+                digClicks(s, planetId, count, times);
                 return true;
             }
-            if (typeof action.id !== 'string' || !PLANETS[planetId].drills[action.id] || !drillOpen(s, planetId, action.id)) return false;
-            const cost = { [planetId]: drillCost(s, planetId, action.id) };
+            const drillId = action.type === 'node' ? action.drill : action.id;
+            if (typeof drillId !== 'string' || !PLANETS[planetId].drills[drillId]) return false;
+            const planet = s.milkyWay.planets[planetId];
+            if (action.type === 'unlock') {
+                const cost = { [planetId]: PLANETS[planetId].drills[drillId].unlock };
+                if (planet.unlocked.includes(drillId) || !canPay(s, cost)) return false;
+                pay(s, cost);
+                planet.unlocked = Object.keys(PLANETS[planetId].drills).filter((id) => id === drillId || planet.unlocked.includes(id));
+                return true;
+            }
+            if (action.type === 'node') {
+                if (typeof action.node !== 'string' || !TREE[action.node] || !nodeOpen(s, planetId, drillId, action.node)) return false;
+                const cost = { [planetId]: nodeCost(planetId, drillId, action.node) };
+                if (!canPay(s, cost)) return false;
+                pay(s, cost);
+                planet.tree[drillId] = Object.keys(TREE).filter((id) => id === action.node || planet.tree[drillId].includes(id)); // in the tree's order
+                return true;
+            }
+            if (!drillUnlocked(s, planetId, drillId) || planet.drills[drillId] >= drillCap(s, planetId, drillId)) return false;
+            const cost = { [planetId]: drillCost(s, planetId, drillId) };
             if (!canPay(s, cost)) return false;
             pay(s, cost);
-            s.milkyWay.planets[planetId].drills[action.id]++;
+            planet.drills[drillId]++;
             return true;
         }
         const electron = ELECTRONS[action.id];
@@ -1570,6 +1682,12 @@
     const drillHead = root.querySelector('[data-miner-drill-head]');
     const layerItems = Object.fromEntries([...root.querySelectorAll('[data-miner-layer]')].map((node) => [node.dataset.minerLayer, node]));
     const drillList = root.querySelector('[data-miner-drills]');
+    const drillTreePopup = root.querySelector('[data-miner-popup="tree"]');
+    const drillTreeTitle = root.querySelector('[data-miner-tree-title]');
+    const drillTreeSub = root.querySelector('[data-miner-tree-sub]');
+    const drillTreeCanvas = root.querySelector('[data-miner-tree-canvas]');
+    const drillTreeLines = root.querySelector('[data-miner-tree-lines]');
+    const drillTreeInfo = root.querySelector('[data-miner-tree-info]');
     const layerPerkList = root.querySelector('[data-miner-layer-perks]');
     const atomPicture = root.querySelector('[data-miner-atom]');
     const electronInfo = Object.fromEntries([...root.querySelectorAll('[data-miner-electron]')].map((node) => [node.dataset.minerElectron, node]));
@@ -1789,10 +1907,13 @@
         if (!['click', 'buy', 'upgrade', 'dig'].includes(action.type)) note('Did ' + action.type + (action.id ? ' ' + action.id : '')); // not the ones Auto Buy does all the time, or clicks
 
         // Clicks in the same second go as one (unless one looks like an auto-clicker's and the other doesn't), on the
-        // asteroid and on each planet
+        // asteroid and on each planet. Not digs across the end of a drill ability (Elbow Grease, Meltdown...): the
+        // server replays the merged clicks at the first one's time, so they'd all get the ability.
         const last = pending[pending.length - 1];
+        const abilityEnded = (from, to) => Object.entries(saveState.milkyWay?.abilities ?? {})
+            .some(([id, startedAt]) => ABILITIES[id] !== undefined && startedAt + ABILITIES[id].ms > from && startedAt + ABILITIES[id].ms <= to);
         if ((action.type === 'click' || action.type === 'dig') && last?.type === action.type && last.planet === action.planet
-            && at - last.at < 1000 && last.auto === action.auto) {
+            && at - last.at < 1000 && last.auto === action.auto && !(action.type === 'dig' && abilityEnded(last.at, at))) {
             last.count += action.count;
         } else {
             pending.push({ ...action, at });
@@ -3044,6 +3165,231 @@
     // A price in the planets' currencies: "500 Geology"
     const milkyCostText = (costs) => Object.entries(costs).map(([planetId, cost]) => format(cost) + ' ' + PLANETS[planetId].currency).join(' and ');
 
+    // ----- The drills' cards and their skill trees (HBHUB_MINER_DRILL_TREE, the same for every drill)
+
+    const TREE_LINES = { cap: 'More drills', speed: 'Faster', click: 'Clicks', cheap: 'Cheaper', synergy: 'Special', rich: 'Special', ability: 'Ability', ultimate: 'Ultimate' };
+    const TREE_ICONS = { cap: 'treeCap', speed: 'treeSpeed', click: 'treeClick', cheap: 'treeCheap', synergy: 'treeSynergy', rich: 'treeRich', ability: 'treeAbility', ultimate: 'treeUltimate' };
+    // Where each node sits in the tree's 780 × 520 drawing, and the drill itself (root) at the top: the four lines of
+    // three, Teamwork and Rich Seams at the sides, the ability's diamond in the middle and the Master hexagon at the bottom
+    const TREE_PLACES = {
+        root: [390, 50], cap1: [170, 150], cap2: [170, 260], cap3: [170, 370], speed1: [280, 150], speed2: [280, 260], speed3: [280, 370],
+        click1: [500, 150], click2: [500, 260], click3: [500, 370], cheap1: [610, 150], cheap2: [610, 260], cheap3: [610, 370],
+        synergy: [60, 260], rich: [720, 260], ability: [390, 260], ultimate: [390, 470],
+    };
+    const TREE_SHAPES = { synergy: 'is-circle', rich: 'is-circle', ability: 'is-diamond', ultimate: 'is-hexagon' };
+    let drillsKey = '';
+    let treeDrill = null; // the drill whose tree is open
+    let treePicked = 'cap1'; // the node described next to it
+    let drillTreeKey = '';
+
+    // A node's name for a drill: the diamond is called after the drill's ability, the hexagon after the drill
+    function nodeName(planetId, drillId, nodeId) {
+        const drill = PLANETS[planetId].drills[drillId];
+        if (nodeId === 'ability') return ABILITIES[drill.ability].name;
+        if (nodeId === 'ultimate') return 'Master ' + drill.name;
+        return TREE[nodeId].name;
+    }
+
+    // An ability's time: "30 seconds", "5 minutes", "8 hours"
+    const abilityTime = (ms) => (ms < 120000 ? Math.round(ms / 1000) + ' seconds' : formatDuration(ms));
+
+    function nodeText(planetId, drillId, nodeId) {
+        const drill = PLANETS[planetId].drills[drillId];
+        const node = TREE[nodeId];
+        if (node.type === 'cap') return 'Room for up to ' + node.value + ' ' + drill.plural + '.';
+        if (node.type === 'ability') {
+            const ability = ABILITIES[drill.ability];
+            return ability.text + ' Used with its button on the ' + drill.name + ' card, then ready again '
+                + abilityTime(ability.cooldown) + ' after it started.';
+        }
+        return node.text;
+    }
+
+    // What a click on the planet digs (hbHubMinerDigClicks()), before the hardness
+    function clickKm(s, planetId) {
+        let km = CONFIG.earthClickKm;
+        for (const drillId of Object.keys(PLANETS[planetId].drills)) {
+            km += drillOutput(s, planetId, drillId) * (1 + treeCount(s, planetId, drillId, 'click') * TREE.click1.value);
+        }
+        let times = 1;
+        for (const [abilityId, ability] of Object.entries(ABILITIES)) {
+            if (ability.planet === planetId && ability.type === 'clicks' && abilityOn(s, abilityId)) times *= ability.value;
+        }
+        return km * digFactor(s) * times;
+    }
+
+    // An ability's button: what it says, and whether it can be used now
+    function abilityState(abilityId, inAnomaly) {
+        const ability = ABILITIES[abilityId];
+        const at = saveState.milkyWay.abilities?.[abilityId];
+        const now = saveState.tick;
+        if (at !== undefined && now < at + ability.ms) return { text: ability.name + ': ' + formatClock(at + ability.ms - now) + ' left', canUse: false, isOn: true };
+        if (at !== undefined && now < at + ability.cooldown) return { text: ability.name + ': ready in ' + formatClock(at + ability.cooldown - now), canUse: false, isOn: false };
+        return { text: 'Use ' + ability.name, canUse: !inAnomaly, isOn: false };
+    }
+
+    // The drills' cards: owned out of the cap, how fast they dig, the tree's progress, Buy (or Unlock) and Skill tree, and
+    // the ability's button once its node is bought. Built again only when something on them changes; the ability buttons'
+    // clocks are put in every time.
+    function renderDrills(planetId, inAnomaly, isDone, hard) {
+        const planet = saveState.milkyWay.planets[planetId];
+        const factor = digFactor(saveState);
+        const rows = Object.entries(PLANETS[planetId].drills).map(([id, drill]) => {
+            const isUnlocked = planet.unlocked.includes(id);
+            const cap = drillCap(saveState, planetId, id);
+            const cost = isUnlocked ? drillCost(saveState, planetId, id) : drill.unlock;
+            const isFull = isUnlocked && planet.drills[id] >= cap;
+            const canBuy = !inAnomaly && !isDone && !isFull && canPay(saveState, { [planetId]: cost });
+            return {
+                id, drill, isUnlocked, cap, cost, isFull, canBuy, owned: planet.drills[id], nodes: planet.tree[id].length,
+                speed: formatKm(drillOutput(saveState, planetId, id) * factor * hard * 3600),
+                ability: planet.tree[id].includes('ability') ? drill.ability : null,
+            };
+        });
+        const key = JSON.stringify([rows.map((row) => [row.isUnlocked, row.cap, row.cost, row.canBuy, row.owned, row.speed, row.nodes]), inAnomaly, isDone, notation]);
+        if (key !== drillsKey) {
+            drillsKey = key;
+            drillList.replaceChildren(...rows.map((row) => {
+                const card = element('li', 'miner-drill-card' + (row.isUnlocked ? '' : ' is-locked') + (row.canBuy ? ' is-affordable' : ''));
+                const head = element('div', 'miner-drill-head');
+                const title = element('div', 'miner-drill-title');
+                title.append(element('span', 'miner-drill-name', row.drill.name),
+                    element('span', 'miner-drill-owned', row.isUnlocked ? row.owned + ' / ' + row.cap : 'Locked'));
+                head.append(iconBox('miner-drill-icon', row.isUnlocked ? row.drill.icon : 'lock'), title);
+                card.append(head);
+                if (row.isUnlocked) {
+                    const bar = element('progress', 'miner-drill-bar');
+                    bar.max = row.cap;
+                    bar.value = row.owned;
+                    bar.setAttribute('aria-label', row.owned + ' of ' + row.cap + ' ' + row.drill.plural);
+                    card.append(bar,
+                        element('span', 'miner-drill-rate', row.owned > 0 ? 'Together they dig ' + row.speed + ' an hour here' : row.drill.text),
+                        element('span', 'miner-drill-upgrades', row.nodes + ' of ' + Object.keys(TREE).length + ' upgrades'));
+                } else {
+                    card.append(element('span', 'miner-drill-rate', row.drill.text));
+                }
+                if (row.ability) {
+                    const use = element('button', 'miner-drill-ability');
+                    use.type = 'button';
+                    use.dataset.drillAbility = row.ability;
+                    use.append(iconBox('miner-drill-ability-icon', 'treeAbility'), element('span', '', ''));
+                    card.append(use);
+                }
+                const buttons = element('div', 'miner-drill-buttons');
+                const buy = element('button', 'miner-drill-buy', !row.isUnlocked ? 'Unlock for ' + format(row.cost) + ' ' + PLANETS[planetId].currency
+                    : row.isFull ? 'Full (' + row.cap + ')' : 'Buy for ' + format(row.cost) + ' ' + PLANETS[planetId].currency);
+                buy.type = 'button';
+                buy.disabled = !row.canBuy;
+                buy.dataset[row.isUnlocked ? 'drillBuy' : 'drillUnlock'] = row.id;
+                const tree = element('button', 'miner-drill-tree', 'Skill tree');
+                tree.type = 'button';
+                tree.dataset.drillTree = row.id;
+                tree.setAttribute('aria-label', row.drill.name + ' skill tree');
+                buttons.append(buy, tree);
+                card.append(buttons);
+                return card;
+            }));
+        }
+        for (const button of drillList.querySelectorAll('[data-drill-ability]')) {
+            const ability = abilityState(button.dataset.drillAbility, inAnomaly || isDone);
+            button.lastChild.textContent = ability.text;
+            button.disabled = !ability.canUse;
+            button.classList.toggle('is-on', ability.isOn);
+        }
+    }
+
+    // The open skill tree: the nodes (owned, ready or locked), the lines between them, and the picked one's details
+    function renderTree() {
+        if (!drillTreePopup.open || treeDrill === null || !saveState?.milkyWay) return;
+        const planetId = 'earth';
+        const planet = saveState.milkyWay.planets[planetId];
+        const drill = PLANETS[planetId].drills[treeDrill];
+        const tree = planet.tree[treeDrill];
+        const inAnomaly = saveState.anomaly !== null;
+        const isDone = planetDone(saveState, planetId);
+        const nodeIds = Object.keys(TREE);
+        const canAfford = nodeIds.map((nodeId) => canPay(saveState, { [planetId]: nodeCost(planetId, treeDrill, nodeId) }));
+        const key = JSON.stringify([treeDrill, treePicked, tree, planet.drills[treeDrill], planet.unlocked, canAfford, inAnomaly, isDone, notation]);
+        if (key === drillTreeKey) return;
+        drillTreeKey = key;
+
+        drillTreeTitle.textContent = drill.name + ' skill tree';
+        drillTreeSub.textContent = tree.length + ' of ' + nodeIds.length + ' upgrades. They only make ' + drill.plural + ' better. Rows open at '
+            + CONFIG.treeRows.join(', ') + ' owned.';
+        const place = (nodeId, node) => {
+            node.style.setProperty('left', (TREE_PLACES[nodeId][0] / 780 * 100) + '%');
+            node.style.setProperty('top', (TREE_PLACES[nodeId][1] / 520 * 100) + '%');
+        };
+
+        const rootBox = element('div', 'miner-tree-root');
+        rootBox.append(iconBox('miner-tree-root-icon', drill.icon), element('span', '', drill.name + ' × ' + planet.drills[treeDrill]));
+        place('root', rootBox);
+        const labels = ['cap', 'speed', 'click', 'cheap'].map((line) => {
+            const label = element('span', 'miner-tree-label', TREE_LINES[line]);
+            label.style.setProperty('left', (TREE_PLACES[line + '1'][0] / 780 * 100) + '%');
+            label.style.setProperty('top', (102 / 520 * 100) + '%');
+            return label;
+        });
+        const nodes = nodeIds.map((nodeId) => {
+            const isOwned = tree.includes(nodeId);
+            const isReady = !isOwned && nodeOpen(saveState, planetId, treeDrill, nodeId);
+            const button = element('button', 'miner-tree-node ' + (TREE_SHAPES[nodeId] ?? 'is-square')
+                + (isOwned ? ' is-owned' : isReady ? ' is-ready' : ' is-locked') + (nodeId === treePicked ? ' is-picked' : ''));
+            button.type = 'button';
+            button.dataset.treeNode = nodeId;
+            button.setAttribute('aria-label', nodeName(planetId, treeDrill, nodeId) + (isOwned ? ', owned' : isReady ? ', ready to buy' : ', locked'));
+            button.setAttribute('aria-pressed', String(nodeId === treePicked));
+            button.append(iconBox('miner-tree-node-icon', TREE_ICONS[TREE[nodeId].type]));
+            place(nodeId, button);
+            return button;
+        });
+        // The lines: from the drill to each line's first node, and from every node to the ones it needs
+        const svgLine = (from, to, isOwned) => {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', String(TREE_PLACES[from][0]));
+            line.setAttribute('y1', String(TREE_PLACES[from][1]));
+            line.setAttribute('x2', String(TREE_PLACES[to][0]));
+            line.setAttribute('y2', String(TREE_PLACES[to][1]));
+            line.setAttribute('class', isOwned ? 'is-owned' : '');
+            return line;
+        };
+        const lines = [];
+        for (const nodeId of nodeIds) {
+            const needs = TREE[nodeId].needs.length > 0 ? TREE[nodeId].needs : ['root'];
+            for (const needId of needs) lines.push(svgLine(needId, nodeId, tree.includes(nodeId)));
+        }
+        drillTreeLines.replaceChildren(...lines);
+        drillTreeCanvas.replaceChildren(drillTreeLines, rootBox, ...labels, ...nodes);
+
+        // The picked node
+        const node = TREE[treePicked];
+        const isOwned = tree.includes(treePicked);
+        const isReady = !isOwned && nodeOpen(saveState, planetId, treeDrill, treePicked);
+        const cost = nodeCost(planetId, treeDrill, treePicked);
+        const kind = TREE_LINES[node.type] + (['cap', 'speed', 'click', 'cheap'].includes(node.type) ? ', row ' + node.row : '');
+        const needs = node.needs.map((needId) => nodeName(planetId, treeDrill, needId));
+        needs.push(CONFIG.treeRows[node.row - 1] + ' ' + drill.plural + ' (you have ' + planet.drills[treeDrill] + ')');
+        if (!planet.unlocked.includes(treeDrill)) needs.unshift(drill.name + ' unlocked');
+        const details = element('dl', 'miner-tree-details');
+        details.append(element('dt', '', 'Cost'), element('dd', '', format(cost) + ' ' + PLANETS[planetId].currency),
+            element('dt', '', 'Needs'), element('dd', '', needs.join(', ')));
+        const buy = element('button', 'miner-tree-buy', isOwned ? 'Owned' : isReady ? 'Buy for ' + format(cost) + ' ' + PLANETS[planetId].currency : 'Locked');
+        buy.type = 'button';
+        buy.dataset.treeBuy = treePicked;
+        buy.disabled = isOwned || !isReady || inAnomaly || isDone || !canPay(saveState, { [planetId]: cost });
+        drillTreeInfo.replaceChildren(element('span', 'miner-tree-kind', kind), element('h3', 'miner-tree-name', nodeName(planetId, treeDrill, treePicked)),
+            element('p', 'miner-tree-text', nodeText(planetId, treeDrill, treePicked)), details, buy);
+    }
+
+    function openTree(drillId) {
+        treeDrill = drillId;
+        treePicked = saveState.milkyWay.planets.earth.tree[drillId].length > 0
+            ? Object.keys(TREE).find((nodeId) => !saveState.milkyWay.planets.earth.tree[drillId].includes(nodeId)) ?? 'ultimate' : 'cap1';
+        drillTreeKey = '';
+        drillTreePopup.showModal();
+        renderTree();
+    }
+
     let milkyKey = '';
     let pickedElectron = Object.keys(ELECTRONS)[0]; // the one described next to the atom
 
@@ -3074,8 +3420,9 @@
         milkyNumbers.depth.textContent = formatKm(planet.depth);
         milkyNumbers.layer.textContent = layer ? layer.name : 'The centre!';
         milkyNumbers.currency.textContent = format(planet.currency, { decimals: true });
-        const hard = layer ? layer.hard : 1; // how far the work goes in the layer the digging is in
-        milkyNumbers.click.textContent = isDone ? '-' : formatKm((CONFIG.earthClickKm + drillKm(saveState, planetId)) * factor * hard);
+        // how far the work goes in the layer the digging is in (all the way during a Meltdown)
+        const hard = layer && !planetAbility(saveState, planetId, 'hardness') ? layer.hard : 1;
+        milkyNumbers.click.textContent = isDone ? '-' : formatKm(clickKm(saveState, planetId) * hard);
         milkyNumbers.drills.textContent = isDone ? '-' : formatKm(drillKm(saveState, planetId) * factor * hard * 3600) + ' an hour';
         const share = shaftShare(planetId, planet.depth);
         const shaftEnd = String(10 + 90 * share); // the circles' top is at 10, their radius 90
@@ -3092,11 +3439,8 @@
         // The rest is only built again when something in it changes
         const layerTops = Object.fromEntries(Object.keys(PLANETS[planetId].layers)
             .map((layerId, index) => [layerId, [0, ...Object.values(PLANETS[planetId].layers).map((other) => other.to)][index]]));
-        const drills = Object.entries(PLANETS[planetId].drills).map(([id, drill]) => {
-            const cost = drillCost(saveState, planetId, id);
-            const isOpen = drillOpen(saveState, planetId, id);
-            return { id, drill, cost, isOpen, owned: planet.drills[id], speed: formatKm(drill.km * factor * hard * 3600), canBuy: isOpen && !inAnomaly && !isDone && canPay(saveState, { [planetId]: cost }) };
-        });
+        renderDrills(planetId, inAnomaly, isDone, hard);
+        renderTree();
         const reached = layerPerks(saveState);
         const electron = ELECTRONS[pickedElectron];
         const level = milkyWay.electrons[pickedElectron];
@@ -3104,36 +3448,13 @@
         const exciteCosts = level !== undefined ? { [electron.planet]: exciteCost(pickedElectron, level) } : null;
         const canLearn = level === undefined && !inAnomaly && milkyWay.planets[electron.planet] !== undefined && canPay(saveState, electron.cost);
         const canExcite = exciteCosts !== null && electron.excite && level < max && !inAnomaly && canPay(saveState, exciteCosts);
-        const key = JSON.stringify([drills.map((row) => [row.owned, row.speed, row.canBuy, row.isOpen]), reached, milkyWay.electrons, pickedElectron, max, canLearn, canExcite, inAnomaly]);
+        const key = JSON.stringify([reached, milkyWay.electrons, pickedElectron, max, canLearn, canExcite, inAnomaly]);
         if (key === milkyKey) return;
         milkyKey = key;
 
         for (const [layerId, item] of Object.entries(layerItems)) {
             item.classList.toggle('is-reached', planet.depth >= layerTops[layerId]);
         }
-
-        // The drills, each layer's new one locked (with where it opens) until the digging gets there
-        drillList.replaceChildren(...drills.map((row) => {
-            const item = element('li');
-            const button = element('button', 'miner-perk is-milky');
-            button.type = 'button';
-            button.dataset.drill = row.id;
-            button.dataset.planet = planetId;
-            button.classList.toggle('is-affordable', row.canBuy);
-            button.classList.toggle('is-locked', !row.isOpen);
-            button.disabled = inAnomaly || isDone || !row.isOpen;
-            const from = PLANETS[planetId].layers[row.drill.from];
-            button.append(
-                iconBox('miner-perk-icon', row.isOpen ? row.drill.icon : 'lock'),
-                element('span', 'miner-perk-name', row.drill.name + (row.owned > 0 ? ' × ' + row.owned : '')),
-                element('span', 'miner-perk-text', row.drill.text + (row.isOpen ? ' Each digs ' + row.speed + ' an hour here.' : '')),
-                element('span', 'miner-perk-cost', row.isOpen ? format(row.cost) + ' ' + PLANETS[planetId].currency
-                    : 'Opens in the ' + from.name + ', ' + format(layerTops[row.drill.from]) + ' km down'),
-            );
-            item.append(button);
-            return item;
-        }));
-
 
         // The layers' perks, from the top down, then the centre's
         const perkRows = [];
@@ -3246,15 +3567,47 @@
         if (event.key === 'Enter' && event.repeat) event.preventDefault(); // holding Enter only counts once
     });
 
+    // The drills' cards: Buy, Unlock, Skill tree and the ability
     drillList.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-drill]');
-        if (!button) return;
-        const id = button.dataset.drill;
-        if (!act({ type: 'drill', planet: button.dataset.planet, id })) return;
-        sound('buy');
+        const button = event.target.closest('button');
+        if (!button || button.disabled) return;
+        if (button.dataset.drillTree) {
+            openTree(button.dataset.drillTree);
+            return;
+        }
+        const [type, id, attribute] = button.dataset.drillBuy ? ['drill', button.dataset.drillBuy, 'data-drill-buy']
+            : button.dataset.drillUnlock ? ['unlock', button.dataset.drillUnlock, 'data-drill-buy']
+                : button.dataset.drillAbility ? ['ability', button.dataset.drillAbility, 'data-drill-ability'] : [null];
+        if (type === null) return;
+        if (!act(type === 'ability' ? { type, id } : { type, planet: 'earth', id })) return;
+        sound(type === 'ability' ? 'achievement' : 'buy');
+        if (type === 'ability') note('Used ' + ABILITIES[id].name);
         renderMilkyWay();
         saveSoon();
-        drillList.querySelector('[data-drill="' + id + '"]')?.focus(); // the list was built again
+        // the list may have been built again, and the button pressed may be disabled now (can't afford the next, full,
+        // the ability used): then its card's Skill tree button
+        const again = drillList.querySelector('[' + attribute + '="' + id + '"]');
+        const drillId = type === 'ability' ? Object.entries(PLANETS.earth.drills).find(([, drill]) => drill.ability === id)?.[0] : id;
+        (again && !again.disabled ? again : drillList.querySelector('[data-drill-tree="' + drillId + '"]'))?.focus();
+    });
+
+    // The skill tree: picking a node, and buying it
+    drillTreePopup.addEventListener('click', (event) => {
+        const node = event.target.closest('[data-tree-node]');
+        if (node) {
+            treePicked = node.dataset.treeNode;
+            renderTree();
+            drillTreeCanvas.querySelector('[data-tree-node="' + treePicked + '"]')?.focus();
+            return;
+        }
+        const buy = event.target.closest('[data-tree-buy]');
+        if (!buy || buy.disabled || treeDrill === null) return;
+        if (!act({ type: 'node', planet: 'earth', drill: treeDrill, node: buy.dataset.treeBuy })) return;
+        sound('buy');
+        renderMilkyWay();
+        renderTree();
+        saveSoon();
+        drillTreeCanvas.querySelector('[data-tree-node="' + treePicked + '"]')?.focus();
     });
 
     atomPicture.addEventListener('click', (event) => {
