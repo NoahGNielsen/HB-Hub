@@ -479,14 +479,25 @@ a.casino-game:hover .casino-game-art {
   fill: #fdfdfd;
 }
 
-.casino-game-solitaire .casino-game-art-back {
-  fill: var(--accent);
+/* The cards overlap, so each face gets a thin grey edge to tell it from the one under it */
+.casino-game-solitaire .casino-game-art rect {
+  stroke: #b9c0cc;
+  stroke-width: 0.8;
+}
+
+/* Face-down cards in the game's own blue back (--sol-back-ink in solitaire.css), with a white border */
+.casino-game-solitaire .casino-game-art .casino-game-art-back {
+  fill: #1f4f9e;
   stroke: #fdfdfd;
-  stroke-width: 2.5;
+  stroke-width: 1.5;
 }
 
 .casino-game-solitaire .casino-game-art-corner {
-  font: 800 8px "Raleway", sans-serif;
+  font: 700 7px Georgia, "Times New Roman", serif; /* the game's card font */
+  fill: #1a1d23;
+}
+
+.casino-game-solitaire .casino-game-art-spade {
   fill: #1a1d23;
 }
 

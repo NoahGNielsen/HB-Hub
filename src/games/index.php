@@ -205,19 +205,23 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <span class="casino-game-kicker">Card game</span>
                             <span class="casino-game-name">Solitaire</span>
                             <svg class="casino-game-art" viewBox="0 0 64 64" aria-hidden="true">
-                                <!-- Three cards fanned out: a face-down one at the back, a black King and a red Ace of hearts in front -->
-                                <g transform="rotate(-22 32 60)">
-                                    <rect class="casino-game-art-back" x="19" y="8" width="26" height="38" rx="4"/>
-                                </g>
-                                <g transform="rotate(-6 32 60)">
-                                    <rect x="19" y="8" width="26" height="38" rx="4"/>
-                                    <text class="casino-game-art-corner" x="22" y="16">K</text>
-                                </g>
-                                <g transform="rotate(12 32 60)">
-                                    <rect x="19" y="8" width="26" height="38" rx="4"/>
-                                    <text class="casino-game-art-corner casino-game-art-red" x="22" y="16">A</text>
-                                    <path class="casino-game-art-mark" d="M32 36C24 30 24 23 28.5 23C30.5 23 31.5 24.5 32 25.5C32.5 24.5 33.5 23 35.5 23C40 23 40 30 32 36Z"/>
-                                </g>
+                                <!-- The game as it's laid out: a column with two face-down cards at the top and a cascade of
+                                     red King, black Queen and red Jack of hearts under them, and next to it a foundation pile
+                                     with the Ace of spades on top -->
+                                <rect class="casino-game-art-back" x="5" y="2" width="24" height="32" rx="3"/>
+                                <rect class="casino-game-art-back" x="5" y="7" width="24" height="32" rx="3"/>
+                                <rect x="5" y="12" width="24" height="32" rx="3"/>
+                                <text class="casino-game-art-corner casino-game-art-red" x="7.5" y="18.5">K</text>
+                                <rect x="5" y="20" width="24" height="32" rx="3"/>
+                                <text class="casino-game-art-corner" x="7.5" y="26.5">Q</text>
+                                <rect x="5" y="28" width="24" height="32" rx="3"/>
+                                <text class="casino-game-art-corner casino-game-art-red" x="7.5" y="34.5">J</text>
+                                <path class="casino-game-art-mark" transform="translate(17 42) scale(0.8)" d="M0 13C-8 7-8 0-3.5 0C-1.5 0-0.5 1.5 0 2.5C0.5 1.5 1.5 0 3.5 0C8 0 8 7 0 13Z"/>
+                                <rect x="39" y="10" width="24" height="32" rx="3"/>
+                                <rect x="37.5" y="8.5" width="24" height="32" rx="3"/>
+                                <rect x="36" y="7" width="24" height="32" rx="3"/>
+                                <text class="casino-game-art-corner" x="38.5" y="13.5">A</text>
+                                <path class="casino-game-art-spade" transform="translate(48 16) scale(0.8)" d="M0 0C-8 6-8 13-3.5 13C-1.5 13-0.5 11.5 0 10.5C0.5 11.5 1.5 13 3.5 13C8 13 8 6 0 0Z M0 10L3 17H-3Z"/>
                             </svg>
                         </span>
                         <span class="casino-game-text">The classic card game. Build the four piles up from Ace to King by moving cards between the seven columns, and see how fast you can win.</span>
