@@ -60,6 +60,7 @@
     const SALT_WEEKLY = 8;
     const SALT_SHIFT_SPARE = 9;
     const SALT_SHARD = 10;
+    const SALT_DIG_SHARD = 11;
     const ENGINE_STAGES = allEngineStages(); // stage 1 first, every build's
     const SHIFTS = CONFIG.shifts;
     const ANOMALIES = CONFIG.anomalies;
@@ -1009,6 +1010,19 @@
 
     // count clicks on a planet: its own bit, then a second of each drill (more with Clicks nodes), times the dig factor
     // and times (hbHubMinerDigClicks())
+    // Diamond country: each click on Earth (not auto-clicks) between CONFIG.digShardFrom and digShardTo km finds a Star
+    // Shard with a chance of digShardChance, rolled before the clicks dig (hbHubMinerDigShards())
+    function digShards(s, planetId, count) {
+        const planet = s.milkyWay.planets[planetId];
+        if (planetId !== 'earth' || planet.depth < CONFIG.digShardFrom || planet.depth >= CONFIG.digShardTo) return;
+        for (let i = 0; i < count; i++) {
+            if (random(s.seed, planet.clicks + i, SALT_DIG_SHARD) < CONFIG.digShardChance) {
+                s.shards++;
+                s.shardsCaught++;
+            }
+        }
+    }
+
     function digClicks(s, planetId, count, times) {
         const factor = digFactor(s);
         dig(s, planetId, CONFIG.earthClickKm * factor * times * count);
@@ -1085,6 +1099,7 @@
                 for (const [abilityId, ability] of Object.entries(ABILITIES)) { // Elbow Grease
                     if (ability.planet === planetId && ability.type === 'clicks' && abilityOn(s, abilityId)) times *= ability.value;
                 }
+                if (action.auto !== true) digShards(s, planetId, count);
                 s.milkyWay.planets[planetId].clicks += count;
                 digClicks(s, planetId, count, times);
                 return true;
@@ -2251,7 +2266,7 @@
         }
         step('tick: Milky Way');
         renderMilkyWay(); // only the unlock card's button while its view isn't open
-        announceLayers(); // the drills reach new layers by themselves
+        announceLandmarks(); // the drills reach new layers by themselves
         step('tick: menu');
         renderMenu();
         step(null);
@@ -2293,7 +2308,7 @@
         renderAnomalyBanner();
         renderAnomalies();
         renderMilkyWay();
-        announceLayers();
+        announceLandmarks();
         renderMenu();
         renderAchievements();
         renderStats();
@@ -3532,35 +3547,60 @@
     }
 
     // A message when the digging reaches a new layer (by a click or by the drills, now or while away)
-    let seenLayers = null; // planet id => the layer id it was in ('centre' at the centre), once looked at
-    function announceLayers() {
+    let seenDepths = null; // planet id => how deep it was dug the last time it was looked at (null until the first look)
+
+    // The perk a landmark gives with it: its layer's when it's the top of a layer, the centre's at the centre
+    function landmarkPerk(planetId, depth) {
+        const planet = PLANETS[planetId];
+        if (depth >= planetEnd(planetId)) return LAYER_PERKS[planet.centrePerk] ?? null;
+        let top = 0;
+        for (const layer of Object.values(planet.layers)) {
+            if (top === depth && top > 0) return LAYER_PERKS[layer.perk] ?? null;
+            top = layer.to;
+        }
+        return null;
+    }
+
+    // The landmarks (CONFIG.landmarks) passed since the last look: a toast with a flag for the deepest one only, so a
+    // big jump (away time, a reload) doesn't bring a pile of them. Nothing on the first look after loading.
+    function announceLandmarks() {
         const milkyWay = saveState?.milkyWay ?? null;
         if (milkyWay === null) return;
-        const now = Object.fromEntries(Object.entries(milkyWay.planets).map(([id, planet]) => [id, layerAt(id, planet.depth)?.id ?? 'centre']));
-        for (const [planetId, layerId] of Object.entries(now)) {
-            if (seenLayers === null || seenLayers[planetId] === undefined || seenLayers[planetId] === layerId) continue;
-            const planet = PLANETS[planetId];
-            const isCentre = layerId === 'centre';
-            const perk = LAYER_PERKS[isCentre ? planet.centrePerk : planet.layers[layerId].perk];
-            toast('earth', (isCentre ? 'You dug to the centre of ' + planet.name + '!' : 'You dug down to ' + planet.name + '\'s '
-                + planet.layers[layerId].name + '!') + (perk ? ' ' + perk.name + ': ' + perk.text : '')
-                + (isCentre && SKINS[planet.skin] ? ' And ' + SKINS[planet.skin].name + ' is a new asteroid skin.' : ''), 'is-welcome', 9000);
+        const now = Object.fromEntries(Object.entries(milkyWay.planets).map(([id, planet]) => [id, planet.depth]));
+        for (const [planetId, depth] of Object.entries(now)) {
+            const before = seenDepths?.[planetId];
+            if (before === undefined || depth <= before) continue;
+            const passed = (CONFIG.landmarks[planetId] ?? []).filter((landmark) => landmark.depth > before && landmark.depth <= depth);
+            if (passed.length === 0) continue;
+            const landmark = passed[passed.length - 1];
+            const perk = landmarkPerk(planetId, landmark.depth);
+            const isCentre = landmark.depth >= planetEnd(planetId);
+            const item = toast('landmark', '', 'is-landmark', 4500);
+            item.querySelector('.miner-toast-text').replaceChildren(element('strong', 'miner-toast-title', landmark.title),
+                landmark.text + (perk ? ' ' + perk.name + ': ' + perk.text : '')
+                + (isCentre && SKINS[PLANETS[planetId].skin] ? ' And ' + SKINS[PLANETS[planetId].skin].name + ' is a new asteroid skin.' : ''));
             sound('achievement');
         }
-        seenLayers = now;
+        seenDepths = now;
     }
 
     // Digging: a click on Earth. It counts like a click on the asteroid (the same limit and auto-clicker check).
     earthButton.addEventListener('click', (event) => {
         const auto = looksAuto(event, event.detail === 0);
         if (!takeClickToken()) return;
+        const shardsBefore = saveState.shardsCaught;
         if (!act(auto ? { type: 'dig', planet: 'earth', count: 1, auto: true } : { type: 'dig', planet: 'earth', count: 1 })) return;
         sound('click');
+        if (saveState.shardsCaught > shardsBefore) { // diamond country (digShards())
+            toast('shard', 'You dug up a Star Shard! You have ' + saveState.shards + ' now: spend them in the Shard Shop.', 'is-shard', 6000);
+            sound('achievement');
+            renderShardCount();
+        }
         // The wobble, started over (like the asteroid's)
         const hit = earthButton.classList.contains('is-hit') ? 'is-hit-again' : 'is-hit';
         earthButton.classList.remove('is-hit', 'is-hit-again');
         earthButton.classList.add(hit);
-        announceLayers();
+        announceLandmarks();
         renderMilkyWay();
     });
     earthButton.addEventListener('keydown', (event) => {

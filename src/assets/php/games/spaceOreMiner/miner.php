@@ -114,6 +114,7 @@ const HBHUB_MINER_SALT_ANOMALY = 7; // an Anomaly's own seed, from the save's an
 const HBHUB_MINER_SALT_WEEKLY = 8; // not the save's luck either: the week's Anomaly is the same for everyone (hbHubMinerWeeklyMods())
 const HBHUB_MINER_SALT_SHIFT_SPARE = 9; // the day's spare Shift, the same for everyone too (hbHubMinerShiftSpare())
 const HBHUB_MINER_SALT_SHARD = 10; // when in its slot each Star Shard flies past (hbHubMinerShardAt())
+const HBHUB_MINER_SALT_DIG_SHARD = 11; // whether a click on Earth in diamond country finds a Star Shard (hbHubMinerDigShards())
 
 // Every 'icon' below (and in the upgrades after it) is the name of a drawn icon in assets/images/spaceOreMiner/icons.svg.
 // Every upgrade's 'text' says what it does first, then a joke.
@@ -636,9 +637,16 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'shiftDay' => ['name' => 'Full Shift', 'text' => 'Do all of a day\'s Starbound Shifts.', 'stat' => 'shiftDays', 'at' => 1],
     // The Milky Way (depth:<planet> is how deep that planet is dug, in km: the layers' tops, then its centre)
     'milkyWay' => ['name' => 'Close to Home', 'text' => 'Unlock the Milky Way.', 'stat' => 'milkyWay', 'at' => 1],
+    'earthKola' => ['name' => 'Deeper Than Anyone', 'text' => 'Dig past the Kola Superdeep Borehole, 12.262 km down.', 'stat' => 'depth:earth', 'at' => 12.262],
     'earthMantle' => ['name' => 'Through the Crust', 'text' => 'Dig through Earth\'s crust into the mantle.', 'stat' => 'depth:earth', 'at' => 35],
+    'earthDiamonds' => ['name' => 'Diamond Country', 'text' => 'Dig down to 150 km, where diamonds form.', 'stat' => 'depth:earth', 'at' => 150],
+    'earthTransition' => ['name' => 'The Transition Zone', 'text' => 'Dig down to the transition zone, 410 km down.', 'stat' => 'depth:earth', 'at' => 410],
+    'earthLowerMantle' => ['name' => 'The Lower Mantle', 'text' => 'Dig down to the lower mantle, 660 km down.', 'stat' => 'depth:earth', 'at' => 660],
+    'earthDLayer' => ['name' => 'The Bottom of the Mantle', 'text' => 'Dig down to the D″ layer, 2,700 km down.', 'stat' => 'depth:earth', 'at' => 2700],
     'earthOuterCore' => ['name' => 'Liquid Iron', 'text' => 'Dig down to Earth\'s outer core.', 'stat' => 'depth:earth', 'at' => 2890],
+    'earthFLayer' => ['name' => 'Almost Solid', 'text' => 'Dig down to the F layer, 5,000 km down.', 'stat' => 'depth:earth', 'at' => 5000],
     'earthInnerCore' => ['name' => 'Heart of Iron', 'text' => 'Dig down to Earth\'s inner core.', 'stat' => 'depth:earth', 'at' => 5150],
+    'earthInnermost' => ['name' => 'The Heart of the Heart', 'text' => 'Dig down to the innermost inner core, 5,800 km down.', 'stat' => 'depth:earth', 'at' => 5800],
     'earthCentre' => ['name' => 'Journey to the Centre', 'text' => 'Dig to the centre of the Earth.', 'stat' => 'depth:earth', 'at' => 6371],
     'drill1' => ['name' => 'Power Tools', 'text' => 'Buy a drill.', 'stat' => 'drills', 'at' => 1],
     'drill50' => ['name' => 'Drill Sergeant', 'text' => 'Have 50 drills.', 'stat' => 'drills', 'at' => 50],
@@ -1188,6 +1196,11 @@ const HBHUB_MINER_EARTH_CLICK_KM = 0.000025; // km one click on a planet digs by
 // twice as fast as one on 1e10, not 1e115 times)
 const HBHUB_MINER_DIG_ORE_DIVISOR = 100;
 const HBHUB_MINER_DRILL_GROWTH = 1.15; // each drill costs this much more than the one before (like the buildings)
+// Diamond country: a click on Earth (not an auto-click) while the digging is between these depths (km) finds a Star Shard
+// with this chance (hbHubMinerDigShards()). It's where diamonds form, from the 150 km landmark to the 410 km one.
+const HBHUB_MINER_DIG_SHARD_FROM = 150;
+const HBHUB_MINER_DIG_SHARD_TO = 410;
+const HBHUB_MINER_DIG_SHARD_CHANCE = 0.0002; // 1 in 5,000 clicks
 const HBHUB_MINER_DRILL_AWAY = 0.25; // the share of their speed the drills dig at while you're away (times awayDig perks)
 const HBHUB_MINER_EXCITE_STEP = 0.2; // each energy level adds this share of an electron's base effect (added, never multiplied)
 const HBHUB_MINER_EXCITE_COST = 1.5; // level n costs the electron's own price times this to the power of n
@@ -1301,6 +1314,37 @@ const HBHUB_MINER_DRILL_ABILITIES = [
 // - awayDig: the planets are dug 'times' as fast while you're away (on top of HBHUB_MINER_DRILL_AWAY).
 // - cometStay: comets stay on screen 'value' ms longer.
 // - strangeGain: Big Rips give 'value' more Strange Matter (0.1 = +10%), added to the electrons' (hbHubMinerRipGain()).
+// The landmarks on the way down each planet, from real geology: 'depth' in km, a short 'name' and 'label' (for the depth
+// gauge), and the toast's 'title' and 'text' when the digging passes it. Each has its achievement (HBHUB_MINER_ACHIEVEMENTS,
+// stat depth:<planet>); the ones at a layer's top or the centre also give that layer's perk (HBHUB_MINER_LAYER_PERKS),
+// whose own text the toast adds. Only shown, so the game's numbers never depend on them.
+const HBHUB_MINER_LANDMARKS = [
+    'earth' => [
+        ['depth' => 12.262, 'name' => 'Kola Borehole', 'label' => 'Kola Borehole, 12 km', 'achievement' => 'earthKola',
+            'title' => 'Deeper than anyone in history', 'text' => 'You passed the Kola Superdeep Borehole, the deepest hole people have ever dug.'],
+        ['depth' => 35, 'name' => 'the Moho', 'label' => 'Moho, 35 km', 'achievement' => 'earthMantle',
+            'title' => 'Through the crust', 'text' => 'The Moho is where the crust ends and the mantle begins.'],
+        ['depth' => 150, 'name' => 'diamond country', 'label' => 'Diamonds form, 150 km', 'achievement' => 'earthDiamonds',
+            'title' => 'Diamond country', 'text' => 'Carbon is squeezed into diamonds at this depth. Your clicks might turn up a Star Shard down here.'],
+        ['depth' => 410, 'name' => 'the transition zone', 'label' => 'Transition zone, 410 km', 'achievement' => 'earthTransition',
+            'title' => 'The transition zone', 'text' => 'The pressure packs the rock into new, denser crystals.'],
+        ['depth' => 660, 'name' => 'the lower mantle', 'label' => 'Lower mantle, 660 km', 'achievement' => 'earthLowerMantle',
+            'title' => 'The lower mantle', 'text' => 'Hot, stiff rock all the way down to the core.'],
+        ['depth' => 2700, 'name' => 'the D″ layer', 'label' => 'D″ layer, 2,700 km', 'achievement' => 'earthDLayer',
+            'title' => 'The bottom of the mantle', 'text' => 'The D″ layer, where the mantle piles up against the hot core like sand against a wall.'],
+        ['depth' => 2890, 'name' => 'the outer core', 'label' => 'Outer core, 2,890 km', 'achievement' => 'earthOuterCore',
+            'title' => 'Liquid iron', 'text' => 'You reached the outer core, an ocean of molten iron.'],
+        ['depth' => 5000, 'name' => 'the F layer', 'label' => 'F layer, 5,000 km', 'achievement' => 'earthFLayer',
+            'title' => 'Almost solid', 'text' => 'The F layer, where the liquid iron slowly freezes onto the inner core.'],
+        ['depth' => 5150, 'name' => 'the inner core', 'label' => 'Inner core, 5,150 km', 'achievement' => 'earthInnerCore',
+            'title' => 'Solid iron', 'text' => 'The inner core is about as hot as the surface of the Sun.'],
+        ['depth' => 5800, 'name' => 'the innermost inner core', 'label' => 'Innermost core, 5,800 km', 'achievement' => 'earthInnermost',
+            'title' => 'The heart of the heart', 'text' => 'The innermost inner core, where even the iron crystals line up differently.'],
+        ['depth' => 6371, 'name' => 'the centre', 'label' => 'Centre, 6,371 km', 'achievement' => 'earthCentre',
+            'title' => 'Journey to the centre', 'text' => 'You reached the centre of the Earth.'],
+    ],
+];
+
 const HBHUB_MINER_LAYER_PERKS = [
     'bedrockSurvey' => ['name' => 'Bedrock Survey', 'type' => 'currency', 'value' => 0.25,
         'text' => 'Every km dug gives 25% more Geology. Turns out the good rock is under the bad rock.'],
@@ -1482,6 +1526,10 @@ function hbHubMinerConfig(): array
         'diamondPityMax' => HBHUB_MINER_DIAMOND_PITY_MAX,
         'milkyWayCost' => HBHUB_MINER_MILKY_WAY_COST,
         'earthClickKm' => HBHUB_MINER_EARTH_CLICK_KM,
+        'landmarks' => HBHUB_MINER_LANDMARKS,
+        'digShardFrom' => HBHUB_MINER_DIG_SHARD_FROM,
+        'digShardTo' => HBHUB_MINER_DIG_SHARD_TO,
+        'digShardChance' => HBHUB_MINER_DIG_SHARD_CHANCE,
         'digOreDivisor' => HBHUB_MINER_DIG_ORE_DIVISOR,
         'drillAway' => HBHUB_MINER_DRILL_AWAY,
         'planets' => HBHUB_MINER_PLANETS,
@@ -3008,6 +3056,26 @@ function hbHubMinerCatchShard(array &$state, int $time): bool
 }
 
 /**
+ * Diamond country: each of $count clicks on $planetId (Earth only, not auto-clicks) finds a Star Shard with a chance of
+ * HBHUB_MINER_DIG_SHARD_CHANCE while the digging is between HBHUB_MINER_DIG_SHARD_FROM and _TO km. Rolled before the
+ * clicks dig, at the depth the digging is at then, with the planet's click count as the roll's counter, so each click
+ * gets its own roll even when a second's clicks come as one action.
+ */
+function hbHubMinerDigShards(array &$state, string $planetId, int $count): void
+{
+    $planet = $state['milkyWay']['planets'][$planetId];
+    if ($planetId !== 'earth' || $planet['depth'] < HBHUB_MINER_DIG_SHARD_FROM || $planet['depth'] >= HBHUB_MINER_DIG_SHARD_TO) {
+        return;
+    }
+    for ($i = 0; $i < $count; $i++) {
+        if (hbHubMinerRandom($state['seed'], $planet['clicks'] + $i, HBHUB_MINER_SALT_DIG_SHARD) < HBHUB_MINER_DIG_SHARD_CHANCE) {
+            $state['shards']++;
+            $state['shardsCaught']++;
+        }
+    }
+}
+
+/**
  * Buys $itemId (a key of HBHUB_MINER_SHOP) for Star Shards, at the player's own game's time (see the kinds there).
  * Returns false when it can't be: not enough Star Shards, a skin or effect bought already, a boost, ore or comet in
  * an Anomaly, a boost that's as far ahead as it goes already, or a Comet Beacon with a comet on screen.
@@ -3616,6 +3684,9 @@ function hbHubMinerMilkyApply(array &$state, array $action): ?bool
                 if ($ability['planet'] === $planetId && $ability['type'] === 'clicks' && hbHubMinerAbilityOn($state, $abilityId)) {
                     $times *= $ability['value'];
                 }
+            }
+            if (($action['auto'] ?? false) !== true) {
+                hbHubMinerDigShards($state, $planetId, $count);
             }
             $state['milkyWay']['planets'][$planetId]['clicks'] += $count;
             hbHubMinerDigClicks($state, $planetId, $count, $times);

@@ -7560,3 +7560,13 @@ body:has(.miner[data-backdrop="aurora"]),
     grid-template-columns: 1fr;
   }
 }
+
+/* A landmark passed on the way down (announceLandmarks()): a flag, gold like the design's, with its title on a line of its own */
+.miner-toast.is-landmark {
+  border-left-color: var(--miner-gold);
+}
+
+.miner-toast-title {
+  display: block;
+  font-weight: 800;
+}

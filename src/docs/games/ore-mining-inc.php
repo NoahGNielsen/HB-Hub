@@ -485,6 +485,29 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                 </tbody>
                             </table>
                         </div>
+                        <h3>Landemærker</h3>
+                        <p>
+                            På vejen ned passerer du rigtige steder fra Jordens geologi. Hvert landemærke giver en præstation og en
+                            besked, og dem i toppen af et lag giver også lagets fordel. Mellem <?= HBHUB_MINER_DIG_SHARD_FROM ?> og
+                            <?= HBHUB_MINER_DIG_SHARD_TO ?> km, hvor diamanter dannes, finder hvert klik på Jorden (ikke auto-klik) en
+                            Star Shard med en chance på 1 til <?= number_format(1 / HBHUB_MINER_DIG_SHARD_CHANCE, 0, ',', '.') ?>.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Dybde</th><th scope="col">Landemærke</th><th scope="col">Præstation</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach (HBHUB_MINER_LANDMARKS['earth'] as $docsLandmark): ?>
+                                        <tr>
+                                            <td><?= number_format($docsLandmark['depth'], floor($docsLandmark['depth']) == $docsLandmark['depth'] ? 0 : 3, ',', '.') ?> km</td>
+                                            <td><?= htmlspecialchars($docsLandmark['title']) ?></td>
+                                            <td><?= htmlspecialchars(HBHUB_MINER_ACHIEVEMENTS[$docsLandmark['achievement']]['name']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
                         <h3>Borenes færdighedstræer</h3>
                         <p>
                             Hver slags bor har sit eget færdighedstræ (knappen <strong>Skill tree</strong> på borets kort), købt med

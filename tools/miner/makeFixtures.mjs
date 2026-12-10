@@ -160,3 +160,24 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     saves.push(...playing(last + 10 * 3600000, 2, (a) => [{ type: 'dig', planet: 'earth', count: 6, at: a }, { type: 'ability', id: 'nightShift', at: a + 2 }]));
     write('abilities', { start, saves });
 }
+
+// Diamond country: 40 saves of 20 clicks a second just above and then inside the 150-410 km band, so some clicks find a
+// Star Shard (1 in 5,000) and auto-clicks don't; then a jump past 410 km with a strong drill set (the landmark
+// achievements on the way)
+{
+    const start = {
+        seed: 77, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e30, runOre: 1e31, universeOre: 1e32, allOre: 1e33,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 0, darkEarned: 2000, strangeEarned: 100, strange: 100, shards: 2, shardsCaught: 5,
+        milkyWay: {
+            planets: { earth: { depth: 149.99, currency: 0, earned: 0, clicks: 123, drills: { auger: 1 }, unlocked: ['auger'], tree: {} } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 40, (at, second) => [
+        { type: 'dig', planet: 'earth', count: second % 7 === 0 ? 15 : 20, at },
+        ...(second % 7 === 0 ? [{ type: 'dig', planet: 'earth', count: 5, auto: true, at: at + 50 }] : []),
+    ]);
+    write('landmarks', { start, saves });
+}

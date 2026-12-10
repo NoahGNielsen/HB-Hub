@@ -154,7 +154,14 @@ $rulesNumber = static function (float $number): string {
         <?= $rulesPerks['mantleConvection']['times'] ?> gange så hurtig gravning, mens du er væk, Inner Core kometer, der bliver
         <?= $rulesPerks['geomagnetic']['value'] / 1000 ?> sekunder længere, og centrum
         +<?= $rulesPerks['coreSample']['value'] * 100 ?> % Strange Matter for hvert Big Rip og asteroideskinnet
-        <?= htmlspecialchars(HBHUB_MINER_SKINS[$rulesEarth['skin']]['name']) ?>. Human Knowledge er al den Geology, du
+        <?= htmlspecialchars(HBHUB_MINER_SKINS[$rulesEarth['skin']]['name']) ?>. På vejen ned passerer du rigtige
+        landemærker, hver med sin præstation:
+        <?php $rulesLandmarks = []; foreach (HBHUB_MINER_LANDMARKS['earth'] as $rulesLandmark) {
+            $rulesLandmarks[] = HBHUB_MINER_ACHIEVEMENTS[$rulesLandmark['achievement']]['name'] . ' (' . number_format($rulesLandmark['depth'], floor($rulesLandmark['depth']) == $rulesLandmark['depth'] ? 0 : 3, ',', '.') . ' km)';
+        } echo htmlspecialchars(implode(', ', array_slice($rulesLandmarks, 0, -1)) . ' og ' . end($rulesLandmarks)); ?>.
+        Mellem <?= HBHUB_MINER_DIG_SHARD_FROM ?> og <?= HBHUB_MINER_DIG_SHARD_TO ?> km, hvor diamanter dannes, finder hvert
+        klik på Jorden (ikke auto-klik) en Star Shard med en chance på 1 til <?= number_format(1 / HBHUB_MINER_DIG_SHARD_CHANCE, 0, ',', '.') ?>.
+        Human Knowledge er al den Geology, du
         nogensinde har gravet op. Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
         med plads til 2n² elektroner (Jorden skal 1, med 2):
         <?php foreach (HBHUB_MINER_ELECTRONS as $rulesElectronId => $rulesElectron): ?>
