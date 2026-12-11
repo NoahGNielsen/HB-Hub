@@ -1,4 +1,5 @@
-/* The Games section (games/): loaded after casino.css, whose cards, buttons, forms and lists the games use too. */
+/* The Games section (games/): loaded after casino.css, whose cards, buttons, forms and lists the games use too. Further
+   down: the Games home (games/index.php) and the games' skins, the colours of each game's cover and drawing. */
 .games-visually-hidden {
   position: absolute;
   width: 1px;
@@ -104,4 +105,896 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+/* ----- The Games home (games/index.php, its data from assets/php/games/home.php) -----
+   Top to bottom: "the table", a dark indigo game board with the user's games in progress on it as pieces (the one
+   bold thing on the page); Play with friends, the four multiplayer games as big covers with what's going on at them;
+   Puzzles and Arcade, the games played alone as rows with the user's best; and Ore Mining Inc. as a wide strip.
+   Every game's colours come from its skin (games-skin-<key>, further down), so its cover, its square on a row and its
+   piece on the table all match. */
+.casino.games-home {
+  --games-board: #232b66; /* the table's indigo, lighter at the top left */
+  --games-board-deep: #0f1333;
+  --games-square: rgba(255, 255, 255, 0.045); /* the board's light squares */
+  max-width: 1080px;
+}
+
+.games-home h2 {
+  margin: 0 0 14px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* The table, Play with friends, Puzzles and Arcade, and Ore Mining Inc., spaced alike */
+.casino.games-home > * + * {
+  margin-top: 40px;
+}
+
+/* The table */
+.games-table {
+  position: relative;
+  padding: 36px 40px 32px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: calc(var(--radius) + 6px);
+  background:
+    radial-gradient(ellipse 70% 100% at 10% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
+    linear-gradient(160deg, var(--games-board), var(--games-board-deep) 80%);
+  color: #fff;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* The board's squares, fading out towards the bottom right so the pieces sit on the plain part */
+.games-table::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: conic-gradient(var(--games-square) 25%, transparent 0 50%, var(--games-square) 0 75%, transparent 0) 0 0 / 96px 96px;
+  mask-image: linear-gradient(160deg, #000 20%, transparent 85%);
+  pointer-events: none;
+}
+
+.games-home .games-table h1 {
+  margin: 0;
+  font-size: clamp(2.8rem, 8vw, 4.2rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.games-table-status {
+  margin: 10px 0 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0.85;
+  text-wrap: balance;
+}
+
+/* The pieces: one row, which scrolls sideways (and snaps to each piece) when there are more than fit */
+.games-pieces {
+  margin: 26px -40px -8px; /* out to the table's edges, so a piece scrolls all the way out */
+  padding: 4px 40px 12px;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 40px;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.games-pieces li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.games-piece {
+  width: 232px;
+  height: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 14px;
+  background: rgba(10, 12, 32, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.games-piece:hover {
+  background: rgba(10, 12, 32, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.games-piece.is-turn {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.games-piece:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.games-piece-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.games-piece-name {
+  font-weight: 800;
+}
+
+.games-piece-detail {
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+.games-piece-status {
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Waiting for the user: in orange, with a dot that sends out a ring now and then (the only thing on the page that
+   moves by itself) */
+.games-piece.is-turn .games-piece-status {
+  color: color-mix(in srgb, var(--accent) 70%, #fff);
+}
+
+.games-piece.is-turn .games-piece-status::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .games-piece.is-turn .games-piece-status::before {
+    animation: games-turn 1.8s ease-out infinite;
+  }
+}
+
+@keyframes games-turn {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+  70%, to { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+/* A game's drawing in a small square of its cover's colours: on a piece and on a row */
+.games-thumb {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--game-cover);
+}
+
+.games-thumb .games-art {
+  width: 80%;
+  height: 80%;
+}
+
+/* Play with friends: the four multiplayer games, two by two */
+.games-covers {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  list-style: none;
+}
+
+.games-cover {
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.18s ease;
+}
+
+.games-cover:hover {
+  border-color: var(--accent);
+}
+
+.games-cover:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.games-cover-top {
+  position: relative;
+  min-height: 150px;
+  padding: 20px 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  background: var(--game-cover);
+  color: #fff;
+}
+
+/* The drawing, big and a little in from the right edge, behind the name. It straightens up on hover */
+.games-cover .games-art {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 132px;
+  height: 132px;
+  transform: translateY(-50%) rotate(-6deg);
+  transition: transform 0.3s ease;
+}
+
+.games-cover:hover .games-art {
+  transform: translateY(-50%) rotate(0deg) scale(1.05);
+}
+
+.games-cover-players,
+.games-cover-name {
+  position: relative; /* over the drawing */
+  max-width: calc(100% - 120px);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.games-cover-players {
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.games-cover-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.games-cover-text {
+  flex: 1;
+  padding: 16px 24px 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+/* What's going on at the game right now: a green dot while anyone is playing */
+.games-live {
+  padding: 14px 24px 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+.games-live::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.games-live.is-live {
+  opacity: 1;
+}
+
+.games-live.is-live::before {
+  background: var(--casino-up);
+  opacity: 1;
+}
+
+.games-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+/* Puzzles and Arcade: side by side when there's room */
+.games-shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  align-items: start;
+  gap: 40px 24px;
+}
+
+.games-rows {
+  margin: 0;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  list-style: none;
+}
+
+.games-rows li + li {
+  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.games-row {
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.games-row:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.games-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.games-row .games-art {
+  transition: transform 0.3s ease;
+}
+
+.games-row:hover .games-art {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+.games-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.games-row-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.games-row-short {
+  font-size: 0.86rem;
+  line-height: 1.4;
+  opacity: 0.7;
+}
+
+/* The user's best, on the right */
+.games-row-best {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  text-align: right;
+}
+
+.games-row-best-label {
+  font-size: 0.78rem;
+  opacity: 0.65;
+}
+
+.games-row-best-value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.games-row-best.is-empty {
+  font-size: 0.85rem;
+  opacity: 0.5;
+}
+
+/* Ore Mining Inc.: a wide strip in its own colours */
+.games-strip {
+  position: relative;
+  padding: 22px 28px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--game-cover);
+  color: #fff;
+  text-decoration: none;
+  transition: border-color 0.18s ease;
+}
+
+.games-strip:hover {
+  border-color: var(--accent);
+}
+
+.games-strip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.games-strip .games-art {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  transform: rotate(-6deg);
+  transition: transform 0.3s ease;
+}
+
+.games-strip:hover .games-art {
+  transform: rotate(0deg) scale(1.05);
+}
+
+.games-strip-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.games-strip-name {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.games-strip-short {
+  max-width: 60ch;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+/* Looks like a button, but the whole strip is the link */
+.games-strip-go {
+  flex: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--games-board-deep);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .games-table {
+    padding: 28px 20px 24px;
+  }
+
+  .games-pieces {
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scroll-padding-inline: 20px;
+  }
+
+  .games-piece {
+    width: 216px;
+  }
+
+  .games-strip {
+    padding: 20px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .games-strip .games-art {
+    width: 72px;
+    height: 72px;
+  }
+
+  .games-strip-text {
+    flex-basis: calc(100% - 88px);
+  }
+}
+
+/* Less motion: the drawings and borders change at once instead of turning and fading */
+@media (prefers-reduced-motion: reduce) {
+  .games-piece,
+  .games-cover,
+  .games-cover .games-art,
+  .games-row .games-art,
+  .games-strip,
+  .games-strip .games-art {
+    transition: none;
+  }
+}
+
+/* ----- The games' skins: each game's colours, for its cover, its square and its drawing -----
+   --game-from and --game-to are the cover's colours, --game-mark the drawing's details (games-art-mark and
+   games-art-line). --game-cover is the cover's background made from them; a game can set its own (Slope). */
+.games-skin {
+  --game-from: #3a4252;
+  --game-to: #20252f;
+  --game-mark: var(--accent);
+  --game-cover:
+    radial-gradient(circle at 85% 20%, rgba(255, 255, 255, 0.16), transparent 55%),
+    linear-gradient(135deg, var(--game-from), var(--game-to));
+}
+
+/* A game's drawing (hbHubGamesHomeArt()), in white unless its skin says otherwise */
+.games-art {
+  fill: rgba(255, 255, 255, 0.9);
+  stroke: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.3));
+}
+
+.games-thumb .games-art {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.games-art .games-art-mark {
+  fill: var(--game-mark);
+}
+
+.games-art .games-art-line {
+  fill: none;
+  stroke: var(--game-mark);
+  stroke-width: 3;
+}
+
+.games-skin-matador {
+  --game-from: #c4421a;
+  --game-to: #5a1c0b;
+  --game-mark: #c4421a;
+}
+
+.games-skin-chess {
+  --game-from: #50586a;
+  --game-to: #1c2029;
+  --game-mark: #1c2029;
+}
+
+.games-skin-uno {
+  --game-from: #d63a2f;
+  --game-to: #2056b8;
+  --game-mark: #e8b931;
+}
+
+/* The UNO cards (a card back and a Wild Draw Four) in the game's colours (yellow is --game-mark), with solid white
+   borders so the card under the front one doesn't show through */
+.games-skin-uno .games-art {
+  fill: #fff;
+}
+
+.games-skin-uno .games-art-red {
+  fill: #d63a2f;
+}
+
+.games-skin-uno .games-art-green {
+  fill: #3a9a4a;
+}
+
+.games-skin-uno .games-art-blue {
+  fill: #1c6dd0; /* --uno-blue in uno.css */
+}
+
+/* The wild card and the card back are black, like in the game (--uno-black in uno.css) */
+.games-skin-uno .games-art-black {
+  fill: #1b1b1b;
+}
+
+/* The writing: chunky, slanted and outlined in black like on the real cards. The big +4 in the oval and the small
+   corner ones are white (like .uno-card.is-wild in uno.css); "UNO" on the back is yellow */
+.games-skin-uno .games-art-number,
+.games-skin-uno .games-art-corner,
+.games-skin-uno .games-art-logo {
+  font-family: "Arial Black", Arial, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  stroke: #1d1f24;
+  paint-order: stroke;
+}
+
+.games-skin-uno .games-art-number {
+  font-size: 12px;
+  fill: #fff;
+  stroke-width: 1.2px;
+}
+
+.games-skin-uno .games-art-corner {
+  font-size: 6px;
+  fill: #fff;
+  stroke-width: 0.8px;
+}
+
+.games-skin-uno .games-art-logo {
+  font-size: 6.5px;
+  fill: var(--game-mark);
+  stroke-width: 0.8px;
+}
+
+/* Doodle Chain (games/doodle/): a speech bubble with a pink squiggle, and a yellow pencil */
+.games-skin-doodle {
+  --game-from: #ff5d8f;
+  --game-to: #6a2bb8;
+  --game-mark: #ff5d8f;
+}
+
+.games-skin-doodle .games-art {
+  fill: #fff;
+}
+
+.games-skin-doodle .games-art-pencil {
+  fill: #ffd23f;
+}
+
+.games-skin-doodle .games-art-wood {
+  fill: #f4d9b0;
+}
+
+.games-skin-doodle .games-art-tip {
+  fill: #1d1f24;
+}
+
+.games-skin-wordle {
+  --game-from: #3f8f4a;
+  --game-to: #6b5d14;
+  --game-mark: #c9b458;
+}
+
+.games-skin-wordle .games-art {
+  fill: #6aaa64;
+}
+
+/* Minesweeper: the Windows 95 desktop's teal, a grey mine with a shine on it, and a red flag */
+.games-skin-minesweeper {
+  --game-from: #0d8584;
+  --game-to: #0b2f45;
+  --game-mark: #e0372b;
+}
+
+.games-skin-minesweeper .games-art {
+  fill: #c0c0c0;
+}
+
+.games-skin-minesweeper .games-art-shine {
+  fill: #fff;
+}
+
+/* Sudoku: a light 3x3 box with dark numbers and lines, the picked square in the middle in orange */
+.games-skin-sudoku {
+  --game-from: #2b5c8a;
+  --game-to: #13253d;
+  --game-mark: #f0701f;
+}
+
+.games-skin-sudoku .games-art {
+  fill: #e9edf3;
+}
+
+.games-skin-sudoku .games-art-grid {
+  fill: none;
+  stroke: #9aa6b8;
+  stroke-width: 1.5;
+}
+
+.games-skin-sudoku .games-art-digit {
+  font: 800 13px "Raleway", sans-serif;
+  fill: #1c2a40;
+}
+
+.games-skin-sudoku .games-art-digit.is-light {
+  fill: #fff;
+}
+
+/* Color Connect: a dark 4x4 board with a red, a blue and a yellow line, each joining its two dots */
+.games-skin-colorconnect {
+  --game-from: #2a8a6f;
+  --game-to: #142a3d;
+  --game-mark: #e8453c;
+}
+
+.games-skin-colorconnect .games-art {
+  fill: #1b2029;
+}
+
+.games-skin-colorconnect .games-art-grid {
+  fill: none;
+  stroke: #2f3746;
+  stroke-width: 1.5;
+}
+
+/* The red line is the card's mark (--game-mark, the shared games-art-line and -mark); blue and yellow are the
+   game's own --cc-color-1 and --cc-color-3 */
+.games-skin-colorconnect .games-art-line {
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.games-skin-colorconnect .games-art-blue {
+  fill: #3b7bf0;
+}
+
+.games-skin-colorconnect .games-art-yellow {
+  fill: #f2d02c;
+}
+
+.games-skin-colorconnect .games-art-line.games-art-blue {
+  fill: none;
+  stroke: #3b7bf0;
+}
+
+.games-skin-colorconnect .games-art-line.games-art-yellow {
+  fill: none;
+  stroke: #f2d02c;
+}
+
+/* Solitaire: a deep blue table with three cards fanned out, the back one face down in the accent orange of the cards'
+   backs (solitaire.css) and a red heart on the front one, in the cards' red (--sol-card-red) */
+.games-skin-solitaire {
+  --game-from: #2459a8;
+  --game-to: #0f2141;
+  --game-mark: #c8323c;
+}
+
+.games-skin-solitaire .games-art {
+  fill: #fdfdfd;
+}
+
+/* The cards overlap, so each face gets a thin grey edge to tell it from the one under it */
+.games-skin-solitaire .games-art rect {
+  stroke: #b9c0cc;
+  stroke-width: 0.8;
+}
+
+/* Face-down cards in the game's own blue back (--sol-back-ink in solitaire.css), with a white border */
+.games-skin-solitaire .games-art .games-art-back {
+  fill: #1f4f9e;
+  stroke: #fdfdfd;
+  stroke-width: 1.5;
+}
+
+.games-skin-solitaire .games-art-corner {
+  font: 700 7px Georgia, "Times New Roman", serif; /* the game's card font */
+  fill: #1a1d23;
+}
+
+.games-skin-solitaire .games-art-spade {
+  fill: #1a1d23;
+}
+
+.games-skin-solitaire .games-art-corner.games-art-red {
+  fill: #c8323c;
+}
+
+/* Snake: the game's terracotta and olive, a blue snake with googly eyes and a red apple */
+.games-skin-snake {
+  --game-from: #c0663f;
+  --game-to: #4f3f1f;
+  --game-mark: #e04a3c;
+}
+
+.games-skin-snake .games-art {
+  fill: #5a7de8;
+}
+
+.games-skin-snake .games-art-body {
+  fill: none;
+  stroke: #5a7de8;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.games-skin-snake .games-art-eye {
+  fill: #fff;
+}
+
+.games-skin-snake .games-art-pupil {
+  fill: #141a3a;
+}
+
+.games-skin-snake .games-art-leaf {
+  fill: #6cb043;
+}
+
+/* Tetris: the game's night indigo, and its rounded blocks in their colours (as COLOUR in blockfall.js) */
+.games-skin-blockfall {
+  --game-from: #4a3f9c;
+  --game-to: #16132f;
+  --game-mark: #ffd166;
+}
+
+.games-skin-blockfall .games-art .is-coral { fill: #ff6b6b; }
+.games-skin-blockfall .games-art .is-sky { fill: #4ea8de; }
+.games-skin-blockfall .games-art .is-sun { fill: #ffd166; }
+.games-skin-blockfall .games-art .is-mint { fill: #06d6a0; }
+.games-skin-blockfall .games-art .is-violet { fill: #9b5de5; }
+
+/* Slope: black with the game's neon green wireframe (a faint grid on the cover like its walls), the black ball with
+   green seams on a green-edged road, and red wireframe towers in the distance (--game-mark) */
+.games-skin-slope {
+  --game-from: #0a3a12;
+  --game-to: #000;
+  --game-mark: #ff2a2a;
+  --slope-green: #2bff4a;
+  --game-cover:
+    repeating-linear-gradient(0deg, rgba(43, 255, 74, 0.14) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, rgba(43, 255, 74, 0.14) 0 1px, transparent 1px 18px),
+    radial-gradient(circle at 85% 20%, rgba(43, 255, 74, 0.2), transparent 55%),
+    linear-gradient(135deg, var(--game-from), var(--game-to));
+}
+
+/* A green glow round the lines instead of the usual dark shadow */
+.games-skin-slope .games-art {
+  fill: #000;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgba(43, 255, 74, 0.55));
+}
+
+.games-skin-slope .games-art-road,
+.games-skin-slope .games-art-ball {
+  stroke: var(--slope-green);
+  stroke-width: 2;
+}
+
+.games-skin-slope .games-art-grid {
+  fill: none;
+  stroke: var(--slope-green);
+  stroke-width: 1.8;
+}
+
+.games-skin-slope .games-art-tower {
+  fill: none;
+  stroke: var(--game-mark);
+  stroke-width: 1;
+}
+
+.games-skin-miner {
+  --game-from: #3b2a78;
+  --game-to: #0d0b26;
+  --game-mark: #e8b931;
+}
+
+.games-skin-miner .games-art {
+  fill: #8a8fa3;
+}
+
+/* The asteroid's craters, the pickaxe and the Golden Comet's tail */
+.games-skin-miner .games-art-crater {
+  fill: #5e6378;
+}
+
+.games-skin-miner .games-art-handle {
+  fill: #b07a45;
+}
+
+.games-skin-miner .games-art-metal {
+  fill: #d9dce6;
+}
+
+.games-skin-miner .games-art-tail {
+  fill: #e8b931;
+  opacity: 0.45;
 }

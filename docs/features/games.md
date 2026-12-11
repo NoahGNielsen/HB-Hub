@@ -1,5 +1,16 @@
 # 🎲 Games
 
+## Games home
+
+| | |
+|---|---|
+| **The page** | `/games/` (`games/index.php`, its data from `assets/php/games/home.php`, its look in `games.css`). Everything is worked out when the page loads; nothing on it updates after that |
+| **The table** | The title on a dark indigo game board, with the games you have going on it: the Matador, chess, UNO or Doodle Chain game you sit at (with whose turn it is), a saved Matador game nobody's playing, today's Wordle while it isn't done (the first language not finished), an unfinished Sudoku or Color Connect puzzle, and your Ore Mining Inc. company (ore a second). The ones waiting for your turn come first, in orange, and the line under the title counts them. Only what you can see in the game anyway comes out of a room's state |
+| **Play with friends** | The four multiplayer games as big covers, each with how many public games are waiting for players and how many people are at a game right now (seen within the game's grace period). Only numbers, never who |
+| **Puzzles and Arcade** | The games played alone as rows, each with your own best, whether or not it counts on a leaderboard: your Wordle streak (the longer of the two languages), the fastest Minesweeper, Sudoku and Color Connect on the hardest level you've done, Snake's best on the fastest speed played, and the best Tetris and Slope scores. Solitaire doesn't keep scores yet, so it says **No best yet** (its best goes in `hbHubGamesHomeBests()` once it does) |
+| **Ore Mining Inc.** | A wide strip at the bottom, with **Start mining** or **Keep mining** |
+| **Adding a game** | Add it to `HBHUB_GAMES_HOME_GAMES` (name, address, which part of the page) and its drawing to `HBHUB_GAMES_HOME_ART` in `home.php`, and its colours as `games-skin-<key>` in `games.css`. A best or a game in progress goes in `hbHubGamesHomeBests()` / `hbHubGamesHomeTable()` |
+
 ## Spectator mode (all multiplayer games)
 
 | | |
@@ -108,7 +119,7 @@
 
 | | |
 |---|---|
-| **Slope** | At `/games/slope/`, with a card on the Games home: roll a ball down an endless neon slope without falling off. It's Slope's own Unity WebGL build (by Rob Kay, published by IDnet, credited on the credits page), its files in `src/assets/slopeGame/`, started by `assets/js/slope.js` on a normal Games page. Unity's loader needs `blob:` scripts and `eval()`, so `games/slope/.htaccess` has a CSP of its own for that folder only |
+| **Slope** | At `/games/slope/`, with a row on the Games home: roll a ball down an endless neon slope without falling off. It's Slope's own Unity WebGL build (by Rob Kay, published by IDnet, credited on the credits page), its files in `src/assets/slopeGame/`, started by `assets/js/slope.js` on a normal Games page. Unity's loader needs `blob:` scripts and `eval()`, so `games/slope/.htaccess` has a CSP of its own for that folder only |
 | **Saving** | The game keeps its own best score in the browser (IndexedDB, `/idbfs`), plus a copy of its files (`UnityCache`) so it starts faster next time (both on the privacy page). No `/play` version for guests |
 | **Scores** | We can't change the build, so `slope.js` gets each game's score from outside: the build calls `window.LoadAd()` when the ball dies (a Y8 ad hook, which we fill in), and saves its PlayerPrefs straight after; `slope.js` wraps `IDBObjectStore.put`, reads that save and sends `IdNetApi.CurrentScore...` (that game's score) to `games/slope/move` (`finish`, with the game id). A game is a row in `HBHub-SlopeGames` (`assets/php/games/slope/slope.php`), made when the page opens (which deletes the user's unreported ones) and by each answer. The server can't check a score: it only marks one as "too fast" (`gameResult` 2, counts as played only) when it comes in under 2 s after the row was made or has more than 10 points a second since then + 20 (untuned). A believable fake from the console still counts; the owner took that risk, and the terms say such scores are removed. A line above the game says when a score didn't count or couldn't be saved |
 | **Page** | The game keeps the 960 x 600 shape it was made for, as big as the screen's height allows (the screen less the top bar and 120 px for the title above it, up to 1920 px wide), and the page's column is exactly as wide as the game (so the title row lines up with it, like the other Games pages, only wider). The build's own menu runs slightly past its bottom edge (its Leaderboard button is cut off) whatever the shape. No margins on the game box: Unity's loader sets them to 0 inline. A **Sound** button by the title mutes it: the build makes its own `AudioContext`, so `slope.js` swaps `AudioContext` for one whose `.destination` is a gain node of ours before the loader runs. Remembered in localStorage as `hbHubSlopeSound` |
