@@ -3,7 +3,7 @@
 // link, title) with the game right on the page: Slope's own Unity WebGL build (see the credits), whose files are in
 // assets/slopeGame/ (js/unityloader41.js is Unity's loader, data/slope.json says which .unityweb files to fetch, and
 // css/style.css is the loading logo and bar, scoped to .webgl-content). assets/js/slope.js starts it in
-// #gameContainer. It has a row on the Games home (games-skin-slope in games.css), and a Leaderboard button.
+// #gameContainer. It has a tile on the Games home (games-skin-slope in games.css), and a Leaderboard button.
 // The game keeps its own best score in the browser (IndexedDB), but slope.js also sends each game's score to the server
 // when the ball dies (games/slope/move, see assets/php/games/slope/slope.php), so opening the page makes the next game
 // there: data-slope-game has it ({"game": id}). The line above the game (data-slope-note) says when a score didn't count.

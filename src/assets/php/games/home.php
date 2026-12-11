@@ -1,15 +1,16 @@
 <?php
 // What the Games home (games/index.php) shows, worked out on the server when the page loads (nothing on it updates
 // after that, like the casino home):
-// - HBHUB_GAMES_HOME_GAMES: every game on the page, with its name, address, which part of the page it's in and its
-//   words. HBHUB_GAMES_HOME_ART has each game's drawing, written once and used at every size (hbHubGamesHomeArt()).
-//   The colours of a game's cover and drawing are in games.css (games-skin-<key>).
-// - hbHubGamesHomeTable(): "the table" at the top, the games the user has going: the multiplayer game they sit at in
-//   Matador, Chess, UNO and Doodle Chain (and whether it's their turn), a saved Matador game, today's Wordle while it
-//   isn't done, an unfinished Sudoku or Color Connect puzzle, and their Ore Mining Inc. company.
+// - HBHUB_GAMES_HOME_GAMES: every game in the library, with its name, address, which tab it's under and its words.
+//   HBHUB_GAMES_HOME_ART has each game's drawing, written once and used at every size (hbHubGamesHomeArt()).
+//   The colours of a game's tile and drawing are in games.css (games-skin-<key>).
+// - hbHubGamesHomeTable(): the Continue row at the top, the games the user has going: the multiplayer game they sit
+//   at in Matador, Chess, UNO and Doodle Chain (and whether it's their turn), a saved Matador game, today's Wordle
+//   while it isn't done, and an unfinished Sudoku or Color Connect puzzle.
 // - hbHubGamesHomeLive(): for the four multiplayer games, how many public games are waiting for players and how many
 //   people sit at a game right now. Only numbers, never who.
-// - hbHubGamesHomeBests(): the user's own best in each game played alone, whether or not it's on a leaderboard.
+// - hbHubGamesHomeBests(): the user's own best in each game played alone, whether or not it's on a leaderboard, and
+//   their Ore Mining Inc. ore a second.
 // The rooms' state holds hidden things (everyone's hand in UNO, the cards' order in Matador), so only what the user
 // can see in the game anyway comes out of it: whose turn it is, how many play and the round.
 require_once __DIR__ . '/../database.php';
@@ -26,31 +27,35 @@ require_once __DIR__ . '/blockfall/blockfall.php';
 require_once __DIR__ . '/slope/slope.php';
 require_once __DIR__ . '/spaceOreMiner/miner.php'; // which table the saves are in (the dev site has its own)
 
-// The parts of the page a game can be in ('group' below)
-const HBHUB_GAMES_HOME_TOGETHER = 'together'; // Play with friends: big covers with what's going on
+// The library's tabs a game can be under ('group' below), with each tab's name. "All" shows them all
+const HBHUB_GAMES_HOME_TOGETHER = 'together'; // the multiplayer games, with what's going on at them
 const HBHUB_GAMES_HOME_PUZZLES = 'puzzles';
 const HBHUB_GAMES_HOME_ARCADE = 'arcade';
-const HBHUB_GAMES_HOME_MINER = 'miner'; // Ore Mining Inc. has a wide strip of its own at the bottom
+const HBHUB_GAMES_HOME_GROUPS = [
+    HBHUB_GAMES_HOME_TOGETHER => 'With friends',
+    HBHUB_GAMES_HOME_PUZZLES => 'Puzzles',
+    HBHUB_GAMES_HOME_ARCADE => 'Arcade',
+];
 
-// Every game on the page, in the order they're shown. The key is the game's skin in games.css (games-skin-<key>) and
-// its drawing in HBHUB_GAMES_HOME_ART. players: the line over the name on a cover. text: what it is, on a cover.
-// short: what it is in a few words, on a row under Puzzles and Arcade. beta: shows the Beta badge.
+// Every game in the library, in the order they're shown. The key is the game's skin in games.css (games-skin-<key>)
+// and its drawing in HBHUB_GAMES_HOME_ART. players: the tag on a multiplayer game's tile. short: what it is in a few
+// words, under its name. beta: shows the Beta badge.
 const HBHUB_GAMES_HOME_GAMES = [
     'matador' => [
         'name' => 'Matador', 'href' => '/games/matador/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 4 players',
-        'text' => 'The classic Danish board game. Buy streets in Copenhagen, build houses and hotels, and don\'t go bankrupt.',
+        'short' => 'The Danish board game. Buy streets, build hotels and don\'t go bankrupt.',
     ],
     'chess' => [
         'name' => 'Chess', 'href' => '/games/chess/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 players',
-        'text' => 'Play chess against your friends, with or without a clock. Draw offers, rematches and a leaderboard.',
+        'short' => 'Play a friend, with or without a clock.',
     ],
     'uno' => [
         'name' => 'UNO', 'href' => '/games/uno/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 6 players', 'beta' => true,
-        'text' => 'Match the colour or the number, hit your friends with Draw Fours, and don\'t forget to call UNO!',
+        'short' => 'Match the colour or the number, and don\'t forget to call UNO!',
     ],
     'doodle' => [
         'name' => 'Doodle Chain', 'href' => '/games/doodle/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '3 to 20 players', 'beta' => true,
-        'text' => 'Write something, draw what you\'re given, guess the drawing, and laugh at how far it got from the start.',
+        'short' => 'Write, draw, guess, and laugh at how far it got from the start.',
     ],
     'wordle' => [
         'name' => 'Wordle', 'href' => '/games/wordle/', 'group' => HBHUB_GAMES_HOME_PUZZLES,
@@ -85,8 +90,8 @@ const HBHUB_GAMES_HOME_GAMES = [
         'short' => 'Roll down an endless neon slope without falling off.',
     ],
     'miner' => [
-        'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_MINER,
-        'text' => 'Click an asteroid for ore, buy machines that mine for you, catch Golden Comets and Warp Jump to new galaxies.',
+        'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_ARCADE,
+        'short' => 'Click the asteroid for ore and build a mining empire.',
     ],
 ];
 
@@ -282,7 +287,7 @@ function hbHubGamesHomeArt(string $game): string
 }
 
 /**
- * The games the user has going, for the table at the top: the ones where it's their turn first, then the rest in the
+ * The games the user has going, for the Continue row at the top: the ones where it's their turn first, then the rest in the
  * order of HBHUB_GAMES_HOME_GAMES. Each is ['game' => key, 'href' => where it goes on, 'detail' => a line about which
  * game it is, 'status' => how it stands, 'isTurn' => whether it's waiting for the user].
  *
@@ -298,7 +303,6 @@ function hbHubGamesHomeTable(PDO $db, int $userId): array
         hbHubGamesHomeWordle($db, $userId),
         hbHubGamesHomePuzzle('sudoku', hbHubSudokuCurrent($db, $userId), HBHUB_SUDOKU_LEVELS, 'hbHubSudokuTime'),
         hbHubGamesHomePuzzle('colorconnect', hbHubColorConnectCurrent($db, $userId), HBHUB_COLOR_CONNECT_LEVELS, 'hbHubColorConnectTime'),
-        hbHubGamesHomeMinerPiece($db, $userId),
     );
 
     // Their turn first; usort keeps the order within each half
@@ -307,7 +311,7 @@ function hbHubGamesHomeTable(PDO $db, int $userId): array
 }
 
 /**
- * One piece on the table.
+ * One game on the Continue row.
  */
 function hbHubGamesHomePiece(string $game, string $href, string $detail, string $status, bool $isTurn = false): array
 {
@@ -465,15 +469,6 @@ function hbHubGamesHomePuzzle(string $game, ?array $current, array $levels, call
 }
 
 /**
- * The user's Ore Mining Inc. company, once they have one.
- */
-function hbHubGamesHomeMinerPiece(PDO $db, int $userId): array
-{
-    $perSecond = hbHubGamesHomeMiner($db, $userId);
-    return $perSecond === null ? [] : [hbHubGamesHomePiece('miner', HBHUB_GAMES_HOME_GAMES['miner']['href'], $perSecond . ' ore a second', 'Keep mining')];
-}
-
-/**
  * A big number in words, like the game writes it: 1,234 under a million, then 1.23 million and so on, and the
  * scientific way past the decillions (hbHubMinerScientific()).
  */
@@ -524,7 +519,7 @@ function hbHubGamesHomeLive(PDO $db): array
 
 /**
  * The user's own best in each game played alone: [key => ['label' => what it is, 'value' => the best]], or null for a
- * game they have no best in yet. A game that has levels shows the hardest one they've done.
+ * game they have no best in yet. Ore Mining Inc.'s is its ore a second. A game that has levels shows the hardest one they've done.
  *
  * @return array<string, ?array{label: string, value: string}>
  */
@@ -583,6 +578,10 @@ function hbHubGamesHomeBests(PDO $db, int $userId): array
     $bests['blockfall'] = $tetris > 0 ? ['label' => 'Best score', 'value' => number_format($tetris)] : null;
     $slope = hbHubSlopeBest($db, $userId);
     $bests['slope'] = $slope > 0 ? ['label' => 'Best score', 'value' => number_format($slope)] : null;
+
+    // Ore Mining Inc.: how fast their company mines (it never ends, so it isn't on the Continue row)
+    $perSecond = hbHubGamesHomeMiner($db, $userId);
+    $bests['miner'] = $perSecond !== null ? ['label' => 'Ore a second', 'value' => $perSecond] : null;
 
     return $bests;
 }
