@@ -2247,6 +2247,7 @@
 
     let lastFrameAt = 0;
     let frameGap = 0; // ms between the last two frames, for mine(): how slow the page is to draw right now
+    let isMilkyDug = false; // Earth was clicked since the last frame, so the Milky Way's view is drawn again in it
 
     function frame(at) {
         if (!isPlaying) return;
@@ -2258,6 +2259,11 @@
             catchUp();
             showOre();
             rateText.textContent = format(rate(state, state.tick), { decimals: true });
+            if (isMilkyDug) {
+                isMilkyDug = false;
+                announceLandmarks();
+                renderMilkyWay();
+            }
         }
         requestAnimationFrame(frame);
         step(null);
@@ -3629,18 +3635,23 @@
         if (!takeClickToken()) return;
         const shardsBefore = saveState.shardsCaught;
         if (!act(auto ? { type: 'dig', planet: 'earth', count: 1, auto: true } : { type: 'dig', planet: 'earth', count: 1 })) return;
-        sound('click');
         if (saveState.shardsCaught > shardsBefore) { // diamond country (digShards())
             toast('shard', 'You dug up a Star Shard! You have ' + saveState.shards + ' now: spend them in the Shard Shop.', 'is-shard', 6000);
             sound('achievement');
             renderShardCount();
         }
+        // Behind or slow to draw, as in mine(): the dig counts, but nothing on the page changes for it. Each click
+        // used to draw the view again and start the wobble over, and the browser then had to work out the whole page
+        // again before it could tell what the next click hit. At an auto-clicker's 50 clicks a second that took longer
+        // than the clicks took to come, so they piled up and each freeze was longer than the one before, up to 45 s
+        // (crash report #42). The tick's renderMilkyWay() and announceLandmarks() catch the view up afterwards.
+        if (performance.now() - event.timeStamp > CLICK_BEHIND_MS || frameGap > SLOW_DRAW_MS) return;
+        sound('click');
         // The wobble, started over (like the asteroid's)
         const hit = earthButton.classList.contains('is-hit') ? 'is-hit-again' : 'is-hit';
         earthButton.classList.remove('is-hit', 'is-hit-again');
         earthButton.classList.add(hit);
-        announceLandmarks();
-        renderMilkyWay();
+        isMilkyDug = true; // drawn by the next frame(), once for all the clicks before it
     });
     earthButton.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && event.repeat) event.preventDefault(); // holding Enter only counts once
