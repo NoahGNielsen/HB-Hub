@@ -7323,6 +7323,11 @@ body:has(.miner[data-backdrop="aurora"]),
 
 .miner-mw-link:hover { color: #a9d4ff; text-decoration: underline; }
 
+/* The cards' full parts (drills, layer perks, the atom): one open at a time, closed when the page loads */
+.miner-milky [data-mw-part][hidden] { display: none; }
+.miner-milky [data-mw-part] > h3:focus { outline: none; } /* focused by the card's button, only so a screen reader goes on from there */
+.miner-mw-info-btn[aria-expanded="true"] { background: #262c37; color: var(--text); }
+
 /* A drill whose layer isn't reached yet: dashed and faint, with where it opens instead of a price */
 .miner-perk.is-milky.is-locked {
   border-style: dashed;

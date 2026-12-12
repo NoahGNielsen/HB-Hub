@@ -1328,7 +1328,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <div class="miner-mw-hint" data-mw-hint></div>
                 </div>
 
-                <!-- Three cards under the scene: the drills, the next layer perk, the atom (their full parts are under them) -->
+                <!-- Three cards under the scene: the drills, the next layer perk, the atom. Each one's button opens its full
+                     part under them (one at a time, closed when the page loads; data-mw-part in spaceOreMiner.js). -->
                 <div class="miner-mw-cards">
                     <div class="miner-mw-info">
                         <h3 class="miner-mw-info-title">Drills</h3>
@@ -1336,7 +1337,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <p class="miner-mw-info-small">
                             Each click digs <span data-miner-milky="click">0 cm</span>. Your drills dig <span data-miner-milky="drills">0 m an hour</span>.
                         </p>
-                        <button type="button" class="miner-mw-btn is-primary miner-mw-info-btn" data-mw-scroll="miner-milky-drills">Open drills</button>
+                        <button type="button" class="miner-mw-btn is-primary miner-mw-info-btn" aria-expanded="false" aria-controls="miner-mw-part-drills" data-mw-part-toggle="drills">Open drills</button>
                     </div>
                     <div class="miner-mw-info">
                         <h3 class="miner-mw-info-title">Next perk</h3>
@@ -1345,6 +1346,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <div class="miner-mw-perk-bar"><div class="miner-mw-perk-fill" data-mw-perk-bar></div></div>
                             <span class="miner-mw-info-small" data-mw-perk-left></span>
                         </div>
+                        <button type="button" class="miner-mw-link" aria-expanded="false" aria-controls="miner-mw-part-perks" data-mw-part-toggle="perks">All layer perks</button>
                     </div>
                     <div class="miner-mw-info is-atom">
                         <!-- The atom in small: Earth's shell with its electrons learned, the Moon's still empty -->
@@ -1358,24 +1360,26 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <div class="miner-mw-info-main">
                             <h3 class="miner-mw-info-title">The atom</h3>
                             <p class="miner-mw-info-text" data-mw-atom-text></p>
-                            <button type="button" class="miner-mw-link" data-mw-scroll="miner-atom-title">Open the atom</button>
+                            <button type="button" class="miner-mw-link" aria-expanded="false" aria-controls="miner-mw-part-atom" data-mw-part-toggle="atom">Open the atom</button>
                         </div>
                     </div>
                 </div>
 
-                <div class="miner-milky-lists">
-                    <h3 class="miner-store-title" id="miner-milky-drills" tabindex="-1">Drills</h3>
+                <div class="miner-milky-lists" id="miner-mw-part-drills" data-mw-part="drills" hidden>
+                    <h3 class="miner-store-title" tabindex="-1">Drills</h3>
                     <p class="miner-engine-small">Each kind of drill has its own skill tree, bought with Geology. Its diamond node gives the drill an ability.</p>
                     <!-- Built by renderDrills() in spaceOreMiner.js: one card each, with Buy, Skill tree and the ability -->
                     <ul class="miner-drill-cards" data-miner-drills></ul>
-                    <h3 class="miner-store-title">What the layers give</h3>
+                </div>
+                <div class="miner-milky-lists" id="miner-mw-part-perks" data-mw-part="perks" hidden>
+                    <h3 class="miner-store-title" tabindex="-1">What the layers give</h3>
                     <ul class="miner-milky-perks" data-miner-layer-perks></ul>
                 </div>
 
                 <!-- The atom: the Milky Way in the middle, a shell around it for each planet with room for 2n² electrons,
                      and the electron picked described on the side -->
-                <div class="miner-atom-box">
-                    <h3 class="miner-store-title" id="miner-atom-title" tabindex="-1">The atom</h3>
+                <div class="miner-atom-box" id="miner-mw-part-atom" data-mw-part="atom" hidden>
+                    <h3 class="miner-store-title" tabindex="-1">The atom</h3>
                     <div class="miner-atom">
                         <div class="miner-atom-picture" data-miner-atom>
                             <?= hbHubMinerIcon('milkyWay', 'miner-atom-nucleus') ?>

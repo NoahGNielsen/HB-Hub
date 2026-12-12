@@ -3343,7 +3343,7 @@
     }
 
     // The open skill tree: the nodes (owned, ready or locked), the lines between them, and the picked one's details
-    function renderTree() {
+    function renderDrillTree() {
         if (!drillTreePopup.open || treeDrill === null || !saveState?.milkyWay) return;
         const planetId = 'earth';
         const planet = saveState.milkyWay.planets[planetId];
@@ -3431,7 +3431,7 @@
             ? Object.keys(TREE).find((nodeId) => !saveState.milkyWay.planets.earth.tree[drillId].includes(nodeId)) ?? 'ultimate' : 'cap1';
         drillTreeKey = '';
         drillTreePopup.showModal();
-        renderTree();
+        renderDrillTree();
     }
 
     // ----- The Milky Way scene (data-mw-* in index.php, 12 Dec 2026): the solar system with three zoom levels, the whole
@@ -4042,13 +4042,24 @@
         }, { passive: false });
     }
 
-    // The cards' "Open drills" and "Open the atom": down to their full part
+    // The cards' buttons ("Open drills", "All layer perks", "Open the atom"): each opens its full part under the cards,
+    // one at a time, and closes it again. All closed when the page loads, so the page is the scene and the cards.
+    const mwPartWords = { drills: ['Open drills', 'Close drills'], perks: ['All layer perks', 'Hide layer perks'], atom: ['Open the atom', 'Close the atom'] };
     milkyView.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-mw-scroll]');
+        const button = event.target.closest('[data-mw-part-toggle]');
         if (!button) return;
-        const target = document.getElementById(button.dataset.mwScroll);
-        target?.scrollIntoView({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'start' });
-        target?.focus({ preventScroll: true });
+        const opening = button.getAttribute('aria-expanded') !== 'true';
+        for (const toggle of milkyView.querySelectorAll('[data-mw-part-toggle]')) {
+            const part = toggle.dataset.mwPartToggle;
+            const open = opening && toggle === button;
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.textContent = mwPartWords[part][open ? 1 : 0];
+            milkyView.querySelector('[data-mw-part="' + part + '"]').hidden = !open;
+        }
+        if (!opening) return;
+        const target = milkyView.querySelector('[data-mw-part="' + button.dataset.mwPartToggle + '"]');
+        target.scrollIntoView({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'start' });
+        target.querySelector('h3').focus({ preventScroll: true });
     });
 
     let milkyKey = '';
@@ -4089,7 +4100,7 @@
 
         // The rest is only built again when something in it changes
         renderDrills(planetId, inAnomaly, isDone, hard);
-        renderTree();
+        renderDrillTree();
         const reached = layerPerks(saveState);
         const electron = ELECTRONS[pickedElectron];
         const level = milkyWay.electrons[pickedElectron];
@@ -4273,7 +4284,7 @@
         const node = event.target.closest('[data-tree-node]');
         if (node) {
             treePicked = node.dataset.treeNode;
-            renderTree();
+            renderDrillTree();
             drillTreeCanvas.querySelector('[data-tree-node="' + treePicked + '"]')?.focus();
             return;
         }
@@ -4282,7 +4293,7 @@
         if (!act({ type: 'node', planet: 'earth', drill: treeDrill, node: buy.dataset.treeBuy })) return;
         sound('buy');
         renderMilkyWay();
-        renderTree();
+        renderDrillTree();
         saveSoon();
         drillTreeCanvas.querySelector('[data-tree-node="' + treePicked + '"]')?.focus();
     });
