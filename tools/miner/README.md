@@ -42,6 +42,11 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
   progress or saved), with its hours, runOre, goal, Engine stage, clicks and comets. The sim's day lines carry clicks
   and comets too, so a real run can be matched. 12 Dec 2026: the three real runs were 4-40 times slower than the
   Gauntlet-calibrated players. Fitted on their ore, they're online 6-14 minutes a day (`"hours":0.095-0.23`).
+- `"prestige":true` makes the Anomaly sim's player Warp Jump once a jump gives `warpRatio` (1) times the Dark Matter
+  earned, Big Crunch on the same rule (`crunchRatio`, only where the goal counts Antimatter) and buy Dark Matter and
+  Antimatter upgrades cheapest first, for Hands Only and Naked Singularity. `sim/grid.sh` plays the three Tier III
+  Anomalies at 0.1-2 hours a day with the fitted player (the sim's online time 0.79 of the real one, 0.77 clicks a
+  second, Engine 14; Hands Only at 3 clicks a second too) into `sim/grid-*.log`.
 
 ## Looking at the page (preview/)
 

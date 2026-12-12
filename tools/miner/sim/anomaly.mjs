@@ -24,6 +24,7 @@ import { loadRules, readConfig } from '../rules.mjs';
 export const DEFAULTS = {
     anomaly: 'gauntlet', engineStage: 0, innerCore: false, cleared: [], hours: 3, sessions: 2, startHour: 8, cps: 3,
     comets: 1, days: 40, step: 5, decide: 30, utility: 300, seed: 1234, warpAt: [1, 2, 3], marks: [], set: {}, quiet: false,
+    prestige: false, warpRatio: 1, crunchRatio: 1,
 };
 const HOUR = 3600000;
 const AWAY_CHUNK = 600000; // time away goes by 10 minutes at a time, so a mark passed while away is timed closely enough
@@ -134,7 +135,46 @@ export function runAnomaly(params, log) {
         return bought;
     }
 
+    // With `prestige` (for Hands Only and Naked Singularity, whose goals need it): Warp Jumps once a jump gives at least
+    // `warpRatio` times the Dark Matter earned so far, Big Crunches on the same rule for Antimatter (only where the goal
+    // counts Antimatter, as a Big Crunch empties the Dark Matter earned), and buys the Dark Matter and Antimatter
+    // upgrades it can pay for, cheapest first
+    function buyPrestige() {
+        for (const [kind, list, wallet] of [['dark', config.darkUpgrades, 'dark'], ['anti', config.antiUpgrades, 'antimatter']]) {
+            const game = g();
+            if (game === null) return;
+            const owned = kind === 'dark' ? game.darkUpgrades : game.antiUpgrades;
+            const open = Object.entries(list).filter(([id]) => !owned.includes(id)).sort((a, b) => a[1].cost - b[1].cost);
+            for (const [id, upgrade] of open) {
+                if (g() === null || g()[wallet] < upgrade.cost) break;
+                if (R.apply(s, { type: kind, id })) say(`bought ${kind} ${id} for ${upgrade.cost}`);
+            }
+        }
+    }
+
+    function maybePrestige() {
+        const game = g();
+        if (game === null) return;
+        const warp = R.warpGain(game);
+        if (warp >= 1 && warp >= P.warpRatio * game.darkEarned) {
+            const runHours = (game.tick - game.runStarted) / HOUR;
+            if (R.apply(s, { type: 'warp' })) {
+                counts.warps++;
+                say(`WARP +${warp} Dark Matter (earned ${g()?.darkEarned ?? 'done'}) after a run of ${runHours.toFixed(2)}h`);
+            }
+        }
+        if (g() !== null && stat === 'antimatterEarned') {
+            const crunch = R.crunchGain(g());
+            if (crunch >= 1 && crunch >= P.crunchRatio * g().antimatterEarned && R.apply(s, { type: 'crunch' })) {
+                counts.crunches = (counts.crunches ?? 0) + 1;
+                say(`CRUNCH +${crunch} Antimatter (earned ${g()?.antimatterEarned ?? 'done'})`);
+            }
+        }
+        buyPrestige();
+    }
+
     function maybeWarp() {
+        if (P.prestige) return maybePrestige();
         const game = g();
         if (game === null || R.mod(game, 'ironUniverse')) return;
         const next = P.warpAt.find((at) => at > game.darkEarned);
@@ -196,7 +236,7 @@ export function runAnomaly(params, log) {
             const game = g();
             say(`day ${day + 1}: ${stat}=${Number(game[stat]).toExponential(3)} runOre=${game.runOre.toExponential(3)} `
                 + `rate=${R.rate(game, Infinity).toExponential(3)}/s buildings=${Object.values(game.buildings).reduce((a, b) => a + b, 0)} `
-                + `upgrades=${game.upgrades.length} darkEarned=${game.darkEarned} clicks=${counts.clicks} comets=${counts.comets}`);
+                + `upgrades=${game.upgrades.length} darkEarned=${game.darkEarned} antimatterEarned=${game.antimatterEarned} clicks=${counts.clicks} comets=${counts.comets}`);
         }
     }
 
