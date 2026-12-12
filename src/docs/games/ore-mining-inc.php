@@ -433,9 +433,9 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </p>
                         <p>
                             Målene kan stadig ændre sig, efterhånden som Anomalies bliver balanceret. Et mål bliver aldrig højere for en
-                            Anomaly, du allerede er i gang med eller har gemt: da Iron Universes mål blev hævet fra 1 trilliard til
-                            <?= docsMinerNumber(HBHUB_MINER_ANOMALIES['ironUniverse']['goal']) ?> malm, beholdt runder, der var startet
-                            før, det gamle mål.
+                            Anomaly, du allerede er i gang med eller har gemt, men det kan blive lavere: bliver et mål sænket, får din
+                            runde det nye mål med det samme, og er du allerede forbi det, er den klaret ved næste tjek, med tiden regnet
+                            fra starten.
                         </p>
                     </section>
 

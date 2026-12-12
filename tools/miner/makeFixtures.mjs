@@ -226,15 +226,15 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     write('clearedSome', { start: some, saves: later });
 }
 
-// Iron Universe's goal going up (1e21 to 2e23, 12 Dec 2026): a run started before it, with 1e21 stored, still finishes
-// at 1e21 (a stored goal only ever goes down), and the next one started gets the new goal. parity.mjs checks both.
+// Iron Universe's goal back down (2e23 to 1e21, 12 Dec 2026): a run started on dev at 2e23, with 2e23 stored, gets 1e21
+// at the next check and finishes (a stored goal only ever goes down), and the next one started gets 1e21. parity.mjs checks both.
 {
     const start = {
         tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000, seed: 9003,
         ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
         buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
         dark: 10, darkEarned: 5000, strange: 10, strangeEarned: 300, skills: ['theory'], anomalies: {},
-        anomaly: { mods: ['ironUniverse'], started: T0 - 86400000, goal: 1e21, state: {
+        anomaly: { mods: ['ironUniverse'], started: T0 - 86400000, goal: 2e23, state: {
             tick: T0, started: T0 - 86400000, runStarted: T0 - 86400000, ore: 1e19, runOre: 9.9997e20, universeOre: 9.9997e20,
             allOre: 9.9997e20, buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
         } },

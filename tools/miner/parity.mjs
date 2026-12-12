@@ -58,8 +58,8 @@ const EXPECT = {
     knowledge: [ // Human Knowledge passes 1,000,000 in the first save: Knowledge Level 6 and its achievement
         (end) => (end.achievements?.includes('knowledgeLevel6') ? [] : ['Knowledge Level 6 was not reached in the first save']),
     ],
-    ironGoal: [ // a run started with the old goal still finishes at it, and a new one gets the new goal
-        (end) => (end.anomalies?.ironUniverse && end.anomaly === null ? [] : ['the old Iron Universe (goal 1e21) did not finish']),
+    ironGoal: [ // a run started at 2e23 gets the lower goal and finishes, and a new one gets the goal in the game
+        (end) => (end.anomalies?.ironUniverse && end.anomaly === null ? [] : ['the Iron Universe started at 2e23 did not finish at the lower goal']),
         (end) => (end.anomaly?.goal === R.CONFIG.anomalies.ironUniverse.goal ? []
             : [`a new Iron Universe's goal is ${end.anomaly?.goal}, not ${R.CONFIG.anomalies.ironUniverse.goal}`]),
     ],
