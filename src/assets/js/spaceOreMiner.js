@@ -924,7 +924,22 @@
     function digFactor(s) {
         const perSecond = Math.min(rate(s, Infinity), Number.MAX_VALUE);
         const log = perSecond > 1 ? Math.floor(Math.log10(perSecond) * 1000) / 1000 : 0;
-        return (1 + log / CONFIG.digOreDivisor) * (1 + milkyEffects(s).dig);
+        return (1 + log / CONFIG.digOreDivisor) * (1 + milkyEffects(s).dig) * (1 + knowledgeLevel(s) * CONFIG.knowledgeDig);
+    }
+
+    // The Knowledge Level: how many powers of CONFIG.knowledgeBase Human Knowledge has passed, multiplied up rather than
+    // taken from a log, so PHP gets exactly the same (hbHubMinerKnowledgeLevel()). Each one digs CONFIG.knowledgeDig faster.
+    function knowledgeLevel(s) {
+        const knowledge = milkyStat(s, 'knowledge');
+        let level = 0;
+        for (let next = CONFIG.knowledgeBase; knowledge >= next; next *= CONFIG.knowledgeBase) level++;
+        return level;
+    }
+    // The Human Knowledge a Knowledge Level starts at (level 0 at 0)
+    function knowledgeAt(level) {
+        let at = level > 0 ? 1 : 0;
+        for (let i = 0; i < level; i++) at *= CONFIG.knowledgeBase;
+        return at;
     }
 
     const TREE = CONFIG.drillTree; // HBHUB_MINER_DRILL_TREE, the same for every drill
@@ -1535,6 +1550,7 @@
         if (name.startsWith('tier:')) return ANOMALY_IDS.filter((id) => ANOMALIES[id].tier === Number(name.slice(5)) && anomalyDone(s, id)).length;
         if (name.startsWith('depth:')) return s.milkyWay?.planets[name.slice(6)]?.depth ?? 0;
         if (['milkyWay', 'drills', 'electrons', 'excited', 'knowledge'].includes(name)) return milkyStat(s, name);
+        if (name === 'knowledgeLevel') return knowledgeLevel(s);
         switch (name) {
             case 'anomalies': return Object.keys(s.anomalies).length;
             case 'stack': return biggestStack(s);
@@ -2259,6 +2275,7 @@
             if (isMilkyDug) {
                 isMilkyDug = false;
                 announceLandmarks();
+                announceKnowledge();
                 renderMilkyWay();
             }
         }
@@ -2309,6 +2326,7 @@
         step('tick: Milky Way');
         renderMilkyWay(); // only the unlock card's button while its view isn't open
         announceLandmarks(); // the drills reach new layers by themselves
+        announceKnowledge(); // and Human Knowledge new levels
         step('tick: menu');
         renderMenu();
         step(null);
@@ -2998,11 +3016,12 @@
             item.setAttribute('aria-label', achievement.name + ': ' + achievement.text + (isDone ? ' Done.' : ' Not done yet.'));
             return item;
         }));
-        for (const count of achievementCounts) count.textContent = saveState.achievements.length + ' / ' + Object.keys(ACHIEVEMENTS).length;
+        for (const count of achievementCounts) count.textContent = saveState.achievements.filter((id) => ACHIEVEMENTS[id]).length + ' / ' + Object.keys(ACHIEVEMENTS).length;
     }
 
     function renderAchievementsUnlocked() {
-        const fresh = saveState.achievements.filter((id) => !announced.has(id));
+        // ones this page doesn't know (from a newer version of the game, open in another tab) are left out
+        const fresh = saveState.achievements.filter((id) => !announced.has(id) && ACHIEVEMENTS[id]);
         if (fresh.length === 0) return;
         for (const id of fresh) {
             announced.add(id);
@@ -4062,6 +4081,39 @@
         target.querySelector('h3').focus({ preventScroll: true });
     });
 
+    // The Knowledge Level under Human Knowledge: the level, how much faster it digs, a bar to the next level (how much of
+    // the Human Knowledge between the two is there) and how much is still needed
+    const levelEls = {
+        level: milkyView.querySelector('[data-mw-level]'), bonus: milkyView.querySelector('[data-mw-level-bonus]'),
+        bar: milkyView.querySelector('[data-mw-level-bar]'), fill: milkyView.querySelector('[data-mw-level-fill]'),
+        next: milkyView.querySelector('[data-mw-level-next]'),
+    };
+    function renderKnowledgeLevel() {
+        const knowledge = milkyStat(saveState, 'knowledge');
+        const level = knowledgeLevel(saveState);
+        const from = knowledgeAt(level);
+        const to = knowledgeAt(level + 1);
+        const share = Math.max(0, Math.min(1, (knowledge - from) / (to - from)));
+        mwText(levelEls.level, 'Knowledge Level ' + level);
+        mwText(levelEls.bonus, 'digs +' + Math.round(level * CONFIG.knowledgeDig * 100) + '% faster');
+        mwStyle(levelEls.fill, 'transform', 'scaleX(' + share.toFixed(4) + ')');
+        mwAttr(levelEls.bar, 'aria-valuenow', String(Math.floor(share * 100)));
+        mwText(levelEls.next, format(to - knowledge) + ' more to level ' + (level + 1));
+    }
+
+    // A new Knowledge Level since the last look: a toast (none on the first look after loading)
+    let seenKnowledgeLevel = null;
+    function announceKnowledge() {
+        if (!saveState?.milkyWay) return;
+        const level = knowledgeLevel(saveState);
+        if (seenKnowledgeLevel !== null && level > seenKnowledgeLevel) {
+            toast('milkyWay', 'Knowledge Level ' + level + '! Digging is now ' + Math.round(level * CONFIG.knowledgeDig * 100)
+                + '% faster everywhere in the Milky Way.', 'is-landmark', 6000);
+            sound('achievement');
+        }
+        seenKnowledgeLevel = level;
+    }
+
     let milkyKey = '';
     let pickedElectron = Object.keys(ELECTRONS)[0]; // the one described next to the atom
 
@@ -4089,6 +4141,7 @@
         milkyView.classList.toggle('is-paused', inAnomaly);
         milkyAnomalyNote.hidden = !inAnomaly;
         mwText(knowledgeText, format(milkyStat(saveState, 'knowledge')));
+        renderKnowledgeLevel();
         mwText(milkyNumbers.currency, format(planet.currency, { decimals: true }));
         // how far the work goes in the layer the digging is in (all the way during a Meltdown)
         const hard = layer && !planetAbility(saveState, planetId, 'hardness') ? layer.hard : 1;

@@ -6708,6 +6708,28 @@ body:has(.miner[data-backdrop="aurora"]),
   color: #5fd068;
 }
 
+/* Human Knowledge with its Knowledge Level under it: the level, what it gives, a bar to the next and how far that is */
+.miner-mw-counter.is-knowledge {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 220px;
+}
+.miner-mw-counter-line { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.miner-mw-level-line { margin: 0; font-size: 12px; color: #c6ccd6; }
+.miner-mw-level-line strong { color: var(--miner-milky); }
+.miner-mw-level-bar { height: 6px; overflow: hidden; border-radius: 3px; background: #262c37; }
+.miner-mw-level-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--miner-milky);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+.miner-mw-level-next { margin: 0; font-size: 11px; color: #8d95a3; }
+@media (prefers-reduced-motion: reduce) { .miner-mw-level-fill { transition: none; } }
+
 /* ----- The scene (spaceOreMiner.js, "The Milky Way scene"). Always the same 600 px tall; everything in it is placed
    with position: absolute, and what the script moves goes by transform and opacity only, so a frame never has to lay
    the page out again. is-level-system / -planet / -inside: the level it's at or flying to, is-flying while it flies,

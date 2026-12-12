@@ -175,7 +175,9 @@ $rulesNumber = static function (float $number): string {
         Mellem <?= HBHUB_MINER_DIG_SHARD_FROM ?> og <?= HBHUB_MINER_DIG_SHARD_TO ?> km, hvor diamanter dannes, finder hvert
         klik på Jorden (ikke auto-klik) en Star Shard med en chance på 1 til <?= number_format(1 / HBHUB_MINER_DIG_SHARD_CHANCE, 0, ',', '.') ?>.
         Human Knowledge er al den Geology, du
-        nogensinde har gravet op. Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
+        nogensinde har gravet op. Hver gang den når en ny tierpotens (10, 100, 1.000 og så videre), stiger dit Knowledge
+        Level med 1, og hvert level får al gravning i Milky Way til at gå <?= round(HBHUB_MINER_KNOWLEDGE_DIG * 100) ?> %
+        hurtigere (aldrig din minedrift). Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
         med plads til 2n² elektroner (Jorden skal 1, med 2):
         <?php foreach (HBHUB_MINER_ELECTRONS as $rulesElectronId => $rulesElectron): ?>
             <?= htmlspecialchars($rulesElectron['name']) ?> (<?= number_format($rulesElectron['cost']['earth'], 0, ',', '.') ?> Geology,

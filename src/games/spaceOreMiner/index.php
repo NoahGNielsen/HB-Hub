@@ -1075,11 +1075,21 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         You're in an Anomaly: the Milky Way is for your own game, so the digging waits until you're back.
                     </p>
                 </div>
-                <!-- Human Knowledge: all the Geology (and the other planets' finds, one day) ever dug up -->
+                <!-- Human Knowledge: all the Geology (and the other planets' finds, one day) ever dug up, and its Knowledge
+                     Level (each one digs faster, never mines faster) with how far it is to the next (renderMilkyWay()) -->
                 <div class="miner-mw-counters" data-miner-milky-section hidden>
-                    <p class="miner-mw-counter is-knowledge" title="All the Geology you've ever dug up. Digging never speeds up your mining.">
-                        <span class="miner-mw-counter-number" data-miner-knowledge>0</span> Human Knowledge
-                    </p>
+                    <div class="miner-mw-counter is-knowledge">
+                        <p class="miner-mw-counter-line" title="All the Geology you've ever dug up. Each Knowledge Level makes digging faster, but never your mining.">
+                            <span class="miner-mw-counter-number" data-miner-knowledge>0</span> Human Knowledge
+                        </p>
+                        <p class="miner-mw-level-line">
+                            <strong data-mw-level>Knowledge Level 0</strong> <span data-mw-level-bonus>digs +0% faster</span>
+                        </p>
+                        <div class="miner-mw-level-bar" role="progressbar" aria-label="To the next Knowledge Level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-mw-level-bar>
+                            <div class="miner-mw-level-fill" data-mw-level-fill></div>
+                        </div>
+                        <p class="miner-mw-level-next" data-mw-level-next></p>
+                    </div>
                     <p class="miner-mw-counter is-geology">
                         <span class="miner-mw-counter-number" data-miner-milky="currency">0</span> Geology
                     </p>

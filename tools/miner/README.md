@@ -14,7 +14,9 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
 
 - `node sim/milky.mjs <name> '{"ore":125,"days":120}'` plays the Milky Way with the real rules (a greedy buyer, 3 hours a
   day in 2 sessions, 3 clicks a second) and logs every unlock, landmark and day to `sim/<name>.log` as it goes.
-  `"set": {"drill.rig.unlock": 500, "treeCost": 300}` tries other numbers without changing the game.
+  `"set": {"drill.rig.unlock": 500, "treeCost": 300}` tries other numbers without changing the game. `KNOW base b
+  level n` lines say when Human Knowledge passed each power of 10, 5, 3 and 2 (the Knowledge Levels' pacing; the
+  game's own base is `knowledgeBase`, which `set` can change too, like `knowledgeDig`).
 - `node sim/tune.mjs <name> <rounds> '{"km":0.005,...}'` searches for the drill and tree prices that hit the pacing
   targets (written at its top), logging every point tried to `sim/tune-<name>.log`. `sim/search.mjs` is a cruder random
   search over the same knobs.

@@ -597,10 +597,20 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                 </li>
                             <?php endforeach; ?>
                         </ul>
+                        <h3>Human Knowledge og Knowledge Level</h3>
+                        <p>
+                            Human Knowledge er al den Geology, du nogensinde har gravet op. At bruge Geology gør den ikke mindre. Hver
+                            gang den når en ny tierpotens (10, 100, 1.000, 10.000 og så videre), stiger dit <strong>Knowledge
+                            Level</strong> med 1, og hvert level får al gravning i Milky Way til at gå
+                            <?= round(HBHUB_MINER_KNOWLEDGE_DIG * 100) ?> % hurtigere, både klik og bor. Det gør aldrig din minedrift
+                            hurtigere, og det gælder ikke i en Anomaly, hvor der ikke graves. Øverst i Milky Way-visningen ser du dit
+                            level, og hvor meget der mangler til det næste, og du får en besked, når du når et nyt. Der er præstationer
+                            for level 6, 7 og 8.
+                        </p>
                         <h3>Atomet</h3>
                         <p>
                             Atomets kerne er Milky Way, og hver planet åbner en elektronskal om den, med plads til 2n² elektroner, som i
-                            rigtig fysik. Jorden er skal 1, med plads til 2. Human Knowledge er al den Geology, du nogensinde har gravet op.
+                            rigtig fysik. Jorden er skal 1, med plads til 2.
                             En lært elektron kan exciteres til et højere energiniveau: hvert giver +<?= HBHUB_MINER_EXCITE_STEP * 100 ?> % af
                             elektronens grundeffekt og koster <?= number_format(HBHUB_MINER_EXCITE_COST, 1, ',', '.') ?> gange niveauet før.
                             Du kan nå <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet (<?= HBHUB_MINER_CLEARED_EXCITE ?>

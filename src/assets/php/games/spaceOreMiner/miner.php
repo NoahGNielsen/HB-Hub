@@ -663,6 +663,11 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'electron1' => ['name' => 'Quantum Leap', 'text' => 'Learn an electron in the atom.', 'stat' => 'electrons', 'at' => 1],
     'excite5' => ['name' => 'Excited State', 'text' => 'Excite an electron to energy level 5.', 'stat' => 'excited', 'at' => 5],
     'knowledge1' => ['name' => 'Well Read', 'text' => 'Have 100,000 Human Knowledge.', 'stat' => 'knowledge', 'at' => 1e5],
+    // Knowledge Levels (hbHubMinerKnowledgeLevel()): the sim has a top player at 6 on day 2, 7 on day 5 and 8 on day 13
+    // of the Milky Way, a new one on days 4.5, 10.5 and 27
+    'knowledgeLevel6' => ['name' => 'Scholar', 'text' => 'Reach Knowledge Level 6.', 'stat' => 'knowledgeLevel', 'at' => 6],
+    'knowledgeLevel7' => ['name' => 'Professor', 'text' => 'Reach Knowledge Level 7.', 'stat' => 'knowledgeLevel', 'at' => 7],
+    'knowledgeLevel8' => ['name' => 'Encyclopedic', 'text' => 'Reach Knowledge Level 8.', 'stat' => 'knowledgeLevel', 'at' => 8],
 ];
 
 // ----- The Cosmic Engine. Anyone with a Warp Jump can give Engine Parts: ore from their run (HBHUB_MINER_ENGINE_ORE_PARTS
@@ -1208,12 +1213,20 @@ const HBHUB_MINER_LIGHT_MS = 7200000; // to reach the goal in, in Speed of Light
 // on, buying the best drill or electron by payback, drills at HBHUB_MINER_DRILL_AWAY while away). A top player (~1e125
 // ore a second, digging 2.25 times as fast as with none): the first Hand Auger paid back in about 1 minute, the bottom
 // of the crust in about 1 day, the outer core in 17 days, the inner core in 32 and the centre in about 46 days. A new
-// player (~1e10 ore a second): about 2 minutes, 2.3 days and 95 days, so about twice as slow.
+// player (~1e10 ore a second): about 2 minutes, 2.3 days and 95 days, so about twice as slow. Those were before the
+// Knowledge Levels (12 Dec 2026, +10% digging for each power of ten of Human Knowledge): with them the sim's top player
+// reaches the centre in 28.5 days and the new one in 58 (tools/miner/sim/kn-b10-*.log).
 const HBHUB_MINER_MILKY_WAY_COST = 100; // Dark Matter, to unlock it
 const HBHUB_MINER_EARTH_CLICK_KM = 0.000025; // km one click on a planet digs by itself (2.5 cm), before the speed-ups (hbHubMinerDigFactor())
 // The ore per second speeds digging up by 1 + log10(ore per second) / this (so a player on 1e125 ore a second digs about
 // twice as fast as one on 1e10, not 1e115 times)
 const HBHUB_MINER_DIG_ORE_DIVISOR = 100;
+// Knowledge Levels (12 Dec 2026): Human Knowledge (all the planets' currency ever earned) gives a level for each power
+// of HBHUB_MINER_KNOWLEDGE_BASE it has passed (floor(log_base(knowledge)), worked out by multiplying, never with log()),
+// and each level makes all digging HBHUB_MINER_KNOWLEDGE_DIG faster (1 + level x this, in hbHubMinerDigFactor()). Only
+// the Milky Way: it never touches the ore made, and nothing is dug in an Anomaly.
+const HBHUB_MINER_KNOWLEDGE_BASE = 10;
+const HBHUB_MINER_KNOWLEDGE_DIG = 0.1;
 const HBHUB_MINER_DRILL_GROWTH = 1.15; // each drill costs this much more than the one before (like the buildings)
 // Diamond country: a click on Earth (not an auto-click) while the digging is between these depths (km) finds a Star Shard
 // with this chance (hbHubMinerDigShards()). It's where diamonds form, from the 150 km landmark to the 410 km one.
@@ -1557,6 +1570,8 @@ function hbHubMinerConfig(): array
         'digShardTo' => HBHUB_MINER_DIG_SHARD_TO,
         'digShardChance' => HBHUB_MINER_DIG_SHARD_CHANCE,
         'digOreDivisor' => HBHUB_MINER_DIG_ORE_DIVISOR,
+        'knowledgeBase' => HBHUB_MINER_KNOWLEDGE_BASE,
+        'knowledgeDig' => HBHUB_MINER_KNOWLEDGE_DIG,
         'drillAway' => HBHUB_MINER_DRILL_AWAY,
         'planets' => HBHUB_MINER_PLANETS,
         'layerPerks' => HBHUB_MINER_LAYER_PERKS,
@@ -3435,13 +3450,28 @@ function hbHubMinerMilkyEffects(array $state): array
 /**
  * How many times as fast digging goes: 1 + log10(the steady ore per second) / HBHUB_MINER_DIG_ORE_DIVISOR (the log
  * rounded down to thousandths, so a last-digit difference between PHP's log10 and the script's can't show), times the
- * dig electrons.
+ * dig electrons, times the Knowledge Level's 1 + level x HBHUB_MINER_KNOWLEDGE_DIG.
  */
 function hbHubMinerDigFactor(array $state): float
 {
     $rate = min(hbHubMinerRate($state, PHP_INT_MAX), PHP_FLOAT_MAX);
     $log = $rate > 1 ? floor(log10($rate) * 1000) / 1000 : 0.0;
-    return (1 + $log / HBHUB_MINER_DIG_ORE_DIVISOR) * (1 + hbHubMinerMilkyEffects($state)['dig']);
+    return (1 + $log / HBHUB_MINER_DIG_ORE_DIVISOR) * (1 + hbHubMinerMilkyEffects($state)['dig'])
+        * (1 + hbHubMinerKnowledgeLevel($state) * HBHUB_MINER_KNOWLEDGE_DIG);
+}
+
+/**
+ * The Knowledge Level: how many powers of HBHUB_MINER_KNOWLEDGE_BASE Human Knowledge has passed (floor(log_base)),
+ * multiplied up instead of taken from log(), so the script gets exactly the same (knowledgeLevel() in spaceOreMiner.js).
+ */
+function hbHubMinerKnowledgeLevel(array $state): int
+{
+    $knowledge = hbHubMinerMilkyStat($state, 'knowledge');
+    $level = 0;
+    for ($next = (float) HBHUB_MINER_KNOWLEDGE_BASE; $knowledge >= $next; $next *= HBHUB_MINER_KNOWLEDGE_BASE) {
+        $level++;
+    }
+    return $level;
 }
 
 /**
@@ -4575,7 +4605,8 @@ function hbHubMinerBiggestStack(array $state): int
  * A number an achievement checks (its 'stat'). owned:<building> is how many of it there are, anomaly:<id> whether that
  * Anomaly is finished (alone or in a stack), tier:<n> how many of that tier's are, depth:<planet> how deep that planet
  * is dug (km). The Milky Way's: milkyWay (1 once unlocked), drills (on every planet), electrons (learned), excited (the
- * highest energy level) and knowledge (Human Knowledge: every planet currency ever earned).
+ * highest energy level), knowledge (Human Knowledge: every planet currency ever earned) and knowledgeLevel
+ * (hbHubMinerKnowledgeLevel()).
  */
 function hbHubMinerStat(array $state, string $stat): float
 {
@@ -4584,6 +4615,9 @@ function hbHubMinerStat(array $state, string $stat): float
     }
     if (in_array($stat, ['milkyWay', 'drills', 'electrons', 'excited', 'knowledge'], true)) {
         return hbHubMinerMilkyStat($state, $stat);
+    }
+    if ($stat === 'knowledgeLevel') {
+        return (float) hbHubMinerKnowledgeLevel($state);
     }
     if (str_starts_with($stat, 'anomaly:')) {
         return hbHubMinerAnomalyDone($state, substr($stat, 8)) ? 1 : 0;

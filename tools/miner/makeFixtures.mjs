@@ -243,3 +243,21 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     saves[1].actions.unshift({ type: 'anomalyStart', mods: ['ironUniverse'], at: saves[0].now + 500 });
     write('ironGoal', { start, saves });
 }
+
+// Knowledge Levels (12 Dec 2026): Human Knowledge 20 short of level 6 (1,000,000), dug past it by clicks and drills,
+// so the dig speed changes part way through a save; then a night away. parity.mjs checks the level's achievement.
+{
+    const start = {
+        seed: 9004, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 40, currency: 5000, earned: 1e6 - 20, clicks: 0, drills: { auger: 20, rig: 5 }, unlocked: ['auger', 'rig'], tree: {} } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at) => [{ type: 'dig', planet: 'earth', count: 5, at }]);
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('knowledge', { start, saves });
+}

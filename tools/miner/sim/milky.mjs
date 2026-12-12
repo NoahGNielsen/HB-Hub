@@ -175,7 +175,22 @@ const hoursSince = (t) => ((t - T0) / 3600000).toFixed(2);
 function event(what) {
     log(`SIM ${name} t=${hoursSince(s.tick)}h depth=${earth().depth.toFixed(3)} geo=${geology().toExponential(2)} ${what}`);
 }
+// When Human Knowledge (all the Geology ever dug) passes each power of a few bases: the Knowledge Levels' pacing
+const KNOW_BASES = [10, 5, 3, 2];
+const knowNext = Object.fromEntries(KNOW_BASES.map((base) => [base, base]));
+const knowLevel = Object.fromEntries(KNOW_BASES.map((base) => [base, 0]));
+function checkKnowledge() {
+    const knowledge = R.milkyStat(s, 'knowledge');
+    for (const base of KNOW_BASES) {
+        while (knowledge >= knowNext[base]) {
+            knowLevel[base]++;
+            knowNext[base] *= base;
+            event(`KNOW base ${base} level ${knowLevel[base]} (day ${((s.tick - T0) / 86400000).toFixed(2)})`);
+        }
+    }
+}
 function checkLandmarks() {
+    checkKnowledge();
     while (nextLandmark < LANDMARKS.length && earth().depth >= LANDMARKS[nextLandmark]) {
         const gap = (s.tick - lastEventAt) / 60000;
         lastEventAt = s.tick;
