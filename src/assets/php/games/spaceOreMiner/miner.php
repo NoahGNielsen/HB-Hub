@@ -668,6 +668,8 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'knowledgeLevel6' => ['name' => 'Scholar', 'text' => 'Reach Knowledge Level 6.', 'stat' => 'knowledgeLevel', 'at' => 6],
     'knowledgeLevel7' => ['name' => 'Professor', 'text' => 'Reach Knowledge Level 7.', 'stat' => 'knowledgeLevel', 'at' => 7],
     'knowledgeLevel8' => ['name' => 'Encyclopedic', 'text' => 'Reach Knowledge Level 8.', 'stat' => 'knowledgeLevel', 'at' => 8],
+    // A planet opened by its Knowledge Level (HBHUB_MINER_PLANET_UNLOCKS): one for each planet in it
+    'openMoon' => ['name' => 'One Small Step', 'text' => 'Open the Moon (Knowledge Level 9).', 'stat' => 'open:moon', 'at' => 1],
 ];
 
 // ----- The Cosmic Engine. Anyone with a Warp Jump can give Engine Parts: ore from their run (HBHUB_MINER_ENGINE_ORE_PARTS
@@ -1227,6 +1229,14 @@ const HBHUB_MINER_DIG_ORE_DIVISOR = 100;
 // the Milky Way: it never touches the ore made, and nothing is dug in an Anomaly.
 const HBHUB_MINER_KNOWLEDGE_BASE = 10;
 const HBHUB_MINER_KNOWLEDGE_DIG = 0.1;
+// The planets that open with a Knowledge Level (the only way they open: "as humans learn more, we learn to travel
+// further"): planet => the level. Earth is always open. A planet is open while hbHubMinerKnowledgeLevel() is at least
+// its level (hbHubMinerPlanetOpen()), worked out each time, so nothing about it is in the save. Mars and the ones after
+// it go here too, and each planet's currency counts towards Human Knowledge with its 'knowledgeWeight', so a newer
+// planet's bigger numbers don't open the next ones at once.
+const HBHUB_MINER_PLANET_UNLOCKS = [
+    'moon' => ['name' => 'the Moon', 'level' => 9],
+];
 const HBHUB_MINER_DRILL_GROWTH = 1.15; // each drill costs this much more than the one before (like the buildings)
 // Diamond country: a click on Earth (not an auto-click) while the digging is between these depths (km) finds a Star Shard
 // with this chance (hbHubMinerDigShards()). It's where diamonds form, from the 150 km landmark to the 410 km one.
@@ -1250,6 +1260,7 @@ const HBHUB_MINER_EXCITE_PER_PLANET = 5; // the highest energy level, for each p
 // More planets (the Moon, Mars, ...) only need adding here, with their electrons in HBHUB_MINER_ELECTRONS.
 const HBHUB_MINER_PLANETS = [
     'earth' => ['name' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample',
+        'knowledgeWeight' => 1, // each Geology ever earned counts as this much Human Knowledge (hbHubMinerMilkyStat())
         'layers' => [
             'crust' => ['name' => 'Crust', 'to' => 35, 'perKm' => 20000, 'hard' => 1],
             'mantle' => ['name' => 'Mantle', 'to' => 2890, 'perKm' => 34000, 'hard' => 0.5, 'perk' => 'bedrockSurvey'],
@@ -1384,8 +1395,10 @@ const HBHUB_MINER_LAYER_PERKS = [
         'text' => 'Earth is dug twice as fast while you\'re away. The mantle moves by itself, if you wait long enough.'],
     'geomagnetic' => ['name' => 'Geomagnetic Field', 'type' => 'cometStay', 'value' => 3000,
         'text' => 'Comets stay on screen 3 seconds longer. The magnetic field pulls them in a bit.'],
-    'coreSample' => ['name' => 'Core Sample', 'type' => 'strangeGain', 'value' => 0.1,
-        'text' => 'Big Rips give 10% more Strange Matter. A piece of the centre of the Earth, on your desk.'],
+    // 'knowledge': Human Knowledge it adds (hbHubMinerMilkyStat()). Everyone reaches the centre with about 4.18e8 (the
+    // Geology of every km, the same for all players), so 6e8 takes them past 1e9: Knowledge Level 9, where the Moon opens.
+    'coreSample' => ['name' => 'Core Sample', 'type' => 'strangeGain', 'value' => 0.1, 'knowledge' => 6e8,
+        'text' => 'Big Rips give 10% more Strange Matter, and you learn 600 million Human Knowledge from it. A piece of the centre of the Earth, on your desk.'],
 ];
 
 // The atom: each planet opens an electron shell around the nucleus (the Milky Way), and each electron is a perk bought
@@ -1572,6 +1585,7 @@ function hbHubMinerConfig(): array
         'digOreDivisor' => HBHUB_MINER_DIG_ORE_DIVISOR,
         'knowledgeBase' => HBHUB_MINER_KNOWLEDGE_BASE,
         'knowledgeDig' => HBHUB_MINER_KNOWLEDGE_DIG,
+        'planetUnlocks' => HBHUB_MINER_PLANET_UNLOCKS,
         'drillAway' => HBHUB_MINER_DRILL_AWAY,
         'planets' => HBHUB_MINER_PLANETS,
         'layerPerks' => HBHUB_MINER_LAYER_PERKS,
@@ -3475,6 +3489,21 @@ function hbHubMinerKnowledgeLevel(array $state): int
 }
 
 /**
+ * Whether $planetId is open: Earth once the Milky Way is, the others (HBHUB_MINER_PLANET_UNLOCKS) once the Knowledge
+ * Level reaches theirs. Worked out each time, never stored (planetOpen() in spaceOreMiner.js).
+ */
+function hbHubMinerPlanetOpen(array $state, string $planetId): bool
+{
+    if ($state['milkyWay'] === null) {
+        return false;
+    }
+    if (!array_key_exists($planetId, HBHUB_MINER_PLANET_UNLOCKS)) {
+        return $planetId === 'earth';
+    }
+    return hbHubMinerKnowledgeLevel($state) >= HBHUB_MINER_PLANET_UNLOCKS[$planetId]['level'];
+}
+
+/**
  * How many of $drillId's tree nodes of $type (HBHUB_MINER_DRILL_TREE) are bought on $planetId.
  */
 function hbHubMinerTreeCount(array $state, string $planetId, string $drillId, string $type): int
@@ -4616,6 +4645,9 @@ function hbHubMinerStat(array $state, string $stat): float
     if (in_array($stat, ['milkyWay', 'drills', 'electrons', 'excited', 'knowledge'], true)) {
         return hbHubMinerMilkyStat($state, $stat);
     }
+    if (str_starts_with($stat, 'open:')) {
+        return hbHubMinerPlanetOpen($state, substr($stat, 5)) ? 1 : 0;
+    }
     if ($stat === 'knowledgeLevel') {
         return (float) hbHubMinerKnowledgeLevel($state);
     }
@@ -4653,12 +4685,18 @@ function hbHubMinerMilkyStat(array $state, string $stat): float
         return 0.0;
     }
     $total = 0.0;
-    foreach ($milkyWay['planets'] as $planet) {
+    foreach ($milkyWay['planets'] as $planetId => $planet) {
         $total += match ($stat) {
             'drills' => array_sum($planet['drills']),
-            'knowledge' => $planet['earned'],
+            // each planet's currency weighed (knowledgeWeight), so a newer planet's bigger numbers don't open the next at once
+            'knowledge' => $planet['earned'] * (HBHUB_MINER_PLANETS[$planetId]['knowledgeWeight'] ?? 1),
             default => 0,
         };
+    }
+    if ($stat === 'knowledge') { // plus the lumps the layer perks give (Core Sample, at Earth's centre)
+        foreach (hbHubMinerLayerPerks($state) as $perkId) {
+            $total += HBHUB_MINER_LAYER_PERKS[$perkId]['knowledge'] ?? 0;
+        }
     }
     return match ($stat) {
         'milkyWay' => 1.0,

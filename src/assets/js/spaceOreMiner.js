@@ -935,6 +935,13 @@
         for (let next = CONFIG.knowledgeBase; knowledge >= next; next *= CONFIG.knowledgeBase) level++;
         return level;
     }
+    // Whether a planet is open: Earth with the Milky Way, the others (CONFIG.planetUnlocks) from their Knowledge Level.
+    // Never stored (hbHubMinerPlanetOpen()).
+    function planetOpen(s, planetId) {
+        if (!s.milkyWay) return false;
+        const unlock = CONFIG.planetUnlocks[planetId];
+        return unlock === undefined ? planetId === 'earth' : knowledgeLevel(s) >= unlock.level;
+    }
     // The Human Knowledge a Knowledge Level starts at (level 0 at 0)
     function knowledgeAt(level) {
         let at = level > 0 ? 1 : 0;
@@ -1189,7 +1196,11 @@
         switch (name) {
             case 'milkyWay': return 1;
             case 'drills': return sum(planets.map((planet) => sum(Object.values(planet.drills))));
-            case 'knowledge': return sum(planets.map((planet) => planet.earned));
+            case 'knowledge': { // each planet's currency weighed, plus the layer perks' lumps (hbHubMinerMilkyStat())
+                let total = sum(Object.entries(s.milkyWay.planets).map(([planetId, planet]) => planet.earned * (PLANETS[planetId].knowledgeWeight ?? 1)));
+                for (const perkId of layerPerks(s)) total += LAYER_PERKS[perkId].knowledge ?? 0;
+                return total;
+            }
             case 'electrons': return levels.length;
             case 'excited': return Math.max(0, ...levels);
             default: return 0;
@@ -1551,6 +1562,7 @@
         if (name.startsWith('depth:')) return s.milkyWay?.planets[name.slice(6)]?.depth ?? 0;
         if (['milkyWay', 'drills', 'electrons', 'excited', 'knowledge'].includes(name)) return milkyStat(s, name);
         if (name === 'knowledgeLevel') return knowledgeLevel(s);
+        if (name.startsWith('open:')) return planetOpen(s, name.slice(5)) ? 1 : 0;
         switch (name) {
             case 'anomalies': return Object.keys(s.anomalies).length;
             case 'stack': return biggestStack(s);
@@ -3494,7 +3506,8 @@
         moonTag: mwFind('moon-tag'), moonHead: mwFind('moon-head'), moonSub: mwFind('moon-sub'), digHint: mwFind('dig-hint'),
         floats: mwFind('floats'), card: mwFind('card'), cardName: mwFind('card-name'), cardFact: mwFind('card-fact'),
         cardStatus: mwFind('card-status'), cardStatusText: mwFind('card-status-text'), cardNext: mwFind('card-next'),
-        cardEnter: mwFind('card-enter'), backEarth: mwFind('back-earth'), panel: mwFind('panel'), depth: mwFind('depth'),
+        cardEnter: mwFind('card-enter'), cardProgress: mwFind('card-progress'), cardProgressFill: mwFind('card-progress-fill'),
+        backEarth: mwFind('back-earth'), panel: mwFind('panel'), depth: mwFind('depth'),
         chip: mwFind('chip'), hard: mwFind('hard'), gauge: mwFind('gauge'), bar: mwFind('bar'), next: mwFind('next'),
         toast: mwFind('toast'), toastTitle: mwFind('toast-title'), toastText: mwFind('toast-text'), hint: mwFind('hint'),
         rail: Object.fromEntries([...mwScene.querySelectorAll('.miner-mw-rail [data-mw-go]')].map((node) => [node.dataset.mwGo, node])),
@@ -3716,7 +3729,7 @@
         const where = (at) => (CONFIG.landmarks.earth ?? []).find((landmark) => landmark.depth === at)?.name ?? formatKm(at) + ' down';
         mwText(mwEls.perkText, nextPerk
             ? nextPerk.perk.name + ', at ' + where(nextPerk.at) + ' (' + formatKm(nextPerk.at) + '). ' + nextPerk.perk.text
-            : 'Every perk on Earth is yours, and the Moon is open.');
+            : 'Every perk on Earth is yours.' + (planetOpen(saveState, 'moon') ? ' The Moon is open.' : ''));
         mwStyle(mwEls.perkBar, 'transform', 'scaleX(' + (nextPerk ? Math.max(0, Math.min(1, (depth - nextPerk.from) / (nextPerk.at - nextPerk.from))) : 1).toFixed(4) + ')');
         mwText(mwEls.perkLeft, nextPerk ? formatKm(nextPerk.at - depth) + ' to go' : 'Done');
         const earthElectrons = Object.keys(ELECTRONS).filter((id) => ELECTRONS[id].planet === 'earth');
@@ -3731,21 +3744,28 @@
     function mwRenderCard(isDone = saveState ? planetDone(saveState, 'earth') : false, inAnomaly = (saveState?.anomaly ?? null) !== null) {
         const planet = mwPlanets[mw.planet] ?? MW_EARTH;
         const isEarth = mw.planet === 'earth';
-        const moonOpen = isDone;
-        const openMoon = mw.planet === 'moon' && moonOpen;
+        // Planets past Earth open with a Knowledge Level (CONFIG.planetUnlocks), never with Earth's centre
+        const knowLevel = saveState?.milkyWay ? knowledgeLevel(saveState) : 0;
+        const moonLevel = CONFIG.planetUnlocks.moon.level;
+        const moonOpen = saveState ? planetOpen(saveState, 'moon') : false;
+        const unlock = CONFIG.planetUnlocks[mw.planet];
+        const isOpen = unlock !== undefined && saveState ? planetOpen(saveState, mw.planet) : false;
         const narrow = mw.W > 0 && mw.W < MW_NARROW;
         const level = mw.flight ? mw.flight.toLevel : mw.level;
         mwText(mwEls.cardName, planet.name);
         mwText(mwEls.cardFact, planet.fact);
         mwText(mwEls.cardStatusText, isEarth ? 'Your hole is ' + formatKm(mw.depth) + ' deep.'
-            : openMoon ? 'The Moon is open. Its layers come in the next update.' : planet.status);
-        mwAttr(mwEls.cardStatus, 'class', 'miner-mw-card-status' + (isEarth ? ' is-earth' : openMoon ? ' is-open' : ''));
+            : isOpen ? planet.name + ' is open. Its layers come in a later update.'
+                : unlock !== undefined ? 'Opens at Knowledge Level ' + unlock.level + '. You\'re at level ' + knowLevel + '.' : planet.status);
+        mwAttr(mwEls.cardStatus, 'class', 'miner-mw-card-status' + (isEarth ? ' is-earth' : isOpen ? ' is-open' : ''));
+        mwEls.cardProgress.hidden = isEarth || isOpen || unlock === undefined;
+        if (!mwEls.cardProgress.hidden) mwKnowledgeBar(mwEls.cardProgress, mwEls.cardProgressFill, unlock.level);
         mwEls.cardNext.hidden = !(isEarth && narrow);
-        mwText(mwEls.cardNext, moonOpen ? 'The Moon is open. Tap it to fly there.' : 'Next: the Moon. It opens at the centre of the Earth.');
+        mwText(mwEls.cardNext, moonOpen ? 'The Moon is open. Tap it to fly there.' : 'Next: the Moon. It opens at Knowledge Level ' + moonLevel + '.');
         mwEls.cardEnter.hidden = !mwCanDig(mw.planet);
         mwEls.backEarth.hidden = isEarth;
         mwText(mwEls.moonHead, moonOpen ? 'The Moon' : 'Next: the Moon');
-        mwText(mwEls.moonSub, moonOpen ? 'Open: fly there' : 'Opens at Earth\'s centre');
+        mwText(mwEls.moonSub, moonOpen ? 'Open: fly there' : 'Opens at Knowledge Level ' + moonLevel);
         mwText(mwEls.railPlanet, planet.name);
         mwText(mwEls.railInside, 'Inside ' + (planet.inName ?? planet.name));
         for (const [railLevel, button] of Object.entries(mwEls.rail)) {
@@ -4086,7 +4106,7 @@
     const levelEls = {
         level: milkyView.querySelector('[data-mw-level]'), bonus: milkyView.querySelector('[data-mw-level-bonus]'),
         bar: milkyView.querySelector('[data-mw-level-bar]'), fill: milkyView.querySelector('[data-mw-level-fill]'),
-        next: milkyView.querySelector('[data-mw-level-next]'),
+        next: milkyView.querySelector('[data-mw-level-next]'), world: milkyView.querySelector('[data-mw-next-world]'),
     };
     function renderKnowledgeLevel() {
         const knowledge = milkyStat(saveState, 'knowledge');
@@ -4099,9 +4119,24 @@
         mwStyle(levelEls.fill, 'transform', 'scaleX(' + share.toFixed(4) + ')');
         mwAttr(levelEls.bar, 'aria-valuenow', String(Math.floor(share * 100)));
         mwText(levelEls.next, format(to - knowledge) + ' more to level ' + (level + 1));
+        // The next planet to open (CONFIG.planetUnlocks, the lowest level not reached yet)
+        const nextWorld = Object.values(CONFIG.planetUnlocks).filter((unlock) => unlock.level > level).sort((a, b) => a.level - b.level)[0];
+        mwText(levelEls.world, nextWorld
+            ? 'Next world: ' + nextWorld.name + ' opens at Knowledge Level ' + nextWorld.level + ' (' + (nextWorld.level - level)
+                + (nextWorld.level - level === 1 ? ' level' : ' levels') + ' to go).'
+            : 'Every world there is so far is open.');
     }
 
-    // A new Knowledge Level since the last look: a toast (none on the first look after loading)
+    // A bar for how far Human Knowledge is towards a Knowledge Level, in levels (log10), so each level is the same width
+    function mwKnowledgeBar(bar, fill, toLevel) {
+        const knowledge = milkyStat(saveState, 'knowledge');
+        const share = Math.max(0, Math.min(1, Math.log10(Math.max(1, knowledge)) / (toLevel * Math.log10(CONFIG.knowledgeBase))));
+        mwStyle(fill, 'transform', 'scaleX(' + share.toFixed(4) + ')');
+        mwAttr(bar, 'aria-valuenow', String(Math.floor(share * 100)));
+    }
+
+    // A new Knowledge Level since the last look: a toast, and one for each planet it opens (none on the first look after
+    // loading). The achievements come from the stats (open:<planet>).
     let seenKnowledgeLevel = null;
     function announceKnowledge() {
         if (!saveState?.milkyWay) return;
@@ -4109,6 +4144,12 @@
         if (seenKnowledgeLevel !== null && level > seenKnowledgeLevel) {
             toast('milkyWay', 'Knowledge Level ' + level + '! Digging is now ' + Math.round(level * CONFIG.knowledgeDig * 100)
                 + '% faster everywhere in the Milky Way.', 'is-landmark', 6000);
+            for (const unlock of Object.values(CONFIG.planetUnlocks)) {
+                if (unlock.level > seenKnowledgeLevel && unlock.level <= level) {
+                    const name = unlock.name.charAt(0).toUpperCase() + unlock.name.slice(1);
+                    toast('milkyWay', name + ' is open! As humans learn more, we learn to travel further. Its layers come in a later update.', 'is-welcome', 9000);
+                }
+            }
             sound('achievement');
         }
         seenKnowledgeLevel = level;

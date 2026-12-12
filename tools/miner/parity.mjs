@@ -52,6 +52,9 @@ function diff(a, b, path, out) {
 
 // What some fixtures must end in, on top of PHP and JS agreeing: fixture => [a check per save, giving the lines wrong]
 const EXPECT = {
+    moonOpen: [ // Earth's centre in the first save: Core Sample's Human Knowledge opens the Moon (Knowledge Level 9)
+        (end) => (end.achievements?.includes('openMoon') ? [] : ['the Moon did not open at Earth\'s centre']),
+    ],
     knowledge: [ // Human Knowledge passes 1,000,000 in the first save: Knowledge Level 6 and its achievement
         (end) => (end.achievements?.includes('knowledgeLevel6') ? [] : ['Knowledge Level 6 was not reached in the first save']),
     ],

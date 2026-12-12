@@ -453,7 +453,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             Visningen er et solsystem, du kan zoome ind i, med menuen til højre (på telefonen nederst). Under
                             <strong>Solar System</strong> ser du alle planeterne, og Jorden er der, hvor du graver; klik på en planet
                             for at flyve derhen. Under <strong>Earth</strong> får du et kort om planeten, og Månen, som er den næste
-                            verden, når du når Jordens centrum. Andre planeter er låst indtil videre. Under
+                            verden og åbner med dit Knowledge Level (se nedenfor). Andre planeter er låst indtil videre. Under
                             <strong>Inside Earth</strong> er Jorden skåret op, så du kan se lagene, skakten og borehovedet. Her klikker
                             du hvor som helst for at grave, og panelet ved siden af viser dybden, laget du er i, en måler med alle
                             landemærkerne og hvor langt der er til det næste. Snittet er ikke målfast: skorpen ville ellers kun være en
@@ -606,6 +606,16 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             hurtigere, og det gælder ikke i en Anomaly, hvor der ikke graves. Øverst i Milky Way-visningen ser du dit
                             level, og hvor meget der mangler til det næste, og du får en besked, når du når et nyt. Der er præstationer
                             for level 6, 7 og 8.
+                        </p>
+                        <p>
+                            Jo mere menneskeheden ved, jo længere kan vi rejse: planeterne efter Jorden åbner kun med dit Knowledge
+                            Level. Månen åbner ved level <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>. Når du når Jordens
+                            centrum, giver Core Sample dig også
+                            <?= docsMinerNumber(HBHUB_MINER_LAYER_PERKS['coreSample']['knowledge']) ?> Human Knowledge, og det er nok
+                            til at nå level <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>, så Månen åbner for alle, der når
+                            centrum. Kortet om en låst planet viser, hvilket level den åbner ved, og hvor langt du er. Når en planet
+                            åbner, får du en besked og en præstation. Kommer der flere planeters valuta, tæller hver med sin egen vægt
+                            i Human Knowledge, så en ny planets store tal ikke åbner de næste med det samme.
                         </p>
                         <h3>Atomet</h3>
                         <p>

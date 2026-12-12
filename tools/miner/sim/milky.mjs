@@ -253,4 +253,4 @@ for (let day = 0; day < P.days && !done; day++) {
         log(`SIM ${name} day ${day + 1}: depth=${planet.depth.toFixed(2)} geo=${geology().toExponential(2)} drills=${JSON.stringify(planet.drills)} nodes=${DRILLS.map((d) => planet.tree[d].length).join('/')} km/h online=${(value() * 3600 / R.drillGeology(s, 'earth', 'auger')).toExponential(2)}`);
     }
 }
-log(`SIM ${name} END ${done ? 'centre' : 'not done'} after ${hoursSince(s.tick)}h (${((s.tick - T0) / 86400000).toFixed(1)} days), ${counts.actions} actions, ${counts.buys} buys, most actions in a save ${maxSaveActions}`);
+log(`SIM ${name} END ${done ? 'centre' : 'not done'} after ${hoursSince(s.tick)}h (${((s.tick - T0) / 86400000).toFixed(1)} days), geology earned ${earth().earned.toExponential(3)}, Human Knowledge ${R.milkyStat(s, 'knowledge').toExponential(3)}, ${counts.actions} actions, ${counts.buys} buys, most actions in a save ${maxSaveActions}`);

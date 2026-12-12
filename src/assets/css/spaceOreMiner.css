@@ -6728,6 +6728,8 @@ body:has(.miner[data-backdrop="aurora"]),
   transition: transform 0.4s ease;
 }
 .miner-mw-level-next { margin: 0; font-size: 11px; color: #8d95a3; }
+.miner-mw-level-world { margin: 2px 0 0; font-size: 11px; color: #c6ccd6; }
+.miner-mw-card-progress { margin: -4px 0 12px; } /* under a locked planet's "Opens at Knowledge Level X" */
 @media (prefers-reduced-motion: reduce) { .miner-mw-level-fill { transition: none; } }
 
 /* ----- The scene (spaceOreMiner.js, "The Milky Way scene"). Always the same 600 px tall; everything in it is placed

@@ -177,7 +177,10 @@ $rulesNumber = static function (float $number): string {
         Human Knowledge er al den Geology, du
         nogensinde har gravet op. Hver gang den når en ny tierpotens (10, 100, 1.000 og så videre), stiger dit Knowledge
         Level med 1, og hvert level får al gravning i Milky Way til at gå <?= round(HBHUB_MINER_KNOWLEDGE_DIG * 100) ?> %
-        hurtigere (aldrig din minedrift). Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
+        hurtigere (aldrig din minedrift). Planeterne efter Jorden åbner kun med dit Knowledge Level: Månen ved level
+        <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>, og centrum giver
+        <?= number_format(HBHUB_MINER_LAYER_PERKS['coreSample']['knowledge'], 0, ',', '.') ?> Human Knowledge, så det når du
+        dér. Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
         med plads til 2n² elektroner (Jorden skal 1, med 2):
         <?php foreach (HBHUB_MINER_ELECTRONS as $rulesElectronId => $rulesElectron): ?>
             <?= htmlspecialchars($rulesElectron['name']) ?> (<?= number_format($rulesElectron['cost']['earth'], 0, ',', '.') ?> Geology,

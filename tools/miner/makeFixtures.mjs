@@ -261,3 +261,21 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
     write('knowledge', { start, saves });
 }
+
+// Planets opened by Knowledge Level (12 Dec 2026): Earth dug to its centre in the first save, so Core Sample's lump of
+// Human Knowledge takes the player past 1e9, Knowledge Level 9, where the Moon opens. parity.mjs checks its achievement.
+{
+    const start = {
+        seed: 9005, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 6371 - 1e-5, currency: 5000, earned: 4.1e8, clicks: 0,
+                drills: { auger: 100, rig: 100, bore: 25, lance: 25 }, unlocked: ['auger', 'rig', 'bore', 'lance'], tree: {} } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at) => [{ type: 'dig', planet: 'earth', count: 5, at }]);
+    write('moonOpen', { start, saves });
+}

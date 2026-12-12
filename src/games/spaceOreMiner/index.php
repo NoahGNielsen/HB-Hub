@@ -1048,7 +1048,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
             'mercury' => ['name' => 'Mercury', 'x' => -60.6, 'y' => -14.7, 'r' => 4.2, 'fact' => 'Diameter 4,879 km. The smallest planet, closest to the Sun.', 'status' => 'Later in the Milky Way.'],
             'venus' => ['name' => 'Venus', 'x' => -90.9, 'y' => 22, 'r' => 7.6, 'fact' => 'Diameter 12,104 km. Hidden under thick clouds of acid.', 'status' => 'Later in the Milky Way.'],
             'earth' => ['name' => 'Earth', 'x' => 86, 'y' => 51.6, 'r' => 9, 'fact' => 'Diameter 12,742 km. Home, and the first planet you dig into.', 'status' => ''],
-            'moon' => ['name' => 'The Moon', 'inName' => 'the Moon', 'x' => 102.9, 'y' => 49, 'r' => 2.6, 'fact' => 'Diameter 3,474 km. Grey dust over a small iron core.', 'status' => 'Opens when you reach the centre of the Earth.'],
+            'moon' => ['name' => 'The Moon', 'inName' => 'the Moon', 'x' => 102.9, 'y' => 49, 'r' => 2.6, 'fact' => 'Diameter 3,474 km. Grey dust over a small iron core.', 'status' => 'Opens at Knowledge Level ' . HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] . '.'],
             'mars' => ['name' => 'Mars', 'x' => 173.2, 'y' => -42, 'r' => 6, 'fact' => 'Diameter 6,779 km. Red from rusty iron dust.', 'status' => 'Opens after the Moon.'],
             'jupiter' => ['name' => 'Jupiter', 'x' => -272.5, 'y' => -41.7, 'r' => 21, 'fact' => 'Diameter 139,820 km. A gas giant with no ground to dig: here you will harvest its storms.', 'status' => 'Later in the Milky Way.'],
             'saturn' => ['name' => 'Saturn', 'x' => 347.7, 'y' => 53.1, 'r' => 17, 'fit' => 32.3, 'fact' => 'Diameter 116,460 km. Its rings are ice and rock, from dust to the size of houses.', 'status' => 'Later in the Milky Way.'],
@@ -1089,6 +1089,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <div class="miner-mw-level-fill" data-mw-level-fill></div>
                         </div>
                         <p class="miner-mw-level-next" data-mw-level-next></p>
+                        <p class="miner-mw-level-world" data-mw-next-world></p>
                     </div>
                     <p class="miner-mw-counter is-geology">
                         <span class="miner-mw-counter-number" data-miner-milky="currency">0</span> Geology
@@ -1280,7 +1281,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <button type="button" class="miner-mw-moon-ring" aria-label="Fly to the Moon" data-mw-moon-ring></button>
                     <button type="button" class="miner-mw-moon-tag" data-mw-moon-tag>
                         <span class="miner-mw-moon-head" data-mw-moon-head>Next: the Moon</span>
-                        <span class="miner-mw-moon-sub" data-mw-moon-sub>Opens at Earth's centre</span>
+                        <span class="miner-mw-moon-sub" data-mw-moon-sub>Opens at Knowledge Level <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?></span>
                     </button>
                     <div class="miner-mw-dig-hint" data-mw-dig-hint>Click the planet to dig</div>
                     <div class="miner-mw-layer" aria-hidden="true" data-mw-floats></div>
@@ -1296,6 +1297,10 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <?= hbHubMinerIcon('lock', 'miner-mw-card-lock') ?>
                             <span data-mw-card-status-text></span>
                         </p>
+                        <!-- How far a locked planet is from its Knowledge Level (HBHUB_MINER_PLANET_UNLOCKS) -->
+                        <div class="miner-mw-level-bar miner-mw-card-progress" role="progressbar" aria-label="Towards the Knowledge Level it opens at" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-mw-card-progress hidden>
+                            <div class="miner-mw-level-fill" data-mw-card-progress-fill></div>
+                        </div>
                         <p class="miner-mw-card-next" data-mw-card-next hidden></p>
                         <button type="button" class="miner-mw-btn is-primary" data-mw-go="inside" data-mw-card-enter>Look inside</button>
                         <button type="button" class="miner-mw-btn" data-mw-back-earth hidden>Back to Earth</button>
