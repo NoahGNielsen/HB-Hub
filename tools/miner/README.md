@@ -38,6 +38,10 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
   without The Gauntlet's −15%, and how long the goal in the game takes now (`sim/calibrate-<name>.log`, ending in a
   `RESULT` line). 12 Dec 2026: Iron Universe's 2e23 came from the run calibrated at Engine stage 14 with a Warp Jump
   at every Dark Matter (2.3 h a day): 205 h, and 1e21 took 60 h.
+- `ironRuns.sql` is a read-only query for phpMyAdmin: every Iron Universe run on the live database (finished, in
+  progress or saved), with its hours, runOre, goal, Engine stage, clicks and comets. The sim's day lines carry clicks
+  and comets too, so a real run can be matched. 12 Dec 2026: the three real runs were 4-40 times slower than the
+  Gauntlet-calibrated players. Fitted on their ore, they're online 6-14 minutes a day (`"hours":0.095-0.23`).
 
 ## Looking at the page (preview/)
 

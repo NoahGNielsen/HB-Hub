@@ -196,7 +196,7 @@ export function runAnomaly(params, log) {
             const game = g();
             say(`day ${day + 1}: ${stat}=${Number(game[stat]).toExponential(3)} runOre=${game.runOre.toExponential(3)} `
                 + `rate=${R.rate(game, Infinity).toExponential(3)}/s buildings=${Object.values(game.buildings).reduce((a, b) => a + b, 0)} `
-                + `upgrades=${game.upgrades.length} darkEarned=${game.darkEarned}`);
+                + `upgrades=${game.upgrades.length} darkEarned=${game.darkEarned} clicks=${counts.clicks} comets=${counts.comets}`);
         }
     }
 
