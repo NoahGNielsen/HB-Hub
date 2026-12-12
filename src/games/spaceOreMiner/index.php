@@ -1034,21 +1034,35 @@ if ($guestGame === null && $minerErrorReportsOn) {
         </section>
 
         <!-- The Milky Way (HBHUB_MINER_PLANETS and the rest of its block in miner.php): locked until it's bought with Dark
-             Matter (then only the picture, dimmed, and the lock, which points to the Dark Matter view). Then, filled in by
-             spaceOreMiner.js (renderMilkyWay()): Earth cut in half, to click for digging, with the shaft down to how
-             deep it's dug; its numbers, the drills and the layers' perks; and the atom, the Milky Way as its nucleus and
-             a shell of electrons for each planet, with the one picked described next to it. -->
+             Matter (then only the title and the lock, which points to the Dark Matter view). Then the solar system as one
+             scene with three zoom levels (spaceOreMiner.js, "The Milky Way scene", flies the camera between them): the
+             whole Solar System, one planet with a card about it, and Earth's inside as a cut-out wedge with the shaft and
+             the drill head at the depth dug, to click for digging, and the depth panel beside it. Under the scene three
+             cards (the drills, the next layer perk, the atom), then the drills' cards, the layers' perks and the atom,
+             the Milky Way as its nucleus and a shell of electrons for each planet, with the one picked described. -->
+        <?php
+        // The planets drawn in the scene, where they are in its own units (x, y, radius r, fit: the size the planet
+        // view frames when it's bigger than r, Saturn's rings), and the planet card's words. Only shown: the game's
+        // planets are HBHUB_MINER_PLANETS, and the scene lets you dig the ones that are in it. inName is "Inside ...".
+        $minerMwPlanets = [
+            'mercury' => ['name' => 'Mercury', 'x' => -60.6, 'y' => -14.7, 'r' => 4.2, 'fact' => 'Diameter 4,879 km. The smallest planet, closest to the Sun.', 'status' => 'Later in the Milky Way.'],
+            'venus' => ['name' => 'Venus', 'x' => -90.9, 'y' => 22, 'r' => 7.6, 'fact' => 'Diameter 12,104 km. Hidden under thick clouds of acid.', 'status' => 'Later in the Milky Way.'],
+            'earth' => ['name' => 'Earth', 'x' => 86, 'y' => 51.6, 'r' => 9, 'fact' => 'Diameter 12,742 km. Home, and the first planet you dig into.', 'status' => ''],
+            'moon' => ['name' => 'The Moon', 'inName' => 'the Moon', 'x' => 102.9, 'y' => 49, 'r' => 2.6, 'fact' => 'Diameter 3,474 km. Grey dust over a small iron core.', 'status' => 'Opens when you reach the centre of the Earth.'],
+            'mars' => ['name' => 'Mars', 'x' => 173.2, 'y' => -42, 'r' => 6, 'fact' => 'Diameter 6,779 km. Red from rusty iron dust.', 'status' => 'Opens after the Moon.'],
+            'jupiter' => ['name' => 'Jupiter', 'x' => -272.5, 'y' => -41.7, 'r' => 21, 'fact' => 'Diameter 139,820 km. A gas giant with no ground to dig: here you will harvest its storms.', 'status' => 'Later in the Milky Way.'],
+            'saturn' => ['name' => 'Saturn', 'x' => 347.7, 'y' => 53.1, 'r' => 17, 'fit' => 32.3, 'fact' => 'Diameter 116,460 km. Its rings are ice and rock, from dust to the size of houses.', 'status' => 'Later in the Milky Way.'],
+            'uranus' => ['name' => 'Uranus', 'x' => -150.5, 'y' => -173.6, 'r' => 11.5, 'fact' => 'Diameter 50,724 km. An ice giant that spins on its side.', 'status' => 'Later in the Milky Way.'],
+            'neptune' => ['name' => 'Neptune', 'x' => -171, 'y' => 197.3, 'r' => 11, 'fact' => 'Diameter 49,244 km. The windiest planet in the solar system.', 'status' => 'Later in the Milky Way.'],
+        ];
+        ?>
         <section class="miner-view casino-card miner-prestige is-milky is-locked" aria-labelledby="miner-milky-title" data-miner-view="milkyWay" data-miner-milky-view<?= $minerView !== 'milkyWay' ? ' hidden' : '' ?>>
-            <div class="miner-prestige-hero">
-                <!-- A spiral galaxy turning slowly, the one we live in -->
-                <div class="miner-prestige-art" aria-hidden="true">
-                    <span class="miner-art-ring is-1"></span>
-                    <span class="miner-art-ring is-2"></span>
-                    <?= hbHubMinerIcon('milkyWay', 'miner-art-galaxy') ?>
-                </div>
-                <div class="miner-prestige-main">
-                    <h2 id="miner-milky-title" class="miner-prestige-title">The Milky Way</h2>
-                    <p class="miner-prestige-balance"><span class="miner-prestige-amount" data-miner-knowledge>0</span> Human Knowledge</p>
+            <div class="miner-mw-head">
+                <div class="miner-mw-head-main">
+                    <h2 id="miner-milky-title" class="miner-mw-title">The Milky Way</h2>
+                    <p class="miner-mw-intro" data-miner-milky-section hidden>
+                        Dig into the planets of our solar system. Zoom out to see where you're heading next, and zoom in to dig.
+                    </p>
                     <p class="miner-locked" data-miner-milky-locked>
                         <?= hbHubMinerIcon('lock', 'miner-locked-icon') ?>
                         <span>
@@ -1057,145 +1071,300 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <a href="<?= htmlspecialchars($minerAddress . '?view=darkMatter') ?>" data-miner-milky-to-dark>Dark Matter view</a>.
                         </span>
                     </p>
-                    <div data-miner-milky-section hidden>
-                        <p class="miner-prestige-hint">
-                            Human Knowledge is all the Geology (and the other planets' finds, one day) you've ever dug up.
-                            Digging never speeds up your mining, but the layers and the atom give you other things.
-                        </p>
-                        <p class="miner-prestige-hint miner-shop-note" data-miner-milky-anomaly hidden>
-                            You're in an Anomaly: the Milky Way is for your own game, so the digging waits until you're back.
-                        </p>
-                    </div>
+                    <p class="miner-prestige-hint miner-shop-note" data-miner-milky-anomaly hidden>
+                        You're in an Anomaly: the Milky Way is for your own game, so the digging waits until you're back.
+                    </p>
+                </div>
+                <!-- Human Knowledge: all the Geology (and the other planets' finds, one day) ever dug up -->
+                <div class="miner-mw-counters" data-miner-milky-section hidden>
+                    <p class="miner-mw-counter is-knowledge" title="All the Geology you've ever dug up. Digging never speeds up your mining.">
+                        <span class="miner-mw-counter-number" data-miner-knowledge>0</span> Human Knowledge
+                    </p>
+                    <p class="miner-mw-counter is-geology">
+                        <span class="miner-mw-counter-number" data-miner-milky="currency">0</span> Geology
+                    </p>
                 </div>
             </div>
 
             <div class="miner-milky" data-miner-milky-section hidden>
-                <!-- Earth: one big button, with a wedge cut out to show the layers and the shaft dug so far -->
-                <div class="miner-milky-planet">
-                    <button type="button" class="miner-planet" data-miner-dig="earth" aria-describedby="miner-earth-numbers">
-                        <!-- The globe (sea, land, clouds, the night side), with a wedge cut out of the top down to the
-                             centre that shows the layers (the crust far thicker than it is, or it'd be a line): the rig on
-                             the surface, the shaft dug so far and the drill bit at its end (spaceOreMiner.js moves them and
-                             the dashed digging front, data-miner-front, and dims what's not reached yet) -->
-                        <svg class="miner-planet-art" viewBox="-10 -20 220 220" aria-hidden="true">
-                            <defs>
-                                <radialGradient id="miner-earth-sea" cx="0.36" cy="0.32" r="0.75">
-                                    <stop offset="0" stop-color="#6cc4ff"/>
-                                    <stop offset="0.55" stop-color="#2a6fd0"/>
-                                    <stop offset="1" stop-color="#0b2a5c"/>
-                                </radialGradient>
-                                <radialGradient id="miner-earth-night" cx="0.3" cy="0.26" r="0.85">
-                                    <stop offset="0.55" stop-color="#050214" stop-opacity="0"/>
-                                    <stop offset="1" stop-color="#050214" stop-opacity="0.7"/>
-                                </radialGradient>
-                                <radialGradient id="miner-earth-mantle" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="84.6">
-                                    <stop offset="0.57" stop-color="#f27b2c"/>
-                                    <stop offset="1" stop-color="#8f3413"/>
-                                </radialGradient>
-                                <radialGradient id="miner-earth-outer" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="48.6">
-                                    <stop offset="0.35" stop-color="#ffc861"/>
-                                    <stop offset="1" stop-color="#ee8420"/>
-                                </radialGradient>
-                                <radialGradient id="miner-earth-inner" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="17.1">
-                                    <stop offset="0" stop-color="#fffdf0"/>
-                                    <stop offset="0.6" stop-color="#ffe680"/>
-                                    <stop offset="1" stop-color="#ffbe3a"/>
-                                </radialGradient>
-                                <radialGradient id="miner-earth-glow">
-                                    <stop offset="0" stop-color="#fff6c8" stop-opacity="0.9"/>
-                                    <stop offset="1" stop-color="#ffd95e" stop-opacity="0"/>
-                                </radialGradient>
-                                <clipPath id="miner-earth-globe"><circle cx="100" cy="100" r="90"/></clipPath>
-                                <clipPath id="miner-earth-wedge"><path d="M100 100L36.36 36.36A90 90 0 0 1 163.64 36.36Z"/></clipPath>
-                            </defs>
+                <!-- The scene. The SVG is the world: the camera (data-mw-cam) is the one transform the script changes as it
+                     flies, in the scene's own units (the Sun at 0,0, Earth at 86,51.6 with a radius of 9). Earth's inside is
+                     drawn to the design's scale, not the real one (the real crust would be a hairline): the crust is the
+                     outer 12% of the radius, the mantle down to 55%, the outer core to 30% (mwShare() in the script). Over
+                     it, in HTML, everything to click or read, placed by the script: planet labels and buttons, the Moon's
+                     ring and tag, the "+X km" floats, the dig button, the planet card, the depth panel, the scene's toast,
+                     the zoom menu and a hint. No filters or blurs anywhere, so a slow computer can draw it. -->
+                <div class="miner-mw-scene is-level-system" data-mw-scene role="region" aria-label="The solar system. Zoom in on a planet to dig into it."
+                     data-mw-planets="<?= htmlspecialchars(json_encode($minerMwPlanets, JSON_THROW_ON_ERROR)) ?>">
+                    <svg class="miner-mw-svg" viewBox="0 0 1180 600" preserveAspectRatio="xMinYMin slice" aria-hidden="true" data-mw-svg>
+                        <defs>
+                            <radialGradient id="miner-mw-band"><stop offset="0" stop-color="#7f9cff" stop-opacity="0.16"/><stop offset="1" stop-color="#7f9cff" stop-opacity="0"/></radialGradient>
+                            <radialGradient id="miner-mw-sun-glow"><stop offset="0" stop-color="#ffd95e" stop-opacity="0.55"/><stop offset="0.35" stop-color="#ff8a3d" stop-opacity="0.18"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient>
+                            <radialGradient id="miner-mw-sun" cx="0.42" cy="0.4" r="0.62"><stop offset="0" stop-color="#fff6d0"/><stop offset="0.45" stop-color="#ffd25a"/><stop offset="1" stop-color="#ff9b2f"/></radialGradient>
+                            <!-- Each planet's light and shadow: a highlight on the side facing the Sun, darker away from it -->
+                            <?php
+                            foreach ([
+                                'mer' => [0.656, 0.538, 0.2, 0.4, 0.75], 'ven' => [0.656, 0.462, 0.2, 0.4, 0.75], 'earth' => [0.363, 0.418, 0.22, 0.38, 0.72],
+                                'moon' => [0.356, 0.431, 0.2, 0.4, 0.75], 'mar' => [0.344, 0.538, 0.2, 0.4, 0.75], 'jup' => [0.658, 0.524, 0.18, 0.35, 0.7],
+                                'sat' => [0.342, 0.476, 0.18, 0.35, 0.7], 'ura' => [0.605, 0.621, 0.2, 0.4, 0.75], 'nep' => [0.605, 0.379, 0.2, 0.4, 0.75],
+                            ] as $minerShade => [$fx, $fy, $light, $dusk, $night]):
+                            ?>
+                                <radialGradient id="miner-mw-sh-<?= $minerShade ?>" cx="0.5" cy="0.5" r="0.5" fx="<?= $fx ?>" fy="<?= $fy ?>"><stop offset="0" stop-color="#fff" stop-opacity="<?= $light ?>"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="0.8" stop-color="#03050c" stop-opacity="<?= $dusk ?>"/><stop offset="1" stop-color="#03050c" stop-opacity="<?= $night ?>"/></radialGradient>
+                            <?php endforeach; ?>
+                            <radialGradient id="miner-mw-air"><stop offset="0.78" stop-color="#8be9ff" stop-opacity="0"/><stop offset="0.86" stop-color="#8be9ff" stop-opacity="0.35"/><stop offset="1" stop-color="#8be9ff" stop-opacity="0"/></radialGradient>
+                            <!-- Earth's inside, each layer a little brighter towards the core -->
+                            <radialGradient id="miner-mw-crust" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="9"><stop offset="0.88" stop-color="#7a6553"/><stop offset="1" stop-color="#9a8470"/></radialGradient>
+                            <radialGradient id="miner-mw-upper" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="7.92"><stop offset="0.9" stop-color="#e07a3f"/><stop offset="1" stop-color="#c85a2a"/></radialGradient>
+                            <radialGradient id="miner-mw-lower" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="7.27"><stop offset="0.68" stop-color="#d4602f"/><stop offset="1" stop-color="#b8471f"/></radialGradient>
+                            <radialGradient id="miner-mw-outer" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="4.95"><stop offset="0.55" stop-color="#ffb347"/><stop offset="1" stop-color="#ee8424"/></radialGradient>
+                            <radialGradient id="miner-mw-core" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="2.7"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#ffd36b"/></radialGradient>
+                            <clipPath id="miner-mw-earth-clip"><path d="M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z" data-mw-pac/></clipPath>
+                            <clipPath id="miner-mw-jup-clip"><circle cx="-272.5" cy="-41.7" r="21"/></clipPath>
+                        </defs>
 
-                            <circle class="miner-planet-air" cx="100" cy="100" r="94"/>
-                            <g clip-path="url(#miner-earth-globe)">
-                                <circle cx="100" cy="100" r="90" fill="url(#miner-earth-sea)"/>
-                                <g class="miner-planet-land">
-                                    <path d="M18 74C28 60 46 62 52 74C58 86 48 96 54 108C60 120 72 128 66 142C61 154 50 160 46 174C40 162 36 150 38 138C40 126 28 118 22 106C16 94 12 84 18 74Z"/>
-                                    <path d="M128 110C140 102 156 106 164 116C172 126 172 140 164 150C158 158 152 168 144 178C138 166 134 156 128 148C120 136 118 120 128 110Z"/>
-                                    <path d="M164 58C178 56 194 68 196 84C198 96 188 104 176 100C166 96 160 86 160 74Z"/>
-                                    <path d="M152 162C160 157 172 160 170 169C168 176 157 177 152 171Z"/>
-                                    <path d="M84 150C90 146 98 150 96 156C94 161 86 161 84 156Z"/>
-                                </g>
-                                <g class="miner-planet-desert">
-                                    <path d="M136 120C144 116 154 120 156 128C150 134 140 132 136 126Z"/>
-                                    <path d="M34 120C40 118 46 124 44 132C38 132 34 128 34 120Z"/>
-                                </g>
-                                <ellipse class="miner-planet-ice" cx="100" cy="190" rx="44" ry="10"/>
-                                <g class="miner-planet-clouds">
-                                    <path d="M24 96C34 92 44 94 50 90"/>
-                                    <path d="M70 128C82 124 96 128 108 122"/>
-                                    <path d="M120 168C130 164 142 168 150 164"/>
-                                    <path d="M150 92C160 88 172 92 184 88"/>
-                                </g>
-                                <circle cx="100" cy="100" r="90" fill="url(#miner-earth-night)"/>
+                        <!-- The stars and the band of the Milky Way, far behind (they move less than the planets) -->
+                        <g data-mw-stars>
+                            <ellipse cx="590" cy="300" rx="820" ry="150" fill="url(#miner-mw-band)" transform="rotate(-14 590 300)"/>
+                            <path class="miner-mw-star is-dim" data-mw-star="0"/>
+                            <path class="miner-mw-star is-mid" data-mw-star="1"/>
+                            <path class="miner-mw-star is-bright" data-mw-star="2"/>
+                        </g>
+
+                        <g data-mw-cam>
+                            <!-- The orbits (Earth's dashed, in the Milky Way's blue) -->
+                            <g class="miner-mw-orbits">
+                                <ellipse rx="70" ry="29.4"/>
+                                <ellipse rx="105" ry="44.1"/>
+                                <ellipse class="is-earth" rx="150" ry="63"/>
+                                <ellipse rx="200" ry="84"/>
+                                <ellipse rx="290" ry="121.8"/>
+                                <ellipse rx="370" ry="155.4"/>
+                                <ellipse rx="440" ry="184.8"/>
+                                <ellipse rx="500" ry="210"/>
                             </g>
 
-                            <g class="miner-planet-cut" clip-path="url(#miner-earth-wedge)">
-                                <circle class="miner-planet-crust" cx="100" cy="100" r="90"/>
-                                <circle class="miner-planet-strata" cx="100" cy="100" r="88"/>
-                                <circle class="miner-planet-strata" cx="100" cy="100" r="86.3"/>
-                                <circle cx="100" cy="100" r="84.6" fill="url(#miner-earth-mantle)"/>
-                                <ellipse class="miner-planet-flow" cx="79" cy="44" rx="10" ry="7"/>
-                                <ellipse class="miner-planet-flow is-back" cx="121" cy="44" rx="10" ry="7"/>
-                                <ellipse class="miner-planet-flow" cx="100" cy="27" rx="8" ry="4"/>
-                                <circle cx="100" cy="100" r="48.6" fill="url(#miner-earth-outer)"/>
-                                <circle class="miner-planet-flow is-core" cx="100" cy="100" r="33"/>
-                                <circle class="miner-planet-glow" cx="100" cy="100" r="27" fill="url(#miner-earth-glow)"/>
-                                <circle cx="100" cy="100" r="17.1" fill="url(#miner-earth-inner)"/>
-                                <circle class="miner-planet-border" cx="100" cy="100" r="84.6"/>
-                                <circle class="miner-planet-border" cx="100" cy="100" r="48.6"/>
-                                <circle class="miner-planet-border" cx="100" cy="100" r="17.1"/>
-                                <circle class="miner-planet-unknown" cx="100" cy="100" r="90" data-miner-front/>
-                                <circle class="miner-planet-front" cx="100" cy="100" r="90" data-miner-front/>
-                            </g>
-                            <path class="miner-planet-edge" d="M36.36 36.36L100 100L163.64 36.36"/>
-                            <path class="miner-planet-surface" d="M36.36 36.36A90 90 0 0 1 163.64 36.36"/>
+                            <!-- The Sun -->
+                            <circle r="72" fill="url(#miner-mw-sun-glow)"/>
+                            <circle r="24" fill="url(#miner-mw-sun)"/>
+                            <circle cx="-4" cy="-4" r="15" fill="#fff0b3" opacity="0.4"/>
 
-                            <line class="miner-planet-shaft" x1="100" y1="10" x2="100" y2="10" data-miner-shaft/>
-                            <line class="miner-planet-shaft-wall" x1="100" y1="10" x2="100" y2="10" data-miner-shaft/>
-                            <g class="miner-planet-rig">
-                                <rect x="88" y="7" width="24" height="4" rx="1"/>
-                                <path d="M93 7L100 -12L107 7M95 1H105M97.5 -5.5H102.5M95 1L102.5 -5.5M105 1L97.5 -5.5"/>
-                                <circle class="miner-planet-rig-light" cx="100" cy="-13" r="1.8"/>
+                            <!-- Mercury, with two craters -->
+                            <circle cx="-60.6" cy="-14.7" r="4.2" fill="#9b9a97"/>
+                            <circle cx="-61.8" cy="-15.6" r="0.9" fill="#85847f"/>
+                            <circle cx="-59.2" cy="-13.4" r="0.6" fill="#85847f"/>
+                            <circle cx="-60.6" cy="-14.7" r="4.2" fill="url(#miner-mw-sh-mer)"/>
+                            <!-- Venus, under its clouds -->
+                            <circle cx="-90.9" cy="22" r="7.6" fill="#e6c07b"/>
+                            <ellipse cx="-90.9" cy="19.6" rx="6.8" ry="1.1" fill="#f2d79e" opacity="0.6"/>
+                            <ellipse cx="-90.4" cy="24.2" rx="6.4" ry="0.9" fill="#d4a862" opacity="0.5"/>
+                            <circle cx="-90.9" cy="22" r="7.6" fill="url(#miner-mw-sh-ven)"/>
+                            <!-- Mars, with its ice cap -->
+                            <circle cx="173.2" cy="-42" r="6" fill="#c9562f"/>
+                            <ellipse cx="171.5" cy="-43.2" rx="1.8" ry="1.1" fill="#9e3f22" opacity="0.6"/>
+                            <ellipse cx="175" cy="-40" rx="1.3" ry="0.8" fill="#9e3f22" opacity="0.5"/>
+                            <ellipse cx="173.2" cy="-47.4" rx="2" ry="0.6" fill="#f3e6dc"/>
+                            <circle cx="173.2" cy="-42" r="6" fill="url(#miner-mw-sh-mar)"/>
+                            <!-- Jupiter's bands and the Great Red Spot -->
+                            <g clip-path="url(#miner-mw-jup-clip)">
+                                <circle cx="-272.5" cy="-41.7" r="21" fill="#d8b48a"/>
+                                <rect x="-294" y="-55" width="43" height="3.4" fill="#b98557"/>
+                                <rect x="-294" y="-47.5" width="43" height="2.2" fill="#efd8b8"/>
+                                <rect x="-294" y="-40" width="43" height="4.4" fill="#b07a55"/>
+                                <rect x="-294" y="-31.5" width="43" height="2.4" fill="#efd8b8"/>
+                                <rect x="-294" y="-26" width="43" height="3" fill="#b98557"/>
+                                <ellipse cx="-264.5" cy="-34.2" rx="3.8" ry="2.2" fill="#c0623c"/>
+                                <circle cx="-272.5" cy="-41.7" r="21" fill="url(#miner-mw-sh-jup)"/>
                             </g>
-                            <g transform="translate(100 10)" data-miner-drill-head>
-                                <circle class="miner-planet-bit-glow" r="9" fill="url(#miner-earth-glow)"/>
-                                <g class="miner-planet-bit">
-                                    <path d="M-4 -5H4V-1L0 6L-4 -1Z"/>
-                                    <path class="miner-planet-bit-thread" d="M-4 -3L4 -1M-3.2 0.5L3.2 2.2"/>
+                            <!-- Saturn: the back of the rings, the planet, then the front of the rings over it -->
+                            <g transform="translate(347.7 53.1)">
+                                <path d="M-32.3 0A32.3 11.3 0 0 1 32.3 0" fill="none" stroke="#cdb07a" stroke-opacity="0.85" stroke-width="3.4"/>
+                                <path d="M-26 0A26 9.1 0 0 1 26 0" fill="none" stroke="#e9d6a8" stroke-opacity="0.6" stroke-width="1.4"/>
+                                <circle r="17" fill="#e2c58f"/>
+                                <rect x="-17" y="-4" width="34" height="2.4" fill="#cfae74" opacity="0.7"/>
+                                <rect x="-17" y="3" width="34" height="1.6" fill="#d6b77e" opacity="0.6"/>
+                                <circle r="17" fill="url(#miner-mw-sh-sat)"/>
+                                <path d="M-32.3 0A32.3 11.3 0 0 0 32.3 0" fill="none" stroke="#cdb07a" stroke-opacity="0.9" stroke-width="3.4"/>
+                                <path d="M-26 0A26 9.1 0 0 0 26 0" fill="none" stroke="#e9d6a8" stroke-opacity="0.65" stroke-width="1.4"/>
+                            </g>
+                            <!-- Uranus, on its side with a faint ring -->
+                            <ellipse cx="-150.5" cy="-173.6" rx="3.2" ry="16" fill="none" stroke="#b9eef3" stroke-opacity="0.35" stroke-width="0.8" transform="rotate(-8 -150.5 -173.6)"/>
+                            <circle cx="-150.5" cy="-173.6" r="11.5" fill="#8fd6df"/>
+                            <circle cx="-150.5" cy="-173.6" r="11.5" fill="url(#miner-mw-sh-ura)"/>
+                            <!-- Neptune and its dark spot -->
+                            <circle cx="-171" cy="197.3" r="11" fill="#4a6fe3"/>
+                            <ellipse cx="-168" cy="194" rx="3" ry="1.4" fill="#2f4fb8" opacity="0.7"/>
+                            <ellipse cx="-172" cy="201" rx="5" ry="0.7" fill="#7f9cf2" opacity="0.4"/>
+                            <circle cx="-171" cy="197.3" r="11" fill="url(#miner-mw-sh-nep)"/>
+
+                            <!-- The Moon and its orbit -->
+                            <ellipse class="miner-mw-moon-orbit" cx="86" cy="51.6" rx="18" ry="7.6"/>
+                            <circle cx="102.9" cy="49" r="2.6" fill="#c4c7cf"/>
+                            <circle cx="102.2" cy="48.3" r="0.55" fill="#9fa3ad"/>
+                            <circle cx="103.8" cy="49.9" r="0.4" fill="#9fa3ad"/>
+                            <circle cx="103.4" cy="47.9" r="0.3" fill="#9fa3ad"/>
+                            <circle cx="102.9" cy="49" r="2.6" fill="url(#miner-mw-sh-moon)"/>
+
+                            <!-- Earth: its air, the globe (clipped to a "pac-man" while the wedge is open), the cross-section,
+                                 the rig on the surface, the shaft and the drill head -->
+                            <g transform="translate(86 51.6)">
+                                <circle r="11" fill="url(#miner-mw-air)" data-mw-air/>
+                                <g clip-path="url(#miner-mw-earth-clip)">
+                                    <circle r="9" fill="#2f6fd6"/>
+                                    <g fill="#5fd068" data-mw-land>
+                                        <path d="M-6 -3C-4.5 -5.5 -1.5 -5.2 -0.8 -3C0 -1 -2.2 0.4 -1.5 2.3C-1 4 -3 5.2 -4.4 4C-5.4 3 -4.6 1.2 -5.6 0C-6.6 -1 -7 -1.8 -6 -3Z"/>
+                                        <path d="M1.5 -6C3.5 -7 6.5 -6 7 -4C7.5 -2.2 5.8 -1.4 6.4 0.4C7 2.4 5 3.2 3.6 2.2C2.4 1.4 2.8 -0.6 1.6 -1.6C0.6 -2.5 0 -5 1.5 -6Z"/>
+                                        <path d="M2.8 4.2C4 3.6 5.6 4.4 5.2 5.8C4.8 7 3.2 7.2 2.6 6.2C2.2 5.4 2.1 4.6 2.8 4.2Z"/>
+                                        <g transform="translate(18 0)">
+                                            <path d="M-6 -3C-4.5 -5.5 -1.5 -5.2 -0.8 -3C0 -1 -2.2 0.4 -1.5 2.3C-1 4 -3 5.2 -4.4 4C-5.4 3 -4.6 1.2 -5.6 0C-6.6 -1 -7 -1.8 -6 -3Z"/>
+                                            <path d="M1.5 -6C3.5 -7 6.5 -6 7 -4C7.5 -2.2 5.8 -1.4 6.4 0.4C7 2.4 5 3.2 3.6 2.2C2.4 1.4 2.8 -0.6 1.6 -1.6C0.6 -2.5 0 -5 1.5 -6Z"/>
+                                            <path d="M2.8 4.2C4 3.6 5.6 4.4 5.2 5.8C4.8 7 3.2 7.2 2.6 6.2C2.2 5.4 2.1 4.6 2.8 4.2Z"/>
+                                        </g>
+                                    </g>
+                                    <ellipse cx="0" cy="-8.7" rx="4.2" ry="1.3" fill="#eef6ff"/>
+                                    <ellipse cx="0" cy="8.8" rx="4.8" ry="1.2" fill="#eef6ff"/>
+                                    <g fill="#fff" opacity="0.35" data-mw-clouds>
+                                        <ellipse cx="-4" cy="-5.6" rx="2.6" ry="0.5"/>
+                                        <ellipse cx="3" cy="1.2" rx="3.2" ry="0.55"/>
+                                        <ellipse cx="-1" cy="6" rx="2.4" ry="0.45"/>
+                                        <ellipse cx="14" cy="-5.6" rx="2.6" ry="0.5"/>
+                                        <ellipse cx="21" cy="1.2" rx="3.2" ry="0.55"/>
+                                        <ellipse cx="17" cy="6" rx="2.4" ry="0.45"/>
+                                    </g>
+                                    <circle r="9" fill="url(#miner-mw-sh-earth)"/>
+                                </g>
+                                <!-- The wedge cut out of it, 90° from straight up to the right, opened by the script -->
+                                <g class="miner-mw-cut" data-mw-cut>
+                                    <path fill="url(#miner-mw-crust)" data-mw-slice="crust"/>
+                                    <path fill="url(#miner-mw-upper)" data-mw-slice="upper"/>
+                                    <path fill="url(#miner-mw-lower)" data-mw-slice="lower"/>
+                                    <path fill="url(#miner-mw-outer)" data-mw-slice="outer"/>
+                                    <path fill="url(#miner-mw-core)" data-mw-slice="inner"/>
+                                    <path class="miner-mw-arcs" data-mw-arcs/>
+                                    <path class="miner-mw-edges" data-mw-edges/>
+                                </g>
+                                <!-- The rig on the surface, its light blinking while the drills dig -->
+                                <g class="miner-mw-rig">
+                                    <rect x="-0.5" y="-9.08" width="1" height="0.1" fill="#6b7689"/>
+                                    <path d="M-0.36 -9L0 -9.95L0.36 -9M-0.24 -9.32H0.24M-0.12 -9.64H0.12"/>
+                                    <circle class="miner-mw-rig-light" cy="-10" r="0.07"/>
+                                </g>
+                                <g class="miner-mw-cut" data-mw-shaft>
+                                    <line class="miner-mw-shaft" x1="0" y1="-9" x2="0" y2="-9" data-mw-shaft-line/>
+                                    <line class="miner-mw-shaft-core" x1="0" y1="-9" x2="0" y2="-9" data-mw-shaft-line/>
+                                    <path class="miner-mw-head" data-mw-head/>
+                                    <g class="miner-mw-sparks" data-mw-sparks>
+                                        <circle r="0.05" data-mw-spark/>
+                                        <circle r="0.04" data-mw-spark/>
+                                        <circle r="0.045" data-mw-spark/>
+                                    </g>
                                 </g>
                             </g>
-                        </svg>
-                        <span class="games-visually-hidden">Dig into Earth</span>
+                        </g>
+                    </svg>
+
+                    <!-- What's placed over the picture by the script: the planets' labels and buttons (Solar System),
+                         Earth's button, the Moon's ring and tag (Earth), the hint to dig and the "+X km" floats (Inside) -->
+                    <div class="miner-mw-layer" data-mw-labels></div>
+                    <div class="miner-mw-layer" data-mw-hits></div>
+                    <button type="button" class="miner-mw-hit is-round" aria-label="Look inside Earth" data-mw-earth-hit></button>
+                    <button type="button" class="miner-mw-moon-ring" aria-label="Fly to the Moon" data-mw-moon-ring></button>
+                    <button type="button" class="miner-mw-moon-tag" data-mw-moon-tag>
+                        <span class="miner-mw-moon-head" data-mw-moon-head>Next: the Moon</span>
+                        <span class="miner-mw-moon-sub" data-mw-moon-sub>Opens at Earth's centre</span>
                     </button>
+                    <div class="miner-mw-dig-hint" data-mw-dig-hint>Click the planet to dig</div>
+                    <div class="miner-mw-layer" aria-hidden="true" data-mw-floats></div>
 
-                    <p class="miner-milky-hint">Click Earth to dig: each click digs a bit and a second of your drills' work. Your ore per second makes it all dig faster, and the deeper layers are harder.</p>
+                    <!-- Digging: the whole scene is the button while you're inside (clicks count like the asteroid's) -->
+                    <button type="button" class="miner-mw-dig" data-miner-dig="earth" aria-label="Dig deeper" aria-describedby="miner-mw-depth"></button>
+
+                    <!-- The planet's card (the planet level) -->
+                    <div class="miner-mw-card" data-mw-card>
+                        <h3 class="miner-mw-card-name" data-mw-card-name>Earth</h3>
+                        <p class="miner-mw-card-fact" data-mw-card-fact></p>
+                        <p class="miner-mw-card-status" data-mw-card-status>
+                            <?= hbHubMinerIcon('lock', 'miner-mw-card-lock') ?>
+                            <span data-mw-card-status-text></span>
+                        </p>
+                        <p class="miner-mw-card-next" data-mw-card-next hidden></p>
+                        <button type="button" class="miner-mw-btn is-primary" data-mw-go="inside" data-mw-card-enter>Look inside</button>
+                        <button type="button" class="miner-mw-btn" data-mw-back-earth hidden>Back to Earth</button>
+                    </div>
+
+                    <!-- The depth panel (inside): how deep, the layer and how hard it is, the gauge (log scale: every
+                         landmark of CONFIG.landmarks a tick, the layers as bands) and the next landmark -->
+                    <div class="miner-mw-panel" id="miner-mw-depth" data-mw-panel>
+                        <div class="miner-mw-panel-head">
+                            <div>
+                                <div class="miner-mw-panel-label">Depth</div>
+                                <div class="miner-mw-depth" data-mw-depth>0 m</div>
+                            </div>
+                            <div class="miner-mw-panel-layer">
+                                <span class="miner-mw-chip" data-mw-chip>Crust</span>
+                                <span class="miner-mw-hard" data-mw-hard></span>
+                            </div>
+                        </div>
+                        <div class="miner-mw-gauge" aria-hidden="true" data-mw-gauge></div>
+                        <div class="miner-mw-bar" aria-hidden="true" data-mw-bar></div>
+                        <div class="miner-mw-next" data-mw-next></div>
+                    </div>
+
+                    <!-- A landmark passed, while the Milky Way is open (otherwise it's a message in the corner) -->
+                    <div class="miner-mw-toast" role="status" data-mw-toast hidden>
+                        <?= hbHubMinerIcon('landmark', 'miner-mw-toast-icon') ?>
+                        <div class="miner-mw-toast-main">
+                            <span class="miner-mw-toast-title" data-mw-toast-title></span>
+                            <span class="miner-mw-toast-text" data-mw-toast-text></span>
+                        </div>
+                    </div>
+
+                    <!-- The zoom levels -->
+                    <nav class="miner-mw-rail" aria-label="Zoom">
+                        <button type="button" class="miner-mw-rail-btn" data-mw-go="system"><span>Solar System</span><span class="miner-mw-rail-dot" aria-hidden="true"></span></button>
+                        <button type="button" class="miner-mw-rail-btn" data-mw-go="planet"><span data-mw-rail-planet>Earth</span><span class="miner-mw-rail-dot" aria-hidden="true"></span></button>
+                        <button type="button" class="miner-mw-rail-btn" data-mw-go="inside"><span data-mw-rail-inside>Inside Earth</span><span class="miner-mw-rail-dot" aria-hidden="true"></span></button>
+                    </nav>
+
+                    <div class="miner-mw-hint" data-mw-hint></div>
                 </div>
 
-                <div class="miner-milky-side">
-                    <dl class="miner-numbers miner-milky-numbers" id="miner-earth-numbers">
-                        <div><dt>Depth</dt><dd data-miner-milky="depth">0 m</dd></div>
-                        <div><dt>Layer</dt><dd data-miner-milky="layer">Crust</dd></div>
-                        <div><dt>Geology</dt><dd data-miner-milky="currency">0</dd></div>
-                        <div><dt>Each click</dt><dd data-miner-milky="click">0 cm</dd></div>
-                        <div><dt>Drills</dt><dd data-miner-milky="drills">0 m an hour</dd></div>
-                    </dl>
-                    <!-- The layers from the top down (HBHUB_MINER_PLANETS), each lit up once it's reached -->
-                    <ol class="miner-milky-layers" data-miner-layers>
-                        <?php $layerTop = 0; foreach (HBHUB_MINER_PLANETS['earth']['layers'] as $layerId => $layer): ?>
-                            <li class="miner-milky-layer is-<?= $layerId ?>" data-miner-layer="<?= $layerId ?>">
-                                <span class="miner-milky-layer-name"><?= htmlspecialchars($layer['name']) ?></span>
-                                <span class="miner-milky-layer-depth"><?= number_format($layerTop) ?>&ndash;<?= number_format($layer['to']) ?> km<?php if ($layer['hard'] < 1): ?>, digs at <?= round($layer['hard'] * 100) ?>%<?php endif; ?></span>
-                            </li>
-                        <?php $layerTop = $layer['to']; endforeach; ?>
-                    </ol>
+                <!-- Three cards under the scene: the drills, the next layer perk, the atom (their full parts are under them) -->
+                <div class="miner-mw-cards">
+                    <div class="miner-mw-info">
+                        <h3 class="miner-mw-info-title">Drills</h3>
+                        <p class="miner-mw-info-text" data-mw-drills-text>Your drills dig on their own, even while you're away. Each kind of drill has its own skill tree.</p>
+                        <p class="miner-mw-info-small">
+                            Each click digs <span data-miner-milky="click">0 cm</span>. Your drills dig <span data-miner-milky="drills">0 m an hour</span>.
+                        </p>
+                        <button type="button" class="miner-mw-btn is-primary miner-mw-info-btn" data-mw-scroll="miner-milky-drills">Open drills</button>
+                    </div>
+                    <div class="miner-mw-info">
+                        <h3 class="miner-mw-info-title">Next perk</h3>
+                        <p class="miner-mw-info-text" data-mw-perk-text></p>
+                        <div class="miner-mw-info-foot">
+                            <div class="miner-mw-perk-bar"><div class="miner-mw-perk-fill" data-mw-perk-bar></div></div>
+                            <span class="miner-mw-info-small" data-mw-perk-left></span>
+                        </div>
+                    </div>
+                    <div class="miner-mw-info is-atom">
+                        <!-- The atom in small: Earth's shell with its electrons learned, the Moon's still empty -->
+                        <svg class="miner-mw-atom" viewBox="0 0 84 84" aria-hidden="true">
+                            <circle cx="42" cy="42" r="36" class="miner-mw-atom-shell is-empty"/>
+                            <circle cx="42" cy="42" r="22" class="miner-mw-atom-shell"/>
+                            <circle cx="42" cy="42" r="9" class="miner-mw-atom-nucleus"/>
+                            <circle cx="64" cy="42" r="5" class="miner-mw-atom-electron" data-mw-atom-electron/>
+                            <circle cx="20" cy="42" r="5" class="miner-mw-atom-electron" data-mw-atom-electron/>
+                        </svg>
+                        <div class="miner-mw-info-main">
+                            <h3 class="miner-mw-info-title">The atom</h3>
+                            <p class="miner-mw-info-text" data-mw-atom-text></p>
+                            <button type="button" class="miner-mw-link" data-mw-scroll="miner-atom-title">Open the atom</button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="miner-milky-lists">
-                    <h3 class="miner-store-title">Drills</h3>
+                    <h3 class="miner-store-title" id="miner-milky-drills" tabindex="-1">Drills</h3>
                     <p class="miner-engine-small">Each kind of drill has its own skill tree, bought with Geology. Its diamond node gives the drill an ability.</p>
                     <!-- Built by renderDrills() in spaceOreMiner.js: one card each, with Buy, Skill tree and the ability -->
                     <ul class="miner-drill-cards" data-miner-drills></ul>
@@ -1206,7 +1375,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 <!-- The atom: the Milky Way in the middle, a shell around it for each planet with room for 2n² electrons,
                      and the electron picked described on the side -->
                 <div class="miner-atom-box">
-                    <h3 class="miner-store-title">The atom</h3>
+                    <h3 class="miner-store-title" id="miner-atom-title" tabindex="-1">The atom</h3>
                     <div class="miner-atom">
                         <div class="miner-atom-picture" data-miner-atom>
                             <?= hbHubMinerIcon('milkyWay', 'miner-atom-nucleus') ?>

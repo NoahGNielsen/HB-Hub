@@ -440,9 +440,19 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         <p>
                             For <?= number_format(HBHUB_MINER_MILKY_WAY_COST, 0, ',', '.') ?> Dark Matter låser du Milky Way op øverst i
                             Dark Matter-visningen. Den er din for altid: Big Crunch og Big Rip rører den ikke. Her graver du dig ned i
-                            Jorden, ved at klikke på den og med bor, gennem dens rigtige lag, for Geology. Intet i Milky Way gør din
+                            Jorden, ved at klikke i den og med bor, gennem dens rigtige lag, for Geology. Intet i Milky Way gør din
                             minedrift hurtigere: lagene giver andre fordele, og Geology lærer elektroner i atomet. Den står stille,
                             mens du er i en Anomaly.
+                        </p>
+                        <p>
+                            Visningen er et solsystem, du kan zoome ind i, med menuen til højre (på telefonen nederst). Under
+                            <strong>Solar System</strong> ser du alle planeterne, og Jorden er der, hvor du graver; klik på en planet
+                            for at flyve derhen. Under <strong>Earth</strong> får du et kort om planeten, og Månen, som er den næste
+                            verden, når du når Jordens centrum. Andre planeter er låst indtil videre. Under
+                            <strong>Inside Earth</strong> er Jorden skåret op, så du kan se lagene, skakten og borehovedet. Her klikker
+                            du hvor som helst for at grave, og panelet ved siden af viser dybden, laget du er i, en måler med alle
+                            landemærkerne og hvor langt der er til det næste. Snittet er ikke målfast: skorpen ville ellers kun være en
+                            streg. Du kan også rulle med musen for at zoome mellem de tre.
                         </p>
                         <p>
                             Borene er motoren. Hvert klik graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 1, ',', '.') ?> cm

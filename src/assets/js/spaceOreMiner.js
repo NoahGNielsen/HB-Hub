@@ -1722,11 +1722,8 @@
     const milkyAnomalyNote = root.querySelector('[data-miner-milky-anomaly]');
     const knowledgeText = root.querySelector('[data-miner-knowledge]');
     const milkyNumbers = Object.fromEntries([...root.querySelectorAll('[data-miner-milky]')].map((node) => [node.dataset.minerMilky, node]));
-    const earthButton = root.querySelector('[data-miner-dig="earth"]');
-    const shafts = root.querySelectorAll('[data-miner-shaft]'); // the shaft and its lighter middle
-    const digFronts = root.querySelectorAll('[data-miner-front]'); // the dashed ring at the depth dug, and the dimming under it
-    const drillHead = root.querySelector('[data-miner-drill-head]');
-    const layerItems = Object.fromEntries([...root.querySelectorAll('[data-miner-layer]')].map((node) => [node.dataset.minerLayer, node]));
+    const earthButton = root.querySelector('[data-miner-dig="earth"]'); // the scene's dig button (the whole scene, inside)
+    const mwScene = root.querySelector('[data-mw-scene]'); // the rest of the scene is looked up in "The Milky Way scene"
     const drillList = root.querySelector('[data-miner-drills]');
     const drillTreePopup = root.querySelector('[data-miner-popup="tree"]');
     const drillTreeTitle = root.querySelector('[data-miner-tree-title]');
@@ -3188,19 +3185,6 @@
     // layers' perks and the atom. Everything in it is the player's own game's (saveState), never an Anomaly's, and while
     // the player is in an Anomaly it all waits (the buttons are off). Also the unlock card in the Dark Matter view.
 
-    // How far down Earth's picture the shaft goes for a depth: [km, share of the radius] at each layer's bottom, the
-    // same as the circles in index.php. The crust is drawn far thicker than it is (35 km of 6,371), or it'd be a line.
-    const PLANET_ART = { earth: [[0, 0], [35, 0.06], [2890, 0.46], [5150, 0.81], [6371, 1]] };
-    function shaftShare(planetId, depth) {
-        const stops = PLANET_ART[planetId];
-        for (let i = 1; i < stops.length; i++) {
-            const [toKm, toShare] = stops[i];
-            const [fromKm, fromShare] = stops[i - 1];
-            if (depth <= toKm) return fromShare + (toShare - fromShare) * (depth - fromKm) / (toKm - fromKm);
-        }
-        return 1;
-    }
-
     // A distance for people: cm under a metre, metres under a km, then km
     function formatKm(km) {
         const trim = (number, decimals) => number.toLocaleString('en-US', { maximumFractionDigits: decimals });
@@ -3450,6 +3434,623 @@
         renderTree();
     }
 
+    // ----- The Milky Way scene (data-mw-* in index.php, 12 Dec 2026): the solar system with three zoom levels, the whole
+    // Solar System, one planet with its card, and Earth's inside as an opened wedge with the shaft at the depth dug, and
+    // one camera flying between them. The SVG is the world, in its own units (the Sun at 0,0, Earth at 86,51.6 with a
+    // radius of 9), and the camera is the one transform on data-mw-cam: {x, y, s}, the world point at the scene's middle
+    // and how many px a unit is. The HTML over it (labels, buttons, the card, the depth panel, the menu) is placed from
+    // the camera too. It only reads saveState and never changes the game: digging is earthButton's click, further down.
+    //
+    // Drawing: one requestAnimationFrame loop (mwTick()) that only runs while something moves (a flight, the camera
+    // following the drill head, Earth turning, a "+X km" rising, the drill head shaking) and while the view can be seen.
+    // Each frame only sets transforms, opacities and a few SVG attributes, and only the ones that changed (mwAttr()); the
+    // text is written by mwRender() when renderMilkyWay() runs, and only when it's different. Nothing is built again.
+
+    const MILKY_WHEEL_ZOOM = true; // the mouse wheel flies between the levels (when there's one to go to); false: clicks only
+    const MW_LEVELS = ['system', 'planet', 'inside'];
+    const MW_MIDDLE = 300; // the scene is 600 px tall (CSS): the y of its middle
+    const MW_NARROW = 860; // narrower than this (px), the small-screen layout
+    const MW_GAUGE = 320; // the depth gauge's height (CSS), px
+    const MW_ORDER = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+    // Earth's inside as drawn: how far from the centre (a share of the radius) each depth (km) is, straight between
+    // these. Not to scale on purpose: the real crust (35 km of 6,371) would be a hairline, so it gets the outer 12%.
+    const MW_SECTION = [[0, 1], [35, 0.88], [2890, 0.55], [5150, 0.3], [6371, 0]];
+    const MW_SLICES = { crust: 0, upper: 35, lower: 660, outer: 2890, inner: 5150 }; // the wedge's coloured pieces, from their top (km)
+    const MW_LAYER_COLOURS = { crust: '#8a735f', mantle: '#d96a35', outerCore: '#f2902f', innerCore: '#ffd36b' };
+    // What each layer is like, for the hardness under the layer chip (with how fast the drills dig there, from 'hard')
+    const MW_LAYER_WORDS = { mantle: 'Harder rock', outerCore: 'Liquid iron', innerCore: 'Solid iron under huge pressure' };
+    const MW_SPEED_WORDS = { 2: 'half speed', 10: 'a tenth of the speed', 50: 'a fiftieth of the speed' };
+    const MW_FLOATS = 6; // "+X km" floats on screen at once at most (the oldest one is used again)
+
+    const mwFind = (name) => mwScene.querySelector('[data-mw-' + name + ']');
+    const mwPlanets = JSON.parse(mwScene.dataset.mwPlanets); // id => {name, x, y, r, fit?, inName?, fact, status}
+    const MW_EARTH = mwPlanets.earth;
+    const mwEls = {
+        svg: mwFind('svg'), cam: mwFind('cam'), stars: mwFind('stars'), pac: mwFind('pac'), land: mwFind('land'),
+        clouds: mwFind('clouds'), air: mwFind('air'), cut: mwFind('cut'), shaft: mwFind('shaft'), arcs: mwFind('arcs'),
+        edges: mwFind('edges'), head: mwFind('head'), sparks: mwFind('sparks'),
+        shaftLines: mwScene.querySelectorAll('[data-mw-shaft-line]'), sparkDots: mwScene.querySelectorAll('[data-mw-spark]'),
+        slices: Object.fromEntries([...mwScene.querySelectorAll('[data-mw-slice]')].map((node) => [node.dataset.mwSlice, node])),
+        labels: mwFind('labels'), hits: mwFind('hits'), earthHit: mwFind('earth-hit'), moonRing: mwFind('moon-ring'),
+        moonTag: mwFind('moon-tag'), moonHead: mwFind('moon-head'), moonSub: mwFind('moon-sub'), digHint: mwFind('dig-hint'),
+        floats: mwFind('floats'), card: mwFind('card'), cardName: mwFind('card-name'), cardFact: mwFind('card-fact'),
+        cardStatus: mwFind('card-status'), cardStatusText: mwFind('card-status-text'), cardNext: mwFind('card-next'),
+        cardEnter: mwFind('card-enter'), backEarth: mwFind('back-earth'), panel: mwFind('panel'), depth: mwFind('depth'),
+        chip: mwFind('chip'), hard: mwFind('hard'), gauge: mwFind('gauge'), bar: mwFind('bar'), next: mwFind('next'),
+        toast: mwFind('toast'), toastTitle: mwFind('toast-title'), toastText: mwFind('toast-text'), hint: mwFind('hint'),
+        rail: Object.fromEntries([...mwScene.querySelectorAll('.miner-mw-rail [data-mw-go]')].map((node) => [node.dataset.mwGo, node])),
+        railPlanet: mwFind('rail-planet'), railInside: mwFind('rail-inside'),
+        drillsText: milkyView.querySelector('[data-mw-drills-text]'), perkText: milkyView.querySelector('[data-mw-perk-text]'),
+        perkBar: milkyView.querySelector('[data-mw-perk-bar]'), perkLeft: milkyView.querySelector('[data-mw-perk-left]'),
+        atomText: milkyView.querySelector('[data-mw-atom-text]'), atomElectrons: milkyView.querySelectorAll('[data-mw-atom-electron]'),
+    };
+    const mw = {
+        W: 0, // the scene's width in px (0 while it can't be seen)
+        level: 'system', planet: 'earth', // where the camera is, or is flying to
+        cam: null, flight: null, // {from, to, t0, dur, fromLevel, toLevel} while flying
+        t: 1, open: 0, // how far through the flight, and how open Earth's wedge is (0 to 1)
+        depth: 0, rot: 0, // Earth's depth (km), and how far its land has turned (0 to 18, one copy of it)
+        raf: 0, last: 0, lastDig: -1e9, hinted: false, wheelAt: 0, toastTimer: 0,
+        floats: [], floatId: 0, // the "+X km" floats: {id, t, text, node}
+    };
+
+    // Writes only what changed, so a frame touches nothing it doesn't have to. Kept per node in a WeakMap.
+    const mwDone = new WeakMap();
+    function mwSame(node, key, value) {
+        let done = mwDone.get(node);
+        if (!done) mwDone.set(node, done = {});
+        if (done[key] === value) return true;
+        done[key] = value;
+        return false;
+    }
+    const mwAttr = (node, name, value) => { if (!mwSame(node, '@' + name, value)) node.setAttribute(name, value); };
+    const mwStyle = (node, name, value) => { if (!mwSame(node, name, value)) node.style[name] = value; };
+    const mwText = (node, text) => { if (!mwSame(node, '#text', text)) node.textContent = text; };
+    // Shown at an opacity, and only usable (inert off) once it's fully there and nothing's flying
+    function mwShow(node, alpha, usable) {
+        mwStyle(node, 'opacity', alpha.toFixed(3));
+        const hidden = alpha === 0;
+        if (node.hidden !== hidden) node.hidden = hidden;
+        if (node.inert !== !usable) node.inert = !usable;
+    }
+
+    const mwSmooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const mwCanDig = (planetId) => PLANETS[planetId] !== undefined && saveState?.milkyWay?.planets[planetId] !== undefined;
+    const mwN = (value) => value.toFixed(4);
+    const mwPx = (value) => value.toFixed(1) + 'px';
+    const mwLog = (depth) => Math.log10(1 + depth) / Math.log10(1 + planetEnd('earth')); // the gauge's scale, 0 to 1
+
+    // How far from Earth's centre a depth is drawn, as a share of the radius
+    function mwShare(depth) {
+        for (let i = 1; i < MW_SECTION.length; i++) {
+            const [toKm, toShare] = MW_SECTION[i];
+            const [fromKm, fromShare] = MW_SECTION[i - 1];
+            if (depth <= toKm) return fromShare + (toShare - fromShare) * (depth - fromKm) / (toKm - fromKm);
+        }
+        return 0;
+    }
+
+    // Where the camera goes for a level (the design's framing): the planet left of the middle with its card beside it,
+    // or inside, the drill head a little left of the middle, zooming out slowly with depth
+    function mwCamFor(level, planetId, depth, W) {
+        const wide = W >= MW_NARROW;
+        const cx = W / 2;
+        const aim = (wx, wy, s, tx, ty) => ({ x: wx - (tx - cx) / s, y: wy - (ty - MW_MIDDLE) / s, s });
+        if (level === 'system') {
+            const s = wide ? Math.min(1.05, (W - 233) / 674) : Math.max(0.55, Math.min(1.05, (W - 32) / 674));
+            const sunX = wide ? Math.min(cx - 26, W - 217 - 380 * s) : (W - 674 * s) / 2 + 294 * s;
+            return aim(0, 10, s, sunX, wide ? MW_MIDDLE : 250);
+        }
+        const p = mwPlanets[planetId] ?? MW_EARTH;
+        const fit = p.fit ?? p.r;
+        const isEarth = planetId === 'earth';
+        if (level === 'planet') {
+            if (wide) {
+                const pr = isEarth ? Math.max(80, Math.min(150, (W - 616) / 2.878)) : 150;
+                const lo = 318 + pr;
+                const hi = isEarth ? W - 298 - 1.878 * pr : W - 212 - pr;
+                return aim(p.x, p.y, pr / fit, Math.min(Math.max(cx - 90, lo), Math.max(lo, hi)), MW_MIDDLE);
+            }
+            const pr = Math.min(110, W * 0.22);
+            return aim(p.x, p.y, pr / fit, isEarth ? Math.max(pr + 22, cx - 0.583 * pr) : cx, 150);
+        }
+        const k = mwLog(depth);
+        const base = 78 + (34 - 78) * k * k * (3 - 2 * k);
+        const headY = MW_EARTH.y - MW_EARTH.r * mwShare(depth);
+        if (wide) return { x: MW_EARTH.x + 2, y: headY + 1.2, s: base };
+        return aim(MW_EARTH.x, headY, base * Math.max(0.3, W / 1180) ** 0.6, W * 0.36, 230);
+    }
+
+    // ----- Built once: the stars, the planets' labels and buttons, the floats and the depth gauge
+
+    // 170 stars from a fixed seed, as three paths of dots (dim, mid, bright)
+    {
+        let seed = 7;
+        const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const paths = ['', '', ''];
+        for (let i = 0; i < 170; i++) {
+            const x = -110 + next() * 1400;
+            const y = -100 + next() * 800;
+            const roll = next();
+            paths[roll < 0.62 ? 0 : roll < 0.9 ? 1 : 2] += 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'h0.01';
+        }
+        mwScene.querySelectorAll('[data-mw-star]').forEach((path) => path.setAttribute('d', paths[Number(path.dataset.mwStar)]));
+    }
+
+    const mwLabels = {};
+    const mwHits = {};
+    for (const id of MW_ORDER) {
+        const planet = mwPlanets[id];
+        const label = element('div', 'miner-mw-label' + (id === 'earth' ? ' is-here is-kept' : id === 'mars' ? ' is-kept' : ''));
+        label.append(element('div', 'miner-mw-label-name', planet.name));
+        if (id === 'earth' || id === 'mars') label.append(element('div', 'miner-mw-label-sub', id === 'earth' ? 'You are digging here' : 'After the Moon'));
+        mwEls.labels.append(label);
+        mwLabels[id] = label;
+        const hit = element('button', 'miner-mw-hit');
+        hit.type = 'button';
+        hit.dataset.mwFly = id;
+        hit.setAttribute('aria-label', 'Fly to ' + planet.name);
+        mwEls.hits.append(hit);
+        mwHits[id] = hit;
+    }
+    for (let i = 0; i < MW_FLOATS; i++) {
+        const node = element('div', 'miner-mw-float');
+        node.hidden = true;
+        mwEls.floats.append(node);
+    }
+
+    // The gauge: the layers as bands, then a tick, a lead line and a label for the surface and each landmark
+    // (CONFIG.landmarks, the same list as the toasts), the labels pushed apart to 16 px at least, and the marker
+    const mwMarks = [];
+    let mwMarker = null;
+    let mwBarMarker = null;
+    {
+        let top = 0;
+        const layers = Object.values(PLANETS.earth.layers);
+        const track = element('div', 'miner-mw-bar-track');
+        layers.forEach((layer, index) => {
+            const y0 = MW_GAUGE * mwLog(top);
+            const y1 = MW_GAUGE * mwLog(layer.to);
+            const band = element('div', 'miner-mw-band' + (index === layers.length - 1 ? ' is-last' : ''));
+            band.style.top = mwPx(y0);
+            band.style.height = mwPx(y1 - y0);
+            band.style.background = MW_LAYER_COLOURS[Object.keys(PLANETS.earth.layers)[index]] ?? '#888';
+            mwEls.gauge.append(band);
+            const piece = element('div');
+            piece.style.flex = '0 0 ' + (100 * (mwLog(layer.to) - mwLog(top))).toFixed(2) + '%';
+            piece.style.background = band.style.background;
+            track.append(piece);
+            top = layer.to;
+        });
+        mwBarMarker = element('div', 'miner-mw-bar-marker');
+        mwEls.bar.append(track, mwBarMarker);
+
+        const points = [{ depth: 0, label: 'Surface, 0 km' }, ...(CONFIG.landmarks.earth ?? [])].map((landmark) => ({
+            depth: landmark.depth, text: landmark.label, y: MW_GAUGE * mwLog(landmark.depth),
+        }));
+        points.forEach((point, i) => { point.ly = i === 0 ? point.y : Math.max(point.y, points[i - 1].ly + 16); });
+        points.at(-1).ly = Math.min(points.at(-1).ly, MW_GAUGE);
+        for (let i = points.length - 2; i >= 0; i--) points[i].ly = Math.min(points[i].ly, points[i + 1].ly - 16);
+        for (const point of points) {
+            const mark = element('div', 'miner-mw-mark');
+            const tick = element('div', 'miner-mw-tick');
+            tick.style.top = mwPx(point.y - 0.5);
+            const lead = element('div', 'miner-mw-lead');
+            lead.style.top = mwPx(Math.min(point.y, point.ly));
+            lead.style.height = mwPx(Math.abs(point.ly - point.y));
+            const label = element('div', 'miner-mw-mark-label', point.text);
+            label.style.top = mwPx(point.ly - 8);
+            mark.append(tick, lead, label);
+            mwEls.gauge.append(mark);
+            mwMarks.push([point.depth, mark]);
+        }
+        mwMarker = element('div', 'miner-mw-marker');
+        mwEls.gauge.append(mwMarker);
+    }
+
+    // ----- What changes with the game (from renderMilkyWay()): the depth panel, the card's words, the cards under the scene
+
+    function mwLayerWords(layer) {
+        if (!layer) return '';
+        if (layer.hard >= 1) return 'Drills dig at full speed here.';
+        const speed = MW_SPEED_WORDS[Math.round(1 / layer.hard)] ?? Math.round(layer.hard * 100) + '% of the speed';
+        return (MW_LAYER_WORDS[layer.id] ? MW_LAYER_WORDS[layer.id] + ': drills' : 'Drills') + ' dig at ' + speed + '.';
+    }
+
+    function mwRender(planet, isDone, inAnomaly) {
+        const depth = planet.depth;
+        if (depth !== mw.depth) {
+            mw.depth = depth;
+            if (mw.level === 'inside' || mw.flight) mwKick(); // the camera follows the drill head
+            else mwDraw(performance.now()); // the shaft is drawn anyway, for the planet level's wedge
+        }
+        const layer = layerAt('earth', depth);
+        mwText(mwEls.depth, formatKm(depth));
+        mwText(mwEls.chip, layer ? layer.name : 'The centre');
+        mwAttr(mwEls.chip, 'class', 'miner-mw-chip is-' + (layer ? layer.id : 'centre'));
+        mwText(mwEls.hard, layer ? mwLayerWords(layer) : 'Every layer dug, all the way through.');
+        mwStyle(mwMarker, 'transform', 'translateY(' + mwPx(MW_GAUGE * mwLog(depth)) + ')');
+        mwStyle(mwBarMarker, 'left', (100 * mwLog(depth)).toFixed(2) + '%');
+        for (const [at, mark] of mwMarks) {
+            if (mark.classList.contains('is-past') !== depth >= at) mark.classList.toggle('is-past', depth >= at);
+        }
+        const next = (CONFIG.landmarks.earth ?? []).find((landmark) => landmark.depth > depth);
+        mwText(mwEls.next, next ? 'Next: ' + next.name + ' in ' + formatKm(next.depth - depth) : 'You reached the centre of the Earth.');
+
+        // The cards under the scene: the drills, the next perk and the atom
+        const drills = Object.values(planet.drills).reduce((total, count) => total + count, 0);
+        mwText(mwEls.drillsText, drills === 0
+            ? 'Drills dig on their own, even while you\'re away. Each kind of drill has its own skill tree.'
+            : 'Your ' + drills.toLocaleString('en-US') + ' drill' + (drills === 1 ? ' digs' : 's dig') + ' on their own, even while you\'re away. Each kind of drill has its own skill tree.');
+        const perks = [];
+        let top = 0;
+        let from = 0;
+        for (const layerHere of Object.values(PLANETS.earth.layers)) {
+            if (layerHere.perk !== undefined) {
+                perks.push({ at: top, from, perk: LAYER_PERKS[layerHere.perk] });
+                from = top;
+            }
+            top = layerHere.to;
+        }
+        perks.push({ at: top, from, perk: LAYER_PERKS[PLANETS.earth.centrePerk] });
+        const nextPerk = perks.find((item) => depth < item.at);
+        const where = (at) => (CONFIG.landmarks.earth ?? []).find((landmark) => landmark.depth === at)?.name ?? formatKm(at) + ' down';
+        mwText(mwEls.perkText, nextPerk
+            ? nextPerk.perk.name + ', at ' + where(nextPerk.at) + ' (' + formatKm(nextPerk.at) + '). ' + nextPerk.perk.text
+            : 'Every perk on Earth is yours, and the Moon is open.');
+        mwStyle(mwEls.perkBar, 'transform', 'scaleX(' + (nextPerk ? Math.max(0, Math.min(1, (depth - nextPerk.from) / (nextPerk.at - nextPerk.from))) : 1).toFixed(4) + ')');
+        mwText(mwEls.perkLeft, nextPerk ? formatKm(nextPerk.at - depth) + ' to go' : 'Done');
+        const earthElectrons = Object.keys(ELECTRONS).filter((id) => ELECTRONS[id].planet === 'earth');
+        const learned = earthElectrons.filter((id) => saveState.milkyWay.electrons[id] !== undefined).length;
+        mwEls.atomElectrons.forEach((dot, index) => mwAttr(dot, 'class', 'miner-mw-atom-electron' + (index < learned ? '' : ' is-empty')));
+        mwText(mwEls.atomText, 'Shell 1 is Earth, with ' + learned + ' of its ' + earthElectrons.length + ' electrons learned. The Moon adds shell 2, with room for 8 more.');
+
+        mwRenderCard(isDone, inAnomaly);
+    }
+
+    // The planet card, the Moon's tag, the menu's names and the hint: what they say depends on the planet and the level
+    function mwRenderCard(isDone = saveState ? planetDone(saveState, 'earth') : false, inAnomaly = (saveState?.anomaly ?? null) !== null) {
+        const planet = mwPlanets[mw.planet] ?? MW_EARTH;
+        const isEarth = mw.planet === 'earth';
+        const moonOpen = isDone;
+        const openMoon = mw.planet === 'moon' && moonOpen;
+        const narrow = mw.W > 0 && mw.W < MW_NARROW;
+        const level = mw.flight ? mw.flight.toLevel : mw.level;
+        mwText(mwEls.cardName, planet.name);
+        mwText(mwEls.cardFact, planet.fact);
+        mwText(mwEls.cardStatusText, isEarth ? 'Your hole is ' + formatKm(mw.depth) + ' deep.'
+            : openMoon ? 'The Moon is open. Its layers come in the next update.' : planet.status);
+        mwAttr(mwEls.cardStatus, 'class', 'miner-mw-card-status' + (isEarth ? ' is-earth' : openMoon ? ' is-open' : ''));
+        mwEls.cardNext.hidden = !(isEarth && narrow);
+        mwText(mwEls.cardNext, moonOpen ? 'The Moon is open. Tap it to fly there.' : 'Next: the Moon. It opens at the centre of the Earth.');
+        mwEls.cardEnter.hidden = !mwCanDig(mw.planet);
+        mwEls.backEarth.hidden = isEarth;
+        mwText(mwEls.moonHead, moonOpen ? 'The Moon' : 'Next: the Moon');
+        mwText(mwEls.moonSub, moonOpen ? 'Open: fly there' : 'Opens at Earth\'s centre');
+        mwText(mwEls.railPlanet, planet.name);
+        mwText(mwEls.railInside, 'Inside ' + (planet.inName ?? planet.name));
+        for (const [railLevel, button] of Object.entries(mwEls.rail)) {
+            mwAttr(button, 'aria-current', String(railLevel === level));
+            button.disabled = railLevel === 'inside' && !mwCanDig(mw.planet);
+        }
+        const wheel = MILKY_WHEEL_ZOOM && !narrow;
+        const hint = level === 'system'
+            ? (narrow ? 'Tap a planet to fly there.' : 'Click a planet to fly there.' + (wheel ? ' Scroll to zoom in and out.' : ''))
+            : level === 'planet'
+                ? (isEarth ? (wheel ? 'Click Earth or scroll in to look inside. Scroll out for the whole Solar System.' : 'Click Earth to look inside.')
+                    : 'This world is not open yet.' + (wheel ? ' Scroll out to see the whole Solar System.' : ''))
+                : inAnomaly ? 'You\'re in an Anomaly: the digging waits until you\'re back.'
+                    : isDone ? 'You reached the centre of the Earth. Your drills have nothing left to dig.'
+                        : 'Click the planet to dig. Your drills keep digging while you are away.';
+        mwText(mwEls.hint, hint);
+        mwEls.hint.hidden = narrow && level !== 'system';
+    }
+
+    // ----- The camera, and drawing a frame
+
+    function mwKick() {
+        if (mw.raf === 0 && mw.W > 0 && !milkyView.hidden && !document.hidden) mw.raf = requestAnimationFrame(mwTick);
+    }
+
+    function mwLevelClasses() {
+        const level = mw.flight ? mw.flight.toLevel : mw.level;
+        for (const name of MW_LEVELS) mwScene.classList.toggle('is-level-' + name, name === level);
+        mwScene.classList.toggle('is-flying', mw.flight !== null);
+    }
+
+    // Flies to a level (of a planet): the scale goes in log space (easeInOutSine), and the point in the middle moves so
+    // the planet glides straight to where it's going (easeInOutCubic). The longer the zoom, the longer the flight.
+    function mwGoTo(level, planetId = mw.planet) {
+        if (level === 'inside' && !mwCanDig(planetId)) return;
+        if (!mw.flight && level === mw.level && planetId === mw.planet) return;
+        if (mw.cam === null) return;
+        const from = mw.cam;
+        const to = mwCamFor(level, planetId, mw.depth, mw.W);
+        const dur = isMotionReduced() ? 1 : Math.min(1600, Math.max(700, 650 + 280 * Math.abs(Math.log(to.s / from.s))));
+        mw.flight = { from, to, t0: performance.now(), dur, fromLevel: mw.flight ? mw.flight.toLevel : mw.level, toLevel: level };
+        mw.level = level;
+        mw.planet = planetId;
+        mw.t = 0;
+        // The button pressed may be about to go (it's on a level that's leaving): the menu's button for where it's going
+        // takes the focus instead, so the keyboard isn't sent back to the top of the page
+        const focused = document.activeElement;
+        if (focused && mwScene.contains(focused) && !Object.values(mwEls.rail).includes(focused)) mwEls.rail[level].focus({ preventScroll: true });
+        mwLevelClasses();
+        mwRenderCard();
+        mwKick();
+    }
+
+    function mwTick(now) {
+        mw.raf = 0;
+        if (mw.W === 0 || milkyView.hidden || document.hidden) {
+            mw.last = 0;
+            return;
+        }
+        const dt = mw.last ? Math.min(64, now - mw.last) : 16;
+        mw.last = now;
+        const still = isMotionReduced();
+        let again = false;
+        const flight = mw.flight;
+        if (flight) {
+            const t = Math.min(1, (now - flight.t0) / flight.dur);
+            const scaleEase = 0.5 - 0.5 * Math.cos(Math.PI * t); // easeInOutSine
+            const moveEase = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; // easeInOutCubic
+            const s = flight.from.s * (flight.to.s / flight.from.s) ** scaleEase;
+            const dx = flight.from.s * (flight.to.x - flight.from.x);
+            const dy = flight.from.s * (flight.to.y - flight.from.y);
+            mw.cam = { x: flight.to.x - dx * (1 - moveEase) / s, y: flight.to.y - dy * (1 - moveEase) / s, s };
+            const into = flight.toLevel === 'inside';
+            const outOf = flight.fromLevel === 'inside';
+            // The wedge opens over the last part of the flight in, and closes over the first part of the flight out
+            mw.open = into && !outOf ? mwSmooth(0.45, 1, t) : outOf && !into ? 1 - mwSmooth(0, 0.4, t) : (into ? 1 : 0);
+            mw.t = t;
+            if (t >= 1) {
+                mw.flight = null;
+                mw.cam = flight.to;
+                mw.open = into ? 1 : 0;
+                mwLevelClasses();
+                mwRenderCard();
+            }
+            again = true;
+        } else if (mw.level === 'inside') {
+            // Following the drill head down, smoothly (and zooming out a little the deeper it is)
+            const target = mwCamFor('inside', mw.planet, mw.depth, mw.W);
+            const c = mw.cam;
+            const k = still ? 1 : 1 - Math.exp(-dt / 240);
+            const next = { x: c.x + (target.x - c.x) * k, y: c.y + (target.y - c.y) * k, s: Math.exp(Math.log(c.s) + (Math.log(target.s) - Math.log(c.s)) * k) };
+            if (Math.abs(next.x - target.x) > 0.0004 || Math.abs(next.y - target.y) > 0.0004 || Math.abs(next.s - target.s) > 0.01) {
+                mw.cam = next;
+                again = true;
+            } else {
+                mw.cam = target;
+            }
+        }
+        if (mw.level === 'planet' && mw.planet === 'earth' && !mw.flight && !still) { // Earth turning
+            mw.rot = (mw.rot + dt * 0.0006) % 18;
+            again = true;
+        }
+        if (mw.floats.length > 0 || now - mw.lastDig < 300) again = true;
+        mwDraw(now);
+        if (again) mwKick();
+        else mw.last = 0;
+    }
+
+    function mwDraw(now) {
+        if (mw.W === 0 || mw.cam === null) return;
+        const c = mw.cam;
+        const W = mw.W;
+        const cx = W / 2;
+        const R = MW_EARTH.r;
+        const E = MW_EARTH;
+        const X = (x) => cx + (x - c.x) * c.s;
+        const Y = (y) => MW_MIDDLE + (y - c.y) * c.s;
+        const still = isMotionReduced();
+        const flight = mw.flight;
+        const t = flight ? mw.t : 1;
+        // How much each level's overlays show: crossfading through the flight
+        const alpha = (level) => {
+            if (!flight) return mw.level === level ? 1 : 0;
+            let a = 0;
+            if (flight.toLevel === level) a = Math.max(a, mwSmooth(0.55, 1, t));
+            if (flight.fromLevel === level) a = Math.max(a, 1 - mwSmooth(0, 0.45, t));
+            return a;
+        };
+        const aSys = alpha('system');
+        const aPlanet = alpha('planet');
+        const aInside = alpha('inside');
+        const live = (a) => a > 0.9 && !flight;
+        const isEarth = mw.planet === 'earth';
+
+        mwAttr(mwEls.cam, 'transform', 'translate(' + cx.toFixed(1) + ' ' + MW_MIDDLE + ') scale(' + c.s.toFixed(4) + ') translate(' + (-c.x).toFixed(3) + ' ' + (-c.y).toFixed(3) + ')');
+        const k = Math.max(0.8, 1 + 0.1 * Math.log(c.s / 1.05)); // the stars move a little, far behind
+        mwAttr(mwEls.stars, 'transform', 'translate(' + cx.toFixed(1) + ' ' + MW_MIDDLE + ') scale(' + k.toFixed(4) + ') translate(' + (-590 - c.x * 0.35).toFixed(2) + ' ' + (-300 - (c.y - 10) * 0.35).toFixed(2) + ')');
+        mwAttr(mwEls.land, 'transform', 'translate(' + (-mw.rot).toFixed(3) + ' 0)');
+        mwAttr(mwEls.clouds, 'transform', 'translate(' + (-((mw.rot * 1.3) % 18)).toFixed(3) + ' 0)');
+
+        // Earth's wedge: the globe clipped to a pac-man and the pieces of the cut as wide as it's open
+        const open = mw.open;
+        const angle = (-90 + open * 90) * Math.PI / 180;
+        const ca = Math.cos(angle);
+        const sa = Math.sin(angle);
+        const pie = (r) => 'M0 0L0 ' + mwN(-r) + 'A' + mwN(r) + ' ' + mwN(r) + ' 0 0 1 ' + mwN(r * ca) + ' ' + mwN(r * sa) + 'Z';
+        const arc = (r) => 'M0 ' + mwN(-r) + 'A' + mwN(r) + ' ' + mwN(r) + ' 0 0 1 ' + mwN(r * ca) + ' ' + mwN(r * sa);
+        if (!mwSame(mwEls.cut, 'open', open)) {
+            mwAttr(mwEls.pac, 'd', open * 90 < 0.3 ? 'M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z' : 'M0 0L' + mwN(R * ca) + ' ' + mwN(R * sa) + 'A9 9 0 1 1 0 -9Z');
+            for (const [slice, top] of Object.entries(MW_SLICES)) mwAttr(mwEls.slices[slice], 'd', pie(R * mwShare(top)));
+            const arcs = (CONFIG.landmarks.earth ?? []).map((landmark) => landmark.depth)
+                .filter((at) => !Object.values(MW_SLICES).includes(at) && at < planetEnd('earth') && !Object.values(PLANETS.earth.layers).some((layer) => layer.to === at));
+            mwAttr(mwEls.arcs, 'd', arcs.map((at) => arc(R * mwShare(at))).join(''));
+            mwAttr(mwEls.edges, 'd', 'M0 0L0 -9M0 0L' + mwN(R * ca) + ' ' + mwN(R * sa));
+            mwAttr(mwEls.cut, 'opacity', open.toFixed(3));
+            mwAttr(mwEls.shaft, 'opacity', open.toFixed(3));
+            mwAttr(mwEls.air, 'opacity', (1 - open * 0.7).toFixed(3));
+        }
+
+        // The shaft down to the depth dug, and the drill head (shaking for a moment after a dig)
+        const headY = -R * mwShare(mw.depth);
+        const since = now - mw.lastDig;
+        const shake = since < 260 && !still ? Math.sin(now / 14) * 0.05 * (1 - since / 260) : 0;
+        mwEls.shaftLines.forEach((line) => mwAttr(line, 'y2', mwN(headY)));
+        mwAttr(mwEls.head, 'd', 'M' + mwN(-0.17 + shake) + ' ' + mwN(headY - 0.24) + 'L' + mwN(0.17 + shake) + ' ' + mwN(headY - 0.24) + 'L' + mwN(shake) + ' ' + mwN(headY + 0.1) + 'Z');
+        mwAttr(mwEls.sparks, 'opacity', since < 500 ? '1' : '0.3');
+        [[-0.22, 0.02], [0.24, -0.04], [0.06, 0.18]].forEach(([sx, sy], i) => {
+            mwAttr(mwEls.sparkDots[i], 'cx', mwN(shake + sx));
+            mwAttr(mwEls.sparkDots[i], 'cy', mwN(headY + sy));
+        });
+
+        // The Solar System's labels and buttons
+        mwShow(mwEls.labels, aSys, false);
+        mwShow(mwEls.hits, aSys, live(aSys));
+        if (aSys > 0) {
+            for (const id of MW_ORDER) {
+                const planet = mwPlanets[id];
+                const x = X(planet.x);
+                const y = Y(planet.y);
+                mwStyle(mwLabels[id], 'transform', 'translate(' + mwPx(x) + ',' + mwPx(y + planet.r * c.s + 8) + ') translateX(-50%)');
+                const size = Math.max(44, 2 * (planet.fit ?? planet.r) * c.s + 14);
+                mwStyle(mwHits[id], 'width', mwPx(size));
+                mwStyle(mwHits[id], 'height', mwPx(size));
+                mwStyle(mwHits[id], 'transform', 'translate(' + mwPx(x - size / 2) + ',' + mwPx(y - size / 2) + ')');
+            }
+        }
+
+        // Earth's button and the Moon's ring and tag (the planet level, on Earth)
+        const aEarth = isEarth ? aPlanet : 0;
+        mwShow(mwEls.earthHit, aEarth, live(aEarth));
+        mwShow(mwEls.moonRing, aEarth, live(aEarth));
+        mwShow(mwEls.moonTag, aEarth, live(aEarth));
+        if (aEarth > 0) {
+            const earthSize = 2 * R * c.s;
+            mwStyle(mwEls.earthHit, 'width', mwPx(earthSize));
+            mwStyle(mwEls.earthHit, 'height', mwPx(earthSize));
+            mwStyle(mwEls.earthHit, 'transform', 'translate(' + mwPx(X(E.x) - earthSize / 2) + ',' + mwPx(Y(E.y) - earthSize / 2) + ')');
+            const moon = mwPlanets.moon;
+            const ring = Math.max(44, 2 * moon.r * c.s + 16);
+            mwStyle(mwEls.moonRing, 'width', mwPx(ring));
+            mwStyle(mwEls.moonRing, 'height', mwPx(ring));
+            mwStyle(mwEls.moonRing, 'transform', 'translate(' + mwPx(X(moon.x) - ring / 2) + ',' + mwPx(Y(moon.y) - ring / 2) + ')');
+            mwStyle(mwEls.moonTag, 'transform', 'translate(' + mwPx(X(moon.x)) + ',' + mwPx(Y(moon.y) + ring / 2 + 8) + ') translateX(-50%)');
+        }
+
+        // Inside: the hint to dig (until the first dig) and the "+X km" floats rising from the drill head
+        const headX = X(E.x);
+        const headScreenY = Y(E.y + headY);
+        const hintAlpha = mw.hinted ? 0 : aInside;
+        mwShow(mwEls.digHint, hintAlpha, false);
+        if (hintAlpha > 0) mwStyle(mwEls.digHint, 'transform', 'translate(' + mwPx(headX + 20) + ',' + mwPx(headScreenY - 16) + ')');
+        mw.floats = mw.floats.filter((item) => {
+            const age = (now - item.t) / 900;
+            if (age >= 1) {
+                item.node.hidden = true;
+                return false;
+            }
+            const rise = still ? 0 : age * 46;
+            mwStyle(item.node, 'opacity', (1 - age).toFixed(3));
+            mwStyle(item.node, 'transform', 'translate(' + mwPx(headX + 22 + (item.id * 23) % 36) + ',' + mwPx(headScreenY - 20 - rise) + ')');
+            return true;
+        });
+
+        // The card, the panel and the dig button
+        mwShow(mwEls.card, aPlanet, live(aPlanet));
+        mwShow(mwEls.panel, aInside, live(aInside));
+        const canDig = mw.level === 'inside' && !flight;
+        if (earthButton.inert !== !canDig) earthButton.inert = !canDig;
+    }
+
+    // A dig that counted: the drill head shakes, sparks fly and "+X km" rises (from earthButton's click)
+    function mwDug(km) {
+        const now = performance.now();
+        mw.lastDig = now;
+        mw.hinted = true;
+        if (km > 0) {
+            const nodes = [...mwEls.floats.children];
+            const node = nodes.find((candidate) => !mw.floats.some((item) => item.node === candidate)) ?? mw.floats.shift().node;
+            mw.floats = mw.floats.filter((item) => item.node !== node);
+            mw.floatId++;
+            node.textContent = '+' + formatKm(km);
+            node.hidden = false;
+            mw.floats.push({ id: mw.floatId, t: now, node });
+        }
+        mwKick();
+    }
+
+    // A landmark passed, in the scene (announceLandmarks(), while the Milky Way is open)
+    function mwToast(title, text) {
+        mwEls.toastTitle.textContent = title;
+        mwEls.toastText.textContent = text;
+        mwEls.toast.hidden = true;
+        void mwEls.toast.offsetWidth; // start its animation over
+        mwEls.toast.hidden = false;
+        clearTimeout(mw.toastTimer);
+        mw.toastTimer = setTimeout(() => { mwEls.toast.hidden = true; }, 4500);
+    }
+
+    // The scene's size: the camera is framed for its width, and the small-screen layout below MW_NARROW
+    function mwMeasure() {
+        const W = Math.round(mwScene.clientWidth);
+        if (W === 0 || W === mw.W) return;
+        mw.W = W;
+        mwEls.svg.setAttribute('viewBox', '0 0 ' + W + ' 600');
+        const narrow = W < MW_NARROW;
+        mwScene.classList.toggle('is-narrow', narrow);
+        mwScene.classList.toggle('is-few-labels', mwCamFor('system', 'earth', 0, W).s < 0.9);
+        if (!narrow) { // the toast between the panel and the menu
+            const left = 286;
+            const right = W - 214;
+            const width = Math.min(440, right - left);
+            mwEls.toast.style.left = mwPx(left + (right - left - width) / 2);
+            mwEls.toast.style.width = mwPx(width);
+        } else {
+            mwEls.toast.style.left = '';
+            mwEls.toast.style.width = '';
+        }
+        if (!mw.flight) mw.cam = mwCamFor(mw.level, mw.planet, mw.depth, W);
+        if (mw.level === 'inside' && !mw.flight) mw.open = 1;
+        mwLevelClasses();
+        mwRenderCard();
+        mwDraw(performance.now());
+        mwKick();
+    }
+
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(mwMeasure).observe(mwScene);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) mwKick(); });
+
+    // Flying: the menu, the planets' buttons, Earth's, the Moon's ring and tag, the card's buttons
+    mwScene.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button || button.disabled || button === earthButton) return;
+        if (button.dataset.mwGo) mwGoTo(button.dataset.mwGo);
+        else if (button.dataset.mwFly) mwGoTo('planet', button.dataset.mwFly);
+        else if (button === mwEls.earthHit) mwGoTo('inside', 'earth');
+        else if (button === mwEls.moonRing || button === mwEls.moonTag) mwGoTo('planet', 'moon');
+        else if (button === mwEls.backEarth) mwGoTo('planet', 'earth');
+    });
+
+    // The mouse wheel: only when there's a level to go to that way, then the page doesn't scroll (at most one level
+    // every 650 ms); at either end the page scrolls as usual. MILKY_WHEEL_ZOOM switches it off.
+    if (MILKY_WHEEL_ZOOM) {
+        mwScene.addEventListener('wheel', (event) => {
+            if (Math.abs(event.deltaY) < 4) return;
+            const from = MW_LEVELS.indexOf(mw.flight ? mw.flight.toLevel : mw.level);
+            const to = from + (event.deltaY < 0 ? 1 : -1);
+            if (to < 0 || to >= MW_LEVELS.length || (MW_LEVELS[to] === 'inside' && !mwCanDig(mw.planet))) return;
+            event.preventDefault();
+            const now = performance.now();
+            if (mw.flight || now - mw.wheelAt < 650) return;
+            mw.wheelAt = now;
+            mwGoTo(MW_LEVELS[to]);
+        }, { passive: false });
+    }
+
+    // The cards' "Open drills" and "Open the atom": down to their full part
+    milkyView.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-mw-scroll]');
+        if (!button) return;
+        const target = document.getElementById(button.dataset.mwScroll);
+        target?.scrollIntoView({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'start' });
+        target?.focus({ preventScroll: true });
+    });
+
     let milkyKey = '';
     let pickedElectron = Object.keys(ELECTRONS)[0]; // the one described next to the atom
 
@@ -3476,29 +4077,17 @@
         const factor = digFactor(saveState);
         milkyView.classList.toggle('is-paused', inAnomaly);
         milkyAnomalyNote.hidden = !inAnomaly;
-        knowledgeText.textContent = format(milkyStat(saveState, 'knowledge'));
-        milkyNumbers.depth.textContent = formatKm(planet.depth);
-        milkyNumbers.layer.textContent = layer ? layer.name : 'The centre!';
-        milkyNumbers.currency.textContent = format(planet.currency, { decimals: true });
+        mwText(knowledgeText, format(milkyStat(saveState, 'knowledge')));
+        mwText(milkyNumbers.currency, format(planet.currency, { decimals: true }));
         // how far the work goes in the layer the digging is in (all the way during a Meltdown)
         const hard = layer && !planetAbility(saveState, planetId, 'hardness') ? layer.hard : 1;
-        milkyNumbers.click.textContent = isDone ? '-' : formatKm(clickKm(saveState, planetId) * hard);
-        milkyNumbers.drills.textContent = isDone ? '-' : formatKm(drillKm(saveState, planetId) * factor * hard * 3600) + ' an hour';
-        const share = shaftShare(planetId, planet.depth);
-        const shaftEnd = String(10 + 90 * share); // the circles' top is at 10, their radius 90
-        shafts.forEach((line) => line.setAttribute('y2', shaftEnd));
-        drillHead.setAttribute('transform', 'translate(100 ' + shaftEnd + ')');
-        digFronts.forEach((circle) => circle.setAttribute('r', String(90 * (1 - share))));
+        mwText(milkyNumbers.click, isDone ? '-' : formatKm(clickKm(saveState, planetId) * hard));
+        mwText(milkyNumbers.drills, isDone ? '-' : formatKm(drillKm(saveState, planetId) * factor * hard * 3600) + ' an hour');
         earthButton.disabled = inAnomaly || isDone;
-        earthButton.classList.toggle('is-done', isDone);
-        earthButton.classList.toggle('is-drilling', !isDone && !inAnomaly && drillKm(saveState, planetId) > 0);
-        for (const [layerId, item] of Object.entries(layerItems)) {
-            item.classList.toggle('is-current', layer?.id === layerId);
-        }
+        mwScene.classList.toggle('is-drilling', !isDone && !inAnomaly && drillKm(saveState, planetId) > 0);
+        mwRender(planet, isDone, inAnomaly); // the scene: the shaft, the depth panel, the card and the cards under it
 
         // The rest is only built again when something in it changes
-        const layerTops = Object.fromEntries(Object.keys(PLANETS[planetId].layers)
-            .map((layerId, index) => [layerId, [0, ...Object.values(PLANETS[planetId].layers).map((other) => other.to)][index]]));
         renderDrills(planetId, inAnomaly, isDone, hard);
         renderTree();
         const reached = layerPerks(saveState);
@@ -3511,10 +4100,6 @@
         const key = JSON.stringify([reached, milkyWay.electrons, pickedElectron, max, canLearn, canExcite, inAnomaly]);
         if (key === milkyKey) return;
         milkyKey = key;
-
-        for (const [layerId, item] of Object.entries(layerItems)) {
-            item.classList.toggle('is-reached', planet.depth >= layerTops[layerId]);
-        }
 
         // The layers' perks, from the top down, then the centre's
         const perkRows = [];
@@ -3620,10 +4205,14 @@
             const landmark = passed[passed.length - 1];
             const perk = landmarkPerk(planetId, landmark.depth);
             const isCentre = landmark.depth >= planetEnd(planetId);
-            const item = toast('landmark', '', 'is-landmark', 4500);
-            item.querySelector('.miner-toast-text').replaceChildren(element('strong', 'miner-toast-title', landmark.title),
-                landmark.text + (perk ? ' ' + perk.name + ': ' + perk.text : '')
-                + (isCentre && SKINS[PLANETS[planetId].skin] ? ' And ' + SKINS[PLANETS[planetId].skin].name + ' is a new asteroid skin.' : ''));
+            const text = landmark.text + (perk ? ' ' + perk.name + ': ' + perk.text : '')
+                + (isCentre && SKINS[PLANETS[planetId].skin] ? ' And ' + SKINS[PLANETS[planetId].skin].name + ' is a new asteroid skin.' : '');
+            if (planetId === 'earth' && !milkyView.hidden) { // in the scene, between the depth panel and the menu
+                mwToast(landmark.title, text);
+            } else {
+                const item = toast('landmark', '', 'is-landmark', 4500);
+                item.querySelector('.miner-toast-text').replaceChildren(element('strong', 'miner-toast-title', landmark.title), text);
+            }
             sound('achievement');
         }
         seenDepths = now;
@@ -3634,6 +4223,7 @@
         const auto = looksAuto(event, event.detail === 0);
         if (!takeClickToken()) return;
         const shardsBefore = saveState.shardsCaught;
+        const depthBefore = saveState.milkyWay.planets.earth.depth;
         if (!act(auto ? { type: 'dig', planet: 'earth', count: 1, auto: true } : { type: 'dig', planet: 'earth', count: 1 })) return;
         if (saveState.shardsCaught > shardsBefore) { // diamond country (digShards())
             toast('shard', 'You dug up a Star Shard! You have ' + saveState.shards + ' now: spend them in the Shard Shop.', 'is-shard', 6000);
@@ -3647,10 +4237,7 @@
         // (crash report #42). The tick's renderMilkyWay() and announceLandmarks() catch the view up afterwards.
         if (performance.now() - event.timeStamp > CLICK_BEHIND_MS || frameGap > SLOW_DRAW_MS) return;
         sound('click');
-        // The wobble, started over (like the asteroid's)
-        const hit = earthButton.classList.contains('is-hit') ? 'is-hit-again' : 'is-hit';
-        earthButton.classList.remove('is-hit', 'is-hit-again');
-        earthButton.classList.add(hit);
+        mwDug(saveState.milkyWay.planets.earth.depth - depthBefore); // the drill head shakes and "+X km" rises
         isMilkyDug = true; // drawn by the next frame(), once for all the clicks before it
     });
     earthButton.addEventListener('keydown', (event) => {
@@ -3726,7 +4313,7 @@
     milkyBuy.addEventListener('click', () => {
         if (!act({ type: 'milkyWay' })) return;
         sound('warp');
-        toast('milkyWay', 'The Milky Way is open! Click Earth to start digging.', 'is-welcome', 9000);
+        toast('milkyWay', 'The Milky Way is open! Fly inside Earth to start digging.', 'is-welcome', 9000);
         saveSoon();
         history.pushState(null, '', menu.querySelector('[data-miner-view-link="milkyWay"]').href);
         showView('milkyWay');
@@ -6282,6 +6869,10 @@
         if (view === 'shop' && isPlaying) renderShop();
         if (view === 'skins' && isPlaying) renderSkins();
         if (view === 'milkyWay' && isPlaying) renderMilkyWay();
+        if (view === 'milkyWay') { // the scene had no size while hidden: frame the camera for it now
+            mwMeasure();
+            mwKick();
+        }
     }
 
     menu.addEventListener('click', (event) => {

@@ -124,14 +124,15 @@ $rulesNumber = static function (float $number): string {
     <?php $rulesEarth = HBHUB_MINER_PLANETS['earth']; $rulesPerks = HBHUB_MINER_LAYER_PERKS; ?>
     <li>
         For <?= number_format(HBHUB_MINER_MILKY_WAY_COST, 0, ',', '.') ?> Dark Matter kan du låse Milky Way op øverst i Dark
-        Matter-visningen, for altid (Big Crunch og Big Rip rører den ikke). I Milky Way-visningen graver du dig ned i Jorden
-        gennem dens rigtige lag:
+        Matter-visningen, for altid (Big Crunch og Big Rip rører den ikke). Milky Way-visningen er et solsystem, du kan zoome
+        ind i: <strong>Solar System</strong>, <strong>Earth</strong> og <strong>Inside Earth</strong>, hvor Jorden er skåret
+        op, og du graver dig ned gennem dens rigtige lag:
         <?php $rulesTop = 0; $rulesLayers = []; foreach ($rulesEarth['layers'] as $rulesLayer) {
             $rulesLayers[] = $rulesLayer['name'] . ' (' . number_format($rulesTop, 0, ',', '.') . '-' . number_format($rulesLayer['to'], 0, ',', '.') . ' km)';
             $rulesTop = $rulesLayer['to'];
         } ?>
         <?= htmlspecialchars(implode(', ', array_slice($rulesLayers, 0, -1)) . ' og ' . end($rulesLayers)) ?>, hvor centrum
-        er. Hvert klik på Jorden graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 1, ',', '.') ?> cm plus et
+        er. Hvert klik i Jorden (under <strong>Inside Earth</strong>) graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 1, ',', '.') ?> cm plus et
         sekunds arbejde fra dine bor (og tæller med i de samme <?= HBHUB_MINER_CLICKS_PER_SECOND ?> klik i sekundet som
         asteroiden). Borene er motoren: de graver for dig, også mens du er væk (med
         <?= round(HBHUB_MINER_DRILL_AWAY * 100) ?> % af farten). Der er fire slags bor, og de stærkere låses op med Geology
