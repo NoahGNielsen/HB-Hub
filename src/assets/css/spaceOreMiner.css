@@ -1,7 +1,7 @@
-/* Ore Mining Inc. (games/spaceOreMiner/): the buttons at the top, the menu down the right side, the seven views (Ore: the asteroid and
+/* Ore Mining Inc. (games/spaceOreMiner/): the buttons at the top, the menu down the right side, the views (Ore: the asteroid and
    the store; Dark Matter: the Warp Jump; Antimatter: the Big Crunch; Strange Matter: the Big Rip and the skill tree;
    Engine: the Cosmic Engines; Anomalies: the challenge runs, with the banner over every view while in one; Shard Shop: spending
-   Star Shards), the popups (stats, achievements, how to play), the comet and the Star Shard flying across the
+   Star Shards; Skins; the Milky Way: digging into Earth and the atom, at the end), the popups (stats, achievements, settings, how to play), the comet and the Star Shard flying across the
    screen and the messages in the corner. Loaded after casino.css and games.css; spaceOreMiner.js fills it all in. The leaderboard
    loads it too, for its tabs (.miner-menu). */
 .casino.miner {
@@ -13,6 +13,7 @@
   --miner-engine: #ffa94d;
   --miner-anomaly: #ff5d73;
   --miner-shard: #ff9ee6; /* Star Shards, with --miner-diamond for their shimmer */
+  --miner-milky: #6fb7ff; /* the Milky Way */
   --miner-gap: 16px;
   max-width: 1180px;
   margin: 0 auto;
@@ -6564,4 +6565,1473 @@ body:has(.miner[data-backdrop="aurora"]),
   .miner-asteroid:is([data-skin="prism"], [data-skin="lavaLamp"], [data-skin="northernLights"], [data-skin="pocketGalaxy"], [data-skin="disco"]):is(.is-hit, .is-hit-again) {
     animation: none;
   }
+}
+
+/* ----- The Milky Way (9 Dec 2026, .miner-prestige.is-milky), in sky blue with Earth's green: built like the other
+   views. On top the solar system as one scene (.miner-mw-*, 12 Dec 2026): the Solar System, a planet with its card, and
+   Earth's inside as a wedge down to the centre with the depth panel (an SVG drawn in index.php, the crust far thicker
+   than it is so it shows; spaceOreMiner.js flies the camera and moves the shaft). Under it three cards (the drills, the
+   next perk, the atom), then the drills (cards like the Dark Matter upgrades), what the layers give, and the atom: the Milky Way as the nucleus, a dashed shell for each planet and its electrons as round buttons spread
+   round it (--shell and --angle, from renderAtom()). is-paused while the player is in an Anomaly. Also the unlock card
+   at the top of the Dark Matter view, the test site's banner and the Settings popup. */
+.miner-menu-link.is-milkyWay {
+  --miner-view-colour: var(--miner-milky);
+}
+
+.miner-prestige.is-milky {
+  --view: var(--miner-milky);
+  --view-2: #5fd068;
+}
+
+/* The test site's banner (hbHubMinerIsDevSite()): a copy of the game, so nobody thinks it's their real one */
+.miner-dev-banner {
+  margin: 0 0 var(--miner-gap);
+  padding: 8px 12px;
+  border: 1px dashed #ffd95e;
+  border-radius: 12px;
+  background: color-mix(in srgb, #ffd95e 12%, var(--background));
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The unlock card at the top of the Dark Matter view, lit up (is-ready) once there's enough Dark Matter */
+.miner-milky-unlock {
+  --view: var(--miner-milky);
+  margin-bottom: var(--miner-gap);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid color-mix(in srgb, var(--view) 30%, transparent);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 0% 50%, color-mix(in srgb, var(--view) 22%, transparent), transparent 60%), var(--background);
+}
+
+.miner-milky-unlock.is-ready {
+  border-color: var(--view);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--view) 25%, transparent);
+}
+
+.miner-milky-unlock-icon {
+  width: 64px;
+  height: 64px;
+}
+
+.miner-milky-unlock-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.miner-milky-unlock-title {
+  margin: 0 0 4px;
+}
+
+.miner-milky-unlock-text {
+  margin: 0;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.miner-milky-unlock-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .miner-milky-unlock {
+    flex-wrap: wrap;
+  }
+}
+
+/* The view's body (12 Dec 2026): the scene, the three cards under it, then the drills, the layers' perks and the atom */
+.miner-milky {
+  margin-top: var(--miner-gap);
+  display: grid;
+  gap: var(--miner-gap);
+}
+
+/* The heading: the title and what the view is for on the left, Human Knowledge and Geology on the right */
+.miner-mw-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.miner-mw-head-main {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.miner-mw-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.miner-mw-intro {
+  margin: 6px 0 0;
+  max-width: 620px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--primary);
+}
+
+.miner-mw-counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.miner-mw-counter {
+  margin: 0;
+  padding: 10px 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  border-radius: 14px;
+  background: var(--secondary);
+  font-size: 13px;
+  color: var(--primary);
+}
+
+.miner-mw-counter-number {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--miner-milky);
+}
+
+.miner-mw-counter.is-geology .miner-mw-counter-number {
+  color: #5fd068;
+}
+
+/* Human Knowledge with its Knowledge Level under it: the level, what it gives, a bar to the next and how far that is */
+.miner-mw-counter.is-knowledge {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 220px;
+}
+.miner-mw-counter-line { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.miner-mw-level-line { margin: 0; font-size: 12px; color: #c6ccd6; }
+.miner-mw-level-line strong { color: var(--miner-milky); }
+.miner-mw-level-bar { height: 6px; overflow: hidden; border-radius: 3px; background: #262c37; }
+.miner-mw-level-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--miner-milky);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+.miner-mw-level-next { margin: 0; font-size: 11px; color: #8d95a3; }
+.miner-mw-level-world { margin: 2px 0 0; font-size: 11px; color: #c6ccd6; }
+.miner-mw-counter.is-prestige { flex-direction: column; align-items: stretch; gap: 3px; }
+.miner-mw-card-progress { margin: -4px 0 12px; } /* under a locked planet's "Opens at Knowledge Level X" */
+@media (prefers-reduced-motion: reduce) { .miner-mw-level-fill { transition: none; } }
+
+/* ----- The scene (spaceOreMiner.js, "The Milky Way scene"). Always the same 600 px tall; everything in it is placed
+   with position: absolute, and what the script moves goes by transform and opacity only, so a frame never has to lay
+   the page out again. is-level-system / -planet / -inside: the level it's at or flying to, is-flying while it flies,
+   is-narrow under 860 px wide, is-few-labels when only Earth and Mars are labelled (small phones), is-drilling while
+   the drills dig. contain keeps what changes in it from making the browser look at the rest of the page. */
+.miner-mw-scene {
+  position: relative;
+  height: 600px;
+  overflow: hidden;
+  border: 1px solid #1d2430;
+  border-radius: 22px;
+  background: #04060b;
+  contain: layout paint;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.miner-mw-scene :is(button, a):focus-visible {
+  outline: 3px solid var(--miner-gold);
+  outline-offset: 3px;
+}
+
+.miner-mw-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 600px;
+  display: block;
+}
+
+/* The stars: three paths of dots (zero-length lines with round ends), dim, mid and bright */
+.miner-mw-star { fill: none; stroke-linecap: round; }
+.miner-mw-star.is-dim { stroke: #cfd8e6; stroke-opacity: 0.5; stroke-width: 1.2; }
+.miner-mw-star.is-mid { stroke: #eef3ff; stroke-opacity: 0.8; stroke-width: 1.8; }
+.miner-mw-star.is-bright { stroke: #fff; stroke-width: 2.6; }
+
+/* Lines stay as thin on screen whatever the zoom */
+.miner-mw-orbits ellipse,
+.miner-mw-moon-orbit,
+.miner-mw-arcs,
+.miner-mw-edges {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.miner-mw-orbits ellipse { stroke: var(--primary); stroke-opacity: 0.16; stroke-width: 1; }
+.miner-mw-orbits ellipse.is-earth { stroke: var(--miner-milky); stroke-opacity: 0.55; stroke-width: 1.2; stroke-dasharray: 4 5; }
+.miner-mw-moon-orbit { stroke: var(--primary); stroke-opacity: 0.28; stroke-width: 1; stroke-dasharray: 2 4; }
+.miner-mw-arcs { stroke: #fff; stroke-opacity: 0.35; stroke-width: 1; stroke-dasharray: 3 4; }
+.miner-mw-edges { stroke: #0e1116; stroke-opacity: 0.45; stroke-width: 1.5; }
+
+.miner-mw-rig path { fill: none; stroke: #c3ccda; stroke-width: 0.06; stroke-linecap: round; }
+.miner-mw-rig-light { fill: #ff5d73; }
+.miner-mw-shaft { stroke: #120d18; stroke-width: 0.2; }
+.miner-mw-shaft-core { stroke: #4b3d5a; stroke-width: 0.07; }
+.miner-mw-head { fill: #ffd95e; }
+.miner-mw-sparks { fill: #ffe08a; }
+
+/* The rig's light blinks while the drills dig, and the sparks fly at the drill head, only where they can be seen */
+.miner-mw-scene.is-drilling:not(.is-level-system) .miner-mw-rig-light {
+  animation: miner-mw-blink 1.6s ease-in-out infinite;
+}
+
+.miner-mw-scene.is-level-inside:not(.is-flying) .miner-mw-sparks circle {
+  animation: miner-mw-spark 0.5s linear infinite;
+}
+
+.miner-mw-sparks circle:nth-child(2) { animation-delay: 0.18s; }
+.miner-mw-sparks circle:nth-child(3) { animation-delay: 0.33s; }
+
+@keyframes miner-mw-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+@keyframes miner-mw-spark {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 1; }
+}
+
+/* The HTML over the picture. Each piece sits at the scene's top left, and the script moves it with transform. */
+.miner-mw-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.miner-mw-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.miner-mw-label-name { font-size: 12px; font-weight: 600; color: var(--primary); }
+.miner-mw-label-sub { font-size: 12px; font-weight: 700; color: #8a93a6; }
+.miner-mw-label.is-here .miner-mw-label-name { font-size: 15px; font-weight: 800; color: var(--text); }
+.miner-mw-label.is-here .miner-mw-label-sub { color: #5fd068; }
+.miner-mw-scene.is-few-labels .miner-mw-label:not(.is-kept) { display: none; }
+
+.miner-mw-hit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.miner-mw-moon-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1.5px dashed rgba(111, 183, 255, 0.7);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.miner-mw-moon-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid #2a3140;
+  border-radius: 12px;
+  background: rgba(14, 17, 22, 0.9);
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.miner-mw-moon-head { font-size: 13px; font-weight: 800; }
+.miner-mw-moon-sub { font-size: 12px; color: var(--primary); }
+.miner-mw-scene.is-narrow .miner-mw-moon-tag { display: none; }
+
+/* "Click the planet to dig", until the first dig. Its pulse is a ring that grows and fades (transform and opacity, so
+   the graphics card does it), not an animated shadow. */
+.miner-mw-dig-hint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--miner-milky);
+  color: #0e1116;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.miner-mw-dig-hint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--miner-milky);
+  border-radius: inherit;
+  animation: miner-mw-pulse 1.4s ease-out infinite;
+}
+
+@keyframes miner-mw-pulse {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(1.25, 1.6); opacity: 0; }
+}
+
+.miner-mw-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffd95e;
+  white-space: nowrap;
+}
+
+/* The dig button: the whole scene, only clickable inside (and not while flying) */
+.miner-mw-dig {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+.miner-mw-scene.is-level-inside:not(.is-flying) .miner-mw-dig { pointer-events: auto; }
+.miner-mw-scene .miner-mw-dig:focus-visible { outline-offset: -6px; }
+.miner-mw-dig:disabled { cursor: default; }
+
+/* The planet's card, beside the planet (a sheet at the bottom on small screens) */
+.miner-mw-card {
+  position: absolute;
+  left: 24px;
+  top: 50%;
+  width: 270px;
+  box-sizing: border-box;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #2a3140;
+  border-radius: 18px;
+  background: rgba(14, 17, 22, 0.9);
+  transform: translateY(-50%);
+}
+
+.miner-mw-card-name { margin: 0; font-size: 24px; font-weight: 800; }
+.miner-mw-card-fact { margin: 0; font-size: 14px; line-height: 1.55; color: #c9d1dd; }
+
+.miner-mw-card-status {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #ffc68a;
+}
+
+.miner-mw-card-status.is-earth { color: #5fd068; }
+.miner-mw-card-status.is-open { color: #a9d4ff; }
+.miner-mw-card-status:empty { display: none; }
+.miner-mw-card-lock { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 1px; }
+.miner-mw-card-status:is(.is-earth, .is-open) .miner-mw-card-lock { display: none; }
+.miner-mw-card-next { margin: 0; font-size: 13px; line-height: 1.45; font-weight: 700; color: #a9d4ff; }
+
+.miner-mw-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #3a4252;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.miner-mw-btn.is-primary {
+  min-height: 46px;
+  border: 0;
+  background: var(--miner-milky);
+  color: #0e1116;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.miner-mw-btn:hover { filter: brightness(1.1); }
+
+/* The depth panel, on the left inside (a bar along the top on small screens) */
+.miner-mw-panel {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  bottom: 18px;
+  width: 250px;
+  box-sizing: border-box;
+  padding: 18px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #2a3140;
+  border-radius: 18px;
+  background: rgba(10, 12, 17, 0.9);
+}
+
+.miner-mw-panel-head { display: flex; flex-direction: column; gap: 10px; }
+.miner-mw-panel-label { font-size: 12px; font-weight: 700; color: var(--primary); }
+
+.miner-mw-depth {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.miner-mw-panel-layer { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.miner-mw-chip {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #7a6553;
+  color: #fbf5ef;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.miner-mw-chip.is-mantle { background: #d96a35; color: #1a0c06; }
+.miner-mw-chip.is-outerCore { background: #f2902f; color: #1f1206; }
+.miner-mw-chip.is-innerCore,
+.miner-mw-chip.is-centre { background: #ffd36b; color: #241a04; }
+.miner-mw-hard { font-size: 12px; line-height: 1.45; color: var(--primary); }
+
+/* The gauge: the layers as bands down its left (log scale, so the crust shows), a tick and a label for each landmark
+   (labels pushed apart to 16 px at least, with a lead line back to their tick) and the marker at the depth dug */
+.miner-mw-gauge {
+  position: relative;
+  height: 320px;
+  margin: 10px 0 4px 6px;
+}
+
+.miner-mw-band { position: absolute; left: 0; width: 10px; }
+.miner-mw-band:first-child { border-radius: 5px 5px 0 0; }
+.miner-mw-band.is-last { border-radius: 0 0 5px 5px; }
+.miner-mw-tick { position: absolute; left: 12px; width: 8px; height: 1px; background: #5a6478; }
+.miner-mw-lead { position: absolute; left: 20px; width: 1px; background: #3a4252; }
+
+.miner-mw-mark-label {
+  position: absolute;
+  left: 26px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #8a93a6;
+}
+
+.miner-mw-mark.is-past .miner-mw-tick { background: var(--text); }
+.miner-mw-mark.is-past .miner-mw-mark-label { font-weight: 700; color: var(--text); }
+
+.miner-mw-marker {
+  position: absolute;
+  left: -5px;
+  top: -2px;
+  width: 20px;
+  height: 4px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #0e1116, 0 0 12px rgba(255, 255, 255, 0.6);
+  transition: transform 0.25s ease;
+}
+
+/* The same gauge across, on small screens */
+.miner-mw-bar { position: relative; height: 14px; display: none; }
+
+.miner-mw-bar-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 8px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.miner-mw-bar-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 14px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #0e1116;
+}
+
+.miner-mw-next {
+  margin-top: auto;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #ffd95e;
+}
+
+/* A landmark passed, at the top of the scene between the panel and the menu */
+.miner-mw-toast {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  border: 1px solid var(--miner-gold);
+  border-radius: 16px;
+  background: rgba(14, 17, 22, 0.95);
+  animation: miner-mw-toast 0.4s ease-out both;
+}
+
+.miner-mw-toast[hidden] { display: none; }
+.miner-mw-toast-icon { flex: 0 0 auto; width: 28px; height: 28px; }
+.miner-mw-toast-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.miner-mw-toast-title { font-size: 16px; font-weight: 800; }
+.miner-mw-toast-text { font-size: 13px; line-height: 1.5; color: #c9d1dd; }
+
+@keyframes miner-mw-toast {
+  from { transform: translateY(-14px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The zoom menu, on the right (along the bottom on small screens) */
+.miner-mw-rail {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 178px;
+  box-sizing: border-box;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid #2a3140;
+  border-radius: 16px;
+  background: rgba(10, 12, 17, 0.85);
+  transform: translateY(-50%);
+}
+
+.miner-mw-rail-btn {
+  width: 100%;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.miner-mw-rail-btn > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.miner-mw-rail-btn[aria-current="true"] { background: #1f2a3a; color: var(--text); }
+.miner-mw-rail-btn:disabled { color: #5a6478; cursor: default; }
+
+.miner-mw-rail-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid #5a6478;
+  border-radius: 50%;
+}
+
+.miner-mw-rail-btn[aria-current="true"] .miner-mw-rail-dot { border: 0; background: var(--miner-milky); }
+.miner-mw-rail-btn:disabled .miner-mw-rail-dot { border-color: #3a4252; }
+
+.miner-mw-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(10, 12, 17, 0.85);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--primary);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+/* Small screens (the script sets is-narrow under 860 px): the menu along the bottom, the panel a bar along the top,
+   the card a sheet at the bottom */
+.miner-mw-scene.is-narrow .miner-mw-rail {
+  left: 12px;
+  right: 12px;
+  top: auto;
+  bottom: 12px;
+  width: auto;
+  padding: 4px;
+  flex-direction: row;
+  transform: none;
+}
+
+.miner-mw-scene.is-narrow .miner-mw-rail-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 6px;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.miner-mw-scene.is-narrow .miner-mw-rail-dot { display: none; }
+
+.miner-mw-scene.is-narrow .miner-mw-panel {
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  bottom: auto;
+  width: auto;
+  padding: 12px 14px;
+  gap: 8px;
+}
+
+.miner-mw-scene.is-narrow .miner-mw-panel-head { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.miner-mw-scene.is-narrow .miner-mw-depth { font-size: 26px; }
+.miner-mw-scene.is-narrow .miner-mw-chip { align-self: flex-end; }
+.miner-mw-scene.is-narrow :is(.miner-mw-hard, .miner-mw-gauge) { display: none; }
+.miner-mw-scene.is-narrow .miner-mw-bar { display: block; }
+.miner-mw-scene.is-narrow .miner-mw-next { margin-top: 0; font-size: 12px; }
+
+.miner-mw-scene.is-narrow .miner-mw-card {
+  left: 12px;
+  right: 12px;
+  top: auto;
+  bottom: 68px;
+  width: auto;
+  padding: 16px;
+  gap: 10px;
+  transform: none;
+}
+
+.miner-mw-scene.is-narrow .miner-mw-toast { left: 12px; right: 12px; top: 128px; width: auto; }
+.miner-mw-scene.is-narrow .miner-mw-hint { bottom: 70px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .miner-mw-scene .miner-mw-rig-light,
+  .miner-mw-scene .miner-mw-sparks circle,
+  .miner-mw-dig-hint::after,
+  .miner-mw-toast {
+    animation: none;
+  }
+
+  .miner-mw-marker { transition: none; }
+}
+
+/* In an Anomaly the digging waits: the dig button does nothing and the scene is a little dimmer */
+.miner-prestige.is-milky.is-paused .miner-mw-svg { opacity: 0.6; }
+
+/* ----- The three cards under the scene */
+.miner-mw-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.miner-mw-info {
+  flex: 1 1 300px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 18px;
+  background: var(--secondary);
+}
+
+.miner-mw-info.is-atom { flex-direction: row; align-items: center; gap: 16px; }
+.miner-mw-info-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.miner-mw-info-title { margin: 0; font-size: 18px; font-weight: 800; }
+.miner-mw-info-text { margin: 0; font-size: 14px; line-height: 1.55; color: #c9d1dd; }
+.miner-mw-info-small { margin: 0; font-size: 12px; line-height: 1.5; color: var(--primary); }
+.miner-mw-info-btn { align-self: flex-start; margin-top: auto; }
+.miner-mw-info-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.miner-mw-perk-bar { height: 8px; overflow: hidden; border-radius: 4px; background: #262c37; }
+
+.miner-mw-perk-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: #5fd068;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.miner-mw-atom { flex: 0 0 auto; width: 84px; height: 84px; }
+.miner-mw-atom-shell { fill: none; stroke: var(--miner-milky); stroke-width: 1.5; }
+.miner-mw-atom-shell.is-empty { stroke: #3a4252; stroke-dasharray: 3 4; }
+.miner-mw-atom-nucleus { fill: var(--miner-milky); }
+.miner-mw-atom-electron { fill: #5fd068; }
+.miner-mw-atom-electron.is-empty { fill: none; stroke: #5fd068; stroke-width: 1.5; stroke-dasharray: 2 2; }
+
+.miner-mw-link {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--miner-milky);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.miner-mw-link:hover { color: #a9d4ff; text-decoration: underline; }
+
+/* The cards' full parts (drills, layer perks, the atom): one open at a time, closed when the page loads */
+.miner-milky [data-mw-part][hidden] { display: none; }
+.miner-milky [data-mw-part] > h3:focus { outline: none; } /* focused by the card's button, only so a screen reader goes on from there */
+.miner-mw-info-btn[aria-expanded="true"] { background: #262c37; color: var(--text); }
+
+/* A drill whose layer isn't reached yet: dashed and faint, with where it opens instead of a price */
+.miner-perk.is-milky.is-locked {
+  border-style: dashed;
+  opacity: 0.4;
+}
+
+/* What the layers give: dashed until reached */
+.miner-milky-perks {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  list-style: none;
+}
+
+.miner-milky-perk {
+  padding: 14px;
+  display: flex;
+  gap: 12px;
+  border: 1px dashed color-mix(in srgb, var(--text) 20%, transparent);
+  border-radius: 14px;
+  background: var(--background);
+  opacity: 0.7;
+}
+
+.miner-milky-perk.is-reached {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--view) 50%, transparent);
+  background: color-mix(in srgb, var(--view) 9%, var(--background));
+  opacity: 1;
+}
+
+.miner-milky-perk-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--view) 14%, transparent);
+  font-size: 1.4rem;
+}
+
+.miner-milky-perk-info {
+  display: grid;
+  gap: 4px;
+}
+
+.miner-milky-perk-name {
+  font-weight: 700;
+}
+
+.miner-milky-perk-text {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  opacity: 0.75;
+}
+
+.miner-milky-perk-where {
+  color: var(--view);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* The atom */
+.miner-atom {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+@media (max-width: 640px) {
+  .miner-atom {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+.miner-atom-picture {
+  --shell-gap: 52px; /* how much further out each shell is */
+  position: relative;
+  width: 260px;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.miner-atom-nucleus {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  translate: -50% -50%;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--view) 60%, transparent));
+  animation: miner-spin 40s linear infinite;
+}
+
+.miner-atom-shell {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--shell) * var(--shell-gap) * 2);
+  height: calc(var(--shell) * var(--shell-gap) * 2);
+  translate: -50% -50%;
+  border: 2px dashed color-mix(in srgb, var(--view) 45%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: miner-spin 30s linear infinite;
+}
+
+.miner-atom-electron {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--angle)) translate(calc(var(--shell) * var(--shell-gap))) rotate(calc(-1 * var(--angle)));
+  border: 2px solid color-mix(in srgb, var(--view) 60%, transparent);
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: box-shadow 0.2s, background 0.2s;
+}
+
+.miner-atom-electron.is-empty {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-style: dashed;
+  cursor: default;
+  opacity: 0.4;
+}
+
+.miner-atom-electron.is-learned {
+  background: var(--view);
+  color: var(--on-view);
+}
+
+.miner-atom-electron.is-excited {
+  box-shadow: 0 0 16px var(--view);
+}
+
+.miner-atom-electron[aria-pressed="true"] {
+  outline: 3px solid #ffd95e;
+  outline-offset: 2px;
+}
+
+.miner-atom-electron:focus-visible {
+  outline: 3px solid var(--text);
+}
+
+.miner-atom-info {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--background);
+}
+
+.miner-atom-name {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.miner-atom-text {
+  margin: 0 0 8px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.miner-atom-level {
+  margin: 0 0 12px;
+  color: var(--view);
+  font-weight: 700;
+}
+
+.miner-atom-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.miner-atom-cap {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* The Settings popup's switches */
+.miner-setting {
+  margin: 8px 0;
+}
+
+/* The Settings popup's big numbers choice (names or scientific) */
+.miner-setting-group {
+  margin: 14px 0 0;
+  padding: 0;
+  border: none;
+}
+
+.miner-setting-group legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+/* Blue Marble: the asteroid skin for reaching the centre of the Earth */
+:is(.miner-asteroid, .miner-shop-swatch)[data-skin="earth"] { --rock-light: #bfe8ff; --rock: #3b7ddd; --rock-dark: #0b2a5c; --rock-glow: rgba(95, 208, 104, 0.4); }
+.miner-comet[data-skin="earth"] { --miner-gold: #5fd068; }
+
+/* Less motion: the galaxy, the rings and the atom hold still, and Earth doesn't wobble, flow, glow, blink or spin */
+@media (prefers-reduced-motion: reduce) {
+  .miner-prestige.is-milky .miner-art-ring.is-1,
+  .miner-prestige.is-milky .miner-art-ring.is-2,
+  .miner-prestige-art > .miner-art-galaxy,
+  .miner-atom-nucleus,
+  .miner-atom-shell,
+  .miner-planet.is-hit,
+  .miner-planet-flow,
+  .miner-planet-glow,
+  .miner-planet.is-drilling .miner-planet-rig-light,
+  .miner-planet.is-drilling .miner-planet-bit,
+  .miner-planet.is-hit-again {
+    animation: none;
+  }
+}
+
+/* The Milky Way's drill cards (renderDrills() in spaceOreMiner.js): four in a row where there's room, each with the
+   owned/cap bar, its speed, the tree's progress, the ability's button (amber) and Buy (blue) / Skill tree */
+.miner-drill-cards {
+  margin: 0 0 var(--miner-gap);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  list-style: none;
+}
+
+.miner-drill-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid #2a3140;
+  border-radius: 14px;
+  background: var(--secondary);
+}
+
+.miner-drill-card.is-affordable {
+  border-color: color-mix(in srgb, var(--miner-milky) 60%, transparent);
+}
+
+.miner-drill-card.is-locked {
+  border-style: dashed;
+}
+
+.miner-drill-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.miner-drill-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.miner-drill-icon .miner-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.miner-drill-card.is-locked .miner-drill-icon {
+  opacity: 0.6;
+}
+
+.miner-drill-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.miner-drill-name {
+  font-weight: 800;
+}
+
+.miner-drill-owned,
+.miner-drill-upgrades {
+  font-size: 0.85rem;
+  color: var(--primary);
+}
+
+.miner-drill-rate {
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.miner-drill-bar {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: none;
+  border-radius: 4px;
+  background: #262c37;
+  overflow: hidden;
+}
+
+.miner-drill-bar::-webkit-progress-bar {
+  background: #262c37;
+}
+
+.miner-drill-bar::-webkit-progress-value {
+  border-radius: 4px;
+  background: #5fd068;
+}
+
+.miner-drill-bar::-moz-progress-bar {
+  border-radius: 4px;
+  background: #5fd068;
+}
+
+.miner-drill-ability {
+  min-height: 44px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--miner-engine);
+  border-radius: 12px;
+  background: #2a2016;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.miner-drill-ability:disabled {
+  border-color: #3a4252;
+  background: transparent;
+  color: var(--primary);
+  cursor: default;
+}
+
+.miner-drill-ability.is-on {
+  border-color: var(--miner-engine);
+  color: var(--miner-engine);
+}
+
+.miner-drill-ability-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.miner-drill-ability-icon .miner-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.miner-drill-buttons {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.miner-drill-buy,
+.miner-drill-tree,
+.miner-tree-buy {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.miner-drill-buy,
+.miner-tree-buy {
+  flex: 1 1 auto;
+  border: none;
+  background: var(--miner-milky);
+  color: var(--background);
+}
+
+.miner-drill-tree {
+  flex: none;
+  border: 1px solid #3a4252;
+  background: transparent;
+  color: var(--text);
+}
+
+.miner-drill-buy:disabled,
+.miner-tree-buy:disabled {
+  background: #2a3140;
+  color: var(--primary);
+  cursor: default;
+}
+
+:is(.miner-drill-buy, .miner-drill-tree, .miner-drill-ability, .miner-tree-buy, .miner-tree-node):focus-visible {
+  outline: 3px solid var(--miner-gold);
+  outline-offset: 2px;
+}
+
+/* A drill's skill tree (renderTree()): the nodes on a 780 × 520 drawing that keeps its shape (scrolls sideways on
+   narrow screens), with the picked node's details beside it */
+.games-dialog.miner-popup.miner-tree-popup {
+  width: min(1140px, calc(100vw - 32px));
+}
+
+.miner-tree-sub {
+  color: var(--primary);
+  font-size: 0.9rem;
+}
+
+.miner-tree-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 16px;
+  align-items: start;
+}
+
+.miner-tree-scroll {
+  overflow-x: auto;
+  border-radius: 16px;
+}
+
+.miner-tree-canvas {
+  position: relative;
+  min-width: 560px;
+  aspect-ratio: 780 / 520;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 0%, #1c2433 0%, #12161d 70%);
+  border: 1px solid #2a3140;
+}
+
+.miner-tree-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.miner-tree-lines line {
+  stroke: #3a4252;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.miner-tree-lines line.is-owned {
+  stroke: var(--miner-milky);
+}
+
+.miner-tree-root,
+.miner-tree-label,
+.miner-tree-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.miner-tree-root {
+  padding: 6px 12px 6px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid #5fd068;
+  border-radius: 12px;
+  background: #16261b;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.miner-tree-root-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.miner-tree-root-icon .miner-icon,
+.miner-tree-node-icon .miner-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.miner-tree-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.miner-tree-node {
+  width: 8.5%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  min-width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #5a6478;
+  border-radius: 12px;
+  background: #151920;
+  cursor: pointer;
+}
+
+/* Sized from the node's width (a height in % would grow the node instead) */
+.miner-tree-node-icon {
+  width: 60%;
+  aspect-ratio: 1;
+  display: block;
+}
+
+.miner-tree-node-icon .miner-icon {
+  display: block;
+}
+
+.miner-tree-node.is-locked .miner-tree-node-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.miner-tree-node.is-ready {
+  border: 2px solid #3a4252;
+  background: #1b2029;
+}
+
+.miner-tree-node.is-owned {
+  border: 2px solid var(--miner-milky);
+  background: #223349;
+}
+
+.miner-tree-node.is-circle {
+  border-radius: 50%;
+}
+
+.miner-tree-node.is-diamond {
+  border-radius: 8px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.miner-tree-node.is-diamond .miner-tree-node-icon {
+  transform: rotate(-45deg);
+}
+
+.miner-tree-node.is-diamond.is-owned {
+  border-color: var(--miner-engine);
+  background: #2a2016;
+}
+
+.miner-tree-node.is-hexagon {
+  width: 11%;
+  border: none;
+  border-radius: 0;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0% 50%);
+  background: #2a3140;
+}
+
+.miner-tree-node.is-hexagon.is-ready {
+  background: #4a4128;
+}
+
+.miner-tree-node.is-hexagon.is-owned {
+  background: var(--miner-gold);
+}
+
+.miner-tree-node.is-picked {
+  box-shadow: 0 0 0 3px var(--background), 0 0 0 6px var(--miner-gold);
+}
+
+.miner-tree-info {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #2a3140;
+  border-radius: 16px;
+  background: var(--background);
+}
+
+.miner-tree-kind {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2a3140;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.miner-tree-name {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.games-dialog .miner-tree-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #c9d1dd;
+}
+
+.miner-tree-details {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 0.85rem;
+}
+
+.miner-tree-details dt {
+  color: var(--primary);
+}
+
+.miner-tree-details dd {
+  margin: 0;
+}
+
+.miner-tree-legend {
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--primary);
+}
+
+.miner-tree-legend li::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  display: inline-block;
+  vertical-align: -1px;
+  border-radius: 3px;
+}
+
+.miner-tree-legend .is-owned::before {
+  border: 2px solid var(--miner-milky);
+  background: #223349;
+}
+
+.miner-tree-legend .is-ready::before {
+  border: 2px solid #3a4252;
+  background: #1b2029;
+}
+
+.miner-tree-legend .is-locked::before {
+  border: 1px dashed #5a6478;
+  background: #151920;
+}
+
+@media (max-width: 860px) {
+  .miner-tree-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A landmark passed on the way down (announceLandmarks()): a flag, gold like the design's, with its title on a line of its own */
+.miner-toast.is-landmark {
+  border-left-color: var(--miner-gold);
+}
+
+.miner-toast-title {
+  display: block;
+  font-weight: 800;
+}
+
+/* A Tier III Anomaly's reward (anomalyStats()): a whole row, as it's a sentence */
+.miner-anomaly-stat.is-wide {
+  grid-column: 1 / -1;
 }

@@ -26,7 +26,8 @@
 // Opening the page deletes the user's games that were made but never reported (they don't count as played), so there
 // are only ever the games played and the one waiting. A second tab's waiting game goes with it, and that tab's next
 // score is lost (the page then asks for a new game and carries on).
-// Used by games/slope/move, games/slope/index (the next game) and games/slope/leaderboard.
+// Used by games/slope/move, games/slope/index (the next game), games/slope/leaderboard and the Games home's best score
+// (assets/php/games/home.php).
 require_once __DIR__ . '/../../database.php';
 require_once __DIR__ . '/../../userSettings.php'; // whether a new game counts on the leaderboard
 
@@ -52,6 +53,16 @@ function hbHubSlopeNew(PDO $db, int $userId, bool $deleteWaiting = true): array
     $db->prepare('INSERT INTO `HBHub-SlopeGames` (userId, gameResult, gameLeaderboard, gameCreatedTimestamp) VALUES (?, ?, ?, UTC_TIMESTAMP(3))')
         ->execute([$userId, HBHUB_SLOPE_PLAYING, hbHubLeaderboardsFlag($db, $userId)]);
     return ['game' => (int) $db->lastInsertId()];
+}
+
+/**
+ * The user's best score, from the games that count (for the Games home). 0 before their first.
+ */
+function hbHubSlopeBest(PDO $db, int $userId): int
+{
+    $statement = $db->prepare('SELECT COALESCE(MAX(gameScore), 0) FROM `HBHub-SlopeGames` WHERE userId = ? AND gameResult = ?');
+    $statement->execute([$userId, HBHUB_SLOPE_FINISHED]);
+    return (int) $statement->fetchColumn();
 }
 
 /**

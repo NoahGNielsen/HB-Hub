@@ -664,8 +664,8 @@ function hbHubMinerWeeklyMedals(PDO $db, int $userId): array
 
 /**
  * The leaderboard titles of $userIds (HBHUB_MINER_TITLES): user id => the name of the first one each has, for the
- * ones who have one. An Anomaly's counts once it's finished alone or in a stack (HBHub-MinerAnomalyTimes); an Engine's
- * once they've given parts to that Engine and its title stage is done.
+ * ones who have one. An Anomaly's counts once it's finished alone or in a stack (HBHub-MinerAnomalyTimes), a tier's once
+ * every Anomaly of the tier is; an Engine's once they've given parts to that Engine and its title stage is done.
  *
  * @param list<int> $userIds
  * @return array<int, string>
@@ -678,6 +678,24 @@ function hbHubMinerTitles(PDO $db, array $userIds): array
     $in = implode(', ', array_fill(0, count($userIds), '?'));
     $has = [];
     foreach (HBHUB_MINER_TITLES as $title) {
+        if (isset($title['tier'])) {
+            // Everyone in $userIds who has finished each of the tier's Anomalies: the ones left after each is checked
+            $left = $userIds;
+            foreach (HBHUB_MINER_ANOMALIES as $anomalyId => $anomaly) {
+                if ($anomaly['tier'] !== $title['tier'] || $left === []) {
+                    continue;
+                }
+                $leftIn = implode(', ', array_fill(0, count($left), '?'));
+                $statement = $db->prepare('SELECT DISTINCT timeUserId FROM `HBHub-MinerAnomalyTimes`
+                    WHERE timeWeek = 0 AND FIND_IN_SET(?, REPLACE(timeAnomaly, \'+\', \',\')) > 0 AND timeUserId IN (' . $leftIn . ')');
+                $statement->execute([$anomalyId, ...$left]);
+                $left = array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+            }
+            foreach ($left as $userId) {
+                $has[$userId] ??= $title['name'];
+            }
+            continue;
+        }
         if (isset($title['anomaly'])) {
             $statement = $db->prepare('SELECT DISTINCT timeUserId FROM `HBHub-MinerAnomalyTimes`
                 WHERE timeWeek = 0 AND FIND_IN_SET(?, REPLACE(timeAnomaly, \'+\', \',\')) > 0 AND timeUserId IN (' . $in . ')');

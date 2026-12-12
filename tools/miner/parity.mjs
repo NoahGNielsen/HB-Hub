@@ -1,0 +1,90 @@
+// The JS half of Ore Mining Inc.'s parity test (tools/miner/parity.sh). Reads what parity.php printed (each fixture's
+// saves, with the game each started from as hbHubMinerNormalize() made it), plays every save again from that start
+// through the page's own rules (spaceOreMiner.js, loaded by rules.mjs) with a copy of hbHubMinerReplay()'s loop, and
+// compares the end game with PHP's exactly: every number must be the same double. Prints the differences and exits 1
+// on any. Use: node parity.mjs php-output.json
+import { readFileSync } from 'node:fs';
+import { loadRules, readConfig } from './rules.mjs';
+
+const R = loadRules(readConfig());
+const MAX_ACTIONS = R.CONFIG.maxActions ?? 2000;
+const ONLINE_MS = R.CONFIG.onlineMs ?? 90000;
+const CLICKS_PER_SECOND = R.CONFIG.clicksPerSecond;
+
+/** hbHubMinerReplay() without giving to the Engine and without recovered actions, on the page's rules. */
+function replay(s, actions, now) {
+    const since = Math.min(R.gameOf(s).tick, now);
+    const fullUntil = since + ONLINE_MS;
+    let clicksLeft = Math.floor((now - since) / 1000 * CLICKS_PER_SECOND) + CLICKS_PER_SECOND;
+    let offlineOre = 0;
+    for (let action of actions.slice(0, MAX_ACTIONS)) {
+        if (!action || typeof action !== 'object') continue;
+        action = { ...action };
+        if (action.type === 'click' || action.type === 'dig') {
+            action.count = Math.min(Math.trunc(Number(action.count ?? 0)), clicksLeft);
+            clicksLeft -= Math.max(0, action.count);
+        }
+        const at = Number.isFinite(Number(action.at)) ? Math.trunc(Number(action.at)) : now;
+        offlineOre += R.advanceGame(s, Math.max(R.gameOf(s).tick, Math.min(at, now)), fullUntil, null);
+        if (action.type === 'shard' && R.gameOf(s).tick > fullUntil) continue;
+        if (R.apply(s, action, null)) R.checkAchievements(s);
+    }
+    offlineOre += R.advanceGame(s, now, fullUntil, null);
+    R.checkAchievements(s);
+    return offlineOre;
+}
+
+/** Where a and b differ (PHP's empty array and JS's empty object count as the same), as "path: php vs js" lines. */
+function diff(a, b, path, out) {
+    const empty = (v) => v && typeof v === 'object' && Object.keys(v).length === 0;
+    if (empty(a) && empty(b)) return out;
+    if (typeof a === 'number' && typeof b === 'number') {
+        if (!Object.is(a, b) && !(a === 0 && b === 0)) out.push(`${path}: ${a} vs ${b}`);
+        return out;
+    }
+    if (a && b && typeof a === 'object' && typeof b === 'object') {
+        for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) diff(a[key], b[key], `${path}.${key}`, out);
+        return out;
+    }
+    if (a !== b) out.push(`${path}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+    return out;
+}
+
+// What some fixtures must end in, on top of PHP and JS agreeing: fixture => [a check per save, giving the lines wrong]
+const EXPECT = {
+    moonOpen: [ // Earth's centre in the first save: Core Sample's Human Knowledge opens the Moon (Knowledge Level 9)
+        (end) => (end.achievements?.includes('openMoon') ? [] : ['the Moon did not open at Earth\'s centre']),
+    ],
+    knowledge: [ // Human Knowledge passes 1,000,000 in the first save: Knowledge Level 6 and its achievement
+        (end) => (end.achievements?.includes('knowledgeLevel6') ? [] : ['Knowledge Level 6 was not reached in the first save']),
+    ],
+    ironGoal: [ // a run started at 2e23 gets the lower goal and finishes, and a new one gets the goal in the game
+        (end) => (end.anomalies?.ironUniverse && end.anomaly === null ? [] : ['the Iron Universe started at 2e23 did not finish at the lower goal']),
+        (end) => (end.anomaly?.goal === R.CONFIG.anomalies.ironUniverse.goal ? []
+            : [`a new Iron Universe's goal is ${end.anomaly?.goal}, not ${R.CONFIG.anomalies.ironUniverse.goal}`]),
+    ],
+};
+
+const php = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+let failed = 0;
+for (const [name, rows] of Object.entries(php)) {
+    const fixture = JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
+    rows.forEach((row, i) => {
+        const s = structuredClone(row.start);
+        const offline = replay(s, structuredClone(fixture.saves[i].actions), fixture.saves[i].now);
+        // JSON both ways, so -0, 1.0 and the like look the same as in PHP's output
+        const lines = diff(row.end, JSON.parse(JSON.stringify(s)), 'state', []);
+        const phpOffline = row.offline ? row.offline.ore : 0;
+        if (!Object.is(phpOffline, offline) && !(phpOffline === 0 && offline === 0)) lines.push(`offline ore: ${phpOffline} vs ${offline}`);
+        lines.push(...(EXPECT[name]?.[i]?.(row.end) ?? []));
+        if (lines.length) {
+            failed++;
+            console.log(`FAIL ${name} save ${i + 1}: ${lines.length} differences`);
+            lines.slice(0, 25).forEach((line) => console.log('  ' + line));
+        } else {
+            console.log(`ok   ${name} save ${i + 1}`);
+        }
+    });
+}
+console.log(failed ? `${failed} saves differ` : 'all the same');
+process.exit(failed ? 1 : 0);

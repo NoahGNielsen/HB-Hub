@@ -33,6 +33,14 @@
 // Anomalies (HBHUB_MINER_ANOMALIES) are challenge runs: a universe of their own with a twist in the rules, kept inside
 // the save ('anomaly', see hbHubMinerNewState()). While the player is in one, everything they do happens in there, and
 // their own game waits and mines as if they were away; finishing one gives the Engine parts.
+//
+// The Milky Way (HBHUB_MINER_PLANETS and the rest of its block) is a world of its own, bought once with Dark Matter and
+// kept in the save ('milkyWay'): digging into Earth for Geology, with clicks ('dig', counted with the asteroid's) and
+// drills (which dig in hbHubMinerAdvance(), in the player's own game only), the layers' perks and the atom's electrons.
+// None of it multiplies production.
+//
+// The test site (dev.noahgajnielsen.dk) shares the live database, so there the game plays a copy of each save in
+// HBHub-MinerDevSaves (hbHubMinerSavesTable()), and gives no parts to the Engine.
 // Used by games/spaceOreMiner/ (the page), games/spaceOreMiner/save (the JSON the page saves to) and its leaderboard.
 require_once __DIR__ . '/../../database.php';
 require_once __DIR__ . '/engine.php';
@@ -63,11 +71,28 @@ const HBHUB_MINER_ANTI_BONUS_REACTOR = 0.15; // with Antimatter Reactor
 const HBHUB_MINER_RIP_ANTI = 10000; // Antimatter to earn in a multiverse before a Big Rip
 const HBHUB_MINER_STRANGE_UNIT = 1000; // Antimatter for the first Strange Matter, see hbHubMinerStrangeTotal()
 const HBHUB_MINER_STRANGE_STEPS = [1, 1.12, 1.25, 1.4, 1.6, 1.8, 2, 2.24, 2.5, 2.8, 3.15, 3.55, 4, 4.5, 5, 5.6, 6.3, 7.1, 8, 9]; // a Strange Matter at each of these times a power of ten (times the unit), 20 for every ten times as much
-const HBHUB_MINER_STRANGE_BONUS = 1; // production per Strange Matter ever earned
+// Production is multiplied by this to the power of the Strange Matter ever earned (hbHubMinerStrangeMultiplier()), so
+// each one adds 0.5% to all the ones before it. It used to be + 100% each, added up (1 + Strange Matter).
+const HBHUB_MINER_STRANGE_BASE = 1.005;
 const HBHUB_MINER_LEFTOVER_ORE = 1e7; // ore every run starts with, with Big Bang Leftovers
 const HBHUB_MINER_COMET_WAIT_MS = [60000, 180000]; // between two comets, halved with Comet Radar
 const HBHUB_MINER_COMET_STAY_MS = 12000; // on screen, doubled with Comet Magnet
 const HBHUB_MINER_DIAMOND_CHANCE = 0.05; // with Lucky Stars
+// Diamond Comet pity: each comet that isn't a Diamond raises the Diamond chance by this (only when there is a chance at
+// all, with Lucky Stars or Strange Diamonds), up to a chance of HBHUB_MINER_DIAMOND_PITY_MAX in all. Counted in the save's
+// diamondPity, back to 0 when a Diamond Comet shows up (see hbHubMinerCometKind() and hbHubMinerCometGone()).
+const HBHUB_MINER_DIAMOND_PITY_STEP = 0.005;
+const HBHUB_MINER_DIAMOND_PITY_MAX = 0.25;
+
+// What finishing the long Anomalies gives for good, from the player's finished ones (hbHubMinerClearedList(), the save's
+// 'cleared'): the Tier III ones each, and every Anomaly of a tier ('tier1' to 'tier3'). None of it is main production.
+const HBHUB_MINER_CLEARED_STRANGE_IRON = 0.001; // Iron Universe: Strange Matter's base +this (1.005 -> 1.006)
+const HBHUB_MINER_CLEARED_STRANGE_TIER3 = 0.002; // every Tier III one: +this more (1.008 with Iron Universe)
+const HBHUB_MINER_CLEARED_GOAL = 0.85; // The Gauntlet: every Anomaly's goal times this, the weekly one's too
+const HBHUB_MINER_CLEARED_DIG_CLICKS = 2; // Hands Only: clicks on the planets dig this many times as far
+const HBHUB_MINER_CLEARED_EXCITE = 5; // Naked Singularity: the electrons' highest energy level +this
+const HBHUB_MINER_CLEARED_CURRENCY = 0.1; // every Tier I one: +10% Geology (each planet's currency)
+const HBHUB_MINER_CLEARED_PITY_MAX = 0.3; // every Tier II one: the Diamond Comet pity goes up to this instead
 const HBHUB_MINER_CRIT_CHANCE = 0.05;
 const HBHUB_MINER_CRIT_MULTIPLIER = 10;
 const HBHUB_MINER_HEAD_START = 10; // Mining Drones with Head Start
@@ -99,6 +124,7 @@ const HBHUB_MINER_SALT_ANOMALY = 7; // an Anomaly's own seed, from the save's an
 const HBHUB_MINER_SALT_WEEKLY = 8; // not the save's luck either: the week's Anomaly is the same for everyone (hbHubMinerWeeklyMods())
 const HBHUB_MINER_SALT_SHIFT_SPARE = 9; // the day's spare Shift, the same for everyone too (hbHubMinerShiftSpare())
 const HBHUB_MINER_SALT_SHARD = 10; // when in its slot each Star Shard flies past (hbHubMinerShardAt())
+const HBHUB_MINER_SALT_DIG_SHARD = 11; // whether a click on Earth in diamond country finds a Star Shard (hbHubMinerDigShards())
 
 // Every 'icon' below (and in the upgrades after it) is the name of a drawn icon in assets/images/spaceOreMiner/icons.svg.
 // Every upgrade's 'text' says what it does first, then a joke.
@@ -603,13 +629,13 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'skillAll' => ['name' => 'Know-It-All', 'text' => 'Learn every skill in the skill tree.', 'stat' => 'allSkills', 'at' => 1],
     // The endgame: Anomalies (alone or in a stack counts, see hbHubMinerAnomalyDone()) and the Cosmic Engine
     'anomaly1' => ['name' => 'Something\'s Off', 'text' => 'Finish an Anomaly.', 'stat' => 'anomalies', 'at' => 1],
-    'tier1All' => ['name' => 'Ripple Effect', 'text' => 'Finish every Tier I Anomaly.', 'stat' => 'tier:1', 'at' => 4],
-    'tier2All' => ['name' => 'Torn to Pieces', 'text' => 'Finish every Tier II Anomaly.', 'stat' => 'tier:2', 'at' => 5],
-    'nakedSingularity' => ['name' => 'Nothing to Hide', 'text' => 'Finish Naked Singularity.', 'stat' => 'anomaly:nakedSingularity', 'at' => 1],
-    'ironUniverse' => ['name' => 'Iron Will', 'text' => 'Finish Iron Universe.', 'stat' => 'anomaly:ironUniverse', 'at' => 1],
-    'handsOnly' => ['name' => 'Hands Down', 'text' => 'Finish Hands Only.', 'stat' => 'anomaly:handsOnly', 'at' => 1],
-    'gauntlet' => ['name' => 'Gauntlet Runner', 'text' => 'Finish The Gauntlet.', 'stat' => 'anomaly:gauntlet', 'at' => 1],
-    'tier3All' => ['name' => 'Singular', 'text' => 'Finish every Tier III Anomaly.', 'stat' => 'tier:3', 'at' => 4],
+    'tier1All' => ['name' => 'Ripple Effect', 'text' => 'Finish every Tier I Anomaly. +10% Geology for good.', 'stat' => 'tier:1', 'at' => 4],
+    'tier2All' => ['name' => 'Torn to Pieces', 'text' => 'Finish every Tier II Anomaly. The Diamond Comet pity goes up to 30%.', 'stat' => 'tier:2', 'at' => 5],
+    'nakedSingularity' => ['name' => 'Nothing to Hide', 'text' => 'Finish Naked Singularity. Electrons go 5 energy levels higher.', 'stat' => 'anomaly:nakedSingularity', 'at' => 1],
+    'ironUniverse' => ['name' => 'Iron Will', 'text' => 'Finish Iron Universe. Strange Matter\'s base +0.001.', 'stat' => 'anomaly:ironUniverse', 'at' => 1],
+    'handsOnly' => ['name' => 'Hands Down', 'text' => 'Finish Hands Only. Clicks on the planets dig twice as far.', 'stat' => 'anomaly:handsOnly', 'at' => 1],
+    'gauntlet' => ['name' => 'Gauntlet Runner', 'text' => 'Finish The Gauntlet. Every Anomaly\'s goal is 15% lower.', 'stat' => 'anomaly:gauntlet', 'at' => 1],
+    'tier3All' => ['name' => 'Singular', 'text' => 'Finish every Tier III Anomaly. Strange Matter\'s base +0.002 and the title Tamer of Rifts.', 'stat' => 'tier:3', 'at' => 4],
     'stack2' => ['name' => 'Double Trouble', 'text' => 'Finish a stack of 2 Anomalies.', 'stat' => 'stack', 'at' => 2],
     'stack4' => ['name' => 'Four of a Kind', 'text' => 'Finish a stack of 4 Anomalies.', 'stat' => 'stack', 'at' => 4],
     // (id from when it was 6: no stack of 6 can be done any more, see HBHUB_MINER_ANOMALY_CLASHES)
@@ -619,6 +645,31 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'engine1' => ['name' => 'Crew Member', 'text' => 'Give a Starbound Part.', 'stat' => 'engineGiven', 'at' => 1],
     'engine1000' => ['name' => 'Chief Engineer', 'text' => 'Give 1,000 Starbound Parts.', 'stat' => 'engineGiven', 'at' => 1000],
     'shiftDay' => ['name' => 'Full Shift', 'text' => 'Do all of a day\'s Starbound Shifts.', 'stat' => 'shiftDays', 'at' => 1],
+    // The Milky Way (depth:<planet> is how deep that planet is dug, in km: the layers' tops, then its centre)
+    'milkyWay' => ['name' => 'Close to Home', 'text' => 'Unlock the Milky Way.', 'stat' => 'milkyWay', 'at' => 1],
+    'earthKola' => ['name' => 'Deeper Than Anyone', 'text' => 'Dig past the Kola Superdeep Borehole, 12.262 km down.', 'stat' => 'depth:earth', 'at' => 12.262],
+    'earthMantle' => ['name' => 'Through the Crust', 'text' => 'Dig through Earth\'s crust into the mantle.', 'stat' => 'depth:earth', 'at' => 35],
+    'earthDiamonds' => ['name' => 'Diamond Country', 'text' => 'Dig down to 150 km, where diamonds form.', 'stat' => 'depth:earth', 'at' => 150],
+    'earthTransition' => ['name' => 'The Transition Zone', 'text' => 'Dig down to the transition zone, 410 km down.', 'stat' => 'depth:earth', 'at' => 410],
+    'earthLowerMantle' => ['name' => 'The Lower Mantle', 'text' => 'Dig down to the lower mantle, 660 km down.', 'stat' => 'depth:earth', 'at' => 660],
+    'earthDLayer' => ['name' => 'The Bottom of the Mantle', 'text' => 'Dig down to the D″ layer, 2,700 km down.', 'stat' => 'depth:earth', 'at' => 2700],
+    'earthOuterCore' => ['name' => 'Liquid Iron', 'text' => 'Dig down to Earth\'s outer core.', 'stat' => 'depth:earth', 'at' => 2890],
+    'earthFLayer' => ['name' => 'Almost Solid', 'text' => 'Dig down to the F layer, 5,000 km down.', 'stat' => 'depth:earth', 'at' => 5000],
+    'earthInnerCore' => ['name' => 'Heart of Iron', 'text' => 'Dig down to Earth\'s inner core.', 'stat' => 'depth:earth', 'at' => 5150],
+    'earthInnermost' => ['name' => 'The Heart of the Heart', 'text' => 'Dig down to the innermost inner core, 5,800 km down.', 'stat' => 'depth:earth', 'at' => 5800],
+    'earthCentre' => ['name' => 'Journey to the Centre', 'text' => 'Dig to the centre of the Earth.', 'stat' => 'depth:earth', 'at' => 6371],
+    'drill1' => ['name' => 'Power Tools', 'text' => 'Buy a drill.', 'stat' => 'drills', 'at' => 1],
+    'drill50' => ['name' => 'Drill Sergeant', 'text' => 'Have 50 drills.', 'stat' => 'drills', 'at' => 50],
+    'electron1' => ['name' => 'Quantum Leap', 'text' => 'Learn an electron in the atom.', 'stat' => 'electrons', 'at' => 1],
+    'excite5' => ['name' => 'Excited State', 'text' => 'Excite an electron to energy level 5.', 'stat' => 'excited', 'at' => 5],
+    'knowledge1' => ['name' => 'Well Read', 'text' => 'Have 100,000 Human Knowledge.', 'stat' => 'knowledge', 'at' => 1e5],
+    // Knowledge Levels (hbHubMinerKnowledgeLevel()): the sim has a top player at 6 on day 2, 7 on day 5 and 8 on day 13
+    // of the Milky Way, a new one on days 4.5, 10.5 and 27
+    'knowledgeLevel6' => ['name' => 'Scholar', 'text' => 'Reach Knowledge Level 6.', 'stat' => 'knowledgeLevel', 'at' => 6],
+    'knowledgeLevel7' => ['name' => 'Professor', 'text' => 'Reach Knowledge Level 7.', 'stat' => 'knowledgeLevel', 'at' => 7],
+    'knowledgeLevel8' => ['name' => 'Encyclopedic', 'text' => 'Reach Knowledge Level 8.', 'stat' => 'knowledgeLevel', 'at' => 8],
+    // A planet opened by its Knowledge Level (HBHUB_MINER_PLANET_UNLOCKS): one for each planet in it
+    'openMoon' => ['name' => 'One Small Step', 'text' => 'Open the Moon (Knowledge Level 9).', 'stat' => 'open:moon', 'at' => 1],
 ];
 
 // ----- The Cosmic Engine. Anyone with a Warp Jump can give Engine Parts: ore from their run (HBHUB_MINER_ENGINE_ORE_PARTS
@@ -929,9 +980,9 @@ const HBHUB_MINER_SHIFT_QUICK_MS = 60000; // quickWarps: less than a minute
 // after the first. The weekly Anomaly (hbHubMinerWeeklyMods()) is a stack picked from the week, the same for
 // everyone, worth HBHUB_MINER_ANOMALY_WEEKLY times as much that week.
 const HBHUB_MINER_ANOMALY_TIERS = [
-    1 => ['name' => 'Ripples', 'parts' => 25, 'afterglow' => 3600000, 'unlock' => 'strange', 'noAuto' => false, 'fresh' => false],
-    2 => ['name' => 'Tears', 'parts' => 100, 'afterglow' => 10800000, 'unlock' => 'theory', 'noAuto' => true, 'fresh' => false],
-    3 => ['name' => 'Singularities', 'parts' => 400, 'afterglow' => 43200000, 'unlock' => 'theory', 'noAuto' => false, 'fresh' => true],
+    1 => ['name' => 'Ripples', 'reward' => '+10% Geology for good', 'parts' => 25, 'afterglow' => 3600000, 'unlock' => 'strange', 'noAuto' => false, 'fresh' => false],
+    2 => ['name' => 'Tears', 'reward' => 'the Diamond Comet pity goes up to 30%', 'parts' => 100, 'afterglow' => 10800000, 'unlock' => 'theory', 'noAuto' => true, 'fresh' => false],
+    3 => ['name' => 'Singularities', 'reward' => 'Strange Matter\'s base +0.002 and the title Tamer of Rifts', 'parts' => 400, 'afterglow' => 43200000, 'unlock' => 'theory', 'noAuto' => false, 'fresh' => true],
 ];
 const HBHUB_MINER_ANOMALIES = [
     'deadHands' => ['name' => 'Dead Hands', 'icon' => 'glove', 'tier' => 1, 'goal' => 3e20,
@@ -953,12 +1004,22 @@ const HBHUB_MINER_ANOMALIES = [
     'speedOfLight' => ['name' => 'Speed of Light', 'icon' => 'warp', 'tier' => 2, 'goal' => 1e20,
         'text' => 'Reach the goal within 2 hours of starting, time away included, or the Anomaly is over.'],
     'nakedSingularity' => ['name' => 'Naked Singularity', 'icon' => 'strangelet', 'tier' => 3, 'goal' => 1e5, 'parts' => 800,
+        'reward' => 'Electrons go 5 energy levels higher',
         'text' => 'No twist at all, just the whole game from nothing, past a Big Rip: earn ten times the Antimatter one needs.'],
+    // Iron Universe's goal (12 Dec 2026, back to 1e21 after a day at 2e23 on dev): the sim fitted to the three real runs
+    // on the live database (tools/miner/README.md, "Iron Universe's goal") puts 1e21 at about 1,300 h for a player online
+    // 6 minutes a day and 85 h at 2 hours, near the geometric middle of the two limits (3e20 keeps idle players near
+    // 500 h, 5e22 keeps active ones above Hands Only and Naked Singularity). A goal can be lowered later without hurting
+    // anyone, never raised: a stored goal only ever goes down (hbHubMinerAnomalyLowerGoal()), so a run started at 2e23
+    // gets 1e21 at the next check.
     'ironUniverse' => ['name' => 'Iron Universe', 'icon' => 'rig', 'tier' => 3, 'goal' => 1e21, 'stat' => 'runOre',
+        'reward' => 'Strange Matter\'s base +0.001',
         'text' => 'No Warp Jumps at all: mine everything in one run.'],
     'handsOnly' => ['name' => 'Hands Only', 'icon' => 'neutronFist', 'tier' => 3, 'goal' => 1e6, 'stat' => 'darkEarned',
+        'reward' => 'Clicks on the planets dig twice as far',
         'text' => 'Buildings mine nothing by themselves. Each click (and each auto-click) mines 20% of what they would in a second instead.'],
     'gauntlet' => ['name' => 'The Gauntlet', 'icon' => 'gauntlet', 'tier' => 3, 'goal' => 3, 'stat' => 'darkEarned', 'parts' => 3000,
+        'reward' => 'Every Anomaly\'s goal is 15% lower, the weekly one\'s too',
         'afterglow' => 86400000, 'rules' => ['deadHands', 'darkSky', 'inflation', 'entropy'],
         'text' => 'Dead Hands, Dark Sky, Inflation and Entropy all at once, from nothing. Every run starts with one Space Pickaxe Guy, and Entropy stops after halving production twice.'],
 ];
@@ -1009,7 +1070,8 @@ const HBHUB_MINER_LIGHT_HOUR_MS = 3600000; // the Faster Than Light achievement
 // game's Skins view. 'unlock' is how it's earned: anomaly (that Anomaly finished, alone or in a stack), stage (that many of
 // the Engines' stages done, counted over all of them like engineStage, for everyone), crew (gave parts to that
 // Engine's last stage before it was done, crews in the save) or shop (bought for Star Shards in the Shard Shop, the
-// item of the same id in HBHUB_MINER_SHOP). 'moving' ones are animated.
+// item of the same id in HBHUB_MINER_SHOP) or planet (dug to the centre of that planet in the Milky Way,
+// hbHubMinerPlanetDone()). 'moving' ones are animated.
 const HBHUB_MINER_SKINS = [
     'entropy' => ['name' => 'Heat Death', 'unlock' => ['anomaly' => 'entropy'], 'moving' => false],
     'minimalist' => ['name' => 'Paper White', 'unlock' => ['anomaly' => 'minimalist'], 'moving' => false],
@@ -1042,6 +1104,7 @@ const HBHUB_MINER_SKINS = [
     'disco' => ['name' => 'Disco', 'unlock' => ['shop' => true], 'moving' => true],
     // A picture instead of colours (skinNoah.png), and the game's title says Noah Clicker while it's worn (renderStage())
     'noah' => ['name' => 'Noah', 'unlock' => ['shop' => true], 'moving' => false],
+    'earth' => ['name' => 'Blue Marble', 'unlock' => ['planet' => 'earth'], 'moving' => false],
 ];
 
 // ----- Star Shards: the rare currency. One flies past in every HBHUB_MINER_SHARD_SLOT_MS of time (slots counted from
@@ -1129,8 +1192,9 @@ const HBHUB_MINER_BACKDROPS = [
 ];
 
 // Titles by players' names on the leaderboard, the first one a player has (games/spaceOreMiner/leaderboard.php): for
-// finishing an 'anomaly', or for giving parts to 'engine' (by its number) once its title stage is done
+// finishing an 'anomaly' or every Anomaly of a 'tier', or for giving parts to 'engine' (by its number) once its title stage is done
 const HBHUB_MINER_TITLES = [
+    'tamer' => ['name' => 'Tamer of Rifts', 'tier' => 3], // every Anomaly of the tier finished
     'gauntlet' => ['name' => 'Gauntlet Runner', 'anomaly' => 'gauntlet'],
     'singularity' => ['name' => 'Singularity', 'anomaly' => 'nakedSingularity'],
     'forgemaster' => ['name' => 'Forgemaster', 'engine' => 2],
@@ -1141,6 +1205,227 @@ const HBHUB_MINER_ENTROPY_MS = 300000; // production halves after each this long
 const HBHUB_MINER_ENTROPY_STEPS = 1100; // after this many halvings it's 0 (a float can't be smaller), so no more pieces
 const HBHUB_MINER_MINIMALIST_MAX = 150; // buildings at once, in Minimalist
 const HBHUB_MINER_LIGHT_MS = 7200000; // to reach the goal in, in Speed of Light
+
+// ----- The Milky Way: a world of its own, bought once with Dark Matter ('milkyWay' in the save, kept for good: Big
+// Crunches and Big Rips never touch it). The player digs into the planets of our own solar system (Earth for now) by
+// clicking them and with drills, through their real layers, for each planet's own currency (Earth's is Geology). Each
+// layer reached gives a perk (HBHUB_MINER_LAYER_PERKS) and a new drill, and the currencies buy electrons in the atom
+// (HBHUB_MINER_ELECTRONS). None of it ever multiplies production. All the numbers to balance it are in this block.
+// The drills are the engine: a click digs a little by itself and a second of the drills' work, so clicking matters for
+// the first minutes and the drills take over after about ten. The deeper layers are harder ('hard'), so the start is
+// fast and the core is the grind. Balanced with a sim (3 hours a day online in three sessions, 3 clicks a second while
+// on, buying the best drill or electron by payback, drills at HBHUB_MINER_DRILL_AWAY while away). A top player (~1e125
+// ore a second, digging 2.25 times as fast as with none): the first Hand Auger paid back in about 1 minute, the bottom
+// of the crust in about 1 day, the outer core in 17 days, the inner core in 32 and the centre in about 46 days. A new
+// player (~1e10 ore a second): about 2 minutes, 2.3 days and 95 days, so about twice as slow. Those were before the
+// Knowledge Levels (12 Dec 2026, +10% digging for each power of ten of Human Knowledge): with them the sim's top player
+// reaches the centre in 28.5 days and the new one in 58 (tools/miner/sim/kn-b10-*.log). With the main game's prestige
+// (HBHUB_MINER_MILKY_CRUNCH_*, _WARP_*): 18 days for a top player (1M crunches, 10M warps, both capped), 28.5 for a mid
+// one (1e60 ore a second, 10k crunches, 100k warps) and 53 for a new one (5 crunches, 50 warps), sim/pr-*.log.
+const HBHUB_MINER_MILKY_WAY_COST = 100; // Dark Matter, to unlock it
+const HBHUB_MINER_EARTH_CLICK_KM = 0.000025; // km one click on a planet digs by itself (2.5 cm), before the speed-ups (hbHubMinerDigFactor())
+// The ore per second speeds digging up by 1 + log10(ore per second) / this (so a player on 1e125 ore a second digs about
+// twice as fast as one on 1e10, not 1e115 times)
+const HBHUB_MINER_DIG_ORE_DIVISOR = 100;
+// Knowledge Levels (12 Dec 2026): Human Knowledge (all the planets' currency ever earned) gives a level for each power
+// of HBHUB_MINER_KNOWLEDGE_BASE it has passed (floor(log_base(knowledge)), worked out by multiplying, never with log()),
+// and each level makes all digging HBHUB_MINER_KNOWLEDGE_DIG faster (1 + level x this, in hbHubMinerDigFactor()). Only
+// the Milky Way: it never touches the ore made, and nothing is dug in an Anomaly.
+const HBHUB_MINER_KNOWLEDGE_BASE = 10;
+const HBHUB_MINER_KNOWLEDGE_DIG = 0.1;
+// The main game's prestige in the Milky Way (12 Dec 2026, testers asked for it), on a log scale so a million Big
+// Crunches give a bit more than ten thousand, not a hundred times as much: Geology + STEP x log10(1 + all-time Big
+// Crunches) and digging + STEP x log10(1 + all-time Warp Jumps), each up to what CAP_AT of them give (+30% at a
+// million). The logs are rounded down to thousandths, as in hbHubMinerDigFactor(), so PHP and the script agree. Only
+// the Milky Way: never the ore made, and nothing is dug in an Anomaly ('crunches' and 'warps' are never reset outside
+// one, so they're all-time counts and players who have done many get it at once). hbHubMinerPrestigeBonus().
+const HBHUB_MINER_MILKY_CRUNCH_STEP = 0.05;
+const HBHUB_MINER_MILKY_CRUNCH_CAP_AT = 1000000;
+const HBHUB_MINER_MILKY_WARP_STEP = 0.05;
+const HBHUB_MINER_MILKY_WARP_CAP_AT = 1000000;
+// The planets that open with a Knowledge Level (the only way they open: "as humans learn more, we learn to travel
+// further"): planet => the level. Earth is always open. A planet is open while hbHubMinerKnowledgeLevel() is at least
+// its level (hbHubMinerPlanetOpen()), worked out each time, so nothing about it is in the save. Mars and the ones after
+// it go here too, and each planet's currency counts towards Human Knowledge with its 'knowledgeWeight', so a newer
+// planet's bigger numbers don't open the next ones at once.
+const HBHUB_MINER_PLANET_UNLOCKS = [
+    'moon' => ['name' => 'the Moon', 'level' => 9],
+];
+const HBHUB_MINER_DRILL_GROWTH = 1.15; // each drill costs this much more than the one before (like the buildings)
+// Diamond country: a click on Earth (not an auto-click) while the digging is between these depths (km) finds a Star Shard
+// with this chance (hbHubMinerDigShards()). It's where diamonds form, from the 150 km landmark to the 410 km one.
+const HBHUB_MINER_DIG_SHARD_FROM = 150;
+const HBHUB_MINER_DIG_SHARD_TO = 410;
+const HBHUB_MINER_DIG_SHARD_CHANCE = 0.0002; // 1 in 5,000 clicks
+const HBHUB_MINER_DRILL_AWAY = 0.25; // the share of their speed the drills dig at while you're away (times awayDig perks)
+const HBHUB_MINER_EXCITE_STEP = 0.2; // each energy level adds this share of an electron's base effect (added, never multiplied)
+const HBHUB_MINER_EXCITE_COST = 1.5; // level n costs the electron's own price times this to the power of n
+const HBHUB_MINER_EXCITE_PER_PLANET = 5; // the highest energy level, for each planet opened
+
+// The planets, one electron shell each ('shell' n holds 2n² electrons, as in real physics). 'currency' is what digging it
+// gives. 'layers' from the top down: 'to' is how deep (km) the layer goes, 'perKm' the currency for each km dug in it,
+// 'hard' how far the same work digs in it (0.5 = half as far) and 'perk' the HBHUB_MINER_LAYER_PERKS id reaching the top
+// of it gives (so the first layer has none). The bottom of the last layer is the planet's centre, where digging ends: it
+// gives 'centrePerk' and the asteroid skin 'skin' (HBHUB_MINER_SKINS). 'drills' dig 'km' a second each (before the
+// speed-ups and the hardness), cost 'cost' of the currency for the first and HBHUB_MINER_DRILL_GROWTH times as much for
+// each next one, and are unlocked for 'unlock' of it (0: from the start). Each has its own skill tree
+// (HBHUB_MINER_DRILL_TREE), whose nodes cost more the higher its 'tier' (0 to 3), and whose diamond node gives its
+// 'ability' (HBHUB_MINER_DRILL_ABILITIES).
+// More planets (the Moon, Mars, ...) only need adding here, with their electrons in HBHUB_MINER_ELECTRONS.
+const HBHUB_MINER_PLANETS = [
+    'earth' => ['name' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample',
+        'knowledgeWeight' => 1, // each Geology ever earned counts as this much Human Knowledge (hbHubMinerMilkyStat())
+        'layers' => [
+            'crust' => ['name' => 'Crust', 'to' => 35, 'perKm' => 20000, 'hard' => 1],
+            'mantle' => ['name' => 'Mantle', 'to' => 2890, 'perKm' => 34000, 'hard' => 0.5, 'perk' => 'bedrockSurvey'],
+            'outerCore' => ['name' => 'Outer Core', 'to' => 5150, 'perKm' => 36000, 'hard' => 0.1, 'perk' => 'mantleConvection'],
+            'innerCore' => ['name' => 'Inner Core', 'to' => 6371, 'perKm' => 40000, 'hard' => 0.02, 'perk' => 'geomagnetic'],
+        ],
+        'drills' => [
+            'auger' => ['name' => 'Hand Auger', 'plural' => 'Hand Augers', 'icon' => 'auger', 'cost' => 5, 'km' => 5e-9,
+                'unlock' => 0, 'tier' => 0, 'ability' => 'elbowGrease',
+                'text' => 'A long screw and a lot of patience. Mostly patience.'],
+            'rig' => ['name' => 'Rotary Rig', 'plural' => 'Rotary Rigs', 'icon' => 'rotaryRig', 'cost' => 80, 'km' => 5e-8,
+                'unlock' => 430, 'tier' => 1, 'ability' => 'nightShift',
+                'text' => 'A proper drilling rig, the kind with a tower and a hard hat rule.'],
+            'bore' => ['name' => 'Deep Bore', 'plural' => 'Deep Bores', 'icon' => 'deepBore', 'cost' => 380, 'km' => 1.3e-7,
+                'unlock' => 1000, 'tier' => 2, 'ability' => 'seismicPulse',
+                'text' => 'Bores so deep the rock comes up warm. Do not ask what it is warmed by.'],
+            'lance' => ['name' => 'Plasma Lance', 'plural' => 'Plasma Lances', 'icon' => 'plasmaLance', 'cost' => 1850, 'km' => 4.3e-7,
+                'unlock' => 13000, 'tier' => 3, 'ability' => 'meltdown',
+                'text' => 'Melts a way through solid iron. The iron had it coming.'],
+        ]],
+];
+
+// How many of each drill can be owned before its tree's More drills nodes ('cap' ones) raise it
+const HBHUB_MINER_DRILL_CAP = 25;
+// Each drill's skill tree, the same for every drill. A node costs HBHUB_MINER_TREE_COST times its 'price', times
+// HBHUB_MINER_TREE_TIER to the power of the drill's 'tier', in the planet's currency. It needs the nodes in 'needs', and
+// HBHUB_MINER_TREE_ROWS[row - 1] of that drill owned. 'type' says what it does, for that drill only:
+// - cap: up to 'value' of it can be owned (the highest of these bought).
+// - speed: it digs 'value' times as fast (each multiplies).
+// - click: each click on the planet also digs 'value' more seconds of what it digs (added up).
+// - cheap: it costs 'value' times as much (each multiplies).
+// - synergy: it digs 'value' more (0.01 = +1%) for each drill of the planet's other kinds owned.
+// - rich: what it digs gives 'value' more of the currency (0.5 = +50%), clicks' share of it too.
+// - ability: the drill's HBHUB_MINER_DRILL_ABILITIES ability can be used.
+// - ultimate: it digs 'value' times as fast.
+// 'line' and 'row' place it in the tree (the four lines of three, and the special nodes between them).
+const HBHUB_MINER_TREE_COST = 310;
+const HBHUB_MINER_TREE_TIER = 3;
+const HBHUB_MINER_TREE_ROWS = [10, 25, 50];
+const HBHUB_MINER_DRILL_TREE = [
+    'cap1' => ['name' => 'Bigger Shed', 'type' => 'cap', 'value' => 50, 'line' => 'cap', 'row' => 1, 'price' => 1, 'needs' => [],
+        'text' => 'Room for up to 50 of them.'],
+    'cap2' => ['name' => 'Second Shed', 'type' => 'cap', 'value' => 75, 'line' => 'cap', 'row' => 2, 'price' => 4, 'needs' => ['cap1'],
+        'text' => 'Room for up to 75 of them.'],
+    'cap3' => ['name' => 'Drill Yard', 'type' => 'cap', 'value' => 100, 'line' => 'cap', 'row' => 3, 'price' => 16, 'needs' => ['cap2'],
+        'text' => 'Room for up to 100 of them.'],
+    'speed1' => ['name' => 'Sharper Bits', 'type' => 'speed', 'value' => 2, 'line' => 'speed', 'row' => 1, 'price' => 1, 'needs' => [],
+        'text' => 'They dig twice as fast.'],
+    'speed2' => ['name' => 'Better Grip', 'type' => 'speed', 'value' => 2, 'line' => 'speed', 'row' => 2, 'price' => 4, 'needs' => ['speed1'],
+        'text' => 'They dig twice as fast again.'],
+    'speed3' => ['name' => 'Diamond Tips', 'type' => 'speed', 'value' => 2, 'line' => 'speed', 'row' => 3, 'price' => 16, 'needs' => ['speed2'],
+        'text' => 'They dig twice as fast again.'],
+    'click1' => ['name' => 'Hand Crank', 'type' => 'click', 'value' => 1, 'line' => 'click', 'row' => 1, 'price' => 1, 'needs' => [],
+        'text' => 'Each click on the planet also digs one more second of what they dig.'],
+    'click2' => ['name' => 'Two Hands', 'type' => 'click', 'value' => 1, 'line' => 'click', 'row' => 2, 'price' => 4, 'needs' => ['click1'],
+        'text' => 'Each click digs one more second of what they dig.'],
+    'click3' => ['name' => 'Rhythm', 'type' => 'click', 'value' => 1, 'line' => 'click', 'row' => 3, 'price' => 16, 'needs' => ['click2'],
+        'text' => 'Each click digs one more second of what they dig.'],
+    'cheap1' => ['name' => 'Bulk Steel', 'type' => 'cheap', 'value' => 0.9, 'line' => 'cheap', 'row' => 1, 'price' => 1, 'needs' => [],
+        'text' => 'They cost 10% less.'],
+    'cheap2' => ['name' => 'Spare Parts', 'type' => 'cheap', 'value' => 0.9, 'line' => 'cheap', 'row' => 2, 'price' => 4, 'needs' => ['cheap1'],
+        'text' => 'They cost 10% less again.'],
+    'cheap3' => ['name' => 'Own Factory', 'type' => 'cheap', 'value' => 0.9, 'line' => 'cheap', 'row' => 3, 'price' => 16, 'needs' => ['cheap2'],
+        'text' => 'They cost 10% less again.'],
+    'synergy' => ['name' => 'Teamwork', 'type' => 'synergy', 'value' => 0.01, 'line' => 'synergy', 'row' => 3, 'price' => 32,
+        'needs' => ['cap3'], 'text' => 'They dig 1% faster for each drill of the other kinds you own.'],
+    'rich' => ['name' => 'Rich Seams', 'type' => 'rich', 'value' => 0.5, 'line' => 'rich', 'row' => 3, 'price' => 32,
+        'needs' => ['cheap3'], 'text' => 'What they dig gives 50% more of the planet\'s currency.'],
+    'ability' => ['name' => 'Ability', 'type' => 'ability', 'line' => 'ability', 'row' => 2, 'price' => 8,
+        'needs' => ['speed2', 'click2'], 'text' => 'Unlocks the drill\'s ability.'],
+    'ultimate' => ['name' => 'Master', 'type' => 'ultimate', 'value' => 10, 'line' => 'ultimate', 'row' => 3, 'price' => 160,
+        'needs' => ['cap3', 'speed3', 'click3', 'cheap3', 'synergy', 'rich', 'ability'],
+        'text' => 'They dig 10 times as fast.'],
+];
+// The drills' abilities (their tree's diamond node): used with the ability action, each lasts 'ms' from then on and can
+// be used again 'cooldown' ms after it was. Only for the Milky Way, never in an Anomaly. 'type':
+// - clicks: clicks on the drill's planet dig 'value' times as much.
+// - away: while away, the planet's drills dig at full speed instead of HBHUB_MINER_DRILL_AWAY of it.
+// - drills: the planet's drills dig 'value' times as fast.
+// - hardness: digging the planet ignores the layers' hardness (it digs as fast as in hardness 1).
+const HBHUB_MINER_DRILL_ABILITIES = [
+    'elbowGrease' => ['name' => 'Elbow Grease', 'planet' => 'earth', 'drill' => 'auger', 'type' => 'clicks', 'value' => 5,
+        'ms' => 30000, 'cooldown' => 300000, 'text' => 'Clicks on Earth dig 5 times as much for 30 seconds.'],
+    'nightShift' => ['name' => 'Night Shift', 'planet' => 'earth', 'drill' => 'rig', 'type' => 'away',
+        'ms' => 28800000, 'cooldown' => 86400000, 'text' => 'For 8 hours, Earth\'s drills dig at full speed while you\'re away.'],
+    'seismicPulse' => ['name' => 'Seismic Pulse', 'planet' => 'earth', 'drill' => 'bore', 'type' => 'drills', 'value' => 3,
+        'ms' => 60000, 'cooldown' => 1800000, 'text' => 'All of Earth\'s drills dig 3 times as fast for a minute.'],
+    'meltdown' => ['name' => 'Meltdown', 'planet' => 'earth', 'drill' => 'lance', 'type' => 'hardness',
+        'ms' => 30000, 'cooldown' => 7200000, 'text' => 'For 30 seconds, digging Earth ignores how hard the rock is.'],
+];
+
+// What reaching a layer gives, kept for good. 'type' says what (never production):
+// - currency: 'value' more of every planet currency for each km dug (0.25 = +25%).
+// - awayDig: the planets are dug 'times' as fast while you're away (on top of HBHUB_MINER_DRILL_AWAY).
+// - cometStay: comets stay on screen 'value' ms longer.
+// - strangeGain: Big Rips give 'value' more Strange Matter (0.1 = +10%), added to the electrons' (hbHubMinerRipGain()).
+// The landmarks on the way down each planet, from real geology: 'depth' in km, a short 'name' and 'label' (for the depth
+// gauge), and the toast's 'title' and 'text' when the digging passes it. Each has its achievement (HBHUB_MINER_ACHIEVEMENTS,
+// stat depth:<planet>); the ones at a layer's top or the centre also give that layer's perk (HBHUB_MINER_LAYER_PERKS),
+// whose own text the toast adds. Only shown, so the game's numbers never depend on them.
+const HBHUB_MINER_LANDMARKS = [
+    'earth' => [
+        ['depth' => 12.262, 'name' => 'Kola Borehole', 'label' => 'Kola Borehole, 12 km', 'achievement' => 'earthKola',
+            'title' => 'Deeper than anyone in history', 'text' => 'You passed the Kola Superdeep Borehole, the deepest hole people have ever dug.'],
+        ['depth' => 35, 'name' => 'the Moho', 'label' => 'Moho, 35 km', 'achievement' => 'earthMantle',
+            'title' => 'Through the crust', 'text' => 'The Moho is where the crust ends and the mantle begins.'],
+        ['depth' => 150, 'name' => 'diamond country', 'label' => 'Diamonds form, 150 km', 'achievement' => 'earthDiamonds',
+            'title' => 'Diamond country', 'text' => 'Carbon is squeezed into diamonds at this depth. Your clicks might turn up a Star Shard down here.'],
+        ['depth' => 410, 'name' => 'the transition zone', 'label' => 'Transition zone, 410 km', 'achievement' => 'earthTransition',
+            'title' => 'The transition zone', 'text' => 'The pressure packs the rock into new, denser crystals.'],
+        ['depth' => 660, 'name' => 'the lower mantle', 'label' => 'Lower mantle, 660 km', 'achievement' => 'earthLowerMantle',
+            'title' => 'The lower mantle', 'text' => 'Hot, stiff rock all the way down to the core.'],
+        ['depth' => 2700, 'name' => 'the D″ layer', 'label' => 'D″ layer, 2,700 km', 'achievement' => 'earthDLayer',
+            'title' => 'The bottom of the mantle', 'text' => 'The D″ layer, where the mantle piles up against the hot core like sand against a wall.'],
+        ['depth' => 2890, 'name' => 'the outer core', 'label' => 'Outer core, 2,890 km', 'achievement' => 'earthOuterCore',
+            'title' => 'Liquid iron', 'text' => 'You reached the outer core, an ocean of molten iron.'],
+        ['depth' => 5000, 'name' => 'the F layer', 'label' => 'F layer, 5,000 km', 'achievement' => 'earthFLayer',
+            'title' => 'Almost solid', 'text' => 'The F layer, where the liquid iron slowly freezes onto the inner core.'],
+        ['depth' => 5150, 'name' => 'the inner core', 'label' => 'Inner core, 5,150 km', 'achievement' => 'earthInnerCore',
+            'title' => 'Solid iron', 'text' => 'The inner core is about as hot as the surface of the Sun.'],
+        ['depth' => 5800, 'name' => 'the innermost inner core', 'label' => 'Innermost core, 5,800 km', 'achievement' => 'earthInnermost',
+            'title' => 'The heart of the heart', 'text' => 'The innermost inner core, where even the iron crystals line up differently.'],
+        ['depth' => 6371, 'name' => 'the centre', 'label' => 'Centre, 6,371 km', 'achievement' => 'earthCentre',
+            'title' => 'Journey to the centre', 'text' => 'You reached the centre of the Earth.'],
+    ],
+];
+
+const HBHUB_MINER_LAYER_PERKS = [
+    'bedrockSurvey' => ['name' => 'Bedrock Survey', 'type' => 'currency', 'value' => 0.25,
+        'text' => 'Every km dug gives 25% more Geology. Turns out the good rock is under the bad rock.'],
+    'mantleConvection' => ['name' => 'Mantle Convection', 'type' => 'awayDig', 'times' => 2,
+        'text' => 'Earth is dug twice as fast while you\'re away. The mantle moves by itself, if you wait long enough.'],
+    'geomagnetic' => ['name' => 'Geomagnetic Field', 'type' => 'cometStay', 'value' => 3000,
+        'text' => 'Comets stay on screen 3 seconds longer. The magnetic field pulls them in a bit.'],
+    // 'knowledge': Human Knowledge it adds (hbHubMinerMilkyStat()). Everyone reaches the centre with about 4.18e8 (the
+    // Geology of every km, the same for all players), so 6e8 takes them past 1e9: Knowledge Level 9, where the Moon opens.
+    'coreSample' => ['name' => 'Core Sample', 'type' => 'strangeGain', 'value' => 0.1, 'knowledge' => 6e8,
+        'text' => 'Big Rips give 10% more Strange Matter, and you learn 600 million Human Knowledge from it. A piece of the centre of the Earth, on your desk.'],
+];
+
+// The atom: each planet opens an electron shell around the nucleus (the Milky Way), and each electron is a perk bought
+// once. 'planet' is its shell's planet, 'cost' the currencies it costs (planet => amount: its own shell's and, from shell 2
+// on, the shell before's too). 'type' and 'value' as HBHUB_MINER_LAYER_PERKS, plus dig (planets are dug 'value' faster,
+// 0.25 = +25%). 'excite': whether it can be raised in energy levels (HBHUB_MINER_EXCITE_STEP each); the ones that only
+// switch something on can't. A shell holds 2n² of them at most.
+const HBHUB_MINER_ELECTRONS = [
+    'earthStrange' => ['name' => 'Strange Electron', 'planet' => 'earth', 'type' => 'strangeGain', 'value' => 0.1, 'excite' => true,
+        'cost' => ['earth' => 4000], 'text' => 'Big Rips give 10% more Strange Matter. It spins the other way, which is strange even for an electron.'],
+    'earthDig' => ['name' => 'Digging Electron', 'planet' => 'earth', 'type' => 'dig', 'value' => 0.25, 'excite' => true,
+        'cost' => ['earth' => 1500], 'text' => 'Earth is dug 25% faster. It never sits still anyway, so it might as well dig.'],
+];
 
 /**
  * Every upgrade bought with ore, by id: the buildings' own six each (type 'building', ids like drone1 to drone6),
@@ -1295,7 +1580,44 @@ function hbHubMinerConfig(): array
         'ripAnti' => HBHUB_MINER_RIP_ANTI,
         'strangeUnit' => HBHUB_MINER_STRANGE_UNIT,
         'strangeSteps' => HBHUB_MINER_STRANGE_STEPS,
-        'strangeBonus' => HBHUB_MINER_STRANGE_BONUS,
+        'strangeBase' => HBHUB_MINER_STRANGE_BASE,
+        'diamondPityStep' => HBHUB_MINER_DIAMOND_PITY_STEP,
+        'diamondPityMax' => HBHUB_MINER_DIAMOND_PITY_MAX,
+        'clearedStrangeIron' => HBHUB_MINER_CLEARED_STRANGE_IRON,
+        'clearedStrangeTier3' => HBHUB_MINER_CLEARED_STRANGE_TIER3,
+        'clearedGoal' => HBHUB_MINER_CLEARED_GOAL,
+        'clearedDigClicks' => HBHUB_MINER_CLEARED_DIG_CLICKS,
+        'clearedExcite' => HBHUB_MINER_CLEARED_EXCITE,
+        'clearedCurrency' => HBHUB_MINER_CLEARED_CURRENCY,
+        'clearedPityMax' => HBHUB_MINER_CLEARED_PITY_MAX,
+        'milkyWayCost' => HBHUB_MINER_MILKY_WAY_COST,
+        'earthClickKm' => HBHUB_MINER_EARTH_CLICK_KM,
+        'landmarks' => HBHUB_MINER_LANDMARKS,
+        'digShardFrom' => HBHUB_MINER_DIG_SHARD_FROM,
+        'digShardTo' => HBHUB_MINER_DIG_SHARD_TO,
+        'digShardChance' => HBHUB_MINER_DIG_SHARD_CHANCE,
+        'digOreDivisor' => HBHUB_MINER_DIG_ORE_DIVISOR,
+        'knowledgeBase' => HBHUB_MINER_KNOWLEDGE_BASE,
+        'knowledgeDig' => HBHUB_MINER_KNOWLEDGE_DIG,
+        'planetUnlocks' => HBHUB_MINER_PLANET_UNLOCKS,
+        'milkyCrunchStep' => HBHUB_MINER_MILKY_CRUNCH_STEP,
+        'milkyCrunchCapAt' => HBHUB_MINER_MILKY_CRUNCH_CAP_AT,
+        'milkyWarpStep' => HBHUB_MINER_MILKY_WARP_STEP,
+        'milkyWarpCapAt' => HBHUB_MINER_MILKY_WARP_CAP_AT,
+        'drillAway' => HBHUB_MINER_DRILL_AWAY,
+        'planets' => HBHUB_MINER_PLANETS,
+        'layerPerks' => HBHUB_MINER_LAYER_PERKS,
+        'electrons' => HBHUB_MINER_ELECTRONS,
+        'drillGrowth' => HBHUB_MINER_DRILL_GROWTH,
+        'drillCap' => HBHUB_MINER_DRILL_CAP,
+        'treeCost' => HBHUB_MINER_TREE_COST,
+        'treeTier' => HBHUB_MINER_TREE_TIER,
+        'treeRows' => HBHUB_MINER_TREE_ROWS,
+        'drillTree' => HBHUB_MINER_DRILL_TREE,
+        'drillAbilities' => HBHUB_MINER_DRILL_ABILITIES,
+        'exciteStep' => HBHUB_MINER_EXCITE_STEP,
+        'exciteCost' => HBHUB_MINER_EXCITE_COST,
+        'excitePerPlanet' => HBHUB_MINER_EXCITE_PER_PLANET,
         'leftoverOre' => HBHUB_MINER_LEFTOVER_ORE,
         'darkPickaxe' => HBHUB_MINER_DARK_PICKAXE,
         'cometWaitMs' => HBHUB_MINER_COMET_WAIT_MS,
@@ -1479,6 +1801,11 @@ function hbHubMinerRandom(int $seed, int $counter, int $salt): float
  *   the last one caught, so each is only caught once (-1 before the first). boosts: the Shard Shop's boosts running,
  *   id => until (Unix ms; [] in an Anomaly's game, where they don't work). bought: the Shard Shop's skins and effects
  *   bought, in the order they were. effect: the click effect picked (one of bought), or null for the usual rock bits.
+ * - diamondPity: comets since the last Diamond Comet, while Diamonds could come (HBHUB_MINER_DIAMOND_PITY_STEP).
+ * - milkyWay: null until it's unlocked, then {planets: planet id => {depth (km), currency (to spend), earned (ever),
+ *   clicks, drills: drill id => how many}, one for each planet opened, electrons: electron id => its energy level (0 when
+ *   learned and not excited)}. Kept for good (HBHUB_MINER_PLANETS). An Anomaly's game has a copy, for the perks, but
+ *   nothing is dug in there.
  */
 function hbHubMinerNewState(int $now): array
 {
@@ -1543,6 +1870,9 @@ function hbHubMinerNewState(int $now): array
         'boosts' => [],
         'bought' => [],
         'effect' => null,
+        'diamondPity' => 0,
+        'milkyWay' => null,
+        'cleared' => [], // hbHubMinerClearedList(), worked out again on every load
     ];
     $state['comet']['at'] = $now + hbHubMinerCometWait($state, 0);
     return $state;
@@ -1598,6 +1928,8 @@ function hbHubMinerNormalize(array $saved, int $now): array
         is_string($itemId) && in_array(HBHUB_MINER_SHOP[$itemId]['kind'] ?? null, ['skin', 'effect'], true)))) : [];
     $state['effect'] = is_string($state['effect']) && in_array($state['effect'], $state['bought'], true)
         && HBHUB_MINER_SHOP[$state['effect']]['kind'] === 'effect' ? $state['effect'] : null;
+    $state['diamondPity'] = max(0, (int) $state['diamondPity']);
+    $state['milkyWay'] = hbHubMinerNormalizeMilkyWay($state['milkyWay']);
     $state['shiftSwap'] = (int) $state['shiftSwap'] >= 0 && (int) $state['shiftSwap'] < HBHUB_MINER_SHIFT_COUNT ? (int) $state['shiftSwap'] : -1;
     $state['lastAnomaly'] = is_string($state['lastAnomaly']) && hbHubMinerAnomalyMods($state['lastAnomaly']) !== null ? $state['lastAnomaly'] : null;
     $state['mods'] = is_array($state['mods']) ? array_values(array_intersect($state['mods'], array_keys(HBHUB_MINER_ANOMALIES))) : [];
@@ -1620,10 +1952,79 @@ function hbHubMinerNormalize(array $saved, int $now): array
     }
     $state['saved'] = $saved;
 
+    // What the finished Anomalies give: from the record of them every time (so it holds for everyone who already has
+    // them), and the same in the Anomaly being played and the saved ones, whose goals can only go down with it. In an
+    // Anomaly's own game (normalized above, with an empty record) it's set from here, the player's.
+    $state['cleared'] = hbHubMinerClearedList($state);
+    if ($state['anomaly'] !== null) {
+        $state['anomaly']['state']['cleared'] = $state['cleared'];
+        hbHubMinerAnomalyLowerGoal($state['anomaly'], $state['cleared']);
+    }
+    foreach ($state['saved'] as $key => $anomaly) {
+        $state['saved'][$key]['state']['cleared'] = $state['cleared'];
+        hbHubMinerAnomalyLowerGoal($state['saved'][$key], $state['cleared']);
+    }
+
     foreach (['ore', 'runOre', 'universeOre', 'allOre', 'clickOre'] as $key) {
         $state[$key] = (float) $state[$key];
     }
     return $state;
+}
+
+/**
+ * The save's 'milkyWay' from the database: null when it isn't unlocked, otherwise every planet opened with all its
+ * numbers (Earth is opened with the Milky Way) and the electrons learned, levels kept within what they can be.
+ */
+function hbHubMinerNormalizeMilkyWay(mixed $milkyWay): ?array
+{
+    if (!is_array($milkyWay)) {
+        return null;
+    }
+    $planets = [];
+    $savedPlanets = is_array($milkyWay['planets'] ?? null) ? $milkyWay['planets'] : [];
+    foreach (HBHUB_MINER_PLANETS as $planetId => $planet) {
+        if ($planetId !== 'earth' && !is_array($savedPlanets[$planetId] ?? null)) {
+            continue; // not opened
+        }
+        $saved = is_array($savedPlanets[$planetId] ?? null) ? $savedPlanets[$planetId] : [];
+        $savedUnlocked = is_array($saved['unlocked'] ?? null) ? $saved['unlocked'] : [];
+        $drills = [];
+        $unlocked = [];
+        $tree = [];
+        foreach ($planet['drills'] as $drillId => $drill) {
+            $drills[$drillId] = max(0, (int) ($saved['drills'][$drillId] ?? 0));
+            // Unlocked: bought, free, or (a save from before unlocking) owned already
+            if ($drill['unlock'] <= 0 || $drills[$drillId] > 0 || in_array($drillId, $savedUnlocked, true)) {
+                $unlocked[] = $drillId;
+            }
+            $savedTree = is_array($saved['tree'][$drillId] ?? null) ? $saved['tree'][$drillId] : [];
+            $tree[$drillId] = array_values(array_filter(array_keys(HBHUB_MINER_DRILL_TREE),
+                static fn (string $nodeId): bool => in_array($nodeId, $savedTree, true)));
+        }
+        $planets[$planetId] = [
+            'depth' => min(max(0.0, (float) ($saved['depth'] ?? 0)), (float) hbHubMinerPlanetEnd($planetId)),
+            'currency' => max(0.0, (float) ($saved['currency'] ?? 0)),
+            'earned' => max(0.0, (float) ($saved['earned'] ?? 0)),
+            'clicks' => max(0, (int) ($saved['clicks'] ?? 0)),
+            'drills' => $drills,
+            'unlocked' => $unlocked, // drill ids, in HBHUB_MINER_PLANETS's order
+            'tree' => $tree, // drill id => the HBHUB_MINER_DRILL_TREE nodes bought, in its order
+        ];
+    }
+    $electrons = [];
+    foreach (is_array($milkyWay['electrons'] ?? null) ? $milkyWay['electrons'] : [] as $electronId => $level) {
+        if (isset(HBHUB_MINER_ELECTRONS[$electronId]) && isset($planets[HBHUB_MINER_ELECTRONS[$electronId]['planet']])) {
+            $electrons[(string) $electronId] = HBHUB_MINER_ELECTRONS[$electronId]['excite'] ? max(0, (int) $level) : 0;
+        }
+    }
+    // HBHUB_MINER_DRILL_ABILITIES id => when it was last used (ms)
+    $abilities = [];
+    foreach (is_array($milkyWay['abilities'] ?? null) ? $milkyWay['abilities'] : [] as $abilityId => $at) {
+        if (isset(HBHUB_MINER_DRILL_ABILITIES[$abilityId]) && is_numeric($at)) {
+            $abilities[(string) $abilityId] = (int) $at;
+        }
+    }
+    return ['planets' => $planets, 'electrons' => $electrons, 'abilities' => $abilities];
 }
 
 /**
@@ -1646,14 +2047,18 @@ function hbHubMinerNormalizeAnomaly(mixed $anomaly, int $now): ?array
 }
 
 /**
- * The save as the page gets it (all of it: nothing in it is secret): the same, but buffs, boosts, anomalies and saved
- * stay JSON objects when empty (an Anomaly's game too).
+ * The save as the page gets it (all of it: nothing in it is secret): the same, but buffs, boosts, anomalies, saved and
+ * the Milky Way's electrons stay JSON objects when empty (an Anomaly's game too).
  */
 function hbHubMinerView(array $state): array
 {
     $state['buffs'] = (object) $state['buffs'];
     $state['boosts'] = (object) $state['boosts'];
     $state['anomalies'] = (object) $state['anomalies'];
+    if ($state['milkyWay'] !== null) {
+        $state['milkyWay']['electrons'] = (object) $state['milkyWay']['electrons'];
+        $state['milkyWay']['abilities'] = (object) $state['milkyWay']['abilities'];
+    }
     if ($state['anomaly'] !== null) {
         $state['anomaly']['state'] = hbHubMinerView($state['anomaly']['state']);
     }
@@ -1670,6 +2075,19 @@ function hbHubMinerView(array $state): array
 function hbHubMinerEncode(array $state): string
 {
     return json_encode(hbHubMinerView($state), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
+}
+
+/**
+ * A number the scientific way, 3.90 × 10¹⁴¹: two decimals, a real ×, and the power in superscript digits, for players
+ * who picked that in the game's Settings popup (scientific() in assets/js/spaceOreMiner.js is the same). Only used
+ * from a million up, where the names (million, billion, ...) start.
+ */
+function hbHubMinerScientific(float $number): string
+{
+    [$mantissa, $power] = explode('e', sprintf('%.2e', $number));
+    return $mantissa . " \u{00D7} 10" . strtr((string) (int) $power, ['0' => "\u{2070}", '1' => "\u{00B9}", '2' => "\u{00B2}",
+        '3' => "\u{00B3}", '4' => "\u{2074}", '5' => "\u{2075}", '6' => "\u{2076}", '7' => "\u{2077}", '8' => "\u{2078}",
+        '9' => "\u{2079}"]);
 }
 
 function hbHubMinerHas(array $state, string $upgradeId): bool
@@ -2050,11 +2468,86 @@ function hbHubMinerAntiMultiplier(array $state): float
 }
 
 /**
- * What Strange Matter does to production: 1 + HBHUB_MINER_STRANGE_BONUS for each one ever earned.
+ * $base to the power of $exponent (a whole number, 0 or more), by squaring: the same multiplications in the same order
+ * as powInt() in the script. Each multiplication of two floats is rounded the same way in PHP and JavaScript, so this
+ * gives the very same number on both sides, where ** and Math.pow can differ in the last digit.
+ */
+function hbHubMinerPowInt(float $base, int $exponent): float
+{
+    $result = 1.0;
+    while ($exponent > 0) {
+        if ($exponent % 2 === 1) {
+            $result *= $base;
+        }
+        $exponent = intdiv($exponent, 2);
+        if ($exponent > 0) {
+            $base *= $base;
+        }
+    }
+    return $result;
+}
+
+/**
+ * Strange Matter's base: HBHUB_MINER_STRANGE_BASE, more with Iron Universe and every Tier III Anomaly finished.
+ */
+function hbHubMinerStrangeBase(array $state): float
+{
+    $base = HBHUB_MINER_STRANGE_BASE;
+    if (hbHubMinerHasCleared($state, 'ironUniverse')) {
+        $base += HBHUB_MINER_CLEARED_STRANGE_IRON;
+    }
+    if (hbHubMinerHasCleared($state, 'tier3')) {
+        $base += HBHUB_MINER_CLEARED_STRANGE_TIER3;
+    }
+    return $base;
+}
+
+/**
+ * What Strange Matter does to production: hbHubMinerStrangeBase() to the power of the Strange Matter ever earned, but
+ * never less than 1 + it (what it was before the base, so nobody has less than then), and never past the biggest float,
+ * so production can't become INF.
  */
 function hbHubMinerStrangeMultiplier(array $state): float
 {
-    return 1 + HBHUB_MINER_STRANGE_BONUS * $state['strangeEarned'];
+    $strange = (int) $state['strangeEarned'];
+    return min(max(1.0 + $strange, hbHubMinerPowInt(hbHubMinerStrangeBase($state), $strange)), PHP_FLOAT_MAX);
+}
+
+/**
+ * The finished Anomalies that give something (HBHUB_MINER_CLEARED_*), from the save's record of them: every Anomaly
+ * finished (alone or in a stack) and 'tier1' to 'tier3' for a whole tier. Kept in the save as 'cleared', worked out on
+ * every load and each time one is finished; an Anomaly's own game gets the player's (its own record is empty).
+ *
+ * @return list<string>
+ */
+function hbHubMinerClearedList(array $state): array
+{
+    $cleared = [];
+    foreach (array_keys(HBHUB_MINER_ANOMALIES) as $anomalyId) {
+        if (hbHubMinerAnomalyDone($state, $anomalyId)) {
+            $cleared[] = $anomalyId;
+        }
+    }
+    foreach (array_keys(HBHUB_MINER_ANOMALY_TIERS) as $tier) {
+        $all = true;
+        foreach (HBHUB_MINER_ANOMALIES as $anomalyId => $anomaly) {
+            if ($anomaly['tier'] === $tier && !in_array($anomalyId, $cleared, true)) {
+                $all = false;
+            }
+        }
+        if ($all) {
+            $cleared[] = 'tier' . $tier;
+        }
+    }
+    return $cleared;
+}
+
+/**
+ * Whether the player has finished $id (an Anomaly, or 'tier1' to 'tier3'), for what it gives.
+ */
+function hbHubMinerHasCleared(array $state, string $id): bool
+{
+    return in_array($id, $state['cleared'] ?? [], true);
 }
 
 /**
@@ -2303,12 +2796,14 @@ function hbHubMinerCometWait(array $state, int $n): int
 }
 
 /**
- * How long a comet stays on screen, in ms: doubled with Comet Magnet, times the skills, plus the Engine's.
+ * How long a comet stays on screen, in ms: doubled with Comet Magnet, times the skills, plus the Engine's and the
+ * Milky Way's (Geomagnetic Field).
  */
 function hbHubMinerCometStay(array $state): int
 {
     return (int) floor((hbHubMinerHas($state, 'magnet') ? HBHUB_MINER_COMET_STAY_MS * 2 : HBHUB_MINER_COMET_STAY_MS)
-        * hbHubMinerSkillEffects($state)['cometStay']) + hbHubMinerEngineEffects($state)['cometStay'];
+        * hbHubMinerSkillEffects($state)['cometStay']) + hbHubMinerEngineEffects($state)['cometStay']
+        + (int) hbHubMinerMilkyEffects($state)['cometStay'];
 }
 
 /**
@@ -2322,21 +2817,48 @@ function hbHubMinerCometLength(array $state, string $kind): int
 }
 
 /**
- * What the current comet does when caught (a key of HBHUB_MINER_COMETS). It can be a Diamond Comet with Lucky Stars or
- * Strange Diamonds.
+ * The chance a comet is a Diamond Comet before the pity (0 without Lucky Stars or Strange Diamonds).
  */
-function hbHubMinerCometKind(array $state): string
+function hbHubMinerDiamondChance(array $state): float
 {
-    $n = $state['comet']['n'];
     $diamondChance = (hbHubMinerHas($state, 'luckyStars') ? HBHUB_MINER_DIAMOND_CHANCE : 0) + hbHubMinerSkillEffects($state)['diamond'];
     if ($diamondChance > 0) { // Project Starbound's Plasma Chamber only adds to a chance there is
         $diamondChance += hbHubMinerEngineEffects($state)['diamond'];
     }
-    if ($diamondChance > 0 &&hbHubMinerRandom($state['seed'], $n, HBHUB_MINER_SALT_DIAMOND) < $diamondChance) {
+    return $diamondChance;
+}
+
+/**
+ * What the current comet does when caught (a key of HBHUB_MINER_COMETS). It can be a Diamond Comet with Lucky Stars or
+ * Strange Diamonds, more likely the longer it's been since the last one (diamondPity, up to HBHUB_MINER_DIAMOND_PITY_MAX
+ * unless the chance is higher than that by itself).
+ */
+function hbHubMinerCometKind(array $state): string
+{
+    $n = $state['comet']['n'];
+    $diamondChance = hbHubMinerDiamondChance($state);
+    if ($diamondChance > 0) {
+        $pityMax = hbHubMinerHasCleared($state, 'tier2') ? HBHUB_MINER_CLEARED_PITY_MAX : HBHUB_MINER_DIAMOND_PITY_MAX;
+        $diamondChance = max($diamondChance, min($pityMax, $diamondChance + $state['diamondPity'] * HBHUB_MINER_DIAMOND_PITY_STEP));
+    }
+    if ($diamondChance > 0 && hbHubMinerRandom($state['seed'], $n, HBHUB_MINER_SALT_DIAMOND) < $diamondChance) {
         return 'diamond';
     }
     $roll = hbHubMinerRandom($state['seed'], $n, HBHUB_MINER_SALT_COMET_KIND);
     return $roll < 0.45 ? 'frenzy' : ($roll < 0.9 ? 'lucky' : 'storm');
+}
+
+/**
+ * Counts the current comet towards the Diamond pity just before the next one is lined up (caught or flown past, it's
+ * the same comet that showed up): back to 0 for a Diamond Comet, one more for any other while Diamonds can come.
+ */
+function hbHubMinerCometGone(array &$state, string $kind): void
+{
+    if ($kind === 'diamond') {
+        $state['diamondPity'] = 0;
+    } elseif (hbHubMinerDiamondChance($state) > 0) {
+        $state['diamondPity']++;
+    }
 }
 
 /**
@@ -2348,6 +2870,7 @@ function hbHubMinerCometsPassed(array &$state): void
 {
     for ($skipped = 0; $state['tick'] > $state['comet']['at'] + hbHubMinerCometStay($state); $skipped++) {
         $leftAt = $state['comet']['at'] + hbHubMinerCometStay($state);
+        hbHubMinerCometGone($state, hbHubMinerCometKind($state));
         $state['comet']['n']++;
         $state['comet']['at'] = ($skipped < 10000 ? $leftAt : $state['tick']) + hbHubMinerCometWait($state, $state['comet']['n']);
     }
@@ -2403,6 +2926,15 @@ function hbHubMinerAdvance(array &$state, int $to, int $fullUntil = PHP_INT_MAX,
         if ($state['afterglow'] > $state['tick'] && $state['afterglow'] < $next) {
             $next = $state['afterglow'];
         }
+        // A drill's ability running out (hbHubMinerAbilityOn()), in the player's own game
+        if ($state['milkyWay'] !== null && $state['mods'] === []) {
+            foreach ($state['milkyWay']['abilities'] as $abilityId => $at) {
+                $end = $at + HBHUB_MINER_DRILL_ABILITIES[$abilityId]['ms'];
+                if ($end > $state['tick'] && $end < $next) {
+                    $next = $end;
+                }
+            }
+        }
 
         $rate = hbHubMinerRate($state, $state['tick']);
         $share = $state['tick'] >= $fullUntil ? hbHubMinerEngineEffects($state)['offline'] * (hbHubMinerHasDark($state, 'timeDilation') ? 2 : 1)
@@ -2418,6 +2950,9 @@ function hbHubMinerAdvance(array &$state, int $to, int $fullUntil = PHP_INT_MAX,
             hbHubMinerShift($state, 'playing', $next - $state['tick'], $given);
         }
         hbHubMinerEarn($state, $ore);
+        if ($state['milkyWay'] !== null) { // the Milky Way's drills: HBHUB_MINER_DRILL_AWAY while away (and its own perks)
+            hbHubMinerDrillsDig($state, $next - $state['tick'], $state['tick'] >= $fullUntil);
+        }
         $state['tick'] = $next;
         $state['buffs'] = array_filter($state['buffs'], static fn (array $buff): bool => $buff['until'] > $next);
         $state['boosts'] = array_filter($state['boosts'], static fn (int $until): bool => $until > $next);
@@ -2564,7 +3099,7 @@ function hbHubMinerRipGain(array $state): int
         return 0;
     }
     $total = (int) floor(hbHubMinerStrangeTotal((float) $state['antimatterEarned'])
-        * hbHubMinerSkillEffects($state)['strangeGain']);
+        * hbHubMinerSkillEffects($state)['strangeGain'] * (1 + hbHubMinerMilkyEffects($state)['strangeGain']));
     return max(0, $total - $state['strangeEarned']);
 }
 
@@ -2629,6 +3164,7 @@ function hbHubMinerCatchComet(array &$state): ?string
     if ($kind === 'diamond') {
         $state['diamonds']++;
     }
+    hbHubMinerCometGone($state, $kind);
     $state['comet']['n']++;
     $state['comet']['at'] = $time + hbHubMinerCometWait($state, $state['comet']['n']);
     return $kind;
@@ -2659,6 +3195,26 @@ function hbHubMinerCatchShard(array &$state, int $time): bool
     $state['shards']++;
     $state['shardsCaught']++;
     return true;
+}
+
+/**
+ * Diamond country: each of $count clicks on $planetId (Earth only, not auto-clicks) finds a Star Shard with a chance of
+ * HBHUB_MINER_DIG_SHARD_CHANCE while the digging is between HBHUB_MINER_DIG_SHARD_FROM and _TO km. Rolled before the
+ * clicks dig, at the depth the digging is at then, with the planet's click count as the roll's counter, so each click
+ * gets its own roll even when a second's clicks come as one action.
+ */
+function hbHubMinerDigShards(array &$state, string $planetId, int $count): void
+{
+    $planet = $state['milkyWay']['planets'][$planetId];
+    if ($planetId !== 'earth' || $planet['depth'] < HBHUB_MINER_DIG_SHARD_FROM || $planet['depth'] >= HBHUB_MINER_DIG_SHARD_TO) {
+        return;
+    }
+    for ($i = 0; $i < $count; $i++) {
+        if (hbHubMinerRandom($state['seed'], $planet['clicks'] + $i, HBHUB_MINER_SALT_DIG_SHARD) < HBHUB_MINER_DIG_SHARD_CHANCE) {
+            $state['shards']++;
+            $state['shardsCaught']++;
+        }
+    }
 }
 
 /**
@@ -2841,6 +3397,566 @@ function hbHubMinerNewMultiverse(array &$state): void
     hbHubMinerNewRun($state);
 }
 
+// ----- The Milky Way (HBHUB_MINER_PLANETS, HBHUB_MINER_LAYER_PERKS and HBHUB_MINER_ELECTRONS). All of it is the player's
+// own game's: its actions can't be done in an Anomaly, and nothing is dug in an Anomaly's game (its copy of 'milkyWay'
+// only brings the perks along).
+
+/**
+ * How deep $planetId goes (km): the bottom of its last layer, its centre.
+ */
+function hbHubMinerPlanetEnd(string $planetId): float
+{
+    $layers = HBHUB_MINER_PLANETS[$planetId]['layers'];
+    return (float) end($layers)['to'];
+}
+
+/**
+ * Whether $planetId has been dug to its centre.
+ */
+function hbHubMinerPlanetDone(array $state, string $planetId): bool
+{
+    $planet = $state['milkyWay']['planets'][$planetId] ?? null;
+    return $planet !== null && $planet['depth'] >= hbHubMinerPlanetEnd($planetId);
+}
+
+/**
+ * The ids of the HBHUB_MINER_LAYER_PERKS reached so far, planet by planet and layer by layer from the top (the order
+ * hbHubMinerMilkyEffects() adds them up in).
+ */
+function hbHubMinerLayerPerks(array $state): array
+{
+    $perks = [];
+    foreach ($state['milkyWay']['planets'] ?? [] as $planetId => $planet) {
+        $top = 0;
+        foreach (HBHUB_MINER_PLANETS[$planetId]['layers'] as $layer) {
+            if (isset($layer['perk']) && $planet['depth'] >= $top) {
+                $perks[] = $layer['perk'];
+            }
+            $top = $layer['to'];
+        }
+        if ($planet['depth'] >= hbHubMinerPlanetEnd($planetId)) {
+            $perks[] = HBHUB_MINER_PLANETS[$planetId]['centrePerk'];
+        }
+    }
+    return $perks;
+}
+
+/**
+ * What an electron at energy $level does: its 'value', plus HBHUB_MINER_EXCITE_STEP of it for each level.
+ */
+function hbHubMinerElectronValue(string $electronId, int $level): float
+{
+    return HBHUB_MINER_ELECTRONS[$electronId]['value'] * (1 + HBHUB_MINER_EXCITE_STEP * $level);
+}
+
+/**
+ * What the Milky Way's layer perks and electrons do together: currency, dig, strangeGain (each added, 0.25 = +25%),
+ * cometStay (ms added) and awayDig (multiplied). The perks first, then the electrons in HBHUB_MINER_ELECTRONS order,
+ * like the script, so both add them up the same way.
+ */
+function hbHubMinerMilkyEffects(array $state): array
+{
+    $effects = ['currency' => 0.0, 'dig' => 0.0, 'strangeGain' => 0.0, 'cometStay' => 0.0, 'awayDig' => 1.0];
+    if (($state['milkyWay'] ?? null) === null) {
+        return $effects;
+    }
+    foreach (hbHubMinerLayerPerks($state) as $perkId) {
+        $perk = HBHUB_MINER_LAYER_PERKS[$perkId];
+        if (isset($perk['times'])) {
+            $effects[$perk['type']] *= $perk['times'];
+        } else {
+            $effects[$perk['type']] += $perk['value'];
+        }
+    }
+    foreach (HBHUB_MINER_ELECTRONS as $electronId => $electron) {
+        if (isset($state['milkyWay']['electrons'][$electronId])) {
+            $effects[$electron['type']] += hbHubMinerElectronValue($electronId, $state['milkyWay']['electrons'][$electronId]);
+        }
+    }
+    if (hbHubMinerHasCleared($state, 'tier1')) {
+        $effects['currency'] += HBHUB_MINER_CLEARED_CURRENCY;
+    }
+    // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
+    $effects['currency'] += hbHubMinerPrestigeBonus($state['crunches'], HBHUB_MINER_MILKY_CRUNCH_STEP, HBHUB_MINER_MILKY_CRUNCH_CAP_AT);
+    $effects['dig'] += hbHubMinerPrestigeBonus($state['warps'], HBHUB_MINER_MILKY_WARP_STEP, HBHUB_MINER_MILKY_WARP_CAP_AT);
+    return $effects;
+}
+
+/**
+ * A prestige count's Milky Way bonus: $step x log10(1 + $count), the log rounded down to thousandths (as in
+ * hbHubMinerDigFactor(), so a last-digit difference between PHP's log10 and the script's can't show), no more than
+ * $capAt of them give (prestigeBonus() in spaceOreMiner.js).
+ */
+function hbHubMinerPrestigeBonus(int|float $count, float $step, int|float $capAt): float
+{
+    $log = min(floor(log10(1 + max(0, $count)) * 1000) / 1000, floor(log10($capAt) * 1000) / 1000);
+    return $step * $log;
+}
+
+/**
+ * How many times as fast digging goes: 1 + log10(the steady ore per second) / HBHUB_MINER_DIG_ORE_DIVISOR (the log
+ * rounded down to thousandths, so a last-digit difference between PHP's log10 and the script's can't show), times the
+ * dig electrons, times the Knowledge Level's 1 + level x HBHUB_MINER_KNOWLEDGE_DIG.
+ */
+function hbHubMinerDigFactor(array $state): float
+{
+    $rate = min(hbHubMinerRate($state, PHP_INT_MAX), PHP_FLOAT_MAX);
+    $log = $rate > 1 ? floor(log10($rate) * 1000) / 1000 : 0.0;
+    return (1 + $log / HBHUB_MINER_DIG_ORE_DIVISOR) * (1 + hbHubMinerMilkyEffects($state)['dig'])
+        * (1 + hbHubMinerKnowledgeLevel($state) * HBHUB_MINER_KNOWLEDGE_DIG);
+}
+
+/**
+ * The Knowledge Level: how many powers of HBHUB_MINER_KNOWLEDGE_BASE Human Knowledge has passed (floor(log_base)),
+ * multiplied up instead of taken from log(), so the script gets exactly the same (knowledgeLevel() in spaceOreMiner.js).
+ */
+function hbHubMinerKnowledgeLevel(array $state): int
+{
+    $knowledge = hbHubMinerMilkyStat($state, 'knowledge');
+    $level = 0;
+    for ($next = (float) HBHUB_MINER_KNOWLEDGE_BASE; $knowledge >= $next; $next *= HBHUB_MINER_KNOWLEDGE_BASE) {
+        $level++;
+    }
+    return $level;
+}
+
+/**
+ * Whether $planetId is open: Earth once the Milky Way is, the others (HBHUB_MINER_PLANET_UNLOCKS) once the Knowledge
+ * Level reaches theirs. Worked out each time, never stored (planetOpen() in spaceOreMiner.js).
+ */
+function hbHubMinerPlanetOpen(array $state, string $planetId): bool
+{
+    if ($state['milkyWay'] === null) {
+        return false;
+    }
+    if (!array_key_exists($planetId, HBHUB_MINER_PLANET_UNLOCKS)) {
+        return $planetId === 'earth';
+    }
+    return hbHubMinerKnowledgeLevel($state) >= HBHUB_MINER_PLANET_UNLOCKS[$planetId]['level'];
+}
+
+/**
+ * How many of $drillId's tree nodes of $type (HBHUB_MINER_DRILL_TREE) are bought on $planetId.
+ */
+function hbHubMinerTreeCount(array $state, string $planetId, string $drillId, string $type): int
+{
+    $count = 0;
+    foreach ($state['milkyWay']['planets'][$planetId]['tree'][$drillId] as $nodeId) {
+        if (HBHUB_MINER_DRILL_TREE[$nodeId]['type'] === $type) {
+            $count++;
+        }
+    }
+    return $count;
+}
+
+/**
+ * Whether $drillId's tree node $nodeId is bought on $planetId.
+ */
+function hbHubMinerHasNode(array $state, string $planetId, string $drillId, string $nodeId): bool
+{
+    return in_array($nodeId, $state['milkyWay']['planets'][$planetId]['tree'][$drillId], true);
+}
+
+/**
+ * Whether the ability $abilityId (HBHUB_MINER_DRILL_ABILITIES) is running at the game's time: used no more than its
+ * 'ms' ago. hbHubMinerAdvance() stops at the end of one, so it's the same all through each piece of time.
+ */
+function hbHubMinerAbilityOn(array $state, string $abilityId): bool
+{
+    $at = $state['milkyWay']['abilities'][$abilityId] ?? null;
+    return $at !== null && $state['tick'] >= $at && $state['tick'] < $at + HBHUB_MINER_DRILL_ABILITIES[$abilityId]['ms'];
+}
+
+/**
+ * Whether an ability of $type is running for $planetId (see hbHubMinerAbilityOn()).
+ */
+function hbHubMinerPlanetAbility(array $state, string $planetId, string $type): bool
+{
+    foreach (HBHUB_MINER_DRILL_ABILITIES as $abilityId => $ability) {
+        if ($ability['planet'] === $planetId && $ability['type'] === $type && hbHubMinerAbilityOn($state, $abilityId)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * How many of $drillId can be owned on $planetId: HBHUB_MINER_DRILL_CAP, or its highest 'cap' node.
+ */
+function hbHubMinerDrillCap(array $state, string $planetId, string $drillId): int
+{
+    $cap = HBHUB_MINER_DRILL_CAP;
+    foreach ($state['milkyWay']['planets'][$planetId]['tree'][$drillId] as $nodeId) {
+        if (HBHUB_MINER_DRILL_TREE[$nodeId]['type'] === 'cap') {
+            $cap = max($cap, HBHUB_MINER_DRILL_TREE[$nodeId]['value']);
+        }
+    }
+    return $cap;
+}
+
+/**
+ * The km a second all of $planetId's $drillId dig, before the speed-ups and the hardness: their 'km', times 2 for each
+ * Faster node, more for each drill of the other kinds with Teamwork, times the Master node and times a Seismic Pulse.
+ */
+function hbHubMinerDrillOutput(array $state, string $planetId, string $drillId): float
+{
+    $planet = $state['milkyWay']['planets'][$planetId];
+    $km = HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['km'] * $planet['drills'][$drillId];
+    foreach ($planet['tree'][$drillId] as $nodeId) {
+        $node = HBHUB_MINER_DRILL_TREE[$nodeId];
+        if ($node['type'] === 'speed' || $node['type'] === 'ultimate') {
+            $km *= $node['value'];
+        } elseif ($node['type'] === 'synergy') {
+            $km *= 1 + $node['value'] * (array_sum($planet['drills']) - $planet['drills'][$drillId]);
+        }
+    }
+    foreach (HBHUB_MINER_DRILL_ABILITIES as $abilityId => $ability) {
+        if ($ability['planet'] === $planetId && $ability['type'] === 'drills' && hbHubMinerAbilityOn($state, $abilityId)) {
+            $km *= $ability['value'];
+        }
+    }
+    return $km;
+}
+
+/**
+ * The km a second $planetId's drills dig together, before the speed-ups and the hardness (hbHubMinerDrillOutput()).
+ */
+function hbHubMinerDrillKm(array $state, string $planetId): float
+{
+    $km = 0.0;
+    foreach (array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']) as $drillId) {
+        $km += hbHubMinerDrillOutput($state, $planetId, $drillId);
+    }
+    return $km;
+}
+
+/**
+ * How much more of the currency what $drillId digs gives (1.5 with Rich Seams).
+ */
+function hbHubMinerDrillGeology(array $state, string $planetId, string $drillId): float
+{
+    return 1 + (hbHubMinerHasNode($state, $planetId, $drillId, 'rich') ? HBHUB_MINER_DRILL_TREE['rich']['value'] : 0);
+}
+
+/**
+ * What the next drill of $drillId on $planetId costs, rounded up, in the planet's currency: less with its Cheaper nodes.
+ */
+function hbHubMinerDrillCost(array $state, string $planetId, string $drillId): float
+{
+    return ceil(HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['cost']
+        * hbHubMinerPowInt(HBHUB_MINER_DRILL_GROWTH, $state['milkyWay']['planets'][$planetId]['drills'][$drillId])
+        * hbHubMinerPowInt(HBHUB_MINER_DRILL_TREE['cheap1']['value'], hbHubMinerTreeCount($state, $planetId, $drillId, 'cheap')));
+}
+
+/**
+ * What $drillId's tree node $nodeId costs on $planetId, in the planet's currency.
+ */
+function hbHubMinerNodeCost(string $planetId, string $drillId, string $nodeId): float
+{
+    return ceil(HBHUB_MINER_TREE_COST * HBHUB_MINER_DRILL_TREE[$nodeId]['price']
+        * hbHubMinerPowInt(HBHUB_MINER_TREE_TIER, HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['tier']));
+}
+
+/**
+ * Whether $drillId's tree node $nodeId can be bought on $planetId now (apart from the price): the drill unlocked, the
+ * node not bought yet, its 'needs' bought, and enough of the drill owned for its row.
+ */
+function hbHubMinerNodeOpen(array $state, string $planetId, string $drillId, string $nodeId): bool
+{
+    $planet = $state['milkyWay']['planets'][$planetId];
+    $node = HBHUB_MINER_DRILL_TREE[$nodeId];
+    if (!in_array($drillId, $planet['unlocked'], true) || in_array($nodeId, $planet['tree'][$drillId], true)
+        || $planet['drills'][$drillId] < HBHUB_MINER_TREE_ROWS[$node['row'] - 1]) {
+        return false;
+    }
+    foreach ($node['needs'] as $needId) {
+        if (!in_array($needId, $planet['tree'][$drillId], true)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * What raising an electron from energy $level to the next costs, rounded up, in its own planet's currency.
+ */
+function hbHubMinerExciteCost(string $electronId, int $level): float
+{
+    $electron = HBHUB_MINER_ELECTRONS[$electronId];
+    return ceil($electron['cost'][$electron['planet']] * hbHubMinerPowInt(HBHUB_MINER_EXCITE_COST, $level + 1));
+}
+
+/**
+ * The highest energy level an electron can have: HBHUB_MINER_EXCITE_PER_PLANET for each planet opened, and
+ * HBHUB_MINER_CLEARED_EXCITE more with Naked Singularity finished.
+ */
+function hbHubMinerExciteMax(array $state): int
+{
+    return HBHUB_MINER_EXCITE_PER_PLANET * count($state['milkyWay']['planets'] ?? [])
+        + (hbHubMinerHasCleared($state, 'nakedSingularity') ? HBHUB_MINER_CLEARED_EXCITE : 0);
+}
+
+/**
+ * Whether there's enough of each planet currency in $costs (planet id => amount), with hbHubMinerCanAfford()'s leeway.
+ */
+function hbHubMinerCanPay(array $state, array $costs): bool
+{
+    foreach ($costs as $planetId => $cost) {
+        $planet = $state['milkyWay']['planets'][$planetId] ?? null;
+        if ($planet === null || $cost > $planet['currency'] * (1 + 1e-9) + 1e-9) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * Takes $costs (planet id => amount) off the planet currencies (checked with hbHubMinerCanPay() first).
+ */
+function hbHubMinerPay(array &$state, array $costs): void
+{
+    foreach ($costs as $planetId => $cost) {
+        $state['milkyWay']['planets'][$planetId]['currency'] = max(0.0, $state['milkyWay']['planets'][$planetId]['currency'] - $cost);
+    }
+}
+
+/**
+ * Digs into $planetId with $work (km, as it would go in rock of hardness 1), layer by layer: each layer only goes its
+ * 'hard' of that far (0.5 = half as far; during a Meltdown every layer goes as far as hardness 1), and each km dug gives
+ * that layer's 'perKm' of the planet's currency (more with the currency perks, as they are when that layer is dug),
+ * times $geology (1.5 for a drill with Rich Seams). Stops at the centre.
+ */
+function hbHubMinerDig(array &$state, string $planetId, float $work, float $geology = 1.0): void
+{
+    $end = hbHubMinerPlanetEnd($planetId);
+    $melting = hbHubMinerPlanetAbility($state, $planetId, 'hardness');
+    while ($work > 0 && $state['milkyWay']['planets'][$planetId]['depth'] < $end) {
+        $depth = $state['milkyWay']['planets'][$planetId]['depth'];
+        foreach (HBHUB_MINER_PLANETS[$planetId]['layers'] as $layer) {
+            if ($layer['to'] > $depth) {
+                break;
+            }
+        }
+        $hard = $melting ? 1 : $layer['hard'];
+        $left = $layer['to'] - $depth;
+        $need = $left / $hard; // the work it takes to dig to the bottom of this layer
+        $used = min($work, $need);
+        $km = $used >= $need ? $left : $used * $hard;
+        $gain = $km * $layer['perKm'] * (1 + hbHubMinerMilkyEffects($state)['currency']) * $geology;
+        $state['milkyWay']['planets'][$planetId]['depth'] = $used >= $need ? (float) $layer['to'] : $depth + $km;
+        $state['milkyWay']['planets'][$planetId]['currency'] += $gain;
+        $state['milkyWay']['planets'][$planetId]['earned'] += $gain;
+        $work -= $used;
+    }
+}
+
+/**
+ * $count clicks on $planetId: each digs HBHUB_MINER_EARTH_CLICK_KM by itself, then a second of each drill's output (one
+ * more for each of its Clicks nodes), with that drill's Rich Seams, all times hbHubMinerDigFactor() and $times (the
+ * auto-clicker's share, Elbow Grease, ...). In that order, so the script digs the same.
+ */
+function hbHubMinerDigClicks(array &$state, string $planetId, int $count, float $times): void
+{
+    $factor = hbHubMinerDigFactor($state);
+    hbHubMinerDig($state, $planetId, HBHUB_MINER_EARTH_CLICK_KM * $factor * $times * $count);
+    foreach (array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']) as $drillId) {
+        $km = hbHubMinerDrillOutput($state, $planetId, $drillId);
+        if ($km > 0) {
+            $seconds = 1 + hbHubMinerTreeCount($state, $planetId, $drillId, 'click') * HBHUB_MINER_DRILL_TREE['click1']['value'];
+            hbHubMinerDig($state, $planetId, $km * $seconds * $factor * $times * $count,
+                hbHubMinerDrillGeology($state, $planetId, $drillId));
+        }
+    }
+}
+
+/**
+ * Whether $drillId is unlocked on $planetId (bought with its 'unlock', see hbHubMinerNormalizeMilkyWay()).
+ */
+function hbHubMinerDrillUnlocked(array $state, string $planetId, string $drillId): bool
+{
+    return in_array($drillId, $state['milkyWay']['planets'][$planetId]['unlocked'], true);
+}
+
+/**
+ * The drills dig for $ms of the player's own game's time, at the speed of the start of it (hbHubMinerAdvance() moves
+ * time on in pieces where nothing changes), each drill with its own Rich Seams. While $away, at HBHUB_MINER_DRILL_AWAY
+ * of it (times the awayDig perks), or all of it during a Night Shift. Nothing in an Anomaly's game.
+ */
+function hbHubMinerDrillsDig(array &$state, int $ms, bool $away): void
+{
+    if ($state['milkyWay'] === null || $state['mods'] !== []) {
+        return;
+    }
+    $factor = null;
+    foreach (array_keys($state['milkyWay']['planets']) as $planetId) {
+        if (hbHubMinerPlanetDone($state, $planetId)) {
+            continue;
+        }
+        $share = !$away || hbHubMinerPlanetAbility($state, $planetId, 'away') ? 1.0
+            : HBHUB_MINER_DRILL_AWAY * hbHubMinerMilkyEffects($state)['awayDig'];
+        foreach (array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']) as $drillId) {
+            $km = hbHubMinerDrillOutput($state, $planetId, $drillId);
+            if ($km > 0) {
+                $factor ??= hbHubMinerDigFactor($state);
+                hbHubMinerDig($state, $planetId, $km * $factor * $ms / 1000 * $share, hbHubMinerDrillGeology($state, $planetId, $drillId));
+            }
+        }
+    }
+}
+
+/**
+ * The Milky Way's actions (see hbHubMinerApply()), or null when $action isn't one of them:
+ * - ['type' => 'milkyWay']: unlocks it for HBHUB_MINER_MILKY_WAY_COST Dark Matter, which opens Earth.
+ * - ['type' => 'dig', 'planet' => id, 'count' => n, 'auto' => true when they look like an auto-clicker's]: n clicks on
+ *   the planet (hbHubMinerDigClicks(): HBHUB_MINER_AUTO_VALUE of it for 'auto', more during Elbow Grease), through the
+ *   layers' hardness (hbHubMinerDig()). They count towards the same HBHUB_MINER_CLICKS_PER_SECOND as the asteroid's
+ *   (hbHubMinerReplay()).
+ * - ['type' => 'unlock', 'planet' => id, 'id' => drill id]: unlocks the drill, for its 'unlock' of the planet's currency.
+ * - ['type' => 'drill', 'planet' => id, 'id' => drill id]: buys one, for the planet's currency, once it's unlocked and
+ *   while fewer than hbHubMinerDrillCap() are owned.
+ * - ['type' => 'node', 'planet' => id, 'drill' => drill id, 'node' => HBHUB_MINER_DRILL_TREE id]: buys a node of the
+ *   drill's skill tree (hbHubMinerNodeOpen()), for hbHubMinerNodeCost().
+ * - ['type' => 'ability', 'id' => HBHUB_MINER_DRILL_ABILITIES id]: uses a drill's ability, once its tree's ability node
+ *   is bought and its 'cooldown' since the last time has passed.
+ * - ['type' => 'electron', 'id' => id]: learns an electron, for its 'cost'.
+ * - ['type' => 'excite', 'id' => id]: raises a learned electron one energy level, up to hbHubMinerExciteMax().
+ * None of them can be done in an Anomaly, or on a planet that's dug to its centre (apart from electrons and abilities).
+ */
+function hbHubMinerMilkyApply(array &$state, array $action): ?bool
+{
+    $type = $action['type'] ?? null;
+    if (!in_array($type, ['milkyWay', 'dig', 'unlock', 'drill', 'node', 'ability', 'electron', 'excite'], true)) {
+        return null;
+    }
+    if ($state['anomaly'] !== null || $state['mods'] !== []) {
+        return false;
+    }
+
+    if ($type === 'milkyWay') {
+        if ($state['milkyWay'] !== null || $state['dark'] < HBHUB_MINER_MILKY_WAY_COST) {
+            return false;
+        }
+        $state['dark'] -= HBHUB_MINER_MILKY_WAY_COST;
+        $state['milkyWay'] = hbHubMinerNormalizeMilkyWay([]);
+        return true;
+    }
+    if ($state['milkyWay'] === null) {
+        return false;
+    }
+
+    if ($type === 'ability') {
+        $abilityId = $action['id'] ?? null;
+        if (!is_string($abilityId) || !isset(HBHUB_MINER_DRILL_ABILITIES[$abilityId])) {
+            return false;
+        }
+        $ability = HBHUB_MINER_DRILL_ABILITIES[$abilityId];
+        $last = $state['milkyWay']['abilities'][$abilityId] ?? null;
+        if (!isset($state['milkyWay']['planets'][$ability['planet']])
+            || !hbHubMinerHasNode($state, $ability['planet'], $ability['drill'], 'ability')
+            || ($last !== null && $state['tick'] < $last + $ability['cooldown'])) {
+            return false;
+        }
+        $state['milkyWay']['abilities'][$abilityId] = $state['tick'];
+        return true;
+    }
+
+    if (in_array($type, ['dig', 'unlock', 'drill', 'node'], true)) {
+        $planetId = $action['planet'] ?? null;
+        if (!is_string($planetId) || !isset($state['milkyWay']['planets'][$planetId]) || hbHubMinerPlanetDone($state, $planetId)) {
+            return false;
+        }
+        if ($type === 'dig') {
+            $count = (int) ($action['count'] ?? 0);
+            if ($count < 1) {
+                return false;
+            }
+            $times = ($action['auto'] ?? false) === true ? HBHUB_MINER_AUTO_VALUE : 1;
+            if (hbHubMinerHasCleared($state, 'handsOnly')) {
+                $times *= HBHUB_MINER_CLEARED_DIG_CLICKS;
+            }
+            foreach (HBHUB_MINER_DRILL_ABILITIES as $abilityId => $ability) { // Elbow Grease
+                if ($ability['planet'] === $planetId && $ability['type'] === 'clicks' && hbHubMinerAbilityOn($state, $abilityId)) {
+                    $times *= $ability['value'];
+                }
+            }
+            if (($action['auto'] ?? false) !== true) {
+                hbHubMinerDigShards($state, $planetId, $count);
+            }
+            $state['milkyWay']['planets'][$planetId]['clicks'] += $count;
+            hbHubMinerDigClicks($state, $planetId, $count, $times);
+            return true;
+        }
+        $drillId = $type === 'node' ? ($action['drill'] ?? null) : ($action['id'] ?? null);
+        if (!is_string($drillId) || !isset(HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId])) {
+            return false;
+        }
+        $planet = $state['milkyWay']['planets'][$planetId];
+        if ($type === 'unlock') {
+            $cost = [$planetId => (float) HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['unlock']];
+            if (in_array($drillId, $planet['unlocked'], true) || !hbHubMinerCanPay($state, $cost)) {
+                return false;
+            }
+            hbHubMinerPay($state, $cost);
+            $unlocked = array_merge($planet['unlocked'], [$drillId]);
+            $state['milkyWay']['planets'][$planetId]['unlocked'] = array_values(array_filter(
+                array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']), static fn (string $id): bool => in_array($id, $unlocked, true)));
+            return true;
+        }
+        if ($type === 'node') {
+            $nodeId = $action['node'] ?? null;
+            if (!is_string($nodeId) || !isset(HBHUB_MINER_DRILL_TREE[$nodeId]) || !hbHubMinerNodeOpen($state, $planetId, $drillId, $nodeId)) {
+                return false;
+            }
+            $cost = [$planetId => hbHubMinerNodeCost($planetId, $drillId, $nodeId)];
+            if (!hbHubMinerCanPay($state, $cost)) {
+                return false;
+            }
+            hbHubMinerPay($state, $cost);
+            $tree = array_merge($planet['tree'][$drillId], [$nodeId]);
+            $state['milkyWay']['planets'][$planetId]['tree'][$drillId] = array_values(array_filter(
+                array_keys(HBHUB_MINER_DRILL_TREE), static fn (string $id): bool => in_array($id, $tree, true))); // in the tree's order
+            return true;
+        }
+        if (!hbHubMinerDrillUnlocked($state, $planetId, $drillId)
+            || $planet['drills'][$drillId] >= hbHubMinerDrillCap($state, $planetId, $drillId)) {
+            return false;
+        }
+        $cost = [$planetId => hbHubMinerDrillCost($state, $planetId, $drillId)];
+        if (!hbHubMinerCanPay($state, $cost)) {
+            return false;
+        }
+        hbHubMinerPay($state, $cost);
+        $state['milkyWay']['planets'][$planetId]['drills'][$drillId]++;
+        return true;
+    }
+
+    $electronId = $action['id'] ?? null;
+    if (!is_string($electronId) || !isset(HBHUB_MINER_ELECTRONS[$electronId])
+        || !isset($state['milkyWay']['planets'][HBHUB_MINER_ELECTRONS[$electronId]['planet']])) {
+        return false;
+    }
+    $electron = HBHUB_MINER_ELECTRONS[$electronId];
+    $level = $state['milkyWay']['electrons'][$electronId] ?? null;
+    if ($type === 'electron') {
+        if ($level !== null || !hbHubMinerCanPay($state, $electron['cost'])) {
+            return false;
+        }
+        hbHubMinerPay($state, $electron['cost']);
+        $state['milkyWay']['electrons'][$electronId] = 0;
+        return true;
+    }
+    if ($level === null || !$electron['excite'] || $level >= hbHubMinerExciteMax($state)) {
+        return false;
+    }
+    $cost = [$electron['planet'] => hbHubMinerExciteCost($electronId, $level)];
+    if (!hbHubMinerCanPay($state, $cost)) {
+        return false;
+    }
+    hbHubMinerPay($state, $cost);
+    $state['milkyWay']['electrons'][$electronId] = $level + 1;
+    return true;
+}
+
 // ----- Anomalies (HBHUB_MINER_ANOMALIES)
 
 /**
@@ -2916,11 +4032,27 @@ function hbHubMinerAnomalyRules(array $mods): array
 
 /**
  * The goal of an Anomaly with these $mods: the lowest of their goals (with the highest, a stack with the Unstable
- * Vacuum, which runs out of Warp Jumps around its own, could never be done).
+ * Vacuum, which runs out of Warp Jumps around its own, could never be done), times HBHUB_MINER_CLEARED_GOAL once The
+ * Gauntlet is in the player's $cleared (hbHubMinerClearedList()).
+ *
+ * @param list<string> $cleared
  */
-function hbHubMinerAnomalyGoal(array $mods): float
+function hbHubMinerAnomalyGoal(array $mods, array $cleared = []): float
 {
-    return (float) min(array_map(static fn (string $id): float => HBHUB_MINER_ANOMALIES[$id]['goal'], $mods));
+    $goal = (float) min(array_map(static fn (string $id): float => HBHUB_MINER_ANOMALIES[$id]['goal'], $mods));
+    return in_array('gauntlet', $cleared, true) ? $goal * HBHUB_MINER_CLEARED_GOAL : $goal;
+}
+
+/**
+ * An Anomaly started (or saved) before something lowered its goal gets the lower one: its stored goal only ever goes
+ * down, to what it would be if it started now with the player's $cleared. On load, going back into a saved one and each
+ * time its game goes forward; one already past the new goal finishes at the next check, its time counted from its start.
+ *
+ * @param list<string> $cleared
+ */
+function hbHubMinerAnomalyLowerGoal(array &$anomaly, array $cleared): void
+{
+    $anomaly['goal'] = min($anomaly['goal'], hbHubMinerAnomalyGoal($anomaly['mods'], $cleared));
 }
 
 /**
@@ -3064,6 +4196,7 @@ function hbHubMinerAnomalyStart(array &$state, mixed $mods): bool
     $game['afterglow'] = 0; // the player's own game's, not this one's
     $game['boosts'] = []; // the same
     $game['engineOpen'] = false; // nothing is given from in here, apart from finishing it
+    $game['diamondPity'] = 0; // its comets are its own
     $game['seed'] = (int) floor(hbHubMinerRandom($state['seed'], $state['tick'], HBHUB_MINER_SALT_ANOMALY) * 0x7FFFFFFE) + 1;
     $game['started'] = $state['tick'];
     if (HBHUB_MINER_ANOMALY_TIERS[HBHUB_MINER_ANOMALIES[$mods[0]]['tier']]['fresh']) {
@@ -3071,7 +4204,7 @@ function hbHubMinerAnomalyStart(array &$state, mixed $mods): bool
     }
     hbHubMinerNewMultiverse($game);
     $game['comet'] = ['n' => 0, 'at' => $game['tick'] + hbHubMinerCometWait($game, 0)];
-    $state['anomaly'] = ['mods' => $mods, 'started' => $state['tick'], 'goal' => hbHubMinerAnomalyGoal($mods), 'state' => $game];
+    $state['anomaly'] = ['mods' => $mods, 'started' => $state['tick'], 'goal' => hbHubMinerAnomalyGoal($mods, $state['cleared']), 'state' => $game];
     $state['lastAnomaly'] = hbHubMinerAnomalyKey($mods);
     return true;
 }
@@ -3118,6 +4251,8 @@ function hbHubMinerAnomalyResume(array &$state, mixed $key, ?array &$given): boo
     unset($state['saved'][$key]);
     $anomaly['state']['engineStage'] = $state['engineStage'];
     $anomaly['state']['engineIgnited'] = $state['engineIgnited'];
+    $anomaly['state']['cleared'] = $state['cleared'];
+    hbHubMinerAnomalyLowerGoal($anomaly, $state['cleared']);
     $state['anomaly'] = $anomaly;
     $state['lastAnomaly'] = $key;
     hbHubMinerAdvanceGame($state, $state['tick'], $anomaly['state']['tick'], $given);
@@ -3134,6 +4269,9 @@ function hbHubMinerAnomalyResume(array &$state, mixed $key, ?array &$given): boo
  */
 function hbHubMinerAnomalyCheck(array &$state, ?array &$given): void
 {
+    if ($state['anomaly'] !== null) {
+        hbHubMinerAnomalyLowerGoal($state['anomaly'], $state['cleared']);
+    }
     $anomaly = $state['anomaly'];
     if ($anomaly === null || $anomaly['state'][hbHubMinerAnomalyStat($anomaly['mods'])] < $anomaly['goal']) {
         return;
@@ -3150,6 +4288,7 @@ function hbHubMinerAnomalyCheck(array &$state, ?array &$given): void
     }
     $state['anomalies'][$key] = ['done' => ($record['done'] ?? 0) + 1, 'best' => $record !== null ? min($record['best'], $ms) : $ms,
         'engine' => $engineNumber];
+    $state['cleared'] = hbHubMinerClearedList($state); // what it gives holds from now on
     if ($isWeekly) {
         $state['weeklies']++;
     }
@@ -3173,6 +4312,7 @@ function hbHubMinerAdvanceGame(array &$state, int $to, int $fullUntil = PHP_INT_
     if ($state['anomaly'] === null) {
         return hbHubMinerAdvance($state, $to, $fullUntil, $given);
     }
+    hbHubMinerAnomalyLowerGoal($state['anomaly'], $state['cleared']);
     $limit = in_array('speedOfLight', $state['anomaly']['mods'], true) ? $state['anomaly']['started'] + HBHUB_MINER_LIGHT_MS : PHP_INT_MAX;
     $runOreGoal = hbHubMinerAnomalyStat($state['anomaly']['mods']) === 'runOre' ? $state['anomaly']['goal'] : INF;
     $nothing = null;
@@ -3213,6 +4353,8 @@ function hbHubMinerAdvanceGame(array &$state, int $to, int $fullUntil = PHP_INT_
  * - ['type' => 'shard'] (hbHubMinerCatchShard(), at the time of the game being played), ['type' => 'shopBuy', 'id' => a
  *   key of HBHUB_MINER_SHOP] (hbHubMinerShopBuy()) and ['type' => 'effect', 'id' => a click effect bought, or null for
  *   the usual rock bits]: the player's own game's too.
+ * - The Milky Way's: 'milkyWay', 'dig', 'drill', 'electron' and 'excite' (hbHubMinerMilkyApply()), which don't count in
+ *   an Anomaly.
  * In an Anomaly, everything else is played in its game instead (apart from learning skills, Big Rips and donating,
  * which can't be done in there), and once its goal is reached it's done (hbHubMinerAnomalyCheck()).
  * What's given to the Engine (donations, finished Engine Shifts and Anomalies) goes in $given as [source, parts], and
@@ -3305,6 +4447,11 @@ function hbHubMinerApply(array &$state, array $action, ?array &$given = null): b
         }
         unset($state['saved'][$key]);
         return true;
+    }
+
+    $milky = hbHubMinerMilkyApply($state, $action); // the Milky Way's, never played in an Anomaly
+    if ($milky !== null) {
+        return $milky;
     }
 
     if ($state['anomaly'] !== null) {
@@ -3498,6 +4645,7 @@ function hbHubMinerSkinOpen(array $state, string $skinId): bool
         isset($unlock['stage']) => $state['engineStage'] >= $unlock['stage'],
         isset($unlock['crew']) => in_array($unlock['crew'], $state['crews'], true),
         isset($unlock['shop']) => in_array($skinId, $state['bought'], true),
+        isset($unlock['planet']) => hbHubMinerPlanetDone($state, $unlock['planet']),
         default => false,
     };
 }
@@ -3516,10 +4664,25 @@ function hbHubMinerBiggestStack(array $state): int
 
 /**
  * A number an achievement checks (its 'stat'). owned:<building> is how many of it there are, anomaly:<id> whether that
- * Anomaly is finished (alone or in a stack), tier:<n> how many of that tier's are.
+ * Anomaly is finished (alone or in a stack), tier:<n> how many of that tier's are, depth:<planet> how deep that planet
+ * is dug (km). The Milky Way's: milkyWay (1 once unlocked), drills (on every planet), electrons (learned), excited (the
+ * highest energy level), knowledge (Human Knowledge: every planet currency ever earned) and knowledgeLevel
+ * (hbHubMinerKnowledgeLevel()).
  */
 function hbHubMinerStat(array $state, string $stat): float
 {
+    if (str_starts_with($stat, 'depth:')) {
+        return (float) ($state['milkyWay']['planets'][substr($stat, 6)]['depth'] ?? 0);
+    }
+    if (in_array($stat, ['milkyWay', 'drills', 'electrons', 'excited', 'knowledge'], true)) {
+        return hbHubMinerMilkyStat($state, $stat);
+    }
+    if (str_starts_with($stat, 'open:')) {
+        return hbHubMinerPlanetOpen($state, substr($stat, 5)) ? 1 : 0;
+    }
+    if ($stat === 'knowledgeLevel') {
+        return (float) hbHubMinerKnowledgeLevel($state);
+    }
     if (str_starts_with($stat, 'anomaly:')) {
         return hbHubMinerAnomalyDone($state, substr($stat, 8)) ? 1 : 0;
     }
@@ -3545,6 +4708,37 @@ function hbHubMinerStat(array $state, string $stat): float
 }
 
 /**
+ * The Milky Way's stats for hbHubMinerStat() (0 before it's unlocked).
+ */
+function hbHubMinerMilkyStat(array $state, string $stat): float
+{
+    $milkyWay = $state['milkyWay'];
+    if ($milkyWay === null) {
+        return 0.0;
+    }
+    $total = 0.0;
+    foreach ($milkyWay['planets'] as $planetId => $planet) {
+        $total += match ($stat) {
+            'drills' => array_sum($planet['drills']),
+            // each planet's currency weighed (knowledgeWeight), so a newer planet's bigger numbers don't open the next at once
+            'knowledge' => $planet['earned'] * (HBHUB_MINER_PLANETS[$planetId]['knowledgeWeight'] ?? 1),
+            default => 0,
+        };
+    }
+    if ($stat === 'knowledge') { // plus the lumps the layer perks give (Core Sample, at Earth's centre)
+        foreach (hbHubMinerLayerPerks($state) as $perkId) {
+            $total += HBHUB_MINER_LAYER_PERKS[$perkId]['knowledge'] ?? 0;
+        }
+    }
+    return match ($stat) {
+        'milkyWay' => 1.0,
+        'electrons' => (float) count($milkyWay['electrons']),
+        'excited' => (float) max([0, ...array_values($milkyWay['electrons'])]),
+        default => $total,
+    };
+}
+
+/**
  * Marks the achievements reached since the last check as done.
  */
 function hbHubMinerCheckAchievements(array &$state): void
@@ -3557,6 +4751,27 @@ function hbHubMinerCheckAchievements(array &$state): void
 }
 
 // ----- Saving
+
+/**
+ * Whether this is the dev site (dev.noahgajnielsen.dk, deployed from the dev branch), which shares the real database
+ * with the main site. It shares the site config file too (both sites' folders are side by side, and the config is one
+ * level above them), so it goes by the host, like header.php's noindex. The host routes the request to the dev site's
+ * folder in the first place, so a request to the main site can't pass for one.
+ */
+function hbHubMinerIsDevSite(): bool
+{
+    return strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]) === 'dev.noahgajnielsen.dk';
+}
+
+/**
+ * The table the saves are in, quoted: HBHub-MinerSaves, or on the dev site HBHub-MinerDevSaves, its own copies of them
+ * (made by hbHubMinerSync() the first time a player opens the game there), so testing new rules on the dev site never
+ * changes anyone's real game or the main site's leaderboard. Nothing given to the Engine counts there either.
+ */
+function hbHubMinerSavesTable(): string
+{
+    return hbHubMinerIsDevSite() ? '`HBHub-MinerDevSaves`' : '`HBHub-MinerSaves`';
+}
 
 /**
  * Plays what the player did since the last save on their saved game, saves it, and returns
@@ -3582,16 +4797,27 @@ function hbHubMinerCheckAchievements(array &$state): void
 function hbHubMinerSync(PDO $db, int $userId, string $tab, bool $claim, array $actions, array $recovered = [], ?array $guestState = null,
     bool $engineDetails = false, bool $moreRecovered = false): array|string
 {
+    $table = hbHubMinerSavesTable();
+    $isDev = hbHubMinerIsDevSite();
     $db->beginTransaction();
     try {
         $now = hbHubMinerNow();
-        $insert = $db->prepare('INSERT IGNORE INTO `HBHub-MinerSaves` (userId, saveState, saveTab, saveStartTimestamp, saveUpdatedTimestamp)
+        if ($isDev) { // the first time on the dev site: a copy of the real save to test on (the real one is only read)
+            $db->prepare('INSERT IGNORE INTO `HBHub-MinerDevSaves` (userId, saveState, saveTab, saveOreAllTime, saveOrePerSecond,
+                    saveDarkMatter, saveAntimatter, saveStrangeMatter, saveWarps, saveClicks, saveAchievements, saveSkills,
+                    saveStartTimestamp, saveUpdatedTimestamp)
+                SELECT userId, saveState, saveTab, saveOreAllTime, saveOrePerSecond, saveDarkMatter, saveAntimatter,
+                    saveStrangeMatter, saveWarps, saveClicks, saveAchievements, saveSkills, UTC_TIMESTAMP(), UTC_TIMESTAMP()
+                FROM `HBHub-MinerSaves` WHERE userId = ?')
+                ->execute([$userId]);
+        }
+        $insert = $db->prepare('INSERT IGNORE INTO ' . $table . ' (userId, saveState, saveTab, saveStartTimestamp, saveUpdatedTimestamp)
             VALUES (?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())');
         $insert->execute([$userId, hbHubMinerEncode($guestState !== null ? hbHubMinerNormalize($guestState, $now) : hbHubMinerNewState($now)), $tab]);
         $guestResult = $guestState === null ? null : ($insert->rowCount() > 0 ? 'imported' : 'kept');
         $statement = $db->prepare('SELECT saveState, saveTab, saveRateCount,
                 saveRateTimestamp > UTC_TIMESTAMP() - INTERVAL ' . HBHUB_MINER_SAVES_SECONDS . ' SECOND AS inRateWindow
-            FROM `HBHub-MinerSaves` WHERE userId = ? FOR UPDATE');
+            FROM ' . $table . ' WHERE userId = ? FOR UPDATE');
         $statement->execute([$userId]);
         $row = $statement->fetch();
 
@@ -3609,12 +4835,14 @@ function hbHubMinerSync(PDO $db, int $userId, string $tab, bool $claim, array $a
         }
 
         $state = hbHubMinerNormalize(json_decode($row['saveState'], true, 64, JSON_THROW_ON_ERROR), $now);
-        $replay = hbHubMinerReplay($state, $actions, $recovered, $now, true, $moreRecovered);
+        // On the dev site nothing can be given to the Engine (it's the whole site's, and real), like a guest's game
+        $replay = hbHubMinerReplay($state, $actions, $recovered, $now, !$isDev, $moreRecovered);
 
         // The parts given go into the Engine, locked so two saves can't both finish the same stage (always after the
-        // save's row, so they can't wait on each other), and the save gets the perks of every stage done so far
+        // save's row, so they can't wait on each other), and the save gets the perks of every stage done so far. The dev
+        // site only reads it, and leaves draining and rechecking it to the real site.
         $engine = hbHubMinerEngineRow($db, $replay['given'] !== []);
-        if (hbHubMinerEngineDrainDue($engine)) { // Ignition's time ran out: this save drains it, with the row locked
+        if (!$isDev && hbHubMinerEngineDrainDue($engine)) { // Ignition's time ran out: this save drains it, with the row locked
             $engine = hbHubMinerEngineRow($db, true);
             if (hbHubMinerEngineDrainDue($engine)) {
                 hbHubMinerEngineDrain($db, $engine);
@@ -3623,15 +4851,15 @@ function hbHubMinerSync(PDO $db, int $userId, string $tab, bool $claim, array $a
         if ($replay['given'] !== []) {
             hbHubMinerEngineGive($db, $engine, $userId, $replay['given']);
             hbHubMinerAnomalyTimesSave($db, $userId, $replay['given']);
-        } elseif (hbHubMinerEngineRecheckDue($engine)) { // a full stage nobody can give to: is its lock met by now?
+        } elseif (!$isDev && hbHubMinerEngineRecheckDue($engine)) { // a full stage nobody can give to: is its lock met by now?
             $engine = hbHubMinerEngineRow($db, true);
             if (hbHubMinerEngineRecheckDue($engine)) {
                 hbHubMinerEngineRecheck($db, $engine);
             }
         }
-        hbHubMinerEngineAdopt($state, $engine, true, $db, $userId);
+        hbHubMinerEngineAdopt($state, $engine, !$isDev, $db, $userId);
 
-        $db->prepare('UPDATE `HBHub-MinerSaves` SET saveState = ?, saveTab = ?, saveOreAllTime = ?, saveOrePerSecond = ?,
+        $db->prepare('UPDATE ' . $table . ' SET saveState = ?, saveTab = ?, saveOreAllTime = ?, saveOrePerSecond = ?,
                 saveDarkMatter = ?, saveAntimatter = ?, saveStrangeMatter = ?, saveWarps = ?, saveClicks = ?, saveAchievements = ?, saveSkills = ?,
                 saveUpdatedTimestamp = UTC_TIMESTAMP(), saveRateCount = ?, saveRateTimestamp = IF(?, saveRateTimestamp, UTC_TIMESTAMP())
             WHERE userId = ?')
@@ -3687,7 +4915,7 @@ function hbHubMinerReplay(array &$state, array $actions, array $recovered, int $
         if (!is_array($action)) {
             continue;
         }
-        if (($action['type'] ?? null) === 'click') {
+        if (in_array($action['type'] ?? null, ['click', 'dig'], true)) { // clicks on the asteroid and on planets share the limit
             $action['count'] = min((int) ($action['count'] ?? 0), $clicksLeft);
             $clicksLeft -= max(0, $action['count']);
         }

@@ -1,0 +1,299 @@
+// Writes the parity test's saves to tools/miner/fixtures/ (see parity.sh). Each is {start: a save, or the part of one
+// that matters (hbHubMinerNormalize() fills in the rest), saves: [{actions, now}, ...]}: what the page sends every 30
+// seconds, made here with a fixed random number generator so the files are always the same. Run it again after
+// changing what's in here: node makeFixtures.mjs
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { readConfig } from './rules.mjs';
+
+const CONFIG = readConfig();
+const T0 = Date.UTC(2026, 11, 7, 9, 0, 0); // a Monday morning
+const dir = new URL('./fixtures/', import.meta.url);
+mkdirSync(dir, { recursive: true });
+
+let seed = 42;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/** Saves every 30 s from `from` for `count` saves, each with what make(at) gives for every second of it. */
+function playing(from, count, make) {
+    const saves = [];
+    for (let i = 0; i < count; i++) {
+        const actions = [];
+        for (let second = 0; second < 30; second++) {
+            const at = from + i * 30000 + second * 1000 + Math.floor(rnd() * 900);
+            actions.push(...make(at, i * 30 + second));
+        }
+        saves.push({ actions, now: from + (i + 1) * 30000 });
+    }
+    return saves;
+}
+
+function write(name, fixture) {
+    writeFileSync(new URL(`${name}.json`, dir), JSON.stringify(fixture, null, 1));
+    console.log(`${name}: ${fixture.saves.length} saves, ${fixture.saves.reduce((n, s) => n + s.actions.length, 0)} actions`);
+}
+
+const BUILDINGS = Object.keys(CONFIG.buildings);
+
+// The main game from the start: clicks, buying buildings, catching comets, then a night away
+{
+    const saves = playing(T0, 20, (at, second) => {
+        const out = [{ type: 'click', count: 3 + Math.floor(rnd() * 4), at }];
+        if (second % 4 === 0) out.push({ type: 'buy', building: BUILDINGS[Math.floor(rnd() * 3)], amount: 1, at: at + 50 });
+        if (second % 9 === 0) out.push({ type: 'comet', at: at + 60 });
+        return out;
+    });
+    const last = saves[saves.length - 1].now;
+    saves.push({ actions: [], now: last + 9 * 3600000 }); // a night away
+    saves.push(...playing(last + 9 * 3600000, 3, (at) => [{ type: 'click', count: 5, at }]));
+    write('main', { start: { seed: 123456, tick: T0, started: T0, runStarted: T0 }, saves });
+}
+
+// A late player opening the Milky Way: clicking Earth, buying drills, electrons, away for 8 hours, more digging
+{
+    const start = {
+        seed: 987654, tick: T0, started: T0 - 90 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id, i) => [id, Math.max(10, 200 - i * 12)])),
+        dark: 250, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: null,
+    };
+    const drills = ['auger', 'rig', 'bore', 'lance'];
+    const saves = playing(T0, 12, (at, second) => {
+        const out = [];
+        if (second === 0) out.push({ type: 'milkyWay', at });
+        out.push({ type: 'dig', planet: 'earth', count: 4 + Math.floor(rnd() * 3), at: at + 10, ...(second % 17 === 5 ? { auto: true } : {}) });
+        if (second % 3 === 1) out.push({ type: 'drill', planet: 'earth', id: drills[Math.floor(rnd() * 4)], at: at + 30 });
+        if (second === 200) out.push({ type: 'electron', id: 'earthDig', at: at + 40 });
+        if (second === 260) out.push({ type: 'excite', id: 'earthDig', at: at + 40 });
+        return out;
+    });
+    const last = saves[saves.length - 1].now;
+    saves.push({ actions: [], now: last + 8 * 3600000 });
+    saves.push(...playing(last + 8 * 3600000, 3, (at) => [{ type: 'dig', planet: 'earth', count: 6, at }, { type: 'drill', planet: 'earth', id: 'auger', at: at + 5 }]));
+    write('milky', { start, saves });
+}
+
+// Deep in the Earth: layer edges, hard rock, the perks, and the centre
+{
+    const start = {
+        seed: 55555, tick: T0, started: T0 - 200 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e120, runOre: 1e121, universeOre: 1e122, allOre: 1e123,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 400])),
+        dark: 50, darkEarned: 5000, strangeEarned: 900, strange: 900,
+        milkyWay: { planets: { earth: { depth: 34.9999, currency: 5e7, earned: 6e7, clicks: 1000, drills: { auger: 60, rig: 40, bore: 20, lance: 5 } } }, electrons: { earthDig: 2, earthStrange: 1 } },
+    };
+    const saves = playing(T0, 6, (at, second) => [{ type: 'dig', planet: 'earth', count: 6, at }, ...(second % 5 === 0 ? [{ type: 'drill', planet: 'earth', id: 'lance', at: at + 20 }] : [])]);
+    const last = saves[saves.length - 1].now;
+    saves.push({ actions: [], now: last + 30 * 86400000 }); // a month away, through layers
+    saves.push(...playing(last + 30 * 86400000, 2, (at) => [{ type: 'dig', planet: 'earth', count: 6, at }]));
+    write('deep', { start, saves });
+}
+
+// The drills' skill trees: unlocking, buying up to the cap, every node, every ability (Night Shift across time away)
+{
+    const start = {
+        seed: 31337, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 0, darkEarned: 2000, strangeEarned: 100, strange: 100,
+        milkyWay: { planets: { earth: { depth: 30, currency: 1e13, earned: 1e13, clicks: 0, drills: { auger: 8, rig: 0, bore: 0, lance: 0 } } }, electrons: {} },
+    };
+    const drills = ['auger', 'rig', 'bore', 'lance'];
+    const nodes = Object.keys(CONFIG.drillTree);
+    const saves = playing(T0, 14, (at, second) => {
+        const out = [{ type: 'dig', planet: 'earth', count: 5, at }];
+        if (second < 4) out.push({ type: 'unlock', planet: 'earth', id: drills[second], at: at + 5 }); // auger's again fails
+        for (const drill of drills) out.push({ type: 'drill', planet: 'earth', id: drill, at: at + 10 });
+        if (second % 2 === 1) {
+            const drill = drills[Math.floor(rnd() * 4)];
+            out.push({ type: 'node', planet: 'earth', drill, node: nodes[Math.floor(rnd() * nodes.length)], at: at + 20 });
+        }
+        if (second % 30 === 29) for (const ability of Object.keys(CONFIG.drillAbilities)) out.push({ type: 'ability', id: ability, at: at + 30 });
+        return out;
+    });
+    // Every node of every drill, in order, then the abilities, then away for 10 hours (8 of them in a Night Shift)
+    let last = saves[saves.length - 1].now;
+    const buyAll = [];
+    let at = last + 1000;
+    for (let round = 0; round < 3; round++) {
+        for (const drill of drills) {
+            for (let i = 0; i < 40; i++) buyAll.push({ type: 'drill', planet: 'earth', id: drill, at: at++ });
+            for (const node of nodes) buyAll.push({ type: 'node', planet: 'earth', drill, node, at: at++ });
+        }
+    }
+    for (const ability of Object.keys(CONFIG.drillAbilities)) buyAll.push({ type: 'ability', id: ability, at: at += 500 });
+    buyAll.push({ type: 'dig', planet: 'earth', count: 10, at: at += 500 });
+    saves.push({ actions: buyAll, now: last + 30000 });
+    last += 30000;
+    saves.push({ actions: [], now: last + 10 * 3600000 });
+    last += 10 * 3600000;
+    saves.push(...playing(last, 2, (a) => [{ type: 'dig', planet: 'earth', count: 6, at: a }, { type: 'ability', id: 'seismicPulse', at: a + 1 }, { type: 'ability', id: 'elbowGrease', at: a + 2 }]));
+    write('tree', { start, saves });
+}
+
+// The abilities on a half-built tree: Night Shift and then 10 hours away (8 at full speed, 2 at the away share),
+// Meltdown in the inner core, Seismic Pulse and Elbow Grease while clicking
+{
+    const half = ['cap1', 'cap2', 'speed1', 'speed2', 'click1', 'click2', 'cheap1', 'ability'];
+    const start = {
+        seed: 4242, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 0, darkEarned: 2000, strangeEarned: 100, strange: 100,
+        milkyWay: {
+            planets: { earth: { depth: 5300, currency: 1e9, earned: 1e9, clicks: 0, drills: { auger: 60, rig: 55, bore: 40, lance: 30 },
+                unlocked: ['auger', 'rig', 'bore', 'lance'], tree: { auger: half, rig: half, bore: [...half, 'synergy'], lance: half } } },
+            electrons: { earthDig: 3 }, abilities: { seismicPulse: T0 - 1700000 },
+        },
+    };
+    const saves = playing(T0, 4, (at, second) => {
+        const out = [{ type: 'dig', planet: 'earth', count: 6, at }];
+        if (second === 2) out.push({ type: 'ability', id: 'meltdown', at: at + 1 });
+        if (second === 40) out.push({ type: 'ability', id: 'elbowGrease', at: at + 1 });
+        if (second === 50) out.push({ type: 'ability', id: 'seismicPulse', at: at + 1 }); // its cooldown is over by then
+        if (second === 70) out.push({ type: 'ability', id: 'elbowGrease', at: at + 1 }); // still cooling down
+        if (second === 100) out.push({ type: 'ability', id: 'nightShift', at: at + 1 });
+        return out;
+    });
+    const last = saves[saves.length - 1].now;
+    saves.push({ actions: [], now: last + 10 * 3600000 });
+    saves.push(...playing(last + 10 * 3600000, 2, (a) => [{ type: 'dig', planet: 'earth', count: 6, at: a }, { type: 'ability', id: 'nightShift', at: a + 2 }]));
+    write('abilities', { start, saves });
+}
+
+// Diamond country: 40 saves of 20 clicks a second just above and then inside the 150-410 km band, so some clicks find a
+// Star Shard (1 in 5,000) and auto-clicks don't; then a jump past 410 km with a strong drill set (the landmark
+// achievements on the way)
+{
+    const start = {
+        seed: 77, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e30, runOre: 1e31, universeOre: 1e32, allOre: 1e33,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 0, darkEarned: 2000, strangeEarned: 100, strange: 100, shards: 2, shardsCaught: 5,
+        milkyWay: {
+            planets: { earth: { depth: 149.99, currency: 0, earned: 0, clicks: 123, drills: { auger: 1 }, unlocked: ['auger'], tree: {} } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 40, (at, second) => [
+        { type: 'dig', planet: 'earth', count: second % 7 === 0 ? 15 : 20, at },
+        ...(second % 7 === 0 ? [{ type: 'dig', planet: 'earth', count: 5, auto: true, at: at + 50 }] : []),
+    ]);
+    write('landmarks', { start, saves });
+}
+
+// What finished Anomalies give: one save with every Anomaly finished (one of them only in a stack) and an Anomaly
+// carried on from before whose stored goal is above the new, 15% lower one (it finishes at the first check), then digs
+// (Hands Only), electrons excited past the old top level (Naked Singularity) and time going by with Strange Matter at
+// 300 (where 1 + Strange Matter is more than 1.008^300); and one with only Iron Universe and The Gauntlet, a saved
+// Anomaly whose goal goes down when it's carried on, and Strange Matter at 3000
+{
+    const record = { done: 1, best: 3600000, engine: 1 };
+    const ids = ['deadHands+darkSky', 'inflation', 'bareMetal', 'entropy', 'minimalist', 'oneTrack', 'unstableVacuum', 'speedOfLight',
+        'nakedSingularity', 'ironUniverse', 'handsOnly', 'gauntlet'];
+    const base = {
+        tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 10, darkEarned: 5000, strange: 0,
+        milkyWay: {
+            planets: { earth: { depth: 20, currency: 1e12, earned: 1e12, clicks: 0, drills: { auger: 10 }, unlocked: ['auger'], tree: {} } },
+            electrons: { earthDig: 5 }, abilities: {},
+        },
+    };
+    const game = { tick: T0, started: T0 - 3600000, runStarted: T0 - 3600000, ore: 1e10, runOre: 1e12, antimatterEarned: 0.9e17,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 20])) };
+    const all = {
+        ...base, seed: 9001, strangeEarned: 300, anomalies: Object.fromEntries(ids.map((id) => [id, record])),
+        anomaly: { mods: ['bareMetal'], started: T0 - 3600000, goal: 1e17, state: game },
+    };
+    const saves = playing(T0, 6, (at, second) => {
+        const out = [{ type: 'dig', planet: 'earth', count: 10, at }, { type: 'click', count: 5, at: at + 5 }];
+        if (second % 20 === 3) out.push({ type: 'excite', id: 'earthDig', at: at + 40 });
+        return out;
+    });
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 6 * 3600000 });
+    write('cleared', { start: all, saves });
+
+    const some = {
+        ...base, seed: 9002, strangeEarned: 3000,
+        anomalies: { ironUniverse: record, gauntlet: record, darkSky: record },
+        anomaly: null,
+        saved: { darkSky: { mods: ['darkSky'], started: T0 - 7200000, goal: 3e18, state: { ...game, antimatterEarned: 2.7e18 } } },
+    };
+    const later = playing(T0, 2, (at, second) => (second === 4 ? [{ type: 'anomalyResume', key: 'darkSky', at }] : [{ type: 'click', count: 5, at }]));
+    later.push({ actions: [], now: later[later.length - 1].now + 3600000 });
+    write('clearedSome', { start: some, saves: later });
+}
+
+// Iron Universe's goal back down (2e23 to 1e21, 12 Dec 2026): a run started on dev at 2e23, with 2e23 stored, gets 1e21
+// at the next check and finishes (a stored goal only ever goes down), and the next one started gets 1e21. parity.mjs checks both.
+{
+    const start = {
+        tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000, seed: 9003,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 10, darkEarned: 5000, strange: 10, strangeEarned: 300, skills: ['theory'], anomalies: {},
+        anomaly: { mods: ['ironUniverse'], started: T0 - 86400000, goal: 2e23, state: {
+            tick: T0, started: T0 - 86400000, runStarted: T0 - 86400000, ore: 1e19, runOre: 9.9997e20, universeOre: 9.9997e20,
+            allOre: 9.9997e20, buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        } },
+    };
+    const saves = playing(T0, 2, (at, second) => [{ type: 'click', count: 5, at }]);
+    saves[1].actions.unshift({ type: 'anomalyStart', mods: ['ironUniverse'], at: saves[0].now + 500 });
+    write('ironGoal', { start, saves });
+}
+
+// Knowledge Levels (12 Dec 2026): Human Knowledge 20 short of level 6 (1,000,000), dug past it by clicks and drills,
+// so the dig speed changes part way through a save; then a night away. parity.mjs checks the level's achievement.
+{
+    const start = {
+        seed: 9004, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 40, currency: 5000, earned: 1e6 - 20, clicks: 0, drills: { auger: 20, rig: 5 }, unlocked: ['auger', 'rig'], tree: {} } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at) => [{ type: 'dig', planet: 'earth', count: 5, at }]);
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('knowledge', { start, saves });
+}
+
+// Planets opened by Knowledge Level (12 Dec 2026): Earth dug to its centre in the first save, so Core Sample's lump of
+// Human Knowledge takes the player past 1e9, Knowledge Level 9, where the Moon opens. parity.mjs checks its achievement.
+{
+    const start = {
+        seed: 9005, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 6371 - 1e-5, currency: 5000, earned: 4.1e8, clicks: 0,
+                drills: { auger: 100, rig: 100, bore: 25, lance: 25 }, unlocked: ['auger', 'rig', 'bore', 'lance'], tree: {} } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at) => [{ type: 'dig', planet: 'earth', count: 5, at }]);
+    write('moonOpen', { start, saves });
+}
+
+// The main game's prestige in the Milky Way (12 Dec 2026): 12,345 Big Crunches (+20.5% Geology, under the cap) and
+// 2,000,000 Warp Jumps (over the cap: +30% digging), digging by clicks and drills, then a night away
+{
+    const start = {
+        seed: 9006, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40, crunches: 12345, warps: 2000000,
+        milkyWay: {
+            planets: { earth: { depth: 30, currency: 5000, earned: 1e5, clicks: 0, drills: { auger: 20, rig: 5 }, unlocked: ['auger', 'rig'], tree: {} } },
+            electrons: { earthDig: 1 }, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at) => [{ type: 'dig', planet: 'earth', count: 5, at }]);
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('prestige', { start, saves });
+}

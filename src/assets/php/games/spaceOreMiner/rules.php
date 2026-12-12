@@ -44,6 +44,16 @@ $rulesNumber = static function (float $number): string {
         visning du er på.
     </li>
     <li>
+        Hver Strange Matter, du nogensinde har tjent, gør al minedrift
+        <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, og de ganges sammen,
+        men det giver aldrig mindre end 1 + din Strange Matter gange: 100 giver &times;101, og grundtallet
+        (<?= number_format(HBHUB_MINER_STRANGE_BASE, 3, ',', '.') ?>) tager først over ved omkring
+        <?php $rulesStrangeFrom = 1; while (HBHUB_MINER_STRANGE_BASE ** $rulesStrangeFrom <= 1 + $rulesStrangeFrom) { $rulesStrangeFrom++; } ?>
+        <?= number_format(round($rulesStrangeFrom, -1), 0, ',', '.') ?> Strange Matter; 3.000 giver
+        &times;<?= number_format(HBHUB_MINER_STRANGE_BASE ** 3000, 0, ',', '.') ?>. Grundtallet bliver større med Iron Universe
+        og alle Tier III-Anomalies, så det tager over tidligere.
+    </li>
+    <li>
         Strange Matter bruges i færdighedstræet, på <?= count(HBHUB_MINER_SKILLS) ?> færdigheder, du beholder for altid. Det
         vokser mod højre fra Strangelet til venstre, med en række for hver af dets fem grene, og en færdighed kan læres, når
         alle færdigheder, der er forbundet til venstre for den, er lært, også dem i grenene ved siden af. Vælg en for at se,
@@ -60,6 +70,13 @@ $rulesNumber = static function (float $number): string {
     <li>
         Med Antimatter-opgraderingen Comet Catcher bliver hver Golden Comet fanget for dig et øjeblik efter, den dukker op,
         mens spillet er åbent. Diamond Comets bliver ladt tilbage, så du selv kan fange dem.
+    </li>
+    <li>
+        Når Diamond Comets kan dukke op (med Lucky Stars eller Strange Diamonds), stiger chancen for en med
+        <?= number_format(HBHUB_MINER_DIAMOND_PITY_STEP * 100, 1, ',', '.') ?> procentpoint for hver komet, der ikke var en,
+        op til <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> % (<?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> %, når du har gennemført
+        alle Tier II-Anomalies), og starter forfra, når en Diamond Comet dukker op. Så går der
+        aldrig alt for længe mellem dem. En Anomaly tæller for sig.
     </li>
     <li>
         Project Starbound-visningen har Cosmic Engine, som alle på HB Hub bygger sammen, ét trin ad gangen, ud af Starbound
@@ -95,7 +112,89 @@ $rulesNumber = static function (float $number): string {
         efter den første (bortset fra Unstable Vacuum, som kun kan spilles alene, og et par par, der ikke kan klares
         sammen). Hver uge er der en ugentlig Anomaly, en stak, der er den samme for alle og værd
         <?= HBHUB_MINER_ANOMALY_WEEKLY ?> gange så mange dele den uge. At gennemføre Anomalies giver også asteroideskins,
-        som du vælger i Skins-visningen.
+        som du vælger i Skins-visningen. De lange Anomalies giver noget for altid, når du har gennemført dem (også for dem, der allerede har):
+        Iron Universe Strange Matters grundtal +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_IRON, 3, ',', '.') ?>, The Gauntlet
+        <?= round((1 - HBHUB_MINER_CLEARED_GOAL) * 100) ?> % lavere mål i alle Anomalies (også den ugentlige), Hands Only
+        dobbelt så lange klik på planeterne og Naked Singularity <?= HBHUB_MINER_CLEARED_EXCITE ?> energiniveauer mere til
+        elektronerne. Alle Tier I giver +<?= HBHUB_MINER_CLEARED_CURRENCY * 100 ?> % Geology, alle Tier II
+        Diamond Comet-chancen op til <?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> %, og alle Tier III grundtallet
+        +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> mere og titlen Tamer of Rifts på ranglisten. En Anomaly, du var i gang med,
+        får det lavere mål med det samme.
+    </li>
+    <?php $rulesEarth = HBHUB_MINER_PLANETS['earth']; $rulesPerks = HBHUB_MINER_LAYER_PERKS; ?>
+    <li>
+        For <?= number_format(HBHUB_MINER_MILKY_WAY_COST, 0, ',', '.') ?> Dark Matter kan du låse Milky Way op øverst i Dark
+        Matter-visningen, for altid (Big Crunch og Big Rip rører den ikke). Milky Way-visningen er et solsystem, du kan zoome
+        ind i: <strong>Solar System</strong>, <strong>Earth</strong> og <strong>Inside Earth</strong>, hvor Jorden er skåret
+        op, og du graver dig ned gennem dens rigtige lag:
+        <?php $rulesTop = 0; $rulesLayers = []; foreach ($rulesEarth['layers'] as $rulesLayer) {
+            $rulesLayers[] = $rulesLayer['name'] . ' (' . number_format($rulesTop, 0, ',', '.') . '-' . number_format($rulesLayer['to'], 0, ',', '.') . ' km)';
+            $rulesTop = $rulesLayer['to'];
+        } ?>
+        <?= htmlspecialchars(implode(', ', array_slice($rulesLayers, 0, -1)) . ' og ' . end($rulesLayers)) ?>, hvor centrum
+        er. Hvert klik i Jorden (under <strong>Inside Earth</strong>) graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 1, ',', '.') ?> cm plus et
+        sekunds arbejde fra dine bor (og tæller med i de samme <?= HBHUB_MINER_CLICKS_PER_SECOND ?> klik i sekundet som
+        asteroiden). Borene er motoren: de graver for dig, også mens du er væk (med
+        <?= round(HBHUB_MINER_DRILL_AWAY * 100) ?> % af farten). Der er fire slags bor, og de stærkere låses op med Geology
+        (<?php $rulesDrills = []; foreach ($rulesEarth['drills'] as $rulesDrill) {
+            $rulesDrills[] = $rulesDrill['name'] . ($rulesDrill['unlock'] > 0 ? ' for ' . number_format($rulesDrill['unlock'], 0, ',', '.') . ' Geology' : ' fra start');
+        } echo htmlspecialchars(implode(', ', array_slice($rulesDrills, 0, -1)) . ' og ' . end($rulesDrills)); ?>).
+        Hvert bor er <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % dyrere end det før af samme slags, og du kan have
+        op til <?= HBHUB_MINER_DRILL_CAP ?> af hver slags. Hver slags bor har sit eget færdighedstræ, købt med Geology, med
+        fire linjer på tre trin: plads til flere bor (op til <?= HBHUB_MINER_DRILL_TREE['cap3']['value'] ?>), dobbelt så
+        hurtige bor, et sekunds arbejde mere fra boret i hvert klik og <?= round((1 - HBHUB_MINER_DRILL_TREE['cheap1']['value']) * 100) ?> %
+        billigere bor. Trinene åbner, når du ejer <?= htmlspecialchars(implode(', ', array_slice(HBHUB_MINER_TREE_ROWS, 0, -1)) . ' og ' . HBHUB_MINER_TREE_ROWS[count(HBHUB_MINER_TREE_ROWS) - 1]) ?>
+        bor af den slags. Dertil Teamwork (+<?= HBHUB_MINER_DRILL_TREE['synergy']['value'] * 100 ?> % for hvert bor, du
+        ejer af de andre slags), Rich Seams (+<?= HBHUB_MINER_DRILL_TREE['rich']['value'] * 100 ?> % Geology fra borets
+        km), en evne og til sidst Master, der gør boret <?= HBHUB_MINER_DRILL_TREE['ultimate']['value'] ?> gange så
+        hurtigt. Evnerne bruges med en knap og er klar igen et stykke tid efter:
+        <?php $rulesAbilities = []; foreach (HBHUB_MINER_DRILL_ABILITIES as $rulesAbility) {
+            $rulesAbilities[] = $rulesAbility['name'] . ' (' . ($rulesAbility['type'] === 'clicks' ? 'klik graver ' . $rulesAbility['value'] . ' gange så langt'
+                : ($rulesAbility['type'] === 'away' ? 'borene graver med fuld fart, mens du er væk'
+                : ($rulesAbility['type'] === 'drills' ? 'borene graver ' . $rulesAbility['value'] . ' gange så hurtigt' : 'alle lag er bløde som jord')))
+                . ' i ' . ($rulesAbility['ms'] >= 3600000 ? $rulesAbility['ms'] / 3600000 . ' timer' : $rulesAbility['ms'] / 1000 . ' sekunder')
+                . ', klar igen efter ' . ($rulesAbility['cooldown'] >= 3600000 ? $rulesAbility['cooldown'] / 3600000 . ' timer' : $rulesAbility['cooldown'] / 60000 . ' minutter') . ')';
+        } echo htmlspecialchars(implode(', ', array_slice($rulesAbilities, 0, -1)) . ' og ' . end($rulesAbilities)); ?>.
+        Jo dybere, jo hårdere
+        er laget, så samme arbejde graver kortere:
+        <?php $rulesHard = []; foreach ($rulesEarth['layers'] as $rulesLayer) {
+            $rulesHard[] = $rulesLayer['name'] . ' ' . round($rulesLayer['hard'] * 100) . ' %';
+        } echo htmlspecialchars(implode(', ', $rulesHard)); ?> af farten. Jo mere malm du miner i sekundet, jo hurtigere
+        graver du: farten ganges med 1 + log10(malm i sekundet) / <?= HBHUB_MINER_DIG_ORE_DIVISOR ?>, så en, der miner
+        10<sup>125</sup> malm i sekundet, graver cirka dobbelt så hurtigt som en, der miner 10<sup>10</sup>. Hver km giver
+        Geology (mere jo dybere), og hvert nyt lag giver en
+        fordel for altid: Mantle +<?= $rulesPerks['bedrockSurvey']['value'] * 100 ?> % Geology for hver km, Outer Core
+        <?= $rulesPerks['mantleConvection']['times'] ?> gange så hurtig gravning, mens du er væk, Inner Core kometer, der bliver
+        <?= $rulesPerks['geomagnetic']['value'] / 1000 ?> sekunder længere, og centrum
+        +<?= $rulesPerks['coreSample']['value'] * 100 ?> % Strange Matter for hvert Big Rip og asteroideskinnet
+        <?= htmlspecialchars(HBHUB_MINER_SKINS[$rulesEarth['skin']]['name']) ?>. På vejen ned passerer du rigtige
+        landemærker, hver med sin præstation:
+        <?php $rulesLandmarks = []; foreach (HBHUB_MINER_LANDMARKS['earth'] as $rulesLandmark) {
+            $rulesLandmarks[] = HBHUB_MINER_ACHIEVEMENTS[$rulesLandmark['achievement']]['name'] . ' (' . number_format($rulesLandmark['depth'], floor($rulesLandmark['depth']) == $rulesLandmark['depth'] ? 0 : 3, ',', '.') . ' km)';
+        } echo htmlspecialchars(implode(', ', array_slice($rulesLandmarks, 0, -1)) . ' og ' . end($rulesLandmarks)); ?>.
+        Mellem <?= HBHUB_MINER_DIG_SHARD_FROM ?> og <?= HBHUB_MINER_DIG_SHARD_TO ?> km, hvor diamanter dannes, finder hvert
+        klik på Jorden (ikke auto-klik) en Star Shard med en chance på 1 til <?= number_format(1 / HBHUB_MINER_DIG_SHARD_CHANCE, 0, ',', '.') ?>.
+        Human Knowledge er al den Geology, du
+        nogensinde har gravet op. Hver gang den når en ny tierpotens (10, 100, 1.000 og så videre), stiger dit Knowledge
+        Level med 1, og hvert level får al gravning i Milky Way til at gå <?= round(HBHUB_MINER_KNOWLEDGE_DIG * 100) ?> %
+        hurtigere (aldrig din minedrift). Planeterne efter Jorden åbner kun med dit Knowledge Level: Månen ved level
+        <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>, og centrum giver
+        <?= number_format(HBHUB_MINER_LAYER_PERKS['coreSample']['knowledge'], 0, ',', '.') ?> Human Knowledge, så det når du
+        dér. Dine Big Crunches giver +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * 100) ?> % Geology og dine Warp Jumps
+        +<?= round(HBHUB_MINER_MILKY_WARP_STEP * 100) ?> % gravefart for hver tierpotens af dem, du nogensinde har lavet (højst
+        +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * log10(HBHUB_MINER_MILKY_CRUNCH_CAP_AT) * 100) ?> %, ved
+        <?= number_format(HBHUB_MINER_MILKY_CRUNCH_CAP_AT, 0, ',', '.') ?>), kun i Milky Way. Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
+        med plads til 2n² elektroner (Jorden skal 1, med 2):
+        <?php foreach (HBHUB_MINER_ELECTRONS as $rulesElectronId => $rulesElectron): ?>
+            <?= htmlspecialchars($rulesElectron['name']) ?> (<?= number_format($rulesElectron['cost']['earth'], 0, ',', '.') ?> Geology,
+            <?= $rulesElectron['type'] === 'strangeGain' ? '+' . $rulesElectron['value'] * 100 . ' % Strange Matter for hvert Big Rip'
+                : '+' . $rulesElectron['value'] * 100 . ' % gravefart' ?>)<?= $rulesElectronId === array_key_last(HBHUB_MINER_ELECTRONS) ? '.' : ' og' ?>
+        <?php endforeach; ?>
+        En lært elektron kan exciteres til et højere energiniveau, for +<?= HBHUB_MINER_EXCITE_STEP * 100 ?> % af dens
+        grundeffekt hver gang, til <?= number_format(HBHUB_MINER_EXCITE_COST, 1, ',', '.') ?> gange prisen for niveauet før,
+        op til <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet (og <?= HBHUB_MINER_CLEARED_EXCITE ?>
+        mere med Naked Singularity gennemført). Intet i Milky Way gør din
+        minedrift hurtigere, og den står stille, mens du er i en Anomaly.
     </li>
     <li>
         Spillet gemmer af sig selv hvert <?= HBHUB_MINER_SAVE_SECONDS ?>. sekund, og når du går. Mens du er væk, bliver dine
@@ -112,6 +211,10 @@ $rulesNumber = static function (float $number): string {
         samme tast igen, ja og <kbd>N</kbd> ikke endnu), og <kbd>M</kbd> slår lyden til eller fra. At holde Space nede miner
         kun én gang, men holder du <kbd>1</kbd>-<kbd>9</kbd>, <kbd>0</kbd>, <kbd>U</kbd> eller <kbd>B</kbd> nede, bliver den
         ved med at købe.
+    </li>
+    <li>
+        Under Settings kan du slå spørgsmålet "er du sikker?" fra for Warp Jump, Big Crunch og Big Rip, hver for sig, så
+        knappen (og genvejstasten) gør det med det samme. Det bliver kun gemt i den browser, du slår det fra i.
     </li>
     <li>Spil i én fane ad gangen: åbner du spillet et andet sted, stopper det her.</li>
     <li>

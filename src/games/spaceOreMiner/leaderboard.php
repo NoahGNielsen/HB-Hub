@@ -12,6 +12,8 @@
 // HBHub-MinerAnomalyTimes. Players' titles (hbHubMinerTitles()) are under their names on every tab.
 // The game is one save that never ends, so a player who has turned leaderboards off in their settings is left off every
 // tab for as long as it's off (hbHubLeaderboardsOn() in assets/php/userSettings.php), rather than only their new games.
+// On the dev site the first tabs are the dev site's own copies of the saves (hbHubMinerSavesTable()), so testing there
+// never shows up on the real one.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spaceOreMiner/miner.php';
@@ -71,13 +73,16 @@ function leaderboardNumberNames(): array
 
 /**
  * A big number, short: 1,234 under a million, then like 1.23 million, as HTML. The word goes in its own span, which
- * casino.css puts small under the number, so names like "quattuordecillion" don't make the table too wide.
+ * casino.css puts small under the number, so names like "quattuordecillion" don't make the table too wide. It carries
+ * the scientific way too (hbHubMinerScientific()), which assets/js/minerLeaderboard.js puts in for players who picked
+ * that in the game's Settings popup.
  */
 function leaderboardNumber(float $number): string
 {
     foreach (leaderboardNumberNames() as [$size, $word]) {
         if ($number >= $size) {
-            return number_format($number / $size, 2) . ' <span class="casino-table-unit">' . $word . '</span>';
+            return '<span data-miner-scientific="' . htmlspecialchars(hbHubMinerScientific($number)) . '">'
+                . number_format($number / $size, 2) . ' <span class="casino-table-unit">' . $word . '</span></span>';
         }
     }
     return number_format(floor($number));
@@ -198,7 +203,7 @@ $rows = [];
 if (in_array($board, LEADERBOARD_SORTED_BOARDS, true)) {
     $statement = $db->prepare('SELECT s.userId, u.userName, u.userAvatarAttachmentId, s.saveOreAllTime, s.saveOrePerSecond,
             s.saveDarkMatter, s.saveAntimatter, s.saveStrangeMatter, s.saveWarps, s.saveClicks, s.saveAchievements
-        FROM `HBHub-MinerSaves` s
+        FROM ' . hbHubMinerSavesTable() . ' s
         JOIN `HBHub-Users` u ON u.userId = s.userId
         WHERE s.saveOreAllTime > 0 AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . ($board === 'rising' ? ' AND s.saveSkills < ?' : '') . '
         ORDER BY ' . LEADERBOARD_COLUMNS[$sort][2] . ' ' . ($dir === 'asc' ? 'ASC' : 'DESC') . ', s.saveOreAllTime DESC, u.userName
@@ -224,6 +229,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
 <head>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
     <script src="/assets/js/pictureQueue.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/pictureQueue.js') ?>" defer></script>
+    <script src="/assets/js/minerLeaderboard.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/minerLeaderboard.js') ?>" defer></script>
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
     <link rel="stylesheet" href="/assets/css/spaceOreMiner.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/spaceOreMiner.css') ?>">

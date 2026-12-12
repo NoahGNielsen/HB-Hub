@@ -1,0 +1,8665 @@
+{
+ "start": {
+  "seed": 77,
+  "tick": 1796634000000,
+  "started": 1787994000000,
+  "runStarted": 1796547600000,
+  "ore": 1e+30,
+  "runOre": 1e+31,
+  "universeOre": 1e+32,
+  "allOre": 1e+33,
+  "buildings": {
+   "pickaxe": 100,
+   "drone": 100,
+   "laser": 100,
+   "rig": 100,
+   "base": 100,
+   "freighter": 100,
+   "station": 100,
+   "excavator": 100,
+   "cracker": 100,
+   "siphon": 100,
+   "forge": 100,
+   "nebula": 100,
+   "dyson": 100,
+   "wormhole": 100,
+   "multiverse": 100,
+   "timeQuarry": 100,
+   "stringLoom": 100,
+   "bigBangReactor": 100,
+   "realityPrinter": 100,
+   "infinityMine": 100
+  },
+  "dark": 0,
+  "darkEarned": 2000,
+  "strangeEarned": 100,
+  "strange": 100,
+  "shards": 2,
+  "shardsCaught": 5,
+  "milkyWay": {
+   "planets": {
+    "earth": {
+     "depth": 149.99,
+     "currency": 0,
+     "earned": 0,
+     "clicks": 123,
+     "drills": {
+      "auger": 1
+     },
+     "unlocked": [
+      "auger"
+     ],
+     "tree": {}
+    }
+   },
+   "electrons": {},
+   "abilities": {}
+  }
+ },
+ "saves": [
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634000117
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634000167
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634001633
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634002218
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634003421
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634004296
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634005889
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634006621
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634007712
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634007762
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634008809
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634009036
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634010006
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634011781
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634012719
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634013743
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634014573
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634014623
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634015420
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634016468
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634017664
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634018889
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634019870
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634020785
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634021053
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634021103
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634022600
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634023524
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634024601
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634025581
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634026709
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634027084
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634028676
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634028726
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634029009
+    }
+   ],
+   "now": 1796634030000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634030265
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634031390
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634032562
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634033419
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634034319
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634035869
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634035919
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634036103
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634037689
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634038635
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634039831
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634040408
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634041523
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634042284
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634042334
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634043702
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634044059
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634045819
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634046239
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634047406
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634048606
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634049801
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634049851
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634050420
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634051459
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634052716
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634053305
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634054426
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634055836
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634056332
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634056382
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634057405
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634058276
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634059228
+    }
+   ],
+   "now": 1796634060000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634060053
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634061777
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634062274
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634063855
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634063905
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634064897
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634065789
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634066561
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634067565
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634068873
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634069633
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634070144
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634070194
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634071447
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634072464
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634073687
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634074660
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634075417
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634076418
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634077095
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634077145
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634078262
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634079889
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634080821
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634081528
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634082537
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634083643
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634084518
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634084568
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634085857
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634086235
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634087419
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634088211
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634089621
+    }
+   ],
+   "now": 1796634090000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634090401
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634091440
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634091490
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634092264
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634093109
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634094839
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634095179
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634096517
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634097188
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634098200
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634098250
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634099694
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634100414
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634101638
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634102289
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634103833
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634104091
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634105004
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634105054
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634106017
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634107595
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634108595
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634109057
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634110539
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634111142
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634112624
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634112674
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634113019
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634114194
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634115598
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634116547
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634117551
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634118549
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634119016
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634119066
+    }
+   ],
+   "now": 1796634120000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634120026
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634121488
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634122590
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634123432
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634124743
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634125410
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634126069
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634126119
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634127071
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634128855
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634129317
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634130817
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634131361
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634132149
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634133707
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634133757
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634134534
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634135522
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634136818
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634137668
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634138179
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634139728
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634140303
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634140353
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634141820
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634142289
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634143483
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634144843
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634145884
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634146095
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634147866
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634147916
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634148230
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634149848
+    }
+   ],
+   "now": 1796634150000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634150335
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634151595
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634152772
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634153305
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634154300
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634154350
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634155875
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634156841
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634157802
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634158238
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634159852
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634160481
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634161097
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634161147
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634162397
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634163147
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634164448
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634165662
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634166596
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634167158
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634168051
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634168101
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634169109
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634170468
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634171834
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634172355
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634173553
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634174629
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634175546
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634175596
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634176537
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634177213
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634178097
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634179591
+    }
+   ],
+   "now": 1796634180000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634180204
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634181547
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634182381
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634182431
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634183151
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634184438
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634185697
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634186285
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634187015
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634188576
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634189317
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634189367
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634190764
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634191114
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634192269
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634193157
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634194344
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634195644
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634196049
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634196099
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634197377
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634198424
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634199422
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634200726
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634201893
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634202626
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634203124
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634203174
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634204809
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634205651
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634206559
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634207399
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634208377
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634209529
+    }
+   ],
+   "now": 1796634210000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634210023
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634210073
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634211391
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634212767
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634213777
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634214027
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634215604
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634216573
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634217521
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634217571
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634218043
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634219059
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634220530
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634221258
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634222113
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634223450
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634224032
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634224082
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634225552
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634226414
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634227338
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634228580
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634229892
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634230577
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634231691
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634231741
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634232700
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634233081
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634234131
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634235579
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634236188
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634237603
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634238077
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634238127
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634239730
+    }
+   ],
+   "now": 1796634240000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634240074
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634241330
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634242872
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634243829
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634244081
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634245315
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634245365
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634246391
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634247457
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634248215
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634249326
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634250642
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634251186
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634252085
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634252135
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634253839
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634254562
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634255571
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634256270
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634257723
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634258589
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634259595
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634259645
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634260127
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634261778
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634262171
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634263109
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634264229
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634265891
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634266611
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634266661
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634267343
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634268097
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634269481
+    }
+   ],
+   "now": 1796634270000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634270280
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634271226
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634272042
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634273893
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634273943
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634274362
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634275201
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634276789
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634277619
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634278354
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634279519
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634280648
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634280698
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634281702
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634282782
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634283583
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634284823
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634285346
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634286364
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634287031
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634287081
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634288570
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634289533
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634290573
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634291320
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634292600
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634293379
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634294679
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634294729
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634295160
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634296476
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634297626
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634298206
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634299398
+    }
+   ],
+   "now": 1796634300000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634300453
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634301774
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634301824
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634302092
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634303436
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634304657
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634305398
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634306762
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634307454
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634308242
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634308292
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634309302
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634310240
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634311070
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634312240
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634313485
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634314381
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634315272
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634315322
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634316381
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634317280
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634318471
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634319420
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634320563
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634321213
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634322683
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634322733
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634323060
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634324756
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634325071
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634326644
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634327046
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634328253
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634329199
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634329249
+    }
+   ],
+   "now": 1796634330000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634330141
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634331152
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634332730
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634333877
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634334111
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634335488
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634336461
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634336511
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634337257
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634338183
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634339440
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634340157
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634341337
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634342591
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634343627
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634343677
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634344314
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634345039
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634346009
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634347280
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634348252
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634349570
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634350120
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634350170
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634351892
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634352716
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634353784
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634354686
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634355147
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634356889
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634357092
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634357142
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634358858
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634359495
+    }
+   ],
+   "now": 1796634360000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634360434
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634361855
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634362506
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634363894
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634364231
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634364281
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634365237
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634366634
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634367015
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634368310
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634369893
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634370672
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634371521
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634371571
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634372826
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634373525
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634374560
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634375439
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634376588
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634377570
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634378028
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634378078
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634379267
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634380595
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634381398
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634382079
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634383813
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634384671
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634385096
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634385146
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634386367
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634387271
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634388472
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634389551
+    }
+   ],
+   "now": 1796634390000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634390156
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634391740
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634392853
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634392903
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634393328
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634394400
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634395716
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634396031
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634397326
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634398192
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634399828
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634399878
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634400786
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634401263
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634402060
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634403193
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634404163
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634405836
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634406318
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634406368
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634407270
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634408512
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634409492
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634410396
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634411311
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634412009
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634413478
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634413528
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634414003
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634415078
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634416014
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634417854
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634418354
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634419436
+    }
+   ],
+   "now": 1796634420000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634420677
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634420727
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634421686
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634422558
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634423671
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634424855
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634425408
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634426468
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634427651
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634427701
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634428579
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634429590
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634430476
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634431314
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634432605
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634433620
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634434835
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634434885
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634435217
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634436148
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634437782
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634438676
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634439711
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634440139
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634441467
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634441517
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634442180
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634443758
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634444840
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634445535
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634446030
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634447313
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634448742
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634448792
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634449019
+    }
+   ],
+   "now": 1796634450000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634450421
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634451548
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634452056
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634453681
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634454154
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634455454
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634455504
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634456106
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634457685
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634458156
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634459422
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634460345
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634461117
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634462194
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634462244
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634463068
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634464784
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634465624
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634466062
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634467038
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634468261
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634469493
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634469543
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634470724
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634471295
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634472356
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634473564
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634474835
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634475059
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634476434
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634476484
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634477446
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634478298
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634479568
+    }
+   ],
+   "now": 1796634480000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634480296
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634481612
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634482605
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634483332
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634483382
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634484343
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634485474
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634486518
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634487236
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634488028
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634489062
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634490048
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634490098
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634491025
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634492492
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634493381
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634494760
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634495108
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634496344
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634497121
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634497171
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634498315
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634499250
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634500821
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634501177
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634502287
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634503424
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634504044
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634504094
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634505310
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634506781
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634507874
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634508216
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634509582
+    }
+   ],
+   "now": 1796634510000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634510447
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634511062
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634511112
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634512230
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634513774
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634514481
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634515085
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634516012
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634517696
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634518515
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634518565
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634519313
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634520460
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634521663
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634522263
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634523715
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634524871
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634525410
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634525460
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634526356
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634527449
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634528374
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634529348
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634530395
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634531477
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634532799
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634532849
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634533258
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634534330
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634535609
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634536806
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634537060
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634538162
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634539586
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634539636
+    }
+   ],
+   "now": 1796634540000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634540603
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634541225
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634542082
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634543856
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634544440
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634545122
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634546255
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634546305
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634547729
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634548806
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634549290
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634550029
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634551275
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634552554
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634553214
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634553264
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634554756
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634555748
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634556179
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634557205
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634558753
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634559426
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634560606
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634560656
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634561666
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634562370
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634563611
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634564617
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634565232
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634566194
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634567368
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634567418
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634568141
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634569703
+    }
+   ],
+   "now": 1796634570000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634570024
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634571768
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634572894
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634573678
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634574048
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634574098
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634575508
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634576887
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634577448
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634578616
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634579105
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634580351
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634581475
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634581525
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634582465
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634583721
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634584691
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634585393
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634586021
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634587441
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634588084
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634588134
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634589395
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634590135
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634591853
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634592834
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634593511
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634594654
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634595240
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634595290
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634596153
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634597826
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634598671
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634599589
+    }
+   ],
+   "now": 1796634600000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634600006
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634601090
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634602287
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634602337
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634603898
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634604101
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634605222
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634606728
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634607639
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634608004
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634609011
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634609061
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634610724
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634611224
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634612318
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634613824
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634614431
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634615524
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634616819
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634616869
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634617033
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634618243
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634619763
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634620188
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634621680
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634622317
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634623298
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634623348
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634624132
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634625017
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634626443
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634627710
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634628767
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634629759
+    }
+   ],
+   "now": 1796634630000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634630254
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634630304
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634631154
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634632381
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634633070
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634634225
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634635105
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634636726
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634637821
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634637871
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634638330
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634639557
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634640184
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634641516
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634642527
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634643423
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634644864
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634644914
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634645282
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634646475
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634647382
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634648827
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634649306
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634650569
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634651485
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634651535
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634652791
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634653550
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634654739
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634655456
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634656839
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634657264
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634658345
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634658395
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634659119
+    }
+   ],
+   "now": 1796634660000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634660334
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634661618
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634662735
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634663663
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634664354
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634665583
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634665633
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634666152
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634667589
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634668725
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634669254
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634670369
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634671313
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634672789
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634672839
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634673563
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634674132
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634675289
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634676172
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634677477
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634678651
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634679298
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634679348
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634680227
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634681456
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634682759
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634683037
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634684614
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634685629
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634686449
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634686499
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634687477
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634688154
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634689012
+    }
+   ],
+   "now": 1796634690000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634690532
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634691076
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634692153
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634693018
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634693068
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634694629
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634695105
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634696873
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634697589
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634698134
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634699782
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634700816
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634700866
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634701276
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634702787
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634703650
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634704777
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634705474
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634706325
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634707471
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634707521
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634708318
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634709730
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634710352
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634711265
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634712420
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634713271
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634714851
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634714901
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634715799
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634716299
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634717879
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634718673
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634719563
+    }
+   ],
+   "now": 1796634720000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634720831
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634721081
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634721131
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634722115
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634723475
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634724728
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634725388
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634726214
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634727592
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634728408
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634728458
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634729892
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634730657
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634731423
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634732618
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634733342
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634734277
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634735357
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634735407
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634736562
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634737195
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634738017
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634739205
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634740526
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634741873
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634742296
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634742346
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634743418
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634744262
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634745861
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634746678
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634747870
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634748567
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634749774
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634749824
+    }
+   ],
+   "now": 1796634750000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634750533
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634751020
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634752898
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634753320
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634754004
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634755332
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634756593
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634756643
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634757279
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634758692
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634759168
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634760857
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634761815
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634762776
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634763242
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634763292
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634764272
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634765345
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634766771
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634767078
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634768524
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634769879
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634770059
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634770109
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634771795
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634772596
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634773030
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634774433
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634775177
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634776753
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634777740
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634777790
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634778424
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634779257
+    }
+   ],
+   "now": 1796634780000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634780609
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634781497
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634782866
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634783745
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634784075
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634784125
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634785399
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634786758
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634787158
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634788228
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634789190
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634790362
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634791480
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634791530
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634792065
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634793077
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634794381
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634795708
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634796210
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634797709
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634798795
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634798845
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634799049
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634800533
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634801898
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634802661
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634803361
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634804870
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634805253
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634805303
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634806677
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634807497
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634808383
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634809477
+    }
+   ],
+   "now": 1796634810000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634810089
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634811487
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634812195
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634812245
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634813423
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634814747
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634815747
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634816690
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634817878
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634818494
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634819128
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634819178
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634820160
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634821765
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634822697
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634823153
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634824170
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634825278
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634826154
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634826204
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634827555
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634828243
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634829580
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634830865
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634831197
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634832864
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634833507
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634833557
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634834081
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634835498
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634836403
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634837483
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634838438
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634839536
+    }
+   ],
+   "now": 1796634840000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634840140
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634840190
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634841888
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634842713
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634843000
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634844103
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634845355
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634846838
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634847817
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634847867
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634848787
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634849012
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634850754
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634851346
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634852659
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634853534
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634854703
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634854753
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634855483
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634856158
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634857375
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634858186
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634859693
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634860830
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634861188
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634861238
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634862459
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634863883
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634864493
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634865611
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634866441
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634867899
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634868657
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634868707
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634869013
+    }
+   ],
+   "now": 1796634870000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634870392
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634871479
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634872617
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634873637
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634874160
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634875795
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634875845
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634876570
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634877011
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634878738
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634879011
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634880524
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634881695
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634882176
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634882226
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634883603
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634884858
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634885346
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634886399
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634887765
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634888208
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634889826
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634889876
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634890738
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634891452
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634892425
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634893779
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634894064
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634895471
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634896639
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634896689
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634897701
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634898315
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634899589
+    }
+   ],
+   "now": 1796634900000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634900652
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634901840
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634902732
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634903593
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634903643
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634904745
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634905462
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634906530
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634907628
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634908503
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634909379
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634910829
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634910879
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634911286
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634912738
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634913498
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634914358
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634915174
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634916688
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634917539
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634917589
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634918418
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634919126
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634920046
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634921481
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634922745
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634923565
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634924793
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634924843
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634925560
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634926315
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634927381
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634928398
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634929058
+    }
+   ],
+   "now": 1796634930000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634930825
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634931817
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634931867
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634932024
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634933308
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634934327
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634935691
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634936027
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634937182
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634938824
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634938874
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634939004
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634940053
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634941229
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634942521
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634943713
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634944533
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634945173
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634945223
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634946670
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634947438
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634948545
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634949680
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634950160
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634951079
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634952557
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634952607
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634953583
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634954481
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634955352
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634956639
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634957166
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634958030
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634959031
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634959081
+    }
+   ],
+   "now": 1796634960000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634960487
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634961651
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634962472
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634963056
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634964093
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634965083
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634966100
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634966150
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634967537
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634968218
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634969546
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634970645
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634971115
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634972229
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634973662
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634973712
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634974076
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634975157
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634976744
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634977789
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634978711
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634979799
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634980172
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634980222
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634981558
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634982149
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634983032
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634984123
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634985217
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634986616
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634987645
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634987695
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634988436
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634989290
+    }
+   ],
+   "now": 1796634990000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634990541
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634991359
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634992693
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634993085
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796634994029
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796634994079
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634995778
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634996368
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634997566
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634998797
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796634999028
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635000386
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635001303
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635001353
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635002674
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635003892
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635004684
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635005365
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635006228
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635007899
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635008256
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635008306
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635009009
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635010063
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635011505
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635012666
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635013057
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635014232
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635015310
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635015360
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635016454
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635017262
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635018054
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635019608
+    }
+   ],
+   "now": 1796635020000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635020415
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635021826
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635022045
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635022095
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635023674
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635024091
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635025473
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635026305
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635027183
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635028096
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635029398
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635029448
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635030076
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635031544
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635032312
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635033724
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635034345
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635035528
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635036351
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635036401
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635037053
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635038391
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635039697
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635040728
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635041049
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635042712
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635043899
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635043949
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635044137
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635045585
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635046865
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635047563
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635048694
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635049615
+    }
+   ],
+   "now": 1796635050000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635050344
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635050394
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635051248
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635052089
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635053632
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635054175
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635055697
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635056187
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635057602
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635057652
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635058353
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635059212
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635060353
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635061279
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635062606
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635063695
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635064876
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635064926
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635065418
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635066561
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635067666
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635068529
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635069358
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635070799
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635071192
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635071242
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635072586
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635073016
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635074603
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635075553
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635076273
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635077001
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635078728
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635078778
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635079508
+    }
+   ],
+   "now": 1796635080000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635080551
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635081198
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635082144
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635083523
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635084359
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635085543
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635085593
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635086470
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635087534
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635088012
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635089538
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635090008
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635091816
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635092864
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635092914
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635093043
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635094675
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635095833
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635096823
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635097169
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635098743
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635099040
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635099090
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635100684
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635101310
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635102523
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635103351
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635104347
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635105881
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635106391
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635106441
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635107029
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635108409
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635109435
+    }
+   ],
+   "now": 1796635110000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635110819
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635111377
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635112072
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635113031
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635113081
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635114414
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635115537
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635116168
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635117064
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635118033
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635119017
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635120529
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635120579
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635121469
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635122624
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635123346
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635124437
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635125374
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635126865
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635127419
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635127469
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635128055
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635129802
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635130635
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635131091
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635132409
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635133182
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635134706
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635134756
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635135535
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635136541
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635137830
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635138278
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635139611
+    }
+   ],
+   "now": 1796635140000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635140587
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635141139
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635141189
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635142435
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635143796
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635144852
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635145667
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635146873
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635147198
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635148014
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635148064
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635149336
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635150337
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635151852
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635152688
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635153024
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635154328
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635155152
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635155202
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635156738
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635157868
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635158066
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635159146
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635160561
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635161701
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635162172
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635162222
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635163431
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635164797
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635165744
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635166615
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635167183
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635168176
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635169747
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635169797
+    }
+   ],
+   "now": 1796635170000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635170653
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635171791
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635172843
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635173042
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635174487
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635175492
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635176645
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635176695
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635177549
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635178476
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635179401
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635180255
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635181844
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635182383
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635183162
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635183212
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635184231
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635185666
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635186853
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635187823
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635188550
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635189481
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635190013
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635190063
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635191034
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635192776
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635193130
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635194125
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635195804
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635196319
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 15,
+     "at": 1796635197483
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 5,
+     "auto": true,
+     "at": 1796635197533
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635198457
+    },
+    {
+     "type": "dig",
+     "planet": "earth",
+     "count": 20,
+     "at": 1796635199623
+    }
+   ],
+   "now": 1796635200000
+  }
+ ]
+}

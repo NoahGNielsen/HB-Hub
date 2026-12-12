@@ -8,7 +8,8 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 
 $docsPath = '/docs/games/';
 $docsIntro = 'Elleve spil, ingen chips nødvendige: fire at spille med venner og syv at spille alene. De ligger alle under
-    <a href="/games/">Games</a> i sidebjælken.';
+    <a href="/games/">Games</a> i sidebjælken. Øverst på siden ligger de spil, du har i gang, med dem, hvor det er din tur,
+    først, og ved hvert spil, du spiller alene, står din egen bedste tid eller score.';
 include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
 ?>
                     <section id="list" aria-labelledby="docs-list">

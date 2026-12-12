@@ -3,7 +3,7 @@
 // assets/php/games/spaceOreMiner/miner.php, so a new one or a new price shows up here by itself), the comets, Star
 // Shards and the Shard Shop (from HBHUB_MINER_SHOP), the three
 // prestiges, the skill tree, the Cosmic Engines (the first two builds' stages straight from HBHUB_MINER_ENGINE_STAGES
-// and HBHUB_MINER_ENGINES, with their default costs, and a table of the builds after them from HBHUB_MINER_BUILDS), the Anomalies (from HBHUB_MINER_ANOMALIES and HBHUB_MINER_ANOMALY_TIERS), saving and the game's own How to
+// and HBHUB_MINER_ENGINES, with their default costs, and a table of the builds after them from HBHUB_MINER_BUILDS), the Anomalies (from HBHUB_MINER_ANOMALIES and HBHUB_MINER_ANOMALY_TIERS), the Milky Way (Earth's layers, drills and electrons from HBHUB_MINER_PLANETS, HBHUB_MINER_LAYER_PERKS and HBHUB_MINER_ELECTRONS), saving and the game's own How to
 // play (rules.php, included as the game shows it).
 // How much Strange Matter a Big Rip gives is still being balanced, so it's only described, never given as numbers.
 // The page is in Danish like the rest of the docs, but the game is in English, so everything named in the game
@@ -117,6 +117,12 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             </table>
                         </div>
                         <p>Diamond Rush er sjælden. Forskellige kometers effekter lægges sammen: et Diamond Rush, der bliver fanget under en Supernova, ganges oven i den. Kometopgraderinger i butikken får kometer til at komme oftere, blive længere og give mere.</p>
+                        <p>
+                            Diamond Comets dukker kun op med Lucky Stars eller færdigheden Strange Diamonds. Derefter stiger chancen for
+                            en med <?= number_format(HBHUB_MINER_DIAMOND_PITY_STEP * 100, 1, ',', '.') ?> procentpoint for hver komet,
+                            der ikke var en, op til <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> % (<?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> %
+                            med alle Tier II-Anomalies gennemført), og starter forfra, når en Diamond Comet dukker op.
+                        </p>
                     </section>
 
                     <section id="star-shards" aria-labelledby="docs-star-shards">
@@ -183,7 +189,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                         <td>Big Rip <kbd>R</kbd></td>
                                         <td>Efter <?= number_format(HBHUB_MINER_RIP_ANTI, 0, ',', '.') ?> Antimatter i et multivers</td>
                                         <td>Alt ovenfor, også Antimatter og dens opgraderinger</td>
-                                        <td>Strange Matter: mere for hver ti gange så meget Antimatter, men langsomt. Hver, du nogensinde har tjent, er +<?= HBHUB_MINER_STRANGE_BONUS * 100 ?> % produktion for altid, og den køber færdigheder</td>
+                                        <td>Strange Matter: mere for hver ti gange så meget Antimatter, men langsomt. Hver, du nogensinde har tjent, gør al produktion <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, oven i alle dem før (de ganges sammen, men aldrig mindre end 1 + din Strange Matter gange), og den køber færdigheder</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -406,7 +412,249 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                 </table>
                             </div>
                         <?php endforeach; ?>
-                        <p>Målene kan stadig ændre sig, efterhånden som Anomalies bliver balanceret.</p>
+                        <h3>Belønninger for altid</h3>
+                        <p>
+                            De lange Anomalies giver noget for altid, når du har gennemført dem, alene eller i en stak. Det gælder
+                            også for dem, der allerede havde gennemført dem, og intet af det er produktion:
+                        </p>
+                        <ul>
+                            <li><strong>Iron Universe:</strong> Strange Matters grundtal +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_IRON, 3, ',', '.') ?> (<?= number_format(HBHUB_MINER_STRANGE_BASE, 3, ',', '.') ?> bliver <?= number_format(HBHUB_MINER_STRANGE_BASE + HBHUB_MINER_CLEARED_STRANGE_IRON, 3, ',', '.') ?>).</li>
+                            <li><strong>The Gauntlet:</strong> alle Anomalies' mål er <?= round((1 - HBHUB_MINER_CLEARED_GOAL) * 100) ?> % lavere, også den ugentliges. En Anomaly, du er i gang med eller har gemt, får det lavere mål med det samme.</li>
+                            <li><strong>Hands Only:</strong> klik på planeterne graver dobbelt så langt.</li>
+                            <li><strong>Naked Singularity:</strong> elektronerne kan nå <?= HBHUB_MINER_CLEARED_EXCITE ?> energiniveauer mere.</li>
+                            <li><strong>Alle Tier I:</strong> +<?= HBHUB_MINER_CLEARED_CURRENCY * 100 ?> % Geology.</li>
+                            <li><strong>Alle Tier II:</strong> chancen for en Diamond Comet stiger op til <?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> % i stedet for <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> %.</li>
+                            <li><strong>Alle Tier III:</strong> grundtallet +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> mere (<?= number_format(HBHUB_MINER_STRANGE_BASE + HBHUB_MINER_CLEARED_STRANGE_IRON + HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> i alt) og titlen <strong>Tamer of Rifts</strong> på ranglisten.</li>
+                        </ul>
+                        <p>
+                            Strange Matter gør aldrig din produktion mindre end 1 + din Strange Matter gange, uanset grundtallet. Grundtallet
+                            tæller derfor først, når det giver mere end det: med <?= number_format(HBHUB_MINER_STRANGE_BASE, 3, ',', '.') ?> fra
+                            omkring 1.460 Strange Matter, med 1,006 fra omkring 1.180 og med 1,008 fra omkring 850.
+                        </p>
+                        <p>
+                            Målene kan stadig ændre sig, efterhånden som Anomalies bliver balanceret. Et mål bliver aldrig højere for en
+                            Anomaly, du allerede er i gang med eller har gemt, men det kan blive lavere: bliver et mål sænket, får din
+                            runde det nye mål med det samme, og er du allerede forbi det, er den klaret ved næste tjek, med tiden regnet
+                            fra starten.
+                        </p>
+                    </section>
+
+                    <?php $docsEarth = HBHUB_MINER_PLANETS['earth']; ?>
+                    <section id="milky-way" aria-labelledby="docs-milky-way">
+                        <h2 id="docs-milky-way">Milky Way</h2>
+                        <p>
+                            For <?= number_format(HBHUB_MINER_MILKY_WAY_COST, 0, ',', '.') ?> Dark Matter låser du Milky Way op øverst i
+                            Dark Matter-visningen. Den er din for altid: Big Crunch og Big Rip rører den ikke. Her graver du dig ned i
+                            Jorden, ved at klikke i den og med bor, gennem dens rigtige lag, for Geology. Intet i Milky Way gør din
+                            minedrift hurtigere: lagene giver andre fordele, og Geology lærer elektroner i atomet. Den står stille,
+                            mens du er i en Anomaly.
+                        </p>
+                        <p>
+                            Visningen er et solsystem, du kan zoome ind i, med menuen til højre (på telefonen nederst). Under
+                            <strong>Solar System</strong> ser du alle planeterne, og Jorden er der, hvor du graver; klik på en planet
+                            for at flyve derhen. Under <strong>Earth</strong> får du et kort om planeten, og Månen, som er den næste
+                            verden og åbner med dit Knowledge Level (se nedenfor). Andre planeter er låst indtil videre. Under
+                            <strong>Inside Earth</strong> er Jorden skåret op, så du kan se lagene, skakten og borehovedet. Her klikker
+                            du hvor som helst for at grave, og panelet ved siden af viser dybden, laget du er i, en måler med alle
+                            landemærkerne og hvor langt der er til det næste. Snittet er ikke målfast: skorpen ville ellers kun være en
+                            streg. Du kan også rulle med musen for at zoome mellem de tre.
+                        </p>
+                        <p>
+                            Borene er motoren. Hvert klik graver <?= number_format(HBHUB_MINER_EARTH_CLICK_KM * 100000, 1, ',', '.') ?> cm
+                            plus et sekunds arbejde fra dine bor, så klik betyder mest de første minutter, og derefter tager borene over.
+                            Borene graver også, mens du er væk, med <?= round(HBHUB_MINER_DRILL_AWAY * 100) ?> % af farten. Al gravning
+                            går hurtigere, jo mere malm du miner i sekundet: den ganges med 1 + log10(malm i sekundet) /
+                            <?= HBHUB_MINER_DIG_ORE_DIVISOR ?>, så en, der miner 10<sup>125</sup> malm i sekundet, graver cirka dobbelt
+                            så hurtigt som en, der miner 10<sup>10</sup>. Jo dybere du kommer, jo hårdere er laget: samme arbejde graver
+                            kun den andel af vejen, der står under <em>Fart</em> i tabellen. Til gengæld giver hver km mere Geology.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Lag</th><th scope="col">Dybde</th><th scope="col">Geology for hver km</th><th scope="col">Fart</th><th scope="col">Når du når det</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php $docsTop = 0; foreach ($docsEarth['layers'] as $docsLayer): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsLayer['name']) ?></td>
+                                            <td><?= number_format($docsTop, 0, ',', '.') ?>-<?= number_format($docsLayer['to'], 0, ',', '.') ?> km</td>
+                                            <td><?= number_format($docsLayer['perKm'], 0, ',', '.') ?></td>
+                                            <td><?= round($docsLayer['hard'] * 100) ?> %</td>
+                                            <td><?= isset($docsLayer['perk']) ? htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['text']) : '-' ?></td>
+                                        </tr>
+                                    <?php $docsTop = $docsLayer['to']; endforeach; ?>
+                                    <tr>
+                                        <td>Centrum</td>
+                                        <td><?= number_format($docsTop, 0, ',', '.') ?> km</td>
+                                        <td>-</td>
+                                        <td>-</td>
+                                        <td>
+                                            <?= htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsEarth['centrePerk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsEarth['centrePerk']]['text']) ?>
+                                            Og asteroideskinnet <?= htmlspecialchars(HBHUB_MINER_SKINS[$docsEarth['skin']]['name']) ?>.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <h3>Bor</h3>
+                        <p>
+                            Der er fire slags bor. Hand Auger har du fra start, og de stærkere låses op med Geology på deres kort. Hvert
+                            bor koster <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % mere end det før af samme slags, og du kan have
+                            op til <?= HBHUB_MINER_DRILL_CAP ?> af hver slags, til færdighedstræet giver plads til flere.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Bor</th><th scope="col">Låses op for</th><th scope="col">Det første koster</th><th scope="col">Graver i timen</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($docsEarth['drills'] as $docsDrill): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsDrill['name']) ?></td>
+                                            <td><?= $docsDrill['unlock'] > 0 ? number_format($docsDrill['unlock'], 0, ',', '.') . ' Geology' : 'Start' ?></td>
+                                            <td><?= number_format($docsDrill['cost'], 0, ',', '.') ?> Geology</td>
+                                            <td><?= $docsDrill['km'] * 3600 < 0.001 ? number_format($docsDrill['km'] * 3600 * 100000, 1, ',', '.') . ' cm' : number_format($docsDrill['km'] * 3600 * 1000, 2, ',', '.') . ' m' ?> i skorpen, før farten fra din malm</td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <h3>Landemærker</h3>
+                        <p>
+                            På vejen ned passerer du rigtige steder fra Jordens geologi. Hvert landemærke giver en præstation og en
+                            besked, og dem i toppen af et lag giver også lagets fordel. Mellem <?= HBHUB_MINER_DIG_SHARD_FROM ?> og
+                            <?= HBHUB_MINER_DIG_SHARD_TO ?> km, hvor diamanter dannes, finder hvert klik på Jorden (ikke auto-klik) en
+                            Star Shard med en chance på 1 til <?= number_format(1 / HBHUB_MINER_DIG_SHARD_CHANCE, 0, ',', '.') ?>.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Dybde</th><th scope="col">Landemærke</th><th scope="col">Præstation</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach (HBHUB_MINER_LANDMARKS['earth'] as $docsLandmark): ?>
+                                        <tr>
+                                            <td><?= number_format($docsLandmark['depth'], floor($docsLandmark['depth']) == $docsLandmark['depth'] ? 0 : 3, ',', '.') ?> km</td>
+                                            <td><?= htmlspecialchars($docsLandmark['title']) ?></td>
+                                            <td><?= htmlspecialchars(HBHUB_MINER_ACHIEVEMENTS[$docsLandmark['achievement']]['name']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <h3>Borenes færdighedstræer</h3>
+                        <p>
+                            Hver slags bor har sit eget færdighedstræ (knappen <strong>Skill tree</strong> på borets kort), købt med
+                            Geology. Træet gør kun den slags bor bedre. Det har fire linjer på tre trin, og hvert trin åbner, når du ejer
+                            <?= htmlspecialchars(implode(', ', array_slice(HBHUB_MINER_TREE_ROWS, 0, -1)) . ' og ' . HBHUB_MINER_TREE_ROWS[count(HBHUB_MINER_TREE_ROWS) - 1]) ?>
+                            bor af den slags. En opgradering koster <?= number_format(HBHUB_MINER_TREE_COST, 0, ',', '.') ?> Geology gange
+                            dens pris i tabellen, og <?= HBHUB_MINER_TREE_TIER ?> gange så meget for hvert stærkere bor (Rotary Rig
+                            <?= HBHUB_MINER_TREE_TIER ?> gange, Deep Bore <?= HBHUB_MINER_TREE_TIER ** 2 ?> gange og Plasma Lance
+                            <?= HBHUB_MINER_TREE_TIER ** 3 ?> gange).
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Opgradering</th><th scope="col">Giver</th><th scope="col">Pris</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach (HBHUB_MINER_DRILL_TREE as $docsNode): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsNode['name']) ?></td>
+                                            <td><?= htmlspecialchars(match ($docsNode['type']) {
+                                                'cap' => 'Plads til ' . $docsNode['value'] . ' bor',
+                                                'speed' => 'Boret graver ' . $docsNode['value'] . ' gange så hurtigt',
+                                                'click' => 'Hvert klik graver et sekunds arbejde mere fra boret',
+                                                'cheap' => 'Boret bliver ' . round((1 - $docsNode['value']) * 100) . ' % billigere',
+                                                'synergy' => '+' . $docsNode['value'] * 100 . ' % fart for hvert bor, du ejer af de andre slags',
+                                                'rich' => '+' . $docsNode['value'] * 100 . ' % Geology fra borets km',
+                                                'ability' => 'Borets evne (se nedenfor)',
+                                                default => 'Boret graver ' . $docsNode['value'] . ' gange så hurtigt (kræver alle de andre)',
+                                            }) ?></td>
+                                            <td><?= $docsNode['price'] ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>
+                            Evnerne bruges med en knap på borets kort og er klar igen et stykke tid efter, at de blev brugt. De virker
+                            ikke i en Anomaly.
+                        </p>
+                        <ul>
+                            <?php foreach (HBHUB_MINER_DRILL_ABILITIES as $docsAbility): ?>
+                                <li>
+                                    <strong><?= htmlspecialchars($docsAbility['name']) ?></strong>
+                                    (<?= htmlspecialchars($docsEarth['drills'][$docsAbility['drill']]['name']) ?>):
+                                    <?= htmlspecialchars(match ($docsAbility['type']) {
+                                        'clicks' => 'klik på Jorden graver ' . $docsAbility['value'] . ' gange så langt',
+                                        'away' => 'borene graver med fuld fart, mens du er væk',
+                                        'drills' => 'borene graver ' . $docsAbility['value'] . ' gange så hurtigt',
+                                        default => 'alle lag er bløde som jord',
+                                    } . ' i ' . ($docsAbility['ms'] >= 3600000 ? $docsAbility['ms'] / 3600000 . ' timer' : $docsAbility['ms'] / 1000 . ' sekunder')
+                                        . '. Klar igen ' . ($docsAbility['cooldown'] >= 3600000 ? $docsAbility['cooldown'] / 3600000 . ' timer' : $docsAbility['cooldown'] / 60000 . ' minutter')
+                                        . ' efter, at den blev brugt.') ?>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                        <h3>Human Knowledge og Knowledge Level</h3>
+                        <p>
+                            Human Knowledge er al den Geology, du nogensinde har gravet op. At bruge Geology gør den ikke mindre. Hver
+                            gang den når en ny tierpotens (10, 100, 1.000, 10.000 og så videre), stiger dit <strong>Knowledge
+                            Level</strong> med 1, og hvert level får al gravning i Milky Way til at gå
+                            <?= round(HBHUB_MINER_KNOWLEDGE_DIG * 100) ?> % hurtigere, både klik og bor. Det gør aldrig din minedrift
+                            hurtigere, og det gælder ikke i en Anomaly, hvor der ikke graves. Øverst i Milky Way-visningen ser du dit
+                            level, og hvor meget der mangler til det næste, og du får en besked, når du når et nyt. Der er præstationer
+                            for level 6, 7 og 8.
+                        </p>
+                        <p>
+                            Jo mere menneskeheden ved, jo længere kan vi rejse: planeterne efter Jorden åbner kun med dit Knowledge
+                            Level. Månen åbner ved level <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>. Når du når Jordens
+                            centrum, giver Core Sample dig også
+                            <?= docsMinerNumber(HBHUB_MINER_LAYER_PERKS['coreSample']['knowledge']) ?> Human Knowledge, og det er nok
+                            til at nå level <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>, så Månen åbner for alle, der når
+                            centrum. Kortet om en låst planet viser, hvilket level den åbner ved, og hvor langt du er. Når en planet
+                            åbner, får du en besked og en præstation. Kommer der flere planeters valuta, tæller hver med sin egen vægt
+                            i Human Knowledge, så en ny planets store tal ikke åbner de næste med det samme.
+                        </p>
+                        <h3>Fra hovedspillet</h3>
+                        <p>
+                            Dine Big Crunches og Warp Jumps i hovedspillet hjælper også i Milky Way, regnet i størrelsesordener, så de
+                            første tæller mest. Big Crunches giver
+                            +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * 100) ?> % Geology for hver tierpotens (10, 100, 1.000 ...), og
+                            Warp Jumps giver +<?= round(HBHUB_MINER_MILKY_WARP_STEP * 100) ?> % gravefart for hver. Begge stopper ved
+                            +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * log10(HBHUB_MINER_MILKY_CRUNCH_CAP_AT) * 100) ?> %, som du når
+                            ved <?= number_format(HBHUB_MINER_MILKY_CRUNCH_CAP_AT, 0, ',', '.') ?>. Det er alle dem, du nogensinde har
+                            lavet, så har du lavet mange, får du det hele med det samme. Det gør aldrig din minedrift hurtigere og gælder
+                            ikke i en Anomaly. Du ser begge øverst i Milky Way-visningen og under <strong>Stats</strong>.
+                        </p>
+                        <h3>Atomet</h3>
+                        <p>
+                            Atomets kerne er Milky Way, og hver planet åbner en elektronskal om den, med plads til 2n² elektroner, som i
+                            rigtig fysik. Jorden er skal 1, med plads til 2.
+                            En lært elektron kan exciteres til et højere energiniveau: hvert giver +<?= HBHUB_MINER_EXCITE_STEP * 100 ?> % af
+                            elektronens grundeffekt og koster <?= number_format(HBHUB_MINER_EXCITE_COST, 1, ',', '.') ?> gange niveauet før.
+                            Du kan nå <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet (<?= HBHUB_MINER_CLEARED_EXCITE ?>
+                            mere med Naked Singularity gennemført); derefter står der
+                            <em>The next energy level needs a new planet</em>.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Elektron</th><th scope="col">Koster</th><th scope="col">Hvad den gør</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach (HBHUB_MINER_ELECTRONS as $docsElectron): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsElectron['name']) ?></td>
+                                            <td><?= number_format($docsElectron['cost']['earth'], 0, ',', '.') ?> Geology</td>
+                                            <td><?= htmlspecialchars($docsElectron['text']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>Tallene kan stadig ændre sig, efterhånden som Milky Way bliver balanceret. Flere planeter kommer senere.</p>
                     </section>
 
                     <section id="rules" aria-labelledby="docs-rules">
@@ -435,6 +683,12 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <?= HBHUB_MINER_CLICKS_PER_SECOND ?> i sekundet, og klik i et helt jævnt tempo (som en autoklikkers, eller en
                             tast, der bliver holdt nede) miner kun <?= HBHUB_MINER_AUTO_VALUE * 100 ?> %, indtil tempoet ændrer sig.
                             Autoklikkere og scripts er alligevel ikke tilladt.
+                        </p>
+                        <p>
+                            Under <strong>Settings</strong> i spillet kan du vælge, hvordan store tal skrives: med navne
+                            (<strong>Names</strong>, fx 1,23 million) eller videnskabeligt (<strong>Scientific</strong>, fx
+                            1,23 &times; 10&#x2076;). Det gælder alle tal fra en million og op, også på ranglisten, og ændrer kun,
+                            hvordan tallene ser ud. Valget gemmes i din browser.
                         </p>
                     </section>
 <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/bottom.php'; ?>
