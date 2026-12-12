@@ -916,7 +916,17 @@
             if (s.milkyWay.electrons[id] !== undefined) effects[electron.type] += electronValue(id, s.milkyWay.electrons[id]);
         }
         if (hasCleared(s, 'tier1')) effects.currency += CONFIG.clearedCurrency;
+        // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
+        effects.currency += prestigeBonus(s.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt);
+        effects.dig += prestigeBonus(s.warps, CONFIG.milkyWarpStep, CONFIG.milkyWarpCapAt);
         return effects;
+    }
+
+    // A prestige count's Milky Way bonus: step x log10(1 + count), the log rounded down to thousandths, no more than
+    // capAt of them give (hbHubMinerPrestigeBonus())
+    function prestigeBonus(count, step, capAt) {
+        const log = Math.min(Math.floor(Math.log10(1 + Math.max(0, count)) * 1000) / 1000, Math.floor(Math.log10(capAt) * 1000) / 1000);
+        return step * log;
     }
 
     // How many times as fast digging goes: the ore per second's log10, rounded down to thousandths, and the dig
@@ -3070,7 +3080,10 @@
             ...(Object.keys(saveState.anomalies).length > 0 ? [['Anomalies finished', ANOMALY_IDS.filter((id) => saveState.anomalies[id]).length + ' / ' + ANOMALY_IDS.length]] : []),
             ...(Object.keys(saveState.anomalies).length > 0 ? [['Biggest stack finished', String(biggestStack(saveState))]] : []),
             ...(saveState.engineGiven > 0 ? [['Starbound Parts given', format(saveState.engineGiven)]] : []),
-            ...(saveState.milkyWay ? [['Dug into Earth', formatKm(saveState.milkyWay.planets.earth.depth)], ['Human Knowledge', format(milkyStat(saveState, 'knowledge'))]] : []),
+            ...(saveState.milkyWay ? [['Dug into Earth', formatKm(saveState.milkyWay.planets.earth.depth)], ['Human Knowledge', format(milkyStat(saveState, 'knowledge'))],
+                ['Knowledge Level', String(knowledgeLevel(saveState))],
+                ['Milky Way Geology from Big Crunches', prestigeStat(saveState.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt)],
+                ['Milky Way digging from Warp Jumps', prestigeStat(saveState.warps, CONFIG.milkyWarpStep, CONFIG.milkyWarpCapAt)]] : []),
             ['Playing since', formatDate(saveState.started)],
             ['This run started', formatDate(saveState.runStarted)],
         ];
@@ -4108,7 +4121,27 @@
         bar: milkyView.querySelector('[data-mw-level-bar]'), fill: milkyView.querySelector('[data-mw-level-fill]'),
         next: milkyView.querySelector('[data-mw-level-next]'), world: milkyView.querySelector('[data-mw-next-world]'),
     };
+    // The main game's Big Crunches and Warp Jumps in the Milky Way: what they give now and the most they can
+    // ("+15% Geology from 999 Big Crunches (max +30% at 1,000,000)"); for the page and the Stats popup
+    const mwPercent = (share) => (Math.round(share * 1000) / 10).toLocaleString('en-US') + '%';
+    function prestigeLines(s) {
+        const line = (count, step, capAt, what, name) => '+' + mwPercent(prestigeBonus(count, step, capAt)) + ' ' + what + ' from '
+            + count.toLocaleString('en-US') + ' ' + name + ' (max +' + mwPercent(prestigeBonus(capAt, step, capAt)) + ' at '
+            + capAt.toLocaleString('en-US') + ')';
+        return {
+            crunch: line(s.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt, 'Geology', s.crunches === 1 ? 'Big Crunch' : 'Big Crunches'),
+            warp: line(s.warps, CONFIG.milkyWarpStep, CONFIG.milkyWarpCapAt, 'digging speed', s.warps === 1 ? 'Warp Jump' : 'Warp Jumps'),
+        };
+    }
+    // For the Stats popup: "+15% (max +30% at 1,000,000)"
+    const prestigeStat = (count, step, capAt) => '+' + mwPercent(prestigeBonus(count, step, capAt)) + ' (max +'
+        + mwPercent(prestigeBonus(capAt, step, capAt)) + ' at ' + capAt.toLocaleString('en-US') + ')';
+    const prestigeEls = { crunch: milkyView.querySelector('[data-mw-prestige="crunch"]'), warp: milkyView.querySelector('[data-mw-prestige="warp"]') };
+
     function renderKnowledgeLevel() {
+        const lines = prestigeLines(saveState);
+        mwText(prestigeEls.crunch, lines.crunch);
+        mwText(prestigeEls.warp, lines.warp);
         const knowledge = milkyStat(saveState, 'knowledge');
         const level = knowledgeLevel(saveState);
         const from = knowledgeAt(level);

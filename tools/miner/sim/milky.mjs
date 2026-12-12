@@ -5,13 +5,14 @@
 // per second only counts through the dig speed-up, so it's pinned with `ore` (log10) instead of building a real main
 // game. Writes every event to sim/<name>.log as it happens (CLAUDE.md: long runs log live), ending with a summary.
 //
-// Use: node sim/milky.mjs name '{"ore":125,"cps":3,"hours":3,"sessions":2,"days":90,"set":{...}}'
+// Use: node sim/milky.mjs name '{"ore":125,"cps":3,"hours":3,"sessions":2,"days":90,"crunches":0,"warps":1,"set":{...}}'
+// crunches, warps: the main game's all-time Big Crunches and Warp Jumps (their Milky Way bonuses, hbHubMinerPrestigeBonus())
 // set: changes to CONFIG before the rules load, e.g. {"treeCost":1000,"drill.rig.unlock":2000,"drill.auger.km":3e-6}.
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { loadRules, readConfig } from '../rules.mjs';
 
 const [name = 'milky', json = '{}'] = process.argv.slice(2);
-const P = { ore: 125, cps: 3, hours: 3, sessions: 2, days: 90, step: 5, decide: 30, ...JSON.parse(json) };
+const P = { ore: 125, cps: 3, hours: 3, sessions: 2, days: 90, step: 5, decide: 30, warps: 1, crunches: 0, ...JSON.parse(json) };
 const logFile = new URL(`./${name}.log`, import.meta.url);
 writeFileSync(logFile, '');
 const log = (line) => { appendFileSync(logFile, line + '\n'); };
@@ -40,7 +41,7 @@ const s = {};
 Object.assign(s, {
     seed: 1234, tick: T0, started: T0, runStarted: T0, ore: 0, runOre: 0, universeOre: 0, allOre: 0, clickOre: 0,
     buildings: Object.fromEntries(Object.keys(R.BUILDINGS).map((id) => [id, 0])), upgrades: [], dark: 0, darkEarned: 0,
-    darkUpgrades: [], warps: 1, flights: 1, antimatter: 0, antimatterEarned: 0, antiUpgrades: [], crunches: 0, strange: 0,
+    darkUpgrades: [], warps: P.warps, flights: 1, antimatter: 0, antimatterEarned: 0, antiUpgrades: [], crunches: P.crunches, strange: 0,
     strangeEarned: 0, skills: [], rips: 0, clicks: 0, crits: 0, comets: 0, diamonds: 0, comet: { n: 0, at: T0 + 1e12 },
     buffs: {}, achievements: [], engineStage: 0, engineOpen: false, engineDay: 0, donatedToday: 0,
     shifts: [0, 0, 0], anomaly: null, anomalies: {}, saved: {}, mods: [], destroyed: [], engineOreRest: 0,

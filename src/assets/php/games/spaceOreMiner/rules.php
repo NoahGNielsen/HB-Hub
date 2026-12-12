@@ -180,7 +180,10 @@ $rulesNumber = static function (float $number): string {
         hurtigere (aldrig din minedrift). Planeterne efter Jorden åbner kun med dit Knowledge Level: Månen ved level
         <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>, og centrum giver
         <?= number_format(HBHUB_MINER_LAYER_PERKS['coreSample']['knowledge'], 0, ',', '.') ?> Human Knowledge, så det når du
-        dér. Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
+        dér. Dine Big Crunches giver +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * 100) ?> % Geology og dine Warp Jumps
+        +<?= round(HBHUB_MINER_MILKY_WARP_STEP * 100) ?> % gravefart for hver tierpotens af dem, du nogensinde har lavet (højst
+        +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * log10(HBHUB_MINER_MILKY_CRUNCH_CAP_AT) * 100) ?> %, ved
+        <?= number_format(HBHUB_MINER_MILKY_CRUNCH_CAP_AT, 0, ',', '.') ?>), kun i Milky Way. Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
         med plads til 2n² elektroner (Jorden skal 1, med 2):
         <?php foreach (HBHUB_MINER_ELECTRONS as $rulesElectronId => $rulesElectron): ?>
             <?= htmlspecialchars($rulesElectron['name']) ?> (<?= number_format($rulesElectron['cost']['earth'], 0, ',', '.') ?> Geology,

@@ -1094,6 +1094,13 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <p class="miner-mw-counter is-geology">
                         <span class="miner-mw-counter-number" data-miner-milky="currency">0</span> Geology
                     </p>
+                    <!-- What the main game's Big Crunches and Warp Jumps (all-time) give here, on a log scale up to a cap
+                         (hbHubMinerPrestigeBonus(), shown by renderMilkyWay()) -->
+                    <div class="miner-mw-counter is-prestige">
+                        <p class="miner-mw-level-line"><strong>From the main game</strong></p>
+                        <p class="miner-mw-level-next" data-mw-prestige="crunch"></p>
+                        <p class="miner-mw-level-next" data-mw-prestige="warp"></p>
+                    </div>
                 </div>
             </div>
 

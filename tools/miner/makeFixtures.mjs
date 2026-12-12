@@ -279,3 +279,21 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     const saves = playing(T0, 2, (at) => [{ type: 'dig', planet: 'earth', count: 5, at }]);
     write('moonOpen', { start, saves });
 }
+
+// The main game's prestige in the Milky Way (12 Dec 2026): 12,345 Big Crunches (+20.5% Geology, under the cap) and
+// 2,000,000 Warp Jumps (over the cap: +30% digging), digging by clicks and drills, then a night away
+{
+    const start = {
+        seed: 9006, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40, crunches: 12345, warps: 2000000,
+        milkyWay: {
+            planets: { earth: { depth: 30, currency: 5000, earned: 1e5, clicks: 0, drills: { auger: 20, rig: 5 }, unlocked: ['auger', 'rig'], tree: {} } },
+            electrons: { earthDig: 1 }, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at) => [{ type: 'dig', planet: 'earth', count: 5, at }]);
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('prestige', { start, saves });
+}

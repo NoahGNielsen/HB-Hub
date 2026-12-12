@@ -1217,7 +1217,9 @@ const HBHUB_MINER_LIGHT_MS = 7200000; // to reach the goal in, in Speed of Light
 // of the crust in about 1 day, the outer core in 17 days, the inner core in 32 and the centre in about 46 days. A new
 // player (~1e10 ore a second): about 2 minutes, 2.3 days and 95 days, so about twice as slow. Those were before the
 // Knowledge Levels (12 Dec 2026, +10% digging for each power of ten of Human Knowledge): with them the sim's top player
-// reaches the centre in 28.5 days and the new one in 58 (tools/miner/sim/kn-b10-*.log).
+// reaches the centre in 28.5 days and the new one in 58 (tools/miner/sim/kn-b10-*.log). With the main game's prestige
+// (HBHUB_MINER_MILKY_CRUNCH_*, _WARP_*): 18 days for a top player (1M crunches, 10M warps, both capped), 28.5 for a mid
+// one (1e60 ore a second, 10k crunches, 100k warps) and 53 for a new one (5 crunches, 50 warps), sim/pr-*.log.
 const HBHUB_MINER_MILKY_WAY_COST = 100; // Dark Matter, to unlock it
 const HBHUB_MINER_EARTH_CLICK_KM = 0.000025; // km one click on a planet digs by itself (2.5 cm), before the speed-ups (hbHubMinerDigFactor())
 // The ore per second speeds digging up by 1 + log10(ore per second) / this (so a player on 1e125 ore a second digs about
@@ -1229,6 +1231,16 @@ const HBHUB_MINER_DIG_ORE_DIVISOR = 100;
 // the Milky Way: it never touches the ore made, and nothing is dug in an Anomaly.
 const HBHUB_MINER_KNOWLEDGE_BASE = 10;
 const HBHUB_MINER_KNOWLEDGE_DIG = 0.1;
+// The main game's prestige in the Milky Way (12 Dec 2026, testers asked for it), on a log scale so a million Big
+// Crunches give a bit more than ten thousand, not a hundred times as much: Geology + STEP x log10(1 + all-time Big
+// Crunches) and digging + STEP x log10(1 + all-time Warp Jumps), each up to what CAP_AT of them give (+30% at a
+// million). The logs are rounded down to thousandths, as in hbHubMinerDigFactor(), so PHP and the script agree. Only
+// the Milky Way: never the ore made, and nothing is dug in an Anomaly ('crunches' and 'warps' are never reset outside
+// one, so they're all-time counts and players who have done many get it at once). hbHubMinerPrestigeBonus().
+const HBHUB_MINER_MILKY_CRUNCH_STEP = 0.05;
+const HBHUB_MINER_MILKY_CRUNCH_CAP_AT = 1000000;
+const HBHUB_MINER_MILKY_WARP_STEP = 0.05;
+const HBHUB_MINER_MILKY_WARP_CAP_AT = 1000000;
 // The planets that open with a Knowledge Level (the only way they open: "as humans learn more, we learn to travel
 // further"): planet => the level. Earth is always open. A planet is open while hbHubMinerKnowledgeLevel() is at least
 // its level (hbHubMinerPlanetOpen()), worked out each time, so nothing about it is in the save. Mars and the ones after
@@ -1586,6 +1598,10 @@ function hbHubMinerConfig(): array
         'knowledgeBase' => HBHUB_MINER_KNOWLEDGE_BASE,
         'knowledgeDig' => HBHUB_MINER_KNOWLEDGE_DIG,
         'planetUnlocks' => HBHUB_MINER_PLANET_UNLOCKS,
+        'milkyCrunchStep' => HBHUB_MINER_MILKY_CRUNCH_STEP,
+        'milkyCrunchCapAt' => HBHUB_MINER_MILKY_CRUNCH_CAP_AT,
+        'milkyWarpStep' => HBHUB_MINER_MILKY_WARP_STEP,
+        'milkyWarpCapAt' => HBHUB_MINER_MILKY_WARP_CAP_AT,
         'drillAway' => HBHUB_MINER_DRILL_AWAY,
         'planets' => HBHUB_MINER_PLANETS,
         'layerPerks' => HBHUB_MINER_LAYER_PERKS,
@@ -3458,7 +3474,21 @@ function hbHubMinerMilkyEffects(array $state): array
     if (hbHubMinerHasCleared($state, 'tier1')) {
         $effects['currency'] += HBHUB_MINER_CLEARED_CURRENCY;
     }
+    // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
+    $effects['currency'] += hbHubMinerPrestigeBonus($state['crunches'], HBHUB_MINER_MILKY_CRUNCH_STEP, HBHUB_MINER_MILKY_CRUNCH_CAP_AT);
+    $effects['dig'] += hbHubMinerPrestigeBonus($state['warps'], HBHUB_MINER_MILKY_WARP_STEP, HBHUB_MINER_MILKY_WARP_CAP_AT);
     return $effects;
+}
+
+/**
+ * A prestige count's Milky Way bonus: $step x log10(1 + $count), the log rounded down to thousandths (as in
+ * hbHubMinerDigFactor(), so a last-digit difference between PHP's log10 and the script's can't show), no more than
+ * $capAt of them give (prestigeBonus() in spaceOreMiner.js).
+ */
+function hbHubMinerPrestigeBonus(int|float $count, float $step, int|float $capAt): float
+{
+    $log = min(floor(log10(1 + max(0, $count)) * 1000) / 1000, floor(log10($capAt) * 1000) / 1000);
+    return $step * $log;
 }
 
 /**

@@ -617,6 +617,17 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             åbner, får du en besked og en præstation. Kommer der flere planeters valuta, tæller hver med sin egen vægt
                             i Human Knowledge, så en ny planets store tal ikke åbner de næste med det samme.
                         </p>
+                        <h3>Fra hovedspillet</h3>
+                        <p>
+                            Dine Big Crunches og Warp Jumps i hovedspillet hjælper også i Milky Way, regnet i størrelsesordener, så de
+                            første tæller mest. Big Crunches giver
+                            +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * 100) ?> % Geology for hver tierpotens (10, 100, 1.000 ...), og
+                            Warp Jumps giver +<?= round(HBHUB_MINER_MILKY_WARP_STEP * 100) ?> % gravefart for hver. Begge stopper ved
+                            +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * log10(HBHUB_MINER_MILKY_CRUNCH_CAP_AT) * 100) ?> %, som du når
+                            ved <?= number_format(HBHUB_MINER_MILKY_CRUNCH_CAP_AT, 0, ',', '.') ?>. Det er alle dem, du nogensinde har
+                            lavet, så har du lavet mange, får du det hele med det samme. Det gør aldrig din minedrift hurtigere og gælder
+                            ikke i en Anomaly. Du ser begge øverst i Milky Way-visningen og under <strong>Stats</strong>.
+                        </p>
                         <h3>Atomet</h3>
                         <p>
                             Atomets kerne er Milky Way, og hver planet åbner en elektronskal om den, med plads til 2n² elektroner, som i
