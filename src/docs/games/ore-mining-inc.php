@@ -431,7 +431,12 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             tæller derfor først, når det giver mere end det: med <?= number_format(HBHUB_MINER_STRANGE_BASE, 3, ',', '.') ?> fra
                             omkring 1.460 Strange Matter, med 1,006 fra omkring 1.180 og med 1,008 fra omkring 850.
                         </p>
-                        <p>Målene kan stadig ændre sig, efterhånden som Anomalies bliver balanceret.</p>
+                        <p>
+                            Målene kan stadig ændre sig, efterhånden som Anomalies bliver balanceret. Et mål bliver aldrig højere for en
+                            Anomaly, du allerede er i gang med eller har gemt: da Iron Universes mål blev hævet fra 1 trilliard til
+                            <?= docsMinerNumber(HBHUB_MINER_ANOMALIES['ironUniverse']['goal']) ?> malm, beholdt runder, der var startet
+                            før, det gamle mål.
+                        </p>
                     </section>
 
                     <?php $docsEarth = HBHUB_MINER_PLANETS['earth']; ?>

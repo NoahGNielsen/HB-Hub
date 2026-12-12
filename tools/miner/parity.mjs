@@ -50,6 +50,15 @@ function diff(a, b, path, out) {
     return out;
 }
 
+// What some fixtures must end in, on top of PHP and JS agreeing: fixture => [a check per save, giving the lines wrong]
+const EXPECT = {
+    ironGoal: [ // a run started with the old goal still finishes at it, and a new one gets the new goal
+        (end) => (end.anomalies?.ironUniverse && end.anomaly === null ? [] : ['the old Iron Universe (goal 1e21) did not finish']),
+        (end) => (end.anomaly?.goal === R.CONFIG.anomalies.ironUniverse.goal ? []
+            : [`a new Iron Universe's goal is ${end.anomaly?.goal}, not ${R.CONFIG.anomalies.ironUniverse.goal}`]),
+    ],
+};
+
 const php = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 let failed = 0;
 for (const [name, rows] of Object.entries(php)) {
@@ -61,6 +70,7 @@ for (const [name, rows] of Object.entries(php)) {
         const lines = diff(row.end, JSON.parse(JSON.stringify(s)), 'state', []);
         const phpOffline = row.offline ? row.offline.ore : 0;
         if (!Object.is(phpOffline, offline) && !(phpOffline === 0 && offline === 0)) lines.push(`offline ore: ${phpOffline} vs ${offline}`);
+        lines.push(...(EXPECT[name]?.[i]?.(row.end) ?? []));
         if (lines.length) {
             failed++;
             console.log(`FAIL ${name} save ${i + 1}: ${lines.length} differences`);

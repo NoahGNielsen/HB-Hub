@@ -999,7 +999,11 @@ const HBHUB_MINER_ANOMALIES = [
     'nakedSingularity' => ['name' => 'Naked Singularity', 'icon' => 'strangelet', 'tier' => 3, 'goal' => 1e5, 'parts' => 800,
         'reward' => 'Electrons go 5 energy levels higher',
         'text' => 'No twist at all, just the whole game from nothing, past a Big Rip: earn ten times the Antimatter one needs.'],
-    'ironUniverse' => ['name' => 'Iron Universe', 'icon' => 'rig', 'tier' => 3, 'goal' => 1e21, 'stat' => 'runOre',
+    // Iron Universe's goal (12 Dec 2026, from 1e21): tools/miner/sim/calibrate.mjs played The Gauntlet with as many hours
+    // a day as made it take the owner's real 353 h, then Iron Universe with that same player (Engine stage 14, 3 clicks
+    // a second, every comet caught while online): 2e23 takes about 205 h (1e21 took 60 h). A run started before keeps
+    // the goal it was given, since a stored goal only ever goes down (hbHubMinerAnomalyLowerGoal()).
+    'ironUniverse' => ['name' => 'Iron Universe', 'icon' => 'rig', 'tier' => 3, 'goal' => 2e23, 'stat' => 'runOre',
         'reward' => 'Strange Matter\'s base +0.001',
         'text' => 'No Warp Jumps at all: mine everything in one run.'],
     'handsOnly' => ['name' => 'Hands Only', 'icon' => 'neutronFist', 'tier' => 3, 'goal' => 1e6, 'stat' => 'darkEarned',
