@@ -297,3 +297,44 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
     write('prestige', { start, saves });
 }
+
+// Boreholes (Dec 2026): an old save at Earth's centre, with no borehole numbers, counts its hole as 1; it starts a new
+// borehole and digs it with clicks and drills (its depth is the hole's, Earth's own stays at the centre), then a night away
+// digs on. parity.mjs checks the count and the open hole.
+{
+    const start = {
+        seed: 9007, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 6371, currency: 5e6, earned: 4.2e8, clicks: 0,
+                drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'],
+                tree: { auger: ['speed1', 'speed2'], rig: ['speed1'], bore: [], lance: [] } } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 0 ? [{ type: 'borehole', planet: 'earth', at }] : [])
+        .concat([{ type: 'dig', planet: 'earth', count: 5, at: at + 1 }]));
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('boreholes', { start, saves });
+}
+
+// A borehole finished: the fifth, just short of the centre, so the first clicks finish it (5 holes, +25% digging, the
+// Swiss Cheese achievement), and the borehole action a few seconds later starts a sixth, which the rest of it digs.
+{
+    const start = {
+        seed: 9008, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 6371, currency: 5e6, earned: 2e9, clicks: 0, boreholes: 4, hole: 6371 - 1e-6,
+                drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'], tree: {} } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 5 ? [{ type: 'borehole', planet: 'earth', at }] : [])
+        .concat([{ type: 'dig', planet: 'earth', count: 3, at: at + 1 }]));
+    write('boreholeEnd', { start, saves });
+}

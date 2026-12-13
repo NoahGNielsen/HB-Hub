@@ -58,6 +58,20 @@ const EXPECT = {
     knowledge: [ // Human Knowledge passes 1,000,000 in the first save: Knowledge Level 6 and its achievement
         (end) => (end.achievements?.includes('knowledgeLevel6') ? [] : ['Knowledge Level 6 was not reached in the first save']),
     ],
+    boreholes: [ // the old save at the centre counts 1, and its new hole is open and dug into
+        (end) => {
+            const earth = end.milkyWay.planets.earth;
+            return earth.boreholes === 1 && earth.hole > 0 && earth.depth === 6371 && end.achievements.includes('boreholes1')
+                ? [] : [`boreholes ${earth.boreholes}, hole ${earth.hole}`];
+        },
+    ],
+    boreholeEnd: [ // the fifth hole is finished in the first save (Swiss Cheese), and the borehole action opens a sixth
+        (end) => {
+            const earth = end.milkyWay.planets.earth;
+            return earth.boreholes === 5 && earth.hole !== null && end.achievements.includes('boreholes3')
+                ? [] : [`boreholes ${earth.boreholes}, hole ${earth.hole}`];
+        },
+    ],
     ironGoal: [ // a run started at 2e23 gets the lower goal and finishes, and a new one gets the goal in the game
         (end) => (end.anomalies?.ironUniverse && end.anomaly === null ? [] : ['the Iron Universe started at 2e23 did not finish at the lower goal']),
         (end) => (end.anomaly?.goal === R.CONFIG.anomalies.ironUniverse.goal ? []
@@ -76,6 +90,7 @@ for (const [name, rows] of Object.entries(php)) {
         const lines = diff(row.end, JSON.parse(JSON.stringify(s)), 'state', []);
         const phpOffline = row.offline ? row.offline.ore : 0;
         if (!Object.is(phpOffline, offline) && !(phpOffline === 0 && offline === 0)) lines.push(`offline ore: ${phpOffline} vs ${offline}`);
+        lines.push(...(row.storage ?? []).map((problem) => 'storage: ' + problem)); // the save read back from the database, checked in parity.php
         lines.push(...(EXPECT[name]?.[i]?.(row.end) ?? []));
         if (lines.length) {
             failed++;

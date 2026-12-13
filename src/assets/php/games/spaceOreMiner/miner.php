@@ -670,6 +670,11 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'knowledgeLevel8' => ['name' => 'Encyclopedic', 'text' => 'Reach Knowledge Level 8.', 'stat' => 'knowledgeLevel', 'at' => 8],
     // A planet opened by its Knowledge Level (HBHUB_MINER_PLANET_UNLOCKS): one for each planet in it
     'openMoon' => ['name' => 'One Small Step', 'text' => 'Open the Moon (Knowledge Level 9).', 'stat' => 'open:moon', 'at' => 1],
+    // Boreholes finished on Earth (the first one, to the centre, counts too; HBHUB_MINER_BOREHOLE_DIG)
+    'boreholes1' => ['name' => 'Hole in One', 'text' => 'Finish a borehole to the centre of the Earth.', 'stat' => 'boreholes', 'at' => 1],
+    'boreholes3' => ['name' => 'Swiss Cheese', 'text' => 'Finish 3 boreholes.', 'stat' => 'boreholes', 'at' => 3],
+    'boreholes10' => ['name' => 'Pincushion', 'text' => 'Finish 10 boreholes.', 'stat' => 'boreholes', 'at' => 10],
+    'boreholes25' => ['name' => 'Hollow Earth', 'text' => 'Finish 25 boreholes. Any more and it would cave in.', 'stat' => 'boreholes', 'at' => 25],
 ];
 
 // ----- The Cosmic Engine. Anyone with a Warp Jump can give Engine Parts: ore from their run (HBHUB_MINER_ENGINE_ORE_PARTS
@@ -1261,6 +1266,13 @@ const HBHUB_MINER_DRILL_AWAY = 0.25; // the share of their speed the drills dig 
 const HBHUB_MINER_EXCITE_STEP = 0.2; // each energy level adds this share of an electron's base effect (added, never multiplied)
 const HBHUB_MINER_EXCITE_COST = 1.5; // level n costs the electron's own price times this to the power of n
 const HBHUB_MINER_EXCITE_PER_PLANET = 5; // the highest energy level, for each planet opened
+// Boreholes (Dec 2026): a planet with 'boreholes' in HBHUB_MINER_PLANETS (Earth) can be dug again from the top once its
+// centre is reached ('borehole' action). The new hole's depth is the planet's 'hole', so 'depth' stays the first hole's
+// (the layer perks and the landmarks' achievements come from it). Each finished hole ('boreholes', the first
+// one too) makes all digging HBHUB_MINER_BOREHOLE_DIG faster, for up to HBHUB_MINER_BOREHOLE_CAP of them: the drills
+// dig holes while you're away too, so without a cap the bonus would grow forever without play.
+const HBHUB_MINER_BOREHOLE_DIG = 0.05;
+const HBHUB_MINER_BOREHOLE_CAP = 25;
 
 // The planets, one electron shell each ('shell' n holds 2n² electrons, as in real physics). 'currency' is what digging it
 // gives. 'layers' from the top down: 'to' is how deep (km) the layer goes, 'perKm' the currency for each km dug in it,
@@ -1274,6 +1286,7 @@ const HBHUB_MINER_EXCITE_PER_PLANET = 5; // the highest energy level, for each p
 // More planets (the Moon, Mars, ...) only need adding here, with their electrons in HBHUB_MINER_ELECTRONS.
 const HBHUB_MINER_PLANETS = [
     'earth' => ['name' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample',
+        'boreholes' => true, // can be dug again from the top after the centre (HBHUB_MINER_BOREHOLE_DIG)
         'knowledgeWeight' => 1, // each Geology ever earned counts as this much Human Knowledge (hbHubMinerMilkyStat())
         'layers' => [
             'crust' => ['name' => 'Crust', 'to' => 35, 'perKm' => 20000, 'hard' => 1],
@@ -1604,6 +1617,8 @@ function hbHubMinerConfig(): array
         'milkyCrunchCapAt' => HBHUB_MINER_MILKY_CRUNCH_CAP_AT,
         'milkyWarpStep' => HBHUB_MINER_MILKY_WARP_STEP,
         'milkyWarpCapAt' => HBHUB_MINER_MILKY_WARP_CAP_AT,
+        'boreholeDig' => HBHUB_MINER_BOREHOLE_DIG,
+        'boreholeCap' => HBHUB_MINER_BOREHOLE_CAP,
         'drillAway' => HBHUB_MINER_DRILL_AWAY,
         'planets' => HBHUB_MINER_PLANETS,
         'layerPerks' => HBHUB_MINER_LAYER_PERKS,
@@ -2010,6 +2025,14 @@ function hbHubMinerNormalizeMilkyWay(mixed $milkyWay): ?array
             'unlocked' => $unlocked, // drill ids, in HBHUB_MINER_PLANETS's order
             'tree' => $tree, // drill id => the HBHUB_MINER_DRILL_TREE nodes bought, in its order
         ];
+        if ($planet['boreholes'] ?? false) {
+            // The holes finished (the first one counts once 'depth' is at the centre, for saves from before) and the
+            // depth of the one being dug now, null when none is (HBHUB_MINER_BOREHOLE_DIG)
+            $done = $planets[$planetId]['depth'] >= hbHubMinerPlanetEnd($planetId);
+            $planets[$planetId]['boreholes'] = $done ? max(1, (int) ($saved['boreholes'] ?? 0)) : 0;
+            $planets[$planetId]['hole'] = $done && is_numeric($saved['hole'] ?? null)
+                ? min(max(0.0, (float) $saved['hole']), (float) hbHubMinerPlanetEnd($planetId)) : null;
+        }
     }
     $electrons = [];
     foreach (is_array($milkyWay['electrons'] ?? null) ? $milkyWay['electrons'] : [] as $electronId => $level) {
@@ -3206,7 +3229,8 @@ function hbHubMinerCatchShard(array &$state, int $time): bool
 function hbHubMinerDigShards(array &$state, string $planetId, int $count): void
 {
     $planet = $state['milkyWay']['planets'][$planetId];
-    if ($planetId !== 'earth' || $planet['depth'] < HBHUB_MINER_DIG_SHARD_FROM || $planet['depth'] >= HBHUB_MINER_DIG_SHARD_TO) {
+    $depth = hbHubMinerDigDepth($state, $planetId); // a new borehole goes through diamond country too
+    if ($planetId !== 'earth' || $depth < HBHUB_MINER_DIG_SHARD_FROM || $depth >= HBHUB_MINER_DIG_SHARD_TO) {
         return;
     }
     for ($i = 0; $i < $count; $i++) {
@@ -3416,7 +3440,16 @@ function hbHubMinerPlanetEnd(string $planetId): float
 function hbHubMinerPlanetDone(array $state, string $planetId): bool
 {
     $planet = $state['milkyWay']['planets'][$planetId] ?? null;
-    return $planet !== null && $planet['depth'] >= hbHubMinerPlanetEnd($planetId);
+    return $planet !== null && $planet['depth'] >= hbHubMinerPlanetEnd($planetId) && ($planet['hole'] ?? null) === null;
+}
+
+/**
+ * How deep the digging on $planetId is now: the borehole being dug ('hole'), otherwise the planet's 'depth'.
+ */
+function hbHubMinerDigDepth(array $state, string $planetId): float
+{
+    $planet = $state['milkyWay']['planets'][$planetId];
+    return ($planet['hole'] ?? null) ?? $planet['depth'];
 }
 
 /**
@@ -3479,6 +3512,10 @@ function hbHubMinerMilkyEffects(array $state): array
     // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
     $effects['currency'] += hbHubMinerPrestigeBonus($state['crunches'], HBHUB_MINER_MILKY_CRUNCH_STEP, HBHUB_MINER_MILKY_CRUNCH_CAP_AT);
     $effects['dig'] += hbHubMinerPrestigeBonus($state['warps'], HBHUB_MINER_MILKY_WARP_STEP, HBHUB_MINER_MILKY_WARP_CAP_AT);
+    // the boreholes finished, up to HBHUB_MINER_BOREHOLE_CAP of them
+    foreach ($state['milkyWay']['planets'] as $planet) {
+        $effects['dig'] += HBHUB_MINER_BOREHOLE_DIG * min($planet['boreholes'] ?? 0, HBHUB_MINER_BOREHOLE_CAP);
+    }
     return $effects;
 }
 
@@ -3730,8 +3767,10 @@ function hbHubMinerDig(array &$state, string $planetId, float $work, float $geol
 {
     $end = hbHubMinerPlanetEnd($planetId);
     $melting = hbHubMinerPlanetAbility($state, $planetId, 'hardness');
-    while ($work > 0 && $state['milkyWay']['planets'][$planetId]['depth'] < $end) {
-        $depth = $state['milkyWay']['planets'][$planetId]['depth'];
+    // A borehole after the first is dug in 'hole' (HBHUB_MINER_BOREHOLE_DIG); finished, it's counted and closed
+    $field = ($state['milkyWay']['planets'][$planetId]['hole'] ?? null) !== null ? 'hole' : 'depth';
+    while ($work > 0 && $state['milkyWay']['planets'][$planetId][$field] < $end) {
+        $depth = $state['milkyWay']['planets'][$planetId][$field];
         foreach (HBHUB_MINER_PLANETS[$planetId]['layers'] as $layer) {
             if ($layer['to'] > $depth) {
                 break;
@@ -3743,10 +3782,19 @@ function hbHubMinerDig(array &$state, string $planetId, float $work, float $geol
         $used = min($work, $need);
         $km = $used >= $need ? $left : $used * $hard;
         $gain = $km * $layer['perKm'] * (1 + hbHubMinerMilkyEffects($state)['currency']) * $geology;
-        $state['milkyWay']['planets'][$planetId]['depth'] = $used >= $need ? (float) $layer['to'] : $depth + $km;
+        $state['milkyWay']['planets'][$planetId][$field] = $used >= $need ? (float) $layer['to'] : $depth + $km;
         $state['milkyWay']['planets'][$planetId]['currency'] += $gain;
         $state['milkyWay']['planets'][$planetId]['earned'] += $gain;
         $work -= $used;
+    }
+    if (isset($state['milkyWay']['planets'][$planetId]['boreholes'])
+        && $state['milkyWay']['planets'][$planetId][$field] >= $end) {
+        if ($field === 'hole') {
+            $state['milkyWay']['planets'][$planetId]['boreholes']++;
+            $state['milkyWay']['planets'][$planetId]['hole'] = null;
+        } else {
+            $state['milkyWay']['planets'][$planetId]['boreholes'] = max(1, $state['milkyWay']['planets'][$planetId]['boreholes']);
+        }
     }
 }
 
@@ -3825,7 +3873,7 @@ function hbHubMinerDrillsDig(array &$state, int $ms, bool $away): void
 function hbHubMinerMilkyApply(array &$state, array $action): ?bool
 {
     $type = $action['type'] ?? null;
-    if (!in_array($type, ['milkyWay', 'dig', 'unlock', 'drill', 'node', 'ability', 'electron', 'excite'], true)) {
+    if (!in_array($type, ['milkyWay', 'dig', 'unlock', 'drill', 'node', 'ability', 'electron', 'excite', 'borehole'], true)) {
         return null;
     }
     if ($state['anomaly'] !== null || $state['mods'] !== []) {
@@ -3842,6 +3890,16 @@ function hbHubMinerMilkyApply(array &$state, array $action): ?bool
     }
     if ($state['milkyWay'] === null) {
         return false;
+    }
+
+    if ($type === 'borehole') { // a new borehole from the top, once the planet's centre is reached and none is being dug
+        $planetId = $action['planet'] ?? null;
+        if (!is_string($planetId) || !(HBHUB_MINER_PLANETS[$planetId]['boreholes'] ?? false)
+            || !isset($state['milkyWay']['planets'][$planetId]) || !hbHubMinerPlanetDone($state, $planetId)) {
+            return false;
+        }
+        $state['milkyWay']['planets'][$planetId]['hole'] = 0.0;
+        return true;
     }
 
     if ($type === 'ability') {
@@ -4676,6 +4734,9 @@ function hbHubMinerStat(array $state, string $stat): float
     }
     if (in_array($stat, ['milkyWay', 'drills', 'electrons', 'excited', 'knowledge'], true)) {
         return hbHubMinerMilkyStat($state, $stat);
+    }
+    if ($stat === 'boreholes') {
+        return (float) array_sum(array_map(static fn (array $planet): int => $planet['boreholes'] ?? 0, $state['milkyWay']['planets'] ?? []));
     }
     if (str_starts_with($stat, 'open:')) {
         return hbHubMinerPlanetOpen($state, substr($stat, 5)) ? 1 : 0;

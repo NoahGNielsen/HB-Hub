@@ -6785,6 +6785,11 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-mw-moon-orbit { stroke: var(--primary); stroke-opacity: 0.28; stroke-width: 1; stroke-dasharray: 2 4; }
 .miner-mw-arcs { stroke: #fff; stroke-opacity: 0.35; stroke-width: 1; stroke-dasharray: 3 4; }
 .miner-mw-edges { stroke: #0e1116; stroke-opacity: 0.45; stroke-width: 1.5; }
+/* Boreholes: the finished shafts in the wedge and the small rigs round the globe */
+.miner-mw-holes { fill: none; stroke: #120d18; stroke-opacity: 0.45; stroke-width: 0.1; }
+.miner-mw-rigs path { fill: none; stroke: #e3e9f2; stroke-width: 0.08; stroke-linecap: round; stroke-linejoin: round; }
+.miner-mw-rigs-more { fill: #e3e9f2; font-size: 1.1px; font-weight: 700; text-anchor: end; }
+.miner-mw-scene:not(.is-level-planet) .miner-mw-rigs-more { display: none; } /* far too big inside, too small from the Sun */
 
 .miner-mw-rig path { fill: none; stroke: #c3ccda; stroke-width: 0.06; stroke-linecap: round; }
 .miner-mw-rig-light { fill: #ff5d73; }
@@ -7122,6 +7127,11 @@ body:has(.miner[data-backdrop="aurora"]),
   font-weight: 700;
   color: #ffd95e;
 }
+
+.miner-mw-holes-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; flex-wrap: wrap; }
+.miner-mw-holes-row:not(:has(> :not([hidden]))) { display: none; }
+.miner-mw-holes-count { font-size: 12px; font-weight: 700; color: #c6ccd6; }
+.miner-mw-borehole { font-size: 13px; }
 
 /* A landmark passed, at the top of the scene between the panel and the menu */
 .miner-mw-toast {

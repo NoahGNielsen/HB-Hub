@@ -7,7 +7,8 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
 - `rules.mjs`: loads the real rules part of `spaceOreMiner.js` (from the top of the IIFE to `// ----- Numbers and
   words`) into Node with that config. New `CONFIG` keys and `SALT_*` constants need nothing here.
 - `parity.sh [fixture]`: plays the saves in `fixtures/` (made by `node makeFixtures.mjs`) through `miner.php` and through
-  `spaceOreMiner.js`, and checks that both end with exactly the same game. Run it after every rule change.
+  `spaceOreMiner.js`, and checks that both end with exactly the same game, and that every game read back from what
+  `hbHubMinerEncode()` stores is the same game. Run it after every rule change.
 - `sim/`: balance sims on the real rules. They write every line to their log as they go.
 
 ## The Milky Way's sims (sim/)
@@ -18,10 +19,30 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
   level n` lines say when Human Knowledge passed each power of 10, 5, 3 and 2 (the Knowledge Levels' pacing; the
   game's own base is `knowledgeBase`, which `set` can change too, like `knowledgeDig`). `"crunches"` and `"warps"` set
   the main game's all-time counts for their Milky Way bonuses (`milkyCrunchStep`, `milkyCrunchCapAt`, `milkyWarpStep`,
-  `milkyWarpCapAt` through `set`).
+  `milkyWarpCapAt` through `set`). `"after"` is what happens at Earth's centre: `"stop"` (the default) ends the run,
+  `"active"` goes on with boreholes while clicking and buying, `"background"` with the drills alone (a player who has
+  moved on to the Moon). Both log `HOLE n` for each borehole, a `HOLES day` line a day (the bonus, Human Knowledge an
+  hour) and `BONUS` 30 and 90 days after the centre.
 - `node sim/tune.mjs <name> <rounds> '{"km":0.005,...}'` searches for the drill and tree prices that hit the pacing
   targets (written at its top), logging every point tried to `sim/tune-<name>.log`. `sim/search.mjs` is a cruder random
   search over the same knobs.
+
+## Boreholes (13 Dec 2026)
+
+`milky.mjs` with `"after"`, 150 days, 3 hours a day in 2 sessions; a top player is `"ore":125`, a mid one 60, a new one
+10. Hours for that hole (the days after the centre):
+
+| Player | Hole 2 | Hole 5 | Hole 10 | Cap (25) | Bonus 30 days after the centre | 90 days after |
+|---|---|---|---|---|---|---|
+| Top, clicking | 120 h (5) | 36 h (14) | 24 h (20) | day 32.5 | 21 holes, +105% | +125% (141 holes) |
+| Mid, clicking | 156 h (6.5) | 48 h (19) | 36 h (26.5) | day 45 | 12, +60% | +125% |
+| New, clicking | 239 h (10) | 71 h (28) | 59 h (40) | day 65 | 5, +25% | +125% |
+| Top, drills alone | 924 h (38.5) | (106 days) | - | - | 1, +5% | 3, +15% |
+| Mid, drills alone | 1,296 h (54) | - | - | - | 1, +5% | 2, +10% |
+| New, drills alone | 1,883 h (78.5) | - | - | - | 1, +5% | 2, +10% |
+
+Human Knowledge an hour from holes, 90 days after the centre: 3.6e7 for a top player clicking, 5e5 with the drills
+alone. The Moon (part 2 of this update) has to beat the clicking number clearly.
 
 ## The Anomalies' sims (sim/)
 

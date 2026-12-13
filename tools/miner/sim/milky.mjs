@@ -8,11 +8,17 @@
 // Use: node sim/milky.mjs name '{"ore":125,"cps":3,"hours":3,"sessions":2,"days":90,"crunches":0,"warps":1,"set":{...}}'
 // crunches, warps: the main game's all-time Big Crunches and Warp Jumps (their Milky Way bonuses, hbHubMinerPrestigeBonus())
 // set: changes to CONFIG before the rules load, e.g. {"treeCost":1000,"drill.rig.unlock":2000,"drill.auger.km":3e-6}.
+// after: what happens at Earth's centre. "stop" (the default) ends the run; "active" goes on with boreholes, clicking and
+// buying as before; "background" goes on with boreholes dug by the drills alone (a player who has moved on to the Moon:
+// no clicks on Earth, the Geology still spent on Earth, the abilities still used). A new borehole is started as soon as
+// one is finished while online, and at the start of each session. Logs "HOLE n" for each, a line a day after the centre
+// (boreholes, the bonus, Human Knowledge an hour that day), and the bonus 30 and 90 days after the centre.
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { loadRules, readConfig } from '../rules.mjs';
 
 const [name = 'milky', json = '{}'] = process.argv.slice(2);
-const P = { ore: 125, cps: 3, hours: 3, sessions: 2, days: 90, step: 5, decide: 30, warps: 1, crunches: 0, ...JSON.parse(json) };
+const P = { ore: 125, cps: 3, hours: 3, sessions: 2, days: 90, step: 5, decide: 30, warps: 1, crunches: 0, after: 'stop', ...JSON.parse(json) };
+let cps = P.cps; // 0 once the clicks go elsewhere ("background")
 const logFile = new URL(`./${name}.log`, import.meta.url);
 writeFileSync(logFile, '');
 const log = (line) => { appendFileSync(logFile, line + '\n'); };
@@ -57,10 +63,10 @@ const away = 24 - P.hours;
 function value() {
     const planet = earth();
     const drillWeight = 1 + P.cfgAway * R.milkyEffects(s).awayDig * away / P.hours;
-    let v = P.cps * R.CONFIG.earthClickKm;
+    let v = cps * R.CONFIG.earthClickKm;
     for (const drillId of DRILLS) {
         const out = R.drillOutput(s, 'earth', drillId);
-        if (out > 0) v += out * R.drillGeology(s, 'earth', drillId) * (P.cps * (1 + R.treeCount(s, 'earth', drillId, 'click')) + drillWeight);
+        if (out > 0) v += out * R.drillGeology(s, 'earth', drillId) * (cps * (1 + R.treeCount(s, 'earth', drillId, 'click')) + drillWeight);
     }
     return v * R.digFactor(s) * (planet.depth >= 0 ? 1 : 0);
 }
@@ -146,11 +152,11 @@ function act(action) {
 
 // Buys the best thing for its price while it can be paid (at most 20 at once)
 function shop(at) {
-    for (let i = 0; i < 20 && earth().depth < 6371; i++) {
+    for (let i = 0; i < 20 && !R.planetDone(s, 'earth'); i++) {
         const list = candidates();
         if (list.length === 0) return;
         // Geology a second now (per unit of value()): the layer's currency per km of work, and what value() gives
-        const layer = R.layerAt('earth', Math.min(earth().depth, 6370.999));
+        const layer = R.layerAt('earth', Math.min(R.digDepth(s, 'earth'), 6370.999));
         const geoPerWork = layer.perKm * layer.hard * (1 + R.milkyEffects(s).currency);
         const income = Math.max(1e-12, value() * geoPerWork);
         // The soonest to pay for itself: the wait for the Geology, then the time its digging takes to make its price back
@@ -206,9 +212,37 @@ function useAbilities(at, leaving) {
         const last = s.milkyWay.abilities[abilityId];
         if (last !== undefined && at < last + ability.cooldown) continue;
         if (ability.type === 'away' && !leaving) continue;
-        if (ability.type === 'hardness' && (R.layerAt('earth', earth().depth)?.hard ?? 1) >= 1) continue;
+        if (ability.type === 'hardness' && (R.layerAt('earth', R.digDepth(s, 'earth'))?.hard ?? 1) >= 1) continue;
         act({ type: 'ability', id: abilityId, at });
     }
+}
+
+// Boreholes: when the centre was reached, when the hole being dug was started, and the knowledge at the start of the day
+let centreAt = null;
+let holeStarted = null;
+let holesSeen = 0;
+let dayKnowledge = 0;
+const bonus = () => Math.round(R.CONFIG.boreholeDig * 100 * Math.min(earth().boreholes ?? 0, R.CONFIG.boreholeCap));
+function checkHoles() {
+    const holes = earth().boreholes ?? 0;
+    if (centreAt === null && earth().depth >= 6371) {
+        centreAt = s.tick;
+        holeStarted = s.tick;
+        log(`SIM ${name} HOLE 1 after ${hoursSince(s.tick)}h (the centre)`);
+        if (P.after === 'background') cps = 0;
+    }
+    while (holesSeen < holes) {
+        holesSeen++;
+        if (holesSeen > 1) {
+            log(`SIM ${name} HOLE ${holesSeen} after ${hoursSince(s.tick)}h, ${((s.tick - holeStarted) / 3600000).toFixed(2)}h for this one, `
+                + `${((s.tick - centreAt) / 86400000).toFixed(2)} days after the centre, bonus +${bonus()}%`);
+        }
+    }
+}
+// A new borehole, if Earth is done and the run goes on past the centre
+function startHole(at) {
+    if (P.after === 'stop' || !R.planetDone(s, 'earth')) return;
+    if (act({ type: 'borehole', planet: 'earth', at })) holeStarted = s.tick;
 }
 
 // The days: sessions spread out over the day, the first starting at 08:00
@@ -223,17 +257,22 @@ for (let day = 0; day < P.days && !done; day++) {
         if (s.tick < from) {
             R.advanceGame(s, from, s.tick + 90000); // away since the last session (offline after 90 s)
             checkLandmarks();
+            checkHoles();
         }
+        startHole(from);
         for (let at = from; at < until; at += P.step * 1000) {
             if ((at - from) % 30000 === 0) { // a save every 30 s
                 maxSaveActions = Math.max(maxSaveActions, savesActions);
                 savesActions = 0;
             }
             useAbilities(at, false);
-            act({ type: 'dig', planet: 'earth', count: Math.round(P.cps * P.step), at });
+            if (cps > 0) act({ type: 'dig', planet: 'earth', count: Math.round(cps * P.step), at });
+            else R.advanceGame(s, at);
             checkLandmarks();
+            checkHoles();
+            startHole(at);
             if ((at - from) % (P.decide * 1000) === 0) shop(at);
-            if (earth().depth >= 6371) {
+            if (earth().depth >= 6371 && P.after === 'stop') {
                 done = true;
                 break;
             }
@@ -249,9 +288,21 @@ for (let day = 0; day < P.days && !done; day++) {
         list.sort((a, b) => wait(a) - wait(b));
         log('DEBUG day ' + (day + 1) + ' income/h=' + (income * 3600).toExponential(2) + ' ' + list.slice(0, 4).map((c) => c[3] + ' cost=' + c[0].toExponential(2) + ' wait=' + (wait(c) / 3600).toFixed(1) + 'h').join(' | '));
     }
+    if (centreAt !== null) {
+        const knowledge = R.milkyStat(s, 'knowledge');
+        const afterDays = (T0 + (day + 1) * 86400000 - centreAt) / 86400000;
+        log(`SIM ${name} HOLES day ${day + 1} (${afterDays.toFixed(1)} after the centre): ${earth().boreholes} finished, hole at ${(earth().hole ?? 6371).toFixed(1)} km, `
+            + `bonus +${bonus()}%, Human Knowledge ${knowledge.toExponential(3)}, ${((knowledge - dayKnowledge) / 24).toExponential(3)} an hour today`);
+        for (const mark of [30, 90]) {
+            if (afterDays >= mark && afterDays - 1 < mark) log(`SIM ${name} BONUS ${mark} days after the centre: ${earth().boreholes} boreholes, +${bonus()}%`);
+        }
+        dayKnowledge = knowledge;
+    } else {
+        dayKnowledge = R.milkyStat(s, 'knowledge');
+    }
     if (day < 7 || day % 7 === 6 || done) {
         const planet = earth();
         log(`SIM ${name} day ${day + 1}: depth=${planet.depth.toFixed(2)} geo=${geology().toExponential(2)} drills=${JSON.stringify(planet.drills)} nodes=${DRILLS.map((d) => planet.tree[d].length).join('/')} km/h online=${(value() * 3600 / R.drillGeology(s, 'earth', 'auger')).toExponential(2)}`);
     }
 }
-log(`SIM ${name} END ${done ? 'centre' : 'not done'} after ${hoursSince(s.tick)}h (${((s.tick - T0) / 86400000).toFixed(1)} days), geology earned ${earth().earned.toExponential(3)}, Human Knowledge ${R.milkyStat(s, 'knowledge').toExponential(3)}, ${counts.actions} actions, ${counts.buys} buys, most actions in a save ${maxSaveActions}`);
+log(`SIM ${name} END ${done ? 'centre' : centreAt !== null ? earth().boreholes + ' boreholes' : 'not done'} after ${hoursSince(s.tick)}h (${((s.tick - T0) / 86400000).toFixed(1)} days), geology earned ${earth().earned.toExponential(3)}, Human Knowledge ${R.milkyStat(s, 'knowledge').toExponential(3)}, ${counts.actions} actions, ${counts.buys} buys, most actions in a save ${maxSaveActions}`);

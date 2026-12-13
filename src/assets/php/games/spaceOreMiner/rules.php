@@ -180,7 +180,11 @@ $rulesNumber = static function (float $number): string {
         hurtigere (aldrig din minedrift). Planeterne efter Jorden åbner kun med dit Knowledge Level: Månen ved level
         <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>, og centrum giver
         <?= number_format(HBHUB_MINER_LAYER_PERKS['coreSample']['knowledge'], 0, ',', '.') ?> Human Knowledge, så det når du
-        dér. Dine Big Crunches giver +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * 100) ?> % Geology og dine Warp Jumps
+        dér. I centrum kan du starte et nyt borehul (<strong>Start a new borehole</strong>): dybden starter forfra et nyt
+        sted, og du beholder bor, træer, elektroner og lagenes fordele. Landemærkerne giver ikke præstationer igen, og hvert
+        færdigt borehul får al gravning i Milky Way til at gå <?= round(HBHUB_MINER_BOREHOLE_DIG * 100) ?> % hurtigere, op til
+        <?= HBHUB_MINER_BOREHOLE_CAP ?> borehuller (+<?= round(HBHUB_MINER_BOREHOLE_DIG * HBHUB_MINER_BOREHOLE_CAP * 100) ?> %).
+        Dine Big Crunches giver +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * 100) ?> % Geology og dine Warp Jumps
         +<?= round(HBHUB_MINER_MILKY_WARP_STEP * 100) ?> % gravefart for hver tierpotens af dem, du nogensinde har lavet (højst
         +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * log10(HBHUB_MINER_MILKY_CRUNCH_CAP_AT) * 100) ?> %, ved
         <?= number_format(HBHUB_MINER_MILKY_CRUNCH_CAP_AT, 0, ',', '.') ?>), kun i Milky Way. Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
