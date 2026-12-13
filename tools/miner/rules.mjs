@@ -40,7 +40,7 @@ export function loadRules(config, { patches = [], globals = {} } = {}) {
     const root = { dataset: { config: JSON.stringify(config), save: '/save', tab: 'test', icons: '/icons.svg' } };
     const fakeDocument = { querySelector: () => root };
     const code = '(function (document) {\n' + body + '\nreturn {' + names.join(', ') + '};\n})';
-    const context = vm.createContext({ console, Math, JSON, Number, Object, Array, String, Set, Map, Infinity, NaN, isFinite, parseInt, parseFloat, Date, ...globals });
+    const context = vm.createContext({ console, Math, JSON, Number, Object, Array, String, Set, Map, Infinity, NaN, isFinite, parseInt, parseFloat, Date, structuredClone, ...globals });
     const factory = vm.runInContext(code, context, { filename: 'spaceOreMiner.rules.js' });
     return factory(fakeDocument);
 }

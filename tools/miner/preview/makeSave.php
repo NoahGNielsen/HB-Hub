@@ -8,6 +8,7 @@ $state = hbHubMinerNewState($now);
 $state['strangeEarned'] = 1000;
 $state['darkEarned'] = 1000;
 $state['warps'] = 3;
+$state['crunches'] = 1; // so the Strange Matter view and its skill tree are open
 $state['milkyWay'] = ['planets' => ['earth' => ['depth' => 40, 'currency' => 5e6, 'earned' => 1e7, 'clicks' => 500,
     'drills' => ['auger' => 30, 'rig' => 12], 'unlocked' => ['auger', 'rig'],
     'tree' => ['auger' => ['cap1', 'speed1', 'click1', 'cheap1', 'speed2', 'click2', 'ability'], 'rig' => ['cap1']]]],

@@ -1,17 +1,29 @@
 // Ore Mining Inc.'s Milky Way balance sim, on the real rules (spaceOreMiner.js through ../rules.mjs, with the real
 // hbHubMinerConfig()). A player who has just opened the Milky Way digs Earth: online for `hours` a day in `sessions`
 // sessions, clicking `cps` times a second, using the abilities when they're ready (Night Shift when leaving), and
-// buying whatever gives the most digging for its price (drills, unlocks, tree nodes, the digging electron). The ore
-// per second only counts through the dig speed-up, so it's pinned with `ore` (log10) instead of building a real main
+// buying whatever gives the most digging for its price (drills, unlocks, tree nodes, the planet's digging electron). The
+// ore per second only counts through the dig speed-up, so it's pinned with `ore` (log10) instead of building a real main
 // game. Writes every event to sim/<name>.log as it happens (CLAUDE.md: long runs log live), ending with a summary.
 //
-// Use: node sim/milky.mjs name '{"ore":125,"cps":3,"hours":3,"sessions":2,"days":90,"set":{...}}'
-// set: changes to CONFIG before the rules load, e.g. {"treeCost":1000,"drill.rig.unlock":2000,"drill.auger.km":3e-6}.
-import { appendFileSync, writeFileSync } from 'node:fs';
+// Use: node sim/milky.mjs name '{"ore":125,"cps":3,"hours":3,"sessions":2,"days":90,"crunches":0,"warps":1,"set":{...}}'
+// crunches, warps: the main game's all-time Big Crunches and Warp Jumps (their Milky Way bonuses, hbHubMinerPrestigeBonus())
+// set: changes to CONFIG before the rules load. "drill.<id>.<field>", "layer.<id>.<field>" and "node.<id>.<field>" are
+// Earth's and the tree's, e.g. {"treeCost":1000,"drill.rig.unlock":2000}; any other dotted key is a path in the config,
+// e.g. {"planets.moon.drills.scoop.km":3e-9,"drillAbilities.lowGravityLeap.km":2,"layerPerks.lunarCore.knowledge":9e11}.
+// after: what happens at Earth's centre. "stop" (the default) ends the run; "active" goes on with boreholes, clicking and
+// buying as before; "background" goes on with boreholes dug by the drills alone (no clicks on Earth, the Geology still
+// spent on Earth, the abilities still used); "moon" is "background" with the clicks and buys going to the Moon as well,
+// until its centre. A new borehole is started as soon as one is finished while online, and at the start of each
+// session. Logs "HOLE n" for each, a line a day after the centre (boreholes, the bonus, Human Knowledge an hour that day,
+// with the Moon's share), and the bonus 30 and 90 days after the centre. The Moon logs its landmarks, its first drill, a
+// full tree, each Knowledge Level and its centre ("MOON ..." lines), and how far Low Gravity Leap took it.
+// dump: writes the game at Earth's centre to sim/<name>.centre.json; from: "<name>" starts from such a file instead of
+// from nothing (the same profile's, so tuning the Moon doesn't have to dig Earth again each time).
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadRules, readConfig } from '../rules.mjs';
 
 const [name = 'milky', json = '{}'] = process.argv.slice(2);
-const P = { ore: 125, cps: 3, hours: 3, sessions: 2, days: 90, step: 5, decide: 30, ...JSON.parse(json) };
+const P = { ore: 125, cps: 3, hours: 3, sessions: 2, days: 90, step: 5, decide: 30, warps: 1, crunches: 0, after: 'stop', ...JSON.parse(json) };
 const logFile = new URL(`./${name}.log`, import.meta.url);
 writeFileSync(logFile, '');
 const log = (line) => { appendFileSync(logFile, line + '\n'); };
@@ -23,7 +35,11 @@ for (const [key, value] of Object.entries(P.set ?? {})) {
     if (parts[0] === 'drill') config.planets.earth.drills[parts[1]][parts[2]] = value;
     else if (parts[0] === 'layer') config.planets.earth.layers[parts[1]][parts[2]] = value;
     else if (parts[0] === 'node') config.drillTree[parts[1]][parts[2]] = value;
-    else config[key] = value;
+    else if (parts.length > 1) {
+        let at = config;
+        for (const part of parts.slice(0, -1)) at = at[part];
+        at[parts.at(-1)] = value;
+    } else config[key] = value;
 }
 const SIM = { oreRate: 10 ** P.ore };
 const R = loadRules(config, {
@@ -31,8 +47,9 @@ const R = loadRules(config, {
     patches: [['const perSecond = Math.min(rate(s, Infinity), Number.MAX_VALUE);', 'const perSecond = SIM.oreRate;']],
 });
 const { PLANETS, TREE, ABILITIES } = R;
-const DRILLS = Object.keys(PLANETS.earth.drills);
 const NODES = Object.keys(TREE);
+const drillsOf = (planetId) => Object.keys(PLANETS[planetId].drills);
+const END = Object.fromEntries(Object.keys(PLANETS).map((planetId) => [planetId, R.planetEnd(planetId)]));
 
 // A player's game with nothing else going on (no buildings, so the main game costs nothing to run), the Milky Way open
 const T0 = Date.UTC(2026, 11, 7, 8, 0, 0);
@@ -40,7 +57,7 @@ const s = {};
 Object.assign(s, {
     seed: 1234, tick: T0, started: T0, runStarted: T0, ore: 0, runOre: 0, universeOre: 0, allOre: 0, clickOre: 0,
     buildings: Object.fromEntries(Object.keys(R.BUILDINGS).map((id) => [id, 0])), upgrades: [], dark: 0, darkEarned: 0,
-    darkUpgrades: [], warps: 1, flights: 1, antimatter: 0, antimatterEarned: 0, antiUpgrades: [], crunches: 0, strange: 0,
+    darkUpgrades: [], warps: P.warps, flights: 1, antimatter: 0, antimatterEarned: 0, antiUpgrades: [], crunches: P.crunches, strange: 0,
     strangeEarned: 0, skills: [], rips: 0, clicks: 0, crits: 0, comets: 0, diamonds: 0, comet: { n: 0, at: T0 + 1e12 },
     buffs: {}, achievements: [], engineStage: 0, engineOpen: false, engineDay: 0, donatedToday: 0,
     shifts: [0, 0, 0], anomaly: null, anomalies: {}, saved: {}, mods: [], destroyed: [], engineOreRest: 0,
@@ -48,54 +65,84 @@ Object.assign(s, {
     lastAnomaly: null, afterglow: 0, backdrop: null, sparks: true, shards: 0, shardsCaught: 0, shardSlot: -1, boosts: {},
     bought: [], effect: null, diamondPity: 0, milkyWay: R.newMilkyWay(),
 });
+if (P.from) Object.assign(s, JSON.parse(readFileSync(new URL(`./${P.from}.centre.json`, import.meta.url), 'utf8')));
 const earth = () => s.milkyWay.planets.earth;
+const moon = () => s.milkyWay.planets.moon;
+// The planet being moved on to (after "moon" or "mars"), and the one the clicks go to: Earth, then that planet, or none
+// (after "background")
+const target = ['moon', 'mars'].includes(P.after) ? P.after : null;
+const tp = () => (target ? s.milkyWay.planets[target] : undefined);
+const TARGET = target ? target.toUpperCase() : '';
+let clickPlanet = 'earth';
 
-// How much digging a second the player gets out of it all: clicks while online, the drills online and away (weighted
-// by the share of the day each is), Geology counted in (Rich Seams). Only to compare buys with.
+// How much digging a second the player gets out of a planet: clicks while online (if they go there), the drills online
+// and away (weighted by the share of the day each is), the currency counted in (Rich Seams). Only to compare buys with.
 const away = 24 - P.hours;
-function value() {
-    const planet = earth();
-    const drillWeight = 1 + P.cfgAway * R.milkyEffects(s).awayDig * away / P.hours;
-    let v = P.cps * R.CONFIG.earthClickKm;
-    for (const drillId of DRILLS) {
-        const out = R.drillOutput(s, 'earth', drillId);
-        if (out > 0) v += out * R.drillGeology(s, 'earth', drillId) * (P.cps * (1 + R.treeCount(s, 'earth', drillId, 'click')) + drillWeight);
+function value(planetId) {
+    const cps = clickPlanet === planetId ? P.cps : 0;
+    const drillWeight = 1 + R.CONFIG.drillAway * R.milkyEffects(s).awayDig * away / P.hours;
+    let v = cps * R.CONFIG.earthClickKm;
+    for (const drillId of drillsOf(planetId)) {
+        const out = R.drillOutput(s, planetId, drillId);
+        if (out > 0) v += out * R.drillGeology(s, planetId, drillId) * (cps * (1 + R.treeCount(s, planetId, drillId, 'click')) + drillWeight);
     }
-    return v * R.digFactor(s) * (planet.depth >= 0 ? 1 : 0);
+    return v * R.digFactor(s, planetId);
 }
-P.cfgAway = R.CONFIG.drillAway;
 
-const geology = () => earth().currency;
-// Every buy worth looking at: [cost, gain in value(), action, what]
-function candidates() {
-    const planet = earth();
-    const base = value();
+const currency = (planetId) => s.milkyWay.planets[planetId].currency;
+// Every buy worth looking at on a planet: [cost, gain in value(), action, what, paid first]
+function candidates(planetId) {
+    const planet = s.milkyWay.planets[planetId];
+    const base = value(planetId);
     const out = [];
     const drillGain = (drillId) => {
         planet.drills[drillId]++;
-        const gain = value() - base;
+        const gain = value(planetId) - base;
         planet.drills[drillId]--;
         return gain;
     };
-    for (const drillId of DRILLS) {
+    for (const drillId of drillsOf(planetId)) {
         const unlocked = planet.unlocked.includes(drillId);
         if (!unlocked) {
-            const cost = PLANETS.earth.drills[drillId].unlock + R.drillCost(s, 'earth', drillId);
-            out.push([cost, drillGain(drillId), { type: 'unlock', planet: 'earth', id: drillId }, 'unlock ' + drillId, PLANETS.earth.drills[drillId].unlock]);
+            const cost = PLANETS[planetId].drills[drillId].unlock + R.drillCost(s, planetId, drillId);
+            out.push([cost, drillGain(drillId), { type: 'unlock', planet: planetId, id: drillId }, 'unlock ' + drillId, PLANETS[planetId].drills[drillId].unlock]);
             continue;
         }
-        const atCap = planet.drills[drillId] >= R.drillCap(s, 'earth', drillId);
-        const drillCost = R.drillCost(s, 'earth', drillId);
+        const atCap = planet.drills[drillId] >= R.drillCap(s, planetId, drillId);
+        const drillCost = R.drillCost(s, planetId, drillId);
         const gain = drillGain(drillId);
-        if (!atCap) out.push([drillCost, gain, { type: 'drill', planet: 'earth', id: drillId }, 'drill ' + drillId]);
+        if (!atCap) out.push([drillCost, gain, { type: 'drill', planet: planetId, id: drillId }, 'drill ' + drillId]);
+        // The way to Master: the nodes it still needs that only pay through it (Drill Yard, Teamwork, the ability), bought
+        // one after another as one buy and valued by what they and Master give together. Offered once nothing else in
+        // its way is missing; a cap node in it is bought as soon as it opens, not only at the cap.
+        const tree = planet.tree[drillId];
+        const missing = TREE.ultimate.needs.filter((id) => !tree.includes(id));
+        if (!tree.includes('ultimate') && missing.every((id) => ['cap', 'synergy', 'ability'].includes(TREE[id].type))) {
+            const path = [...missing, 'ultimate'];
+            let opens = true;
+            let pushed = 0;
+            for (const nodeId of path) {
+                if (!R.nodeOpen(s, planetId, drillId, nodeId)) { opens = false; break; }
+                tree.push(nodeId);
+                pushed++;
+            }
+            const pathGain = opens ? value(planetId) - base : 0;
+            tree.splice(tree.length - pushed, pushed);
+            if (opens) {
+                const pathCost = path.reduce((sum, nodeId) => sum + R.nodeCost(planetId, drillId, nodeId), 0);
+                out.push([pathCost, pathGain, { type: 'node', planet: planetId, drill: drillId, node: path[0] }, `node ${drillId}.${path[0]} (to Master)`, R.nodeCost(planetId, drillId, path[0])]);
+            }
+        }
         for (const nodeId of NODES) {
-            if (!R.nodeOpen(s, 'earth', drillId, nodeId)) continue;
+            if (!R.nodeOpen(s, planetId, drillId, nodeId)) continue;
+            if (missing.includes(nodeId) && missing.every((id) => ['cap', 'synergy', 'ability'].includes(TREE[id].type))) continue; // in the way to Master above
             const node = TREE[nodeId];
-            const cost = R.nodeCost('earth', drillId, nodeId);
+            const cost = R.nodeCost(planetId, drillId, nodeId);
+            const action = { type: 'node', planet: planetId, drill: drillId, node: nodeId };
             let nodeGain;
             if (node.type === 'cap') {
                 if (!atCap) continue; // only worth it once the cap is reached
-                out.push([cost + drillCost, gain, { type: 'node', planet: 'earth', drill: drillId, node: nodeId }, `node ${drillId}.${nodeId}`, cost]);
+                out.push([cost + drillCost, gain, action, `node ${drillId}.${nodeId}`, cost]);
                 continue;
             } else if (node.type === 'cheap') {
                 let saved = 0; // 10% off the next ten
@@ -103,30 +150,25 @@ function candidates() {
                 nodeGain = gain / drillCost * saved;
             } else if (node.type === 'ability') {
                 nodeGain = base * 0.1;
-                if (TREE.ultimate.needs.every((id) => id === 'ability' || planet.tree[drillId].includes(id))) {
-                    planet.tree[drillId].push('ability', 'ultimate');
-                    nodeGain = value() - base;
-                    planet.tree[drillId].splice(-2);
-                    out.push([cost + R.nodeCost('earth', drillId, 'ultimate'), nodeGain, { type: 'node', planet: 'earth', drill: drillId, node: nodeId }, `node ${drillId}.${nodeId}`, cost]);
-                    continue;
-                }
             } else {
                 planet.tree[drillId].push(nodeId);
-                nodeGain = value() - base;
+                nodeGain = value(planetId) - base;
                 planet.tree[drillId].pop();
             }
-            out.push([cost, nodeGain, { type: 'node', planet: 'earth', drill: drillId, node: nodeId }, `node ${drillId}.${nodeId}`]);
+            out.push([cost, nodeGain, action, `node ${drillId}.${nodeId}`]);
         }
     }
-    // The digging electron, learned and raised
-    const level = s.milkyWay.electrons.earthDig;
-    if (level === undefined || level < R.exciteMax(s)) {
-        const cost = level === undefined ? R.ELECTRONS.earthDig.cost.earth : R.exciteCost('earthDig', level);
-        const was = s.milkyWay.electrons.earthDig;
-        s.milkyWay.electrons.earthDig = level === undefined ? 0 : level + 1;
-        const gain = value() - base;
-        if (was === undefined) delete s.milkyWay.electrons.earthDig; else s.milkyWay.electrons.earthDig = was;
-        out.push([cost, gain, { type: level === undefined ? 'electron' : 'excite', id: 'earthDig' }, 'electron earthDig']);
+    // The planet's own digging electrons, learned and raised, when the other currencies in their price are there
+    for (const [electronId, electron] of Object.entries(R.ELECTRONS)) {
+        if (electron.planet !== planetId || electron.target !== planetId) continue;
+        const level = s.milkyWay.electrons[electronId];
+        if (level !== undefined && level >= R.exciteMax(s)) continue;
+        if (level === undefined && !R.canPay(s, Object.fromEntries(Object.entries(electron.cost).filter(([id]) => id !== planetId)))) continue;
+        const cost = level === undefined ? electron.cost[planetId] : R.exciteCost(electronId, level);
+        s.milkyWay.electrons[electronId] = level === undefined ? 0 : level + 1;
+        const gain = value(planetId) - base;
+        if (level === undefined) delete s.milkyWay.electrons[electronId]; else s.milkyWay.electrons[electronId] = level;
+        out.push([cost, gain, { type: level === undefined ? 'electron' : 'excite', id: electronId }, 'electron ' + electronId]);
     }
     return out.filter(([cost, gain]) => gain > 0 && cost > 0);
 }
@@ -134,7 +176,6 @@ function candidates() {
 const counts = { actions: 0, buys: 0, nodes: 0 };
 let savesActions = 0;
 let maxSaveActions = 0;
-let saveStart = 0;
 function act(action) {
     R.advanceGame(s, Math.max(s.tick, action.at));
     const ok = R.apply(s, action);
@@ -143,99 +184,261 @@ function act(action) {
     return ok;
 }
 
-// Buys the best thing for its price while it can be paid (at most 20 at once)
-function shop(at) {
-    for (let i = 0; i < 20 && earth().depth < 6371; i++) {
-        const list = candidates();
+// The currency a second of work on a planet gives where it's dug now, and when the cheapest-to-wait-for buy pays back
+function income(planetId) {
+    const layer = R.layerAt(planetId, Math.min(R.digDepth(s, planetId), END[planetId] - 0.001));
+    const perWork = layer.perKm * layer.hard * (1 + R.milkyEffects(s).currency);
+    return { perWork, perSecond: Math.max(1e-12, value(planetId) * perWork) };
+}
+function ranked(planetId) {
+    const list = candidates(planetId);
+    const { perWork, perSecond } = income(planetId);
+    // The soonest to pay for itself: the wait for the currency, then the time its digging takes to make its price back
+    const wait = (c) => Math.max(0, c[0] - currency(planetId)) / perSecond + c[0] / (c[1] * perWork);
+    list.sort((a, b) => wait(a) - wait(b));
+    return { list, wait, perSecond };
+}
+
+// Buys the best thing on a planet for its price while it can be paid (at most 20 at once)
+const warned = {};
+function shop(at, planetId) {
+    if (!s.milkyWay.planets[planetId]) return;
+    for (let i = 0; i < 20 && !R.planetDone(s, planetId); i++) {
+        const { list } = ranked(planetId);
         if (list.length === 0) return;
-        // Geology a second now (per unit of value()): the layer's currency per km of work, and what value() gives
-        const layer = R.layerAt('earth', Math.min(earth().depth, 6370.999));
-        const geoPerWork = layer.perKm * layer.hard * (1 + R.milkyEffects(s).currency);
-        const income = Math.max(1e-12, value() * geoPerWork);
-        // The soonest to pay for itself: the wait for the Geology, then the time its digging takes to make its price back
-        const wait = (c) => Math.max(0, c[0] - geology()) / income + c[0] / (c[1] * geoPerWork);
-        list.sort((a, b) => wait(a) - wait(b));
         const [cost, , action, what, first] = list[0];
         const pay = first ?? cost; // an unlock or a cap node is paid on its own first
-        if (pay > geology() * (1 + 1e-9)) return;
+        if (pay > currency(planetId) * (1 + 1e-9)) return;
         action.at = at;
-        if (!act(action)) { if (!globalThis.warned) { globalThis.warned = 1; log(`SIM ${name} FAILED ${what} ${JSON.stringify(action)} cost=${cost} first=${first} geo=${geology()}`); } return; }
+        if (!act(action)) {
+            if (!warned[what]) { warned[what] = 1; log(`SIM ${name} FAILED ${what} ${JSON.stringify(action)} cost=${cost} first=${first} have=${currency(planetId)}`); }
+            return;
+        }
         counts.buys++;
         if (action.type === 'node') counts.nodes++;
         if (action.type === 'unlock' || action.type === 'node' && TREE[action.node].type !== 'cap' || action.type === 'electron') {
-            event(what);
+            event(planetId, what);
+        }
+        if (planetId === target) moonBought(what);
+    }
+}
+
+const LANDMARKS = {
+    earth: [12.262, 35, 150, 410, 660, 1000, 1700, 2700, 2890, 5000, 5150, 5800, 6371],
+    moon: R.CONFIG.landmarks.moon.map((landmark) => landmark.depth),
+    mars: R.CONFIG.landmarks.mars.map((landmark) => landmark.depth),
+};
+// (a planet loaded at its centre has passed them all)
+const nextLandmark = Object.fromEntries(Object.keys(LANDMARKS)
+    .map((id) => [id, (s.milkyWay.planets[id]?.depth ?? 0) >= END[id] ? LANDMARKS[id].length : 0]));
+const lastEventAt = { earth: T0, moon: T0, mars: T0 };
+const hoursSince = (t) => ((t - T0) / 3600000).toFixed(2);
+const daysSince = (t) => ((t - T0) / 86400000).toFixed(2);
+function event(planetId, what) {
+    const planet = s.milkyWay.planets[planetId];
+    log(`SIM ${name} t=${hoursSince(s.tick)}h ${planetId === 'earth' ? '' : planetId.toUpperCase() + ' '}depth=${planet.depth.toFixed(3)} `
+        + `${PLANETS[planetId].currency.toLowerCase().slice(0, 3)}=${planet.currency.toExponential(2)} ${what}`);
+}
+// When Human Knowledge passes each power of a few bases: the Knowledge Levels' pacing
+const KNOW_BASES = [10, 5, 3, 2];
+const knowNext = Object.fromEntries(KNOW_BASES.map((base) => [base, base]));
+const knowLevel = Object.fromEntries(KNOW_BASES.map((base) => [base, 0]));
+function checkKnowledge() {
+    const knowledge = R.milkyStat(s, 'knowledge');
+    for (const base of KNOW_BASES) {
+        while (knowledge >= knowNext[base]) {
+            knowLevel[base]++;
+            knowNext[base] *= base;
+            event(clickPlanet ?? 'earth', `KNOW base ${base} level ${knowLevel[base]} (day ${daysSince(s.tick)})`);
+        }
+    }
+}
+function checkLandmarks() {
+    checkKnowledge();
+    for (const planetId of Object.keys(LANDMARKS)) {
+        const planet = s.milkyWay.planets[planetId];
+        if (!planet) continue;
+        while (nextLandmark[planetId] < LANDMARKS[planetId].length && planet.depth >= LANDMARKS[planetId][nextLandmark[planetId]]) {
+            const gap = (s.tick - lastEventAt[planetId]) / 60000;
+            lastEventAt[planetId] = s.tick;
+            event(planetId, `LANDMARK ${LANDMARKS[planetId][nextLandmark[planetId]]} km (+${gap.toFixed(0)} min since the last)`);
+            nextLandmark[planetId]++;
         }
     }
 }
 
-const LANDMARKS = [12.262, 35, 150, 410, 660, 1000, 1700, 2700, 2890, 5000, 5150, 5800, 6371];
-let nextLandmark = 0;
-let lastEventAt = T0;
-const hoursSince = (t) => ((t - T0) / 3600000).toFixed(2);
-function event(what) {
-    log(`SIM ${name} t=${hoursSince(s.tick)}h depth=${earth().depth.toFixed(3)} geo=${geology().toExponential(2)} ${what}`);
-}
-function checkLandmarks() {
-    while (nextLandmark < LANDMARKS.length && earth().depth >= LANDMARKS[nextLandmark]) {
-        const gap = (s.tick - lastEventAt) / 60000;
-        lastEventAt = s.tick;
-        event(`LANDMARK ${LANDMARKS[nextLandmark]} km (+${gap.toFixed(0)} min since the last)`);
-        nextLandmark++;
-    }
-}
-
+// The abilities on every planet: when ready, the away ones when leaving, the hardness ones in hard rock, and a leap
+// (counted: the km it took the Moon)
+const leaps = { count: 0, km: 0 };
+const nextStorm = (at) => {
+    const n = Math.floor(at / R.CONFIG.stormEvery);
+    return R.stormAt(s, n) > at ? R.stormAt(s, n) : R.stormAt(s, n + 1);
+};
 function useAbilities(at, leaving) {
     for (const [abilityId, ability] of Object.entries(ABILITIES)) {
-        if (!R.hasNode(s, 'earth', ability.drill, 'ability')) continue;
+        const planet = s.milkyWay.planets[ability.planet];
+        if (!planet || !R.hasNode(s, ability.planet, ability.drill, 'ability') || R.planetDone(s, ability.planet)) continue;
         const last = s.milkyWay.abilities[abilityId];
         if (last !== undefined && at < last + ability.cooldown) continue;
         if (ability.type === 'away' && !leaving) continue;
-        if (ability.type === 'hardness' && (R.layerAt('earth', earth().depth)?.hard ?? 1) >= 1) continue;
-        act({ type: 'ability', id: abilityId, at });
+        if (ability.type === 'hardness' && (R.layerAt(ability.planet, R.digDepth(s, ability.planet))?.hard ?? 1) >= 1) continue;
+        // the Dust Shield in a storm, or on the way out with one due before it would run out (the page shows when)
+        if (ability.type === 'shield' && !R.stormOn(s, at) && !(leaving && nextStorm(at) < at + ability.ms)) continue;
+        const before = R.digDepth(s, ability.planet);
+        const ok = act({ type: 'ability', id: abilityId, at });
+        if (ok && ability.type === 'leap') {
+            leaps.count++;
+            leaps.km += R.digDepth(s, ability.planet) - before;
+        }
+        if (ok && ability.type === 'shield') shields.push(s.tick);
     }
+}
+
+// Boreholes: when the centre was reached, when the hole being dug was started, and the knowledge at the start of the day
+let centreAt = null;
+let holeStarted = null;
+let holesSeen = 0;
+let dayKnowledge = 0;
+let dayMoon = 0;
+const bonus = () => Math.round(R.CONFIG.boreholeDig * 100 * Math.min(earth().boreholes ?? 0, R.CONFIG.boreholeCap));
+function checkHoles() {
+    const holes = earth().boreholes ?? 0;
+    if (centreAt === null && earth().depth >= END.earth) {
+        centreAt = s.tick;
+        holeStarted = s.tick;
+        log(`SIM ${name} HOLE 1 after ${hoursSince(s.tick)}h (the centre)`);
+        if (P.dump && !target) writeFileSync(new URL(`./${name}.centre.json`, import.meta.url), JSON.stringify(s));
+        if (P.after === 'background') clickPlanet = null;
+        if (target) {
+            clickPlanet = target;
+            log(`SIM ${name} ${TARGET} open=${R.planetOpen(s, target)} at day ${daysSince(s.tick)}, Knowledge Level ${R.knowledgeLevel(s)}, Earth's dig factor ${R.digFactor(s, 'earth').toFixed(2)}, ${target}'s ${R.digFactor(s, target).toFixed(2)}`);
+        }
+    }
+    while (holesSeen < holes) {
+        holesSeen++;
+        if (holesSeen > 1) {
+            log(`SIM ${name} HOLE ${holesSeen} after ${hoursSince(s.tick)}h, ${((s.tick - holeStarted) / 3600000).toFixed(2)}h for this one, `
+                + `${((s.tick - centreAt) / 86400000).toFixed(2)} days after the centre, bonus +${bonus()}%`);
+        }
+    }
+}
+// A new borehole, if Earth is done and the run goes on past the centre
+function startHole(at) {
+    if (P.after === 'stop' || !R.planetDone(s, 'earth')) return;
+    if (act({ type: 'borehole', planet: 'earth', at })) holeStarted = s.tick;
+}
+
+// The Moon's milestones: its first drill, a full tree (every node of every drill), its centre
+const moonMarks = {};
+function moonMark(what) {
+    if (moonMarks[what] !== undefined || centreAt === null) return;
+    moonMarks[what] = s.tick;
+    log(`SIM ${name} ${TARGET} ${what} after ${((s.tick - centreAt) / 3600000).toFixed(2)}h (${((s.tick - centreAt) / 86400000).toFixed(2)} days after the run's start at the last planet's centre, day ${daysSince(s.tick)})`);
+}
+function moonBought(what) {
+    if (what.startsWith('drill ') || what.startsWith('unlock ')) moonMark('first drill');
+    const planet = tp();
+    if (drillsOf(target).every((drillId) => planet.tree[drillId].length === NODES.length)) moonMark('full tree');
+}
+
+// Dust storms: the Dust Shield's uses, and at the end the share of the time a storm stopped the drills, with the shield
+// as used and without it (from the run's start at the last planet's centre to its end, or the planet's centre)
+const shields = [];
+function stormReport() {
+    if (target !== 'mars' || centreAt === null) return;
+    const from = centreAt;
+    const to = s.tick;
+    const length = R.stormMs(s); // as it ends (the sim doesn't buy the storm electrons)
+    let storm = 0;
+    let shielded = 0;
+    for (let n = Math.floor(from / R.CONFIG.stormEvery); n * R.CONFIG.stormEvery < to; n++) {
+        const start = Math.max(from, R.stormAt(s, n));
+        const end = Math.min(to, R.stormAt(s, n) + length);
+        if (end <= start) continue;
+        storm += end - start;
+        for (const at of shields) shielded += Math.max(0, Math.min(end, at + ABILITIES.dustShield.ms) - Math.max(start, at));
+    }
+    log(`SIM ${name} STORMS ${(storm / (to - from) * 100).toFixed(1)}% of the time, ${((storm - shielded) / (to - from) * 100).toFixed(1)}% with the shield (used ${shields.length} times)`);
 }
 
 // The days: sessions spread out over the day, the first starting at 08:00
 const sessionMs = P.hours / P.sessions * 3600000;
 const gapMs = 24 / P.sessions * 3600000;
 log(`SIM ${name} start ${JSON.stringify(P)}`);
+const finished = () => (P.after === 'stop' && earth().depth >= END.earth) || (target !== null && (tp()?.depth ?? 0) >= END[target]);
 let done = false;
-for (let day = 0; day < P.days && !done; day++) {
+for (let day = Math.ceil((s.tick - T0) / 86400000); day < P.days && !done; day++) {
     for (let session = 0; session < P.sessions && !done; session++) {
         const from = T0 + day * 86400000 + session * gapMs;
         const until = from + sessionMs;
         if (s.tick < from) {
             R.advanceGame(s, from, s.tick + 90000); // away since the last session (offline after 90 s)
             checkLandmarks();
+            checkHoles();
         }
+        startHole(from);
         for (let at = from; at < until; at += P.step * 1000) {
             if ((at - from) % 30000 === 0) { // a save every 30 s
                 maxSaveActions = Math.max(maxSaveActions, savesActions);
                 savesActions = 0;
             }
             useAbilities(at, false);
-            act({ type: 'dig', planet: 'earth', count: Math.round(P.cps * P.step), at });
+            if (clickPlanet !== null && P.cps > 0) act({ type: 'dig', planet: clickPlanet, count: Math.round(P.cps * P.step), at });
+            else R.advanceGame(s, at);
             checkLandmarks();
-            if ((at - from) % (P.decide * 1000) === 0) shop(at);
-            if (earth().depth >= 6371) {
+            checkHoles();
+            startHole(at);
+            if ((at - from) % (P.decide * 1000) === 0) {
+                shop(at, 'earth');
+                if (target && clickPlanet === target) shop(at, target);
+            }
+            if (finished()) {
                 done = true;
                 break;
             }
         }
-        useAbilities(s.tick, true); // Night Shift on the way out
+        useAbilities(s.tick, true); // Night Shift (and Earthshine Shift) on the way out
     }
     if (P.debug) {
-        const list = candidates();
-        const layer = R.layerAt('earth', Math.min(earth().depth, 6370.999));
-        const geoPerWork = layer.perKm * layer.hard * (1 + R.milkyEffects(s).currency);
-        const income = Math.max(1e-12, value() * geoPerWork);
-        const wait = (c) => Math.max(0, c[0] - geology()) / income + c[0] / (c[1] * geoPerWork);
-        list.sort((a, b) => wait(a) - wait(b));
-        log('DEBUG day ' + (day + 1) + ' income/h=' + (income * 3600).toExponential(2) + ' ' + list.slice(0, 4).map((c) => c[3] + ' cost=' + c[0].toExponential(2) + ' wait=' + (wait(c) / 3600).toFixed(1) + 'h').join(' | '));
+        for (const planetId of ['earth', target ?? 'moon']) {
+            if (!s.milkyWay.planets[planetId] || R.planetDone(s, planetId)) continue;
+            const { list, wait, perSecond } = ranked(planetId);
+            log(`DEBUG day ${day + 1} ${planetId} income/h=${(perSecond * 3600).toExponential(2)} `
+                + list.slice(0, 4).map((c) => c[3] + ' cost=' + c[0].toExponential(2) + ' wait=' + (wait(c) / 3600).toFixed(1) + 'h').join(' | '));
+        }
+    }
+    if (centreAt !== null) {
+        const knowledge = R.milkyStat(s, 'knowledge');
+        const moonKnowledge = (tp()?.earned ?? 0) * (PLANETS[target ?? 'moon'].knowledgeWeight ?? 1) * (1 + R.milkyEffects(s).knowledge);
+        const afterDays = (T0 + (day + 1) * 86400000 - centreAt) / 86400000;
+        log(`SIM ${name} HOLES day ${day + 1} (${afterDays.toFixed(1)} after the centre): ${earth().boreholes} finished, hole at ${(earth().hole ?? END.earth).toFixed(1)} km, `
+            + `bonus +${bonus()}%, Human Knowledge ${knowledge.toExponential(3)}, ${((knowledge - dayKnowledge) / 24).toExponential(3)} an hour today`
+            + (target ? `, ${((moonKnowledge - dayMoon) / 24).toExponential(3)} of it from ${target}` : ''));
+        for (const mark of [30, 90]) {
+            if (afterDays >= mark && afterDays - 1 < mark) log(`SIM ${name} BONUS ${mark} days after the centre: ${earth().boreholes} boreholes, +${bonus()}%`);
+        }
+        dayKnowledge = knowledge;
+        dayMoon = moonKnowledge;
+    } else {
+        dayKnowledge = R.milkyStat(s, 'knowledge');
     }
     if (day < 7 || day % 7 === 6 || done) {
         const planet = earth();
-        log(`SIM ${name} day ${day + 1}: depth=${planet.depth.toFixed(2)} geo=${geology().toExponential(2)} drills=${JSON.stringify(planet.drills)} nodes=${DRILLS.map((d) => planet.tree[d].length).join('/')} km/h online=${(value() * 3600 / R.drillGeology(s, 'earth', 'auger')).toExponential(2)}`);
+        log(`SIM ${name} day ${day + 1}: depth=${planet.depth.toFixed(2)} geo=${currency('earth').toExponential(2)} drills=${JSON.stringify(planet.drills)} nodes=${drillsOf('earth').map((d) => planet.tree[d].length).join('/')} km/h online=${(value('earth') * 3600 / R.drillGeology(s, 'earth', 'auger')).toExponential(2)}`);
+        if (tp()) {
+            log(`SIM ${name} day ${day + 1} ${TARGET}: depth=${tp().depth.toFixed(2)} cur=${currency(target).toExponential(2)} drills=${JSON.stringify(tp().drills)} nodes=${drillsOf(target).map((d) => tp().tree[d].length).join('/')} `
+                + `work/h online=${(value(target) * 3600).toExponential(2)} factor=${R.digFactor(s, target).toFixed(2)} electrons=${JSON.stringify(s.milkyWay.electrons)} leaps=${leaps.count} (${leaps.km.toFixed(1)} km)`);
+        }
     }
 }
-log(`SIM ${name} END ${done ? 'centre' : 'not done'} after ${hoursSince(s.tick)}h (${((s.tick - T0) / 86400000).toFixed(1)} days), ${counts.actions} actions, ${counts.buys} buys, most actions in a save ${maxSaveActions}`);
+if (target && (tp()?.depth ?? 0) >= END[target]) {
+    moonMark('centre');
+    if (P.dump) writeFileSync(new URL(`./${name}.centre.json`, import.meta.url), JSON.stringify(s)); // for a run of the next planet
+}
+stormReport();
+log(`SIM ${name} END ${target ? ((tp()?.depth ?? 0) >= END[target] ? target + '\'s centre' : target + ' at ' + (tp()?.depth ?? 0).toFixed(1) + ' km') : done ? 'centre' : centreAt !== null ? earth().boreholes + ' boreholes' : 'not done'} `
+    + `after ${hoursSince(s.tick)}h (${((s.tick - T0) / 86400000).toFixed(1)} days), geology earned ${earth().earned.toExponential(3)}, `
+    + (moon() ? `selenology earned ${moon().earned.toExponential(3)}, ` : '')
+    + (s.milkyWay.planets.mars ? `areology earned ${s.milkyWay.planets.mars.earned.toExponential(3)}, ` : '')
+    + (moon() ? `leaps ${leaps.count} for ${leaps.km.toFixed(1)} km, ` : '')
+    + `Human Knowledge ${R.milkyStat(s, 'knowledge').toExponential(3)} (level ${R.knowledgeLevel(s)}), ${counts.actions} actions, ${counts.buys} buys, most actions in a save ${maxSaveActions}`);

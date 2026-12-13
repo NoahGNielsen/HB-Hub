@@ -1103,6 +1103,46 @@
      "type": "ability",
      "id": "meltdown",
      "at": 1796634029544
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634029544
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634029544
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634029544
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634029544
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634029544
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634029544
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634029544
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
+     "at": 1796634029544
     }
    ],
    "now": 1796634030000
@@ -2132,6 +2172,46 @@
     {
      "type": "ability",
      "id": "meltdown",
+     "at": 1796634059803
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634059803
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634059803
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634059803
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634059803
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634059803
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634059803
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634059803
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
      "at": 1796634059803
     }
    ],
@@ -3163,6 +3243,46 @@
      "type": "ability",
      "id": "meltdown",
      "at": 1796634089553
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634089553
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634089553
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634089553
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634089553
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634089553
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634089553
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634089553
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
+     "at": 1796634089553
     }
    ],
    "now": 1796634090000
@@ -4192,6 +4312,46 @@
     {
      "type": "ability",
      "id": "meltdown",
+     "at": 1796634119213
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634119213
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634119213
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634119213
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634119213
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634119213
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634119213
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634119213
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
      "at": 1796634119213
     }
    ],
@@ -5223,6 +5383,46 @@
      "type": "ability",
      "id": "meltdown",
      "at": 1796634149787
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634149787
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634149787
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634149787
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634149787
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634149787
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634149787
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634149787
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
+     "at": 1796634149787
     }
    ],
    "now": 1796634150000
@@ -6252,6 +6452,46 @@
     {
      "type": "ability",
      "id": "meltdown",
+     "at": 1796634179882
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634179882
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634179882
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634179882
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634179882
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634179882
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634179882
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634179882
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
      "at": 1796634179882
     }
    ],
@@ -7283,6 +7523,46 @@
      "type": "ability",
      "id": "meltdown",
      "at": 1796634209790
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634209790
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634209790
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634209790
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634209790
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634209790
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634209790
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634209790
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
+     "at": 1796634209790
     }
    ],
    "now": 1796634210000
@@ -8312,6 +8592,46 @@
     {
      "type": "ability",
      "id": "meltdown",
+     "at": 1796634239593
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634239593
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634239593
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634239593
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634239593
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634239593
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634239593
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634239593
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
      "at": 1796634239593
     }
    ],
@@ -9343,6 +9663,46 @@
      "type": "ability",
      "id": "meltdown",
      "at": 1796634269343
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634269343
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634269343
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634269343
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634269343
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634269343
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634269343
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634269343
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
+     "at": 1796634269343
     }
    ],
    "now": 1796634270000
@@ -10372,6 +10732,46 @@
     {
      "type": "ability",
      "id": "meltdown",
+     "at": 1796634299470
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634299470
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634299470
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634299470
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634299470
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634299470
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634299470
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634299470
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
      "at": 1796634299470
     }
    ],
@@ -11403,6 +11803,46 @@
      "type": "ability",
      "id": "meltdown",
      "at": 1796634329718
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634329718
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634329718
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634329718
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634329718
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634329718
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634329718
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634329718
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
+     "at": 1796634329718
     }
    ],
    "now": 1796634330000
@@ -12432,6 +12872,46 @@
     {
      "type": "ability",
      "id": "meltdown",
+     "at": 1796634359071
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634359071
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634359071
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634359071
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634359071
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634359071
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634359071
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634359071
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
      "at": 1796634359071
     }
    ],
@@ -13463,6 +13943,46 @@
      "type": "ability",
      "id": "meltdown",
      "at": 1796634389113
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634389113
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634389113
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634389113
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634389113
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634389113
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634389113
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634389113
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
+     "at": 1796634389113
     }
    ],
    "now": 1796634390000
@@ -14492,6 +15012,46 @@
     {
      "type": "ability",
      "id": "meltdown",
+     "at": 1796634419296
+    },
+    {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634419296
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634419296
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634419296
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634419296
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634419296
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634419296
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634419296
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
      "at": 1796634419296
     }
    ],
@@ -18744,10 +19304,50 @@
      "at": 1796634423672
     },
     {
+     "type": "ability",
+     "id": "lowGravityLeap",
+     "at": 1796634424172
+    },
+    {
+     "type": "ability",
+     "id": "earthshineShift",
+     "at": 1796634424672
+    },
+    {
+     "type": "ability",
+     "id": "moonquake",
+     "at": 1796634425172
+    },
+    {
+     "type": "ability",
+     "id": "glassCut",
+     "at": 1796634425672
+    },
+    {
+     "type": "ability",
+     "id": "sampleCache",
+     "at": 1796634426172
+    },
+    {
+     "type": "ability",
+     "id": "dustShield",
+     "at": 1796634426672
+    },
+    {
+     "type": "ability",
+     "id": "marsquake",
+     "at": 1796634427172
+    },
+    {
+     "type": "ability",
+     "id": "meltwater",
+     "at": 1796634427672
+    },
+    {
      "type": "dig",
      "planet": "earth",
      "count": 10,
-     "at": 1796634424172
+     "at": 1796634428172
     }
    ],
    "now": 1796634450000
