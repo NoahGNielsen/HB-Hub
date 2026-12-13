@@ -3,7 +3,7 @@
 // seconds, made here with a fixed random number generator so the files are always the same. Run it again after
 // changing what's in here: node makeFixtures.mjs
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { readConfig } from './rules.mjs';
+import { loadRules, readConfig } from './rules.mjs';
 
 const CONFIG = readConfig();
 const T0 = Date.UTC(2026, 11, 7, 9, 0, 0); // a Monday morning
@@ -296,4 +296,138 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     const saves = playing(T0, 2, (at) => [{ type: 'dig', planet: 'earth', count: 5, at }]);
     saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
     write('prestige', { start, saves });
+}
+
+// Boreholes (Dec 2026): an old save at Earth's centre, with no borehole numbers, counts its hole as 1; it starts a new
+// borehole and digs it with clicks and drills (its depth is the hole's, Earth's own stays at the centre), then a night away
+// digs on. Blue Marble is put on in the second save, while the new hole is dug (the centre was reached, so it's still
+// had). parity.mjs checks the count, the open hole and the skin.
+{
+    const start = {
+        seed: 9007, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 6371, currency: 5e6, earned: 4.2e8, clicks: 0,
+                drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'],
+                tree: { auger: ['speed1', 'speed2'], rig: ['speed1'], bore: [], lance: [] } } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 0 ? [{ type: 'borehole', planet: 'earth', at }] : [])
+        .concat(second === 40 ? [{ type: 'skin', id: 'earth', at }] : [])
+        .concat([{ type: 'dig', planet: 'earth', count: 5, at: at + 1 }]));
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('boreholes', { start, saves });
+}
+
+// A borehole finished: the fifth, just short of the centre, so the first clicks finish it (5 holes, +25% digging, the
+// Swiss Cheese achievement), and the borehole action a few seconds later starts a sixth, which the rest of it digs.
+{
+    const start = {
+        seed: 9008, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 6371, currency: 5e6, earned: 2e9, clicks: 0, boreholes: 4, hole: 6371 - 1e-6,
+                drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'], tree: {} } },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 5 ? [{ type: 'borehole', planet: 'earth', at }] : [])
+        .concat([{ type: 'dig', planet: 'earth', count: 3, at: at + 1 }]));
+    write('boreholeEnd', { start, saves });
+}
+
+// The Moon opened (Dec 2026): Earth at its centre (Knowledge Level 9) with Digging Electron at level 5, the Moon not in
+// the save yet. Raising the electron to 6 works because the open Moon counts for the energy levels before it's dug;
+// the first click on the Moon puts it in the save; a click on a planet that doesn't exist does nothing; a Regolith Scoop
+// is bought from the Selenology the clicks dig. parity.mjs checks all of it.
+{
+    const start = {
+        seed: 9009, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 6371, currency: 5e8, earned: 4.2e8, clicks: 0, boreholes: 1, hole: null,
+                drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'], tree: {} } },
+            electrons: { earthDig: 5 }, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 0 ? [{ type: 'excite', id: 'earthDig', at }] : [])
+        .concat(second === 1 ? [{ type: 'dig', planet: 'mars', count: 5, at }, { type: 'dig', planet: 'pluto', count: 5, at }] : [])
+        .concat(second >= 1 ? [{ type: 'dig', planet: 'moon', count: 5, at: at + 1 }] : [])
+        .concat(second === 20 || second === 40 ? [{ type: 'drill', planet: 'moon', id: 'scoop', at: at + 2 }] : []));
+    write('moonStart', { start, saves });
+}
+
+// The Moon dug (Dec 2026): just above the bottom of its crust, with a Regolith Scoop tree up to Low Gravity Leap. Leap
+// jumps 2 km through the rest of the crust into the mantle (the landmark's achievement, Lunar Survey's perk, the
+// Selenology of those km); a second Leap in the same save is too soon. A Rover tree node, the Lunar Electron (Selenology
+// and Geology) and an energy level for it, an unlock and a Core Tube Rig, clicks on the Moon all along, then clicks on
+// Earth (whose borehole is being dug) in the second save, and a night away digging both.
+{
+    const start = {
+        seed: 9010, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: {
+                earth: { depth: 6371, currency: 5e8, earned: 4.2e8, clicks: 0, boreholes: 2, hole: 120,
+                    drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'],
+                    tree: { auger: ['speed1', 'speed2'], rig: [], bore: [], lance: [] } },
+                moon: { depth: 39.5, currency: 6e8, earned: 1e9, clicks: 0, drills: { scoop: 30, rover: 12, coreTube: 0, sinter: 0 },
+                    unlocked: ['scoop', 'rover'], tree: { scoop: ['speed1', 'speed2', 'click1', 'click2', 'ability'], rover: [], coreTube: [], sinter: [] } },
+            },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 2 || second === 20 ? [{ type: 'ability', id: 'lowGravityLeap', at }] : [])
+        .concat(second === 4 ? [{ type: 'node', planet: 'moon', drill: 'rover', node: 'speed1', at }] : [])
+        .concat(second === 6 ? [{ type: 'electron', id: 'moonDig', at }] : [])
+        .concat(second === 8 ? [{ type: 'excite', id: 'moonDig', at }] : [])
+        .concat(second === 12 ? [{ type: 'unlock', planet: 'moon', id: 'coreTube', at }, { type: 'drill', planet: 'moon', id: 'coreTube', at: at + 1 }] : [])
+        .concat([{ type: 'dig', planet: second < 30 ? 'moon' : 'earth', count: 5, at: at + 2 }]));
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('moon', { start, saves });
+}
+
+// Mars (Dec 2026): the Moon at its centre (Lunar Core's Human Knowledge takes the player to Knowledge Level 12, which
+// opens Mars), Mars in the save with Rover Corers and Thermal Moles. It starts a minute before one of this save's dust
+// storms: clicks and the Red Electron (Areology and Geology) first, then a save with no clicks on Mars that ends just
+// as the storm starts, one inside it (Mars's drills stopped, Earth's still digging), one with Dust Shield used in the
+// storm (the drills dig again, the achievement), and a night away with storms in it, the shield over after 2 hours.
+{
+    const R = loadRules(CONFIG);
+    const seed = 9011;
+    const window = Math.floor(T0 / CONFIG.stormEvery) + 1;
+    const from = R.stormAt({ seed }, window) - 60000; // a minute before the storm
+    const tree = ['speed1', 'speed2', 'click1', 'click2', 'ability'];
+    const start = {
+        seed, tick: from, started: from - 100 * 86400000, runStarted: from - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: {
+                earth: { depth: 6371, currency: 5e8, earned: 4.2e8, clicks: 0, boreholes: 3, hole: 300,
+                    drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'],
+                    tree: { auger: [], rig: [], bore: [], lance: [] } },
+                moon: { depth: 1737, currency: 1e9, earned: 5e11, clicks: 0, drills: { scoop: 50, rover: 50, coreTube: 50, sinter: 50 },
+                    unlocked: ['scoop', 'rover', 'coreTube', 'sinter'], tree: { scoop: [], rover: [], coreTube: [], sinter: [] } },
+                mars: { depth: 0.3, currency: 6e11, earned: 1e12, clicks: 0, drills: { corer: 30, mole: 12, melter: 0, areoBore: 0 },
+                    unlocked: ['corer', 'mole'], tree: { corer: tree, mole: tree, melter: [], areoBore: [] } },
+            },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(from, 4, (at, second) => (second === 5 ? [{ type: 'electron', id: 'marsDig', at }] : [])
+        .concat(second === 91 ? [{ type: 'ability', id: 'dustShield', at }] : [])
+        .concat([{ type: 'dig', planet: second < 30 ? 'mars' : 'earth', count: 5, at: at + 2 }]));
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('mars', { start, saves });
 }

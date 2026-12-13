@@ -51,12 +51,78 @@ function diff(a, b, path, out) {
 }
 
 // What some fixtures must end in, on top of PHP and JS agreeing: fixture => [a check per save, giving the lines wrong]
+let marsAtStorm = 0; // Mars's depth as the storm in the mars fixture starts, and once Dust Shield is up
+let marsShielded = 0;
 const EXPECT = {
     moonOpen: [ // Earth's centre in the first save: Core Sample's Human Knowledge opens the Moon (Knowledge Level 9)
         (end) => (end.achievements?.includes('openMoon') ? [] : ['the Moon did not open at Earth\'s centre']),
     ],
     knowledge: [ // Human Knowledge passes 1,000,000 in the first save: Knowledge Level 6 and its achievement
         (end) => (end.achievements?.includes('knowledgeLevel6') ? [] : ['Knowledge Level 6 was not reached in the first save']),
+    ],
+    boreholes: [ // the old save at the centre counts 1, and its new hole is open and dug into
+        (end) => {
+            const earth = end.milkyWay.planets.earth;
+            return earth.boreholes === 1 && earth.hole > 0 && earth.depth === 6371 && end.achievements.includes('boreholes1')
+                ? [] : [`boreholes ${earth.boreholes}, hole ${earth.hole}`];
+        },
+        (end) => (end.skin === 'earth' ? [] : [`Blue Marble couldn't be put on during a borehole (skin ${end.skin})`]),
+    ],
+    boreholeEnd: [ // the fifth hole is finished in the first save (Swiss Cheese), and the borehole action opens a sixth
+        (end) => {
+            const earth = end.milkyWay.planets.earth;
+            return earth.boreholes === 5 && earth.hole !== null && end.achievements.includes('boreholes3')
+                ? [] : [`boreholes ${earth.boreholes}, hole ${earth.hole}`];
+        },
+    ],
+    moonStart: [ // the electron raised past Earth's 5 levels, the Moon put in the save by its first click, no Mars, a Scoop
+        (end) => {
+            const moon = end.milkyWay.planets.moon;
+            const problems = [];
+            if (end.milkyWay.electrons.earthDig !== 6) problems.push(`Digging Electron at ${end.milkyWay.electrons.earthDig}, not 6 (the open Moon's levels)`);
+            if (!moon || moon.clicks !== 29 * 5 || moon.depth <= 0) problems.push(`the Moon ${JSON.stringify(moon && { clicks: moon.clicks, depth: moon.depth })}`);
+            if (Object.keys(end.milkyWay.planets).join() !== 'earth,moon') problems.push('planets ' + Object.keys(end.milkyWay.planets).join());
+            if (moon?.drills.scoop !== 1 || !end.achievements.includes('moonDrill')) problems.push(`Scoops ${moon?.drills.scoop}`);
+            return problems;
+        },
+        (end) => (end.milkyWay.planets.moon.drills.scoop === 2 ? [] : [`Scoops ${end.milkyWay.planets.moon.drills.scoop} after the second save`]),
+    ],
+    moon: [ // Leap through the crust's bottom (once), the node, electron and level, the Core Tube Rig
+        (end) => {
+            const moon = end.milkyWay.planets.moon;
+            const problems = [];
+            if (!(moon.depth > 41.5) || !end.achievements.includes('moonMantle') || !end.achievements.includes('moonLeap')) {
+                problems.push(`Leap: depth ${moon.depth}, achievements ${end.achievements.filter((id) => id.startsWith('moon')).join()}`);
+            }
+            if (moon.depth > 44) problems.push(`depth ${moon.depth}: the second Leap wasn't stopped by its cooldown`);
+            if (!moon.tree.rover.includes('speed1')) problems.push('no Sharper Bits on the Rover');
+            if (end.milkyWay.electrons.moonDig !== 1) problems.push(`Lunar Electron at ${end.milkyWay.electrons.moonDig}`);
+            if (moon.drills.coreTube !== 1) problems.push(`Core Tube Rigs ${moon.drills.coreTube}`);
+            return problems;
+        },
+        (end) => (end.milkyWay.planets.earth.clicks > 0 ? [] : ['no clicks on Earth in the second save']),
+        (end) => (end.milkyWay.planets.earth.hole > 120 ? [] : [`Earth's borehole didn't move overnight (${end.milkyWay.planets.earth.hole})`]),
+    ],
+    mars: [ // open at Level 12, the electron; then the storm stops Mars's drills until Dust Shield goes up
+        (end) => {
+            const problems = [];
+            if (!end.achievements.includes('openMars')) problems.push('Mars is not open');
+            if (end.milkyWay.electrons.marsDig !== 0) problems.push(`Red Electron ${end.milkyWay.electrons.marsDig}`);
+            if (!(end.milkyWay.planets.mars.clicks > 0)) problems.push('no clicks on Mars');
+            return problems;
+        },
+        (end) => {
+            marsAtStorm = end.milkyWay.planets.mars.depth;
+            return R.stormOn(end, end.tick) ? [] : ['no dust storm at the end of the second save'];
+        },
+        (end) => (end.milkyWay.planets.mars.depth === marsAtStorm ? []
+            : [`Mars was dug in the storm: ${marsAtStorm} to ${end.milkyWay.planets.mars.depth}`]),
+        (end) => {
+            marsShielded = end.milkyWay.planets.mars.depth;
+            return end.milkyWay.planets.mars.depth > marsAtStorm && end.achievements.includes('marsShield') ? []
+                : [`with the shield: depth ${end.milkyWay.planets.mars.depth}, achievements ${end.achievements.filter((id) => id.startsWith('mars')).join()}`];
+        },
+        (end) => (end.milkyWay.planets.mars.depth > marsShielded ? [] : ['Mars wasn\'t dug overnight']),
     ],
     ironGoal: [ // a run started at 2e23 gets the lower goal and finishes, and a new one gets the goal in the game
         (end) => (end.anomalies?.ironUniverse && end.anomaly === null ? [] : ['the Iron Universe started at 2e23 did not finish at the lower goal']),
@@ -76,6 +142,7 @@ for (const [name, rows] of Object.entries(php)) {
         const lines = diff(row.end, JSON.parse(JSON.stringify(s)), 'state', []);
         const phpOffline = row.offline ? row.offline.ore : 0;
         if (!Object.is(phpOffline, offline) && !(phpOffline === 0 && offline === 0)) lines.push(`offline ore: ${phpOffline} vs ${offline}`);
+        lines.push(...(row.storage ?? []).map((problem) => 'storage: ' + problem)); // the save read back from the database, checked in parity.php
         lines.push(...(EXPECT[name]?.[i]?.(row.end) ?? []));
         if (lines.length) {
             failed++;

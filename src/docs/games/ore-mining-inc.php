@@ -3,7 +3,7 @@
 // assets/php/games/spaceOreMiner/miner.php, so a new one or a new price shows up here by itself), the comets, Star
 // Shards and the Shard Shop (from HBHUB_MINER_SHOP), the three
 // prestiges, the skill tree, the Cosmic Engines (the first two builds' stages straight from HBHUB_MINER_ENGINE_STAGES
-// and HBHUB_MINER_ENGINES, with their default costs, and a table of the builds after them from HBHUB_MINER_BUILDS), the Anomalies (from HBHUB_MINER_ANOMALIES and HBHUB_MINER_ANOMALY_TIERS), the Milky Way (Earth's layers, drills and electrons from HBHUB_MINER_PLANETS, HBHUB_MINER_LAYER_PERKS and HBHUB_MINER_ELECTRONS), saving and the game's own How to
+// and HBHUB_MINER_ENGINES, with their default costs, and a table of the builds after them from HBHUB_MINER_BUILDS), the Anomalies (from HBHUB_MINER_ANOMALIES and HBHUB_MINER_ANOMALY_TIERS), the Milky Way (Earth's and the Moon's layers, drills, abilities, landmarks and electrons from HBHUB_MINER_PLANETS, HBHUB_MINER_DRILL_ABILITIES, HBHUB_MINER_LANDMARKS, HBHUB_MINER_LAYER_PERKS and HBHUB_MINER_ELECTRONS, each planet's from its own entry), saving and the game's own How to
 // play (rules.php, included as the game shows it).
 // How much Strange Matter a Big Rip gives is still being balanced, so it's only described, never given as numbers.
 // The page is in Danish like the rest of the docs, but the game is in English, so everything named in the game
@@ -439,21 +439,55 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </p>
                     </section>
 
-                    <?php $docsEarth = HBHUB_MINER_PLANETS['earth']; ?>
+                    <?php
+                    $docsEarth = HBHUB_MINER_PLANETS['earth'];
+                    $docsMoon = HBHUB_MINER_PLANETS['moon'];
+                    $docsMars = HBHUB_MINER_PLANETS['mars'];
+                    // How long, in Danish (an ability's time or its cooldown)
+                    $docsTime = static fn (int $ms): string => $ms >= 3600000 ? ($ms / 3600000) . ($ms === 3600000 ? ' time' : ' timer')
+                        : ($ms >= 60000 ? ($ms / 60000) . ($ms === 60000 ? ' minut' : ' minutter') : ($ms / 1000) . ' sekunder');
+                    // A planet's drill abilities as list items: what each does, for how long and when it's ready again
+                    $docsAbilities = static function (string $planetId) use ($docsTime): void {
+                        $planet = HBHUB_MINER_PLANETS[$planetId];
+                        $where = ['earth' => 'Jorden', 'moon' => 'Månen', 'mars' => 'Mars'][$planetId];
+                        foreach (HBHUB_MINER_DRILL_ABILITIES as $ability) {
+                            if ($ability['planet'] !== $planetId) continue;
+                            $does = $ability['type'] === 'leap'
+                                ? 'gravningen på ' . $where . ' springer ' . number_format($ability['km'], 0, ',', '.') . ' km dybere med det samme, gennem alle slags sten. Det tæller som almindelig gravning: du får ' . $planet['currency'] . ' for de km, landemærkernes beskeder og præstationer, og lagenes fordele'
+                                : match ($ability['type']) {
+                                    'clicks' => 'klik på ' . $where . ' graver ' . $ability['value'] . ' gange så langt',
+                                    'away' => 'borene graver med fuld fart, mens du er væk',
+                                    'drills' => 'borene på ' . $where . ' graver ' . $ability['value'] . ' gange så hurtigt',
+                                    'shield' => 'støvstorme stopper ikke borene på ' . $where,
+                                    default => 'alle lag er bløde som jord',
+                                } . ' i ' . $docsTime($ability['ms']);
+                            echo '<li><strong>', htmlspecialchars($ability['name']), '</strong> (',
+                                htmlspecialchars($planet['drills'][$ability['drill']]['name']), '): ',
+                                htmlspecialchars($does . '. Klar igen ' . $docsTime($ability['cooldown']) . ' efter, at den blev brugt.'), '</li>';
+                        }
+                    };
+                    // What an electron costs: its planet's currency, and Geology for the Moon's
+                    $docsElectronCost = static fn (array $electron): string => implode(' og ', array_map(
+                        static fn (string $planetId, float $cost): string => number_format($cost, 0, ',', '.') . ' ' . HBHUB_MINER_PLANETS[$planetId]['currency'],
+                        array_keys($electron['cost']), $electron['cost']));
+                    ?>
                     <section id="milky-way" aria-labelledby="docs-milky-way">
                         <h2 id="docs-milky-way">Milky Way</h2>
                         <p>
                             For <?= number_format(HBHUB_MINER_MILKY_WAY_COST, 0, ',', '.') ?> Dark Matter låser du Milky Way op øverst i
                             Dark Matter-visningen. Den er din for altid: Big Crunch og Big Rip rører den ikke. Her graver du dig ned i
-                            Jorden, ved at klikke i den og med bor, gennem dens rigtige lag, for Geology. Intet i Milky Way gør din
-                            minedrift hurtigere: lagene giver andre fordele, og Geology lærer elektroner i atomet. Den står stille,
+                            Jorden og siden Månen og Mars, ved at klikke i dem og med bor, gennem deres rigtige lag, for Geology,
+                            Selenology og Areology. Intet i Milky Way gør din
+                            minedrift hurtigere: lagene giver andre fordele, og planeternes valuta lærer elektroner i atomet. Den står stille,
                             mens du er i en Anomaly.
                         </p>
                         <p>
                             Visningen er et solsystem, du kan zoome ind i, med menuen til højre (på telefonen nederst). Under
                             <strong>Solar System</strong> ser du alle planeterne, og Jorden er der, hvor du graver; klik på en planet
                             for at flyve derhen. Under <strong>Earth</strong> får du et kort om planeten, og Månen, som er den næste
-                            verden og åbner med dit Knowledge Level (se nedenfor). Andre planeter er låst indtil videre. Under
+                            verden og åbner med dit Knowledge Level (se nedenfor). Når Månen er åben, kan du flyve derhen og grave i
+                            den på samme måde (se <a href="#docs-moon">Månen</a>), og efter Månen kommer
+                            <a href="#docs-mars">Mars</a>. Andre planeter er låst indtil videre. Under
                             <strong>Inside Earth</strong> er Jorden skåret op, så du kan se lagene, skakten og borehovedet. Her klikker
                             du hvor som helst for at grave, og panelet ved siden af viser dybden, laget du er i, en måler med alle
                             landemærkerne og hvor langt der er til det næste. Snittet er ikke målfast: skorpen ville ellers kun være en
@@ -542,15 +576,33 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                 </tbody>
                             </table>
                         </div>
+                        <h3>Borehuller</h3>
+                        <p>
+                            Når du har nået Jordens centrum, kan du starte et nyt borehul med <strong>Start a new borehole</strong>
+                            i dybdepanelet under <strong>Inside Earth</strong>. Dybden starter forfra fra overfladen et nyt sted, og
+                            du beholder alt andet: bor, færdighedstræer, elektroner og lagenes fordele. Dine bor graver det nye hul,
+                            også mens du er væk eller på en anden planet, og du kan klikke med som før. Du kommer forbi de samme
+                            landemærker og får deres beskeder igen, men ikke deres præstationer.
+                        </p>
+                        <p>
+                            Hvert færdigt borehul får al gravning i Milky Way til at gå
+                            <?= round(HBHUB_MINER_BOREHOLE_DIG * 100) ?> % hurtigere, op til <?= HBHUB_MINER_BOREHOLE_CAP ?> borehuller
+                            (+<?= round(HBHUB_MINER_BOREHOLE_DIG * HBHUB_MINER_BOREHOLE_CAP * 100) ?> %). Det første hul, det du
+                            gravede ned til centrum, tæller med. Et nyt hul starter ikke af sig selv: når et er færdigt, venter dine
+                            bor, til du starter det næste. Antallet står i dybdepanelet og under <strong>Stats</strong>, hvert hul
+                            får sin egen lille borerig på Jorden, og de færdige skakte ses i snittet. Der er præstationer for 1, 3, 10
+                            og 25 borehuller.
+                        </p>
                         <h3>Borenes færdighedstræer</h3>
                         <p>
                             Hver slags bor har sit eget færdighedstræ (knappen <strong>Skill tree</strong> på borets kort), købt med
-                            Geology. Træet gør kun den slags bor bedre. Det har fire linjer på tre trin, og hvert trin åbner, når du ejer
+                            Geology (Månens bor med Selenology og Mars' bor med Areology). Træet gør kun den slags bor bedre. Det har fire linjer på tre trin, og hvert trin åbner, når du ejer
                             <?= htmlspecialchars(implode(', ', array_slice(HBHUB_MINER_TREE_ROWS, 0, -1)) . ' og ' . HBHUB_MINER_TREE_ROWS[count(HBHUB_MINER_TREE_ROWS) - 1]) ?>
                             bor af den slags. En opgradering koster <?= number_format(HBHUB_MINER_TREE_COST, 0, ',', '.') ?> Geology gange
                             dens pris i tabellen, og <?= HBHUB_MINER_TREE_TIER ?> gange så meget for hvert stærkere bor (Rotary Rig
                             <?= HBHUB_MINER_TREE_TIER ?> gange, Deep Bore <?= HBHUB_MINER_TREE_TIER ** 2 ?> gange og Plasma Lance
-                            <?= HBHUB_MINER_TREE_TIER ** 3 ?> gange).
+                            <?= HBHUB_MINER_TREE_TIER ** 3 ?> gange). Hver Master, du har købt, på en hvilken som helst planet, får
+                            al gravning på alle planeter til at gå <?= round(HBHUB_MINER_ULTIMATE_DIG * 100) ?> % hurtigere.
                         </p>
                         <div class="docs-table-wrap">
                             <table class="docs-table">
@@ -582,24 +634,183 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             ikke i en Anomaly.
                         </p>
                         <ul>
-                            <?php foreach (HBHUB_MINER_DRILL_ABILITIES as $docsAbility): ?>
-                                <li>
-                                    <strong><?= htmlspecialchars($docsAbility['name']) ?></strong>
-                                    (<?= htmlspecialchars($docsEarth['drills'][$docsAbility['drill']]['name']) ?>):
-                                    <?= htmlspecialchars(match ($docsAbility['type']) {
-                                        'clicks' => 'klik på Jorden graver ' . $docsAbility['value'] . ' gange så langt',
-                                        'away' => 'borene graver med fuld fart, mens du er væk',
-                                        'drills' => 'borene graver ' . $docsAbility['value'] . ' gange så hurtigt',
-                                        default => 'alle lag er bløde som jord',
-                                    } . ' i ' . ($docsAbility['ms'] >= 3600000 ? $docsAbility['ms'] / 3600000 . ' timer' : $docsAbility['ms'] / 1000 . ' sekunder')
-                                        . '. Klar igen ' . ($docsAbility['cooldown'] >= 3600000 ? $docsAbility['cooldown'] / 3600000 . ' timer' : $docsAbility['cooldown'] / 60000 . ' minutter')
-                                        . ' efter, at den blev brugt.') ?>
-                                </li>
-                            <?php endforeach; ?>
+                            <?php $docsAbilities('earth'); ?>
                         </ul>
+                        <h3 id="docs-moon">Månen</h3>
+                        <p>
+                            Månen åbner ved Knowledge Level <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?> (se nedenfor). Flyv
+                            derhen med <strong>The Moon</strong> i menuen, og kig ind med <strong>Inside the Moon</strong>. Her graver
+                            du for <?= htmlspecialchars($docsMoon['currency']) ?>, Månens egen valuta, og klik graver Månen i stedet
+                            for Jorden. Månen har sine egne fire bor, købt med Selenology, og de graver kun Månen, mens Jordens bor
+                            bliver ved med at grave dine borehuller. Alle planeter graver på samme tid, også mens du er væk. Den lave
+                            tyngdekraft gør al gravning på Månen <?= round(($docsMoon['gravity'] - 1) * 100) ?> % hurtigere, men
+                            skorpen er tyk og hård.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Lag</th><th scope="col">Dybde</th><th scope="col">Selenology for hver km</th><th scope="col">Fart</th><th scope="col">Når du når det</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php $docsTop = 0; foreach ($docsMoon['layers'] as $docsLayer): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsLayer['name']) ?></td>
+                                            <td><?= number_format($docsTop, 0, ',', '.') ?>-<?= number_format($docsLayer['to'], 0, ',', '.') ?> km</td>
+                                            <td><?= docsMinerNumber($docsLayer['perKm']) ?></td>
+                                            <td><?= round($docsLayer['hard'] * 100) ?> %</td>
+                                            <td><?= isset($docsLayer['perk']) ? htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['text']) : '-' ?></td>
+                                        </tr>
+                                    <?php $docsTop = $docsLayer['to']; endforeach; ?>
+                                    <tr>
+                                        <td>Centrum</td>
+                                        <td><?= number_format($docsTop, 0, ',', '.') ?> km</td>
+                                        <td>-</td>
+                                        <td>-</td>
+                                        <td>
+                                            <?= htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsMoon['centrePerk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsMoon['centrePerk']]['text']) ?>
+                                            Og asteroideskinnet <?= htmlspecialchars(HBHUB_MINER_SKINS[$docsMoon['skin']]['name']) ?>.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>
+                            Månens bor fungerer som Jordens: hvert koster <?= round((HBHUB_MINER_DRILL_GROWTH - 1) * 100) ?> % mere end
+                            det før af samme slags, og hver slags har sit eget færdighedstræ, magen til Jordens, hvor en opgradering
+                            koster <?= number_format($docsMoon['treeCost'], 0, ',', '.') ?> Selenology gange dens pris i tabellen
+                            ovenfor (og <?= HBHUB_MINER_TREE_TIER ?> gange så meget for hvert stærkere bor).
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Bor</th><th scope="col">Låses op for</th><th scope="col">Det første koster</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($docsMoon['drills'] as $docsDrill): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsDrill['name']) ?></td>
+                                            <td><?= $docsDrill['unlock'] > 0 ? number_format($docsDrill['unlock'], 0, ',', '.') . ' Selenology' : 'Start' ?></td>
+                                            <td><?= number_format($docsDrill['cost'], 0, ',', '.') ?> Selenology</td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>Månens bor har deres egne evner:</p>
+                        <ul>
+                            <?php $docsAbilities('moon'); ?>
+                        </ul>
+                        <p>Landemærkerne på vejen ned, hver med sin præstation. Der er også præstationer for dit første bor på Månen og for at bruge Low Gravity Leap.</p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Dybde</th><th scope="col">Landemærke</th><th scope="col">Præstation</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach (HBHUB_MINER_LANDMARKS['moon'] as $docsLandmark): ?>
+                                        <tr>
+                                            <td><?= number_format($docsLandmark['depth'], floor($docsLandmark['depth']) == $docsLandmark['depth'] ? 0 : 3, ',', '.') ?> km</td>
+                                            <td><?= htmlspecialchars($docsLandmark['title']) ?></td>
+                                            <td><?= htmlspecialchars(HBHUB_MINER_ACHIEVEMENTS[$docsLandmark['achievement']]['name']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <h3 id="docs-mars">Mars</h3>
+                        <p>
+                            Mars åbner ved Knowledge Level <?= HBHUB_MINER_PLANET_UNLOCKS['mars']['level'] ?>, som Human Knowledge fra
+                            Månens centrum bringer dig til. Flyv derhen med <strong>Mars</strong> i menuen, og kig ind med
+                            <strong>Inside Mars</strong>. Her graver du for <?= htmlspecialchars($docsMars['currency']) ?>, Mars' egen
+                            valuta, med Mars' egne fire bor, der kun graver Mars. Tyngdekraften gør al gravning på Mars
+                            <?= round(($docsMars['gravity'] - 1) * 100) ?> % hurtigere.
+                        </p>
+                        <p>
+                            Mars har <strong>støvstorme</strong>. Tiden er delt i perioder på
+                            <?= HBHUB_MINER_STORM_EVERY / 3600000 ?> timer, regnet fra midnat UTC, og i hver af dem blæser der en storm i
+                            <?= HBHUB_MINER_STORM_MS / 60000 ?> minutter, på et tidspunkt, der er tilfældigt, men det samme for dit spil,
+                            hver gang det regnes ud. Mens stormen blæser, graver borene på Mars ikke, heller ikke mens du er væk, men
+                            klik graver stadig, og Jordens og Månens bor graver videre. Dybdepanelet viser, hvornår den næste storm
+                            kommer, og hvor længe den, der blæser nu, varer, og Mars bliver dækket af støv. Thermal Moles evne,
+                            Dust Shield, holder borene i gang gennem stormene, så længe den er tændt, og to af Mars' elektroner gør
+                            stormene kortere.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Lag</th><th scope="col">Dybde</th><th scope="col">Areology for hver km</th><th scope="col">Fart</th><th scope="col">Når du når det</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php $docsTop = 0; foreach ($docsMars['layers'] as $docsLayer): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsLayer['name']) ?></td>
+                                            <td><?= number_format($docsTop, 0, ',', '.') ?>-<?= number_format($docsLayer['to'], 0, ',', '.') ?> km</td>
+                                            <td><?= docsMinerNumber($docsLayer['perKm']) ?></td>
+                                            <td><?= round($docsLayer['hard'] * 100) ?> %</td>
+                                            <td><?= isset($docsLayer['perk']) ? htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsLayer['perk']]['text']) : '-' ?></td>
+                                        </tr>
+                                    <?php $docsTop = $docsLayer['to']; endforeach; ?>
+                                    <tr>
+                                        <td>Centrum</td>
+                                        <td><?= number_format($docsTop, 0, ',', '.') ?> km</td>
+                                        <td>-</td>
+                                        <td>-</td>
+                                        <td>
+                                            <?= htmlspecialchars(HBHUB_MINER_LAYER_PERKS[$docsMars['centrePerk']]['name'] . ': ' . HBHUB_MINER_LAYER_PERKS[$docsMars['centrePerk']]['text']) ?>
+                                            Og asteroideskinnet <?= htmlspecialchars(HBHUB_MINER_SKINS[$docsMars['skin']]['name']) ?>.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>
+                            Mars' bor fungerer som Jordens og Månens, og en opgradering i deres færdighedstræer koster
+                            <?= number_format($docsMars['treeCost'], 0, ',', '.') ?> Areology gange dens pris i tabellen ovenfor (og
+                            <?= HBHUB_MINER_TREE_TIER ?> gange så meget for hvert stærkere bor).
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Bor</th><th scope="col">Låses op for</th><th scope="col">Det første koster</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($docsMars['drills'] as $docsDrill): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($docsDrill['name']) ?></td>
+                                            <td><?= $docsDrill['unlock'] > 0 ? number_format($docsDrill['unlock'], 0, ',', '.') . ' Areology' : 'Start' ?></td>
+                                            <td><?= number_format($docsDrill['cost'], 0, ',', '.') ?> Areology</td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>Mars' bor har deres egne evner:</p>
+                        <ul>
+                            <?php $docsAbilities('mars'); ?>
+                        </ul>
+                        <p>
+                            Landemærkerne på vejen ned, hver med sin præstation. Der er også præstationer for at åbne Mars, for dit
+                            første bor dér og for at have Dust Shield tændt, mens en støvstorm blæser.
+                        </p>
+                        <div class="docs-table-wrap">
+                            <table class="docs-table">
+                                <thead>
+                                    <tr><th scope="col">Dybde</th><th scope="col">Landemærke</th><th scope="col">Præstation</th></tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach (HBHUB_MINER_LANDMARKS['mars'] as $docsLandmark): ?>
+                                        <tr>
+                                            <td><?= $docsLandmark['depth'] < 0.001 ? number_format($docsLandmark['depth'] * 100000, 0, ',', '.') . ' cm' : number_format($docsLandmark['depth'], floor($docsLandmark['depth']) == $docsLandmark['depth'] ? 0 : 1, ',', '.') . ' km' ?></td>
+                                            <td><?= htmlspecialchars($docsLandmark['title']) ?></td>
+                                            <td><?= htmlspecialchars(HBHUB_MINER_ACHIEVEMENTS[$docsLandmark['achievement']]['name']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
                         <h3>Human Knowledge og Knowledge Level</h3>
                         <p>
-                            Human Knowledge er al den Geology, du nogensinde har gravet op. At bruge Geology gør den ikke mindre. Hver
+                            Human Knowledge er al den Geology, Selenology og Areology, du nogensinde har gravet op. At bruge dem gør den ikke mindre. Hver
                             gang den når en ny tierpotens (10, 100, 1.000, 10.000 og så videre), stiger dit <strong>Knowledge
                             Level</strong> med 1, og hvert level får al gravning i Milky Way til at gå
                             <?= round(HBHUB_MINER_KNOWLEDGE_DIG * 100) ?> % hurtigere, både klik og bor. Det gør aldrig din minedrift
@@ -614,8 +825,10 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <?= docsMinerNumber(HBHUB_MINER_LAYER_PERKS['coreSample']['knowledge']) ?> Human Knowledge, og det er nok
                             til at nå level <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>, så Månen åbner for alle, der når
                             centrum. Kortet om en låst planet viser, hvilket level den åbner ved, og hvor langt du er. Når en planet
-                            åbner, får du en besked og en præstation. Kommer der flere planeters valuta, tæller hver med sin egen vægt
-                            i Human Knowledge, så en ny planets store tal ikke åbner de næste med det samme.
+                            åbner, får du en besked og en præstation. Hver planets valuta tæller med sin egen vægt i Human
+                            Knowledge, så en ny planets store tal ikke åbner de næste med det samme. Månens centrum giver
+                            <?= docsMinerNumber(HBHUB_MINER_LAYER_PERKS[$docsMoon['centrePerk']]['knowledge']) ?> Human Knowledge, nok
+                            til level <?= HBHUB_MINER_PLANET_UNLOCKS['mars']['level'] ?>, hvor Mars åbner.
                         </p>
                         <h3>Fra hovedspillet</h3>
                         <p>
@@ -631,7 +844,9 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         <h3>Atomet</h3>
                         <p>
                             Atomets kerne er Milky Way, og hver planet åbner en elektronskal om den, med plads til 2n² elektroner, som i
-                            rigtig fysik. Jorden er skal 1, med plads til 2.
+                            rigtig fysik. Jorden er skal 1, med plads til 2, Månen skal 2, med plads til 8, og Mars skal 3, med plads
+                            til 18. Månens elektroner koster både Selenology og Geology, Mars' både Areology og Geology, og nogle af dem
+                            virker kun på én planet.
                             En lært elektron kan exciteres til et højere energiniveau: hvert giver +<?= HBHUB_MINER_EXCITE_STEP * 100 ?> % af
                             elektronens grundeffekt og koster <?= number_format(HBHUB_MINER_EXCITE_COST, 1, ',', '.') ?> gange niveauet før.
                             Du kan nå <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet (<?= HBHUB_MINER_CLEARED_EXCITE ?>
@@ -647,7 +862,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                     <?php foreach (HBHUB_MINER_ELECTRONS as $docsElectron): ?>
                                         <tr>
                                             <td><?= htmlspecialchars($docsElectron['name']) ?></td>
-                                            <td><?= number_format($docsElectron['cost']['earth'], 0, ',', '.') ?> Geology</td>
+                                            <td><?= htmlspecialchars($docsElectronCost($docsElectron)) ?></td>
                                             <td><?= htmlspecialchars($docsElectron['text']) ?></td>
                                         </tr>
                                     <?php endforeach; ?>

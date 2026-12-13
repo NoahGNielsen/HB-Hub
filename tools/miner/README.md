@@ -7,7 +7,8 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
 - `rules.mjs`: loads the real rules part of `spaceOreMiner.js` (from the top of the IIFE to `// ----- Numbers and
   words`) into Node with that config. New `CONFIG` keys and `SALT_*` constants need nothing here.
 - `parity.sh [fixture]`: plays the saves in `fixtures/` (made by `node makeFixtures.mjs`) through `miner.php` and through
-  `spaceOreMiner.js`, and checks that both end with exactly the same game. Run it after every rule change.
+  `spaceOreMiner.js`, and checks that both end with exactly the same game, and that every game read back from what
+  `hbHubMinerEncode()` stores is the same game. Run it after every rule change.
 - `sim/`: balance sims on the real rules. They write every line to their log as they go.
 
 ## The Milky Way's sims (sim/)
@@ -18,10 +19,97 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
   level n` lines say when Human Knowledge passed each power of 10, 5, 3 and 2 (the Knowledge Levels' pacing; the
   game's own base is `knowledgeBase`, which `set` can change too, like `knowledgeDig`). `"crunches"` and `"warps"` set
   the main game's all-time counts for their Milky Way bonuses (`milkyCrunchStep`, `milkyCrunchCapAt`, `milkyWarpStep`,
-  `milkyWarpCapAt` through `set`).
+  `milkyWarpCapAt` through `set`). `"after"` is what happens at Earth's centre: `"stop"` (the default) ends the run,
+  `"active"` goes on with boreholes while clicking and buying, `"background"` with the drills alone (a player who has
+  moved on to the Moon). Both log `HOLE n` for each borehole, a `HOLES day` line a day (the bonus, Human Knowledge an
+  hour) and `BONUS` 30 and 90 days after the centre. `"moon"` flies to the Moon: the clicks, buys and abilities go
+  there (Earth's drills keep digging holes in the background), with `MOON open`, `MOON first drill`, `MOON full tree`,
+  `MOON centre` and a `MOON:` line a day (depth, Selenology, drills, nodes, electrons, Low Gravity Leaps), and the run
+  ends at the Moon's centre. `"dump": true` writes the game at Earth's centre to `sim/<name>.centre.json` (gitignored),
+  and `"from": "<name>"` starts from that file instead of from the start, so Moon numbers can be tried in seconds.
+  `sh sim/runmoon.sh <name> <ore>` does all three for one player: Earth with a dump, then the Moon and Earth's
+  holes clicking from it (`sim/c3-`, `moon3-` and `holes3-<name>.log`). `"mars"` is the same for Mars (`MARS ...`
+  lines), and with `"dump": true` a `"moon"` or `"mars"` run writes its dump at that planet's centre instead, for the
+  next planet's run. A Mars run also logs `STORMS`: the share of the time a dust storm stopped Mars's drills, without
+  and with Dust Shield, which it uses in a storm or when leaving with one due before it would run out.
+  `sh sim/runmars.sh <name> <ore> ['{set}']` plays the Moon from `c3-<name>`'s dump with a dump at its centre (once:
+  `sim/moonm-<name>`), then Mars from it (`sim/mars-<name>.log`), the `set` only for Mars.
+  `set` takes any dotted path in `CONFIG`, e.g. `"drillAbilities.lowGravityLeap.km": 3`. The buyer takes a cap node
+  only once the drill is at its cap, except on the way to Master: once a drill's tree misses only Drill Yard, Teamwork
+  and the ability, those and Master are one buy, valued by what they give together (as a player would, since Drill Yard
+  opens at 50 owned). Until 13 Dec 2026 it bought Drill Yard only at the cap, so Master came weeks late and every
+  Milky Way number before that date was about four times too slow.
 - `node sim/tune.mjs <name> <rounds> '{"km":0.005,...}'` searches for the drill and tree prices that hit the pacing
   targets (written at its top), logging every point tried to `sim/tune-<name>.log`. `sim/search.mjs` is a cruder random
   search over the same knobs.
+
+## Earth (13 Dec 2026, the corrected buyer)
+
+`milky.mjs` with `"dump": true` (`sim/c3-<player>.log`), 3 hours a day in 2 sessions; a top player is `"ore":125`, a
+mid one 60, a new one 10. Earth's centre, where Core Sample's lump takes everyone to Knowledge Level 9 and the Moon
+opens: day 6 (top), 8.5 (mid) and 12.5 (new). The old buyer said 27.5, 38.5 and 56.
+
+## Boreholes (13 Dec 2026, the corrected buyer)
+
+`"after": "active"` and `"background"` from those dumps, 200 days (`sim/holes3-*`, `sim/holesbg3-*`). Hours for that
+hole (the days after the centre in brackets), the old buyer's numbers under the table:
+
+| Player | Hole 2 | Hole 5 | Hole 10 | Cap (25), days after the centre | Bonus 30 days after the centre | 90 days after |
+|---|---|---|---|---|---|---|
+| Top, clicking | 36 h (1.5) | 35 h (5) | 24 h (10) | 19.5 | 45 holes, +125% | +125% (165 holes) |
+| Mid, clicking | 36 h (1.5) | 36 h (6) | 25 h (13) | 28.5 | 26, +125% | +125% (106) |
+| New, clicking | 60 h (2.5) | 59 h (9.5) | 47 h (19) | 40.5 | 17, +85% | +125% (66) |
+| Top, drills alone | 252 h (10.5) | 204 h (37.5) | 168 h (75.5) | 163 | 4, +20% | 12, +60% |
+| Mid, drills alone | 348 h (14.5) | 288 h (52.5) | 240 h (106) | - | 3, +15% | 8, +40% |
+| New, drills alone | 505 h (21) | 420 h (76.5) | 348 h (154) | - | 2, +10% | 5, +25% |
+
+The old buyer had: top clicking holes 2/5/10 at 120 h (5 days)/36 h (14)/24 h (20) and the cap at 32.5 days, mid 45,
+new 65; drills alone 1 hole (+5%) at 30 days and 2-3 (+10-15%) at 90. Human Knowledge an hour from holes, clicking:
+3.6e7 for a top player once the bonus is capped (the same as before), 2.0e7 mid and 1.3e7-1.7e7 new; drills alone 8e6
+(5e5 before).
+
+## The Moon (13 Dec 2026)
+
+`milky.mjs` with `"dump": true` to Earth's centre, then `"after": "moon"` from that dump; 3 hours a day in 2 sessions,
+a top player `"ore":125`, mid 60, new 10. Low Gravity Leap at 2 km once an hour (1 km every 10 minutes made it 30-40%
+of the depth, too much):
+
+With the corrected buyer (`sim/moon3-*`):
+
+| Player | Earth's centre (the Moon opens) | Level 10 | Level 11 | Full Moon tree | The Moon's centre (level 12) | Leaps |
+|---|---|---|---|---|---|---|
+| Top | day 6 | day 11 (188 km) | day 12.5 (1,504 km) | day 12.5 | day 12.6, 157 h after Earth's | 28, 56 km (3%) |
+| Mid | day 8.5 | day 15.5 (201 km) | day 17 (1,486 km) | day 17 | day 18, 216 h after | 35, 70 km (4%) |
+| New | day 12.5 | day 21 (191 km) | day 23.5 (1,488 km) | day 23.5 | day 24.5, 276 h after | 46, 92 km (5%) |
+
+The old buyer had the Moon's centre 32, 41.5 and 54.5 days after Earth's and never a full Moon tree (13 of 16 nodes:
+no Drill Yard, so no Teamwork or Master). Now every tree is full 1.4 h (top) to 23 h before the centre, which is the
+aim: the Moon's drills have nothing to dig after it, and nothing can be bought on a planet once its centre is reached.
+The first drill is bought within a minute (the scoop costs 5,000 Selenology, and the first clicks pay it). Human
+Knowledge an hour from the Moon, on average and without the centre's 950 billion: 8.0e8 (top), 5.8e8 (mid) and 4.6e8
+(new), against 1.6e7, 1.2e7 and 8e6 from Earth's holes clicking over the same first 12 days (old: 6e7-2.6e8 against
+3.6e7). Only the second day is close, while the Moon's first drills are bought. All three earn about 1.26e11 Selenology
+and end at 1.08e12 Human Knowledge, level 12 (the centre's lump does it), where Mars opens.
+
+## Mars (13 Dec 2026)
+
+`sh sim/runmars.sh top 125`, `mid 60` and `new 10` (the Moon again from Earth's centre, then Mars from the Moon's):
+
+| Player | The Moon's centre (Mars opens, level 12) | Level 13 | Level 14 | Full Mars tree | Mars's centre | Storms, without / with Dust Shield |
+|---|---|---|---|---|---|---|
+| Top | day 12.6 | day 17.5 (179 km) | day 18 (1,334 km) | day 18.1 | day 18.5, 6 days after the Moon's | 10.9% / 8.0% (11 shields) |
+| Mid | day 18 | day 24.5 (179 km) | day 25.5 (1,366 km) | day 25.5 | day 26, 8 days after | 11.1% / 8.4% (14) |
+| New | day 24.5 | day 34 (173 km) | day 35 (1,327 km) | day 35 | day 36, 11.5 days after | 11.1% / 9.3% (17) |
+
+The same pace as the Moon, though Mars is twice as deep: Knowledge Level 12, the Moon's Masters and Earth's boreholes
+make up for it. Every Mars tree is full 11 (top) to 23 hours (new) before the centre, and the first drill is bought
+within a minute. Like the Moon, the crust takes the longest (3 days for a top player to 50 km, while the drills and
+their trees are bought), and the rest goes in about 2. Human Knowledge an hour from Mars: 1.6e9 (new) to 5.2e9 (top) on
+its first day and 1.2e12 to 2.3e12 on average, against the Moon's 4.6e8 to 8e8, so moving on clearly wins from the
+first day. All three earn about 3.07e14 Areology and end at level 14. The sim only buys the digging electrons; all 18
+of Mars's electrons cost about 8.2e13 Areology (a quarter of it) and 3.6e8 Geology, about what Earth's boreholes make
+in the background while Mars is dug (they were first priced at more Areology than a player ever digs, as Mars's
+currency, like the Moon's, stops coming at the centre).
 
 ## The Anomalies' sims (sim/)
 

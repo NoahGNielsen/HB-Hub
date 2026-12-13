@@ -121,7 +121,47 @@ $rulesNumber = static function (float $number): string {
         +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> mere og titlen Tamer of Rifts på ranglisten. En Anomaly, du var i gang med,
         får det lavere mål med det samme.
     </li>
-    <?php $rulesEarth = HBHUB_MINER_PLANETS['earth']; $rulesPerks = HBHUB_MINER_LAYER_PERKS; ?>
+    <?php
+    $rulesEarth = HBHUB_MINER_PLANETS['earth'];
+    $rulesPerks = HBHUB_MINER_LAYER_PERKS;
+    // "A og B" / "A, B og C", for the lists below
+    $rulesAnd = static fn (array $items): string => count($items) < 2 ? implode('', $items)
+        : implode(', ', array_slice($items, 0, -1)) . ' og ' . end($items);
+    $rulesTime = static fn (int $ms): string => $ms >= 3600000 ? ($ms / 3600000) . ($ms === 3600000 ? ' time' : ' timer')
+        : ($ms >= 60000 ? ($ms / 60000) . ($ms === 60000 ? ' minut' : ' minutter') : ($ms / 1000) . ' sekunder');
+    // What a drill's ability does, in words
+    $rulesAbilityText = static function (array $ability) use ($rulesTime): string {
+        if ($ability['type'] === 'leap') {
+            return $ability['name'] . ' (gravningen på ' . ($ability['planet'] === 'moon' ? 'Månen' : 'planeten') . ' springer '
+                . number_format($ability['km'], 0, ',', '.') . ' km dybere med det samme, gennem alle slags sten, og giver valuta for dem'
+                . ', klar igen efter ' . $rulesTime($ability['cooldown']) . ')';
+        }
+        return $ability['name'] . ' (' . ($ability['type'] === 'clicks' ? 'klik graver ' . $ability['value'] . ' gange så langt'
+            : ($ability['type'] === 'away' ? 'borene graver med fuld fart, mens du er væk'
+            : ($ability['type'] === 'drills' ? 'borene graver ' . $ability['value'] . ' gange så hurtigt'
+            : ($ability['type'] === 'shield' ? 'støvstorme stopper ikke borene' : 'alle lag er bløde som jord'))))
+            . ' i ' . $rulesTime($ability['ms']) . ', klar igen efter ' . $rulesTime($ability['cooldown']) . ')';
+    };
+    $rulesPlanetAbilities = static fn (string $planetId): array => array_map($rulesAbilityText,
+        array_values(array_filter(HBHUB_MINER_DRILL_ABILITIES, static fn (array $ability): bool => $ability['planet'] === $planetId)));
+    // What an electron does, in words
+    $rulesElectronText = static function (array $electron): string {
+        $percent = number_format($electron['value'] * 100, $electron['value'] * 100 == floor($electron['value'] * 100) ? 0 : 1, ',', '.');
+        return match ($electron['type']) {
+            'dig' => '+' . $percent . ' % gravefart' . (isset($electron['target']) ? ' på ' . ['earth' => 'Jorden', 'moon' => 'Månen', 'mars' => 'Mars'][$electron['target']] : ''),
+            'currency' => '+' . $percent . ' % af alle planeters fund for hver km',
+            'strangeGain' => '+' . $percent . ' % Strange Matter for hvert Big Rip',
+            'cometStay' => 'kometer bliver ' . $electron['value'] / 1000 . ' sekunder længere',
+            'awayDig' => 'borene graver ' . number_format($electron['value'] * HBHUB_MINER_DRILL_AWAY * 100, 1, ',', '.') . ' % mere af deres fulde fart, mens du er væk',
+            'boreholeDig' => '+' . $percent . ' % gravefart for hvert færdigt borehul, oven i de ' . round(HBHUB_MINER_BOREHOLE_DIG * 100) . ' %',
+            'knowledge' => '+' . $percent . ' % Human Knowledge',
+            'storm' => 'støvstormene er ' . $percent . ' % kortere',
+            default => '',
+        };
+    };
+    $rulesPlanetElectrons = static fn (string $planetId): array => array_filter(HBHUB_MINER_ELECTRONS,
+        static fn (array $electron): bool => $electron['planet'] === $planetId);
+    ?>
     <li>
         For <?= number_format(HBHUB_MINER_MILKY_WAY_COST, 0, ',', '.') ?> Dark Matter kan du låse Milky Way op øverst i Dark
         Matter-visningen, for altid (Big Crunch og Big Rip rører den ikke). Milky Way-visningen er et solsystem, du kan zoome
@@ -147,14 +187,9 @@ $rulesNumber = static function (float $number): string {
         bor af den slags. Dertil Teamwork (+<?= HBHUB_MINER_DRILL_TREE['synergy']['value'] * 100 ?> % for hvert bor, du
         ejer af de andre slags), Rich Seams (+<?= HBHUB_MINER_DRILL_TREE['rich']['value'] * 100 ?> % Geology fra borets
         km), en evne og til sidst Master, der gør boret <?= HBHUB_MINER_DRILL_TREE['ultimate']['value'] ?> gange så
-        hurtigt. Evnerne bruges med en knap og er klar igen et stykke tid efter:
-        <?php $rulesAbilities = []; foreach (HBHUB_MINER_DRILL_ABILITIES as $rulesAbility) {
-            $rulesAbilities[] = $rulesAbility['name'] . ' (' . ($rulesAbility['type'] === 'clicks' ? 'klik graver ' . $rulesAbility['value'] . ' gange så langt'
-                : ($rulesAbility['type'] === 'away' ? 'borene graver med fuld fart, mens du er væk'
-                : ($rulesAbility['type'] === 'drills' ? 'borene graver ' . $rulesAbility['value'] . ' gange så hurtigt' : 'alle lag er bløde som jord')))
-                . ' i ' . ($rulesAbility['ms'] >= 3600000 ? $rulesAbility['ms'] / 3600000 . ' timer' : $rulesAbility['ms'] / 1000 . ' sekunder')
-                . ', klar igen efter ' . ($rulesAbility['cooldown'] >= 3600000 ? $rulesAbility['cooldown'] / 3600000 . ' timer' : $rulesAbility['cooldown'] / 60000 . ' minutter') . ')';
-        } echo htmlspecialchars(implode(', ', array_slice($rulesAbilities, 0, -1)) . ' og ' . end($rulesAbilities)); ?>.
+        hurtigt. Hver Master, du har købt, på en hvilken som helst planet, får desuden al gravning på alle planeter til at gå
+        <?= round(HBHUB_MINER_ULTIMATE_DIG * 100) ?> % hurtigere. Evnerne bruges med en knap og er klar igen et stykke tid efter:
+        <?= htmlspecialchars($rulesAnd($rulesPlanetAbilities('earth'))) ?>.
         Jo dybere, jo hårdere
         er laget, så samme arbejde graver kortere:
         <?php $rulesHard = []; foreach ($rulesEarth['layers'] as $rulesLayer) {
@@ -174,27 +209,94 @@ $rulesNumber = static function (float $number): string {
         } echo htmlspecialchars(implode(', ', array_slice($rulesLandmarks, 0, -1)) . ' og ' . end($rulesLandmarks)); ?>.
         Mellem <?= HBHUB_MINER_DIG_SHARD_FROM ?> og <?= HBHUB_MINER_DIG_SHARD_TO ?> km, hvor diamanter dannes, finder hvert
         klik på Jorden (ikke auto-klik) en Star Shard med en chance på 1 til <?= number_format(1 / HBHUB_MINER_DIG_SHARD_CHANCE, 0, ',', '.') ?>.
-        Human Knowledge er al den Geology, du
+        Human Knowledge er al den Geology (og Selenology fra Månen og Areology fra Mars), du
         nogensinde har gravet op. Hver gang den når en ny tierpotens (10, 100, 1.000 og så videre), stiger dit Knowledge
         Level med 1, og hvert level får al gravning i Milky Way til at gå <?= round(HBHUB_MINER_KNOWLEDGE_DIG * 100) ?> %
         hurtigere (aldrig din minedrift). Planeterne efter Jorden åbner kun med dit Knowledge Level: Månen ved level
-        <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>, og centrum giver
+        <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>, og Jordens centrum giver
         <?= number_format(HBHUB_MINER_LAYER_PERKS['coreSample']['knowledge'], 0, ',', '.') ?> Human Knowledge, så det når du
-        dér. Dine Big Crunches giver +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * 100) ?> % Geology og dine Warp Jumps
+        dér. I centrum kan du starte et nyt borehul (<strong>Start a new borehole</strong>): dybden starter forfra et nyt
+        sted, og du beholder bor, træer, elektroner og lagenes fordele. Landemærkerne giver ikke præstationer igen, og hvert
+        færdigt borehul får al gravning i Milky Way til at gå <?= round(HBHUB_MINER_BOREHOLE_DIG * 100) ?> % hurtigere, op til
+        <?= HBHUB_MINER_BOREHOLE_CAP ?> borehuller (+<?= round(HBHUB_MINER_BOREHOLE_DIG * HBHUB_MINER_BOREHOLE_CAP * 100) ?> %).
+        Dine Big Crunches giver +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * 100) ?> % Geology og dine Warp Jumps
         +<?= round(HBHUB_MINER_MILKY_WARP_STEP * 100) ?> % gravefart for hver tierpotens af dem, du nogensinde har lavet (højst
         +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * log10(HBHUB_MINER_MILKY_CRUNCH_CAP_AT) * 100) ?> %, ved
         <?= number_format(HBHUB_MINER_MILKY_CRUNCH_CAP_AT, 0, ',', '.') ?>), kun i Milky Way. Geology lærer elektroner i atomet, hvor Milky Way er kernen, og hver planet åbner en skal
         med plads til 2n² elektroner (Jorden skal 1, med 2):
-        <?php foreach (HBHUB_MINER_ELECTRONS as $rulesElectronId => $rulesElectron): ?>
-            <?= htmlspecialchars($rulesElectron['name']) ?> (<?= number_format($rulesElectron['cost']['earth'], 0, ',', '.') ?> Geology,
-            <?= $rulesElectron['type'] === 'strangeGain' ? '+' . $rulesElectron['value'] * 100 . ' % Strange Matter for hvert Big Rip'
-                : '+' . $rulesElectron['value'] * 100 . ' % gravefart' ?>)<?= $rulesElectronId === array_key_last(HBHUB_MINER_ELECTRONS) ? '.' : ' og' ?>
-        <?php endforeach; ?>
+        <?= htmlspecialchars($rulesAnd(array_map(static fn (array $electron): string => $electron['name'] . ' ('
+            . number_format($electron['cost']['earth'], 0, ',', '.') . ' Geology, ' . $rulesElectronText($electron) . ')',
+            array_values($rulesPlanetElectrons('earth'))))) ?>.
         En lært elektron kan exciteres til et højere energiniveau, for +<?= HBHUB_MINER_EXCITE_STEP * 100 ?> % af dens
         grundeffekt hver gang, til <?= number_format(HBHUB_MINER_EXCITE_COST, 1, ',', '.') ?> gange prisen for niveauet før,
         op til <?= HBHUB_MINER_EXCITE_PER_PLANET ?> niveauer for hver planet, du har åbnet (og <?= HBHUB_MINER_CLEARED_EXCITE ?>
         mere med Naked Singularity gennemført). Intet i Milky Way gør din
         minedrift hurtigere, og den står stille, mens du er i en Anomaly.
+    </li>
+    <?php $rulesMoon = HBHUB_MINER_PLANETS['moon']; ?>
+    <li>
+        Månen (skal 2) åbner ved Knowledge Level <?= HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] ?>. Flyv derhen med
+        <strong>The Moon</strong> og kig ind med <strong>Inside the Moon</strong>. Månen graves i
+        <?= htmlspecialchars($rulesMoon['currency']) ?>, sin egen valuta, og har sine egne fire bor, købt med Selenology
+        (<?= htmlspecialchars($rulesAnd(array_map(static fn (array $drill): string => $drill['name']
+            . ($drill['unlock'] > 0 ? ' for ' . number_format($drill['unlock'], 0, ',', '.') . ' Selenology' : ' fra start'),
+            array_values($rulesMoon['drills'])))) ?>). Hvert bor graver kun sin egen planet, men alle planeter graver på samme
+        tid, også mens du er væk, og et klik graver den planet, du kigger ind i. Månens bor har det samme slags
+        færdighedstræ som Jordens, købt med Selenology, og deres evner er
+        <?= htmlspecialchars($rulesAnd($rulesPlanetAbilities('moon'))) ?>. Den lave tyngdekraft gør al gravning på Månen
+        <?= round(($rulesMoon['gravity'] - 1) * 100) ?> % hurtigere. Lagene, og hvor hurtigt borene graver i dem:
+        <?php $rulesTop = 0; $rulesLayers = []; foreach ($rulesMoon['layers'] as $rulesLayer) {
+            $rulesLayers[] = $rulesLayer['name'] . ' (' . number_format($rulesTop, 0, ',', '.') . '-' . number_format($rulesLayer['to'], 0, ',', '.')
+                . ' km, ' . round($rulesLayer['hard'] * 100) . ' %)';
+            $rulesTop = $rulesLayer['to'];
+        } echo htmlspecialchars($rulesAnd($rulesLayers)); ?>. Hvert nyt lag giver en fordel for altid: Mantle
+        +<?= $rulesPerks['lunarSurvey']['value'] * 100 ?> % af alle planeters fund for hver km, Partial Melt kometer, der
+        bliver <?= $rulesPerks['deepMoonquakes']['value'] / 1000 ?> sekunder længere, Outer Core
+        <?= number_format($rulesPerks['lowGravityHaul']['times'], 1, ',', '.') ?> gange så hurtig gravning, mens du er væk,
+        Inner Core +<?= $rulesPerks['tidalLock']['value'] * 100 ?> % Strange Matter for hvert Big Rip, og centrum
+        +<?= $rulesPerks['lunarCore']['value'] * 100 ?> % mere, <?= number_format($rulesPerks['lunarCore']['knowledge'], 0, ',', '.') ?>
+        Human Knowledge og asteroideskinnet <?= htmlspecialchars(HBHUB_MINER_SKINS[$rulesMoon['skin']]['name']) ?>.
+        Landemærkerne på vejen:
+        <?= htmlspecialchars($rulesAnd(array_map(static fn (array $landmark): string => HBHUB_MINER_ACHIEVEMENTS[$landmark['achievement']]['name']
+            . ' (' . number_format($landmark['depth'], floor($landmark['depth']) == $landmark['depth'] ? 0 : 3, ',', '.') . ' km)',
+            HBHUB_MINER_LANDMARKS['moon']))) ?>. Månen giver atomet skal 2 med
+        <?= count($rulesPlanetElectrons('moon')) ?> elektroner, der koster både Selenology og Geology:
+        <?= htmlspecialchars($rulesAnd(array_map(static fn (array $electron): string => $electron['name'] . ' ('
+            . number_format($electron['cost']['moon'], 0, ',', '.') . ' Selenology og ' . number_format($electron['cost']['earth'], 0, ',', '.')
+            . ' Geology, ' . $rulesElectronText($electron) . ')', array_values($rulesPlanetElectrons('moon'))))) ?>.
+    </li>
+    <?php $rulesMars = HBHUB_MINER_PLANETS['mars']; ?>
+    <li>
+        Mars (skal 3) åbner ved Knowledge Level <?= HBHUB_MINER_PLANET_UNLOCKS['mars']['level'] ?>, som Human Knowledge fra
+        Månens centrum bringer dig til. Flyv derhen med <strong>Mars</strong> og kig ind med <strong>Inside Mars</strong>.
+        Mars graves i <?= htmlspecialchars($rulesMars['currency']) ?> og har sine egne fire bor, købt med Areology
+        (<?= htmlspecialchars($rulesAnd(array_map(static fn (array $drill): string => $drill['name']
+            . ($drill['unlock'] > 0 ? ' for ' . number_format($drill['unlock'], 0, ',', '.') . ' Areology' : ' fra start'),
+            array_values($rulesMars['drills'])))) ?>), med det samme slags færdighedstræ, og deres evner er
+        <?= htmlspecialchars($rulesAnd($rulesPlanetAbilities('mars'))) ?>. Tyngdekraften gør al gravning på Mars
+        <?= round(($rulesMars['gravity'] - 1) * 100) ?> % hurtigere. Mars har støvstorme: i hver periode på
+        <?= HBHUB_MINER_STORM_EVERY / 3600000 ?> timer (regnet fra midnat UTC) blæser der på et tilfældigt tidspunkt en storm
+        i <?= HBHUB_MINER_STORM_MS / 60000 ?> minutter, og imens graver borene på Mars ikke, heller ikke mens du er væk,
+        med mindre Dust Shield er tændt. Klik graver stadig, og siden viser, hvornår den næste storm kommer. Lagene, og hvor
+        hurtigt borene graver i dem:
+        <?php $rulesTop = 0; $rulesLayers = []; foreach ($rulesMars['layers'] as $rulesLayer) {
+            $rulesLayers[] = $rulesLayer['name'] . ' (' . number_format($rulesTop, 0, ',', '.') . '-' . number_format($rulesLayer['to'], 0, ',', '.')
+                . ' km, ' . round($rulesLayer['hard'] * 100) . ' %)';
+            $rulesTop = $rulesLayer['to'];
+        } echo htmlspecialchars($rulesAnd($rulesLayers)); ?>. Hvert nyt lag giver en fordel for altid: Mantle
+        +<?= $rulesPerks['areoSurvey']['value'] * 100 ?> % af alle planeters fund for hver km, Molten Layer
+        <?= number_format($rulesPerks['magmaBlanket']['times'], 1, ',', '.') ?> gange så hurtig gravning, mens du er væk, Core
+        kometer, der bliver <?= $rulesPerks['ironDust']['value'] / 1000 ?> sekunder længere, og centrum
+        +<?= $rulesPerks['marsCoreSample']['value'] * 100 ?> % Strange Matter for hvert Big Rip og asteroideskinnet
+        <?= htmlspecialchars(HBHUB_MINER_SKINS[$rulesMars['skin']]['name']) ?>. Landemærkerne på vejen:
+        <?= htmlspecialchars($rulesAnd(array_map(static fn (array $landmark): string => HBHUB_MINER_ACHIEVEMENTS[$landmark['achievement']]['name']
+            . ' (' . ($landmark['depth'] < 0.001 ? number_format($landmark['depth'] * 100000, 0, ',', '.') . ' cm'
+                : number_format($landmark['depth'], floor($landmark['depth']) == $landmark['depth'] ? 0 : 1, ',', '.') . ' km') . ')',
+            HBHUB_MINER_LANDMARKS['mars']))) ?>. Mars giver atomet skal 3 med
+        <?= count($rulesPlanetElectrons('mars')) ?> elektroner, der koster både Areology og Geology:
+        <?= htmlspecialchars($rulesAnd(array_map(static fn (array $electron): string => $electron['name'] . ' ('
+            . number_format($electron['cost']['mars'], 0, ',', '.') . ' Areology og ' . number_format($electron['cost']['earth'], 0, ',', '.')
+            . ' Geology, ' . $rulesElectronText($electron) . ')', array_values($rulesPlanetElectrons('mars'))))) ?>.
     </li>
     <li>
         Spillet gemmer af sig selv hvert <?= HBHUB_MINER_SAVE_SECONDS ?>. sekund, og når du går. Mens du er væk, bliver dine

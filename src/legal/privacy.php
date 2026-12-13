@@ -243,7 +243,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 Ore Mining Inc.: dit gemte spil, dvs. din fremgang (ressourcer, bygninger, opgraderinger, færdigheder,
                                 præstationer, klik, Star Shards og køb i Shard Shop, valgte skins og effekter, Starbound Shifts og
                                 Anomalies, inklusive gemte Anomalies og bedste tider, hvor mange kometer der er gået siden den sidste
-                                Diamond Comet, og Milky Way: hvor dybt du har gravet, din Geology, dine bor og elektroner), hvornår du
+                                Diamond Comet, og Milky Way: hvor dybt du har gravet på hver planet, dine borehuller, din Geology, Selenology og Areology, dine bor,
+                                deres færdighedstræer og evner og dine elektroner), hvornår du
                                 startede og sidst gemte, antallet af
                                 nylige gemninger (for at forhindre overbelastning), og et tilfældigt id for fanen. Hvert 30. sekund sender
                                 spillet dine handlinger siden sidste gemning, så serveren kan kontrollere dem; kun resultatet gemmes.

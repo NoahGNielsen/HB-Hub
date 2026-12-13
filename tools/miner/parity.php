@@ -27,9 +27,42 @@ foreach (glob(__DIR__ . '/fixtures/*.json') as $file) {
         $state = hbHubMinerNormalize($saved, (int) $save['now']);
         $start = $state;
         $replay = hbHubMinerReplay($state, $save['actions'], $save['recovered'] ?? [], (int) $save['now']);
-        $rows[] = ['start' => hbHubMinerView($start), 'end' => hbHubMinerView($state), 'offline' => $replay['offline'], 'recovered' => $replay['recovered']];
+        $rows[] = ['start' => hbHubMinerView($start), 'end' => hbHubMinerView($state), 'offline' => $replay['offline'], 'recovered' => $replay['recovered'],
+            'storage' => storageProblems($state, (int) $save['now'])];
         $saved = hbHubMinerEncode($state); // as the database keeps it
     }
     $out[$name] = $rows;
 }
 echo json_encode($out, JSON_THROW_ON_ERROR);
+
+/**
+ * What's wrong with how $state goes into the database: read back from what hbHubMinerEncode() stores (as save.php
+ * does, through hbHubMinerNormalize()), it must be the same game. The order of keys doesn't count (an Anomaly's game
+ * comes back with 'mods' first). parity.mjs counts each line as a difference.
+ */
+function storageProblems(array $state, int $now): array
+{
+    $stored = json_decode(hbHubMinerEncode($state), true, 512, JSON_THROW_ON_ERROR);
+    $back = storageSorted(json_decode(json_encode(hbHubMinerView(hbHubMinerNormalize($stored, $now))), true));
+    $same = storageSorted(json_decode(json_encode(hbHubMinerView($state)), true));
+    $problems = [];
+    foreach (array_unique(array_merge(array_keys($same), array_keys($back))) as $key) {
+        if (json_encode($back[$key] ?? null) !== json_encode($same[$key] ?? null)) {
+            $problems[] = "'$key' read back from the database is not the same";
+        }
+    }
+    return $problems;
+}
+
+/** $value with the keys of every object in it sorted (lists keep their order). */
+function storageSorted(mixed $value): mixed
+{
+    if (!is_array($value)) {
+        return $value;
+    }
+    $value = array_map('storageSorted', $value);
+    if (!array_is_list($value)) {
+        ksort($value);
+    }
+    return $value;
+}

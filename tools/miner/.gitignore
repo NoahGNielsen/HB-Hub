@@ -2,6 +2,7 @@
 config.json
 parity-php.json
 sim/*.log
+sim/*.centre.json
 sim/out/
 preview/www/
 preview/save.json

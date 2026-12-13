@@ -61,6 +61,7 @@
     const SALT_SHIFT_SPARE = 9;
     const SALT_SHARD = 10;
     const SALT_DIG_SHARD = 11;
+    const SALT_STORM = 12;
     const ENGINE_STAGES = allEngineStages(); // stage 1 first, every build's
     const SHIFTS = CONFIG.shifts;
     const ANOMALIES = CONFIG.anomalies;
@@ -577,6 +578,8 @@
                     const end = at + ABILITIES[abilityId].ms;
                     if (end > s.tick && end < next) next = end;
                 }
+                const edge = stormEdge(s); // a dust storm starting or ending
+                if (edge !== null && edge < next) next = edge;
             }
 
             const perSecond = rate(s, s.tick);
@@ -879,7 +882,12 @@
     // own game's only: s.milkyWay is {planets: {id: {depth, currency, earned, clicks, drills}}, electrons: {id: level}}.
 
     const planetEnd = (planetId) => Object.values(PLANETS[planetId].layers).at(-1).to;
-    const planetDone = (s, planetId) => s.milkyWay?.planets[planetId] !== undefined && s.milkyWay.planets[planetId].depth >= planetEnd(planetId);
+    const planetDone = (s, planetId) => s.milkyWay?.planets[planetId] !== undefined && s.milkyWay.planets[planetId].depth >= planetEnd(planetId)
+        && (s.milkyWay.planets[planetId].hole ?? null) === null;
+    // Whether a planet's centre has ever been reached (its first hole), whatever borehole is dug now (hbHubMinerPlanetReached())
+    const planetReached = (s, planetId) => s.milkyWay?.planets[planetId] !== undefined && s.milkyWay.planets[planetId].depth >= planetEnd(planetId);
+    // How deep the digging on a planet is now: the borehole being dug, otherwise its depth (hbHubMinerDigDepth())
+    const digDepth = (s, planetId) => s.milkyWay.planets[planetId].hole ?? s.milkyWay.planets[planetId].depth;
 
     // The layer a depth is in ({id, ...the layer}), or null at the centre
     function layerAt(planetId, depth) {
@@ -903,9 +911,9 @@
 
     const electronValue = (id, level) => ELECTRONS[id].value * (1 + CONFIG.exciteStep * level);
 
-    // What the layer perks and electrons do together (hbHubMinerMilkyEffects())
+    // What the layer perks and electrons do together, planetDig being {planet: dig for it alone} (hbHubMinerMilkyEffects())
     function milkyEffects(s) {
-        const effects = { currency: 0, dig: 0, strangeGain: 0, cometStay: 0, awayDig: 1 };
+        const effects = { currency: 0, dig: 0, strangeGain: 0, cometStay: 0, awayDig: 1, boreholeDig: 0, knowledge: 0, storm: 0, planetDig: {} };
         if (!s.milkyWay) return effects;
         for (const perkId of layerPerks(s)) {
             const perk = LAYER_PERKS[perkId];
@@ -913,12 +921,24 @@
             else effects[perk.type] += perk.value;
         }
         for (const [id, electron] of Object.entries(ELECTRONS)) {
-            if (s.milkyWay.electrons[id] !== undefined) effects[electron.type] += electronValue(id, s.milkyWay.electrons[id]);
+            if (s.milkyWay.electrons[id] === undefined) continue;
+            const value = electronValue(id, s.milkyWay.electrons[id]);
+            if (electron.target !== undefined) effects.planetDig[electron.target] = (effects.planetDig[electron.target] ?? 0) + value; // one planet's digging
+            else effects[electron.type] += value;
         }
         if (hasCleared(s, 'tier1')) effects.currency += CONFIG.clearedCurrency;
         // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
         effects.currency += prestigeBonus(s.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt);
         effects.dig += prestigeBonus(s.warps, CONFIG.milkyWarpStep, CONFIG.milkyWarpCapAt);
+        // every Master node on any planet, then the boreholes finished (up to CONFIG.boreholeCap of them)
+        for (const planet of Object.values(s.milkyWay.planets)) {
+            for (const nodes of Object.values(planet.tree)) {
+                if (nodes.includes('ultimate')) effects.dig += CONFIG.ultimateDig;
+            }
+        }
+        for (const planet of Object.values(s.milkyWay.planets)) {
+            effects.dig += (CONFIG.boreholeDig + effects.boreholeDig) * Math.min(planet.boreholes ?? 0, CONFIG.boreholeCap);
+        }
         return effects;
     }
 
@@ -929,12 +949,14 @@
         return step * log;
     }
 
-    // How many times as fast digging goes: the ore per second's log10, rounded down to thousandths, and the dig
-    // electrons (hbHubMinerDigFactor())
-    function digFactor(s) {
+    // How many times as fast digging planetId goes: the ore per second's log10, rounded down to thousandths, the dig
+    // effects (all planets', then its own), the Knowledge Level and the planet's gravity (hbHubMinerDigFactor())
+    function digFactor(s, planetId) {
         const perSecond = Math.min(rate(s, Infinity), Number.MAX_VALUE);
         const log = perSecond > 1 ? Math.floor(Math.log10(perSecond) * 1000) / 1000 : 0;
-        return (1 + log / CONFIG.digOreDivisor) * (1 + milkyEffects(s).dig) * (1 + knowledgeLevel(s) * CONFIG.knowledgeDig);
+        const effects = milkyEffects(s);
+        return (1 + log / CONFIG.digOreDivisor) * (1 + effects.dig + (effects.planetDig[planetId] ?? 0))
+            * (1 + knowledgeLevel(s) * CONFIG.knowledgeDig) * (PLANETS[planetId].gravity ?? 1);
     }
 
     // The Knowledge Level: how many powers of CONFIG.knowledgeBase Human Knowledge has passed, multiplied up rather than
@@ -1013,7 +1035,7 @@
     const drillCost = (s, planetId, drillId) => Math.ceil(PLANETS[planetId].drills[drillId].cost
         * powInt(CONFIG.drillGrowth, s.milkyWay.planets[planetId].drills[drillId])
         * powInt(TREE.cheap1.value, treeCount(s, planetId, drillId, 'cheap')));
-    const nodeCost = (planetId, drillId, nodeId) => Math.ceil(CONFIG.treeCost * TREE[nodeId].price
+    const nodeCost = (planetId, drillId, nodeId) => Math.ceil((PLANETS[planetId].treeCost ?? CONFIG.treeCost) * TREE[nodeId].price
         * powInt(CONFIG.treeTier, PLANETS[planetId].drills[drillId].tier));
 
     // Whether a tree node can be bought now, apart from the price (hbHubMinerNodeOpen())
@@ -1026,7 +1048,9 @@
     }
 
     const exciteCost = (id, level) => Math.ceil(ELECTRONS[id].cost[ELECTRONS[id].planet] * powInt(CONFIG.exciteCost, level + 1));
-    const exciteMax = (s) => CONFIG.excitePerPlanet * Object.keys(s.milkyWay?.planets ?? {}).length + (hasCleared(s, 'nakedSingularity') ? CONFIG.clearedExcite : 0);
+    // the planets open, dug or not (hbHubMinerExciteMax())
+    const exciteMax = (s) => CONFIG.excitePerPlanet * Object.keys(PLANETS).filter((planetId) => planetOpen(s, planetId)).length
+        + (hasCleared(s, 'nakedSingularity') ? CONFIG.clearedExcite : 0);
 
     // Whether there's enough of each currency in costs ({planet: amount}), with canAfford()'s leeway
     const canPay = (s, costs) => Object.entries(costs).every(([planetId, cost]) => s.milkyWay.planets[planetId] !== undefined
@@ -1038,13 +1062,15 @@
     }
 
     // Digs with work (km in rock of hardness 1), layer by layer: each layer only goes its hard of that far (all of it
-    // during a Meltdown), and gives its currency per km, times geology (hbHubMinerDig())
-    function dig(s, planetId, work, geology = 1) {
+    // during a Meltdown, or with anyRock, a leap), and gives its currency per km, times geology (hbHubMinerDig())
+    function dig(s, planetId, work, geology = 1, anyRock = false) {
         const planet = s.milkyWay.planets[planetId];
         const end = planetEnd(planetId);
-        const melting = planetAbility(s, planetId, 'hardness');
-        while (work > 0 && planet.depth < end) {
-            const depth = planet.depth;
+        const melting = anyRock || planetAbility(s, planetId, 'hardness');
+        // A borehole after the first is dug in hole (CONFIG.boreholeDig); finished, it's counted and closed
+        const field = (planet.hole ?? null) !== null ? 'hole' : 'depth';
+        while (work > 0 && planet[field] < end) {
+            const depth = planet[field];
             const layer = layerAt(planetId, depth);
             const hard = melting ? 1 : layer.hard;
             const left = layer.to - depth;
@@ -1052,10 +1078,18 @@
             const used = Math.min(work, need);
             const km = used >= need ? left : used * hard;
             const gain = km * layer.perKm * (1 + milkyEffects(s).currency) * geology;
-            planet.depth = used >= need ? layer.to : depth + km;
+            planet[field] = used >= need ? layer.to : depth + km;
             planet.currency += gain;
             planet.earned += gain;
             work -= used;
+        }
+        if (planet.boreholes !== undefined && planet[field] >= end) {
+            if (field === 'hole') {
+                planet.boreholes++;
+                planet.hole = null;
+            } else {
+                planet.boreholes = Math.max(1, planet.boreholes);
+            }
         }
     }
 
@@ -1065,7 +1099,8 @@
     // Shard with a chance of digShardChance, rolled before the clicks dig (hbHubMinerDigShards())
     function digShards(s, planetId, count) {
         const planet = s.milkyWay.planets[planetId];
-        if (planetId !== 'earth' || planet.depth < CONFIG.digShardFrom || planet.depth >= CONFIG.digShardTo) return;
+        const depth = digDepth(s, planetId); // a new borehole goes through diamond country too
+        if (planetId !== 'earth' || depth < CONFIG.digShardFrom || depth >= CONFIG.digShardTo) return;
         for (let i = 0; i < count; i++) {
             if (random(s.seed, planet.clicks + i, SALT_DIG_SHARD) < CONFIG.digShardChance) {
                 s.shards++;
@@ -1075,7 +1110,7 @@
     }
 
     function digClicks(s, planetId, count, times) {
-        const factor = digFactor(s);
+        const factor = digFactor(s, planetId);
         dig(s, planetId, CONFIG.earthClickKm * factor * times * count);
         for (const drillId of Object.keys(PLANETS[planetId].drills)) {
             const km = drillOutput(s, planetId, drillId);
@@ -1088,41 +1123,74 @@
 
     const drillUnlocked = (s, planetId, drillId) => s.milkyWay.planets[planetId].unlocked.includes(drillId);
 
+    // When the dust storm of window (a time / stormEvery) starts: somewhere in its window, by the save's luck, early
+    // enough that a full-length storm is over before the next window (hbHubMinerStormAt())
+    const stormAt = (s, n) => n * CONFIG.stormEvery + Math.floor(random(s.seed, n, SALT_STORM) * (CONFIG.stormEvery - CONFIG.stormMs));
+    // How long a dust storm lasts, shorter with the storm electrons (hbHubMinerStormMs())
+    const stormMs = (s) => Math.floor(CONFIG.stormMs * Math.max(0, 1 - milkyEffects(s).storm));
+    // Whether a dust storm is blowing at time (hbHubMinerStormOn())
+    function stormOn(s, time) {
+        const start = stormAt(s, Math.floor(time / CONFIG.stormEvery));
+        return time >= start && time < start + stormMs(s);
+    }
+    // The next time after the game's a dust storm starts or ends, while a planet with storms is being dug, otherwise
+    // null (hbHubMinerStormEdge())
+    function stormEdge(s) {
+        if (!Object.keys(s.milkyWay.planets).some((planetId) => PLANETS[planetId].storms && !planetDone(s, planetId))) return null;
+        const length = stormMs(s);
+        const n = Math.floor(s.tick / CONFIG.stormEvery);
+        for (const at of [n, n + 1]) {
+            const start = stormAt(s, at);
+            for (const edge of [start, start + length]) {
+                if (edge > s.tick) return edge;
+            }
+        }
+        return null;
+    }
+
     // The drills dig for ms, each with its own Rich Seams: while away at drillAway of it, or all of it in a Night Shift.
-    // Never in an Anomaly's game (hbHubMinerDrillsDig()).
+    // Never in an Anomaly's game, and not on a planet with storms while one blows, unless its Dust Shield is up
+    // (hbHubMinerDrillsDig()).
     function drillsDig(s, ms, away) {
         if (!s.milkyWay || s.mods.length > 0) return;
-        let factor = null;
         for (const planetId of Object.keys(s.milkyWay.planets)) {
             if (planetDone(s, planetId)) continue;
+            if (PLANETS[planetId].storms && stormOn(s, s.tick) && !planetAbility(s, planetId, 'shield')) continue;
+            let factor = null; // each planet's own, worked out at its first drill
             const share = !away || planetAbility(s, planetId, 'away') ? 1 : CONFIG.drillAway * milkyEffects(s).awayDig;
             for (const drillId of Object.keys(PLANETS[planetId].drills)) {
                 const km = drillOutput(s, planetId, drillId);
                 if (km > 0) {
-                    factor ??= digFactor(s);
+                    factor ??= digFactor(s, planetId);
                     dig(s, planetId, km * factor * ms / 1000 * share, drillGeology(s, planetId, drillId));
                 }
             }
         }
     }
 
-    // A new s.milkyWay, with Earth opened (hbHubMinerNormalizeMilkyWay([]))
-    const newMilkyWay = () => ({
-        planets: {
-            earth: {
-                depth: 0, currency: 0, earned: 0, clicks: 0,
-                drills: Object.fromEntries(Object.keys(PLANETS.earth.drills).map((id) => [id, 0])),
-                unlocked: Object.keys(PLANETS.earth.drills).filter((id) => PLANETS.earth.drills[id].unlock <= 0),
-                tree: Object.fromEntries(Object.keys(PLANETS.earth.drills).map((id) => [id, []])),
-            },
-        },
-        electrons: {},
-        abilities: {},
+    // A planet with nothing dug yet, as hbHubMinerNormalizeMilkyWay() makes it
+    const newPlanet = (planetId) => ({
+        depth: 0, currency: 0, earned: 0, clicks: 0,
+        drills: Object.fromEntries(Object.keys(PLANETS[planetId].drills).map((id) => [id, 0])),
+        unlocked: Object.keys(PLANETS[planetId].drills).filter((id) => PLANETS[planetId].drills[id].unlock <= 0),
+        tree: Object.fromEntries(Object.keys(PLANETS[planetId].drills).map((id) => [id, []])),
+        ...(PLANETS[planetId].boreholes ? { boreholes: 0, hole: null } : {}),
     });
+
+    // A new s.milkyWay, with Earth opened (hbHubMinerNormalizeMilkyWay([]))
+    const newMilkyWay = () => ({ planets: { earth: newPlanet('earth') }, electrons: {}, abilities: {} });
+
+    // Puts planetId in the save the first time something is done on it, once it's open, the planets kept in PLANETS's
+    // order (hbHubMinerPlanetStart())
+    function planetStart(s, planetId) {
+        if (s.milkyWay.planets[planetId] !== undefined || !PLANETS[planetId] || !planetOpen(s, planetId)) return;
+        const planets = { ...s.milkyWay.planets, [planetId]: newPlanet(planetId) };
+        s.milkyWay.planets = Object.fromEntries(Object.keys(PLANETS).filter((id) => planets[id] !== undefined).map((id) => [id, planets[id]]));
+    }
 
     // The Milky Way's actions, or undefined for any other (hbHubMinerMilkyApply()). Never in an Anomaly.
     function milkyApply(s, action) {
-        if (!['milkyWay', 'dig', 'unlock', 'drill', 'node', 'ability', 'electron', 'excite'].includes(action.type)) return undefined;
+        if (!['milkyWay', 'dig', 'unlock', 'drill', 'node', 'ability', 'electron', 'excite', 'borehole'].includes(action.type)) return undefined;
         if (s.anomaly || s.mods.length > 0) return false;
         if (action.type === 'milkyWay') {
             if (s.milkyWay || s.dark < CONFIG.milkyWayCost) return false;
@@ -1131,6 +1199,13 @@
             return true;
         }
         if (!s.milkyWay) return false;
+        if (action.type === 'borehole') { // a new borehole from the top, once the centre is reached and none is being dug
+            const planetId = action.planet;
+            if (typeof planetId !== 'string' || !PLANETS[planetId]?.boreholes || !s.milkyWay.planets[planetId]
+                || !planetDone(s, planetId)) return false;
+            s.milkyWay.planets[planetId].hole = 0;
+            return true;
+        }
         if (action.type === 'ability') {
             const ability = ABILITIES[action.id];
             if (typeof action.id !== 'string' || !ability) return false;
@@ -1138,10 +1213,12 @@
             if (!s.milkyWay.planets[ability.planet] || !hasNode(s, ability.planet, ability.drill, 'ability')
                 || (last !== undefined && s.tick < last + ability.cooldown)) return false;
             s.milkyWay.abilities[action.id] = s.tick;
+            if (ability.type === 'leap') dig(s, ability.planet, ability.km, 1, true); // its km at once, through any rock, as if dug
             return true;
         }
         if (['dig', 'unlock', 'drill', 'node'].includes(action.type)) {
             const planetId = action.planet;
+            if (typeof planetId === 'string' && Object.hasOwn(PLANETS, planetId)) planetStart(s, planetId);
             if (typeof planetId !== 'string' || !s.milkyWay.planets[planetId] || planetDone(s, planetId)) return false;
             if (action.type === 'dig') {
                 const count = Math.trunc(action.count ?? 0);
@@ -1209,7 +1286,7 @@
             case 'knowledge': { // each planet's currency weighed, plus the layer perks' lumps (hbHubMinerMilkyStat())
                 let total = sum(Object.entries(s.milkyWay.planets).map(([planetId, planet]) => planet.earned * (PLANETS[planetId].knowledgeWeight ?? 1)));
                 for (const perkId of layerPerks(s)) total += LAYER_PERKS[perkId].knowledge ?? 0;
-                return total;
+                return total * (1 + milkyEffects(s).knowledge); // all of it more with the electrons
             }
             case 'electrons': return levels.length;
             case 'excited': return Math.max(0, ...levels);
@@ -1559,7 +1636,7 @@
         if (unlock.stage) return (s.engineStage ?? 0) >= unlock.stage;
         if (unlock.crew) return (s.crews ?? []).includes(unlock.crew);
         if (unlock.shop) return (s.bought ?? []).includes(id);
-        if (unlock.planet) return planetDone(s, unlock.planet);
+        if (unlock.planet) return planetReached(s, unlock.planet);
         return false;
     }
 
@@ -1572,6 +1649,13 @@
         if (name.startsWith('depth:')) return s.milkyWay?.planets[name.slice(6)]?.depth ?? 0;
         if (['milkyWay', 'drills', 'electrons', 'excited', 'knowledge'].includes(name)) return milkyStat(s, name);
         if (name === 'knowledgeLevel') return knowledgeLevel(s);
+        if (name.startsWith('drills:')) return sum(Object.values(s.milkyWay?.planets[name.slice(7)]?.drills ?? {}));
+        if (name.startsWith('used:')) return s.milkyWay?.abilities[name.slice(5)] !== undefined ? 1 : 0;
+        if (name === 'boreholes') return sum(Object.values(s.milkyWay?.planets ?? {}).map((planet) => planet.boreholes ?? 0));
+        if (name === 'stormShield') { // a dust storm blowing on a planet being dug, with its Dust Shield up
+            return Object.keys(s.milkyWay?.planets ?? {}).some((planetId) => PLANETS[planetId].storms && stormOn(s, s.tick)
+                && planetAbility(s, planetId, 'shield')) ? 1 : 0;
+        }
         if (name.startsWith('open:')) return planetOpen(s, name.slice(5)) ? 1 : 0;
         switch (name) {
             case 'anomalies': return Object.keys(s.anomalies).length;
@@ -1984,7 +2068,7 @@
         const was = anomalyNow();
         // Whether a dig starts in diamond country (digShards()), for the merging below
         const inDiamonds = action.type === 'dig' && saveState.milkyWay?.planets[action.planet] !== undefined
-            && saveState.milkyWay.planets[action.planet].depth >= CONFIG.digShardFrom && saveState.milkyWay.planets[action.planet].depth < CONFIG.digShardTo;
+            && digDepth(saveState, action.planet) >= CONFIG.digShardFrom && digDepth(saveState, action.planet) < CONFIG.digShardTo;
         const result = apply(saveState, action, given);
         followGame(was, action.type === 'anomalyQuit' ? 'quit' : action.type === 'anomalySave' ? 'saved' : null);
         announceGiven(given);
@@ -3080,7 +3164,11 @@
             ...(Object.keys(saveState.anomalies).length > 0 ? [['Anomalies finished', ANOMALY_IDS.filter((id) => saveState.anomalies[id]).length + ' / ' + ANOMALY_IDS.length]] : []),
             ...(Object.keys(saveState.anomalies).length > 0 ? [['Biggest stack finished', String(biggestStack(saveState))]] : []),
             ...(saveState.engineGiven > 0 ? [['Starbound Parts given', format(saveState.engineGiven)]] : []),
-            ...(saveState.milkyWay ? [['Dug into Earth', formatKm(saveState.milkyWay.planets.earth.depth)], ['Human Knowledge', format(milkyStat(saveState, 'knowledge'))],
+            ...(saveState.milkyWay ? [['Dug into Earth', formatKm(saveState.milkyWay.planets.earth.depth)],
+                ...(saveState.milkyWay.planets.moon ? [['Dug into the Moon', formatKm(saveState.milkyWay.planets.moon.depth)]] : []),
+                ...(saveState.milkyWay.planets.mars ? [['Dug into Mars', formatKm(saveState.milkyWay.planets.mars.depth)]] : []),
+                ...((saveState.milkyWay.planets.earth.boreholes ?? 0) > 0 ? [['Boreholes finished', saveState.milkyWay.planets.earth.boreholes.toLocaleString('en-US')]] : []),
+                ['Human Knowledge', format(milkyStat(saveState, 'knowledge'))],
                 ['Knowledge Level', String(knowledgeLevel(saveState))],
                 ['Milky Way Geology from Big Crunches', prestigeStat(saveState.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt)],
                 ['Milky Way digging from Warp Jumps', prestigeStat(saveState.warps, CONFIG.milkyWarpStep, CONFIG.milkyWarpCapAt)]] : []),
@@ -3111,11 +3199,11 @@
     // Where a skin comes from: how to get it (not had yet), or where it came from (had). The Shard Shop's say what they
     // look like instead, with their price while they're still in the shop.
     const SKIN_UNLOCK_TEXT = (unlock) => (unlock.anomaly ? 'Finish ' + ANOMALIES[unlock.anomaly].name + '.'
-        : unlock.planet ? 'Dig to the centre of ' + PLANETS[unlock.planet].name + ' in the Milky Way.'
+        : unlock.planet ? 'Dig to the centre of ' + PLANETS[unlock.planet].called + ' in the Milky Way.'
         : unlock.stage ? 'Comes with the ' + engineNameOf(Math.ceil(unlock.stage / CONFIG.engineStageTotal)) + '\'s ' + ENGINE_STAGES[unlock.stage - 1].name + '.'
             : 'For everyone who gives parts to the ' + engineNameOf(unlock.crew) + '\'s last stage, ' + ENGINE_STAGES[unlock.crew * CONFIG.engineStageTotal - 1].name + '.');
     const SKIN_FROM_TEXT = (unlock) => (unlock.anomaly ? 'For finishing ' + ANOMALIES[unlock.anomaly].name + '.'
-        : unlock.planet ? 'For digging to the centre of ' + PLANETS[unlock.planet].name + '.'
+        : unlock.planet ? 'For digging to the centre of ' + PLANETS[unlock.planet].called + '.'
         : unlock.stage ? 'From the ' + engineNameOf(Math.ceil(unlock.stage / CONFIG.engineStageTotal)) + '\'s ' + ENGINE_STAGES[unlock.stage - 1].name + '.'
             : 'For giving parts to the ' + engineNameOf(unlock.crew) + '\'s last stage.');
     const shopPriceText = (id) => SHOP[id].text + ' ' + SHOP[id].cost + ' Star Shards in the Shard Shop.';
@@ -3237,15 +3325,20 @@
         return trim(km, km < 100 ? 2 : 0) + ' km';
     }
 
-    // What a layer perk or an electron does, for value of it
-    function milkyEffectText(type, value, times) {
+    // What a layer perk or an electron does, for value of it (times: a perk's multiplier; target: the one planet an
+    // electron digs faster)
+    function milkyEffectText(type, value, times, target) {
         const percent = Number((value * 100).toFixed(1));
         switch (type) {
             case 'currency': return '+' + percent + '% of every planet\'s finds for each km';
-            case 'dig': return '+' + percent + '% digging speed';
+            case 'dig': return '+' + percent + '% digging speed' + (target ? ' on ' + PLANETS[target].called : '');
             case 'strangeGain': return '+' + percent + '% Strange Matter from each Big Rip';
             case 'cometStay': return 'Comets stay ' + Number((value / 1000).toFixed(1)) + ' seconds longer';
-            case 'awayDig': return 'Digging goes ' + times + ' times as fast while you\'re away';
+            case 'awayDig': return times !== undefined ? 'Digging goes ' + times + ' times as fast while you\'re away'
+                : 'drills dig ' + Number((value * CONFIG.drillAway * 100).toFixed(1)) + '% more of their full speed while you\'re away';
+            case 'boreholeDig': return '+' + percent + '% digging speed for each borehole finished';
+            case 'knowledge': return '+' + percent + '% Human Knowledge';
+            case 'storm': return percent + '% shorter dust storms';
             default: return '';
         }
     }
@@ -3266,6 +3359,8 @@
     };
     const TREE_SHAPES = { synergy: 'is-circle', rich: 'is-circle', ability: 'is-diamond', ultimate: 'is-hexagon' };
     let drillsKey = '';
+    let drillsPlanet = 'earth'; // the planet whose drills the cards are
+    let treePlanet = 'earth'; // the planet of the drill whose tree is open
     let treeDrill = null; // the drill whose tree is open
     let treePicked = 'cap1'; // the node described next to it
     let drillTreeKey = '';
@@ -3303,7 +3398,7 @@
         for (const [abilityId, ability] of Object.entries(ABILITIES)) {
             if (ability.planet === planetId && ability.type === 'clicks' && abilityOn(s, abilityId)) times *= ability.value;
         }
-        return km * digFactor(s) * times;
+        return km * digFactor(s, planetId) * times;
     }
 
     // An ability's button: what it says, and whether it can be used now
@@ -3316,25 +3411,26 @@
         return { text: 'Use ' + ability.name, canUse: !inAnomaly, isOn: false };
     }
 
-    // The drills' cards: owned out of the cap, how fast they dig, the tree's progress, Buy (or Unlock) and Skill tree, and
-    // the ability's button once its node is bought. Built again only when something on them changes; the ability buttons'
-    // clocks are put in every time.
-    function renderDrills(planetId, inAnomaly, isDone, hard) {
-        const planet = saveState.milkyWay.planets[planetId];
-        const factor = digFactor(saveState);
+    // The drills' cards for a planet (s: the game, with the planet in it, viewState()): owned out of the cap, how fast
+    // they dig, the tree's progress, Buy (or Unlock) and Skill tree, and the ability's button once its node is bought.
+    // Built again only when something on them changes; the ability buttons' clocks are put in every time.
+    function renderDrills(planetId, s, inAnomaly, isDone, hard) {
+        drillsPlanet = planetId;
+        const planet = s.milkyWay.planets[planetId];
+        const factor = digFactor(s, planetId);
         const rows = Object.entries(PLANETS[planetId].drills).map(([id, drill]) => {
             const isUnlocked = planet.unlocked.includes(id);
-            const cap = drillCap(saveState, planetId, id);
-            const cost = isUnlocked ? drillCost(saveState, planetId, id) : drill.unlock;
+            const cap = drillCap(s, planetId, id);
+            const cost = isUnlocked ? drillCost(s, planetId, id) : drill.unlock;
             const isFull = isUnlocked && planet.drills[id] >= cap;
-            const canBuy = !inAnomaly && !isDone && !isFull && canPay(saveState, { [planetId]: cost });
+            const canBuy = !inAnomaly && !isDone && !isFull && canPay(s, { [planetId]: cost });
             return {
                 id, drill, isUnlocked, cap, cost, isFull, canBuy, owned: planet.drills[id], nodes: planet.tree[id].length,
-                speed: formatKm(drillOutput(saveState, planetId, id) * factor * hard * 3600),
+                speed: formatKm(drillOutput(s, planetId, id) * factor * hard * 3600),
                 ability: planet.tree[id].includes('ability') ? drill.ability : null,
             };
         });
-        const key = JSON.stringify([rows.map((row) => [row.isUnlocked, row.cap, row.cost, row.canBuy, row.owned, row.speed, row.nodes]), inAnomaly, isDone, notation]);
+        const key = JSON.stringify([planetId, rows.map((row) => [row.isUnlocked, row.cap, row.cost, row.canBuy, row.owned, row.speed, row.nodes]), inAnomaly, isDone, notation]);
         if (key !== drillsKey) {
             drillsKey = key;
             drillList.replaceChildren(...rows.map((row) => {
@@ -3389,15 +3485,16 @@
     // The open skill tree: the nodes (owned, ready or locked), the lines between them, and the picked one's details
     function renderDrillTree() {
         if (!drillTreePopup.open || treeDrill === null || !saveState?.milkyWay) return;
-        const planetId = 'earth';
-        const planet = saveState.milkyWay.planets[planetId];
+        const planetId = treePlanet;
+        const s = viewState(planetId);
+        const planet = s.milkyWay.planets[planetId];
         const drill = PLANETS[planetId].drills[treeDrill];
         const tree = planet.tree[treeDrill];
         const inAnomaly = saveState.anomaly !== null;
-        const isDone = planetDone(saveState, planetId);
+        const isDone = planetDone(s, planetId);
         const nodeIds = Object.keys(TREE);
-        const canAfford = nodeIds.map((nodeId) => canPay(saveState, { [planetId]: nodeCost(planetId, treeDrill, nodeId) }));
-        const key = JSON.stringify([treeDrill, treePicked, tree, planet.drills[treeDrill], planet.unlocked, canAfford, inAnomaly, isDone, notation]);
+        const canAfford = nodeIds.map((nodeId) => canPay(s, { [planetId]: nodeCost(planetId, treeDrill, nodeId) }));
+        const key = JSON.stringify([planetId, treeDrill, treePicked, tree, planet.drills[treeDrill], planet.unlocked, canAfford, inAnomaly, isDone, notation]);
         if (key === drillTreeKey) return;
         drillTreeKey = key;
 
@@ -3420,7 +3517,7 @@
         });
         const nodes = nodeIds.map((nodeId) => {
             const isOwned = tree.includes(nodeId);
-            const isReady = !isOwned && nodeOpen(saveState, planetId, treeDrill, nodeId);
+            const isReady = !isOwned && nodeOpen(s, planetId, treeDrill, nodeId);
             const button = element('button', 'miner-tree-node ' + (TREE_SHAPES[nodeId] ?? 'is-square')
                 + (isOwned ? ' is-owned' : isReady ? ' is-ready' : ' is-locked') + (nodeId === treePicked ? ' is-picked' : ''));
             button.type = 'button';
@@ -3452,7 +3549,7 @@
         // The picked node
         const node = TREE[treePicked];
         const isOwned = tree.includes(treePicked);
-        const isReady = !isOwned && nodeOpen(saveState, planetId, treeDrill, treePicked);
+        const isReady = !isOwned && nodeOpen(s, planetId, treeDrill, treePicked);
         const cost = nodeCost(planetId, treeDrill, treePicked);
         const kind = TREE_LINES[node.type] + (['cap', 'speed', 'click', 'cheap'].includes(node.type) ? ', row ' + node.row : '');
         const needs = node.needs.map((needId) => nodeName(planetId, treeDrill, needId));
@@ -3464,15 +3561,16 @@
         const buy = element('button', 'miner-tree-buy', isOwned ? 'Owned' : isReady ? 'Buy for ' + format(cost) + ' ' + PLANETS[planetId].currency : 'Locked');
         buy.type = 'button';
         buy.dataset.treeBuy = treePicked;
-        buy.disabled = isOwned || !isReady || inAnomaly || isDone || !canPay(saveState, { [planetId]: cost });
+        buy.disabled = isOwned || !isReady || inAnomaly || isDone || !canPay(s, { [planetId]: cost });
         drillTreeInfo.replaceChildren(element('span', 'miner-tree-kind', kind), element('h3', 'miner-tree-name', nodeName(planetId, treeDrill, treePicked)),
             element('p', 'miner-tree-text', nodeText(planetId, treeDrill, treePicked)), details, buy);
     }
 
     function openTree(drillId) {
+        treePlanet = drillsPlanet;
         treeDrill = drillId;
-        treePicked = saveState.milkyWay.planets.earth.tree[drillId].length > 0
-            ? Object.keys(TREE).find((nodeId) => !saveState.milkyWay.planets.earth.tree[drillId].includes(nodeId)) ?? 'ultimate' : 'cap1';
+        const tree = viewState(treePlanet).milkyWay.planets[treePlanet].tree[drillId];
+        treePicked = tree.length > 0 ? Object.keys(TREE).find((nodeId) => !tree.includes(nodeId)) ?? 'ultimate' : 'cap1';
         drillTreeKey = '';
         drillTreePopup.showModal();
         renderDrillTree();
@@ -3496,25 +3594,42 @@
     const MW_NARROW = 860; // narrower than this (px), the small-screen layout
     const MW_GAUGE = 320; // the depth gauge's height (CSS), px
     const MW_ORDER = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
-    // Earth's inside as drawn: how far from the centre (a share of the radius) each depth (km) is, straight between
-    // these. Not to scale on purpose: the real crust (35 km of 6,371) would be a hairline, so it gets the outer 12%.
-    const MW_SECTION = [[0, 1], [35, 0.88], [2890, 0.55], [5150, 0.3], [6371, 0]];
-    const MW_SLICES = { crust: 0, upper: 35, lower: 660, outer: 2890, inner: 5150 }; // the wedge's coloured pieces, from their top (km)
-    const MW_LAYER_COLOURS = { crust: '#8a735f', mantle: '#d96a35', outerCore: '#f2902f', innerCore: '#ffd36b' };
+    // Each planet that can be dug, as drawn (its data-mw-globe in index.php). section: how far from the centre (a share of
+    // the radius) each depth (km) is, straight between these. Not to scale on purpose: Earth's real crust (35 km of
+    // 6,371) would be a hairline, so it gets the outer 12%. slices: the wedge's coloured pieces (data-mw-slice), from
+    // their top (km). colours: each layer's on the depth gauge.
+    const MW_INSIDE = {
+        earth: {
+            section: [[0, 1], [35, 0.88], [2890, 0.55], [5150, 0.3], [6371, 0]],
+            slices: { crust: 0, upper: 35, lower: 660, outer: 2890, inner: 5150 },
+            colours: { crust: '#8a735f', mantle: '#d96a35', outerCore: '#f2902f', innerCore: '#ffd36b' },
+        },
+        moon: {
+            section: [[0, 1], [40, 0.9], [1250, 0.4], [1400, 0.3], [1500, 0.2], [1737, 0]],
+            slices: { crust: 0, mantle: 40, partialMelt: 1250, outerCore: 1400, innerCore: 1500 },
+            colours: { crust: '#a9abb2', mantle: '#7b736b', partialMelt: '#c0693c', outerCore: '#f2902f', innerCore: '#ffd36b' },
+        },
+        mars: {
+            section: [[0, 1], [50, 0.9], [1550, 0.5], [1700, 0.42], [3390, 0]],
+            slices: { crust: 0, mantle: 50, moltenLayer: 1550, core: 1700 },
+            colours: { crust: '#b5532e', mantle: '#8a4a32', moltenLayer: '#d9622b', core: '#f2902f' },
+        },
+    };
     // What each layer is like, for the hardness under the layer chip (with how fast the drills dig there, from 'hard')
-    const MW_LAYER_WORDS = { mantle: 'Harder rock', outerCore: 'Liquid iron', innerCore: 'Solid iron under huge pressure' };
-    const MW_SPEED_WORDS = { 2: 'half speed', 10: 'a tenth of the speed', 50: 'a fiftieth of the speed' };
+    const MW_LAYER_WORDS = { mantle: 'Harder rock', partialMelt: 'Partly molten rock', outerCore: 'Liquid iron', innerCore: 'Solid iron under huge pressure',
+        moltenLayer: 'Molten rock', core: 'Liquid iron, full of sulphur' };
+    const MW_SPEED_WORDS = { 2: 'half speed', 5: 'a fifth of the speed', 10: 'a tenth of the speed', 20: 'a twentieth of the speed',
+        50: 'a fiftieth of the speed', 100: 'a hundredth of the speed' };
     const MW_FLOATS = 6; // "+X km" floats on screen at once at most (the oldest one is used again)
+    const MW_HOLES = 12; // finished boreholes drawn at most (as shafts in the wedge and rigs round the globe), then "+N"
+    // Where the small rigs stand round the globe (degrees, 0 = right, 90 = down), away from the main rig and the wedge
+    const MW_RIG_ANGLES = [245, 215, 185, 155, 125, 95, 65, 35, 230, 200, 170, 140];
 
     const mwFind = (name) => mwScene.querySelector('[data-mw-' + name + ']');
     const mwPlanets = JSON.parse(mwScene.dataset.mwPlanets); // id => {name, x, y, r, fit?, inName?, fact, status}
     const MW_EARTH = mwPlanets.earth;
     const mwEls = {
-        svg: mwFind('svg'), cam: mwFind('cam'), stars: mwFind('stars'), pac: mwFind('pac'), land: mwFind('land'),
-        clouds: mwFind('clouds'), air: mwFind('air'), cut: mwFind('cut'), shaft: mwFind('shaft'), arcs: mwFind('arcs'),
-        edges: mwFind('edges'), head: mwFind('head'), sparks: mwFind('sparks'),
-        shaftLines: mwScene.querySelectorAll('[data-mw-shaft-line]'), sparkDots: mwScene.querySelectorAll('[data-mw-spark]'),
-        slices: Object.fromEntries([...mwScene.querySelectorAll('[data-mw-slice]')].map((node) => [node.dataset.mwSlice, node])),
+        svg: mwFind('svg'), cam: mwFind('cam'), stars: mwFind('stars'), land: mwFind('land'), clouds: mwFind('clouds'),
         labels: mwFind('labels'), hits: mwFind('hits'), earthHit: mwFind('earth-hit'), moonRing: mwFind('moon-ring'),
         moonTag: mwFind('moon-tag'), moonHead: mwFind('moon-head'), moonSub: mwFind('moon-sub'), digHint: mwFind('dig-hint'),
         floats: mwFind('floats'), card: mwFind('card'), cardName: mwFind('card-name'), cardFact: mwFind('card-fact'),
@@ -3525,16 +3640,33 @@
         toast: mwFind('toast'), toastTitle: mwFind('toast-title'), toastText: mwFind('toast-text'), hint: mwFind('hint'),
         rail: Object.fromEntries([...mwScene.querySelectorAll('.miner-mw-rail [data-mw-go]')].map((node) => [node.dataset.mwGo, node])),
         railPlanet: mwFind('rail-planet'), railInside: mwFind('rail-inside'),
+        rigs: mwFind('rigs'), rigsMore: mwFind('rigs-more'), holesCount: mwFind('holes-count'),
+        borehole: mwFind('borehole'), stormLine: mwFind('storm-line'), storm: mwFind('storm'),
         drillsText: milkyView.querySelector('[data-mw-drills-text]'), perkText: milkyView.querySelector('[data-mw-perk-text]'),
         perkBar: milkyView.querySelector('[data-mw-perk-bar]'), perkLeft: milkyView.querySelector('[data-mw-perk-left]'),
         atomText: milkyView.querySelector('[data-mw-atom-text]'), atomElectrons: milkyView.querySelectorAll('[data-mw-atom-electron]'),
+        atomShells: milkyView.querySelectorAll('[data-mw-atom-shell]'),
+        currencies: [...milkyView.querySelectorAll('[data-mw-currency]')],
     };
+    // Each planet that can be dug, as drawn (data-mw-globe): its clip (the "pac-man"), air, wedge, finished boreholes,
+    // shaft, drill head and sparks, all in Earth's units (a radius of 9) inside the planet's own group
+    const mwGlobes = Object.fromEntries([...mwScene.querySelectorAll('[data-mw-globe]')].map((globe) => {
+        const id = globe.dataset.mwGlobe;
+        const find = (name) => globe.querySelector('[data-mw-' + name + ']');
+        return [id, {
+            pac: mwScene.querySelector('[data-mw-pac="' + id + '"]'), air: find('air'), cut: find('cut'), shaft: find('shaft'),
+            arcs: find('arcs'), edges: find('edges'), head: find('head'), sparks: find('sparks'), holes: find('holes'),
+            shaftLines: globe.querySelectorAll('[data-mw-shaft-line]'), sparkDots: globe.querySelectorAll('[data-mw-spark]'),
+            slices: Object.fromEntries([...globe.querySelectorAll('[data-mw-slice]')].map((node) => [node.dataset.mwSlice, node])),
+        }];
+    }));
     const mw = {
         W: 0, // the scene's width in px (0 while it can't be seen)
         level: 'system', planet: 'earth', // where the camera is, or is flying to
         cam: null, flight: null, // {from, to, t0, dur, fromLevel, toLevel} while flying
-        t: 1, open: 0, // how far through the flight, and how open Earth's wedge is (0 to 1)
-        depth: 0, rot: 0, // Earth's depth (km), and how far its land has turned (0 to 18, one copy of it)
+        t: 1, open: 0, // how far through the flight, and how open the planet's wedge is (0 to 1)
+        depth: 0, rot: 0, // the shown planet's depth (km, mwShown()), and how far Earth's land has turned (0 to 18, one copy of it)
+        shafts: 0, // the boreholes finished before the one the shaft shows (each drawn as a shaft and a rig, 12 at most)
         raf: 0, last: 0, lastDig: -1e9, hinted: false, wheelAt: 0, toastTimer: 0,
         floats: [], floatId: 0, // the "+X km" floats: {id, t, text, node}
     };
@@ -3560,16 +3692,25 @@
     }
 
     const mwSmooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const mwCanDig = (planetId) => PLANETS[planetId] !== undefined && saveState?.milkyWay?.planets[planetId] !== undefined;
+    // A planet that can be dug and is open (dug into yet or not: the first click puts it in the save, planetStart())
+    const mwCanDig = (planetId) => MW_INSIDE[planetId] !== undefined && PLANETS[planetId] !== undefined && !!saveState?.milkyWay
+        && planetOpen(saveState, planetId);
+    // The planet the page shows (its depth panel, drills, trees and perks): the one the scene is on if it can be dug,
+    // otherwise Earth
+    const mwShown = () => (mwCanDig(mw.planet) ? mw.planet : 'earth');
+    const mwDepthOf = (planetId) => (saveState?.milkyWay?.planets[planetId] ? digDepth(saveState, planetId) : 0);
     const mwN = (value) => value.toFixed(4);
     const mwPx = (value) => value.toFixed(1) + 'px';
-    const mwLog = (depth) => Math.log10(1 + depth) / Math.log10(1 + planetEnd('earth')); // the gauge's scale, 0 to 1
+    const mwInside = (planetId) => (MW_INSIDE[planetId] ? planetId : 'earth');
+    // the gauge's scale for a planet, 0 to 1
+    const mwLog = (depth, planetId = mw.planet) => Math.log10(1 + depth) / Math.log10(1 + planetEnd(mwInside(planetId)));
 
-    // How far from Earth's centre a depth is drawn, as a share of the radius
-    function mwShare(depth) {
-        for (let i = 1; i < MW_SECTION.length; i++) {
-            const [toKm, toShare] = MW_SECTION[i];
-            const [fromKm, fromShare] = MW_SECTION[i - 1];
+    // How far from a planet's centre a depth is drawn, as a share of the radius
+    function mwShare(depth, planetId = mw.planet) {
+        const section = MW_INSIDE[mwInside(planetId)].section;
+        for (let i = 1; i < section.length; i++) {
+            const [toKm, toShare] = section[i];
+            const [fromKm, fromShare] = section[i - 1];
             if (depth <= toKm) return fromShare + (toShare - fromShare) * (depth - fromKm) / (toKm - fromKm);
         }
         return 0;
@@ -3599,11 +3740,14 @@
             const pr = Math.min(110, W * 0.22);
             return aim(p.x, p.y, pr / fit, isEarth ? Math.max(pr + 22, cx - 0.583 * pr) : cx, 150);
         }
-        const k = mwLog(depth);
-        const base = 78 + (34 - 78) * k * k * (3 - 2 * k);
-        const headY = MW_EARTH.y - MW_EARTH.r * mwShare(depth);
-        if (wide) return { x: MW_EARTH.x + 2, y: headY + 1.2, s: base };
-        return aim(MW_EARTH.x, headY, base * Math.max(0.3, W / 1180) ** 0.6, W * 0.36, 230);
+        // Inside: the same framing for every planet, as it's drawn in Earth's units made smaller (size: how much)
+        const g = mwPlanets[mwInside(planetId)];
+        const size = g.r / MW_EARTH.r;
+        const k = mwLog(depth, planetId);
+        const base = (78 + (34 - 78) * k * k * (3 - 2 * k)) / size;
+        const headY = g.y - g.r * mwShare(depth, planetId);
+        if (wide) return { x: g.x + 2 * size, y: headY + 1.2 * size, s: base };
+        return aim(g.x, headY, base * Math.max(0.3, W / 1180) ** 0.6, W * 0.36, 230);
     }
 
     // ----- Built once: the stars, the planets' labels and buttons, the floats and the depth gauge
@@ -3645,24 +3789,30 @@
     }
 
     // The gauge: the layers as bands, then a tick, a lead line and a label for the surface and each landmark
-    // (CONFIG.landmarks, the same list as the toasts), the labels pushed apart to 16 px at least, and the marker
+    // (CONFIG.landmarks, the same list as the toasts), the labels pushed apart to 16 px at least, and the marker. Built
+    // for the planet shown, and again when that changes (mwRender()).
     const mwMarks = [];
     let mwMarker = null;
     let mwBarMarker = null;
-    {
+    let mwGaugeFor = null; // the planet it's built for
+    function mwBuildGauge(planetId) {
+        mwGaugeFor = planetId;
+        mwEls.gauge.replaceChildren();
+        mwEls.bar.replaceChildren();
+        mwMarks.length = 0;
         let top = 0;
-        const layers = Object.values(PLANETS.earth.layers);
+        const layers = Object.entries(PLANETS[planetId].layers);
         const track = element('div', 'miner-mw-bar-track');
-        layers.forEach((layer, index) => {
-            const y0 = MW_GAUGE * mwLog(top);
-            const y1 = MW_GAUGE * mwLog(layer.to);
+        layers.forEach(([layerId, layer], index) => {
+            const y0 = MW_GAUGE * mwLog(top, planetId);
+            const y1 = MW_GAUGE * mwLog(layer.to, planetId);
             const band = element('div', 'miner-mw-band' + (index === layers.length - 1 ? ' is-last' : ''));
             band.style.top = mwPx(y0);
             band.style.height = mwPx(y1 - y0);
-            band.style.background = MW_LAYER_COLOURS[Object.keys(PLANETS.earth.layers)[index]] ?? '#888';
+            band.style.background = MW_INSIDE[planetId].colours[layerId] ?? '#888';
             mwEls.gauge.append(band);
             const piece = element('div');
-            piece.style.flex = '0 0 ' + (100 * (mwLog(layer.to) - mwLog(top))).toFixed(2) + '%';
+            piece.style.flex = '0 0 ' + (100 * (mwLog(layer.to, planetId) - mwLog(top, planetId))).toFixed(2) + '%';
             piece.style.background = band.style.background;
             track.append(piece);
             top = layer.to;
@@ -3670,8 +3820,8 @@
         mwBarMarker = element('div', 'miner-mw-bar-marker');
         mwEls.bar.append(track, mwBarMarker);
 
-        const points = [{ depth: 0, label: 'Surface, 0 km' }, ...(CONFIG.landmarks.earth ?? [])].map((landmark) => ({
-            depth: landmark.depth, text: landmark.label, y: MW_GAUGE * mwLog(landmark.depth),
+        const points = [{ depth: 0, label: 'Surface, 0 km' }, ...(CONFIG.landmarks[planetId] ?? [])].map((landmark) => ({
+            depth: landmark.depth, text: landmark.label, y: MW_GAUGE * mwLog(landmark.depth, planetId),
         }));
         points.forEach((point, i) => { point.ly = i === 0 ? point.y : Math.max(point.y, points[i - 1].ly + 16); });
         points.at(-1).ly = Math.min(points.at(-1).ly, MW_GAUGE);
@@ -3702,61 +3852,102 @@
         return (MW_LAYER_WORDS[layer.id] ? MW_LAYER_WORDS[layer.id] + ': drills' : 'Drills') + ' dig at ' + speed + '.';
     }
 
-    function mwRender(planet, isDone, inAnomaly) {
-        const depth = planet.depth;
+    function mwRender(planetId, planet, isDone, inAnomaly) {
+        if (mwGaugeFor !== planetId) mwBuildGauge(planetId);
+        const called = PLANETS[planetId].called;
+        const depth = planet.hole ?? planet.depth; // the borehole being dug, if there is one (digDepth())
+        // Earth's boreholes: the finished ones before the one the shaft shows (all of them while a new one is dug), drawn
+        // whichever planet is shown
+        const earth = saveState.milkyWay.planets.earth;
+        const shafts = Math.max(0, (earth.boreholes ?? 0) - ((earth.hole ?? null) === null ? 1 : 0));
+        const hasHoles = PLANETS[planetId].boreholes === true;
+        const holes = hasHoles ? planet.boreholes ?? 0 : 0;
+        if (shafts !== mw.shafts) {
+            mw.shafts = shafts;
+            const drawn = Math.min(shafts, MW_HOLES);
+            mwAttr(mwEls.rigs, 'd', MW_RIG_ANGLES.slice(0, drawn).map((degrees) => {
+                const a = degrees * Math.PI / 180;
+                const at = (r, side) => mwN(r * Math.cos(a) - side * Math.sin(a)) + ' ' + mwN(r * Math.sin(a) + side * Math.cos(a));
+                return 'M' + at(9, -0.28) + 'L' + at(9.75, 0) + 'L' + at(9, 0.28) + 'M' + at(9.25, -0.19) + 'L' + at(9.25, 0.19);
+            }).join(''));
+            mwText(mwEls.rigsMore, shafts > MW_HOLES ? '+' + (shafts - MW_HOLES) : '');
+            mwDraw(performance.now());
+        }
+        mwEls.holesCount.hidden = !hasHoles || holes === 0;
+        mwText(mwEls.holesCount, 'Boreholes: ' + holes.toLocaleString('en-US') + ' (+' + Math.round(CONFIG.boreholeDig * 100 * Math.min(holes, CONFIG.boreholeCap)) + '% digging'
+            + (holes >= CONFIG.boreholeCap ? ', the most there is' : '') + ')');
+        mwEls.borehole.hidden = !(isDone && !inAnomaly && hasHoles);
         if (depth !== mw.depth) {
             mw.depth = depth;
             if (mw.level === 'inside' || mw.flight) mwKick(); // the camera follows the drill head
             else mwDraw(performance.now()); // the shaft is drawn anyway, for the planet level's wedge
         }
-        const layer = layerAt('earth', depth);
+        const layer = layerAt(planetId, depth);
         mwText(mwEls.depth, formatKm(depth));
         mwText(mwEls.chip, layer ? layer.name : 'The centre');
         mwAttr(mwEls.chip, 'class', 'miner-mw-chip is-' + (layer ? layer.id : 'centre'));
         mwText(mwEls.hard, layer ? mwLayerWords(layer) : 'Every layer dug, all the way through.');
-        mwStyle(mwMarker, 'transform', 'translateY(' + mwPx(MW_GAUGE * mwLog(depth)) + ')');
-        mwStyle(mwBarMarker, 'left', (100 * mwLog(depth)).toFixed(2) + '%');
+        mwStyle(mwMarker, 'transform', 'translateY(' + mwPx(MW_GAUGE * mwLog(depth, planetId)) + ')');
+        mwStyle(mwBarMarker, 'left', (100 * mwLog(depth, planetId)).toFixed(2) + '%');
         for (const [at, mark] of mwMarks) {
             if (mark.classList.contains('is-past') !== depth >= at) mark.classList.toggle('is-past', depth >= at);
         }
-        const next = (CONFIG.landmarks.earth ?? []).find((landmark) => landmark.depth > depth);
-        mwText(mwEls.next, next ? 'Next: ' + next.name + ' in ' + formatKm(next.depth - depth) : 'You reached the centre of the Earth.');
+        const next = (CONFIG.landmarks[planetId] ?? []).find((landmark) => landmark.depth > depth);
+        mwText(mwEls.next, next ? 'Next: ' + next.name + ' in ' + formatKm(next.depth - depth)
+            : 'You reached the centre of ' + (planetId === 'earth' ? 'the Earth' : called) + '.');
+        mwEls.next.hidden = !mwEls.borehole.hidden; // the button takes its place, so the panel still fits the gauge
 
         // The cards under the scene: the drills, the next perk and the atom
         const drills = Object.values(planet.drills).reduce((total, count) => total + count, 0);
         mwText(mwEls.drillsText, drills === 0
             ? 'Drills dig on their own, even while you\'re away. Each kind of drill has its own skill tree.'
-            : 'Your ' + drills.toLocaleString('en-US') + ' drill' + (drills === 1 ? ' digs' : 's dig') + ' on their own, even while you\'re away. Each kind of drill has its own skill tree.');
+            : 'Your ' + drills.toLocaleString('en-US') + ' drill' + (drills === 1 ? '' : 's') + ' on ' + called + (drills === 1 ? ' digs' : ' dig')
+                + ' on their own, even while you\'re away. Each kind of drill has its own skill tree.');
         const perks = [];
         let top = 0;
         let from = 0;
-        for (const layerHere of Object.values(PLANETS.earth.layers)) {
+        for (const layerHere of Object.values(PLANETS[planetId].layers)) {
             if (layerHere.perk !== undefined) {
                 perks.push({ at: top, from, perk: LAYER_PERKS[layerHere.perk] });
                 from = top;
             }
             top = layerHere.to;
         }
-        perks.push({ at: top, from, perk: LAYER_PERKS[PLANETS.earth.centrePerk] });
-        const nextPerk = perks.find((item) => depth < item.at);
-        const where = (at) => (CONFIG.landmarks.earth ?? []).find((landmark) => landmark.depth === at)?.name ?? formatKm(at) + ' down';
+        perks.push({ at: top, from, perk: LAYER_PERKS[PLANETS[planetId].centrePerk] });
+        const nextPerk = perks.find((item) => planet.depth < item.at); // the perks come from the first hole, never a borehole
+        const where = (at) => (CONFIG.landmarks[planetId] ?? []).find((landmark) => landmark.depth === at)?.name ?? formatKm(at) + ' down';
         mwText(mwEls.perkText, nextPerk
             ? nextPerk.perk.name + ', at ' + where(nextPerk.at) + ' (' + formatKm(nextPerk.at) + '). ' + nextPerk.perk.text
-            : 'Every perk on Earth is yours.' + (planetOpen(saveState, 'moon') ? ' The Moon is open.' : ''));
-        mwStyle(mwEls.perkBar, 'transform', 'scaleX(' + (nextPerk ? Math.max(0, Math.min(1, (depth - nextPerk.from) / (nextPerk.at - nextPerk.from))) : 1).toFixed(4) + ')');
-        mwText(mwEls.perkLeft, nextPerk ? formatKm(nextPerk.at - depth) + ' to go' : 'Done');
-        const earthElectrons = Object.keys(ELECTRONS).filter((id) => ELECTRONS[id].planet === 'earth');
-        const learned = earthElectrons.filter((id) => saveState.milkyWay.electrons[id] !== undefined).length;
-        mwEls.atomElectrons.forEach((dot, index) => mwAttr(dot, 'class', 'miner-mw-atom-electron' + (index < learned ? '' : ' is-empty')));
-        mwText(mwEls.atomText, 'Shell 1 is Earth, with ' + learned + ' of its ' + earthElectrons.length + ' electrons learned. The Moon adds shell 2, with room for 8 more.');
+            : 'Every perk on ' + called + ' is yours.' + (planetId === 'earth' && planetOpen(saveState, 'moon') ? ' The Moon is open.'
+                : planetId === 'moon' && planetOpen(saveState, 'mars') ? ' Mars is open.' : ''));
+        mwStyle(mwEls.perkBar, 'transform', 'scaleX(' + (nextPerk ? Math.max(0, Math.min(1, (planet.depth - nextPerk.from) / (nextPerk.at - nextPerk.from))) : 1).toFixed(4) + ')');
+        mwText(mwEls.perkLeft, nextPerk ? formatKm(nextPerk.at - planet.depth) + ' to go' : 'Done');
+        // The atom in small: each open planet's shell with its electrons learned filled in, and the next planet's to come
+        const shellWords = [];
+        for (const [shellPlanet, shellOf] of Object.entries(PLANETS)) {
+            const ids = Object.keys(ELECTRONS).filter((id) => ELECTRONS[id].planet === shellPlanet);
+            const learned = ids.filter((id) => saveState.milkyWay.electrons[id] !== undefined).length;
+            const isOpen = planetOpen(saveState, shellPlanet);
+            [...mwEls.atomElectrons].filter((dot) => dot.dataset.mwAtomElectron === shellPlanet)
+                .forEach((dot, index) => mwAttr(dot, 'class', 'miner-mw-atom-electron' + (isOpen && index < learned ? '' : ' is-empty')));
+            mwEls.atomShells.forEach((ring) => { if (ring.dataset.mwAtomShell === shellPlanet) mwAttr(ring, 'class', 'miner-mw-atom-shell' + (isOpen ? '' : ' is-empty')); });
+            if (isOpen) shellWords.push('Shell ' + shellOf.shell + ' is ' + shellOf.called + ', with ' + learned + ' of its ' + ids.length + ' electrons learned.');
+            else if (shellWords.length === Object.keys(PLANETS).indexOf(shellPlanet)) { // only the next planet to open
+                shellWords.push(shellOf.called.charAt(0).toUpperCase() + shellOf.called.slice(1) + ' adds shell ' + shellOf.shell
+                    + ', with room for ' + 2 * shellOf.shell * shellOf.shell + ' more.');
+            }
+        }
+        mwText(mwEls.atomText, shellWords.join(' '));
 
         mwRenderCard(isDone, inAnomaly);
     }
 
     // The planet card, the Moon's tag, the menu's names and the hint: what they say depends on the planet and the level
-    function mwRenderCard(isDone = saveState ? planetDone(saveState, 'earth') : false, inAnomaly = (saveState?.anomaly ?? null) !== null) {
+    function mwRenderCard(isDone = saveState?.milkyWay ? planetDone(saveState, mwShown()) : false, inAnomaly = (saveState?.anomaly ?? null) !== null) {
         const planet = mwPlanets[mw.planet] ?? MW_EARTH;
         const isEarth = mw.planet === 'earth';
+        const canDig = mwCanDig(mw.planet); // a planet with layers, open
+        const called = planet.inName ?? planet.name;
         // Planets past Earth open with a Knowledge Level (CONFIG.planetUnlocks), never with Earth's centre
         const knowLevel = saveState?.milkyWay ? knowledgeLevel(saveState) : 0;
         const moonLevel = CONFIG.planetUnlocks.moon.level;
@@ -3767,16 +3958,20 @@
         const level = mw.flight ? mw.flight.toLevel : mw.level;
         mwText(mwEls.cardName, planet.name);
         mwText(mwEls.cardFact, planet.fact);
-        mwText(mwEls.cardStatusText, isEarth ? 'Your hole is ' + formatKm(mw.depth) + ' deep.'
+        const holes = isEarth ? saveState?.milkyWay?.planets.earth.boreholes ?? 0 : 0;
+        const digging = isEarth && (saveState?.milkyWay?.planets.earth.hole ?? null) !== null;
+        mwText(mwEls.cardStatusText, canDig ? (digging ? 'Borehole ' + (holes + 1).toLocaleString('en-US') : 'Your hole')
+            + ' is ' + formatKm(mwDepthOf(mw.planet)) + ' deep.' + (holes > 0 ? ' Boreholes finished: ' + holes.toLocaleString('en-US') + '.' : '')
             : isOpen ? planet.name + ' is open. Its layers come in a later update.'
                 : unlock !== undefined ? 'Opens at Knowledge Level ' + unlock.level + '. You\'re at level ' + knowLevel + '.' : planet.status);
-        mwAttr(mwEls.cardStatus, 'class', 'miner-mw-card-status' + (isEarth ? ' is-earth' : isOpen ? ' is-open' : ''));
-        mwEls.cardProgress.hidden = isEarth || isOpen || unlock === undefined;
+        mwAttr(mwEls.cardStatus, 'class', 'miner-mw-card-status' + (canDig ? ' is-earth' : isOpen ? ' is-open' : ''));
+        mwEls.cardProgress.hidden = canDig || isEarth || isOpen || unlock === undefined;
         if (!mwEls.cardProgress.hidden) mwKnowledgeBar(mwEls.cardProgress, mwEls.cardProgressFill, unlock.level);
         mwEls.cardNext.hidden = !(isEarth && narrow);
         mwText(mwEls.cardNext, moonOpen ? 'The Moon is open. Tap it to fly there.' : 'Next: the Moon. It opens at Knowledge Level ' + moonLevel + '.');
-        mwEls.cardEnter.hidden = !mwCanDig(mw.planet);
+        mwEls.cardEnter.hidden = !canDig;
         mwEls.backEarth.hidden = isEarth;
+        mwAttr(mwEls.earthHit, 'aria-label', 'Look inside ' + called);
         mwText(mwEls.moonHead, moonOpen ? 'The Moon' : 'Next: the Moon');
         mwText(mwEls.moonSub, moonOpen ? 'Open: fly there' : 'Opens at Knowledge Level ' + moonLevel);
         mwText(mwEls.railPlanet, planet.name);
@@ -3789,10 +3984,10 @@
         const hint = level === 'system'
             ? (narrow ? 'Tap a planet to fly there.' : 'Click a planet to fly there.' + (wheel ? ' Scroll to zoom in and out.' : ''))
             : level === 'planet'
-                ? (isEarth ? (wheel ? 'Click Earth or scroll in to look inside. Scroll out for the whole Solar System.' : 'Click Earth to look inside.')
+                ? (canDig ? (wheel ? 'Click ' + called + ' or scroll in to look inside. Scroll out for the whole Solar System.' : 'Click ' + called + ' to look inside.')
                     : 'This world is not open yet.' + (wheel ? ' Scroll out to see the whole Solar System.' : ''))
                 : inAnomaly ? 'You\'re in an Anomaly: the digging waits until you\'re back.'
-                    : isDone ? 'You reached the centre of the Earth. Your drills have nothing left to dig.'
+                    : isDone ? (isEarth ? 'You reached the centre of the Earth. Start a new borehole to dig again.' : 'You reached the centre of ' + called + '.')
                         : 'Click the planet to dig. Your drills keep digging while you are away.';
         mwText(mwEls.hint, hint);
         mwEls.hint.hidden = narrow && level !== 'system';
@@ -3816,6 +4011,8 @@
         if (level === 'inside' && !mwCanDig(planetId)) return;
         if (!mw.flight && level === mw.level && planetId === mw.planet) return;
         if (mw.cam === null) return;
+        const otherPlanet = planetId !== mw.planet;
+        if (otherPlanet) mw.depth = mwDepthOf(planetId); // the inside view follows that planet's digging now
         const from = mw.cam;
         const to = mwCamFor(level, planetId, mw.depth, mw.W);
         const dur = isMotionReduced() ? 1 : Math.min(1600, Math.max(700, 650 + 280 * Math.abs(Math.log(to.s / from.s))));
@@ -3828,6 +4025,7 @@
         const focused = document.activeElement;
         if (focused && mwScene.contains(focused) && !Object.values(mwEls.rail).includes(focused)) mwEls.rail[level].focus({ preventScroll: true });
         mwLevelClasses();
+        if (otherPlanet && saveState?.milkyWay) renderMilkyWay(); // its drills, depth panel and perks
         mwRenderCard();
         mwKick();
     }
@@ -3892,8 +4090,9 @@
         const c = mw.cam;
         const W = mw.W;
         const cx = W / 2;
-        const R = MW_EARTH.r;
-        const E = MW_EARTH;
+        const R = MW_EARTH.r; // every globe is drawn in Earth's units
+        const E = mwPlanets[mwInside(mw.planet)]; // the planet the camera can look inside, and how much smaller than Earth
+        const size = E.r / R;
         const X = (x) => cx + (x - c.x) * c.s;
         const Y = (y) => MW_MIDDLE + (y - c.y) * c.s;
         const still = isMotionReduced();
@@ -3919,35 +4118,46 @@
         mwAttr(mwEls.land, 'transform', 'translate(' + (-mw.rot).toFixed(3) + ' 0)');
         mwAttr(mwEls.clouds, 'transform', 'translate(' + (-((mw.rot * 1.3) % 18)).toFixed(3) + ' 0)');
 
-        // Earth's wedge: the globe clipped to a pac-man and the pieces of the cut as wide as it's open
-        const open = mw.open;
-        const angle = (-90 + open * 90) * Math.PI / 180;
-        const ca = Math.cos(angle);
-        const sa = Math.sin(angle);
-        const pie = (r) => 'M0 0L0 ' + mwN(-r) + 'A' + mwN(r) + ' ' + mwN(r) + ' 0 0 1 ' + mwN(r * ca) + ' ' + mwN(r * sa) + 'Z';
-        const arc = (r) => 'M0 ' + mwN(-r) + 'A' + mwN(r) + ' ' + mwN(r) + ' 0 0 1 ' + mwN(r * ca) + ' ' + mwN(r * sa);
-        if (!mwSame(mwEls.cut, 'open', open)) {
-            mwAttr(mwEls.pac, 'd', open * 90 < 0.3 ? 'M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z' : 'M0 0L' + mwN(R * ca) + ' ' + mwN(R * sa) + 'A9 9 0 1 1 0 -9Z');
-            for (const [slice, top] of Object.entries(MW_SLICES)) mwAttr(mwEls.slices[slice], 'd', pie(R * mwShare(top)));
-            const arcs = (CONFIG.landmarks.earth ?? []).map((landmark) => landmark.depth)
-                .filter((at) => !Object.values(MW_SLICES).includes(at) && at < planetEnd('earth') && !Object.values(PLANETS.earth.layers).some((layer) => layer.to === at));
-            mwAttr(mwEls.arcs, 'd', arcs.map((at) => arc(R * mwShare(at))).join(''));
-            mwAttr(mwEls.edges, 'd', 'M0 0L0 -9M0 0L' + mwN(R * ca) + ' ' + mwN(R * sa));
-            mwAttr(mwEls.cut, 'opacity', open.toFixed(3));
-            mwAttr(mwEls.shaft, 'opacity', open.toFixed(3));
-            mwAttr(mwEls.air, 'opacity', (1 - open * 0.7).toFixed(3));
+        // Each globe's wedge: the globe clipped to a pac-man and the pieces of the cut as wide as it's open (only the
+        // one the camera is on opens)
+        for (const [globeId, globe] of Object.entries(mwGlobes)) {
+            const open = globeId === mwInside(mw.planet) ? mw.open : 0;
+            const angle = (-90 + open * 90) * Math.PI / 180;
+            const ca = Math.cos(angle);
+            const sa = Math.sin(angle);
+            const pie = (r) => 'M0 0L0 ' + mwN(-r) + 'A' + mwN(r) + ' ' + mwN(r) + ' 0 0 1 ' + mwN(r * ca) + ' ' + mwN(r * sa) + 'Z';
+            const arc = (r) => 'M0 ' + mwN(-r) + 'A' + mwN(r) + ' ' + mwN(r) + ' 0 0 1 ' + mwN(r * ca) + ' ' + mwN(r * sa);
+            if (mwSame(globe.cut, 'open', open + ':' + (globe.holes ? mw.shafts : 0))) continue;
+            if (globe.holes) { // Earth's boreholes finished before: shafts to the centre, spread over the open wedge
+                const drawn = Math.min(mw.shafts, MW_HOLES);
+                mwAttr(globe.holes, 'd', Array.from({ length: drawn }, (_, i) => {
+                    const a = (-90 + open * 90 * (i + 1) / (drawn + 1)) * Math.PI / 180;
+                    return 'M' + mwN(R * Math.cos(a)) + ' ' + mwN(R * Math.sin(a)) + 'L0 0';
+                }).join(''));
+            }
+            mwAttr(globe.pac, 'd', open * 90 < 0.3 ? 'M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z' : 'M0 0L' + mwN(R * ca) + ' ' + mwN(R * sa) + 'A9 9 0 1 1 0 -9Z');
+            const slices = MW_INSIDE[globeId].slices;
+            for (const [slice, top] of Object.entries(slices)) mwAttr(globe.slices[slice], 'd', pie(R * mwShare(top, globeId)));
+            const arcs = (CONFIG.landmarks[globeId] ?? []).map((landmark) => landmark.depth)
+                .filter((at) => !Object.values(slices).includes(at) && at < planetEnd(globeId) && !Object.values(PLANETS[globeId].layers).some((layer) => layer.to === at));
+            mwAttr(globe.arcs, 'd', arcs.map((at) => arc(R * mwShare(at, globeId))).join(''));
+            mwAttr(globe.edges, 'd', 'M0 0L0 -9M0 0L' + mwN(R * ca) + ' ' + mwN(R * sa));
+            mwAttr(globe.cut, 'opacity', open.toFixed(3));
+            mwAttr(globe.shaft, 'opacity', open.toFixed(3));
+            if (globe.air) mwAttr(globe.air, 'opacity', (1 - open * 0.7).toFixed(3));
         }
 
-        // The shaft down to the depth dug, and the drill head (shaking for a moment after a dig)
+        // The shaft down to the depth dug, and the drill head (shaking for a moment after a dig), in the planet looked into
+        const globe = mwGlobes[mwInside(mw.planet)];
         const headY = -R * mwShare(mw.depth);
         const since = now - mw.lastDig;
         const shake = since < 260 && !still ? Math.sin(now / 14) * 0.05 * (1 - since / 260) : 0;
-        mwEls.shaftLines.forEach((line) => mwAttr(line, 'y2', mwN(headY)));
-        mwAttr(mwEls.head, 'd', 'M' + mwN(-0.17 + shake) + ' ' + mwN(headY - 0.24) + 'L' + mwN(0.17 + shake) + ' ' + mwN(headY - 0.24) + 'L' + mwN(shake) + ' ' + mwN(headY + 0.1) + 'Z');
-        mwAttr(mwEls.sparks, 'opacity', since < 500 ? '1' : '0.3');
+        globe.shaftLines.forEach((line) => mwAttr(line, 'y2', mwN(headY)));
+        mwAttr(globe.head, 'd', 'M' + mwN(-0.17 + shake) + ' ' + mwN(headY - 0.24) + 'L' + mwN(0.17 + shake) + ' ' + mwN(headY - 0.24) + 'L' + mwN(shake) + ' ' + mwN(headY + 0.1) + 'Z');
+        mwAttr(globe.sparks, 'opacity', since < 500 ? '1' : '0.3');
         [[-0.22, 0.02], [0.24, -0.04], [0.06, 0.18]].forEach(([sx, sy], i) => {
-            mwAttr(mwEls.sparkDots[i], 'cx', mwN(shake + sx));
-            mwAttr(mwEls.sparkDots[i], 'cy', mwN(headY + sy));
+            mwAttr(globe.sparkDots[i], 'cx', mwN(shake + sx));
+            mwAttr(globe.sparkDots[i], 'cy', mwN(headY + sy));
         });
 
         // The Solar System's labels and buttons
@@ -3966,16 +4176,19 @@
             }
         }
 
-        // Earth's button and the Moon's ring and tag (the planet level, on Earth)
+        // The planet's button to look inside (the planet level, on one that can be dug), and the Moon's ring and tag (on Earth)
+        const aGlobe = mwCanDig(mw.planet) ? aPlanet : 0;
+        mwShow(mwEls.earthHit, aGlobe, live(aGlobe));
+        if (aGlobe > 0) {
+            const globeSize = 2 * E.r * c.s;
+            mwStyle(mwEls.earthHit, 'width', mwPx(globeSize));
+            mwStyle(mwEls.earthHit, 'height', mwPx(globeSize));
+            mwStyle(mwEls.earthHit, 'transform', 'translate(' + mwPx(X(E.x) - globeSize / 2) + ',' + mwPx(Y(E.y) - globeSize / 2) + ')');
+        }
         const aEarth = isEarth ? aPlanet : 0;
-        mwShow(mwEls.earthHit, aEarth, live(aEarth));
         mwShow(mwEls.moonRing, aEarth, live(aEarth));
         mwShow(mwEls.moonTag, aEarth, live(aEarth));
         if (aEarth > 0) {
-            const earthSize = 2 * R * c.s;
-            mwStyle(mwEls.earthHit, 'width', mwPx(earthSize));
-            mwStyle(mwEls.earthHit, 'height', mwPx(earthSize));
-            mwStyle(mwEls.earthHit, 'transform', 'translate(' + mwPx(X(E.x) - earthSize / 2) + ',' + mwPx(Y(E.y) - earthSize / 2) + ')');
             const moon = mwPlanets.moon;
             const ring = Math.max(44, 2 * moon.r * c.s + 16);
             mwStyle(mwEls.moonRing, 'width', mwPx(ring));
@@ -3986,8 +4199,8 @@
 
         // Inside: the hint to dig (until the first dig) and the "+X km" floats rising from the drill head
         const headX = X(E.x);
-        const headScreenY = Y(E.y + headY);
-        const hintAlpha = mw.hinted ? 0 : aInside;
+        const headScreenY = Y(E.y + headY * size);
+        const hintAlpha = mw.hinted || earthButton.disabled ? 0 : aInside; // not at the centre, where there's nothing to dig
         mwShow(mwEls.digHint, hintAlpha, false);
         if (hintAlpha > 0) mwStyle(mwEls.digHint, 'transform', 'translate(' + mwPx(headX + 20) + ',' + mwPx(headScreenY - 16) + ')');
         mw.floats = mw.floats.filter((item) => {
@@ -4073,9 +4286,16 @@
         if (!button || button.disabled || button === earthButton) return;
         if (button.dataset.mwGo) mwGoTo(button.dataset.mwGo);
         else if (button.dataset.mwFly) mwGoTo('planet', button.dataset.mwFly);
-        else if (button === mwEls.earthHit) mwGoTo('inside', 'earth');
+        else if (button === mwEls.earthHit) mwGoTo('inside', mw.planet);
         else if (button === mwEls.moonRing || button === mwEls.moonTag) mwGoTo('planet', 'moon');
         else if (button === mwEls.backEarth) mwGoTo('planet', 'earth');
+        else if (button === mwEls.borehole) { // back to the top for a new borehole, and the drills start on it
+            if (!act({ type: 'borehole', planet: 'earth' })) return;
+            sound('buy');
+            renderMilkyWay();
+            saveSoon();
+            earthButton.focus();
+        }
     });
 
     // The mouse wheel: only when there's a level to go to that way, then the page doesn't scroll (at most one level
@@ -4177,10 +4397,11 @@
         if (seenKnowledgeLevel !== null && level > seenKnowledgeLevel) {
             toast('milkyWay', 'Knowledge Level ' + level + '! Digging is now ' + Math.round(level * CONFIG.knowledgeDig * 100)
                 + '% faster everywhere in the Milky Way.', 'is-landmark', 6000);
-            for (const unlock of Object.values(CONFIG.planetUnlocks)) {
+            for (const [planetId, unlock] of Object.entries(CONFIG.planetUnlocks)) {
                 if (unlock.level > seenKnowledgeLevel && unlock.level <= level) {
                     const name = unlock.name.charAt(0).toUpperCase() + unlock.name.slice(1);
-                    toast('milkyWay', name + ' is open! As humans learn more, we learn to travel further. Its layers come in a later update.', 'is-welcome', 9000);
+                    toast('milkyWay', name + ' is open! As humans learn more, we learn to travel further. '
+                        + (PLANETS[planetId] ? 'Fly there in the Milky Way to start digging, in ' + PLANETS[planetId].currency + '.' : 'Its layers come in a later update.'), 'is-welcome', 9000);
                 }
             }
             sound('achievement');
@@ -4190,6 +4411,39 @@
 
     let milkyKey = '';
     let pickedElectron = Object.keys(ELECTRONS)[0]; // the one described next to the atom
+
+    // The game as the page shows a planet: an open planet nothing has been done on yet is shown as it will be once
+    // something is (newPlanet(); the first action there puts it in the save, planetStart()). Only ever read.
+    function viewState(planetId) {
+        if (!saveState.milkyWay || saveState.milkyWay.planets[planetId] || !planetOpen(saveState, planetId)) return saveState;
+        return { ...saveState, milkyWay: { ...saveState.milkyWay, planets: { ...saveState.milkyWay.planets, [planetId]: newPlanet(planetId) } } };
+    }
+
+    // Dust storms (stormOn()): the haze over Mars in the scene while one blows there (on a Mars being dug), and on the
+    // shown planet, if it has storms, a line in the depth panel on the one blowing or the next
+    function mwRenderStorm(planetId, view, isDone) {
+        const mars = saveState.milkyWay.planets.mars;
+        const blowing = stormOn(saveState, saveState.tick);
+        mwAttr(mwEls.storm, 'display', mars && !planetDone(saveState, 'mars') && blowing && saveState.anomaly === null ? 'inline' : 'none'); // (an SVG group has no hidden)
+        const hasStorms = PLANETS[planetId].storms === true && !isDone && saveState.anomaly === null;
+        mwEls.stormLine.hidden = !hasStorms;
+        if (!hasStorms) return;
+        const tick = view.tick;
+        const n = Math.floor(tick / CONFIG.stormEvery);
+        const start = stormAt(view, n);
+        const end = start + stormMs(view);
+        const shield = Object.entries(ABILITIES).find(([, ability]) => ability.planet === planetId && ability.type === 'shield');
+        const shieldOn = shield !== undefined && abilityOn(view, shield[0]);
+        const shieldName = shield ? ABILITIES[shield[0]].name : '';
+        const next = tick < start ? start : stormAt(view, n + 1);
+        mwText(mwEls.stormLine, blowing
+            ? (shieldOn ? 'Dust storm: ' + shieldName + ' keeps the drills digging. It blows for ' + formatDuration(end - tick) + ' more.'
+                : 'Dust storm: the drills on ' + PLANETS[planetId].called + ' are stopped for ' + formatDuration(end - tick) + ' more. Clicks still dig.'
+                    + (shield && hasNode(view, planetId, shield[1].drill, 'ability') ? ' ' + shieldName + ' keeps them going.' : ''))
+            : 'Next dust storm in ' + formatDuration(next - tick) + ', for ' + formatDuration(stormMs(view)) + '.'
+                + (shieldOn ? ' ' + shieldName + ' is up.' : ''));
+        mwEls.stormLine.classList.toggle('is-blowing', blowing && !shieldOn);
+    }
 
     function renderMilkyWay() {
         const milkyWay = saveState.milkyWay ?? null;
@@ -4207,26 +4461,33 @@
         milkyLocked.hidden = milkyWay !== null;
         if (milkyWay === null || milkyView.hidden) return;
 
-        const planetId = 'earth'; // the only planet so far, and the only one drawn
-        const planet = milkyWay.planets[planetId];
-        const isDone = planetDone(saveState, planetId);
-        const layer = layerAt(planetId, planet.depth);
-        const factor = digFactor(saveState);
+        const planetId = mwShown(); // the planet the scene is on (Earth until another one is open and flown to)
+        const view = viewState(planetId);
+        const planet = view.milkyWay.planets[planetId];
+        const isDone = planetDone(view, planetId);
+        const layer = layerAt(planetId, digDepth(view, planetId));
+        const factor = digFactor(view, planetId);
         milkyView.classList.toggle('is-paused', inAnomaly);
         milkyAnomalyNote.hidden = !inAnomaly;
         mwText(knowledgeText, format(milkyStat(saveState, 'knowledge')));
         renderKnowledgeLevel();
-        mwText(milkyNumbers.currency, format(planet.currency, { decimals: true }));
+        for (const counter of mwEls.currencies) { // each open planet's currency
+            const id = counter.dataset.mwCurrency;
+            counter.hidden = !planetOpen(saveState, id);
+            mwText(counter.querySelector('[data-mw-currency-number]'), format(milkyWay.planets[id]?.currency ?? 0, { decimals: true }));
+        }
         // how far the work goes in the layer the digging is in (all the way during a Meltdown)
-        const hard = layer && !planetAbility(saveState, planetId, 'hardness') ? layer.hard : 1;
-        mwText(milkyNumbers.click, isDone ? '-' : formatKm(clickKm(saveState, planetId) * hard));
-        mwText(milkyNumbers.drills, isDone ? '-' : formatKm(drillKm(saveState, planetId) * factor * hard * 3600) + ' an hour');
+        const hard = layer && !planetAbility(view, planetId, 'hardness') ? layer.hard : 1;
+        const stormStopped = PLANETS[planetId].storms === true && !isDone && stormOn(view, view.tick) && !planetAbility(view, planetId, 'shield');
+        mwText(milkyNumbers.click, isDone ? '-' : formatKm(clickKm(view, planetId) * hard));
+        mwText(milkyNumbers.drills, isDone ? '-' : stormStopped ? 'nothing while the dust storm blows' : formatKm(drillKm(view, planetId) * factor * hard * 3600) + ' an hour');
         earthButton.disabled = inAnomaly || isDone;
-        mwScene.classList.toggle('is-drilling', !isDone && !inAnomaly && drillKm(saveState, planetId) > 0);
-        mwRender(planet, isDone, inAnomaly); // the scene: the shaft, the depth panel, the card and the cards under it
+        mwScene.classList.toggle('is-drilling', !isDone && !inAnomaly && !stormStopped && drillKm(view, planetId) > 0);
+        mwRender(planetId, planet, isDone, inAnomaly); // the scene: the shaft, the depth panel, the card and the cards under it
+        mwRenderStorm(planetId, view, isDone);
 
         // The rest is only built again when something in it changes
-        renderDrills(planetId, inAnomaly, isDone, hard);
+        renderDrills(planetId, view, inAnomaly, isDone, hard);
         renderDrillTree();
         const reached = layerPerks(saveState);
         const electron = ELECTRONS[pickedElectron];
@@ -4235,7 +4496,7 @@
         const exciteCosts = level !== undefined ? { [electron.planet]: exciteCost(pickedElectron, level) } : null;
         const canLearn = level === undefined && !inAnomaly && milkyWay.planets[electron.planet] !== undefined && canPay(saveState, electron.cost);
         const canExcite = exciteCosts !== null && electron.excite && level < max && !inAnomaly && canPay(saveState, exciteCosts);
-        const key = JSON.stringify([reached, milkyWay.electrons, pickedElectron, max, canLearn, canExcite, inAnomaly]);
+        const key = JSON.stringify([planetId, reached, milkyWay.electrons, pickedElectron, max, canLearn, canExcite, inAnomaly]);
         if (key === milkyKey) return;
         milkyKey = key;
 
@@ -4268,9 +4529,10 @@
         electronInfo.name.textContent = electron.name;
         electronInfo.text.textContent = electron.text;
         electronInfo.level.textContent = level === undefined
-            ? 'Not learned yet. It gives ' + milkyEffectText(electron.type, electronValue(pickedElectron, 0)) + '.'
+            ? 'Not learned yet. It gives ' + milkyEffectText(electron.type, electronValue(pickedElectron, 0), undefined, electron.target) + '.'
+                + (milkyWay.planets[electron.planet] ? '' : ' Dig into ' + PLANETS[electron.planet].called + ' first.')
             : (electron.excite ? 'Energy level ' + level + ' of ' + max + ': ' : 'Learned: ')
-                + milkyEffectText(electron.type, electronValue(pickedElectron, level)) + '.';
+                + milkyEffectText(electron.type, electronValue(pickedElectron, level), undefined, electron.target) + '.';
         electronLearn.hidden = level !== undefined;
         electronLearn.disabled = !canLearn;
         electronLearn.textContent = 'Learn for ' + milkyCostText(electron.cost);
@@ -4283,11 +4545,11 @@
         electronInfo.cap.hidden = level === undefined || !electron.excite || level < max;
     }
 
-    // The atom: a shell for each planet opened (shell n has room for 2n² electrons, spread round it), each electron a
+    // The atom: a shell for each planet open (shell n has room for 2n² electrons, spread round it), each electron a
     // button, and the slots with no electron yet as dots
     function renderAtom(milkyWay) {
         atomPicture.querySelectorAll('.miner-atom-shell, .miner-atom-electron').forEach((node) => node.remove());
-        for (const planetId of Object.keys(milkyWay.planets)) {
+        for (const planetId of Object.keys(PLANETS).filter((id) => planetOpen(saveState, id))) {
             const shell = PLANETS[planetId].shell;
             const slots = 2 * shell * shell;
             const ring = element('span', 'miner-atom-shell');
@@ -4334,18 +4596,22 @@
     function announceLandmarks() {
         const milkyWay = saveState?.milkyWay ?? null;
         if (milkyWay === null) return;
-        const now = Object.fromEntries(Object.entries(milkyWay.planets).map(([id, planet]) => [id, planet.depth]));
+        const now = Object.fromEntries(Object.keys(milkyWay.planets).map((id) => [id, digDepth(saveState, id)]));
         for (const [planetId, depth] of Object.entries(now)) {
             const before = seenDepths?.[planetId];
             if (before === undefined || depth <= before) continue;
             const passed = (CONFIG.landmarks[planetId] ?? []).filter((landmark) => landmark.depth > before && landmark.depth <= depth);
             if (passed.length === 0) continue;
             const landmark = passed[passed.length - 1];
-            const perk = landmarkPerk(planetId, landmark.depth);
+            const planet = milkyWay.planets[planetId];
+            const again = planet.hole !== null && planet.hole !== undefined || (planet.boreholes ?? 0) > 1; // not the first hole
+            const perk = again ? null : landmarkPerk(planetId, landmark.depth);
             const isCentre = landmark.depth >= planetEnd(planetId);
             const text = landmark.text + (perk ? ' ' + perk.name + ': ' + perk.text : '')
-                + (isCentre && SKINS[PLANETS[planetId].skin] ? ' And ' + SKINS[PLANETS[planetId].skin].name + ' is a new asteroid skin.' : '');
-            if (planetId === 'earth' && !milkyView.hidden) { // in the scene, between the depth panel and the menu
+                + (isCentre && !again && SKINS[PLANETS[planetId].skin] ? ' And ' + SKINS[PLANETS[planetId].skin].name + ' is a new asteroid skin.' : '')
+                + (isCentre && again ? ' Borehole ' + planet.boreholes.toLocaleString('en-US') + ' is finished'
+                    + (planet.boreholes <= CONFIG.boreholeCap ? ': all digging is ' + Math.round(CONFIG.boreholeDig * 100) + '% faster.' : '.') : '');
+            if (planetId === mwShown() && !milkyView.hidden) { // in the scene, between the depth panel and the menu
                 mwToast(landmark.title, text);
             } else {
                 const item = toast('landmark', '', 'is-landmark', 4500);
@@ -4361,8 +4627,9 @@
         const auto = looksAuto(event, event.detail === 0);
         if (!takeClickToken()) return;
         const shardsBefore = saveState.shardsCaught;
-        const depthBefore = saveState.milkyWay.planets.earth.depth;
-        if (!act(auto ? { type: 'dig', planet: 'earth', count: 1, auto: true } : { type: 'dig', planet: 'earth', count: 1 })) return;
+        const planetId = mwShown(); // the planet looked inside
+        const depthBefore = mwDepthOf(planetId);
+        if (!act(auto ? { type: 'dig', planet: planetId, count: 1, auto: true } : { type: 'dig', planet: planetId, count: 1 })) return;
         if (saveState.shardsCaught > shardsBefore) { // diamond country (digShards())
             toast('shard', 'You dug up a Star Shard! You have ' + saveState.shards + ' now: spend them in the Shard Shop.', 'is-shard', 6000);
             sound('achievement');
@@ -4375,7 +4642,7 @@
         // (crash report #42). The tick's renderMilkyWay() and announceLandmarks() catch the view up afterwards.
         if (performance.now() - event.timeStamp > CLICK_BEHIND_MS || frameGap > SLOW_DRAW_MS) return;
         sound('click');
-        mwDug(saveState.milkyWay.planets.earth.depth - depthBefore); // the drill head shakes and "+X km" rises
+        mwDug(mwDepthOf(planetId) - depthBefore); // the drill head shakes and "+X km" rises
         isMilkyDug = true; // drawn by the next frame(), once for all the clicks before it
     });
     earthButton.addEventListener('keydown', (event) => {
@@ -4394,15 +4661,18 @@
             : button.dataset.drillUnlock ? ['unlock', button.dataset.drillUnlock, 'data-drill-buy']
                 : button.dataset.drillAbility ? ['ability', button.dataset.drillAbility, 'data-drill-ability'] : [null];
         if (type === null) return;
-        if (!act(type === 'ability' ? { type, id } : { type, planet: 'earth', id })) return;
+        const planetId = type === 'ability' ? ABILITIES[id].planet : drillsPlanet;
+        const depthBefore = mwDepthOf(planetId);
+        if (!act(type === 'ability' ? { type, id } : { type, planet: planetId, id })) return;
         sound(type === 'ability' ? 'achievement' : 'buy');
         if (type === 'ability') note('Used ' + ABILITIES[id].name);
+        if (type === 'ability' && ABILITIES[id].type === 'leap' && planetId === mwShown()) mwDug(mwDepthOf(planetId) - depthBefore); // "+2 km"
         renderMilkyWay();
         saveSoon();
         // the list may have been built again, and the button pressed may be disabled now (can't afford the next, full,
         // the ability used): then its card's Skill tree button
         const again = drillList.querySelector('[' + attribute + '="' + id + '"]');
-        const drillId = type === 'ability' ? Object.entries(PLANETS.earth.drills).find(([, drill]) => drill.ability === id)?.[0] : id;
+        const drillId = type === 'ability' ? ABILITIES[id].drill : id;
         (again && !again.disabled ? again : drillList.querySelector('[data-drill-tree="' + drillId + '"]'))?.focus();
     });
 
@@ -4417,7 +4687,7 @@
         }
         const buy = event.target.closest('[data-tree-buy]');
         if (!buy || buy.disabled || treeDrill === null) return;
-        if (!act({ type: 'node', planet: 'earth', drill: treeDrill, node: buy.dataset.treeBuy })) return;
+        if (!act({ type: 'node', planet: treePlanet, drill: treeDrill, node: buy.dataset.treeBuy })) return;
         sound('buy');
         renderMilkyWay();
         renderDrillTree();
@@ -4511,6 +4781,13 @@
         ['Geologists baffled by a 10 cm hole in Earth, dug from another galaxy.', (s) => !!s.milkyWay],
         ['Hand Auger owners report blisters, and progress.', (s) => (s.milkyWay?.planets.earth?.drills.auger ?? 0) > 0],
         ['The mantle is confirmed to be "very warm". The drill crew asks for ice cream.', (s) => (s.milkyWay?.planets.earth?.depth ?? 0) >= 35],
+        ['Moon dust found in the drill crew\'s sandwiches. It smells of spent gunpowder, as the Apollo crews said.', (s) => !!s.milkyWay?.planets.moon],
+        ['The Apollo footprints are doing fine. The hole next to them is new.', (s) => (s.milkyWay?.planets.moon?.depth ?? 0) >= 0.003],
+        ['Moonquake reported. The drill crew says it was them.', (s) => (s.milkyWay?.planets.moon?.depth ?? 0) >= 700],
+        ['Mars rover spotted following the Rover Corers around. It wants to see what they found.', (s) => !!s.milkyWay?.planets.mars],
+        ['InSight\'s mole sends congratulations, from 40 cm down.', (s) => (s.milkyWay?.planets.mars?.depth ?? 0) >= 0.0004],
+        ['Dust storm forecast for Mars: dusty, then stormy, then dusty again.', (s) => !!s.milkyWay?.planets.mars],
+        ['Water found on Mars. The drill crew fills their kettle.', (s) => (s.milkyWay?.planets.mars?.depth ?? 0) >= 11.5],
         ['Electron caught spinning the wrong way. It says it\'s "just being strange".', (s) => Object.keys(s.milkyWay?.electrons ?? {}).length > 0],
         ['Space Pickaxe Guy asks for a pickaxe that works in zero gravity.', (s) => s.buildings.pickaxe > 0],
         ['Mining Drones form a union. Demands: more batteries, fewer asteroids.', (s) => s.buildings.drone > 0],
