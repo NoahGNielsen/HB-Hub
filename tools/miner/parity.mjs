@@ -51,6 +51,8 @@ function diff(a, b, path, out) {
 }
 
 // What some fixtures must end in, on top of PHP and JS agreeing: fixture => [a check per save, giving the lines wrong]
+let marsAtStorm = 0; // Mars's depth as the storm in the mars fixture starts, and once Dust Shield is up
+let marsShielded = 0;
 const EXPECT = {
     moonOpen: [ // Earth's centre in the first save: Core Sample's Human Knowledge opens the Moon (Knowledge Level 9)
         (end) => (end.achievements?.includes('openMoon') ? [] : ['the Moon did not open at Earth\'s centre']),
@@ -100,6 +102,27 @@ const EXPECT = {
         },
         (end) => (end.milkyWay.planets.earth.clicks > 0 ? [] : ['no clicks on Earth in the second save']),
         (end) => (end.milkyWay.planets.earth.hole > 120 ? [] : [`Earth's borehole didn't move overnight (${end.milkyWay.planets.earth.hole})`]),
+    ],
+    mars: [ // open at Level 12, the electron; then the storm stops Mars's drills until Dust Shield goes up
+        (end) => {
+            const problems = [];
+            if (!end.achievements.includes('openMars')) problems.push('Mars is not open');
+            if (end.milkyWay.electrons.marsDig !== 0) problems.push(`Red Electron ${end.milkyWay.electrons.marsDig}`);
+            if (!(end.milkyWay.planets.mars.clicks > 0)) problems.push('no clicks on Mars');
+            return problems;
+        },
+        (end) => {
+            marsAtStorm = end.milkyWay.planets.mars.depth;
+            return R.stormOn(end, end.tick) ? [] : ['no dust storm at the end of the second save'];
+        },
+        (end) => (end.milkyWay.planets.mars.depth === marsAtStorm ? []
+            : [`Mars was dug in the storm: ${marsAtStorm} to ${end.milkyWay.planets.mars.depth}`]),
+        (end) => {
+            marsShielded = end.milkyWay.planets.mars.depth;
+            return end.milkyWay.planets.mars.depth > marsAtStorm && end.achievements.includes('marsShield') ? []
+                : [`with the shield: depth ${end.milkyWay.planets.mars.depth}, achievements ${end.achievements.filter((id) => id.startsWith('mars')).join()}`];
+        },
+        (end) => (end.milkyWay.planets.mars.depth > marsShielded ? [] : ['Mars wasn\'t dug overnight']),
     ],
     ironGoal: [ // a run started at 2e23 gets the lower goal and finishes, and a new one gets the goal in the game
         (end) => (end.anomalies?.ironUniverse && end.anomaly === null ? [] : ['the Iron Universe started at 2e23 did not finish at the lower goal']),

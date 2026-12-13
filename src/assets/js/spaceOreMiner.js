@@ -61,6 +61,7 @@
     const SALT_SHIFT_SPARE = 9;
     const SALT_SHARD = 10;
     const SALT_DIG_SHARD = 11;
+    const SALT_STORM = 12;
     const ENGINE_STAGES = allEngineStages(); // stage 1 first, every build's
     const SHIFTS = CONFIG.shifts;
     const ANOMALIES = CONFIG.anomalies;
@@ -577,6 +578,8 @@
                     const end = at + ABILITIES[abilityId].ms;
                     if (end > s.tick && end < next) next = end;
                 }
+                const edge = stormEdge(s); // a dust storm starting or ending
+                if (edge !== null && edge < next) next = edge;
             }
 
             const perSecond = rate(s, s.tick);
@@ -910,7 +913,7 @@
 
     // What the layer perks and electrons do together, planetDig being {planet: dig for it alone} (hbHubMinerMilkyEffects())
     function milkyEffects(s) {
-        const effects = { currency: 0, dig: 0, strangeGain: 0, cometStay: 0, awayDig: 1, boreholeDig: 0, knowledge: 0, planetDig: {} };
+        const effects = { currency: 0, dig: 0, strangeGain: 0, cometStay: 0, awayDig: 1, boreholeDig: 0, knowledge: 0, storm: 0, planetDig: {} };
         if (!s.milkyWay) return effects;
         for (const perkId of layerPerks(s)) {
             const perk = LAYER_PERKS[perkId];
@@ -1120,12 +1123,39 @@
 
     const drillUnlocked = (s, planetId, drillId) => s.milkyWay.planets[planetId].unlocked.includes(drillId);
 
+    // When the dust storm of window (a time / stormEvery) starts: somewhere in its window, by the save's luck, early
+    // enough that a full-length storm is over before the next window (hbHubMinerStormAt())
+    const stormAt = (s, n) => n * CONFIG.stormEvery + Math.floor(random(s.seed, n, SALT_STORM) * (CONFIG.stormEvery - CONFIG.stormMs));
+    // How long a dust storm lasts, shorter with the storm electrons (hbHubMinerStormMs())
+    const stormMs = (s) => Math.floor(CONFIG.stormMs * Math.max(0, 1 - milkyEffects(s).storm));
+    // Whether a dust storm is blowing at time (hbHubMinerStormOn())
+    function stormOn(s, time) {
+        const start = stormAt(s, Math.floor(time / CONFIG.stormEvery));
+        return time >= start && time < start + stormMs(s);
+    }
+    // The next time after the game's a dust storm starts or ends, while a planet with storms is being dug, otherwise
+    // null (hbHubMinerStormEdge())
+    function stormEdge(s) {
+        if (!Object.keys(s.milkyWay.planets).some((planetId) => PLANETS[planetId].storms && !planetDone(s, planetId))) return null;
+        const length = stormMs(s);
+        const n = Math.floor(s.tick / CONFIG.stormEvery);
+        for (const at of [n, n + 1]) {
+            const start = stormAt(s, at);
+            for (const edge of [start, start + length]) {
+                if (edge > s.tick) return edge;
+            }
+        }
+        return null;
+    }
+
     // The drills dig for ms, each with its own Rich Seams: while away at drillAway of it, or all of it in a Night Shift.
-    // Never in an Anomaly's game (hbHubMinerDrillsDig()).
+    // Never in an Anomaly's game, and not on a planet with storms while one blows, unless its Dust Shield is up
+    // (hbHubMinerDrillsDig()).
     function drillsDig(s, ms, away) {
         if (!s.milkyWay || s.mods.length > 0) return;
         for (const planetId of Object.keys(s.milkyWay.planets)) {
             if (planetDone(s, planetId)) continue;
+            if (PLANETS[planetId].storms && stormOn(s, s.tick) && !planetAbility(s, planetId, 'shield')) continue;
             let factor = null; // each planet's own, worked out at its first drill
             const share = !away || planetAbility(s, planetId, 'away') ? 1 : CONFIG.drillAway * milkyEffects(s).awayDig;
             for (const drillId of Object.keys(PLANETS[planetId].drills)) {
@@ -1622,6 +1652,10 @@
         if (name.startsWith('drills:')) return sum(Object.values(s.milkyWay?.planets[name.slice(7)]?.drills ?? {}));
         if (name.startsWith('used:')) return s.milkyWay?.abilities[name.slice(5)] !== undefined ? 1 : 0;
         if (name === 'boreholes') return sum(Object.values(s.milkyWay?.planets ?? {}).map((planet) => planet.boreholes ?? 0));
+        if (name === 'stormShield') { // a dust storm blowing on a planet being dug, with its Dust Shield up
+            return Object.keys(s.milkyWay?.planets ?? {}).some((planetId) => PLANETS[planetId].storms && stormOn(s, s.tick)
+                && planetAbility(s, planetId, 'shield')) ? 1 : 0;
+        }
         if (name.startsWith('open:')) return planetOpen(s, name.slice(5)) ? 1 : 0;
         switch (name) {
             case 'anomalies': return Object.keys(s.anomalies).length;
@@ -3132,6 +3166,7 @@
             ...(saveState.engineGiven > 0 ? [['Starbound Parts given', format(saveState.engineGiven)]] : []),
             ...(saveState.milkyWay ? [['Dug into Earth', formatKm(saveState.milkyWay.planets.earth.depth)],
                 ...(saveState.milkyWay.planets.moon ? [['Dug into the Moon', formatKm(saveState.milkyWay.planets.moon.depth)]] : []),
+                ...(saveState.milkyWay.planets.mars ? [['Dug into Mars', formatKm(saveState.milkyWay.planets.mars.depth)]] : []),
                 ...((saveState.milkyWay.planets.earth.boreholes ?? 0) > 0 ? [['Boreholes finished', saveState.milkyWay.planets.earth.boreholes.toLocaleString('en-US')]] : []),
                 ['Human Knowledge', format(milkyStat(saveState, 'knowledge'))],
                 ['Knowledge Level', String(knowledgeLevel(saveState))],
@@ -3303,6 +3338,7 @@
                 : 'drills dig ' + Number((value * CONFIG.drillAway * 100).toFixed(1)) + '% more of their full speed while you\'re away';
             case 'boreholeDig': return '+' + percent + '% digging speed for each borehole finished';
             case 'knowledge': return '+' + percent + '% Human Knowledge';
+            case 'storm': return percent + '% shorter dust storms';
             default: return '';
         }
     }
@@ -3573,9 +3609,15 @@
             slices: { crust: 0, mantle: 40, partialMelt: 1250, outerCore: 1400, innerCore: 1500 },
             colours: { crust: '#a9abb2', mantle: '#7b736b', partialMelt: '#c0693c', outerCore: '#f2902f', innerCore: '#ffd36b' },
         },
+        mars: {
+            section: [[0, 1], [50, 0.9], [1550, 0.5], [1700, 0.42], [3390, 0]],
+            slices: { crust: 0, mantle: 50, moltenLayer: 1550, core: 1700 },
+            colours: { crust: '#b5532e', mantle: '#8a4a32', moltenLayer: '#d9622b', core: '#f2902f' },
+        },
     };
     // What each layer is like, for the hardness under the layer chip (with how fast the drills dig there, from 'hard')
-    const MW_LAYER_WORDS = { mantle: 'Harder rock', partialMelt: 'Partly molten rock', outerCore: 'Liquid iron', innerCore: 'Solid iron under huge pressure' };
+    const MW_LAYER_WORDS = { mantle: 'Harder rock', partialMelt: 'Partly molten rock', outerCore: 'Liquid iron', innerCore: 'Solid iron under huge pressure',
+        moltenLayer: 'Molten rock', core: 'Liquid iron, full of sulphur' };
     const MW_SPEED_WORDS = { 2: 'half speed', 5: 'a fifth of the speed', 10: 'a tenth of the speed', 20: 'a twentieth of the speed',
         50: 'a fiftieth of the speed', 100: 'a hundredth of the speed' };
     const MW_FLOATS = 6; // "+X km" floats on screen at once at most (the oldest one is used again)
@@ -3599,7 +3641,7 @@
         rail: Object.fromEntries([...mwScene.querySelectorAll('.miner-mw-rail [data-mw-go]')].map((node) => [node.dataset.mwGo, node])),
         railPlanet: mwFind('rail-planet'), railInside: mwFind('rail-inside'),
         rigs: mwFind('rigs'), rigsMore: mwFind('rigs-more'), holesCount: mwFind('holes-count'),
-        borehole: mwFind('borehole'),
+        borehole: mwFind('borehole'), stormLine: mwFind('storm-line'), storm: mwFind('storm'),
         drillsText: milkyView.querySelector('[data-mw-drills-text]'), perkText: milkyView.querySelector('[data-mw-perk-text]'),
         perkBar: milkyView.querySelector('[data-mw-perk-bar]'), perkLeft: milkyView.querySelector('[data-mw-perk-left]'),
         atomText: milkyView.querySelector('[data-mw-atom-text]'), atomElectrons: milkyView.querySelectorAll('[data-mw-atom-electron]'),
@@ -3876,7 +3918,8 @@
         const where = (at) => (CONFIG.landmarks[planetId] ?? []).find((landmark) => landmark.depth === at)?.name ?? formatKm(at) + ' down';
         mwText(mwEls.perkText, nextPerk
             ? nextPerk.perk.name + ', at ' + where(nextPerk.at) + ' (' + formatKm(nextPerk.at) + '). ' + nextPerk.perk.text
-            : 'Every perk on ' + called + ' is yours.' + (planetId === 'earth' && planetOpen(saveState, 'moon') ? ' The Moon is open.' : ''));
+            : 'Every perk on ' + called + ' is yours.' + (planetId === 'earth' && planetOpen(saveState, 'moon') ? ' The Moon is open.'
+                : planetId === 'moon' && planetOpen(saveState, 'mars') ? ' Mars is open.' : ''));
         mwStyle(mwEls.perkBar, 'transform', 'scaleX(' + (nextPerk ? Math.max(0, Math.min(1, (planet.depth - nextPerk.from) / (nextPerk.at - nextPerk.from))) : 1).toFixed(4) + ')');
         mwText(mwEls.perkLeft, nextPerk ? formatKm(nextPerk.at - planet.depth) + ' to go' : 'Done');
         // The atom in small: each open planet's shell with its electrons learned filled in, and the next planet's to come
@@ -4376,6 +4419,32 @@
         return { ...saveState, milkyWay: { ...saveState.milkyWay, planets: { ...saveState.milkyWay.planets, [planetId]: newPlanet(planetId) } } };
     }
 
+    // Dust storms (stormOn()): the haze over Mars in the scene while one blows there (on a Mars being dug), and on the
+    // shown planet, if it has storms, a line in the depth panel on the one blowing or the next
+    function mwRenderStorm(planetId, view, isDone) {
+        const mars = saveState.milkyWay.planets.mars;
+        const blowing = stormOn(saveState, saveState.tick);
+        mwAttr(mwEls.storm, 'display', mars && !planetDone(saveState, 'mars') && blowing && saveState.anomaly === null ? 'inline' : 'none'); // (an SVG group has no hidden)
+        const hasStorms = PLANETS[planetId].storms === true && !isDone && saveState.anomaly === null;
+        mwEls.stormLine.hidden = !hasStorms;
+        if (!hasStorms) return;
+        const tick = view.tick;
+        const n = Math.floor(tick / CONFIG.stormEvery);
+        const start = stormAt(view, n);
+        const end = start + stormMs(view);
+        const shield = Object.entries(ABILITIES).find(([, ability]) => ability.planet === planetId && ability.type === 'shield');
+        const shieldOn = shield !== undefined && abilityOn(view, shield[0]);
+        const shieldName = shield ? ABILITIES[shield[0]].name : '';
+        const next = tick < start ? start : stormAt(view, n + 1);
+        mwText(mwEls.stormLine, blowing
+            ? (shieldOn ? 'Dust storm: ' + shieldName + ' keeps the drills digging. It blows for ' + formatDuration(end - tick) + ' more.'
+                : 'Dust storm: the drills on ' + PLANETS[planetId].called + ' are stopped for ' + formatDuration(end - tick) + ' more. Clicks still dig.'
+                    + (shield && hasNode(view, planetId, shield[1].drill, 'ability') ? ' ' + shieldName + ' keeps them going.' : ''))
+            : 'Next dust storm in ' + formatDuration(next - tick) + ', for ' + formatDuration(stormMs(view)) + '.'
+                + (shieldOn ? ' ' + shieldName + ' is up.' : ''));
+        mwEls.stormLine.classList.toggle('is-blowing', blowing && !shieldOn);
+    }
+
     function renderMilkyWay() {
         const milkyWay = saveState.milkyWay ?? null;
         const inAnomaly = saveState.anomaly !== null;
@@ -4409,11 +4478,13 @@
         }
         // how far the work goes in the layer the digging is in (all the way during a Meltdown)
         const hard = layer && !planetAbility(view, planetId, 'hardness') ? layer.hard : 1;
+        const stormStopped = PLANETS[planetId].storms === true && !isDone && stormOn(view, view.tick) && !planetAbility(view, planetId, 'shield');
         mwText(milkyNumbers.click, isDone ? '-' : formatKm(clickKm(view, planetId) * hard));
-        mwText(milkyNumbers.drills, isDone ? '-' : formatKm(drillKm(view, planetId) * factor * hard * 3600) + ' an hour');
+        mwText(milkyNumbers.drills, isDone ? '-' : stormStopped ? 'nothing while the dust storm blows' : formatKm(drillKm(view, planetId) * factor * hard * 3600) + ' an hour');
         earthButton.disabled = inAnomaly || isDone;
-        mwScene.classList.toggle('is-drilling', !isDone && !inAnomaly && drillKm(view, planetId) > 0);
+        mwScene.classList.toggle('is-drilling', !isDone && !inAnomaly && !stormStopped && drillKm(view, planetId) > 0);
         mwRender(planetId, planet, isDone, inAnomaly); // the scene: the shaft, the depth panel, the card and the cards under it
+        mwRenderStorm(planetId, view, isDone);
 
         // The rest is only built again when something in it changes
         renderDrills(planetId, view, inAnomaly, isDone, hard);
@@ -4713,6 +4784,10 @@
         ['Moon dust found in the drill crew\'s sandwiches. It smells of spent gunpowder, as the Apollo crews said.', (s) => !!s.milkyWay?.planets.moon],
         ['The Apollo footprints are doing fine. The hole next to them is new.', (s) => (s.milkyWay?.planets.moon?.depth ?? 0) >= 0.003],
         ['Moonquake reported. The drill crew says it was them.', (s) => (s.milkyWay?.planets.moon?.depth ?? 0) >= 700],
+        ['Mars rover spotted following the Rover Corers around. It wants to see what they found.', (s) => !!s.milkyWay?.planets.mars],
+        ['InSight\'s mole sends congratulations, from 40 cm down.', (s) => (s.milkyWay?.planets.mars?.depth ?? 0) >= 0.0004],
+        ['Dust storm forecast for Mars: dusty, then stormy, then dusty again.', (s) => !!s.milkyWay?.planets.mars],
+        ['Water found on Mars. The drill crew fills their kettle.', (s) => (s.milkyWay?.planets.mars?.depth ?? 0) >= 11.5],
         ['Electron caught spinning the wrong way. It says it\'s "just being strange".', (s) => Object.keys(s.milkyWay?.electrons ?? {}).length > 0],
         ['Space Pickaxe Guy asks for a pickaxe that works in zero gravity.', (s) => s.buildings.pickaxe > 0],
         ['Mining Drones form a union. Demands: more batteries, fewer asteroids.', (s) => s.buildings.drone > 0],

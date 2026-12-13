@@ -1049,7 +1049,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
             'venus' => ['name' => 'Venus', 'x' => -90.9, 'y' => 22, 'r' => 7.6, 'fact' => 'Diameter 12,104 km. Hidden under thick clouds of acid.', 'status' => 'Later in the Milky Way.'],
             'earth' => ['name' => 'Earth', 'x' => 86, 'y' => 51.6, 'r' => 9, 'fact' => 'Diameter 12,742 km. Home, and the first planet you dig into.', 'status' => ''],
             'moon' => ['name' => 'The Moon', 'inName' => 'the Moon', 'x' => 102.9, 'y' => 49, 'r' => 2.6, 'fact' => 'Diameter 3,474 km. Grey dust over a small iron core.', 'status' => 'Opens at Knowledge Level ' . HBHUB_MINER_PLANET_UNLOCKS['moon']['level'] . '.'],
-            'mars' => ['name' => 'Mars', 'x' => 173.2, 'y' => -42, 'r' => 6, 'fact' => 'Diameter 6,779 km. Red from rusty iron dust.', 'status' => 'Opens after the Moon.'],
+            'mars' => ['name' => 'Mars', 'inName' => 'Mars', 'x' => 173.2, 'y' => -42, 'r' => 6, 'fact' => 'Diameter 6,779 km. Red from rusty iron dust, which its storms blow round the whole planet.', 'status' => 'Opens at Knowledge Level ' . HBHUB_MINER_PLANET_UNLOCKS['mars']['level'] . '.'],
             'jupiter' => ['name' => 'Jupiter', 'x' => -272.5, 'y' => -41.7, 'r' => 21, 'fact' => 'Diameter 139,820 km. A gas giant with no ground to dig: here you will harvest its storms.', 'status' => 'Later in the Milky Way.'],
             'saturn' => ['name' => 'Saturn', 'x' => 347.7, 'y' => 53.1, 'r' => 17, 'fit' => 32.3, 'fact' => 'Diameter 116,460 km. Its rings are ice and rock, from dust to the size of houses.', 'status' => 'Later in the Milky Way.'],
             'uranus' => ['name' => 'Uranus', 'x' => -150.5, 'y' => -173.6, 'r' => 11.5, 'fact' => 'Diameter 50,724 km. An ice giant that spins on its side.', 'status' => 'Later in the Milky Way.'],
@@ -1141,6 +1141,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <radialGradient id="miner-mw-core" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="2.7"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#ffd36b"/></radialGradient>
                             <clipPath id="miner-mw-earth-clip"><path d="M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z" data-mw-pac="earth"/></clipPath>
                             <clipPath id="miner-mw-moon-clip"><path d="M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z" data-mw-pac="moon"/></clipPath>
+                            <clipPath id="miner-mw-mars-clip"><path d="M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z" data-mw-pac="mars"/></clipPath>
                             <clipPath id="miner-mw-jup-clip"><circle cx="-272.5" cy="-41.7" r="21"/></clipPath>
                         </defs>
 
@@ -1180,12 +1181,44 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <ellipse cx="-90.9" cy="19.6" rx="6.8" ry="1.1" fill="#f2d79e" opacity="0.6"/>
                             <ellipse cx="-90.4" cy="24.2" rx="6.4" ry="0.9" fill="#d4a862" opacity="0.5"/>
                             <circle cx="-90.9" cy="22" r="7.6" fill="url(#miner-mw-sh-ven)"/>
-                            <!-- Mars, with its ice cap -->
-                            <circle cx="173.2" cy="-42" r="6" fill="#c9562f"/>
-                            <ellipse cx="171.5" cy="-43.2" rx="1.8" ry="1.1" fill="#9e3f22" opacity="0.6"/>
-                            <ellipse cx="175" cy="-40" rx="1.3" ry="0.8" fill="#9e3f22" opacity="0.5"/>
-                            <ellipse cx="173.2" cy="-47.4" rx="2" ry="0.6" fill="#f3e6dc"/>
-                            <circle cx="173.2" cy="-42" r="6" fill="url(#miner-mw-sh-mar)"/>
+                            <!-- Mars, with its ice cap, dug like Earth (data-mw-globe): drawn in Earth's units (a radius of 9)
+                                 and made small (6 / 9), with a haze over it while a dust storm blows (data-mw-storm) -->
+                            <g transform="translate(173.2 -42) scale(0.66667)" data-mw-globe="mars">
+                                <g clip-path="url(#miner-mw-mars-clip)">
+                                    <circle r="9" fill="#c9562f"/>
+                                    <ellipse cx="-2.55" cy="-1.8" rx="2.7" ry="1.65" fill="#9e3f22" opacity="0.6"/>
+                                    <ellipse cx="2.7" cy="3" rx="1.95" ry="1.2" fill="#9e3f22" opacity="0.5"/>
+                                    <ellipse cy="-8.1" rx="3" ry="0.9" fill="#f3e6dc"/>
+                                    <circle r="9" fill="url(#miner-mw-sh-mar)"/>
+                                </g>
+                                <g class="miner-mw-cut" data-mw-cut>
+                                    <path fill="#b5532e" data-mw-slice="crust"/>
+                                    <path fill="#8a4a32" data-mw-slice="mantle"/>
+                                    <path fill="#d9622b" data-mw-slice="moltenLayer"/>
+                                    <path fill="url(#miner-mw-outer)" data-mw-slice="core"/>
+                                    <path class="miner-mw-arcs" data-mw-arcs/>
+                                    <path class="miner-mw-edges" data-mw-edges/>
+                                </g>
+                                <g class="miner-mw-rig">
+                                    <rect x="-0.5" y="-9.08" width="1" height="0.1" fill="#6b7689"/>
+                                    <path d="M-0.36 -9L0 -9.95L0.36 -9M-0.24 -9.32H0.24M-0.12 -9.64H0.12"/>
+                                    <circle class="miner-mw-rig-light" cy="-10" r="0.07"/>
+                                </g>
+                                <g class="miner-mw-cut" data-mw-shaft>
+                                    <line class="miner-mw-shaft" x1="0" y1="-9" x2="0" y2="-9" data-mw-shaft-line/>
+                                    <line class="miner-mw-shaft-core" x1="0" y1="-9" x2="0" y2="-9" data-mw-shaft-line/>
+                                    <path class="miner-mw-head" data-mw-head/>
+                                    <g class="miner-mw-sparks" data-mw-sparks>
+                                        <circle r="0.05" data-mw-spark/>
+                                        <circle r="0.04" data-mw-spark/>
+                                        <circle r="0.045" data-mw-spark/>
+                                    </g>
+                                </g>
+                                <g class="miner-mw-storm" display="none" data-mw-storm>
+                                    <circle r="10.2" class="miner-mw-storm-haze"/>
+                                    <path class="miner-mw-storm-streaks" d="M-9 -4.5Q-3 -6 3 -4.2T10 -3.6M-10 0.6Q-4 -1.2 2 0.6T10 1.2M-9 5.4Q-2 3.9 4 5.7T9.5 6"/>
+                                </g>
+                            </g>
                             <!-- Jupiter's bands and the Great Red Spot -->
                             <g clip-path="url(#miner-mw-jup-clip)">
                                 <circle cx="-272.5" cy="-41.7" r="21" fill="#d8b48a"/>
@@ -1371,6 +1404,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <div class="miner-mw-gauge" aria-hidden="true" data-mw-gauge></div>
                         <div class="miner-mw-bar" aria-hidden="true" data-mw-bar></div>
                         <div class="miner-mw-next" data-mw-next></div>
+                        <!-- Dust storms (HBHUB_MINER_STORM_EVERY), on a planet that has them: one blowing, or the next -->
+                        <p class="miner-mw-storm-line" data-mw-storm-line hidden></p>
                         <!-- Boreholes (HBHUB_MINER_BOREHOLE_DIG): how many are finished, and at the centre a new one -->
                         <div class="miner-mw-holes-row">
                             <span class="miner-mw-holes-count" data-mw-holes-count hidden></span>
@@ -1418,9 +1453,10 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <button type="button" class="miner-mw-link" aria-expanded="false" aria-controls="miner-mw-part-perks" data-mw-part-toggle="perks">All layer perks</button>
                     </div>
                     <div class="miner-mw-info is-atom">
-                        <!-- The atom in small: Earth's shell and the Moon's (empty until the Moon is open), each electron
-                             filled in once it's learned -->
-                        <svg class="miner-mw-atom" viewBox="0 0 84 84" aria-hidden="true">
+                        <!-- The atom in small: Earth's shell, the Moon's and Mars's (each empty until its planet is open),
+                             each electron filled in once it's learned -->
+                        <svg class="miner-mw-atom" viewBox="-12 -12 108 108" aria-hidden="true">
+                            <circle cx="42" cy="42" r="50" class="miner-mw-atom-shell is-empty" data-mw-atom-shell="mars"/>
                             <circle cx="42" cy="42" r="36" class="miner-mw-atom-shell is-empty" data-mw-atom-shell="moon"/>
                             <circle cx="42" cy="42" r="22" class="miner-mw-atom-shell" data-mw-atom-shell="earth"/>
                             <circle cx="42" cy="42" r="9" class="miner-mw-atom-nucleus"/>
@@ -1428,6 +1464,9 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <circle cx="20" cy="42" r="5" class="miner-mw-atom-electron" data-mw-atom-electron="earth"/>
                             <?php for ($minerSlot = 0; $minerSlot < 8; $minerSlot++): ?>
                                 <circle cx="<?= round(42 + 36 * cos(deg2rad(22.5 + 45 * $minerSlot)), 2) ?>" cy="<?= round(42 + 36 * sin(deg2rad(22.5 + 45 * $minerSlot)), 2) ?>" r="4" class="miner-mw-atom-electron" data-mw-atom-electron="moon"/>
+                            <?php endfor; ?>
+                            <?php for ($minerSlot = 0; $minerSlot < 18; $minerSlot++): ?>
+                                <circle cx="<?= round(42 + 50 * cos(deg2rad(10 + 20 * $minerSlot)), 2) ?>" cy="<?= round(42 + 50 * sin(deg2rad(10 + 20 * $minerSlot)), 2) ?>" r="3.5" class="miner-mw-atom-electron" data-mw-atom-electron="mars"/>
                             <?php endfor; ?>
                         </svg>
                         <div class="miner-mw-info-main">

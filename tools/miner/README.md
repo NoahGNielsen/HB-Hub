@@ -28,7 +28,12 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
   ends at the Moon's centre. `"dump": true` writes the game at Earth's centre to `sim/<name>.centre.json` (gitignored),
   and `"from": "<name>"` starts from that file instead of from the start, so Moon numbers can be tried in seconds.
   `sh sim/runmoon.sh <name> <ore>` does all three for one player: Earth with a dump, then the Moon and Earth's
-  holes clicking from it (`sim/c3-`, `moon3-` and `holes3-<name>.log`).
+  holes clicking from it (`sim/c3-`, `moon3-` and `holes3-<name>.log`). `"mars"` is the same for Mars (`MARS ...`
+  lines), and with `"dump": true` a `"moon"` or `"mars"` run writes its dump at that planet's centre instead, for the
+  next planet's run. A Mars run also logs `STORMS`: the share of the time a dust storm stopped Mars's drills, without
+  and with Dust Shield, which it uses in a storm or when leaving with one due before it would run out.
+  `sh sim/runmars.sh <name> <ore> ['{set}']` plays the Moon from `c3-<name>`'s dump with a dump at its centre (once:
+  `sim/moonm-<name>`), then Mars from it (`sim/mars-<name>.log`), the `set` only for Mars.
   `set` takes any dotted path in `CONFIG`, e.g. `"drillAbilities.lowGravityLeap.km": 3`. The buyer takes a cap node
   only once the drill is at its cap, except on the way to Master: once a drill's tree misses only Drill Yard, Teamwork
   and the ability, those and Master are one buy, valued by what they give together (as a player would, since Drill Yard
@@ -84,7 +89,27 @@ The first drill is bought within a minute (the scoop costs 5,000 Selenology, and
 Knowledge an hour from the Moon, on average and without the centre's 950 billion: 8.0e8 (top), 5.8e8 (mid) and 4.6e8
 (new), against 1.6e7, 1.2e7 and 8e6 from Earth's holes clicking over the same first 12 days (old: 6e7-2.6e8 against
 3.6e7). Only the second day is close, while the Moon's first drills are bought. All three earn about 1.26e11 Selenology
-and end at 1.08e12 Human Knowledge, level 12 (the centre's lump does it), where Mars is planned to open.
+and end at 1.08e12 Human Knowledge, level 12 (the centre's lump does it), where Mars opens.
+
+## Mars (13 Dec 2026)
+
+`sh sim/runmars.sh top 125`, `mid 60` and `new 10` (the Moon again from Earth's centre, then Mars from the Moon's):
+
+| Player | The Moon's centre (Mars opens, level 12) | Level 13 | Level 14 | Full Mars tree | Mars's centre | Storms, without / with Dust Shield |
+|---|---|---|---|---|---|---|
+| Top | day 12.6 | day 17.5 (179 km) | day 18 (1,334 km) | day 18.1 | day 18.5, 6 days after the Moon's | 10.9% / 8.0% (11 shields) |
+| Mid | day 18 | day 24.5 (179 km) | day 25.5 (1,366 km) | day 25.5 | day 26, 8 days after | 11.1% / 8.4% (14) |
+| New | day 24.5 | day 34 (173 km) | day 35 (1,327 km) | day 35 | day 36, 11.5 days after | 11.1% / 9.3% (17) |
+
+The same pace as the Moon, though Mars is twice as deep: Knowledge Level 12, the Moon's Masters and Earth's boreholes
+make up for it. Every Mars tree is full 11 (top) to 23 hours (new) before the centre, and the first drill is bought
+within a minute. Like the Moon, the crust takes the longest (3 days for a top player to 50 km, while the drills and
+their trees are bought), and the rest goes in about 2. Human Knowledge an hour from Mars: 1.6e9 (new) to 5.2e9 (top) on
+its first day and 1.2e12 to 2.3e12 on average, against the Moon's 4.6e8 to 8e8, so moving on clearly wins from the
+first day. All three earn about 3.07e14 Areology and end at level 14. The sim only buys the digging electrons; all 18
+of Mars's electrons cost about 8.2e13 Areology (a quarter of it) and 3.6e8 Geology, about what Earth's boreholes make
+in the background while Mars is dug (they were first priced at more Areology than a player ever digs, as Mars's
+currency, like the Moon's, stops coming at the centre).
 
 ## The Anomalies' sims (sim/)
 

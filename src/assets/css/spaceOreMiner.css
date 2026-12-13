@@ -6708,6 +6708,7 @@ body:has(.miner[data-backdrop="aurora"]),
   color: #5fd068;
 }
 .miner-mw-counter.is-moon .miner-mw-counter-number { color: #dfe3ea; } /* Selenology */
+.miner-mw-counter.is-mars .miner-mw-counter-number { color: #f08a5d; } /* Areology */
 
 /* Human Knowledge with its Knowledge Level under it: the level, what it gives, a bar to the next and how far that is */
 .miner-mw-counter.is-knowledge {
@@ -6791,6 +6792,14 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-mw-rigs path { fill: none; stroke: #e3e9f2; stroke-width: 0.08; stroke-linecap: round; stroke-linejoin: round; }
 .miner-mw-rigs-more { fill: #e3e9f2; font-size: 1.1px; font-weight: 700; text-anchor: end; }
 .miner-mw-scene:not(.is-level-planet) .miner-mw-rigs-more { display: none; } /* far too big inside, too small from the Sun */
+
+/* A dust storm on Mars: an orange haze over the globe with streaks of dust blowing past, and its line in the depth panel */
+.miner-mw-storm-haze { fill: #d98a5a; fill-opacity: 0.45; }
+.miner-mw-storm-streaks { fill: none; stroke: #f3c9a8; stroke-opacity: 0.65; stroke-width: 0.35; stroke-linecap: round; animation: miner-mw-dust 3s linear infinite; }
+@keyframes miner-mw-dust { from { transform: translateX(-1.5px); opacity: 0.4; } 50% { opacity: 1; } to { transform: translateX(1.5px); opacity: 0.4; } }
+.miner-mw-scene.is-level-inside .miner-mw-storm { display: none; } /* over the open wedge it only hides the layers; the panel says it */
+.miner-mw-storm-line { margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: var(--primary); }
+.miner-mw-storm-line.is-blowing { color: #f08a5d; font-weight: 700; }
 
 .miner-mw-rig path { fill: none; stroke: #c3ccda; stroke-width: 0.06; stroke-linecap: round; }
 .miner-mw-rig-light { fill: #ff5d73; }
@@ -7432,7 +7441,7 @@ body:has(.miner[data-backdrop="aurora"]),
 /* The atom */
 .miner-atom {
   display: grid;
-  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
   align-items: center;
   gap: 24px;
 }
@@ -7445,11 +7454,21 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-atom-picture {
-  --shell-gap: 52px; /* how much further out each shell is */
+  --shell-gap: 52px; /* how much further out each shell is (three shells since Mars, Dec 2026) */
+  --electron: 34px;
   position: relative;
-  width: 260px;
+  width: 360px;
   max-width: 100%;
   aspect-ratio: 1;
+}
+
+/* Smaller on a phone, so Mars's shell still fits */
+@media (max-width: 640px) {
+  .miner-atom-picture { --shell-gap: 42px; --electron: 28px; width: 290px; }
+}
+
+@media (max-width: 400px) {
+  .miner-atom-picture { --shell-gap: 38px; --electron: 26px; width: 262px; }
 }
 
 .miner-atom-nucleus {
@@ -7480,9 +7499,9 @@ body:has(.miner[data-backdrop="aurora"]),
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
+  width: var(--electron);
+  height: var(--electron);
+  margin: calc(var(--electron) / -2) 0 0 calc(var(--electron) / -2);
   padding: 0;
   display: grid;
   place-items: center;
@@ -7585,6 +7604,9 @@ body:has(.miner[data-backdrop="aurora"]),
 /* Moon Dust: for digging to the centre of the Moon */
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="moon"] { --rock-light: #eceef2; --rock: #a9adb6; --rock-dark: #4a4e57; --rock-glow: rgba(220, 224, 232, 0.35); }
 .miner-comet[data-skin="moon"] { --miner-gold: #dfe3ea; }
+/* Red Dust: for digging to the centre of Mars */
+:is(.miner-asteroid, .miner-shop-swatch)[data-skin="mars"] { --rock-light: #f5b48c; --rock: #c9562f; --rock-dark: #5a1f0e; --rock-glow: rgba(240, 138, 93, 0.4); }
+.miner-comet[data-skin="mars"] { --miner-gold: #f08a5d; }
 
 /* Less motion: the galaxy, the rings and the atom hold still, and Earth doesn't wobble, flow, glow, blink or spin */
 @media (prefers-reduced-motion: reduce) {
@@ -7598,7 +7620,8 @@ body:has(.miner[data-backdrop="aurora"]),
   .miner-planet-glow,
   .miner-planet.is-drilling .miner-planet-rig-light,
   .miner-planet.is-drilling .miner-planet-bit,
-  .miner-planet.is-hit-again {
+  .miner-planet.is-hit-again,
+  .miner-mw-storm-streaks {
     animation: none;
   }
 }
