@@ -390,12 +390,18 @@
 }
 
 /* The Ore view: the asteroid on the left, the store on the right, both as tall as what's left of the screen; under each
-   other on small screens */
+   other on small screens.
+   The row is set to exactly the height there is (minmax(0, 1fr)), not left as auto. It comes out the same, but with
+   auto the browser first measures both cards at their own height and then lays them out again stretched to the row,
+   and those two passes push each other out of its layout cache. The ore number changes on every frame, so every frame
+   the whole asteroid picture and the whole store were laid out twice from scratch: 7 ms a frame, most of the page's
+   drawing time on the Ore view late in the game (crash report #41). */
 .miner-layout {
   flex: 1 1 0;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--miner-gap);
 }
 
