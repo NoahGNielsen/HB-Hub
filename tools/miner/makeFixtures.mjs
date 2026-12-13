@@ -300,7 +300,8 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
 
 // Boreholes (Dec 2026): an old save at Earth's centre, with no borehole numbers, counts its hole as 1; it starts a new
 // borehole and digs it with clicks and drills (its depth is the hole's, Earth's own stays at the centre), then a night away
-// digs on. parity.mjs checks the count and the open hole.
+// digs on. Blue Marble is put on in the second save, while the new hole is dug (the centre was reached, so it's still
+// had). parity.mjs checks the count, the open hole and the skin.
 {
     const start = {
         seed: 9007, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
@@ -315,6 +316,7 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
         },
     };
     const saves = playing(T0, 2, (at, second) => (second === 0 ? [{ type: 'borehole', planet: 'earth', at }] : [])
+        .concat(second === 40 ? [{ type: 'skin', id: 'earth', at }] : [])
         .concat([{ type: 'dig', planet: 'earth', count: 5, at: at + 1 }]));
     saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
     write('boreholes', { start, saves });

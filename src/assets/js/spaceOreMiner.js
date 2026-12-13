@@ -881,6 +881,8 @@
     const planetEnd = (planetId) => Object.values(PLANETS[planetId].layers).at(-1).to;
     const planetDone = (s, planetId) => s.milkyWay?.planets[planetId] !== undefined && s.milkyWay.planets[planetId].depth >= planetEnd(planetId)
         && (s.milkyWay.planets[planetId].hole ?? null) === null;
+    // Whether a planet's centre has ever been reached (its first hole), whatever borehole is dug now (hbHubMinerPlanetReached())
+    const planetReached = (s, planetId) => s.milkyWay?.planets[planetId] !== undefined && s.milkyWay.planets[planetId].depth >= planetEnd(planetId);
     // How deep the digging on a planet is now: the borehole being dug, otherwise its depth (hbHubMinerDigDepth())
     const digDepth = (s, planetId) => s.milkyWay.planets[planetId].hole ?? s.milkyWay.planets[planetId].depth;
 
@@ -1583,7 +1585,7 @@
         if (unlock.stage) return (s.engineStage ?? 0) >= unlock.stage;
         if (unlock.crew) return (s.crews ?? []).includes(unlock.crew);
         if (unlock.shop) return (s.bought ?? []).includes(id);
-        if (unlock.planet) return planetDone(s, unlock.planet);
+        if (unlock.planet) return planetReached(s, unlock.planet);
         return false;
     }
 

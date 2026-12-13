@@ -324,6 +324,11 @@
      "at": 1796634039845
     },
     {
+     "type": "skin",
+     "id": "earth",
+     "at": 1796634040524
+    },
+    {
      "type": "dig",
      "planet": "earth",
      "count": 5,

@@ -64,6 +64,7 @@ const EXPECT = {
             return earth.boreholes === 1 && earth.hole > 0 && earth.depth === 6371 && end.achievements.includes('boreholes1')
                 ? [] : [`boreholes ${earth.boreholes}, hole ${earth.hole}`];
         },
+        (end) => (end.skin === 'earth' ? [] : [`Blue Marble couldn't be put on during a borehole (skin ${end.skin})`]),
     ],
     boreholeEnd: [ // the fifth hole is finished in the first save (Swiss Cheese), and the borehole action opens a sixth
         (end) => {

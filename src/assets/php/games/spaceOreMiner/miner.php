@@ -1076,7 +1076,7 @@ const HBHUB_MINER_LIGHT_HOUR_MS = 3600000; // the Faster Than Light achievement
 // the Engines' stages done, counted over all of them like engineStage, for everyone), crew (gave parts to that
 // Engine's last stage before it was done, crews in the save) or shop (bought for Star Shards in the Shard Shop, the
 // item of the same id in HBHUB_MINER_SHOP) or planet (dug to the centre of that planet in the Milky Way,
-// hbHubMinerPlanetDone()). 'moving' ones are animated.
+// hbHubMinerPlanetReached(), so a borehole being dug doesn't take it away). 'moving' ones are animated.
 const HBHUB_MINER_SKINS = [
     'entropy' => ['name' => 'Heat Death', 'unlock' => ['anomaly' => 'entropy'], 'moving' => false],
     'minimalist' => ['name' => 'Paper White', 'unlock' => ['anomaly' => 'minimalist'], 'moving' => false],
@@ -3444,6 +3444,15 @@ function hbHubMinerPlanetDone(array $state, string $planetId): bool
 }
 
 /**
+ * Whether $planetId's centre has ever been reached (its first hole, 'depth'), whatever borehole is being dug now.
+ */
+function hbHubMinerPlanetReached(array $state, string $planetId): bool
+{
+    $planet = $state['milkyWay']['planets'][$planetId] ?? null;
+    return $planet !== null && $planet['depth'] >= hbHubMinerPlanetEnd($planetId);
+}
+
+/**
  * How deep the digging on $planetId is now: the borehole being dug ('hole'), otherwise the planet's 'depth'.
  */
 function hbHubMinerDigDepth(array $state, string $planetId): float
@@ -4703,7 +4712,7 @@ function hbHubMinerSkinOpen(array $state, string $skinId): bool
         isset($unlock['stage']) => $state['engineStage'] >= $unlock['stage'],
         isset($unlock['crew']) => in_array($unlock['crew'], $state['crews'], true),
         isset($unlock['shop']) => in_array($skinId, $state['bought'], true),
-        isset($unlock['planet']) => hbHubMinerPlanetDone($state, $unlock['planet']),
+        isset($unlock['planet']) => hbHubMinerPlanetReached($state, $unlock['planet']),
         default => false,
     };
 }
