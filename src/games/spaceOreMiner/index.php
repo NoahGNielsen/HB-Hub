@@ -1075,11 +1075,11 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         You're in an Anomaly: the Milky Way is for your own game, so the digging waits until you're back.
                     </p>
                 </div>
-                <!-- Human Knowledge: all the Geology (and the other planets' finds, one day) ever dug up, and its Knowledge
+                <!-- Human Knowledge: all the Geology and Selenology ever dug up (each planet's weighted), and its Knowledge
                      Level (each one digs faster, never mines faster) with how far it is to the next (renderMilkyWay()) -->
                 <div class="miner-mw-counters" data-miner-milky-section hidden>
                     <div class="miner-mw-counter is-knowledge">
-                        <p class="miner-mw-counter-line" title="All the Geology you've ever dug up. Each Knowledge Level makes digging faster, but never your mining.">
+                        <p class="miner-mw-counter-line" title="All the Geology and Selenology you've ever dug up. Each Knowledge Level makes digging faster, but never your mining.">
                             <span class="miner-mw-counter-number" data-miner-knowledge>0</span> Human Knowledge
                         </p>
                         <p class="miner-mw-level-line">
@@ -1091,9 +1091,12 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <p class="miner-mw-level-next" data-mw-level-next></p>
                         <p class="miner-mw-level-world" data-mw-next-world></p>
                     </div>
-                    <p class="miner-mw-counter is-geology">
-                        <span class="miner-mw-counter-number" data-miner-milky="currency">0</span> Geology
-                    </p>
+                    <!-- Each planet's currency, shown once the planet is open (renderMilkyWay()) -->
+                    <?php foreach (HBHUB_MINER_PLANETS as $minerPlanetId => $minerPlanet): ?>
+                        <p class="miner-mw-counter is-geology is-<?= htmlspecialchars($minerPlanetId) ?>" data-mw-currency="<?= htmlspecialchars($minerPlanetId) ?>"<?= $minerPlanetId === 'earth' ? '' : ' hidden' ?>>
+                            <span class="miner-mw-counter-number" data-mw-currency-number>0</span> <?= htmlspecialchars($minerPlanet['currency']) ?>
+                        </p>
+                    <?php endforeach; ?>
                     <!-- What the main game's Big Crunches and Warp Jumps (all-time) give here, on a log scale up to a cap
                          (hbHubMinerPrestigeBonus(), shown by renderMilkyWay()) -->
                     <div class="miner-mw-counter is-prestige">
@@ -1136,7 +1139,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <radialGradient id="miner-mw-lower" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="7.27"><stop offset="0.68" stop-color="#d4602f"/><stop offset="1" stop-color="#b8471f"/></radialGradient>
                             <radialGradient id="miner-mw-outer" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="4.95"><stop offset="0.55" stop-color="#ffb347"/><stop offset="1" stop-color="#ee8424"/></radialGradient>
                             <radialGradient id="miner-mw-core" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="2.7"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#ffd36b"/></radialGradient>
-                            <clipPath id="miner-mw-earth-clip"><path d="M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z" data-mw-pac/></clipPath>
+                            <clipPath id="miner-mw-earth-clip"><path d="M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z" data-mw-pac="earth"/></clipPath>
+                            <clipPath id="miner-mw-moon-clip"><path d="M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0Z" data-mw-pac="moon"/></clipPath>
                             <clipPath id="miner-mw-jup-clip"><circle cx="-272.5" cy="-41.7" r="21"/></clipPath>
                         </defs>
 
@@ -1216,15 +1220,46 @@ if ($guestGame === null && $minerErrorReportsOn) {
 
                             <!-- The Moon and its orbit -->
                             <ellipse class="miner-mw-moon-orbit" cx="86" cy="51.6" rx="18" ry="7.6"/>
-                            <circle cx="102.9" cy="49" r="2.6" fill="#c4c7cf"/>
-                            <circle cx="102.2" cy="48.3" r="0.55" fill="#9fa3ad"/>
-                            <circle cx="103.8" cy="49.9" r="0.4" fill="#9fa3ad"/>
-                            <circle cx="103.4" cy="47.9" r="0.3" fill="#9fa3ad"/>
-                            <circle cx="102.9" cy="49" r="2.6" fill="url(#miner-mw-sh-moon)"/>
+                            <!-- The Moon is dug like Earth (data-mw-globe), so it's drawn in Earth's units (a radius of 9)
+                                 and made small (2.6 / 9): the script draws both the same way -->
+                            <g transform="translate(102.9 49) scale(0.28889)" data-mw-globe="moon">
+                                <g clip-path="url(#miner-mw-moon-clip)">
+                                    <circle r="9" fill="#c4c7cf"/>
+                                    <circle cx="-2.42" cy="-2.42" r="1.9" fill="#9fa3ad"/>
+                                    <circle cx="3.12" cy="3.12" r="1.38" fill="#9fa3ad"/>
+                                    <circle cx="1.73" cy="-3.81" r="1.04" fill="#9fa3ad"/>
+                                    <circle cx="-4.6" cy="3.4" r="0.8" fill="#a9adb6"/>
+                                    <circle r="9" fill="url(#miner-mw-sh-moon)"/>
+                                </g>
+                                <g class="miner-mw-cut" data-mw-cut>
+                                    <path fill="#a9abb2" data-mw-slice="crust"/>
+                                    <path fill="#7b736b" data-mw-slice="mantle"/>
+                                    <path fill="#c0693c" data-mw-slice="partialMelt"/>
+                                    <path fill="url(#miner-mw-outer)" data-mw-slice="outerCore"/>
+                                    <path fill="url(#miner-mw-core)" data-mw-slice="innerCore"/>
+                                    <path class="miner-mw-arcs" data-mw-arcs/>
+                                    <path class="miner-mw-edges" data-mw-edges/>
+                                </g>
+                                <g class="miner-mw-rig">
+                                    <rect x="-0.5" y="-9.08" width="1" height="0.1" fill="#6b7689"/>
+                                    <path d="M-0.36 -9L0 -9.95L0.36 -9M-0.24 -9.32H0.24M-0.12 -9.64H0.12"/>
+                                    <circle class="miner-mw-rig-light" cy="-10" r="0.07"/>
+                                </g>
+                                <g class="miner-mw-cut" data-mw-shaft>
+                                    <line class="miner-mw-shaft" x1="0" y1="-9" x2="0" y2="-9" data-mw-shaft-line/>
+                                    <line class="miner-mw-shaft-core" x1="0" y1="-9" x2="0" y2="-9" data-mw-shaft-line/>
+                                    <path class="miner-mw-head" data-mw-head/>
+                                    <g class="miner-mw-sparks" data-mw-sparks>
+                                        <circle r="0.05" data-mw-spark/>
+                                        <circle r="0.04" data-mw-spark/>
+                                        <circle r="0.045" data-mw-spark/>
+                                    </g>
+                                </g>
+                            </g>
 
                             <!-- Earth: its air, the globe (clipped to a "pac-man" while the wedge is open), the cross-section,
                                  the rig on the surface, the shaft and the drill head -->
-                            <g transform="translate(86 51.6)">
+                            <g transform="translate(86 51.6)" data-mw-globe="earth">
                                 <circle r="11" fill="url(#miner-mw-air)" data-mw-air/>
                                 <g clip-path="url(#miner-mw-earth-clip)">
                                     <circle r="9" fill="#2f6fd6"/>
@@ -1383,13 +1418,17 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <button type="button" class="miner-mw-link" aria-expanded="false" aria-controls="miner-mw-part-perks" data-mw-part-toggle="perks">All layer perks</button>
                     </div>
                     <div class="miner-mw-info is-atom">
-                        <!-- The atom in small: Earth's shell with its electrons learned, the Moon's still empty -->
+                        <!-- The atom in small: Earth's shell and the Moon's (empty until the Moon is open), each electron
+                             filled in once it's learned -->
                         <svg class="miner-mw-atom" viewBox="0 0 84 84" aria-hidden="true">
-                            <circle cx="42" cy="42" r="36" class="miner-mw-atom-shell is-empty"/>
-                            <circle cx="42" cy="42" r="22" class="miner-mw-atom-shell"/>
+                            <circle cx="42" cy="42" r="36" class="miner-mw-atom-shell is-empty" data-mw-atom-shell="moon"/>
+                            <circle cx="42" cy="42" r="22" class="miner-mw-atom-shell" data-mw-atom-shell="earth"/>
                             <circle cx="42" cy="42" r="9" class="miner-mw-atom-nucleus"/>
-                            <circle cx="64" cy="42" r="5" class="miner-mw-atom-electron" data-mw-atom-electron/>
-                            <circle cx="20" cy="42" r="5" class="miner-mw-atom-electron" data-mw-atom-electron/>
+                            <circle cx="64" cy="42" r="5" class="miner-mw-atom-electron" data-mw-atom-electron="earth"/>
+                            <circle cx="20" cy="42" r="5" class="miner-mw-atom-electron" data-mw-atom-electron="earth"/>
+                            <?php for ($minerSlot = 0; $minerSlot < 8; $minerSlot++): ?>
+                                <circle cx="<?= round(42 + 36 * cos(deg2rad(22.5 + 45 * $minerSlot)), 2) ?>" cy="<?= round(42 + 36 * sin(deg2rad(22.5 + 45 * $minerSlot)), 2) ?>" r="4" class="miner-mw-atom-electron" data-mw-atom-electron="moon"/>
+                            <?php endfor; ?>
                         </svg>
                         <div class="miner-mw-info-main">
                             <h3 class="miner-mw-info-title">The atom</h3>
@@ -1401,7 +1440,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
 
                 <div class="miner-milky-lists" id="miner-mw-part-drills" data-mw-part="drills" hidden>
                     <h3 class="miner-store-title" tabindex="-1">Drills</h3>
-                    <p class="miner-engine-small">Each kind of drill has its own skill tree, bought with Geology. Its diamond node gives the drill an ability.</p>
+                    <p class="miner-engine-small">Each kind of drill has its own skill tree, bought with its planet's currency. Its diamond node gives the drill an ability.</p>
                     <!-- Built by renderDrills() in spaceOreMiner.js: one card each, with Buy, Skill tree and the ability -->
                     <ul class="miner-drill-cards" data-miner-drills></ul>
                 </div>

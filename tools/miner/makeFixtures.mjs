@@ -340,3 +340,58 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
         .concat([{ type: 'dig', planet: 'earth', count: 3, at: at + 1 }]));
     write('boreholeEnd', { start, saves });
 }
+
+// The Moon opened (Dec 2026): Earth at its centre (Knowledge Level 9) with Digging Electron at level 5, the Moon not in
+// the save yet. Raising the electron to 6 works because the open Moon counts for the energy levels before it's dug;
+// the first click on the Moon puts it in the save; a click on a planet that doesn't exist does nothing; a Regolith Scoop
+// is bought from the Selenology the clicks dig. parity.mjs checks all of it.
+{
+    const start = {
+        seed: 9009, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: { earth: { depth: 6371, currency: 5e8, earned: 4.2e8, clicks: 0, boreholes: 1, hole: null,
+                drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'], tree: {} } },
+            electrons: { earthDig: 5 }, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 0 ? [{ type: 'excite', id: 'earthDig', at }] : [])
+        .concat(second === 1 ? [{ type: 'dig', planet: 'mars', count: 5, at }, { type: 'dig', planet: 'pluto', count: 5, at }] : [])
+        .concat(second >= 1 ? [{ type: 'dig', planet: 'moon', count: 5, at: at + 1 }] : [])
+        .concat(second === 20 || second === 40 ? [{ type: 'drill', planet: 'moon', id: 'scoop', at: at + 2 }] : []));
+    write('moonStart', { start, saves });
+}
+
+// The Moon dug (Dec 2026): just above the bottom of its crust, with a Regolith Scoop tree up to Low Gravity Leap. Leap
+// jumps 2 km through the rest of the crust into the mantle (the landmark's achievement, Lunar Survey's perk, the
+// Selenology of those km); a second Leap in the same save is too soon. A Rover tree node, the Lunar Electron (Selenology
+// and Geology) and an energy level for it, an unlock and a Core Tube Rig, clicks on the Moon all along, then clicks on
+// Earth (whose borehole is being dug) in the second save, and a night away digging both.
+{
+    const start = {
+        seed: 9010, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: {
+                earth: { depth: 6371, currency: 5e8, earned: 4.2e8, clicks: 0, boreholes: 2, hole: 120,
+                    drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'],
+                    tree: { auger: ['speed1', 'speed2'], rig: [], bore: [], lance: [] } },
+                moon: { depth: 39.5, currency: 6e8, earned: 1e9, clicks: 0, drills: { scoop: 30, rover: 12, coreTube: 0, sinter: 0 },
+                    unlocked: ['scoop', 'rover'], tree: { scoop: ['speed1', 'speed2', 'click1', 'click2', 'ability'], rover: [], coreTube: [], sinter: [] } },
+            },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 2 || second === 20 ? [{ type: 'ability', id: 'lowGravityLeap', at }] : [])
+        .concat(second === 4 ? [{ type: 'node', planet: 'moon', drill: 'rover', node: 'speed1', at }] : [])
+        .concat(second === 6 ? [{ type: 'electron', id: 'moonDig', at }] : [])
+        .concat(second === 8 ? [{ type: 'excite', id: 'moonDig', at }] : [])
+        .concat(second === 12 ? [{ type: 'unlock', planet: 'moon', id: 'coreTube', at }, { type: 'drill', planet: 'moon', id: 'coreTube', at: at + 1 }] : [])
+        .concat([{ type: 'dig', planet: second < 30 ? 'moon' : 'earth', count: 5, at: at + 2 }]));
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('moon', { start, saves });
+}

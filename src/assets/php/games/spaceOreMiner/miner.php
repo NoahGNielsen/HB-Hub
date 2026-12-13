@@ -675,6 +675,16 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'boreholes3' => ['name' => 'Swiss Cheese', 'text' => 'Finish 3 boreholes.', 'stat' => 'boreholes', 'at' => 3],
     'boreholes10' => ['name' => 'Pincushion', 'text' => 'Finish 10 boreholes.', 'stat' => 'boreholes', 'at' => 10],
     'boreholes25' => ['name' => 'Hollow Earth', 'text' => 'Finish 25 boreholes. Any more and it would cave in.', 'stat' => 'boreholes', 'at' => 25],
+    // The Moon: its landmarks (HBHUB_MINER_LANDMARKS), a drill there and its own ability
+    'moonApollo' => ['name' => 'Beyond Apollo', 'text' => 'Dig past the Apollo core drills, 3 metres into the Moon.', 'stat' => 'depth:moon', 'at' => 0.003],
+    'moonMantle' => ['name' => 'Thick-Skinned', 'text' => 'Dig through the Moon\'s crust.', 'stat' => 'depth:moon', 'at' => 40],
+    'moonQuakes' => ['name' => 'Good Vibrations', 'text' => 'Dig down to the deep moonquakes, 700 km into the Moon.', 'stat' => 'depth:moon', 'at' => 700],
+    'moonMelt' => ['name' => 'Partly Molten', 'text' => 'Dig down to the Moon\'s partial melt.', 'stat' => 'depth:moon', 'at' => 1250],
+    'moonOuterCore' => ['name' => 'Small but Iron', 'text' => 'Dig down to the Moon\'s outer core.', 'stat' => 'depth:moon', 'at' => 1400],
+    'moonInnerCore' => ['name' => 'Lunar Heart', 'text' => 'Dig down to the Moon\'s inner core.', 'stat' => 'depth:moon', 'at' => 1500],
+    'moonCentre' => ['name' => 'Over the Moon', 'text' => 'Dig to the centre of the Moon.', 'stat' => 'depth:moon', 'at' => 1737],
+    'moonDrill' => ['name' => 'Lunar Lander', 'text' => 'Buy a drill on the Moon.', 'stat' => 'drills:moon', 'at' => 1],
+    'moonLeap' => ['name' => 'Giant Leap', 'text' => 'Use Low Gravity Leap.', 'stat' => 'used:lowGravityLeap', 'at' => 1],
 ];
 
 // ----- The Cosmic Engine. Anyone with a Warp Jump can give Engine Parts: ore from their run (HBHUB_MINER_ENGINE_ORE_PARTS
@@ -1110,6 +1120,7 @@ const HBHUB_MINER_SKINS = [
     // A picture instead of colours (skinNoah.png), and the game's title says Noah Clicker while it's worn (renderStage())
     'noah' => ['name' => 'Noah', 'unlock' => ['shop' => true], 'moving' => false],
     'earth' => ['name' => 'Blue Marble', 'unlock' => ['planet' => 'earth'], 'moving' => false],
+    'moon' => ['name' => 'Moon Dust', 'unlock' => ['planet' => 'moon'], 'moving' => false],
 ];
 
 // ----- Star Shards: the rare currency. One flies past in every HBHUB_MINER_SHARD_SLOT_MS of time (slots counted from
@@ -1273,6 +1284,9 @@ const HBHUB_MINER_EXCITE_PER_PLANET = 5; // the highest energy level, for each p
 // dig holes while you're away too, so without a cap the bonus would grow forever without play.
 const HBHUB_MINER_BOREHOLE_DIG = 0.05;
 const HBHUB_MINER_BOREHOLE_CAP = 25;
+// Every Master node ('ultimate' in HBHUB_MINER_DRILL_TREE) bought on any planet makes all digging on every planet this
+// much faster (added to the 'dig' effect, hbHubMinerMilkyEffects()): what ties the planets' drill trees together.
+const HBHUB_MINER_ULTIMATE_DIG = 0.05;
 
 // The planets, one electron shell each ('shell' n holds 2n² electrons, as in real physics). 'currency' is what digging it
 // gives. 'layers' from the top down: 'to' is how deep (km) the layer goes, 'perKm' the currency for each km dug in it,
@@ -1282,10 +1296,15 @@ const HBHUB_MINER_BOREHOLE_CAP = 25;
 // speed-ups and the hardness), cost 'cost' of the currency for the first and HBHUB_MINER_DRILL_GROWTH times as much for
 // each next one, and are unlocked for 'unlock' of it (0: from the start). Each has its own skill tree
 // (HBHUB_MINER_DRILL_TREE), whose nodes cost more the higher its 'tier' (0 to 3), and whose diamond node gives its
-// 'ability' (HBHUB_MINER_DRILL_ABILITIES).
-// More planets (the Moon, Mars, ...) only need adding here, with their electrons in HBHUB_MINER_ELECTRONS.
+// 'ability' (HBHUB_MINER_DRILL_ABILITIES). 'called' is how a sentence names the planet ("the Moon"). 'gravity' makes
+// everything dug on it that much faster (1 if it's left out, hbHubMinerDigFactor()), and 'treeCost' is what a tree node
+// costs before its price and tier (HBHUB_MINER_TREE_COST if it's left out), so a planet with bigger numbers gets dearer
+// trees. Each planet's drills dig only that planet, and every opened planet is dug at the same time, away too.
+// More planets only need adding here, with their electrons in HBHUB_MINER_ELECTRONS, their abilities, landmarks and
+// layer perks, and a level in HBHUB_MINER_PLANET_UNLOCKS. A planet is put in the save the first time something is done
+// on it (hbHubMinerPlanetStart()).
 const HBHUB_MINER_PLANETS = [
-    'earth' => ['name' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample',
+    'earth' => ['name' => 'Earth', 'called' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample',
         'boreholes' => true, // can be dug again from the top after the centre (HBHUB_MINER_BOREHOLE_DIG)
         'knowledgeWeight' => 1, // each Geology ever earned counts as this much Human Knowledge (hbHubMinerMilkyStat())
         'layers' => [
@@ -1307,6 +1326,34 @@ const HBHUB_MINER_PLANETS = [
             'lance' => ['name' => 'Plasma Lance', 'plural' => 'Plasma Lances', 'icon' => 'plasmaLance', 'cost' => 1850, 'km' => 4.3e-7,
                 'unlock' => 13000, 'tier' => 3, 'ability' => 'meltdown',
                 'text' => 'Melts a way through solid iron. The iron had it coming.'],
+        ]],
+    // The Moon (Dec 2026), from the Apollo seismometers and GRAIL: a thick crust (34-43 km), the mantle, a partly
+    // molten layer from about 1,257 km, a small liquid outer core from about 1,407 km and a solid inner core from about
+    // 1,497 km. Low gravity digs faster ('gravity'), but the crust is thick and hard. Selenology comes in bigger numbers
+    // than Geology (about a thousand times as much a km), and so are its prices; each Selenology counts as one Human
+    // Knowledge, like Geology, which is what takes a player through Knowledge Levels 10 and 11 on the way to Mars.
+    'moon' => ['name' => 'Moon', 'called' => 'the Moon', 'shell' => 2, 'currency' => 'Selenology', 'skin' => 'moon',
+        'centrePerk' => 'lunarCore', 'gravity' => 1.3, 'knowledgeWeight' => 1, 'treeCost' => 310000,
+        'layers' => [
+            'crust' => ['name' => 'Crust', 'to' => 40, 'perKm' => 2e7, 'hard' => 0.3],
+            'mantle' => ['name' => 'Mantle', 'to' => 1250, 'perKm' => 3e7, 'hard' => 0.2, 'perk' => 'lunarSurvey'],
+            'partialMelt' => ['name' => 'Partial Melt', 'to' => 1400, 'perKm' => 3.5e7, 'hard' => 0.1, 'perk' => 'deepMoonquakes'],
+            'outerCore' => ['name' => 'Outer Core', 'to' => 1500, 'perKm' => 4e7, 'hard' => 0.05, 'perk' => 'lowGravityHaul'],
+            'innerCore' => ['name' => 'Inner Core', 'to' => 1737, 'perKm' => 5e7, 'hard' => 0.01, 'perk' => 'tidalLock'],
+        ],
+        'drills' => [
+            'scoop' => ['name' => 'Regolith Scoop', 'plural' => 'Regolith Scoops', 'icon' => 'regolithScoop', 'cost' => 5000,
+                'km' => 5e-9, 'unlock' => 0, 'tier' => 0, 'ability' => 'lowGravityLeap',
+                'text' => 'A shovel for moon dust. The dust gets everywhere, mostly into the shovel.'],
+            'rover' => ['name' => 'Lunar Rover Drill', 'plural' => 'Lunar Rover Drills', 'icon' => 'lunarRover', 'cost' => 80000,
+                'km' => 5e-8, 'unlock' => 430000, 'tier' => 1, 'ability' => 'earthshineShift',
+                'text' => 'A drill on wheels. Top speed: a brisk walk.'],
+            'coreTube' => ['name' => 'Core Tube Rig', 'plural' => 'Core Tube Rigs', 'icon' => 'coreTube', 'cost' => 380000,
+                'km' => 1.3e-7, 'unlock' => 1e6, 'tier' => 2, 'ability' => 'moonquake',
+                'text' => 'Like the Apollo core drills, only it doesn\'t get stuck. Usually.'],
+            'sinter' => ['name' => 'Sintering Laser', 'plural' => 'Sintering Lasers', 'icon' => 'sinterLaser', 'cost' => 1.85e6,
+                'km' => 4.3e-7, 'unlock' => 1.3e7, 'tier' => 3, 'ability' => 'glassCut',
+                'text' => 'Melts moon dust into glass, then the glass into a hole.'],
         ]],
 ];
 
@@ -1368,6 +1415,8 @@ const HBHUB_MINER_DRILL_TREE = [
 // - away: while away, the planet's drills dig at full speed instead of HBHUB_MINER_DRILL_AWAY of it.
 // - drills: the planet's drills dig 'value' times as fast.
 // - hardness: digging the planet ignores the layers' hardness (it digs as fast as in hardness 1).
+// - leap: the planet's digging goes 'km' deeper at once, through any rock (hbHubMinerDig() with the hardness ignored),
+//   as if dug: the landmarks, layers and currency of those km all count.
 const HBHUB_MINER_DRILL_ABILITIES = [
     'elbowGrease' => ['name' => 'Elbow Grease', 'planet' => 'earth', 'drill' => 'auger', 'type' => 'clicks', 'value' => 5,
         'ms' => 30000, 'cooldown' => 300000, 'text' => 'Clicks on Earth dig 5 times as much for 30 seconds.'],
@@ -1377,6 +1426,14 @@ const HBHUB_MINER_DRILL_ABILITIES = [
         'ms' => 60000, 'cooldown' => 1800000, 'text' => 'All of Earth\'s drills dig 3 times as fast for a minute.'],
     'meltdown' => ['name' => 'Meltdown', 'planet' => 'earth', 'drill' => 'lance', 'type' => 'hardness',
         'ms' => 30000, 'cooldown' => 7200000, 'text' => 'For 30 seconds, digging Earth ignores how hard the rock is.'],
+    'lowGravityLeap' => ['name' => 'Low Gravity Leap', 'planet' => 'moon', 'drill' => 'scoop', 'type' => 'leap', 'km' => 2,
+        'ms' => 1000, 'cooldown' => 3600000, 'text' => 'The digging on the Moon jumps 2 km deeper at once, through any rock. The Selenology comes along.'],
+    'earthshineShift' => ['name' => 'Earthshine Shift', 'planet' => 'moon', 'drill' => 'rover', 'type' => 'away',
+        'ms' => 28800000, 'cooldown' => 86400000, 'text' => 'For 8 hours, the Moon\'s drills dig at full speed while you\'re away.'],
+    'moonquake' => ['name' => 'Moonquake', 'planet' => 'moon', 'drill' => 'coreTube', 'type' => 'drills', 'value' => 3,
+        'ms' => 60000, 'cooldown' => 1800000, 'text' => 'All of the Moon\'s drills dig 3 times as fast for a minute.'],
+    'glassCut' => ['name' => 'Glass Cut', 'planet' => 'moon', 'drill' => 'sinter', 'type' => 'hardness',
+        'ms' => 30000, 'cooldown' => 7200000, 'text' => 'For 30 seconds, digging the Moon ignores how hard the rock is.'],
 ];
 
 // What reaching a layer gives, kept for good. 'type' says what (never production):
@@ -1413,6 +1470,22 @@ const HBHUB_MINER_LANDMARKS = [
         ['depth' => 6371, 'name' => 'the centre', 'label' => 'Centre, 6,371 km', 'achievement' => 'earthCentre',
             'title' => 'Journey to the centre', 'text' => 'You reached the centre of the Earth.'],
     ],
+    'moon' => [
+        ['depth' => 0.003, 'name' => 'the Apollo drills', 'label' => 'Apollo drills, 3 m', 'achievement' => 'moonApollo',
+            'title' => 'Further than Apollo', 'text' => 'The Apollo astronauts drilled about 3 metres into the Moon. You just went further.'],
+        ['depth' => 40, 'name' => 'the lunar mantle', 'label' => 'Mantle, 40 km', 'achievement' => 'moonMantle',
+            'title' => 'Through the thick crust', 'text' => 'The Moon\'s crust is thick and hard. You are through it.'],
+        ['depth' => 700, 'name' => 'the deep moonquakes', 'label' => 'Deep moonquakes, 700 km', 'achievement' => 'moonQuakes',
+            'title' => 'Moonquake country', 'text' => 'Deep moonquakes start here and go down to about 1,200 km, set off by Earth\'s pull.'],
+        ['depth' => 1250, 'name' => 'the partial melt', 'label' => 'Partial melt, 1,250 km', 'achievement' => 'moonMelt',
+            'title' => 'Soft rock', 'text' => 'A layer of partly molten rock wraps around the Moon\'s core.'],
+        ['depth' => 1400, 'name' => 'the outer core', 'label' => 'Outer core, 1,400 km', 'achievement' => 'moonOuterCore',
+            'title' => 'A small iron core', 'text' => 'The Moon\'s liquid outer core is tiny, but it is iron all the same.'],
+        ['depth' => 1500, 'name' => 'the inner core', 'label' => 'Inner core, 1,500 km', 'achievement' => 'moonInnerCore',
+            'title' => 'Solid at last', 'text' => 'The solid inner core, less than 500 km across.'],
+        ['depth' => 1737, 'name' => 'the centre', 'label' => 'Centre, 1,737 km', 'achievement' => 'moonCentre',
+            'title' => 'The heart of the Moon', 'text' => 'You reached the centre of the Moon.'],
+    ],
 ];
 
 const HBHUB_MINER_LAYER_PERKS = [
@@ -1426,18 +1499,49 @@ const HBHUB_MINER_LAYER_PERKS = [
     // Geology of every km, the same for all players), so 6e8 takes them past 1e9: Knowledge Level 9, where the Moon opens.
     'coreSample' => ['name' => 'Core Sample', 'type' => 'strangeGain', 'value' => 0.1, 'knowledge' => 6e8,
         'text' => 'Big Rips give 10% more Strange Matter, and you learn 600 million Human Knowledge from it. A piece of the centre of the Earth, on your desk.'],
+    // The Moon's
+    'lunarSurvey' => ['name' => 'Lunar Survey', 'type' => 'currency', 'value' => 0.25,
+        'text' => 'Every km dug gives 25% more of every planet\'s currency. Moon rock is worth more than it looks.'],
+    'deepMoonquakes' => ['name' => 'Deep Moonquakes', 'type' => 'cometStay', 'value' => 2000,
+        'text' => 'Comets stay on screen 2 seconds longer. The Moon rings like a bell, and the comets stop to listen.'],
+    'lowGravityHaul' => ['name' => 'Low-Gravity Haul', 'type' => 'awayDig', 'times' => 1.5,
+        'text' => 'The planets are dug 50% faster while you\'re away. Everything weighs a sixth here, the rock too.'],
+    'tidalLock' => ['name' => 'Tidal Lock', 'type' => 'strangeGain', 'value' => 0.1,
+        'text' => 'Big Rips give 10% more Strange Matter. The Moon always shows Earth the same face, and now so do you.'],
+    // 'knowledge': like Core Sample's, sized so the Moon's centre takes a player to the next planet's level
+    'lunarCore' => ['name' => 'Lunar Core Sample', 'type' => 'strangeGain', 'value' => 0.1, 'knowledge' => 9.5e11,
+        'text' => 'Big Rips give 10% more Strange Matter, and you learn 950 billion Human Knowledge from it. It fits in a jam jar.'],
 ];
 
 // The atom: each planet opens an electron shell around the nucleus (the Milky Way), and each electron is a perk bought
 // once. 'planet' is its shell's planet, 'cost' the currencies it costs (planet => amount: its own shell's and, from shell 2
 // on, the shell before's too). 'type' and 'value' as HBHUB_MINER_LAYER_PERKS, plus dig (planets are dug 'value' faster,
-// 0.25 = +25%). 'excite': whether it can be raised in energy levels (HBHUB_MINER_EXCITE_STEP each); the ones that only
-// switch something on can't. A shell holds 2n² of them at most.
+// 0.25 = +25%; with a 'target' planet, only that planet), boreholeDig (each borehole finished makes digging 'value' more
+// faster, on top of HBHUB_MINER_BOREHOLE_DIG) and knowledge (Human Knowledge counts 'value' more). 'excite': whether it
+// can be raised in energy levels (HBHUB_MINER_EXCITE_STEP each); the ones that only switch something on can't. A shell
+// holds 2n² of them at most.
 const HBHUB_MINER_ELECTRONS = [
     'earthStrange' => ['name' => 'Strange Electron', 'planet' => 'earth', 'type' => 'strangeGain', 'value' => 0.1, 'excite' => true,
         'cost' => ['earth' => 4000], 'text' => 'Big Rips give 10% more Strange Matter. It spins the other way, which is strange even for an electron.'],
-    'earthDig' => ['name' => 'Digging Electron', 'planet' => 'earth', 'type' => 'dig', 'value' => 0.25, 'excite' => true,
+    'earthDig' => ['name' => 'Digging Electron', 'planet' => 'earth', 'type' => 'dig', 'target' => 'earth', 'value' => 0.25, 'excite' => true,
         'cost' => ['earth' => 1500], 'text' => 'Earth is dug 25% faster. It never sits still anyway, so it might as well dig.'],
+    // Shell 2, the Moon's: Selenology and Geology each
+    'moonDig' => ['name' => 'Lunar Electron', 'planet' => 'moon', 'type' => 'dig', 'target' => 'moon', 'value' => 0.25, 'excite' => true,
+        'cost' => ['moon' => 2e8, 'earth' => 2e6], 'text' => 'The Moon is dug 25% faster. It orbits the nucleus the way the Moon orbits Earth: smugly.'],
+    'moonEarthDig' => ['name' => 'Tidal Electron', 'planet' => 'moon', 'type' => 'dig', 'target' => 'earth', 'value' => 0.25, 'excite' => true,
+        'cost' => ['moon' => 5e8, 'earth' => 5e6], 'text' => 'Earth is dug 25% faster. The Moon pulls on Earth\'s tides, and now on its drills.'],
+    'moonCurrency' => ['name' => 'Regolith Electron', 'planet' => 'moon', 'type' => 'currency', 'value' => 0.2, 'excite' => true,
+        'cost' => ['moon' => 1e9, 'earth' => 1e7], 'text' => 'Every km dug gives 20% more of every planet\'s currency.'],
+    'moonStrange' => ['name' => 'Far Side Electron', 'planet' => 'moon', 'type' => 'strangeGain', 'value' => 0.1, 'excite' => true,
+        'cost' => ['moon' => 3e9, 'earth' => 2e7], 'text' => 'Big Rips give 10% more Strange Matter. Nobody has seen its other side.'],
+    'moonComet' => ['name' => 'Earthshine Electron', 'planet' => 'moon', 'type' => 'cometStay', 'value' => 2000, 'excite' => false,
+        'cost' => ['moon' => 5e9, 'earth' => 3e7], 'text' => 'Comets stay on screen 2 seconds longer. They like the light.'],
+    'moonAway' => ['name' => 'Dark Side Electron', 'planet' => 'moon', 'type' => 'awayDig', 'value' => 0.5, 'excite' => true,
+        'cost' => ['moon' => 1e10, 'earth' => 5e7], 'text' => 'While you\'re away, the drills dig an eighth more of their full speed. It does its best work unseen.'],
+    'moonBorehole' => ['name' => 'Echo Electron', 'planet' => 'moon', 'type' => 'boreholeDig', 'value' => 0.01, 'excite' => true,
+        'cost' => ['moon' => 2e10, 'earth' => 1e8], 'text' => 'Each borehole finished on Earth makes digging 1% faster on top of its 5%.'],
+    'moonKnowledge' => ['name' => 'Library Electron', 'planet' => 'moon', 'type' => 'knowledge', 'value' => 0.1, 'excite' => true,
+        'cost' => ['moon' => 5e10, 'earth' => 2e8], 'text' => 'Human Knowledge counts 10% more. It has read everything twice.'],
 ];
 
 /**
@@ -1619,6 +1723,7 @@ function hbHubMinerConfig(): array
         'milkyWarpCapAt' => HBHUB_MINER_MILKY_WARP_CAP_AT,
         'boreholeDig' => HBHUB_MINER_BOREHOLE_DIG,
         'boreholeCap' => HBHUB_MINER_BOREHOLE_CAP,
+        'ultimateDig' => HBHUB_MINER_ULTIMATE_DIG,
         'drillAway' => HBHUB_MINER_DRILL_AWAY,
         'planets' => HBHUB_MINER_PLANETS,
         'layerPerks' => HBHUB_MINER_LAYER_PERKS,
@@ -3492,13 +3597,15 @@ function hbHubMinerElectronValue(string $electronId, int $level): float
 }
 
 /**
- * What the Milky Way's layer perks and electrons do together: currency, dig, strangeGain (each added, 0.25 = +25%),
- * cometStay (ms added) and awayDig (multiplied). The perks first, then the electrons in HBHUB_MINER_ELECTRONS order,
- * like the script, so both add them up the same way.
+ * What the Milky Way's layer perks and electrons do together: currency, dig, strangeGain, boreholeDig, knowledge (each
+ * added, 0.25 = +25%), cometStay (ms added), awayDig (multiplied by the perks, added to by the electrons) and planetDig
+ * (planet id => dig added for that planet only, from the electrons with a 'target'). The perks first, then the
+ * electrons in HBHUB_MINER_ELECTRONS order, like the script, so both add them up the same way.
  */
 function hbHubMinerMilkyEffects(array $state): array
 {
-    $effects = ['currency' => 0.0, 'dig' => 0.0, 'strangeGain' => 0.0, 'cometStay' => 0.0, 'awayDig' => 1.0];
+    $effects = ['currency' => 0.0, 'dig' => 0.0, 'strangeGain' => 0.0, 'cometStay' => 0.0, 'awayDig' => 1.0,
+        'boreholeDig' => 0.0, 'knowledge' => 0.0, 'planetDig' => []];
     if (($state['milkyWay'] ?? null) === null) {
         return $effects;
     }
@@ -3511,8 +3618,14 @@ function hbHubMinerMilkyEffects(array $state): array
         }
     }
     foreach (HBHUB_MINER_ELECTRONS as $electronId => $electron) {
-        if (isset($state['milkyWay']['electrons'][$electronId])) {
-            $effects[$electron['type']] += hbHubMinerElectronValue($electronId, $state['milkyWay']['electrons'][$electronId]);
+        if (!isset($state['milkyWay']['electrons'][$electronId])) {
+            continue;
+        }
+        $value = hbHubMinerElectronValue($electronId, $state['milkyWay']['electrons'][$electronId]);
+        if (isset($electron['target'])) { // one planet's digging
+            $effects['planetDig'][$electron['target']] = ($effects['planetDig'][$electron['target']] ?? 0.0) + $value;
+        } else {
+            $effects[$electron['type']] += $value;
         }
     }
     if (hbHubMinerHasCleared($state, 'tier1')) {
@@ -3521,9 +3634,16 @@ function hbHubMinerMilkyEffects(array $state): array
     // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
     $effects['currency'] += hbHubMinerPrestigeBonus($state['crunches'], HBHUB_MINER_MILKY_CRUNCH_STEP, HBHUB_MINER_MILKY_CRUNCH_CAP_AT);
     $effects['dig'] += hbHubMinerPrestigeBonus($state['warps'], HBHUB_MINER_MILKY_WARP_STEP, HBHUB_MINER_MILKY_WARP_CAP_AT);
-    // the boreholes finished, up to HBHUB_MINER_BOREHOLE_CAP of them
+    // every Master node on any planet, then the boreholes finished (up to HBHUB_MINER_BOREHOLE_CAP of them)
     foreach ($state['milkyWay']['planets'] as $planet) {
-        $effects['dig'] += HBHUB_MINER_BOREHOLE_DIG * min($planet['boreholes'] ?? 0, HBHUB_MINER_BOREHOLE_CAP);
+        foreach ($planet['tree'] as $nodes) {
+            if (in_array('ultimate', $nodes, true)) {
+                $effects['dig'] += HBHUB_MINER_ULTIMATE_DIG;
+            }
+        }
+    }
+    foreach ($state['milkyWay']['planets'] as $planet) {
+        $effects['dig'] += (HBHUB_MINER_BOREHOLE_DIG + $effects['boreholeDig']) * min($planet['boreholes'] ?? 0, HBHUB_MINER_BOREHOLE_CAP);
     }
     return $effects;
 }
@@ -3540,16 +3660,18 @@ function hbHubMinerPrestigeBonus(int|float $count, float $step, int|float $capAt
 }
 
 /**
- * How many times as fast digging goes: 1 + log10(the steady ore per second) / HBHUB_MINER_DIG_ORE_DIVISOR (the log
- * rounded down to thousandths, so a last-digit difference between PHP's log10 and the script's can't show), times the
- * dig electrons, times the Knowledge Level's 1 + level x HBHUB_MINER_KNOWLEDGE_DIG.
+ * How many times as fast digging $planetId goes: 1 + log10(the steady ore per second) / HBHUB_MINER_DIG_ORE_DIVISOR
+ * (the log rounded down to thousandths, so a last-digit difference between PHP's log10 and the script's can't show),
+ * times 1 + the dig effects (all planets', then this planet's own), times the Knowledge Level's 1 + level x
+ * HBHUB_MINER_KNOWLEDGE_DIG, times the planet's 'gravity'.
  */
-function hbHubMinerDigFactor(array $state): float
+function hbHubMinerDigFactor(array $state, string $planetId): float
 {
     $rate = min(hbHubMinerRate($state, PHP_INT_MAX), PHP_FLOAT_MAX);
     $log = $rate > 1 ? floor(log10($rate) * 1000) / 1000 : 0.0;
-    return (1 + $log / HBHUB_MINER_DIG_ORE_DIVISOR) * (1 + hbHubMinerMilkyEffects($state)['dig'])
-        * (1 + hbHubMinerKnowledgeLevel($state) * HBHUB_MINER_KNOWLEDGE_DIG);
+    $effects = hbHubMinerMilkyEffects($state);
+    return (1 + $log / HBHUB_MINER_DIG_ORE_DIVISOR) * (1 + $effects['dig'] + ($effects['planetDig'][$planetId] ?? 0.0))
+        * (1 + hbHubMinerKnowledgeLevel($state) * HBHUB_MINER_KNOWLEDGE_DIG) * (HBHUB_MINER_PLANETS[$planetId]['gravity'] ?? 1);
 }
 
 /**
@@ -3699,7 +3821,7 @@ function hbHubMinerDrillCost(array $state, string $planetId, string $drillId): f
  */
 function hbHubMinerNodeCost(string $planetId, string $drillId, string $nodeId): float
 {
-    return ceil(HBHUB_MINER_TREE_COST * HBHUB_MINER_DRILL_TREE[$nodeId]['price']
+    return ceil((HBHUB_MINER_PLANETS[$planetId]['treeCost'] ?? HBHUB_MINER_TREE_COST) * HBHUB_MINER_DRILL_TREE[$nodeId]['price']
         * hbHubMinerPowInt(HBHUB_MINER_TREE_TIER, HBHUB_MINER_PLANETS[$planetId]['drills'][$drillId]['tier']));
 }
 
@@ -3733,12 +3855,13 @@ function hbHubMinerExciteCost(string $electronId, int $level): float
 }
 
 /**
- * The highest energy level an electron can have: HBHUB_MINER_EXCITE_PER_PLANET for each planet opened, and
- * HBHUB_MINER_CLEARED_EXCITE more with Naked Singularity finished.
+ * The highest energy level an electron can have: HBHUB_MINER_EXCITE_PER_PLANET for each planet open
+ * (hbHubMinerPlanetOpen(), dug or not), and HBHUB_MINER_CLEARED_EXCITE more with Naked Singularity finished.
  */
 function hbHubMinerExciteMax(array $state): int
 {
-    return HBHUB_MINER_EXCITE_PER_PLANET * count($state['milkyWay']['planets'] ?? [])
+    $open = count(array_filter(array_keys(HBHUB_MINER_PLANETS), static fn (string $planetId): bool => hbHubMinerPlanetOpen($state, $planetId)));
+    return HBHUB_MINER_EXCITE_PER_PLANET * $open
         + (hbHubMinerHasCleared($state, 'nakedSingularity') ? HBHUB_MINER_CLEARED_EXCITE : 0);
 }
 
@@ -3770,12 +3893,12 @@ function hbHubMinerPay(array &$state, array $costs): void
  * Digs into $planetId with $work (km, as it would go in rock of hardness 1), layer by layer: each layer only goes its
  * 'hard' of that far (0.5 = half as far; during a Meltdown every layer goes as far as hardness 1), and each km dug gives
  * that layer's 'perKm' of the planet's currency (more with the currency perks, as they are when that layer is dug),
- * times $geology (1.5 for a drill with Rich Seams). Stops at the centre.
+ * times $geology (1.5 for a drill with Rich Seams). Stops at the centre. $anyRock: every layer as hardness 1 (a leap).
  */
-function hbHubMinerDig(array &$state, string $planetId, float $work, float $geology = 1.0): void
+function hbHubMinerDig(array &$state, string $planetId, float $work, float $geology = 1.0, bool $anyRock = false): void
 {
     $end = hbHubMinerPlanetEnd($planetId);
-    $melting = hbHubMinerPlanetAbility($state, $planetId, 'hardness');
+    $melting = $anyRock || hbHubMinerPlanetAbility($state, $planetId, 'hardness');
     // A borehole after the first is dug in 'hole' (HBHUB_MINER_BOREHOLE_DIG); finished, it's counted and closed
     $field = ($state['milkyWay']['planets'][$planetId]['hole'] ?? null) !== null ? 'hole' : 'depth';
     while ($work > 0 && $state['milkyWay']['planets'][$planetId][$field] < $end) {
@@ -3814,7 +3937,7 @@ function hbHubMinerDig(array &$state, string $planetId, float $work, float $geol
  */
 function hbHubMinerDigClicks(array &$state, string $planetId, int $count, float $times): void
 {
-    $factor = hbHubMinerDigFactor($state);
+    $factor = hbHubMinerDigFactor($state, $planetId);
     hbHubMinerDig($state, $planetId, HBHUB_MINER_EARTH_CLICK_KM * $factor * $times * $count);
     foreach (array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']) as $drillId) {
         $km = hbHubMinerDrillOutput($state, $planetId, $drillId);
@@ -3844,19 +3967,40 @@ function hbHubMinerDrillsDig(array &$state, int $ms, bool $away): void
     if ($state['milkyWay'] === null || $state['mods'] !== []) {
         return;
     }
-    $factor = null;
     foreach (array_keys($state['milkyWay']['planets']) as $planetId) {
         if (hbHubMinerPlanetDone($state, $planetId)) {
             continue;
         }
+        $factor = null; // each planet's own (hbHubMinerDigFactor()), worked out at its first drill
         $share = !$away || hbHubMinerPlanetAbility($state, $planetId, 'away') ? 1.0
             : HBHUB_MINER_DRILL_AWAY * hbHubMinerMilkyEffects($state)['awayDig'];
         foreach (array_keys(HBHUB_MINER_PLANETS[$planetId]['drills']) as $drillId) {
             $km = hbHubMinerDrillOutput($state, $planetId, $drillId);
             if ($km > 0) {
-                $factor ??= hbHubMinerDigFactor($state);
+                $factor ??= hbHubMinerDigFactor($state, $planetId);
                 hbHubMinerDig($state, $planetId, $km * $factor * $ms / 1000 * $share, hbHubMinerDrillGeology($state, $planetId, $drillId));
             }
+        }
+    }
+}
+
+/**
+ * Puts $planetId in the save the first time something is done on it, once it's open (hbHubMinerPlanetOpen()): with
+ * nothing dug, as hbHubMinerNormalizeMilkyWay() makes it, the planets kept in HBHUB_MINER_PLANETS's order
+ * (planetStart() in spaceOreMiner.js).
+ */
+function hbHubMinerPlanetStart(array &$state, string $planetId): void
+{
+    if (isset($state['milkyWay']['planets'][$planetId]) || !isset(HBHUB_MINER_PLANETS[$planetId])
+        || !hbHubMinerPlanetOpen($state, $planetId)) {
+        return;
+    }
+    $planets = $state['milkyWay']['planets'];
+    $planets[$planetId] = hbHubMinerNormalizeMilkyWay(['planets' => [$planetId => []]])['planets'][$planetId];
+    $state['milkyWay']['planets'] = [];
+    foreach (array_keys(HBHUB_MINER_PLANETS) as $id) {
+        if (isset($planets[$id])) {
+            $state['milkyWay']['planets'][$id] = $planets[$id];
         }
     }
 }
@@ -3874,10 +4018,11 @@ function hbHubMinerDrillsDig(array &$state, int $ms, bool $away): void
  * - ['type' => 'node', 'planet' => id, 'drill' => drill id, 'node' => HBHUB_MINER_DRILL_TREE id]: buys a node of the
  *   drill's skill tree (hbHubMinerNodeOpen()), for hbHubMinerNodeCost().
  * - ['type' => 'ability', 'id' => HBHUB_MINER_DRILL_ABILITIES id]: uses a drill's ability, once its tree's ability node
- *   is bought and its 'cooldown' since the last time has passed.
+ *   is bought and its 'cooldown' since the last time has passed. A leap digs its km there and then.
  * - ['type' => 'electron', 'id' => id]: learns an electron, for its 'cost'.
  * - ['type' => 'excite', 'id' => id]: raises a learned electron one energy level, up to hbHubMinerExciteMax().
  * None of them can be done in an Anomaly, or on a planet that's dug to its centre (apart from electrons and abilities).
+ * The first of dig, unlock, drill and node on an open planet puts it in the save (hbHubMinerPlanetStart()).
  */
 function hbHubMinerMilkyApply(array &$state, array $action): ?bool
 {
@@ -3924,11 +4069,17 @@ function hbHubMinerMilkyApply(array &$state, array $action): ?bool
             return false;
         }
         $state['milkyWay']['abilities'][$abilityId] = $state['tick'];
+        if ($ability['type'] === 'leap') { // its km at once, through any rock, as if dug
+            hbHubMinerDig($state, $ability['planet'], (float) $ability['km'], 1.0, true);
+        }
         return true;
     }
 
     if (in_array($type, ['dig', 'unlock', 'drill', 'node'], true)) {
         $planetId = $action['planet'] ?? null;
+        if (is_string($planetId)) {
+            hbHubMinerPlanetStart($state, $planetId);
+        }
         if (!is_string($planetId) || !isset($state['milkyWay']['planets'][$planetId]) || hbHubMinerPlanetDone($state, $planetId)) {
             return false;
         }
@@ -4744,6 +4895,12 @@ function hbHubMinerStat(array $state, string $stat): float
     if (in_array($stat, ['milkyWay', 'drills', 'electrons', 'excited', 'knowledge'], true)) {
         return hbHubMinerMilkyStat($state, $stat);
     }
+    if (str_starts_with($stat, 'drills:')) { // a planet's drills
+        return (float) array_sum($state['milkyWay']['planets'][substr($stat, 7)]['drills'] ?? []);
+    }
+    if (str_starts_with($stat, 'used:')) { // an ability used at least once
+        return isset($state['milkyWay']['abilities'][substr($stat, 5)]) ? 1 : 0;
+    }
     if ($stat === 'boreholes') {
         return (float) array_sum(array_map(static fn (array $planet): int => $planet['boreholes'] ?? 0, $state['milkyWay']['planets'] ?? []));
     }
@@ -4795,10 +4952,11 @@ function hbHubMinerMilkyStat(array $state, string $stat): float
             default => 0,
         };
     }
-    if ($stat === 'knowledge') { // plus the lumps the layer perks give (Core Sample, at Earth's centre)
+    if ($stat === 'knowledge') { // plus the lumps the layer perks give (Core Sample, at Earth's centre), all of it more with the electrons
         foreach (hbHubMinerLayerPerks($state) as $perkId) {
             $total += HBHUB_MINER_LAYER_PERKS[$perkId]['knowledge'] ?? 0;
         }
+        $total *= 1 + hbHubMinerMilkyEffects($state)['knowledge'];
     }
     return match ($stat) {
         'milkyWay' => 1.0,

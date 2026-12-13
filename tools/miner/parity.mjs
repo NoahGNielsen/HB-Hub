@@ -73,6 +73,34 @@ const EXPECT = {
                 ? [] : [`boreholes ${earth.boreholes}, hole ${earth.hole}`];
         },
     ],
+    moonStart: [ // the electron raised past Earth's 5 levels, the Moon put in the save by its first click, no Mars, a Scoop
+        (end) => {
+            const moon = end.milkyWay.planets.moon;
+            const problems = [];
+            if (end.milkyWay.electrons.earthDig !== 6) problems.push(`Digging Electron at ${end.milkyWay.electrons.earthDig}, not 6 (the open Moon's levels)`);
+            if (!moon || moon.clicks !== 29 * 5 || moon.depth <= 0) problems.push(`the Moon ${JSON.stringify(moon && { clicks: moon.clicks, depth: moon.depth })}`);
+            if (Object.keys(end.milkyWay.planets).join() !== 'earth,moon') problems.push('planets ' + Object.keys(end.milkyWay.planets).join());
+            if (moon?.drills.scoop !== 1 || !end.achievements.includes('moonDrill')) problems.push(`Scoops ${moon?.drills.scoop}`);
+            return problems;
+        },
+        (end) => (end.milkyWay.planets.moon.drills.scoop === 2 ? [] : [`Scoops ${end.milkyWay.planets.moon.drills.scoop} after the second save`]),
+    ],
+    moon: [ // Leap through the crust's bottom (once), the node, electron and level, the Core Tube Rig
+        (end) => {
+            const moon = end.milkyWay.planets.moon;
+            const problems = [];
+            if (!(moon.depth > 41.5) || !end.achievements.includes('moonMantle') || !end.achievements.includes('moonLeap')) {
+                problems.push(`Leap: depth ${moon.depth}, achievements ${end.achievements.filter((id) => id.startsWith('moon')).join()}`);
+            }
+            if (moon.depth > 44) problems.push(`depth ${moon.depth}: the second Leap wasn't stopped by its cooldown`);
+            if (!moon.tree.rover.includes('speed1')) problems.push('no Sharper Bits on the Rover');
+            if (end.milkyWay.electrons.moonDig !== 1) problems.push(`Lunar Electron at ${end.milkyWay.electrons.moonDig}`);
+            if (moon.drills.coreTube !== 1) problems.push(`Core Tube Rigs ${moon.drills.coreTube}`);
+            return problems;
+        },
+        (end) => (end.milkyWay.planets.earth.clicks > 0 ? [] : ['no clicks on Earth in the second save']),
+        (end) => (end.milkyWay.planets.earth.hole > 120 ? [] : [`Earth's borehole didn't move overnight (${end.milkyWay.planets.earth.hole})`]),
+    ],
     ironGoal: [ // a run started at 2e23 gets the lower goal and finishes, and a new one gets the goal in the game
         (end) => (end.anomalies?.ironUniverse && end.anomaly === null ? [] : ['the Iron Universe started at 2e23 did not finish at the lower goal']),
         (end) => (end.anomaly?.goal === R.CONFIG.anomalies.ironUniverse.goal ? []

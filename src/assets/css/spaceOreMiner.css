@@ -6707,6 +6707,7 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-mw-counter.is-geology .miner-mw-counter-number {
   color: #5fd068;
 }
+.miner-mw-counter.is-moon .miner-mw-counter-number { color: #dfe3ea; } /* Selenology */
 
 /* Human Knowledge with its Knowledge Level under it: the level, what it gives, a bar to the next and how far that is */
 .miner-mw-counter.is-knowledge {
@@ -7581,6 +7582,9 @@ body:has(.miner[data-backdrop="aurora"]),
 /* Blue Marble: the asteroid skin for reaching the centre of the Earth */
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="earth"] { --rock-light: #bfe8ff; --rock: #3b7ddd; --rock-dark: #0b2a5c; --rock-glow: rgba(95, 208, 104, 0.4); }
 .miner-comet[data-skin="earth"] { --miner-gold: #5fd068; }
+/* Moon Dust: for digging to the centre of the Moon */
+:is(.miner-asteroid, .miner-shop-swatch)[data-skin="moon"] { --rock-light: #eceef2; --rock: #a9adb6; --rock-dark: #4a4e57; --rock-glow: rgba(220, 224, 232, 0.35); }
+.miner-comet[data-skin="moon"] { --miner-gold: #dfe3ea; }
 
 /* Less motion: the galaxy, the rings and the atom hold still, and Earth doesn't wobble, flow, glow, blink or spin */
 @media (prefers-reduced-motion: reduce) {
