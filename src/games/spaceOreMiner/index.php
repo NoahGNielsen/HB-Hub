@@ -491,7 +491,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <p class="miner-prestige-fact-title">×<?= HBHUB_MINER_STRANGE_BASE ?> each, for good</p>
                             <p class="miner-prestige-fact-text">
                                 Every Strange Matter you've ever earned makes all your mining <?= (HBHUB_MINER_STRANGE_BASE - 1) * 100 ?>% faster, on top of all the
-                                ones before it, even after you spend it.
+                                ones before it, even after you spend it. Past <?= number_format(HBHUB_MINER_STRANGE_SOFTCAP) ?> it only adds up:
+                                twice as much gives twice the bonus.
                                 The accountants have stopped asking. The skills you buy with it below are permanent too.
                             </p>
                         </div>

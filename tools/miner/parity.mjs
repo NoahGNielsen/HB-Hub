@@ -67,6 +67,25 @@ function holeBonusProblems(bonus, counted, extra) {
 }
 
 const EXPECT = {
+    softcap: [ // Strange Matter's softcap (makeFixtures.mjs): the multiplier around the cap, and the save stays finite
+        (end, rules) => {
+            const cap = rules.CONFIG.strangeSoftcap;
+            const at = (strangeEarned, cleared = []) => rules.strangeMultiplier({ strangeEarned, cleared });
+            const top = rules.powInt(rules.CONFIG.strangeBase, cap);
+            const problems = [];
+            if (at(cap - 1000) !== rules.powInt(rules.CONFIG.strangeBase, cap - 1000)) problems.push('below the cap it is not base^Strange Matter');
+            if (at(cap) !== top) problems.push(`at the cap ${at(cap)}, not ${top}`);
+            if (at(2 * cap) !== top * 2) problems.push(`at twice the cap ${at(2 * cap)}, not ${top * 2}`);
+            if (at(4 * cap) !== top * 4) problems.push(`at four times the cap ${at(4 * cap)}, not ${top * 4}`);
+            if (!(at(cap + 1) > top && at(cap + 1) < at(cap + 2))) problems.push('it does not keep growing past the cap');
+            if (at(2 * cap, ['ironUniverse', 'tier3']) !== rules.powInt(rules.strangeBase({ cleared: ['ironUniverse', 'tier3'] }), cap) * 2) problems.push('the cleared bases are not used past the cap');
+            if (at(3) !== 4) problems.push(`3 Strange Matter gives ${at(3)}, not 1 + 3`);
+            for (const key of ['ore', 'runOre', 'universeOre', 'allOre']) {
+                if (!Number.isFinite(end[key]) || end[key] >= Number.MAX_VALUE) problems.push(`${key} is ${end[key]}`);
+            }
+            return problems;
+        },
+    ],
     levelsPay: [ // the parts each finish gives (makeFixtures.mjs): source 4 rows only, in order
         (end, rules, given) => {
             const weekly = rules.weeklyMods(rules.weekOf(end.tick)).join('+');

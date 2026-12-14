@@ -312,8 +312,14 @@
         if (hasCleared(s, 'tier3')) base += CONFIG.clearedStrangeTier3;
         return base;
     }
-    // Never less than 1 + Strange Matter (hbHubMinerStrangeMultiplier())
-    const strangeMultiplier = (s) => Math.min(Math.max(1 + s.strangeEarned, powInt(strangeBase(s), s.strangeEarned)), Number.MAX_VALUE);
+    // Up to the softcap the base to the power of Strange Matter, past it only linearly, never less than 1 + Strange
+    // Matter (hbHubMinerStrangeMultiplier(), the same steps in the same order)
+    function strangeMultiplier(s) {
+        const cap = CONFIG.strangeSoftcap;
+        let bonus = powInt(strangeBase(s), Math.min(s.strangeEarned, cap));
+        if (s.strangeEarned > cap) bonus *= 1 + (s.strangeEarned - cap) / cap;
+        return Math.min(Math.max(1 + s.strangeEarned, bonus), Number.MAX_VALUE);
+    }
     const cometPower = (s) => (hasAnti(s, 'antiComets') ? 2 : 1) * skillEffects(s).cometPower;
     const upgradeCost = (s, id) => UPGRADES[id].cost * skillEffects(s).upgradeCost * engineEffects(s).upgradeCost;
 
