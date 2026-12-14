@@ -1327,13 +1327,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                                     <path fill="url(#miner-mw-core)" data-mw-slice="inner"/>
                                     <path class="miner-mw-arcs" data-mw-arcs/>
                                     <path class="miner-mw-edges" data-mw-edges/>
-                                    <!-- The boreholes finished before, each a shaft to the centre (12 at most, drawn by the script) -->
-                                    <path class="miner-mw-holes" data-mw-holes/>
-                                </g>
-                                <!-- A small rig on the surface for each of them (12 at most, then "+N"), outside the wedge -->
-                                <g class="miner-mw-rigs">
-                                    <path data-mw-rigs/>
-                                    <text class="miner-mw-rigs-more" x="-10.6" y="7.6" data-mw-rigs-more></text>
+                                    <!-- The script adds each globe's finished boreholes here, and their small rigs before its rig -->
                                 </g>
                                 <!-- The rig on the surface, its light blinking while the drills dig -->
                                 <g class="miner-mw-rig">
@@ -1409,6 +1403,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <!-- Boreholes (HBHUB_MINER_BOREHOLE_DIG): how many are finished, and at the centre a new one -->
                         <div class="miner-mw-holes-row">
                             <span class="miner-mw-holes-count" data-mw-holes-count hidden></span>
+                            <!-- The holes past each planet's cap ('boreholeCap'): an optional extra, never past HBHUB_MINER_BOREHOLE_SOFT -->
+                            <span class="miner-mw-holes-extra" data-mw-holes-extra hidden></span>
                             <button type="button" class="miner-mw-btn miner-mw-borehole" data-mw-borehole hidden>Start a new borehole</button>
                         </div>
                     </div>

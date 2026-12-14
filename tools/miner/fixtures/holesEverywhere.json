@@ -1,0 +1,506 @@
+{
+ "start": {
+  "seed": 9012,
+  "tick": 1796634000000,
+  "started": 1787994000000,
+  "runStarted": 1796547600000,
+  "ore": 1e+40,
+  "runOre": 1e+41,
+  "universeOre": 1e+42,
+  "allOre": 1e+43,
+  "buildings": {
+   "pickaxe": 100,
+   "drone": 100,
+   "laser": 100,
+   "rig": 100,
+   "base": 100,
+   "freighter": 100,
+   "station": 100,
+   "excavator": 100,
+   "cracker": 100,
+   "siphon": 100,
+   "forge": 100,
+   "nebula": 100,
+   "dyson": 100,
+   "wormhole": 100,
+   "multiverse": 100,
+   "timeQuarry": 100,
+   "stringLoom": 100,
+   "bigBangReactor": 100,
+   "realityPrinter": 100,
+   "infinityMine": 100
+  },
+  "dark": 10,
+  "darkEarned": 900,
+  "strangeEarned": 40,
+  "strange": 40,
+  "milkyWay": {
+   "planets": {
+    "earth": {
+     "depth": 6371,
+     "currency": 500000000,
+     "earned": 420000000,
+     "clicks": 0,
+     "boreholes": 22,
+     "hole": 300,
+     "drills": {
+      "auger": 100,
+      "rig": 100,
+      "bore": 50,
+      "lance": 50
+     },
+     "unlocked": [
+      "auger",
+      "rig",
+      "bore",
+      "lance"
+     ],
+     "tree": {
+      "auger": [],
+      "rig": [],
+      "bore": [],
+      "lance": []
+     }
+    },
+    "moon": {
+     "depth": 1737,
+     "currency": 1000000000,
+     "earned": 500000000000,
+     "clicks": 0,
+     "boreholes": 1,
+     "hole": 1736.999999,
+     "drills": {
+      "scoop": 50,
+      "rover": 50,
+      "coreTube": 50,
+      "sinter": 50
+     },
+     "unlocked": [
+      "scoop",
+      "rover",
+      "coreTube",
+      "sinter"
+     ],
+     "tree": {
+      "scoop": [],
+      "rover": [],
+      "coreTube": [],
+      "sinter": []
+     }
+    },
+    "mars": {
+     "depth": 3390,
+     "currency": 1000000000000,
+     "earned": 300000000000000,
+     "clicks": 0,
+     "drills": {
+      "corer": 50,
+      "mole": 50,
+      "melter": 50,
+      "areoBore": 50
+     },
+     "unlocked": [
+      "corer",
+      "mole",
+      "melter",
+      "areoBore"
+     ],
+     "tree": {
+      "corer": [],
+      "mole": [],
+      "melter": [],
+      "areoBore": []
+     }
+    }
+   },
+   "electrons": {},
+   "abilities": {}
+  }
+ },
+ "saves": [
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634000878
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634001268
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634002380
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634003197
+    },
+    {
+     "type": "borehole",
+     "planet": "moon",
+     "at": 1796634004805
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634004806
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634005166
+    },
+    {
+     "type": "borehole",
+     "planet": "mars",
+     "at": 1796634006876
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634006877
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634007402
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634008765
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634009674
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634010419
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634011096
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634012417
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634013685
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634014092
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634015195
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634016868
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634017461
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634018769
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634019807
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634020207
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634021201
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634022272
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634023222
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634024605
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634025426
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634026128
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634027498
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634028014
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634029701
+    }
+   ],
+   "now": 1796634030000
+  },
+  {
+   "actions": [
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634030290
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634031464
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634032748
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634033866
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634034616
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634035756
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634036455
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634037558
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634038772
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634039357
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634040554
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634041325
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634042391
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634043145
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634044032
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634045122
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634046166
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634047791
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634048508
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634049221
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634050699
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634051433
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634052757
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634053303
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634054839
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634055264
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634056450
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634057180
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634058512
+    },
+    {
+     "type": "dig",
+     "planet": "moon",
+     "count": 3,
+     "at": 1796634059550
+    }
+   ],
+   "now": 1796634060000
+  },
+  {
+   "actions": [],
+   "now": 1796662860000
+  }
+ ]
+}

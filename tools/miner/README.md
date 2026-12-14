@@ -9,7 +9,14 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
 - `parity.sh [fixture]`: plays the saves in `fixtures/` (made by `node makeFixtures.mjs`) through `miner.php` and through
   `spaceOreMiner.js`, and checks that both end with exactly the same game, and that every game read back from what
   `hbHubMinerEncode()` stores is the same game. Run it after every rule change.
+  A fixture with a `patch` (`{"HBHUB_MINER_PLANETS": {...}}`) is played on a copy of `miner.php` with those entries
+  added to its constants, in a PHP process of its own, and the page's rules get that copy's config: `newPlanet` adds a
+  planet that's only in the test (Testia) and shows it gets boreholes with no code for it.
 - `sim/`: balance sims on the real rules. They write every line to their log as they go.
+
+A new planet only needs its data in HBHUB_MINER_PLANETS; boreholes, the scene and the sim pick it up. (Its drawing in
+`index.php`, a `data-mw-globe` group, and its `MW_INSIDE` entry in the script are the page's part of that data; the
+boreholes' rigs and shafts are made by the script for every globe.)
 
 ## The Milky Way's sims (sim/)
 
@@ -32,8 +39,17 @@ Not uploaded (outside `src/`). Needs Docker Desktop (for `php:8.4-cli`, since PH
   lines), and with `"dump": true` a `"moon"` or `"mars"` run writes its dump at that planet's centre instead, for the
   next planet's run. A Mars run also logs `STORMS`: the share of the time a dust storm stopped Mars's drills, without
   and with Dust Shield, which it uses in a storm or when leaving with one due before it would run out.
-  `sh sim/runmars.sh <name> <ore> ['{set}']` plays the Moon from `c3-<name>`'s dump with a dump at its centre (once:
-  `sim/moonm-<name>`), then Mars from it (`sim/mars-<name>.log`), the `set` only for Mars.
+  `sh sim/runmars.sh <name> <ore> ['{set}'] [until]` plays the Moon from `c3-<name>`'s dump with a dump at its centre (once:
+  `sim/moonm-<name>`; delete that file after a rule change), then Mars from it with a dump at Mars's centre
+  (`sim/mars-<name>.log`, the `set` only for Mars), then `"all"` from that (`sim/holes-<name>.log`, going on to day
+  `until` if that's later than the atom and the caps).
+  Every run that goes on past a centre starts a borehole on every planet that's done, logs each (`HOLE <planet> n`)
+  and `CAP` when the holes that count (each planet's up to its `boreholeCap`) fill every planet's cap, `SOFT` at days
+  30, 60 and 90 (the holes past the caps and their optional bonus), and ends with `HOLES at the end`. `"after": "all"` goes on
+  from the last planet's centre with holes everywhere, clicks on the newest planet, and a player who saves each
+  currency for the atom's electrons first (`ATOM ...` as each is learned; the planets whose currency an electron still
+  needs buy nothing else meanwhile), with an `EARN` line a day: what each currency earned that day. It ends once the
+  atom is complete and the cap reached.
   `set` takes any dotted path in `CONFIG`, e.g. `"drillAbilities.lowGravityLeap.km": 3`. The buyer takes a cap node
   only once the drill is at its cap, except on the way to Master: once a drill's tree misses only Drill Yard, Teamwork
   and the ability, those and Master are one buy, valued by what they give together (as a player would, since Drill Yard
@@ -110,6 +126,45 @@ first day. All three earn about 3.07e14 Areology and end at level 14. The sim on
 of Mars's electrons cost about 8.2e13 Areology (a quarter of it) and 3.6e8 Geology, about what Earth's boreholes make
 in the background while Mars is dug (they were first priced at more Areology than a player ever digs, as Mars's
 currency, like the Moon's, stops coming at the centre).
+
+## Boreholes on every planet (14 Dec 2026)
+
+Each planet's currency stops at its centre unless it can be dug again, and the atom's electrons cost a planet's own
+currency and Geology, so a player who reached a centre with electrons left could get stuck. Now every planet with
+layers has boreholes, sharing one cap of 25. `sh sim/runmars.sh top 125`, `mid 60` and `new 10` again:
+
+| Player | The Moon's centre | Mars's centre | The whole atom (28 electrons) | 25 holes (the cap) | Holes then: Earth / Moon / Mars |
+|---|---|---|---|---|---|
+| Top | day 12.6 | day 18 (was 18.5) | day 20.5 | day 22.5 | 4 / 7 / 14 |
+| Mid | day 18 | day 25 (was 26) | day 28.5 | day 31 | 4 / 7 / 14 |
+| New | day 24.5 | day 35.5 (was 36) | day 40 | day 43.5 | 4 / 7 / 14 |
+
+Mars comes half a day to a day sooner, as the Moon's drills dig Moon holes (3 by Mars's centre) while Mars is dug.
+Every currency earned something on every day after Mars's centre (the `EARN` lines), so every electron can always be
+paid for: all 28 are learned 2.5 to 4.5 days after Mars's centre, saving for them first. The cap comes 2 to 3.5 days
+after that, mostly from Mars, whose fast drills dig a hole in about 8 hours. Before, with Earth's holes alone, it would
+have taken months (about one every 5 days).
+
+## A cap per planet and the optional bonus (14 Dec 2026)
+
+With one shared cap, a player could fill it with Mars alone (14 of the 25 holes, Earth only 4). Now each planet has its
+own cap in its data (`boreholeCap`: Earth 5, the Moon 8, Mars 12; `HBHUB_MINER_BOREHOLE_CAP`, 5, for a planet without
+one), so the full +125% needs holes on all three. Holes past a cap give an optional extra: the first +2.5%, each next
+90% of the one before, never +25% in all (`HBHUB_MINER_BOREHOLE_SOFT`, `_SOFT_RATIO`). `sh sim/runmars.sh top 125 '{}' 90`,
+`mid 60` and `new 10` the same way (Mars's centre is the same days, 18 / 25 / 35.5, and the atom 20.5 / 28.5 / 40):
+
+| Player | 25 holes that count, before | after | Earth / Moon / Mars then, before | after (all of them) |
+|---|---|---|---|---|
+| Top | day 22.5 | day 24 | 4 / 7 / 14 | 5 / 9 / 22 |
+| Mid | day 31 | day 32.5 | 4 / 7 / 14 | 5 / 8 / 20 |
+| New | day 43.5 | day 46.5 | 4 / 7 / 14 | 5 / 9 / 20 |
+
+Earth's fifth hole is what everyone waits for (Earth's holes take about 5 days each), 1.5 to 3 days after the shared
+cap came before. The optional bonus for a top player: +17.2% at the caps (day 24, 11 holes past them), +24.96% at
+day 30 (60 holes past) and a hair under +25% at days 60 (320) and 90 (580); before, there was none. Each planet reached 5 / 8 / 12 holes on the same days as before; only the bonus changed. It reaches +20%
+half a day after the caps and +24.5% three days after (a mid player days 34 and 37.5, a new one 48.5 and 53), because
+Mars's drills, with the whole atom, finish a hole in under an hour by then. So it's a short-lived bonus, not a goal: a
+smaller step (`_SOFT_RATIO` nearer 1) would only make it last a few more days.
 
 ## The Anomalies' sims (sim/)
 
