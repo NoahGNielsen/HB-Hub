@@ -11,8 +11,8 @@ const MAX_ACTIONS = R.CONFIG.maxActions ?? 2000;
 const ONLINE_MS = R.CONFIG.onlineMs ?? 90000;
 const CLICKS_PER_SECOND = R.CONFIG.clicksPerSecond;
 
-/** hbHubMinerReplay() without giving to the Engine and without recovered actions, on the page's rules. */
-function replay(s, actions, now) {
+/** hbHubMinerReplay() without giving to the Engine and without recovered actions, on the page's rules (R). */
+function replay(R, s, actions, now) {
     const since = Math.min(R.gameOf(s).tick, now);
     const fullUntil = since + ONLINE_MS;
     let clicksLeft = Math.floor((now - since) / 1000 * CLICKS_PER_SECOND) + CLICKS_PER_SECOND;
@@ -54,6 +54,25 @@ function diff(a, b, path, out) {
 let marsAtStorm = 0; // Mars's depth as the storm in the mars fixture starts, and once Dust Shield is up
 let marsShielded = 0;
 const EXPECT = {
+    holesEverywhere: [ // the Moon's second hole finished (25 in all, the cap), then new ones open on the Moon and Mars
+        (end) => [
+            ...(end.milkyWay.planets.moon.boreholes === 2 ? [] : [`the Moon has ${end.milkyWay.planets.moon.boreholes} boreholes, not 2`]),
+            ...(end.milkyWay.planets.mars.boreholes === 1 ? [] : [`Mars has ${end.milkyWay.planets.mars.boreholes} boreholes, not 1`]),
+            ...(end.milkyWay.planets.moon.hole > 0 ? [] : ['no new hole dug on the Moon']),
+            ...(end.milkyWay.planets.mars.hole !== null ? [] : ['no new hole on Mars']),
+            ...(end.achievements.includes('boreholes25') ? [] : ['no Hollow Earth at 25 holes on three planets']),
+        ],
+        () => [],
+        (end) => (end.milkyWay.planets.mars.hole > 0 ? [] : ['Mars\'s drills did not dig its new hole away']),
+    ],
+    newPlanet: [ // a planet only in the test's data reaches its centre and digs a borehole, with no code for it
+        (end) => [
+            ...(end.milkyWay.planets.testia?.boreholes === 1 ? [] : [`Testia has ${end.milkyWay.planets.testia?.boreholes} boreholes, not 1`]),
+            ...(end.milkyWay.planets.testia?.hole > 0 ? [] : ['no borehole dug on Testia']),
+        ],
+        () => [],
+        (end) => (end.milkyWay.planets.testia?.hole > 0.01 ? [] : ['Testia\'s drill did not dig its hole while away']),
+    ],
     moonOpen: [ // Earth's centre in the first save: Core Sample's Human Knowledge opens the Moon (Knowledge Level 9)
         (end) => (end.achievements?.includes('openMoon') ? [] : ['the Moon did not open at Earth\'s centre']),
     ],
@@ -134,10 +153,13 @@ const EXPECT = {
 const php = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 let failed = 0;
 for (const [name, rows] of Object.entries(php)) {
+    if (name.startsWith('@')) continue; // '@configs': the patched fixtures' config, below
     const fixture = JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
+    // a fixture with a 'patch' (parity.php) runs on the rules with its config, the patched one
+    const rules = php['@configs']?.[name] ? loadRules(php['@configs'][name]) : R;
     rows.forEach((row, i) => {
         const s = structuredClone(row.start);
-        const offline = replay(s, structuredClone(fixture.saves[i].actions), fixture.saves[i].now);
+        const offline = replay(rules, s, structuredClone(fixture.saves[i].actions), fixture.saves[i].now);
         // JSON both ways, so -0, 1.0 and the like look the same as in PHP's output
         const lines = diff(row.end, JSON.parse(JSON.stringify(s)), 'state', []);
         const phpOffline = row.offline ? row.offline.ore : 0;

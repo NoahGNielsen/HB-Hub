@@ -671,11 +671,11 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'knowledgeLevel8' => ['name' => 'Encyclopedic', 'text' => 'Reach Knowledge Level 8.', 'stat' => 'knowledgeLevel', 'at' => 8],
     // A planet opened by its Knowledge Level (HBHUB_MINER_PLANET_UNLOCKS): one for each planet in it
     'openMoon' => ['name' => 'One Small Step', 'text' => 'Open the Moon (Knowledge Level 9).', 'stat' => 'open:moon', 'at' => 1],
-    // Boreholes finished on Earth (the first one, to the centre, counts too; HBHUB_MINER_BOREHOLE_DIG)
-    'boreholes1' => ['name' => 'Hole in One', 'text' => 'Finish a borehole to the centre of the Earth.', 'stat' => 'boreholes', 'at' => 1],
+    // Boreholes finished on all planets together (the first one, to a centre, counts too; HBHUB_MINER_BOREHOLE_DIG)
+    'boreholes1' => ['name' => 'Hole in One', 'text' => 'Finish a borehole to the centre of a planet.', 'stat' => 'boreholes', 'at' => 1],
     'boreholes3' => ['name' => 'Swiss Cheese', 'text' => 'Finish 3 boreholes.', 'stat' => 'boreholes', 'at' => 3],
     'boreholes10' => ['name' => 'Pincushion', 'text' => 'Finish 10 boreholes.', 'stat' => 'boreholes', 'at' => 10],
-    'boreholes25' => ['name' => 'Hollow Earth', 'text' => 'Finish 25 boreholes. Any more and it would cave in.', 'stat' => 'boreholes', 'at' => 25],
+    'boreholes25' => ['name' => 'Hollow Earth', 'text' => 'Finish 25 boreholes, on any planets. Any more and they would cave in.', 'stat' => 'boreholes', 'at' => 25],
     // The Moon: its landmarks (HBHUB_MINER_LANDMARKS), a drill there and its own ability
     'moonApollo' => ['name' => 'Beyond Apollo', 'text' => 'Dig past the Apollo core drills, 3 metres into the Moon.', 'stat' => 'depth:moon', 'at' => 0.003],
     'moonMantle' => ['name' => 'Thick-Skinned', 'text' => 'Dig through the Moon\'s crust.', 'stat' => 'depth:moon', 'at' => 40],
@@ -1292,11 +1292,13 @@ const HBHUB_MINER_DRILL_AWAY = 0.25; // the share of their speed the drills dig 
 const HBHUB_MINER_EXCITE_STEP = 0.2; // each energy level adds this share of an electron's base effect (added, never multiplied)
 const HBHUB_MINER_EXCITE_COST = 1.5; // level n costs the electron's own price times this to the power of n
 const HBHUB_MINER_EXCITE_PER_PLANET = 5; // the highest energy level, for each planet opened
-// Boreholes (Dec 2026): a planet with 'boreholes' in HBHUB_MINER_PLANETS (Earth) can be dug again from the top once its
-// centre is reached ('borehole' action). The new hole's depth is the planet's 'hole', so 'depth' stays the first hole's
-// (the layer perks and the landmarks' achievements come from it). Each finished hole ('boreholes', the first
-// one too) makes all digging HBHUB_MINER_BOREHOLE_DIG faster, for up to HBHUB_MINER_BOREHOLE_CAP of them: the drills
-// dig holes while you're away too, so without a cap the bonus would grow forever without play.
+// Boreholes (Dec 2026): every planet with layers can be dug again from the top once its centre is reached ('borehole'
+// action; hbHubMinerHasBoreholes(), so a new planet gets them with no code; 'boreholes' => false on a planet opts it
+// out). This keeps every planet's currency coming after its centre, which the atom's electrons need. The new hole's
+// depth is the planet's 'hole', so 'depth' stays the first hole's (the layer perks and the landmarks' achievements
+// come from it). Each finished hole ('boreholes', the first one too) on any planet makes all digging
+// HBHUB_MINER_BOREHOLE_DIG faster, for up to HBHUB_MINER_BOREHOLE_CAP holes counted together over all planets: the
+// drills dig holes while you're away too, so without a cap the bonus would grow forever without play.
 const HBHUB_MINER_BOREHOLE_DIG = 0.05;
 const HBHUB_MINER_BOREHOLE_CAP = 25;
 // Every Master node ('ultimate' in HBHUB_MINER_DRILL_TREE) bought on any planet makes all digging on every planet this
@@ -1328,7 +1330,6 @@ const HBHUB_MINER_STORM_MS = 1200000; // 20 minutes
 // on it (hbHubMinerPlanetStart()).
 const HBHUB_MINER_PLANETS = [
     'earth' => ['name' => 'Earth', 'called' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample',
-        'boreholes' => true, // can be dug again from the top after the centre (HBHUB_MINER_BOREHOLE_DIG)
         'knowledgeWeight' => 1, // each Geology ever earned counts as this much Human Knowledge (hbHubMinerMilkyStat())
         'layers' => [
             'crust' => ['name' => 'Crust', 'to' => 35, 'perKm' => 20000, 'hard' => 1],
@@ -1600,8 +1601,7 @@ const HBHUB_MINER_LAYER_PERKS = [
 
 // The atom: each planet opens an electron shell around the nucleus (the Milky Way), and each electron is a perk bought
 // once. 'planet' is its shell's planet, 'cost' the currencies it costs (planet => amount: its own shell's and, from shell 2
-// on, Geology too, which Earth's boreholes keep giving; Selenology can't be earned again once the Moon's centre is
-// reached, which is where Mars opens). 'type' and 'value' as HBHUB_MINER_LAYER_PERKS, plus dig (planets are dug 'value'
+// on, Geology too; every planet's currency keeps coming after its centre through its boreholes). 'type' and 'value' as HBHUB_MINER_LAYER_PERKS, plus dig (planets are dug 'value'
 // faster, 0.25 = +25%; with a 'target' planet, only that planet), boreholeDig (each borehole finished makes digging
 // 'value' more faster, on top of HBHUB_MINER_BOREHOLE_DIG), knowledge (Human Knowledge counts 'value' more) and storm
 // (dust storms are 'value' shorter, 0.1 = 10%, hbHubMinerStormMs()). 'excite': whether it
@@ -1626,7 +1626,7 @@ const HBHUB_MINER_ELECTRONS = [
     'moonAway' => ['name' => 'Dark Side Electron', 'planet' => 'moon', 'type' => 'awayDig', 'value' => 0.5, 'excite' => true,
         'cost' => ['moon' => 1e10, 'earth' => 5e7], 'text' => 'While you\'re away, the drills dig an eighth more of their full speed. It does its best work unseen.'],
     'moonBorehole' => ['name' => 'Echo Electron', 'planet' => 'moon', 'type' => 'boreholeDig', 'value' => 0.01, 'excite' => true,
-        'cost' => ['moon' => 2e10, 'earth' => 1e8], 'text' => 'Each borehole finished on Earth makes digging 1% faster on top of its 5%.'],
+        'cost' => ['moon' => 2e10, 'earth' => 1e8], 'text' => 'Each borehole finished makes digging 1% faster on top of its 5%.'],
     'moonKnowledge' => ['name' => 'Library Electron', 'planet' => 'moon', 'type' => 'knowledge', 'value' => 0.1, 'excite' => true,
         'cost' => ['moon' => 5e10, 'earth' => 2e8], 'text' => 'Human Knowledge counts 10% more. It has read everything twice.'],
     // Shell 3, Mars's: Areology and Geology each
@@ -1645,7 +1645,7 @@ const HBHUB_MINER_ELECTRONS = [
     'marsAway' => ['name' => 'Night Sol Electron', 'planet' => 'mars', 'type' => 'awayDig', 'value' => 0.5, 'excite' => true,
         'cost' => ['mars' => 4.5e11, 'earth' => 8.5e6], 'text' => 'While you\'re away, the drills dig an eighth more of their full speed. A Martian night is 40 minutes longer.'],
     'marsBorehole' => ['name' => 'Tharsis Electron', 'planet' => 'mars', 'type' => 'boreholeDig', 'value' => 0.01, 'excite' => true,
-        'cost' => ['mars' => 6.5e11, 'earth' => 1e7], 'text' => 'Each borehole finished on Earth makes digging 1% faster on top of its 5%. It knows a thing or two about volcanoes.'],
+        'cost' => ['mars' => 6.5e11, 'earth' => 1e7], 'text' => 'Each borehole finished makes digging 1% faster on top of its 5%. It knows a thing or two about volcanoes.'],
     'marsKnowledge' => ['name' => 'Curiosity Electron', 'planet' => 'mars', 'type' => 'knowledge', 'value' => 0.1, 'excite' => true,
         'cost' => ['mars' => 9e11, 'earth' => 1.2e7], 'text' => 'Human Knowledge counts 10% more. It sings itself happy birthday every year.'],
     'marsDig2' => ['name' => 'Olympus Electron', 'planet' => 'mars', 'type' => 'dig', 'target' => 'mars', 'value' => 0.15, 'excite' => true,
@@ -1661,7 +1661,7 @@ const HBHUB_MINER_ELECTRONS = [
     'marsAway2' => ['name' => 'Utopia Electron', 'planet' => 'mars', 'type' => 'awayDig', 'value' => 0.25, 'excite' => true,
         'cost' => ['mars' => 8e12, 'earth' => 3.5e7], 'text' => 'While you\'re away, the drills dig a sixteenth more of their full speed. Utopia is a real place on Mars.'],
     'marsBorehole2' => ['name' => 'Arsia Electron', 'planet' => 'mars', 'type' => 'boreholeDig', 'value' => 0.005, 'excite' => true,
-        'cost' => ['mars' => 1.2e13, 'earth' => 4e7], 'text' => 'Each borehole finished on Earth makes digging 0.5% faster again.'],
+        'cost' => ['mars' => 1.2e13, 'earth' => 4e7], 'text' => 'Each borehole finished makes digging 0.5% faster again.'],
     'marsKnowledge2' => ['name' => 'Gale Electron', 'planet' => 'mars', 'type' => 'knowledge', 'value' => 0.05, 'excite' => true,
         'cost' => ['mars' => 1.7e13, 'earth' => 5e7], 'text' => 'Human Knowledge counts 5% more. It reads the layers of a crater like pages.'],
     'marsAll' => ['name' => 'Perseverance Electron', 'planet' => 'mars', 'type' => 'dig', 'value' => 0.1, 'excite' => true,
@@ -2256,7 +2256,7 @@ function hbHubMinerNormalizeMilkyWay(mixed $milkyWay): ?array
             'unlocked' => $unlocked, // drill ids, in HBHUB_MINER_PLANETS's order
             'tree' => $tree, // drill id => the HBHUB_MINER_DRILL_TREE nodes bought, in its order
         ];
-        if ($planet['boreholes'] ?? false) {
+        if (hbHubMinerHasBoreholes($planetId)) {
             // The holes finished (the first one counts once 'depth' is at the centre, for saves from before) and the
             // depth of the one being dug now, null when none is (HBHUB_MINER_BOREHOLE_DIG)
             $done = $planets[$planetId]['depth'] >= hbHubMinerPlanetEnd($planetId);
@@ -3670,6 +3670,16 @@ function hbHubMinerPlanetEnd(string $planetId): float
 }
 
 /**
+ * Whether $planetId can be dug again from the top after its centre (HBHUB_MINER_BOREHOLE_DIG): every planet with
+ * layers, unless it says 'boreholes' => false.
+ */
+function hbHubMinerHasBoreholes(string $planetId): bool
+{
+    $planet = HBHUB_MINER_PLANETS[$planetId] ?? null;
+    return $planet !== null && ($planet['layers'] ?? []) !== [] && ($planet['boreholes'] ?? true) !== false;
+}
+
+/**
  * Whether $planetId has been dug to its centre.
  */
 function hbHubMinerPlanetDone(array $state, string $planetId): bool
@@ -3772,9 +3782,11 @@ function hbHubMinerMilkyEffects(array $state): array
             }
         }
     }
+    $holes = 0; // every planet's holes together, toward the one cap
     foreach ($state['milkyWay']['planets'] as $planet) {
-        $effects['dig'] += (HBHUB_MINER_BOREHOLE_DIG + $effects['boreholeDig']) * min($planet['boreholes'] ?? 0, HBHUB_MINER_BOREHOLE_CAP);
+        $holes += $planet['boreholes'] ?? 0;
     }
+    $effects['dig'] += (HBHUB_MINER_BOREHOLE_DIG + $effects['boreholeDig']) * min($holes, HBHUB_MINER_BOREHOLE_CAP);
     return $effects;
 }
 
@@ -4238,7 +4250,7 @@ function hbHubMinerMilkyApply(array &$state, array $action): ?bool
 
     if ($type === 'borehole') { // a new borehole from the top, once the planet's centre is reached and none is being dug
         $planetId = $action['planet'] ?? null;
-        if (!is_string($planetId) || !(HBHUB_MINER_PLANETS[$planetId]['boreholes'] ?? false)
+        if (!is_string($planetId) || !hbHubMinerHasBoreholes($planetId)
             || !isset($state['milkyWay']['planets'][$planetId]) || !hbHubMinerPlanetDone($state, $planetId)) {
             return false;
         }

@@ -19,6 +19,12 @@
 // full tree, each Knowledge Level and its centre ("MOON ..." lines), and how far Low Gravity Leap took it.
 // dump: writes the game at Earth's centre to sim/<name>.centre.json; from: "<name>" starts from such a file instead of
 // from nothing (the same profile's, so tuning the Moon doesn't have to dig Earth again each time).
+// Boreholes are started on every planet whose centre is reached (any planet with layers has them), and every finished
+// one is logged ("HOLE <planet> n"), with "CAP" when all planets' holes together reach CONFIG.boreholeCap.
+// "all" (from a dump at the last planet's centre) goes on with holes on every planet: the clicks go to the newest
+// planet, and the player saves each currency for the atom's electrons before anything else, learning each as soon as
+// it can be paid ("ATOM ..."). A line a day says what every currency earned that day ("EARN"), and the run ends once
+// the whole atom is learned and the cap is reached (or after `days`).
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadRules, readConfig } from '../rules.mjs';
 
@@ -71,9 +77,11 @@ const moon = () => s.milkyWay.planets.moon;
 // The planet being moved on to (after "moon" or "mars"), and the one the clicks go to: Earth, then that planet, or none
 // (after "background")
 const target = ['moon', 'mars'].includes(P.after) ? P.after : null;
+const allMode = P.after === 'all';
 const tp = () => (target ? s.milkyWay.planets[target] : undefined);
 const TARGET = target ? target.toUpperCase() : '';
-let clickPlanet = 'earth';
+// (after "all": the last planet in the save, the newest)
+let clickPlanet = allMode ? Object.keys(s.milkyWay.planets).at(-1) : 'earth';
 
 // How much digging a second the player gets out of a planet: clicks while online (if they go there), the drills online
 // and away (weighted by the share of the day each is), the currency counted in (Rich Seams). Only to compare buys with.
@@ -300,8 +308,27 @@ let holeStarted = null;
 let holesSeen = 0;
 let dayKnowledge = 0;
 let dayMoon = 0;
-const bonus = () => Math.round(R.CONFIG.boreholeDig * 100 * Math.min(earth().boreholes ?? 0, R.CONFIG.boreholeCap));
+const allHoles = () => R.stat(s, 'boreholes'); // every planet's together, toward the one cap
+const bonus = () => Math.round(R.CONFIG.boreholeDig * 100 * Math.min(allHoles(), R.CONFIG.boreholeCap));
+const holesSeenOn = Object.fromEntries(Object.entries(s.milkyWay.planets).map(([id, planet]) => [id, planet.boreholes ?? 0]));
+const holeStartedOn = {};
+let capAt = allHoles() >= R.CONFIG.boreholeCap ? T0 : null;
 function checkHoles() {
+    // every planet's holes (the first, to the centre, too), and when the shared cap is reached
+    for (const [planetId, planet] of Object.entries(s.milkyWay.planets)) {
+        if (planetId === 'earth') continue; // Earth's are logged below, as before
+        while ((holesSeenOn[planetId] ?? 0) < (planet.boreholes ?? 0)) {
+            holesSeenOn[planetId] = (holesSeenOn[planetId] ?? 0) + 1;
+            log(`SIM ${name} HOLE ${planetId} ${holesSeenOn[planetId]} at day ${daysSince(s.tick)}`
+                + (holeStartedOn[planetId] ? `, ${((s.tick - holeStartedOn[planetId]) / 3600000).toFixed(2)}h for this one` : '')
+                + `, ${allHoles()} in all, bonus +${bonus()}%`);
+        }
+    }
+    if (capAt === null && allHoles() >= R.CONFIG.boreholeCap) {
+        capAt = s.tick;
+        log(`SIM ${name} CAP ${R.CONFIG.boreholeCap} boreholes at day ${daysSince(s.tick)}: `
+            + Object.entries(s.milkyWay.planets).map(([id, planet]) => `${id} ${planet.boreholes ?? 0}`).join(', '));
+    }
     const holes = earth().boreholes ?? 0;
     if (centreAt === null && earth().depth >= END.earth) {
         centreAt = s.tick;
@@ -322,11 +349,33 @@ function checkHoles() {
         }
     }
 }
-// A new borehole, if Earth is done and the run goes on past the centre
+// A new borehole on every planet that's done, if the run goes on past the centre
 function startHole(at) {
-    if (P.after === 'stop' || !R.planetDone(s, 'earth')) return;
-    if (act({ type: 'borehole', planet: 'earth', at })) holeStarted = s.tick;
+    if (P.after === 'stop') return;
+    for (const planetId of Object.keys(s.milkyWay.planets)) {
+        if (!R.hasBoreholes(planetId) || !R.planetDone(s, planetId)) continue;
+        if (act({ type: 'borehole', planet: planetId, at })) {
+            if (planetId === 'earth') holeStarted = s.tick;
+            holeStartedOn[planetId] = s.tick;
+        }
+    }
 }
+
+// After "all": the atom's electrons not learned yet, each learned as soon as its price can be paid, and which
+// currencies they still need (those planets buy nothing else meanwhile)
+let atomAt = null;
+const atomLeft = () => Object.keys(R.ELECTRONS).filter((id) => s.milkyWay.electrons[id] === undefined && s.milkyWay.planets[R.ELECTRONS[id].planet]);
+function buyAtom(at) {
+    for (const electronId of atomLeft()) {
+        if (!R.canPay(s, R.ELECTRONS[electronId].cost)) continue;
+        if (act({ type: 'electron', id: electronId, at })) log(`SIM ${name} ATOM ${electronId} at day ${daysSince(s.tick)} (${atomLeft().length} left)`);
+    }
+    if (atomAt === null && atomLeft().length === 0) {
+        atomAt = s.tick;
+        log(`SIM ${name} ATOM all ${Object.keys(s.milkyWay.electrons).length} electrons at day ${daysSince(s.tick)}`);
+    }
+}
+const savingFor = (planetId) => atomLeft().some((id) => R.ELECTRONS[id].cost[planetId] !== undefined);
 
 // The Moon's milestones: its first drill, a full tree (every node of every drill), its centre
 const moonMarks = {};
@@ -365,7 +414,9 @@ function stormReport() {
 const sessionMs = P.hours / P.sessions * 3600000;
 const gapMs = 24 / P.sessions * 3600000;
 log(`SIM ${name} start ${JSON.stringify(P)}`);
-const finished = () => (P.after === 'stop' && earth().depth >= END.earth) || (target !== null && (tp()?.depth ?? 0) >= END[target]);
+const finished = () => (P.after === 'stop' && earth().depth >= END.earth) || (target !== null && (tp()?.depth ?? 0) >= END[target])
+    || (allMode && atomAt !== null && capAt !== null);
+const dayEarned = Object.fromEntries(Object.entries(s.milkyWay.planets).map(([id, planet]) => [id, planet.earned]));
 let done = false;
 for (let day = Math.ceil((s.tick - T0) / 86400000); day < P.days && !done; day++) {
     for (let session = 0; session < P.sessions && !done; session++) {
@@ -389,8 +440,13 @@ for (let day = Math.ceil((s.tick - T0) / 86400000); day < P.days && !done; day++
             checkHoles();
             startHole(at);
             if ((at - from) % (P.decide * 1000) === 0) {
-                shop(at, 'earth');
-                if (target && clickPlanet === target) shop(at, target);
+                if (allMode) {
+                    buyAtom(at);
+                    for (const planetId of Object.keys(s.milkyWay.planets)) if (!savingFor(planetId)) shop(at, planetId);
+                } else {
+                    shop(at, 'earth');
+                    if (target && clickPlanet === target) shop(at, target);
+                }
             }
             if (finished()) {
                 done = true;
@@ -407,11 +463,17 @@ for (let day = Math.ceil((s.tick - T0) / 86400000); day < P.days && !done; day++
                 + list.slice(0, 4).map((c) => c[3] + ' cost=' + c[0].toExponential(2) + ' wait=' + (wait(c) / 3600).toFixed(1) + 'h').join(' | '));
         }
     }
+    if (allMode) {
+        log(`SIM ${name} EARN day ${day + 1}: ` + Object.entries(s.milkyWay.planets).map(([id, planet]) =>
+            `${PLANETS[id].currency} +${(planet.earned - (dayEarned[id] ?? 0)).toExponential(2)} (${planet.boreholes} holes, at ${R.digDepth(s, id).toFixed(0)} km)`).join(', ')
+            + `; ${allHoles()} holes in all, bonus +${bonus()}%, ${atomLeft().length} electrons left`);
+        for (const [id, planet] of Object.entries(s.milkyWay.planets)) dayEarned[id] = planet.earned;
+    }
     if (centreAt !== null) {
         const knowledge = R.milkyStat(s, 'knowledge');
         const moonKnowledge = (tp()?.earned ?? 0) * (PLANETS[target ?? 'moon'].knowledgeWeight ?? 1) * (1 + R.milkyEffects(s).knowledge);
         const afterDays = (T0 + (day + 1) * 86400000 - centreAt) / 86400000;
-        log(`SIM ${name} HOLES day ${day + 1} (${afterDays.toFixed(1)} after the centre): ${earth().boreholes} finished, hole at ${(earth().hole ?? END.earth).toFixed(1)} km, `
+        log(`SIM ${name} HOLES day ${day + 1} (${afterDays.toFixed(1)} after the centre): ${earth().boreholes} finished on Earth (${allHoles()} in all), hole at ${(earth().hole ?? END.earth).toFixed(1)} km, `
             + `bonus +${bonus()}%, Human Knowledge ${knowledge.toExponential(3)}, ${((knowledge - dayKnowledge) / 24).toExponential(3)} an hour today`
             + (target ? `, ${((moonKnowledge - dayMoon) / 24).toExponential(3)} of it from ${target}` : ''));
         for (const mark of [30, 90]) {
@@ -436,6 +498,11 @@ if (target && (tp()?.depth ?? 0) >= END[target]) {
     if (P.dump) writeFileSync(new URL(`./${name}.centre.json`, import.meta.url), JSON.stringify(s)); // for a run of the next planet
 }
 stormReport();
+if (P.after !== 'stop') {
+    log(`SIM ${name} HOLES at the end: ` + Object.entries(s.milkyWay.planets).map(([id, planet]) => `${id} ${planet.boreholes ?? 0}`).join(', ')
+        + `, ${allHoles()} in all, bonus +${bonus()}%` + (capAt !== null ? `, the cap reached at day ${daysSince(capAt)}` : ', the cap not reached'));
+}
+if (allMode) log(`SIM ${name} ATOM ${atomAt !== null ? 'complete at day ' + daysSince(atomAt) : atomLeft().length + ' electrons never learned: ' + atomLeft().join(', ')}`);
 log(`SIM ${name} END ${target ? ((tp()?.depth ?? 0) >= END[target] ? target + '\'s centre' : target + ' at ' + (tp()?.depth ?? 0).toFixed(1) + ' km') : done ? 'centre' : centreAt !== null ? earth().boreholes + ' boreholes' : 'not done'} `
     + `after ${hoursSince(s.tick)}h (${((s.tick - T0) / 86400000).toFixed(1)} days), geology earned ${earth().earned.toExponential(3)}, `
     + (moon() ? `selenology earned ${moon().earned.toExponential(3)}, ` : '')

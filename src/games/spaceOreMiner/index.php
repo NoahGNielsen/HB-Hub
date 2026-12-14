@@ -1327,13 +1327,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                                     <path fill="url(#miner-mw-core)" data-mw-slice="inner"/>
                                     <path class="miner-mw-arcs" data-mw-arcs/>
                                     <path class="miner-mw-edges" data-mw-edges/>
-                                    <!-- The boreholes finished before, each a shaft to the centre (12 at most, drawn by the script) -->
-                                    <path class="miner-mw-holes" data-mw-holes/>
-                                </g>
-                                <!-- A small rig on the surface for each of them (12 at most, then "+N"), outside the wedge -->
-                                <g class="miner-mw-rigs">
-                                    <path data-mw-rigs/>
-                                    <text class="miner-mw-rigs-more" x="-10.6" y="7.6" data-mw-rigs-more></text>
+                                    <!-- The script adds each globe's finished boreholes here, and their small rigs before its rig -->
                                 </g>
                                 <!-- The rig on the surface, its light blinking while the drills dig -->
                                 <g class="miner-mw-rig">

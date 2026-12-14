@@ -431,3 +431,75 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
     write('mars', { start, saves });
 }
+
+// Boreholes on every planet (Dec 2026): Earth with 22 holes, the Moon at its centre with its second hole just short of
+// it, Mars at its centre (an old save without borehole numbers, so its first hole counts: 24 in all). The first clicks
+// on the Moon finish its hole (25 in all, the cap, Hollow Earth), then new holes are started on the Moon and on Mars, and
+// a night away digs them with the drills. parity.mjs checks the counts and the open holes.
+{
+    const all = (ids) => Object.fromEntries(ids.map((id) => [id, []]));
+    const start = {
+        seed: 9012, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: {
+                earth: { depth: 6371, currency: 5e8, earned: 4.2e8, clicks: 0, boreholes: 22, hole: 300,
+                    drills: { auger: 100, rig: 100, bore: 50, lance: 50 }, unlocked: ['auger', 'rig', 'bore', 'lance'],
+                    tree: all(['auger', 'rig', 'bore', 'lance']) },
+                moon: { depth: 1737, currency: 1e9, earned: 5e11, clicks: 0, boreholes: 1, hole: 1737 - 1e-6,
+                    drills: { scoop: 50, rover: 50, coreTube: 50, sinter: 50 }, unlocked: ['scoop', 'rover', 'coreTube', 'sinter'],
+                    tree: all(['scoop', 'rover', 'coreTube', 'sinter']) },
+                mars: { depth: 3390, currency: 1e12, earned: 3e14, clicks: 0,
+                    drills: { corer: 50, mole: 50, melter: 50, areoBore: 50 }, unlocked: ['corer', 'mole', 'melter', 'areoBore'],
+                    tree: all(['corer', 'mole', 'melter', 'areoBore']) },
+            },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 4 ? [{ type: 'borehole', planet: 'moon', at }] : [])
+        .concat(second === 6 ? [{ type: 'borehole', planet: 'mars', at }] : [])
+        .concat([{ type: 'dig', planet: 'moon', count: 3, at: at + 1 }]));
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('holesEverywhere', { start, saves });
+}
+
+// A planet that's only in this test (Dec 2026): 'testia' is added to HBHUB_MINER_PLANETS and HBHUB_MINER_PLANET_UNLOCKS
+// by the fixture's 'patch' (parity.php), with nothing but its data: two layers, one drill and a centre perk. It's dug
+// just short of its centre; the first click reaches it (its first borehole), a borehole is started, and clicks and a
+// night away dig it. That no code had to change for it to get boreholes is the point (parity.mjs checks it does).
+{
+    const patch = {
+        HBHUB_MINER_PLANETS: {
+            testia: { name: 'Testia', called: 'Testia', shell: 4, currency: 'Testology', centrePerk: 'ironDust', knowledgeWeight: 1,
+                layers: {
+                    crust: { name: 'Crust', to: 10, perKm: 1000, hard: 0.5 },
+                    core: { name: 'Core', to: 20, perKm: 2000, hard: 0.25 },
+                },
+                drills: {
+                    spade: { name: 'Test Spade', plural: 'Test Spades', icon: 'auger', cost: 10, km: 1e-6, unlock: 0, tier: 0,
+                        text: 'Only for the parity test.' },
+                } },
+        },
+        HBHUB_MINER_PLANET_UNLOCKS: { testia: { name: 'Testia', level: 1 } },
+    };
+    const start = {
+        seed: 9013, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e40, runOre: 1e41, universeOre: 1e42, allOre: 1e43,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 100])),
+        dark: 10, darkEarned: 900, strangeEarned: 40, strange: 40,
+        milkyWay: {
+            planets: {
+                earth: { depth: 6371, currency: 5e8, earned: 4.2e8, clicks: 0,
+                    drills: { auger: 100, rig: 0, bore: 0, lance: 0 }, unlocked: ['auger'], tree: {} },
+                testia: { depth: 20 - 1e-6, currency: 0, earned: 1e6, clicks: 0, drills: { spade: 10 }, unlocked: ['spade'], tree: { spade: [] } },
+            },
+            electrons: {}, abilities: {},
+        },
+    };
+    const saves = playing(T0, 2, (at, second) => (second === 3 ? [{ type: 'borehole', planet: 'testia', at }] : [])
+        .concat([{ type: 'dig', planet: 'testia', count: 3, at: at + 1 }]));
+    saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
+    write('newPlanet', { patch, start, saves });
+}

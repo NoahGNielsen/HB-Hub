@@ -578,19 +578,23 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </div>
                         <h3>Borehuller</h3>
                         <p>
-                            Når du har nået Jordens centrum, kan du starte et nyt borehul med <strong>Start a new borehole</strong>
-                            i dybdepanelet under <strong>Inside Earth</strong>. Dybden starter forfra fra overfladen et nyt sted, og
+                            Når du har nået en planets centrum, kan du starte et nyt borehul med <strong>Start a new borehole</strong>
+                            i dybdepanelet, når du kigger ind i den (<strong>Inside Earth</strong>, <strong>Inside the Moon</strong>
+                            eller <strong>Inside Mars</strong>). Det gælder alle planeterne, så hver planets valuta bliver ved med at
+                            komme efter dens centrum, og du kan altid tjene til atomets elektroner, også dem, der koster en tidligere
+                            planets valuta. Dybden starter forfra fra overfladen et nyt sted, og
                             du beholder alt andet: bor, færdighedstræer, elektroner og lagenes fordele. Dine bor graver det nye hul,
                             også mens du er væk eller på en anden planet, og du kan klikke med som før. Du kommer forbi de samme
                             landemærker og får deres beskeder igen, men ikke deres præstationer.
                         </p>
                         <p>
-                            Hvert færdigt borehul får al gravning i Milky Way til at gå
+                            Hvert færdigt borehul, på en hvilken som helst planet, får al gravning i Milky Way til at gå
                             <?= round(HBHUB_MINER_BOREHOLE_DIG * 100) ?> % hurtigere, op til <?= HBHUB_MINER_BOREHOLE_CAP ?> borehuller
-                            (+<?= round(HBHUB_MINER_BOREHOLE_DIG * HBHUB_MINER_BOREHOLE_CAP * 100) ?> %). Det første hul, det du
-                            gravede ned til centrum, tæller med. Et nyt hul starter ikke af sig selv: når et er færdigt, venter dine
+                            i alt (+<?= round(HBHUB_MINER_BOREHOLE_DIG * HBHUB_MINER_BOREHOLE_CAP * 100) ?> %): huller på flere
+                            planeter tæller sammen og når bare loftet hurtigere. Det første hul på hver planet, det du gravede ned
+                            til centrum, tæller med. Et nyt hul starter ikke af sig selv: når et er færdigt, venter dine
                             bor, til du starter det næste. Antallet står i dybdepanelet og under <strong>Stats</strong>, hvert hul
-                            får sin egen lille borerig på Jorden, og de færdige skakte ses i snittet. Der er præstationer for 1, 3, 10
+                            får sin egen lille borerig på planeten, og de færdige skakte ses i snittet. Der er præstationer for 1, 3, 10
                             og 25 borehuller.
                         </p>
                         <h3>Borenes færdighedstræer</h3>
