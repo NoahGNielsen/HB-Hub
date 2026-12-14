@@ -280,7 +280,8 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
         </section>
 
         <!-- Fonts: the copies in assets/fonts/ (from Google Fonts, Raleway's static weights via Fontsource, each with its license next to it: OFL-*.txt), and Minesweeper's two,
-             which came with its code (assets/minesweeper/css/) -->
+             which came with its code (assets/minesweeper/css/). hbhub-superscripts-*.woff2 are Raleway's superscript digits cut out
+             of Google's full font (mainStyle.css), renamed as the OFL asks of a changed copy -->
         <section class="credits-section" id="fonts" aria-labelledby="credits-fonts-title">
             <p class="home-kicker credits-kicker">Skrifttyper</p>
             <h2 id="credits-fonts-title">Bogstaverne på hver side.</h2>
@@ -295,7 +296,8 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <h3><a href="https://github.com/impallari/Raleway?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">Raleway</a></h3>
                     <p>
                         Af Matt McInerney, Pablo Impallari og Rodrigo Fuenzalida. Den skrifttype, næsten alt på HB Hub er
-                        skrevet med, fra den tyndeste vægt til den tungeste.
+                        skrevet med, fra den tyndeste vægt til den tungeste. Dens hævede tal (som i 10⁴⁵) har vi klippet ud
+                        af den fulde skrifttype i en lille fil for sig, der hedder HB Hub Superscripts.
                     </p>
                     <p class="credits-license">SIL Open Font License 1.1</p>
                 </div>
