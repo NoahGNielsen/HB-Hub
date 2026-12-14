@@ -816,6 +816,32 @@
   stroke-width: 1;
 }
 
+/* Doom: a dark rust-brown, a gunmetal pistol in front of brown stone walls with darker seams, and the doorway at the
+   end of the corridor glowing red-orange (--game-mark) */
+.games-skin-doom {
+  --game-from: #4a1d12;
+  --game-to: #120807;
+  --game-mark: #ff5a1f;
+}
+
+.games-skin-doom .games-art {
+  fill: #9a9590;
+}
+
+.games-skin-doom .games-art-wall {
+  fill: #6e5643;
+}
+
+.games-skin-doom .games-art-seam {
+  fill: none;
+  stroke: #4a3a2d;
+  stroke-width: 1.4;
+}
+
+.games-skin-doom .games-art-sight {
+  fill: #d9d4cc;
+}
+
 .games-skin-miner {
   --game-from: #3b2a78;
   --game-to: #0d0b26;

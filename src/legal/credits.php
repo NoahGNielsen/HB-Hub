@@ -209,10 +209,46 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">Ingen licens angivet</p>
                 </div>
             </div>
+            <div class="credits-library">
+                <!-- A made-up view down a dark stone corridor to a doorway glowing red: a simpler copy of the Doom tile on
+                     the Games home (HBHUB_GAMES_HOME_ART in assets/php/games/home.php, without its wall seams and the
+                     pistol's sight), tilted like the others -->
+                <div class="credits-doom" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="94" height="94">
+                        <path class="credits-doom-wall" d="M2 4L22 20V42L2 58Z M62 4L42 20V42L62 58Z"/>
+                        <rect class="credits-doom-door" x="25" y="23" width="14" height="19"/>
+                        <path class="credits-doom-gun" d="M27 62L29 46H35L37 62Z M30 38H34V47H30Z"/>
+                    </svg>
+                </div>
+                <div class="credits-library-text">
+                    <h3><a href="https://github.com/mrdoob/three-doom?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">three-doom</a></h3>
+                    <p>
+                        Af mrdoob, bygget på id Softwares egen kildekode til Doom. Hele <a href="/games/doom/">Doom</a> i
+                        Spil-sektionen: shareware-udgaven fra 1993 (første episode, Knee-Deep in the Dead) med id Softwares
+                        egne spildata, som de har frigivet til fri deling. HB Hub har ændret et par småting, så spillet kører
+                        i en boks på siden og ikke henter noget uden for HB Hub. Det kører kun i din browser.
+                    </p>
+                    <p class="credits-license">GNU GPL v2 (koden), shareware-udgaven af spildataene</p>
+                </div>
+            </div>
+            <div class="credits-library">
+                <!-- A wireframe cube on a black card, tilted like the others -->
+                <div class="credits-three" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="94" height="94">
+                        <path d="M32 8L54 20V44L32 56L10 44V20Z M10 20L32 32L54 20 M32 32V56"/>
+                    </svg>
+                </div>
+                <div class="credits-library-text">
+                    <h3><a href="https://github.com/mrdoob/three.js?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">Three.js</a></h3>
+                    <p>Af mrdoob og bidragydere. 3D-biblioteket, som Doom bliver tegnet med i din browser.</p>
+                    <p class="credits-license">MIT-licens</p>
+                </div>
+            </div>
             <p class="credits-fineprint">"QR Code" er et registreret varemærke tilhørende DENSO WAVE INCORPORATED.</p>
             <p class="credits-fineprint">HB Hub har intet med Microsoft at gøre. Windows er et varemærke tilhørende Microsoft Corporation.</p>
             <p class="credits-fineprint">HB Hub har intet med The Tetris Company at gøre. Tetris er et registreret varemærke tilhørende The Tetris Company, LLC.</p>
             <p class="credits-fineprint">HB Hub har intet med Unity Technologies at gøre. Unity er et varemærke tilhørende Unity Technologies.</p>
+            <p class="credits-fineprint">HB Hub har intet med id Software, Bethesda eller ZeniMax at gøre. DOOM er et registreret varemærke tilhørende id Software LLC, et ZeniMax Media-selskab.</p>
         </section>
 
         <!-- Lists: where most of the blocked links in assets/urlBlacklist.txt come from (the IP loggers are picked by hand) -->

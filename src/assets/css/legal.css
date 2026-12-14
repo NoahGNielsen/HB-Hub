@@ -1081,6 +1081,79 @@
   }
 }
 
+/* three-doom: a made-up corridor with a doorway glowing at its end, in the Doom tile's colours (games-skin-doom in
+   games.css), tilted like the others; the doorway glows brighter on hover. Three.js: a wireframe cube on a black card.
+   Both straighten on hover, and the drawing fills the box inside its padding, like Slope's logo */
+.credits-doom,
+.credits-three {
+  flex: none;
+  width: 150px;
+  aspect-ratio: 1;
+  padding: 28px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
+  transition: rotate 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.credits-doom svg,
+.credits-three svg {
+  width: 100%;
+  height: auto;
+}
+
+.credits-doom {
+  background: linear-gradient(135deg, #4a1d12, #120807);
+  rotate: -3deg;
+}
+
+.credits-doom-wall {
+  fill: #6e5643;
+}
+
+.credits-doom-gun {
+  fill: #9a9590;
+}
+
+.credits-doom-door {
+  fill: #ff5a1f;
+  transition: filter 0.3s;
+}
+
+.credits-library:hover .credits-doom {
+  rotate: 0deg;
+}
+
+.credits-library:hover .credits-doom-door {
+  filter: drop-shadow(0 0 6px #ff5a1f);
+}
+
+.credits-three {
+  background: #111;
+  rotate: 3deg;
+}
+
+.credits-three path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.credits-library:hover .credits-three {
+  rotate: 0deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .credits-doom,
+  .credits-three,
+  .credits-doom-door {
+    transition: none;
+  }
+}
+
 /* ---------- Credits: motion ---------- */
 /* The cards slide in as they're scrolled to, like the frontpage's sections */
 @supports (animation-timeline: view()) {
