@@ -2952,6 +2952,37 @@ function hbHubMinerCanAfford(array $state, float $cost): bool
 }
 
 /**
+ * $value with INF brought down to the biggest float and NaN made 0: the guard on the production chain (and
+ * finite() in the script). Every factor and every running product in hbHubMinerBuildingRates() goes through it, so INF
+ * x 0 (a building owned 0 times while the rest overflows) can never make NaN, which made the whole rate NaN. For any
+ * number below the biggest float it changes nothing, so no ordinary save gets a different number.
+ */
+function hbHubMinerFinite(float $value): float
+{
+    return is_nan($value) ? 0.0 : min($value, PHP_FLOAT_MAX);
+}
+
+/**
+ * The factors multiplied together in order, through hbHubMinerFinite() at every step (product() in the script).
+ */
+function hbHubMinerProduct(float ...$factors): float
+{
+    $product = 1.0;
+    foreach ($factors as $factor) {
+        $product = hbHubMinerFinite($product * hbHubMinerFinite($factor));
+    }
+    return $product;
+}
+
+/**
+ * All the buildings' ore per second added up, never INF or NaN (production() in the script).
+ */
+function hbHubMinerProduction(array $state): float
+{
+    return hbHubMinerFinite(array_sum(hbHubMinerBuildingRates($state)));
+}
+
+/**
  * The ore per second from each building (id => all of them together), with upgrades, Dark Matter, Antimatter, Strange
  * Matter and skills but without comets.
  */
@@ -2961,41 +2992,43 @@ function hbHubMinerBuildingRates(array $state): array
     $effects = hbHubMinerSkillEffects($state);
     $multipliers = array_fill_keys(array_keys(HBHUB_MINER_BUILDINGS), 1.0);
     $crew = array_fill_keys(array_keys(HBHUB_MINER_BUILDINGS), 0.0);
-    $global = (1 + hbHubMinerDarkBonus($state) * $state['darkEarned']) * hbHubMinerAntiMultiplier($state) * hbHubMinerStrangeMultiplier($state);
+    // Every step through hbHubMinerFinite() (hbHubMinerProduct()), in the same order as before it was there
+    $global = hbHubMinerProduct(1 + hbHubMinerDarkBonus($state) * $state['darkEarned'], hbHubMinerAntiMultiplier($state), hbHubMinerStrangeMultiplier($state));
     if (hbHubMinerHasDark($state, 'darkEngines')) {
-        $global *= 1.5;
+        $global = hbHubMinerFinite($global * 1.5);
     }
     if (hbHubMinerHasDark($state, 'darkTurbines')) {
-        $global *= 2;
+        $global = hbHubMinerFinite($global * 2);
     }
     if (hbHubMinerHasAnti($state, 'annihilation')) {
-        $global *= 2;
+        $global = hbHubMinerFinite($global * 2);
     }
-    $global *= $effects['production'] * (1 + $effects['perSkill'] * count($state['skills'])) * (1 + $effects['perWarp'] * $state['flights'])
-        * (1 + $effects['perCrunch'] * $state['crunches']) * hbHubMinerEngineEffects($state)['production'] * hbHubMinerIgnition($state)
-        * hbHubMinerAfterglow($state);
-    $global *= hbHubMinerEntropy($state);
+    $global = hbHubMinerFinite($global * hbHubMinerProduct($effects['production'], 1 + $effects['perSkill'] * count($state['skills']), 1 + $effects['perWarp'] * $state['flights'],
+        1 + $effects['perCrunch'] * $state['crunches'], hbHubMinerEngineEffects($state)['production'], hbHubMinerIgnition($state),
+        hbHubMinerAfterglow($state)));
+    $global = hbHubMinerProduct($global, hbHubMinerEntropy($state));
     $synergyPower = hbHubMinerHasDark($state, 'darkTethers') ? 2 : 1;
     $crewPower = hbHubMinerHasDark($state, 'shadowCrews') ? 2 : 1;
     foreach ($state['upgrades'] as $upgradeId) {
         $upgrade = $upgrades[$upgradeId];
         if ($upgrade['type'] === 'building') {
-            $multipliers[$upgrade['building']] *= 2 * $effects['buildingUpgrade'];
+            $multipliers[$upgrade['building']] = hbHubMinerFinite($multipliers[$upgrade['building']] * (2 * $effects['buildingUpgrade']));
         } elseif ($upgrade['type'] === 'synergy') {
-            $multipliers[$upgrade['building']] *= 1 + $upgrade['per'] * $synergyPower * floor($state['buildings'][$upgrade['source']] / $upgrade['every']);
+            $multipliers[$upgrade['building']] = hbHubMinerFinite($multipliers[$upgrade['building']]
+                * (1 + $upgrade['per'] * $synergyPower * floor($state['buildings'][$upgrade['source']] / $upgrade['every'])));
         } elseif ($upgrade['type'] === 'crew') {
             $crew[$upgrade['building']] += $upgrade['value'] * $effects['crew'] * $crewPower;
         } elseif ($upgrade['type'] === 'global') {
-            $global *= 1 + $upgrade['value'];
+            $global = hbHubMinerFinite($global * (1 + $upgrade['value']));
         }
     }
 
     $rates = [];
     $owned = array_sum($state['buildings']);
-    $global *= 1 + $effects['owned'] * $owned;
+    $global = hbHubMinerFinite($global * (1 + $effects['owned'] * $owned));
     foreach (HBHUB_MINER_BUILDINGS as $buildingId => $building) {
         $rate = $building['rate'] + $crew[$buildingId] * ($owned - $state['buildings'][$buildingId]);
-        $rates[$buildingId] = $rate * $state['buildings'][$buildingId] * $multipliers[$buildingId] * $global * ($effects['buildings'][$buildingId] ?? 1);
+        $rates[$buildingId] = hbHubMinerProduct($rate, $state['buildings'][$buildingId], $multipliers[$buildingId], $global, $effects['buildings'][$buildingId] ?? 1);
     }
     return $rates;
 }
@@ -3045,7 +3078,7 @@ function hbHubMinerClickValue(array $state, int $time): float
     $value *= $effects['click'];
     $share += $effects['clickShare'] + (hbHubMinerMod($state, 'handsOnly') ? HBHUB_MINER_HANDS_SHARE : 0)
         + (hbHubMinerHasAnti($state, 'antiKnuckles') ? HBHUB_MINER_ANTI_CLICK_SHARE : 0);
-    $production = $share > 0 ? array_sum(hbHubMinerBuildingRates($state)) * hbHubMinerBuff($state, 'production', $time) : 0;
+    $production = $share > 0 ? hbHubMinerProduction($state) * hbHubMinerBuff($state, 'production', $time) : 0;
     return ($value + $share * $production) * hbHubMinerBuff($state, 'click', $time) * hbHubMinerEngineEffects($state)['click'];
 }
 
@@ -3070,17 +3103,19 @@ function hbHubMinerAutoClicks(array $state): float
  */
 function hbHubMinerRate(array $state, int $time): float
 {
-    $rate = hbHubMinerMod($state, 'handsOnly') ? 0.0 : array_sum(hbHubMinerBuildingRates($state)) * hbHubMinerBuff($state, 'production', $time);
+    $rate = hbHubMinerMod($state, 'handsOnly') ? 0.0 : hbHubMinerProduction($state) * hbHubMinerBuff($state, 'production', $time);
     $autoClicks = hbHubMinerAutoClicks($state);
     if ($autoClicks > 0) {
         $rate += $autoClicks * hbHubMinerClickValue($state, $time);
     }
-    return $rate;
+    return hbHubMinerFinite($rate);
 }
 
 function hbHubMinerEarn(array &$state, float $ore): void
 {
-    // Never past the biggest float: INF can't be saved as JSON, so the save would fail from then on
+    // Never past the biggest float: INF can't be saved as JSON, so the save would fail from then on. NaN ore (which
+    // can't be saved either) adds nothing.
+    $ore = is_nan($ore) ? 0.0 : $ore;
     foreach (['ore', 'runOre', 'universeOre', 'allOre'] as $key) {
         $state[$key] = min($state[$key] + $ore, PHP_FLOAT_MAX);
     }
@@ -3251,7 +3286,7 @@ function hbHubMinerAdvance(array &$state, int $to, int $fullUntil = PHP_INT_MAX,
             $ore = $rate * ($next - $state['tick']) / 1000 * $share;
         }
         if ($state['tick'] >= $fullUntil) {
-            $offlineOre += $ore;
+            $offlineOre = hbHubMinerFinite($offlineOre + $ore); // never INF: the offline ore is sent as JSON
         } else {
             hbHubMinerShift($state, 'playing', $next - $state['tick'], $given);
         }
@@ -3459,7 +3494,7 @@ function hbHubMinerCatchComet(array &$state): ?string
         ];
     } else {
         // In Hands Only, a click's share of the buildings' production, which is all they make there
-        $production = array_sum(hbHubMinerBuildingRates($state)) * hbHubMinerBuff($state, 'production', $time)
+        $production = hbHubMinerProduction($state) * hbHubMinerBuff($state, 'production', $time)
             * (hbHubMinerMod($state, 'handsOnly') ? HBHUB_MINER_HANDS_SHARE : 1);
         [$min, $max] = HBHUB_MINER_LUCKY_SECONDS;
         $seconds = $min + hbHubMinerRandom($state['seed'], $state['comet']['n'], HBHUB_MINER_SALT_LUCKY) * ($max - $min);
@@ -4888,13 +4923,13 @@ function hbHubMinerAdvanceGame(array &$state, int $to, int $fullUntil = PHP_INT_
     $offlineOre = hbHubMinerAdvance($state['anomaly']['state'], min($to, $limit), $fullUntil, $nothing, $runOreGoal);
     if ($state['anomaly']['state']['runOre'] >= $runOreGoal) {
         hbHubMinerAnomalyCheck($state, $given); // done, and back in the player's own game
-        return $offlineOre + hbHubMinerAdvance($state, $to, $fullUntil, $given);
+        return hbHubMinerFinite($offlineOre + hbHubMinerAdvance($state, $to, $fullUntil, $given));
     }
     if ($to < $limit) {
         return $offlineOre;
     }
     hbHubMinerAnomalyLeave($state); // out of time
-    return $offlineOre + hbHubMinerAdvance($state, $to, $fullUntil, $given);
+    return hbHubMinerFinite($offlineOre + hbHubMinerAdvance($state, $to, $fullUntil, $given));
 }
 
 /**
