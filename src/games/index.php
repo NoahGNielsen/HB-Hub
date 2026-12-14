@@ -115,14 +115,18 @@ $gamesStatus = match (true) {
                     $best = $gamesBests[$key] ?? null; ?>
                     <li data-games-group="<?= $game['group'] ?>">
                         <a class="games-tile games-skin games-skin-<?= $key ?>" href="<?= $game['href'] ?>">
-                            <span class="games-tile-cover">
+                            <span class="games-tile-cover<?= isset($game['cover']) ? ' has-picture' : '' ?>">
                                 <?php if ($isTogether): ?>
                                     <span class="games-tile-tag"><?= htmlspecialchars($game['players']) ?></span>
                                 <?php endif; ?>
                                 <?php if (!empty($game['beta'])): ?>
                                     <span class="games-tile-tag is-beta">Beta</span>
                                 <?php endif; ?>
-                                <?= hbHubGamesHomeArt($key) ?>
+                                <?php if (isset($game['cover'])): ?>
+                                    <img class="games-tile-picture" src="<?= htmlspecialchars($game['cover']) ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . $game['cover']) ?>" alt="" loading="lazy">
+                                <?php else: ?>
+                                    <?= hbHubGamesHomeArt($key) ?>
+                                <?php endif; ?>
                             </span>
                             <span class="games-tile-body">
                                 <span class="games-tile-name"><?= htmlspecialchars($game['name']) ?></span>
@@ -134,6 +138,8 @@ $gamesStatus = match (true) {
                                         <span class="games-tile-best-label"><?= htmlspecialchars($best['label']) ?></span>
                                         <span class="games-tile-best-value"><?= htmlspecialchars($best['value']) ?></span>
                                     </span>
+                                <?php elseif (isset($game['foot'])): ?>
+                                    <span class="games-tile-foot is-empty"><?= htmlspecialchars($game['foot']) ?></span>
                                 <?php else: ?>
                                     <span class="games-tile-foot is-empty">No best yet</span>
                                 <?php endif; ?>

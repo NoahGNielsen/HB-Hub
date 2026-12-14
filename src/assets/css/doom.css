@@ -1,0 +1,45 @@
+/*
+ * Doom (games/doom/): the page round the game, and the box it draws in. The game itself (assets/doomGame/) adds a
+ * WebGL canvas to #container and paints its menus, status bar and automap on #overlay on top of it, both filling
+ * .doom-screen. It sizes both to #container (its gameSize() in assets/doomGame/src/i_video.js, an HB Hub change), and
+ * keeps Doom's own 4:3 picture in the middle, with black bars round it if the box is another shape.
+ */
+
+/* The page: one centred column like the other Games pages, but as wide as the game, like Slope's (.casino.slope), so
+   the back link, the title row, the intro and the game all line up. The game is 4:3 and as tall as the screen under
+   the top bar, less 32 px (a 16 px gap above and below it), like Matador's board: the back link, title and intro sit
+   above it, so the page scrolls down to the game when you click it to play (assets/js/doom.js). Never under 480 px wide, never over 1600 px with the page's
+   padding (16 px a side); the page's width wins when it's narrower */
+.casino.doom {
+  --doom-game-w: max(480px, calc((100dvh - var(--nav-top-h, 60px) - 32px) * 4 / 3));
+  max-width: min(1600px, calc(var(--doom-game-w) + 32px));
+}
+
+/* The game's box, under the intro (whose margin is the gap): the page's column wide, in Doom's 4:3 shape, black until
+   the game has drawn into it. Scrolled to with the 16 px gap under the (fixed) top bar */
+.doom-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #000;
+  overflow: hidden;
+  scroll-margin-top: calc(var(--nav-top-h, 60px) + 16px);
+}
+
+/* Its two layers on top of each other, filling it. The overlay lets clicks through to the WebGL canvas under it,
+   which is what the game listens to (and locks the mouse to) */
+.doom-screen #container,
+.doom-screen #overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.doom-screen #overlay {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.doom-screen #container canvas {
+  display: block;
+}

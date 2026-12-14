@@ -39,7 +39,9 @@ const HBHUB_GAMES_HOME_GROUPS = [
 
 // Every game in the library, in the order they're shown. The key is the game's skin in games.css (games-skin-<key>)
 // and its drawing in HBHUB_GAMES_HOME_ART. players: the tag on a multiplayer game's tile. short: what it is in a few
-// words, under its name. beta: shows the Beta badge.
+// words, under its name. beta: shows the Beta badge. foot: what the bottom of the tile says instead of "No best yet",
+// for a game that never has a best (Doom keeps no scores). cover: a picture (under the web root) that fills the tile's
+// cover instead of its drawing, for a game with real box art (Doom); the Continue row still uses the drawing.
 const HBHUB_GAMES_HOME_GAMES = [
     'matador' => [
         'name' => 'Matador', 'href' => '/games/matador/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 4 players',
@@ -88,6 +90,11 @@ const HBHUB_GAMES_HOME_GAMES = [
     'slope' => [
         'name' => 'Slope', 'href' => '/games/slope/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Roll down an endless neon slope without falling off.',
+    ],
+    'doom' => [
+        'name' => 'Doom (1993)', 'href' => '/games/doom/', 'group' => HBHUB_GAMES_HOME_ARCADE,
+        'short' => 'Fight your way out of a moon base overrun by demons.',
+        'foot' => 'No scores, just play', 'cover' => '/assets/images/games/doomCover.jpg',
     ],
     'miner' => [
         'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_ARCADE,
@@ -260,6 +267,17 @@ const HBHUB_GAMES_HOME_ART = [
         <path class="games-art-grid" d="M28.3 11H33.8 M27.3 17H33.9 M26.3 23H34.4"/>
         <circle class="games-art-ball" cx="32" cy="42" r="15"/>
         <path class="games-art-grid" d="M20 33Q32 28 44 33 M17.3 39Q32 46 46.7 39 M32 27Q26 42 32 57"/>
+        SVG,
+    'doom' => <<<'SVG'
+        <!-- Looking down a dark stone corridor at a doorway glowing red at the end of it, with a pistol held
+             up in front, from below -->
+        <path class="games-art-wall" d="M2 4L22 20V42L2 58Z"/>
+        <path class="games-art-wall" d="M62 4L42 20V42L62 58Z"/>
+        <path class="games-art-seam" d="M8 9V53 M15 15V47 M56 9V53 M49 15V47"/>
+        <rect class="games-art-mark" x="25" y="23" width="14" height="19"/>
+        <path d="M27 62L29 46H35L37 62Z"/>
+        <rect x="30" y="38" width="4" height="9" rx="1"/>
+        <rect class="games-art-sight" x="31" y="36" width="2" height="3"/>
         SVG,
     'miner' => <<<'SVG'
         <!-- A cratered asteroid with gold ore in it, a pickaxe biting into it and a Golden Comet flying past -->
@@ -578,6 +596,9 @@ function hbHubGamesHomeBests(PDO $db, int $userId): array
     $bests['blockfall'] = $tetris > 0 ? ['label' => 'Best score', 'value' => number_format($tetris)] : null;
     $slope = hbHubSlopeBest($db, $userId);
     $bests['slope'] = $slope > 0 ? ['label' => 'Best score', 'value' => number_format($slope)] : null;
+
+    // Doom runs in the browser only and keeps nothing on the server, so it has no best (its tile says so: 'foot')
+    $bests['doom'] = null;
 
     // Ore Mining Inc.: how fast their company mines (it never ends, so it isn't on the Continue row)
     $perSecond = hbHubGamesHomeMiner($db, $userId);
