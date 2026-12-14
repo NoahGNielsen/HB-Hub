@@ -92,7 +92,7 @@ const HBHUB_GAMES_HOME_GAMES = [
         'short' => 'Roll down an endless neon slope without falling off.',
     ],
     'doom' => [
-        'name' => 'Doom', 'href' => '/games/doom/', 'group' => HBHUB_GAMES_HOME_ARCADE,
+        'name' => 'Doom (1993)', 'href' => '/games/doom/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Fight your way out of a moon base overrun by demons.',
         'foot' => 'No scores, just play', 'cover' => '/assets/images/games/doomCover.jpg',
     ],
