@@ -1,0 +1,828 @@
+{
+ "start": {
+  "seed": 9102,
+  "tick": 1796634000000,
+  "started": 1791450000000,
+  "runStarted": 1796547600000,
+  "ore": 1e+60,
+  "runOre": 1e+61,
+  "universeOre": 1e+62,
+  "allOre": 1e+63,
+  "buildings": {
+   "pickaxe": 300,
+   "drone": 300,
+   "laser": 300,
+   "rig": 300,
+   "base": 300,
+   "freighter": 300,
+   "station": 300,
+   "excavator": 300,
+   "cracker": 300,
+   "siphon": 300,
+   "forge": 300,
+   "nebula": 300,
+   "dyson": 300,
+   "wormhole": 300,
+   "multiverse": 300,
+   "timeQuarry": 300,
+   "stringLoom": 300,
+   "bigBangReactor": 300,
+   "realityPrinter": 300,
+   "infinityMine": 300
+  },
+  "dark": 50,
+  "darkEarned": 5000,
+  "strangeEarned": 5000,
+  "strange": 100
+ },
+ "saves": [
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634000543
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634000583
+    },
+    {
+     "type": "comet",
+     "at": 1796634000603
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634001357
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634002864
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634003735
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634004310
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634005055
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634006076
+    },
+    {
+     "type": "buy",
+     "building": "station",
+     "amount": 1,
+     "at": 1796634006116
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634007540
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634008029
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634009645
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634010738
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634011858
+    },
+    {
+     "type": "comet",
+     "at": 1796634011918
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634012121
+    },
+    {
+     "type": "buy",
+     "building": "dyson",
+     "amount": 1,
+     "at": 1796634012161
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634013319
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634014813
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634015196
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634016625
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634017683
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634018727
+    },
+    {
+     "type": "buy",
+     "building": "realityPrinter",
+     "amount": 1,
+     "at": 1796634018767
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634019098
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634020422
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634021768
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634022378
+    },
+    {
+     "type": "comet",
+     "at": 1796634022438
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634023306
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634024440
+    },
+    {
+     "type": "buy",
+     "building": "base",
+     "amount": 1,
+     "at": 1796634024480
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634025584
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634026829
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634027363
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634028119
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634029293
+    }
+   ],
+   "now": 1796634030000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634030591
+    },
+    {
+     "type": "buy",
+     "building": "forge",
+     "amount": 1,
+     "at": 1796634030631
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634031806
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634032659
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634033524
+    },
+    {
+     "type": "comet",
+     "at": 1796634033584
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634034339
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634035827
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634036465
+    },
+    {
+     "type": "buy",
+     "building": "stringLoom",
+     "amount": 1,
+     "at": 1796634036505
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634037800
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634038134
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634039206
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634040705
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634041737
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634042030
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634042070
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634043521
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634044605
+    },
+    {
+     "type": "comet",
+     "at": 1796634044665
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634045148
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634046377
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634047517
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634048124
+    },
+    {
+     "type": "buy",
+     "building": "cracker",
+     "amount": 1,
+     "at": 1796634048164
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634049158
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634050830
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634051383
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634052331
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634053638
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634054894
+    },
+    {
+     "type": "buy",
+     "building": "multiverse",
+     "amount": 1,
+     "at": 1796634054934
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634055567
+    },
+    {
+     "type": "comet",
+     "at": 1796634055627
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634056602
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634057294
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634058583
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634059636
+    }
+   ],
+   "now": 1796634060000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634060689
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 1,
+     "at": 1796634060729
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634061632
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634062437
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634063438
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634064363
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634065597
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634066624
+    },
+    {
+     "type": "buy",
+     "building": "station",
+     "amount": 1,
+     "at": 1796634066664
+    },
+    {
+     "type": "comet",
+     "at": 1796634066684
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634067434
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634068886
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634069752
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634070482
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634071060
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634072243
+    },
+    {
+     "type": "buy",
+     "building": "dyson",
+     "amount": 1,
+     "at": 1796634072283
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634073235
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634074438
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634075001
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634076010
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634077200
+    },
+    {
+     "type": "comet",
+     "at": 1796634077260
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634078016
+    },
+    {
+     "type": "buy",
+     "building": "realityPrinter",
+     "amount": 1,
+     "at": 1796634078056
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634079063
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634080183
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634081231
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634082052
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634083830
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634084319
+    },
+    {
+     "type": "buy",
+     "building": "base",
+     "amount": 1,
+     "at": 1796634084359
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634085154
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634086865
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634087373
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634088410
+    },
+    {
+     "type": "comet",
+     "at": 1796634088470
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634089089
+    }
+   ],
+   "now": 1796634090000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634090569
+    },
+    {
+     "type": "buy",
+     "building": "forge",
+     "amount": 1,
+     "at": 1796634090609
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634091392
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634092080
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634093204
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634094721
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634095590
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634096366
+    },
+    {
+     "type": "buy",
+     "building": "stringLoom",
+     "amount": 1,
+     "at": 1796634096406
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634097765
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634098058
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634099384
+    },
+    {
+     "type": "comet",
+     "at": 1796634099444
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634100156
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634101596
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634102525
+    },
+    {
+     "type": "buy",
+     "building": "laser",
+     "amount": 1,
+     "at": 1796634102565
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634103651
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634104384
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634105246
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634106059
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634107576
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634108311
+    },
+    {
+     "type": "buy",
+     "building": "cracker",
+     "amount": 1,
+     "at": 1796634108351
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634109283
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634110561
+    },
+    {
+     "type": "comet",
+     "at": 1796634110621
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634111730
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634112848
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634113253
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634114427
+    },
+    {
+     "type": "buy",
+     "building": "multiverse",
+     "amount": 1,
+     "at": 1796634114467
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634115157
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634116429
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634117757
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634118158
+    },
+    {
+     "type": "click",
+     "count": 4,
+     "at": 1796634119482
+    }
+   ],
+   "now": 1796634120000
+  },
+  {
+   "actions": [],
+   "now": 1796662920000
+  }
+ ]
+}

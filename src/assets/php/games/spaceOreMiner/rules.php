@@ -51,7 +51,10 @@ $rulesNumber = static function (float $number): string {
         <?php $rulesStrangeFrom = 1; while (HBHUB_MINER_STRANGE_BASE ** $rulesStrangeFrom <= 1 + $rulesStrangeFrom) { $rulesStrangeFrom++; } ?>
         <?= number_format(round($rulesStrangeFrom, -1), 0, ',', '.') ?> Strange Matter; 3.000 giver
         &times;<?= number_format(HBHUB_MINER_STRANGE_BASE ** 3000, 0, ',', '.') ?>. Grundtallet bliver større med Iron Universe
-        og alle Tier III-Anomalies, så det tager over tidligere.
+        og alle Tier III-Anomalies, så det tager over tidligere. Fra
+        <?= number_format(HBHUB_MINER_STRANGE_SOFTCAP, 0, ',', '.') ?> Strange Matter vokser bonussen ikke længere
+        eksponentielt, men kun lineært: dobbelt så meget Strange Matter giver det dobbelte af bonussen ved
+        <?= number_format(HBHUB_MINER_STRANGE_SOFTCAP, 0, ',', '.') ?>, tre gange så meget det tredobbelte, og så videre.
     </li>
     <li>
         Strange Matter bruges i færdighedstræet, på <?= count(HBHUB_MINER_SKILLS) ?> færdigheder, du beholder for altid. Det

@@ -583,3 +583,24 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     }
     write('levelsPay', { give: true, start, saves });
 }
+
+// Strange Matter's softcap (14 Dec 2026): a save far past CONFIG.strangeSoftcap mining, buying and catching comets, a
+// night away, then a Big Rip's worth of Strange Matter added in a second save at the cap itself. The ore every second
+// is worked out from the multiplier, so any difference between the two sides' strangeMultiplier() shows up here;
+// parity.mjs also checks the numbers it gives around the cap.
+{
+    const save = (strangeEarned, seedNumber) => ({
+        seed: seedNumber, tick: T0, started: T0 - 60 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 300])),
+        dark: 50, darkEarned: 5000, strangeEarned, strange: 100,
+    });
+    for (const [name, strangeEarned, seedNumber] of [['softcap', 19652, 9101], ['softcapAt', CONFIG.strangeSoftcap, 9102]]) {
+        const saves = playing(T0, 4, (at, second) => [{ type: 'click', count: 4, at },
+            ...(second % 6 === 0 ? [{ type: 'buy', building: BUILDINGS[second % BUILDINGS.length], amount: 1, at: at + 40 }] : []),
+            ...(second % 11 === 0 ? [{ type: 'comet', at: at + 60 }] : [])]);
+        const last = saves[saves.length - 1].now;
+        saves.push({ actions: [], now: last + 8 * 3600000 }); // a night away
+        write(name, { start: save(strangeEarned, seedNumber), saves });
+    }
+}

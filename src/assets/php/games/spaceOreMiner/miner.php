@@ -74,6 +74,11 @@ const HBHUB_MINER_STRANGE_STEPS = [1, 1.12, 1.25, 1.4, 1.6, 1.8, 2, 2.24, 2.5, 2
 // Production is multiplied by this to the power of the Strange Matter ever earned (hbHubMinerStrangeMultiplier()), so
 // each one adds 0.5% to all the ones before it. It used to be + 100% each, added up (1 + Strange Matter).
 const HBHUB_MINER_STRANGE_BASE = 1.005;
+// Past this much Strange Matter earned the multiplier only grows linearly: base^cap x (1 + (Strange Matter - cap) /
+// cap), so twice the cap is x2 of what the cap gives (hbHubMinerStrangeMultiplier()). Without it the bonus fed itself:
+// more Strange Matter, faster Antimatter, bigger rips, until the top save hit the largest float (19,652 Strange Matter
+// on 14 Dec 2026, everyone else had 3,100-4,650).
+const HBHUB_MINER_STRANGE_SOFTCAP = 5000;
 const HBHUB_MINER_LEFTOVER_ORE = 1e7; // ore every run starts with, with Big Bang Leftovers
 const HBHUB_MINER_COMET_WAIT_MS = [60000, 180000]; // between two comets, halved with Comet Radar
 const HBHUB_MINER_COMET_STAY_MS = 12000; // on screen, doubled with Comet Magnet
@@ -1840,6 +1845,7 @@ function hbHubMinerConfig(): array
         'strangeUnit' => HBHUB_MINER_STRANGE_UNIT,
         'strangeSteps' => HBHUB_MINER_STRANGE_STEPS,
         'strangeBase' => HBHUB_MINER_STRANGE_BASE,
+        'strangeSoftcap' => HBHUB_MINER_STRANGE_SOFTCAP,
         'diamondPityStep' => HBHUB_MINER_DIAMOND_PITY_STEP,
         'diamondPityMax' => HBHUB_MINER_DIAMOND_PITY_MAX,
         'clearedStrangeIron' => HBHUB_MINER_CLEARED_STRANGE_IRON,
@@ -2792,14 +2798,21 @@ function hbHubMinerStrangeBase(array $state): float
 }
 
 /**
- * What Strange Matter does to production: hbHubMinerStrangeBase() to the power of the Strange Matter ever earned, but
- * never less than 1 + it (what it was before the base, so nobody has less than then), and never past the biggest float,
- * so production can't become INF.
+ * What Strange Matter does to production: hbHubMinerStrangeBase() to the power of the Strange Matter ever earned up to
+ * HBHUB_MINER_STRANGE_SOFTCAP, and past it only linearly (base^cap x (1 + (Strange Matter - cap) / cap)), but never
+ * less than 1 + it (what it was before the base, so nobody has less than then), and never past the biggest float, so
+ * production can't become INF. The same steps in the same order as strangeMultiplier() in the script, so both get the
+ * very same number.
  */
 function hbHubMinerStrangeMultiplier(array $state): float
 {
     $strange = (int) $state['strangeEarned'];
-    return min(max(1.0 + $strange, hbHubMinerPowInt(hbHubMinerStrangeBase($state), $strange)), PHP_FLOAT_MAX);
+    $cap = HBHUB_MINER_STRANGE_SOFTCAP;
+    $bonus = hbHubMinerPowInt(hbHubMinerStrangeBase($state), min($strange, $cap));
+    if ($strange > $cap) {
+        $bonus *= 1.0 + (float) ($strange - $cap) / (float) $cap;
+    }
+    return min(max(1.0 + $strange, $bonus), PHP_FLOAT_MAX);
 }
 
 /**
