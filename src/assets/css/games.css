@@ -358,8 +358,9 @@
   transform: rotate(-6deg) scale(1.06);
 }
 
-/* A game with box art ('cover' in HBHUB_GAMES_HOME_GAMES, Doom) fills the cover with it instead: cut to the 4:3 box
-   from near the top, where the logo and the hero are, and zoomed in a little on hover instead of tilted */
+/* A game with art of its own ('cover' in HBHUB_GAMES_HOME_GAMES: Doom's box art, Pengeby's front page) fills the cover
+   with it instead: cut to the 4:3 box from near the top, where Doom's logo and hero are (Pengeby's is about 4:3
+   already, so little of it is cut), and zoomed in a little on hover instead of tilted */
 .games-tile-cover.has-picture {
   overflow: hidden;
 }
@@ -867,6 +868,28 @@
 
 .games-skin-doom .games-art-sight {
   fill: #d9d4cc;
+}
+
+/* Pengeby: the sky blue of its front page into its own dark blue, a wooden gate with a lighter sign, and a coin in the
+   gold of its sign's "BY" (--game-mark) */
+.games-skin-pengeby {
+  --game-from: #0199fe;
+  --game-to: #08548c;
+  --game-mark: #fbd12a;
+}
+
+.games-skin-pengeby .games-art {
+  fill: #8a4b1c;
+}
+
+.games-skin-pengeby .games-art-sign {
+  fill: #c87a35;
+}
+
+.games-skin-pengeby .games-art-coin {
+  fill: none;
+  stroke: #c99a12;
+  stroke-width: 1.6;
 }
 
 .games-skin-miner {

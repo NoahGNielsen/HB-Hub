@@ -1,0 +1,38 @@
+/*
+ * Pengeby (games/pengeby/): the page round the game, and the box it plays in. The game runs in an iframe
+ * (games/pengeby/play) that's always 1024 x 704, the size the game draws at; assets/js/pengeby.js sets --pengeby-scale
+ * to the box's width over 1024, and the frame is scaled by that from its top left corner, so it fills the box.
+ */
+
+/* The page: one centred column like the other Games pages, but as wide as the game, like Doom's (.casino.doom), so
+   the back link, the title row, the intro and the game all line up. The game is 1024:704 and as tall as the screen
+   under the top bar, less 32 px (a 16 px gap above and below it): the back link, title and intro sit above it, so the
+   page scrolls down to the game when you click it (assets/js/pengeby.js). Never under 480 px wide, never over 1600 px
+   with the page's padding (16 px a side); the page's width wins when it's narrower */
+.casino.pengeby {
+  --pengeby-game-w: max(480px, calc((100dvh - var(--nav-top-h, 60px) - 32px) * 1024 / 704));
+  max-width: min(1600px, calc(var(--pengeby-game-w) + 32px));
+}
+
+/* The game's box, under the intro (whose margin is the gap): the page's column wide, in the game's shape, in the
+   game's own dark blue until it has drawn. Scrolled to with the 16 px gap under the (fixed) top bar */
+.pengeby-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1024 / 704;
+  background: #08548c;
+  overflow: hidden;
+  scroll-margin-top: calc(var(--nav-top-h, 60px) + 16px);
+}
+
+/* The game's frame at the size it draws at, scaled to the box (1 until pengeby.js has measured it) */
+.pengeby-screen iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1024px;
+  height: 704px;
+  border: 0;
+  transform: scale(var(--pengeby-scale, 1));
+  transform-origin: 0 0;
+}

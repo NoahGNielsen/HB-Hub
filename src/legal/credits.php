@@ -245,11 +245,74 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">MIT-licens</p>
                 </div>
             </div>
+            <div class="credits-library">
+                <!-- Pengeby's own sign from the game (its Danish logo, assets/pengebyGame/images/universe/logo_dk.png) on
+                     the sky blue of its front page -->
+                <div class="credits-pengeby" aria-hidden="true">
+                    <img src="/assets/pengebyGame/images/universe/logo_dk.png" alt="">
+                </div>
+                <div class="credits-library-text">
+                    <h3>Pengeby</h3>
+                    <p>
+                        Af Danske Bank, lavet af Zupa og tekstur. Hele det oprindelige <a href="/games/pengeby/">Pengeby</a>
+                        i Spil-sektionen, som det lå på pengeby.dk, med al grafik, lyd og tale. Det er en arkiveret kopi, så
+                        spillet stadig kan spilles: HB Hub har ikke ændret spillets kode, men har tegnet de tre billeder på
+                        forsiden (skiltet, taleboblen og startknappen) med dansk tekst, fordi kopien havde andre landes.
+                        Det kører kun i din browser og husker din figur dér.
+                    </p>
+                    <p class="credits-license">Ingen licens angivet. Pengeby og al dets grafik, lyd og kode tilhører Danske Bank</p>
+                </div>
+            </div>
+            <div class="credits-library">
+                <!-- A sprite sheet: a grid of squares on PixiJS' pink, one of them lit -->
+                <div class="credits-pixi" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="94" height="94">
+                        <path d="M8 8H28V28H8Z M36 8H56V28H36Z M8 36H28V56H8Z"/>
+                        <path class="credits-pixi-lit" d="M36 36H56V56H36Z"/>
+                    </svg>
+                </div>
+                <div class="credits-library-text">
+                    <h3><a href="https://github.com/pixijs/pixijs?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">PixiJS</a></h3>
+                    <p>
+                        Af Mat Groves, Chad Engler og bidragydere. 2D-biblioteket, som Pengeby bliver tegnet med, med
+                        pixi-sound til lyden, pixi-filters til effekterne og @pixi/unsafe-eval, så det kan køre under HB Hubs
+                        sikkerhedsregler.
+                    </p>
+                    <p class="credits-license">MIT-licens</p>
+                </div>
+            </div>
+            <div class="credits-library">
+                <!-- An easing curve, slow at both ends, on GSAP's green -->
+                <div class="credits-gsap" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="94" height="94">
+                        <path d="M8 56C36 56 28 8 56 8"/>
+                    </svg>
+                </div>
+                <div class="credits-library-text">
+                    <h3><a href="https://gsap.com/?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">GSAP</a></h3>
+                    <p>Af GreenSock. Animationerne i Pengeby (TweenMax og PixiPlugin, version 2).</p>
+                    <p class="credits-license">GreenSocks standardlicens (gratis brug)</p>
+                </div>
+            </div>
+            <div class="credits-library">
+                <!-- A dollar sign, jQuery's $, on its blue -->
+                <div class="credits-jquery" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="94" height="94">
+                        <path d="M44 18C40 12 22 12 22 22C22 32 44 30 44 42C44 52 24 52 20 46 M32 8V56"/>
+                    </svg>
+                </div>
+                <div class="credits-library-text">
+                    <h3><a href="https://jquery.com/?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">jQuery</a></h3>
+                    <p>Af OpenJS Foundation og bidragydere. Bruges af Pengeby til forsiden og felterne, du skriver i.</p>
+                    <p class="credits-license">MIT-licens</p>
+                </div>
+            </div>
             <p class="credits-fineprint">"QR Code" er et registreret varemærke tilhørende DENSO WAVE INCORPORATED.</p>
             <p class="credits-fineprint">HB Hub har intet med Microsoft at gøre. Windows er et varemærke tilhørende Microsoft Corporation.</p>
             <p class="credits-fineprint">HB Hub har intet med The Tetris Company at gøre. Tetris er et registreret varemærke tilhørende The Tetris Company, LLC.</p>
             <p class="credits-fineprint">HB Hub har intet med Unity Technologies at gøre. Unity er et varemærke tilhørende Unity Technologies.</p>
             <p class="credits-fineprint">HB Hub har intet med id Software, Bethesda eller ZeniMax at gøre. DOOM er et registreret varemærke tilhørende id Software LLC, et ZeniMax Media-selskab.</p>
+            <p class="credits-fineprint">HB Hub har intet med Danske Bank at gøre. Pengeby tilhører Danske Bank A/S.</p>
         </section>
 
         <!-- Lists: where most of the blocked links in assets/urlBlacklist.txt come from (the IP loggers are picked by hand) -->

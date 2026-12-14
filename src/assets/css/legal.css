@@ -1085,7 +1085,11 @@
    games.css), tilted like the others; the doorway glows brighter on hover. Three.js: a wireframe cube on a black card.
    Both straighten on hover, and the drawing fills the box inside its padding, like Slope's logo */
 .credits-doom,
-.credits-three {
+.credits-three,
+.credits-pengeby,
+.credits-pixi,
+.credits-gsap,
+.credits-jquery {
   flex: none;
   width: 150px;
   aspect-ratio: 1;
@@ -1099,7 +1103,11 @@
 }
 
 .credits-doom svg,
-.credits-three svg {
+.credits-three svg,
+.credits-pixi svg,
+.credits-gsap svg,
+.credits-jquery svg,
+.credits-pengeby img {
   width: 100%;
   height: auto;
 }
@@ -1146,10 +1154,67 @@
   rotate: 0deg;
 }
 
+/* Pengeby: its own Danish sign from the game on its front page's sky blue. PixiJS: a sprite sheet on its pink, the
+   last sprite lit. GSAP: an easing curve on its green. jQuery: its $ on its blue. Tilted in turn like the others */
+.credits-pengeby {
+  background: linear-gradient(135deg, #0199fe, #08548c);
+  rotate: -3deg;
+  padding: 18px;
+}
+
+.credits-pixi {
+  background: #e72264;
+  rotate: 3deg;
+}
+
+.credits-pixi path {
+  fill: rgba(255, 255, 255, 0.45);
+}
+
+.credits-pixi .credits-pixi-lit {
+  fill: #fff;
+}
+
+.credits-gsap {
+  background: #0e100f;
+  rotate: -3deg;
+}
+
+.credits-gsap path {
+  fill: none;
+  stroke: #88ce02;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.credits-jquery {
+  background: #0769ad;
+  rotate: 3deg;
+}
+
+.credits-jquery path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.credits-library:hover .credits-pengeby,
+.credits-library:hover .credits-pixi,
+.credits-library:hover .credits-gsap,
+.credits-library:hover .credits-jquery {
+  rotate: 0deg;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .credits-doom,
   .credits-three,
-  .credits-doom-door {
+  .credits-doom-door,
+  .credits-pengeby,
+  .credits-pixi,
+  .credits-gsap,
+  .credits-jquery {
     transition: none;
   }
 }
