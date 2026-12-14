@@ -675,7 +675,7 @@ const HBHUB_MINER_ACHIEVEMENTS = [
     'boreholes1' => ['name' => 'Hole in One', 'text' => 'Finish a borehole to the centre of a planet.', 'stat' => 'boreholes', 'at' => 1],
     'boreholes3' => ['name' => 'Swiss Cheese', 'text' => 'Finish 3 boreholes.', 'stat' => 'boreholes', 'at' => 3],
     'boreholes10' => ['name' => 'Pincushion', 'text' => 'Finish 10 boreholes.', 'stat' => 'boreholes', 'at' => 10],
-    'boreholes25' => ['name' => 'Hollow Earth', 'text' => 'Finish 25 boreholes, on any planets. Any more and they would cave in.', 'stat' => 'boreholes', 'at' => 25],
+    'boreholes25' => ['name' => 'Hollow Earth', 'text' => 'Finish 25 boreholes, on any planets. The ground is getting nervous.', 'stat' => 'boreholes', 'at' => 25],
     // The Moon: its landmarks (HBHUB_MINER_LANDMARKS), a drill there and its own ability
     'moonApollo' => ['name' => 'Beyond Apollo', 'text' => 'Dig past the Apollo core drills, 3 metres into the Moon.', 'stat' => 'depth:moon', 'at' => 0.003],
     'moonMantle' => ['name' => 'Thick-Skinned', 'text' => 'Dig through the Moon\'s crust.', 'stat' => 'depth:moon', 'at' => 40],
@@ -1296,11 +1296,16 @@ const HBHUB_MINER_EXCITE_PER_PLANET = 5; // the highest energy level, for each p
 // action; hbHubMinerHasBoreholes(), so a new planet gets them with no code; 'boreholes' => false on a planet opts it
 // out). This keeps every planet's currency coming after its centre, which the atom's electrons need. The new hole's
 // depth is the planet's 'hole', so 'depth' stays the first hole's (the layer perks and the landmarks' achievements
-// come from it). Each finished hole ('boreholes', the first one too) on any planet makes all digging
-// HBHUB_MINER_BOREHOLE_DIG faster, for up to HBHUB_MINER_BOREHOLE_CAP holes counted together over all planets: the
-// drills dig holes while you're away too, so without a cap the bonus would grow forever without play.
+// come from it). Each finished hole ('boreholes', the first one too) makes all digging HBHUB_MINER_BOREHOLE_DIG
+// faster, but only up to each planet's own cap ('boreholeCap' in its data, HBHUB_MINER_BOREHOLE_CAP when it has none):
+// Earth 5, the Moon 8 and Mars 12, so the full +125% needs holes on all three. The drills dig holes while you're away
+// too, so without caps the bonus would grow forever without play. Holes past a planet's cap still count for something,
+// as an optional extra (hbHubMinerBoreholeBonus()): the first gives HBHUB_MINER_BOREHOLE_SOFT x (1 - ratio), each next
+// one 'ratio' times the one before, a geometric series that all together never reaches HBHUB_MINER_BOREHOLE_SOFT.
 const HBHUB_MINER_BOREHOLE_DIG = 0.05;
-const HBHUB_MINER_BOREHOLE_CAP = 25;
+const HBHUB_MINER_BOREHOLE_CAP = 5; // a planet's cap when its data has no 'boreholeCap'
+const HBHUB_MINER_BOREHOLE_SOFT = 0.25; // the most the holes past the caps can ever add, all of them together
+const HBHUB_MINER_BOREHOLE_SOFT_RATIO = 0.9; // each hole past a cap gives this share of the one before (the first +2.5%)
 // Every Master node ('ultimate' in HBHUB_MINER_DRILL_TREE) bought on any planet makes all digging on every planet this
 // much faster (added to the 'dig' effect, hbHubMinerMilkyEffects()): what ties the planets' drill trees together.
 const HBHUB_MINER_ULTIMATE_DIG = 0.05;
@@ -1329,7 +1334,7 @@ const HBHUB_MINER_STORM_MS = 1200000; // 20 minutes
 // layer perks, and a level in HBHUB_MINER_PLANET_UNLOCKS. A planet is put in the save the first time something is done
 // on it (hbHubMinerPlanetStart()).
 const HBHUB_MINER_PLANETS = [
-    'earth' => ['name' => 'Earth', 'called' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample',
+    'earth' => ['name' => 'Earth', 'called' => 'Earth', 'shell' => 1, 'currency' => 'Geology', 'skin' => 'earth', 'centrePerk' => 'coreSample', 'boreholeCap' => 5,
         'knowledgeWeight' => 1, // each Geology ever earned counts as this much Human Knowledge (hbHubMinerMilkyStat())
         'layers' => [
             'crust' => ['name' => 'Crust', 'to' => 35, 'perKm' => 20000, 'hard' => 1],
@@ -1357,7 +1362,7 @@ const HBHUB_MINER_PLANETS = [
     // than Geology (about a thousand times as much a km), and so are its prices; each Selenology counts as one Human
     // Knowledge, like Geology, which is what takes a player through Knowledge Levels 10 and 11 on the way to Mars.
     'moon' => ['name' => 'Moon', 'called' => 'the Moon', 'shell' => 2, 'currency' => 'Selenology', 'skin' => 'moon',
-        'centrePerk' => 'lunarCore', 'gravity' => 1.3, 'knowledgeWeight' => 1, 'treeCost' => 310000,
+        'centrePerk' => 'lunarCore', 'boreholeCap' => 8, 'gravity' => 1.3, 'knowledgeWeight' => 1, 'treeCost' => 310000,
         'layers' => [
             'crust' => ['name' => 'Crust', 'to' => 40, 'perKm' => 2e7, 'hard' => 0.3],
             'mantle' => ['name' => 'Mantle', 'to' => 1250, 'perKm' => 3e7, 'hard' => 0.2, 'perk' => 'lunarSurvey'],
@@ -1384,7 +1389,7 @@ const HBHUB_MINER_PLANETS = [
     // says there's a solid inner core from about 2,780 km, so that's a landmark, not a layer). Areology comes in bigger
     // numbers again (about a thousand times Selenology a km). Mars has dust storms ('storms').
     'mars' => ['name' => 'Mars', 'called' => 'Mars', 'shell' => 3, 'currency' => 'Areology', 'skin' => 'mars',
-        'centrePerk' => 'marsCoreSample', 'gravity' => 1.1, 'knowledgeWeight' => 1, 'treeCost' => 3.1e8, 'storms' => true,
+        'centrePerk' => 'marsCoreSample', 'boreholeCap' => 12, 'gravity' => 1.1, 'knowledgeWeight' => 1, 'treeCost' => 3.1e8, 'storms' => true,
         'layers' => [
             'crust' => ['name' => 'Crust', 'to' => 50, 'perKm' => 2e10, 'hard' => 0.3],
             'mantle' => ['name' => 'Mantle', 'to' => 1550, 'perKm' => 3e10, 'hard' => 0.2, 'perk' => 'areoSurvey'],
@@ -1847,6 +1852,8 @@ function hbHubMinerConfig(): array
         'milkyWarpCapAt' => HBHUB_MINER_MILKY_WARP_CAP_AT,
         'boreholeDig' => HBHUB_MINER_BOREHOLE_DIG,
         'boreholeCap' => HBHUB_MINER_BOREHOLE_CAP,
+        'boreholeSoft' => HBHUB_MINER_BOREHOLE_SOFT,
+        'boreholeSoftRatio' => HBHUB_MINER_BOREHOLE_SOFT_RATIO,
         'ultimateDig' => HBHUB_MINER_ULTIMATE_DIG,
         'stormEvery' => HBHUB_MINER_STORM_EVERY,
         'stormMs' => HBHUB_MINER_STORM_MS,
@@ -3680,6 +3687,40 @@ function hbHubMinerHasBoreholes(string $planetId): bool
 }
 
 /**
+ * How many of $planetId's boreholes count toward the borehole bonus: its 'boreholeCap', HBHUB_MINER_BOREHOLE_CAP when it
+ * has none.
+ */
+function hbHubMinerBoreholeCap(string $planetId): int
+{
+    return (int) (HBHUB_MINER_PLANETS[$planetId]['boreholeCap'] ?? HBHUB_MINER_BOREHOLE_CAP);
+}
+
+/**
+ * The boreholes' part of the dig bonus: 'counted' (every planet's finished holes up to its own cap, each worth
+ * HBHUB_MINER_BOREHOLE_DIG), 'extra' (the holes past the caps) and 'soft' (what those add: the geometric series of
+ * HBHUB_MINER_BOREHOLE_SOFT, summed by multiplying, not with a power, so PHP and the script get the same numbers, and
+ * no more than 200 terms: a hole past those would add less than a billionth, and the sum stays under the most).
+ */
+function hbHubMinerBoreholeBonus(array $state): array
+{
+    $counted = 0;
+    $extra = 0;
+    foreach ($state['milkyWay']['planets'] ?? [] as $planetId => $planet) {
+        $holes = (int) ($planet['boreholes'] ?? 0);
+        $cap = hbHubMinerBoreholeCap((string) $planetId);
+        $counted += min($holes, $cap);
+        $extra += max(0, $holes - $cap);
+    }
+    $soft = 0.0;
+    $term = HBHUB_MINER_BOREHOLE_SOFT * (1 - HBHUB_MINER_BOREHOLE_SOFT_RATIO);
+    for ($i = 0; $i < min($extra, 200); $i++) {
+        $soft += $term;
+        $term *= HBHUB_MINER_BOREHOLE_SOFT_RATIO;
+    }
+    return ['counted' => $counted, 'extra' => $extra, 'soft' => $soft];
+}
+
+/**
  * Whether $planetId has been dug to its centre.
  */
 function hbHubMinerPlanetDone(array $state, string $planetId): bool
@@ -3774,7 +3815,8 @@ function hbHubMinerMilkyEffects(array $state): array
     // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
     $effects['currency'] += hbHubMinerPrestigeBonus($state['crunches'], HBHUB_MINER_MILKY_CRUNCH_STEP, HBHUB_MINER_MILKY_CRUNCH_CAP_AT);
     $effects['dig'] += hbHubMinerPrestigeBonus($state['warps'], HBHUB_MINER_MILKY_WARP_STEP, HBHUB_MINER_MILKY_WARP_CAP_AT);
-    // every Master node on any planet, then the boreholes finished (up to HBHUB_MINER_BOREHOLE_CAP of them)
+    // every Master node on any planet, then the boreholes finished (each planet's up to its cap, and the optional extra
+    // from the ones past the caps)
     foreach ($state['milkyWay']['planets'] as $planet) {
         foreach ($planet['tree'] as $nodes) {
             if (in_array('ultimate', $nodes, true)) {
@@ -3782,11 +3824,8 @@ function hbHubMinerMilkyEffects(array $state): array
             }
         }
     }
-    $holes = 0; // every planet's holes together, toward the one cap
-    foreach ($state['milkyWay']['planets'] as $planet) {
-        $holes += $planet['boreholes'] ?? 0;
-    }
-    $effects['dig'] += (HBHUB_MINER_BOREHOLE_DIG + $effects['boreholeDig']) * min($holes, HBHUB_MINER_BOREHOLE_CAP);
+    $holes = hbHubMinerBoreholeBonus($state);
+    $effects['dig'] += (HBHUB_MINER_BOREHOLE_DIG + $effects['boreholeDig']) * $holes['counted'] + $holes['soft'];
     return $effects;
 }
 

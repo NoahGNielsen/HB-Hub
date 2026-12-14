@@ -434,8 +434,9 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
 
 // Boreholes on every planet (Dec 2026): Earth with 22 holes, the Moon at its centre with its second hole just short of
 // it, Mars at its centre (an old save without borehole numbers, so its first hole counts: 24 in all). The first clicks
-// on the Moon finish its hole (25 in all, the cap, Hollow Earth), then new holes are started on the Moon and on Mars, and
-// a night away digs them with the drills. parity.mjs checks the counts and the open holes.
+// on the Moon finish its hole (25 in all, Hollow Earth), then new holes are started on the Moon and on Mars, and
+// a night away digs them with the drills. parity.mjs checks the counts, the open holes and the borehole bonus (Earth's
+// cap is 5, so 17 of its holes are past it and give the optional extra).
 {
     const all = (ids) => Object.fromEntries(ids.map((id) => [id, []]));
     const start = {

@@ -886,6 +886,27 @@
     // boreholes: false (hbHubMinerHasBoreholes())
     const hasBoreholes = (planetId) => PLANETS[planetId] !== undefined && Object.keys(PLANETS[planetId].layers ?? {}).length > 0
         && PLANETS[planetId].boreholes !== false;
+    // How many of a planet's boreholes count toward the borehole bonus (hbHubMinerBoreholeCap())
+    const boreholeCap = (planetId) => PLANETS[planetId]?.boreholeCap ?? CONFIG.boreholeCap;
+    // The boreholes' part of the dig bonus: counted (each planet's holes up to its cap), extra (the ones past the caps)
+    // and soft (their optional extra, a geometric series summed by multiplying; hbHubMinerBoreholeBonus())
+    function boreholeBonus(s) {
+        let counted = 0;
+        let extra = 0;
+        for (const [planetId, planet] of Object.entries(s.milkyWay?.planets ?? {})) {
+            const holes = planet.boreholes ?? 0;
+            const cap = boreholeCap(planetId);
+            counted += Math.min(holes, cap);
+            extra += Math.max(0, holes - cap);
+        }
+        let soft = 0;
+        let term = CONFIG.boreholeSoft * (1 - CONFIG.boreholeSoftRatio);
+        for (let i = 0; i < Math.min(extra, 200); i++) {
+            soft += term;
+            term *= CONFIG.boreholeSoftRatio;
+        }
+        return { counted, extra, soft };
+    }
     const planetDone = (s, planetId) => s.milkyWay?.planets[planetId] !== undefined && s.milkyWay.planets[planetId].depth >= planetEnd(planetId)
         && (s.milkyWay.planets[planetId].hole ?? null) === null;
     // Whether a planet's centre has ever been reached (its first hole), whatever borehole is dug now (hbHubMinerPlanetReached())
@@ -934,15 +955,15 @@
         // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
         effects.currency += prestigeBonus(s.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt);
         effects.dig += prestigeBonus(s.warps, CONFIG.milkyWarpStep, CONFIG.milkyWarpCapAt);
-        // every Master node on any planet, then the boreholes finished (up to CONFIG.boreholeCap of them)
+        // every Master node on any planet, then the boreholes finished (each planet's up to its cap, and the optional
+        // extra from the ones past the caps)
         for (const planet of Object.values(s.milkyWay.planets)) {
             for (const nodes of Object.values(planet.tree)) {
                 if (nodes.includes('ultimate')) effects.dig += CONFIG.ultimateDig;
             }
         }
-        let holes = 0; // every planet's holes together, toward the one cap
-        for (const planet of Object.values(s.milkyWay.planets)) holes += planet.boreholes ?? 0;
-        effects.dig += (CONFIG.boreholeDig + effects.boreholeDig) * Math.min(holes, CONFIG.boreholeCap);
+        const holes = boreholeBonus(s);
+        effects.dig += (CONFIG.boreholeDig + effects.boreholeDig) * holes.counted + holes.soft;
         return effects;
     }
 
@@ -3645,6 +3666,7 @@
         rail: Object.fromEntries([...mwScene.querySelectorAll('.miner-mw-rail [data-mw-go]')].map((node) => [node.dataset.mwGo, node])),
         railPlanet: mwFind('rail-planet'), railInside: mwFind('rail-inside'),
         holesCount: mwFind('holes-count'),
+        holesExtra: mwFind('holes-extra'),
         borehole: mwFind('borehole'), stormLine: mwFind('storm-line'), storm: mwFind('storm'),
         drillsText: milkyView.querySelector('[data-mw-drills-text]'), perkText: milkyView.querySelector('[data-mw-perk-text]'),
         perkBar: milkyView.querySelector('[data-mw-perk-bar]'), perkLeft: milkyView.querySelector('[data-mw-perk-left]'),
@@ -3895,12 +3917,21 @@
         if (redraw) mwDraw(performance.now());
         const hasHoles = hasBoreholes(planetId);
         const holes = hasHoles ? planet.boreholes ?? 0 : 0;
-        const allHoles = stat(saveState, 'boreholes'); // every planet's, toward the one cap
+        const allHoles = stat(saveState, 'boreholes'); // every planet's
+        const holeBonus = boreholeBonus(saveState);
+        const cap = boreholeCap(planetId);
+        const allCaps = sum(Object.keys(PLANETS).filter(hasBoreholes).map(boreholeCap)); // the full bonus
         mwEls.holesCount.hidden = !hasHoles || holes === 0;
         mwText(mwEls.holesCount, 'Boreholes: ' + holes.toLocaleString('en-US')
-            + (allHoles > holes ? ' here, ' + allHoles.toLocaleString('en-US') + ' in all' : '')
-            + ' (+' + Math.round(CONFIG.boreholeDig * 100 * Math.min(allHoles, CONFIG.boreholeCap)) + '% digging'
-            + (allHoles >= CONFIG.boreholeCap ? ', the most there is' : '') + ')');
+            + (allHoles > holes ? ' here' : '') + ' (' + Math.min(holes, cap) + ' of ' + cap + ' count'
+            + (allHoles > holes ? '), ' + holeBonus.counted.toLocaleString('en-US') + ' counted on all planets (' : ', ')
+            + '+' + Math.round(CONFIG.boreholeDig * 100 * holeBonus.counted) + '% digging'
+            + (holeBonus.counted >= allCaps ? ', the most there is' : '') + ')');
+        // the holes past the caps: an extra that needs no planning, so it says it's optional
+        mwEls.holesExtra.hidden = mwEls.holesCount.hidden || holeBonus.extra === 0;
+        mwText(mwEls.holesExtra, 'Optional bonus: +' + (Math.floor(holeBonus.soft * 1000) / 10).toFixed(1) + '% digging from '
+            + holeBonus.extra.toLocaleString('en-US') + ' hole' + (holeBonus.extra === 1 ? '' : 's') + ' past the caps. Each adds less than the last, never more than +'
+            + Math.round(CONFIG.boreholeSoft * 100) + '% in all.');
         mwEls.borehole.hidden = !(isDone && !inAnomaly && hasHoles);
         if (depth !== mw.depth) {
             mw.depth = depth;
@@ -4637,7 +4668,8 @@
             const text = landmark.text + (perk ? ' ' + perk.name + ': ' + perk.text : '')
                 + (isCentre && !again && SKINS[PLANETS[planetId].skin] ? ' And ' + SKINS[PLANETS[planetId].skin].name + ' is a new asteroid skin.' : '')
                 + (isCentre && again ? ' Borehole ' + planet.boreholes.toLocaleString('en-US') + ' on ' + PLANETS[planetId].called + ' is finished'
-                    + (stat(saveState, 'boreholes') <= CONFIG.boreholeCap ? ': all digging is ' + Math.round(CONFIG.boreholeDig * 100) + '% faster.' : '.') : '');
+                    + (planet.boreholes <= boreholeCap(planetId) ? ': all digging is ' + Math.round(CONFIG.boreholeDig * 100) + '% faster.'
+                        : ', past ' + PLANETS[planetId].called + '\'s cap of ' + boreholeCap(planetId) + ', so it adds a little to the optional bonus.') : '');
             if (planetId === mwShown() && !milkyView.hidden) { // in the scene, between the depth panel and the menu
                 mwToast(landmark.title, text);
             } else {

@@ -1403,6 +1403,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <!-- Boreholes (HBHUB_MINER_BOREHOLE_DIG): how many are finished, and at the centre a new one -->
                         <div class="miner-mw-holes-row">
                             <span class="miner-mw-holes-count" data-mw-holes-count hidden></span>
+                            <!-- The holes past each planet's cap ('boreholeCap'): an optional extra, never past HBHUB_MINER_BOREHOLE_SOFT -->
+                            <span class="miner-mw-holes-extra" data-mw-holes-extra hidden></span>
                             <button type="button" class="miner-mw-btn miner-mw-borehole" data-mw-borehole hidden>Start a new borehole</button>
                         </div>
                     </div>

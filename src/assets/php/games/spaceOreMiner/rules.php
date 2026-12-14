@@ -218,9 +218,11 @@ $rulesNumber = static function (float $number): string {
         dér. I en planets centrum kan du starte et nyt borehul (<strong>Start a new borehole</strong>), på alle planeterne:
         dybden starter forfra et nyt sted, og du beholder bor, træer, elektroner og lagenes fordele, og planetens bor graver
         hullet, også mens du er væk, så dens valuta bliver ved med at komme. Landemærkerne giver ikke præstationer igen, og
-        hvert færdigt borehul, på en hvilken som helst planet, får al gravning i Milky Way til at gå
-        <?= round(HBHUB_MINER_BOREHOLE_DIG * 100) ?> % hurtigere, op til <?= HBHUB_MINER_BOREHOLE_CAP ?> borehuller i alt
-        (+<?= round(HBHUB_MINER_BOREHOLE_DIG * HBHUB_MINER_BOREHOLE_CAP * 100) ?> %).
+        hvert færdigt borehul får al gravning i Milky Way til at gå <?= round(HBHUB_MINER_BOREHOLE_DIG * 100) ?> % hurtigere,
+        op til hver planets eget loft (Jorden <?= hbHubMinerBoreholeCap('earth') ?>, Månen
+        <?= hbHubMinerBoreholeCap('moon') ?>, Mars <?= hbHubMinerBoreholeCap('mars') ?>), så den fulde bonus kræver huller på
+        dem alle. Huller ud over en planets loft giver en valgfri ekstra bonus, der bliver mindre for hvert hul og aldrig
+        når over +<?= round(HBHUB_MINER_BOREHOLE_SOFT * 100) ?> % i alt.
         Dine Big Crunches giver +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * 100) ?> % Geology og dine Warp Jumps
         +<?= round(HBHUB_MINER_MILKY_WARP_STEP * 100) ?> % gravefart for hver tierpotens af dem, du nogensinde har lavet (højst
         +<?= round(HBHUB_MINER_MILKY_CRUNCH_STEP * log10(HBHUB_MINER_MILKY_CRUNCH_CAP_AT) * 100) ?> %, ved

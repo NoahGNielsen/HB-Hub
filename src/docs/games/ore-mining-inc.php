@@ -588,14 +588,20 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             landemærker og får deres beskeder igen, men ikke deres præstationer.
                         </p>
                         <p>
-                            Hvert færdigt borehul, på en hvilken som helst planet, får al gravning i Milky Way til at gå
-                            <?= round(HBHUB_MINER_BOREHOLE_DIG * 100) ?> % hurtigere, op til <?= HBHUB_MINER_BOREHOLE_CAP ?> borehuller
-                            i alt (+<?= round(HBHUB_MINER_BOREHOLE_DIG * HBHUB_MINER_BOREHOLE_CAP * 100) ?> %): huller på flere
-                            planeter tæller sammen og når bare loftet hurtigere. Det første hul på hver planet, det du gravede ned
-                            til centrum, tæller med. Et nyt hul starter ikke af sig selv: når et er færdigt, venter dine
+                            Hvert færdigt borehul får al gravning i Milky Way til at gå
+                            <?= round(HBHUB_MINER_BOREHOLE_DIG * 100) ?> % hurtigere, men kun op til planetens eget loft: Jorden
+                            <?= hbHubMinerBoreholeCap('earth') ?>, Månen <?= hbHubMinerBoreholeCap('moon') ?> og Mars
+                            <?= hbHubMinerBoreholeCap('mars') ?> huller. Den fulde bonus
+                            (+<?= round(HBHUB_MINER_BOREHOLE_DIG * (hbHubMinerBoreholeCap('earth') + hbHubMinerBoreholeCap('moon') + hbHubMinerBoreholeCap('mars')) * 100) ?> %)
+                            kræver altså huller på alle tre. Det første hul på hver planet, det du gravede ned til centrum, tæller
+                            med. Du må gerne grave flere huller end loftet: de giver en valgfri ekstra bonus, hvor det første giver
+                            +<?= number_format(HBHUB_MINER_BOREHOLE_SOFT * (1 - HBHUB_MINER_BOREHOLE_SOFT_RATIO) * 100, 1, ',', '.') ?> %,
+                            og hvert næste <?= round(HBHUB_MINER_BOREHOLE_SOFT_RATIO * 100) ?> % af det forrige, så de alle sammen
+                            aldrig giver over +<?= round(HBHUB_MINER_BOREHOLE_SOFT * 100) ?> %. Den står for sig selv under
+                            tælleren som <em>Optional bonus</em>. Et nyt hul starter ikke af sig selv: når et er færdigt, venter dine
                             bor, til du starter det næste. Antallet står i dybdepanelet og under <strong>Stats</strong>, hvert hul
                             får sin egen lille borerig på planeten, og de færdige skakte ses i snittet. Der er præstationer for 1, 3, 10
-                            og 25 borehuller.
+                            og 25 borehuller, på alle planeterne tilsammen og også ud over lofterne.
                         </p>
                         <h3>Borenes færdighedstræer</h3>
                         <p>
