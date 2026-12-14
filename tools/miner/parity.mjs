@@ -11,8 +11,8 @@ const MAX_ACTIONS = R.CONFIG.maxActions ?? 2000;
 const ONLINE_MS = R.CONFIG.onlineMs ?? 90000;
 const CLICKS_PER_SECOND = R.CONFIG.clicksPerSecond;
 
-/** hbHubMinerReplay() without giving to the Engine and without recovered actions, on the page's rules (R). */
-function replay(R, s, actions, now) {
+/** hbHubMinerReplay() without recovered actions, on the page's rules (R). given: null, or a list the gifts go in ('give'). */
+function replay(R, s, actions, now, given = null) {
     const since = Math.min(R.gameOf(s).tick, now);
     const fullUntil = since + ONLINE_MS;
     let clicksLeft = Math.floor((now - since) / 1000 * CLICKS_PER_SECOND) + CLICKS_PER_SECOND;
@@ -25,11 +25,11 @@ function replay(R, s, actions, now) {
             clicksLeft -= Math.max(0, action.count);
         }
         const at = Number.isFinite(Number(action.at)) ? Math.trunc(Number(action.at)) : now;
-        offlineOre += R.advanceGame(s, Math.max(R.gameOf(s).tick, Math.min(at, now)), fullUntil, null);
+        offlineOre += R.advanceGame(s, Math.max(R.gameOf(s).tick, Math.min(at, now)), fullUntil, given);
         if (action.type === 'shard' && R.gameOf(s).tick > fullUntil) continue;
-        if (R.apply(s, action, null)) R.checkAchievements(s);
+        if (R.apply(s, action, given)) R.checkAchievements(s);
     }
-    offlineOre += R.advanceGame(s, now, fullUntil, null);
+    offlineOre += R.advanceGame(s, now, fullUntil, given);
     R.checkAchievements(s);
     return offlineOre;
 }
@@ -67,6 +67,42 @@ function holeBonusProblems(bonus, counted, extra) {
 }
 
 const EXPECT = {
+    levelsPay: [ // the parts each finish gives (makeFixtures.mjs): source 4 rows only, in order
+        (end, rules, given) => {
+            const weekly = rules.weeklyMods(rules.weekOf(end.tick)).join('+');
+            const rows = given.filter((gift) => gift[0] === rules.CONFIG.sourceAnomaly).map((gift) => [gift[2], gift[1], gift[5]]);
+            const want = [['inflation', 6, 1], ['bareMetal', 25, 1], ['inflation+bareMetal', 18, 1],
+                [weekly, rules.anomalyParts(end, weekly.split('+'), true, 3), 3]];
+            const problems = JSON.stringify(rows) === JSON.stringify(want) ? [] : [`gave ${JSON.stringify(rows)}, not ${JSON.stringify(want)}`];
+            if (!(end.anomalies.inflation.best < 3600000)) problems.push('a best 5% faster was not kept as the best time');
+            const stack = end.anomalies['inflation+bareMetal'];
+            if (stack.level !== 3 || stack.bests[1] !== null || !(stack.bests[0] > 0)) problems.push(`Inflation + Bare Metal ${JSON.stringify(stack)}`);
+            const week = end.anomalies[weekly];
+            if (week?.level !== 3 || week.bests[0] !== null || week.bests[1] !== null) problems.push(`the weekly's record ${JSON.stringify(week)}`);
+            return problems;
+        },
+    ],
+    levels: [ // Anomaly levels (makeFixtures.mjs): what each save must end in
+        (end, rules) => {
+            const weekly = rules.weeklyMods(rules.weekOf(end.tick)).join('+');
+            const problems = [];
+            const darkSky = end.anomalies.darkSky;
+            if (darkSky?.level !== 4 || darkSky.bests.length !== 4 || darkSky.bests[0] !== 3600000) problems.push(`Dark Sky's record ${JSON.stringify(darkSky)}, not level 4`);
+            if (end.anomalies['darkSky+inflation']?.level !== 1) problems.push('an old record is not level 1');
+            const stack = end.anomalies[weekly];
+            if (stack?.level !== 3 || stack.bests[0] !== null || stack.bests[1] !== null || !(stack.bests[2] > 0)) problems.push(`the weekly's record ${JSON.stringify(stack)}, not level 3 with 1 and 2 opened without a time`);
+            if (end.weeklies !== 1) problems.push(`${end.weeklies} weeklies`);
+            if (end.saved.darkSky?.level !== 5 || end.saved.darkSky.goal !== rules.anomalyGoal(['darkSky'], [], 5)) problems.push('Dark Sky level 5 was not started and saved at 1e12 times the goal');
+            if (end.anomaly?.mods.join('+') !== weekly || end.anomaly.level !== 3) problems.push(`the weekly was started at level ${end.anomaly?.level}, not 3 (one below the lowest of its Anomalies)`);
+            if (rules.anomalyGoal(['darkSky'], [], 3) !== 3e18 * 1000 * 1000) problems.push('level 3\'s goal is not 1e6 times level 1\'s');
+            if (rules.anomalyParts(end, ['darkSky'], false, 3) !== Math.floor(25 * 1.5)) problems.push(`level 3 gives ${rules.anomalyParts(end, ['darkSky'], false, 3)} parts, not 37`);
+            if (rules.anomalyParts(end, ['darkSky'], false) !== 25) problems.push('level 1 does not give the tier\'s parts');
+            if (rules.anomalyLevelOpen(end, ['nakedSingularity']) !== 1) problems.push('Tier III has levels');
+            return problems;
+        },
+        (end) => (end.anomaly?.mods.join() === 'darkSky' && end.anomaly.level === 5 && !end.saved.darkSky
+            ? [] : [`in ${end.anomaly?.mods.join('+')} at level ${end.anomaly?.level}, not Dark Sky's level 5 carried on`]),
+    ],
     holesEverywhere: [ // the Moon's second hole finished (25 in all), then new ones open on the Moon and Mars
         (end, rules) => [
             ...(end.milkyWay.planets.moon.boreholes === 2 ? [] : [`the Moon has ${end.milkyWay.planets.moon.boreholes} boreholes, not 2`]),
@@ -174,13 +210,15 @@ for (const [name, rows] of Object.entries(php)) {
     const rules = php['@configs']?.[name] ? loadRules(php['@configs'][name]) : R;
     rows.forEach((row, i) => {
         const s = structuredClone(row.start);
-        const offline = replay(rules, s, structuredClone(fixture.saves[i].actions), fixture.saves[i].now);
+        const given = fixture.give ? [] : null;
+        const offline = replay(rules, s, structuredClone(fixture.saves[i].actions), fixture.saves[i].now, given);
         // JSON both ways, so -0, 1.0 and the like look the same as in PHP's output
         const lines = diff(row.end, JSON.parse(JSON.stringify(s)), 'state', []);
+        if (fixture.give) diff(row.given, JSON.parse(JSON.stringify(given)), 'given', lines);
         const phpOffline = row.offline ? row.offline.ore : 0;
         if (!Object.is(phpOffline, offline) && !(phpOffline === 0 && offline === 0)) lines.push(`offline ore: ${phpOffline} vs ${offline}`);
         lines.push(...(row.storage ?? []).map((problem) => 'storage: ' + problem)); // the save read back from the database, checked in parity.php
-        lines.push(...(EXPECT[name]?.[i]?.(row.end, rules) ?? []));
+        lines.push(...(EXPECT[name]?.[i]?.(row.end, rules, row.given ?? []) ?? []));
         if (lines.length) {
             failed++;
             console.log(`FAIL ${name} save ${i + 1}: ${lines.length} differences`);

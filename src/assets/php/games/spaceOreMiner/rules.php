@@ -103,7 +103,8 @@ $rulesNumber = static function (float $number): string {
         gennemfører en ved at tjene dens mål af Antimatter. Imens miner dit eget spil, som om du var væk, og du kan gå, når du
         vil: Save and leave gemmer forsøget, så du kan fortsætte senere (dets ur bliver ved med at gå), almindelig Leave
         mister det. At gennemføre en giver det Project Starbound, der bliver bygget, dele: dem alle første gang for hvert
-        byggeri og ved en ny bedste tid, ellers <?= HBHUB_MINER_ANOMALY_REPEAT * 100 ?> %. Hver gang du gennemfører en, får
+        byggeri og ved en ny bedste tid, der er mindst <?= round(HBHUB_MINER_ANOMALY_BEST_MARGIN * 100) ?> % hurtigere end
+        den gamle, ellers <?= HBHUB_MINER_ANOMALY_REPEAT * 100 ?> %. Hver gang du gennemfører en, får
         dit eget spil også en Afterglow: det miner <?= HBHUB_MINER_AFTERGLOW_TIMES ?> gange så meget i en time (Tier I), 3
         timer (Tier II), 12 timer (Tier III) eller 24 timer (The Gauntlet). Tier II åbner med Theory of Everything og slår
         Autopilot og Auto Crunch fra. Tier III åbner også dér og starter dig fra nul: ingen færdigheder, ingen Strange Matter
@@ -111,7 +112,17 @@ $rulesNumber = static function (float $number): string {
         stables, med alle deres regler på én gang, for deres dele lagt sammen gange <?= HBHUB_MINER_ANOMALY_STACK ?> for hver
         efter den første (bortset fra Unstable Vacuum, som kun kan spilles alene, og et par par, der ikke kan klares
         sammen). Hver uge er der en ugentlig Anomaly, en stak, der er den samme for alle og værd
-        <?= HBHUB_MINER_ANOMALY_WEEKLY ?> gange så mange dele den uge. At gennemføre Anomalies giver også asteroideskins,
+        <?= HBHUB_MINER_ANOMALY_WEEKLY ?> gange så mange dele den uge. Tier I- og II-Anomalies (også stakkene og den
+        ugentlige) har niveauer: niveau 1 er målet ovenfor, og når du gennemfører et niveau, åbner det næste, med et mål
+        <?= number_format(HBHUB_MINER_ANOMALY_LEVEL_GOAL, 0, ',', '.') ?> gange så højt og
+        <?= round(HBHUB_MINER_ANOMALY_LEVEL_PARTS * 100) ?> % flere dele end niveau 1 for hvert niveau over det (op til niveau
+        <?= HBHUB_MINER_ANOMALY_LEVEL_MAX ?>). Du vælger selv, hvilket åbent niveau du spiller, med ‹ og › på kortets
+        Level-felt. Alle dele får du første gang, du gennemfører hvert niveau, og når du slår din bedste tid på det med mindst
+        <?= round(HBHUB_MINER_ANOMALY_BEST_MARGIN * 100) ?> %, og din bedste tid gemmes for hvert niveau. Den ugentlige
+        spilles altid ét niveau under det laveste, du har gennemført af dens Anomalies hver for sig (mindst niveau 1), og
+        niveauerne under det åbner, når du
+        gennemfører den, men uden dele for dem.
+        Tier III har ingen niveauer. At gennemføre Anomalies giver også asteroideskins,
         som du vælger i Skins-visningen. De lange Anomalies giver noget for altid, når du har gennemført dem (også for dem, der allerede har):
         Iron Universe Strange Matters grundtal +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_IRON, 3, ',', '.') ?>, The Gauntlet
         <?= round((1 - HBHUB_MINER_CLEARED_GOAL) * 100) ?> % lavere mål i alle Anomalies (også den ugentlige), Hands Only

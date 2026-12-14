@@ -504,3 +504,82 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     saves.push({ actions: [], now: saves[saves.length - 1].now + 8 * 3600000 });
     write('newPlanet', { patch, start, saves });
 }
+
+// Anomaly levels (14 Dec 2026). Old records (no level) count as level 1 done. Dark Sky has finished level 3, Inflation
+// and Bare Metal level 4. In the first save: Dark Sky at level 4, started with its goal already reached, finishes at
+// the first click (level 4 done, so 5 opens); level 6 (not open) and Naked Singularity at level 2 (Tier III has no
+// levels) can't be started; level 5 is, with 1000^4 times the goal, and saved; then this week's weekly Anomaly (Dark Sky
+// + Inflation + Bare Metal), saved at level 3 with its goal reached, is carried on and finishes, which opens its levels
+// 1 and 2 with no time; and the weekly is started again with no level given, so at its own: 3, one below the lowest of
+// its Anomalies (4, 4 and 4). In the second save the weekly at level 4 (the highest, the old rule) can't be started,
+// and Dark Sky's level 5 is carried on. parity.mjs checks the levels and goals.
+{
+    const R = loadRules(CONFIG);
+    const weekly = R.weeklyMods(R.weekOf(T0));
+    const weeklyKey = weekly.join('+');
+    const record = { done: 1, best: 3600000, engine: 1 }; // from before levels
+    const game = (antimatterEarned) => ({ tick: T0, started: T0 - 3600000, runStarted: T0 - 3600000, ore: 1e10, runOre: 1e12,
+        antimatterEarned, buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 20])) });
+    const weeklyGoal = R.anomalyGoal(weekly, [], 3);
+    const leveled = (level) => ({ done: level, best: 3600000, engine: 1, level, bests: Array(level).fill(3600000) });
+    const start = {
+        seed: 9010, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 10, darkEarned: 5000, strange: 10, strangeEarned: 300, skills: ['theory'],
+        // Each of the weekly's done already, and not Dead Hands: 'cleared' stays the same while Dark Sky is saved
+        anomalies: { darkSky: leveled(3), inflation: leveled(4), bareMetal: leveled(4), 'darkSky+inflation': record },
+        anomaly: { mods: ['darkSky'], started: T0 - 3600000, level: 4, goal: R.anomalyGoal(['darkSky'], [], 4), state: game(3.1e27) },
+        saved: { [weeklyKey]: { mods: weekly, started: T0 - 7200000, level: 3, goal: weeklyGoal, state: game(weeklyGoal * 1.01) } },
+    };
+    const saves = playing(T0, 2, (at) => [{ type: 'click', count: 5, at }]);
+    const first = saves[0].actions;
+    const at = (i) => first[i].at + 100;
+    first.splice(2, 0,
+        { type: 'anomalyStart', mods: ['darkSky'], level: 6, at: at(1) },
+        { type: 'anomalyStart', mods: ['nakedSingularity'], level: 2, at: at(1) + 10 },
+        { type: 'anomalyStart', mods: ['darkSky'], level: 5, at: at(1) + 20 },
+        { type: 'anomalySave', at: at(1) + 30 },
+        { type: 'anomalyResume', key: weeklyKey, at: at(1) + 40 });
+    first.splice(9, 0, { type: 'anomalyStart', mods: weekly, at: at(8) });
+    saves[1].actions.unshift({ type: 'anomalyQuit', at: saves[0].now + 100 }, { type: 'anomalyStart', mods: weekly, level: 4, at: saves[0].now + 200 },
+        { type: 'anomalyResume', key: 'darkSky', at: saves[0].now + 300 });
+    write('levels', { start, saves });
+}
+
+// What Anomaly levels pay (14 Dec 2026), played as a member who can give, so parity.mjs compares the parts given too
+// ('give'). Inflation finished 5% faster than its best (repeat share: a new best only pays in full at
+// anomalyBestMargin, 10%, faster), Bare Metal 17% faster (in full), Inflation + Bare Metal at level 1, a level a weekly
+// one opened with no time of its own (repeat share), and this week's weekly Anomaly at level 3, which pays for level 3
+// only and opens levels 1 and 2 of its stack with no time.
+{
+    const R = loadRules(CONFIG);
+    const weekly = R.weeklyMods(R.weekOf(T0));
+    const weeklyKey = weekly.join('+');
+    const record = { done: 1, best: 3600000, engine: 1 }; // from before levels
+    const game = (antimatterEarned) => ({ tick: T0, started: T0 - 3600000, runStarted: T0 - 3600000, ore: 1e10, runOre: 1e12,
+        antimatterEarned, buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 20])) });
+    const weeklyGoal = R.anomalyGoal(weekly, [], 3);
+    const start = {
+        seed: 9011, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63, warps: 5,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 10, darkEarned: 5000, strange: 10, strangeEarned: 300, skills: ['theory'],
+        anomalies: {
+            darkSky: record, inflation: record, bareMetal: record,
+            'inflation+bareMetal': { done: 1, best: 5000000, engine: 1, level: 3, bests: [null, null, 5000000] },
+        },
+        anomaly: { mods: ['inflation'], started: T0 - 3420000, level: 1, goal: R.anomalyGoal(['inflation']), state: game(2.1e21) },
+        saved: {
+            bareMetal: { mods: ['bareMetal'], started: T0 - 3000000, level: 1, goal: R.anomalyGoal(['bareMetal']), state: game(1.1e17) },
+            'inflation+bareMetal': { mods: ['inflation', 'bareMetal'], started: T0 - 600000, level: 1, goal: R.anomalyGoal(['inflation', 'bareMetal']), state: game(1.1e17) },
+            [weeklyKey]: { mods: weekly, started: T0 - 7200000, level: 3, goal: weeklyGoal, state: game(weeklyGoal * 1.01) },
+        },
+    };
+    const saves = playing(T0, 1, (at) => [{ type: 'click', count: 5, at }]);
+    const actions = saves[0].actions;
+    for (const [i, key] of [[1, 'bareMetal'], [3, 'inflation+bareMetal'], [5, weeklyKey]]) {
+        actions.splice(i * 2 - 1, 0, { type: 'anomalyResume', key, at: actions[i * 2 - 2].at + 50 });
+    }
+    write('levelsPay', { give: true, start, saves });
+}

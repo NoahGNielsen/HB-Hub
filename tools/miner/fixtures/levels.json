@@ -1,0 +1,536 @@
+{
+ "start": {
+  "seed": 9010,
+  "tick": 1796634000000,
+  "started": 1787994000000,
+  "runStarted": 1796547600000,
+  "ore": 1e+60,
+  "runOre": 1e+61,
+  "universeOre": 1e+62,
+  "allOre": 1e+63,
+  "buildings": {
+   "pickaxe": 150,
+   "drone": 150,
+   "laser": 150,
+   "rig": 150,
+   "base": 150,
+   "freighter": 150,
+   "station": 150,
+   "excavator": 150,
+   "cracker": 150,
+   "siphon": 150,
+   "forge": 150,
+   "nebula": 150,
+   "dyson": 150,
+   "wormhole": 150,
+   "multiverse": 150,
+   "timeQuarry": 150,
+   "stringLoom": 150,
+   "bigBangReactor": 150,
+   "realityPrinter": 150,
+   "infinityMine": 150
+  },
+  "dark": 10,
+  "darkEarned": 5000,
+  "strange": 10,
+  "strangeEarned": 300,
+  "skills": [
+   "theory"
+  ],
+  "anomalies": {
+   "darkSky": {
+    "done": 3,
+    "best": 3600000,
+    "engine": 1,
+    "level": 3,
+    "bests": [
+     3600000,
+     3600000,
+     3600000
+    ]
+   },
+   "inflation": {
+    "done": 4,
+    "best": 3600000,
+    "engine": 1,
+    "level": 4,
+    "bests": [
+     3600000,
+     3600000,
+     3600000,
+     3600000
+    ]
+   },
+   "bareMetal": {
+    "done": 4,
+    "best": 3600000,
+    "engine": 1,
+    "level": 4,
+    "bests": [
+     3600000,
+     3600000,
+     3600000,
+     3600000
+    ]
+   },
+   "darkSky+inflation": {
+    "done": 1,
+    "best": 3600000,
+    "engine": 1
+   }
+  },
+  "anomaly": {
+   "mods": [
+    "darkSky"
+   ],
+   "started": 1796630400000,
+   "level": 4,
+   "goal": 3e+27,
+   "state": {
+    "tick": 1796634000000,
+    "started": 1796630400000,
+    "runStarted": 1796630400000,
+    "ore": 10000000000,
+    "runOre": 1000000000000,
+    "antimatterEarned": 3.1e+27,
+    "buildings": {
+     "pickaxe": 20,
+     "drone": 20,
+     "laser": 20,
+     "rig": 20,
+     "base": 20,
+     "freighter": 20,
+     "station": 20,
+     "excavator": 20,
+     "cracker": 20,
+     "siphon": 20,
+     "forge": 20,
+     "nebula": 20,
+     "dyson": 20,
+     "wormhole": 20,
+     "multiverse": 20,
+     "timeQuarry": 20,
+     "stringLoom": 20,
+     "bigBangReactor": 20,
+     "realityPrinter": 20,
+     "infinityMine": 20
+    }
+   }
+  },
+  "saved": {
+   "darkSky+inflation+bareMetal": {
+    "mods": [
+     "darkSky",
+     "inflation",
+     "bareMetal"
+    ],
+    "started": 1796626800000,
+    "level": 3,
+    "goal": 1e+23,
+    "state": {
+     "tick": 1796634000000,
+     "started": 1796630400000,
+     "runStarted": 1796630400000,
+     "ore": 10000000000,
+     "runOre": 1000000000000,
+     "antimatterEarned": 1.01e+23,
+     "buildings": {
+      "pickaxe": 20,
+      "drone": 20,
+      "laser": 20,
+      "rig": 20,
+      "base": 20,
+      "freighter": 20,
+      "station": 20,
+      "excavator": 20,
+      "cracker": 20,
+      "siphon": 20,
+      "forge": 20,
+      "nebula": 20,
+      "dyson": 20,
+      "wormhole": 20,
+      "multiverse": 20,
+      "timeQuarry": 20,
+      "stringLoom": 20,
+      "bigBangReactor": 20,
+      "realityPrinter": 20,
+      "infinityMine": 20
+     }
+    }
+   }
+  }
+ },
+ "saves": [
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634000359
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634001699
+    },
+    {
+     "type": "anomalyStart",
+     "mods": [
+      "darkSky"
+     ],
+     "level": 6,
+     "at": 1796634001799
+    },
+    {
+     "type": "anomalyStart",
+     "mods": [
+      "nakedSingularity"
+     ],
+     "level": 2,
+     "at": 1796634001809
+    },
+    {
+     "type": "anomalyStart",
+     "mods": [
+      "darkSky"
+     ],
+     "level": 5,
+     "at": 1796634001819
+    },
+    {
+     "type": "anomalySave",
+     "at": 1796634001829
+    },
+    {
+     "type": "anomalyResume",
+     "key": "darkSky+inflation+bareMetal",
+     "at": 1796634001839
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634002355
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634003880
+    },
+    {
+     "type": "anomalyStart",
+     "mods": [
+      "darkSky",
+      "inflation",
+      "bareMetal"
+     ],
+     "at": 1796634003980
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634004114
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634005306
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634006619
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634007485
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634008517
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634009009
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634010503
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634011855
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634012625
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634013697
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634014084
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634015311
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634016159
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634017090
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634018094
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634019257
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634020275
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634021414
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634022232
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634023325
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634024692
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634025302
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634026371
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634027439
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634028428
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634029771
+    }
+   ],
+   "now": 1796634030000
+  },
+  {
+   "actions": [
+    {
+     "type": "anomalyQuit",
+     "at": 1796634030100
+    },
+    {
+     "type": "anomalyStart",
+     "mods": [
+      "darkSky",
+      "inflation",
+      "bareMetal"
+     ],
+     "level": 4,
+     "at": 1796634030200
+    },
+    {
+     "type": "anomalyResume",
+     "key": "darkSky",
+     "at": 1796634030300
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634030491
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634031357
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634032339
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634033259
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634034200
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634035317
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634036357
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634037461
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634038265
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634039062
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634040398
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634041774
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634042583
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634043142
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634044475
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634045561
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634046263
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634047490
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634048468
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634049277
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634050029
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634051848
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634052658
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634053482
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634054500
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634055817
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634056370
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634057543
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634058883
+    },
+    {
+     "type": "click",
+     "count": 5,
+     "at": 1796634059150
+    }
+   ],
+   "now": 1796634060000
+  }
+ ]
+}

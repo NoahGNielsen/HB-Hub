@@ -947,7 +947,8 @@ CREATE TABLE `HBHub-MinerAnomalyTimes` (
   `timeUserId` int UNSIGNED NOT NULL,
   `timeAnomaly` varchar(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'The Anomaly, or stack of them joined with +, as in contributionAnomaly (the longest stack key is 93)',
   `timeWeek` int UNSIGNED NOT NULL DEFAULT 0 COMMENT '0 for every run of it; otherwise the week (hbHubMinerWeek()) it was finished in as that week''s weekly Anomaly',
-  `timeBest` int UNSIGNED NOT NULL COMMENT 'The fastest run, in ms',
+  `timeLevel` smallint UNSIGNED NOT NULL DEFAULT 1 COMMENT 'The highest Anomaly level finished (1 for Tier III and before levels); timeBest is the best time at it',
+  `timeBest` int UNSIGNED NOT NULL COMMENT 'The fastest run at timeLevel, in ms',
   `timeDone` int UNSIGNED NOT NULL DEFAULT 1 COMMENT 'How many times it was finished',
   `timeUpdatedTimestamp` datetime NOT NULL COMMENT 'UTC, the last time it was finished'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Ore Mining Inc.: best Anomaly times for the leaderboard and the weekly Anomaly (src/assets/php/games/spaceOreMiner/engine.php). Shown to everyone in the game''s leaderboard';

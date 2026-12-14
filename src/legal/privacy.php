@@ -243,7 +243,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li>
                                 Ore Mining Inc.: dit gemte spil, dvs. din fremgang (ressourcer, bygninger, opgraderinger, færdigheder,
                                 præstationer, klik, Star Shards og køb i Shard Shop, valgte skins og effekter, Starbound Shifts og
-                                Anomalies, inklusive gemte Anomalies og bedste tider, hvor mange kometer der er gået siden den sidste
+                                Anomalies, inklusive gemte Anomalies, niveauer og bedste tider (for hvert niveau), hvor mange kometer der er gået siden den sidste
                                 Diamond Comet, og Milky Way: hvor dybt du har gravet på hver planet, dine borehuller, din Geology, Selenology og Areology, dine bor,
                                 deres færdighedstræer og evner og dine elektroner), hvornår du
                                 startede og sidst gemte, antallet af
@@ -256,7 +256,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 klik lignede en autoklikker, og det gemmes ikke. Ranglisten viser kun totaler, og fanen Rising viser kun
                                 spillere, der ikke har lært hele færdighedstræet.
                             </li>
-                            <li><strong>Synligt for alle med en konto:</strong> dine bedste tider og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil.</li>
+                            <li><strong>Synligt for alle med en konto:</strong> det højeste niveau, du har gennemført, din bedste tid på det og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil, og fra niveau 2 viser din profil dit højeste Anomaly-niveau.</li>
                             <li><strong>Synligt for alle med en konto:</strong> de Starbound Parts, du bidrager med til Project Starbound: antal, kilde (malm, Strange Matter, et Shift eller en Anomaly og din tid), hvilket byggeri og trin, og hvornår. Dit navn og dine bidrag vises i listen over seneste bidrag, top 10, ranglistens Project Starbound-faner og, når Starforges Alloy Bins er bygget, i Hall of Engines (top 3 pr. færdigt byggeri). Bidrag kan give mærker på din profil. Byggeriernes låse tæller antallet af forskellige spillere uden at vise, hvem de er. Når et trin bliver færdigt, får alle, der har lavet et Warp Jump, en notifikation, der ikke nævner, hvem der hjalp.</li>
                             <li>
                                 Nedbrudsrapporter fra Ore Mining Inc., kun hvis du accepterer. Mens spillet er åbent, fører det en log i
