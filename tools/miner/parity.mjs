@@ -11,8 +11,8 @@ const MAX_ACTIONS = R.CONFIG.maxActions ?? 2000;
 const ONLINE_MS = R.CONFIG.onlineMs ?? 90000;
 const CLICKS_PER_SECOND = R.CONFIG.clicksPerSecond;
 
-/** hbHubMinerReplay() without giving to the Engine and without recovered actions, on the page's rules. */
-function replay(s, actions, now) {
+/** hbHubMinerReplay() without giving to the Engine and without recovered actions, on the page's rules (R). */
+function replay(R, s, actions, now) {
     const since = Math.min(R.gameOf(s).tick, now);
     const fullUntil = since + ONLINE_MS;
     let clicksLeft = Math.floor((now - since) / 1000 * CLICKS_PER_SECOND) + CLICKS_PER_SECOND;
@@ -53,7 +53,41 @@ function diff(a, b, path, out) {
 // What some fixtures must end in, on top of PHP and JS agreeing: fixture => [a check per save, giving the lines wrong]
 let marsAtStorm = 0; // Mars's depth as the storm in the mars fixture starts, and once Dust Shield is up
 let marsShielded = 0;
+// The borehole bonus's counts, and the optional extra from the holes past the caps: the geometric series' sum, under
+// its most (CONFIG.boreholeSoft), whatever the number of holes
+function holeBonusProblems(bonus, counted, extra) {
+    const { boreholeSoft: most, boreholeSoftRatio: ratio } = R.CONFIG;
+    const sum = most * (1 - ratio ** extra);
+    return [
+        ...(bonus.counted === counted ? [] : [`${bonus.counted} boreholes counted, not ${counted}`]),
+        ...(bonus.extra === extra ? [] : [`${bonus.extra} boreholes past the caps, not ${extra}`]),
+        ...(Math.abs(bonus.soft - sum) < 1e-12 ? [] : [`the optional bonus is ${bonus.soft}, not ${sum}`]),
+        ...(R.boreholeBonus({ milkyWay: { planets: { earth: { boreholes: 1e6 } } } }).soft < most ? [] : ['a million holes past the cap reach the most']),
+    ];
+}
+
 const EXPECT = {
+    holesEverywhere: [ // the Moon's second hole finished (25 in all), then new ones open on the Moon and Mars
+        (end, rules) => [
+            ...(end.milkyWay.planets.moon.boreholes === 2 ? [] : [`the Moon has ${end.milkyWay.planets.moon.boreholes} boreholes, not 2`]),
+            ...(end.milkyWay.planets.mars.boreholes === 1 ? [] : [`Mars has ${end.milkyWay.planets.mars.boreholes} boreholes, not 1`]),
+            ...(end.milkyWay.planets.moon.hole > 0 ? [] : ['no new hole dug on the Moon']),
+            ...(end.milkyWay.planets.mars.hole !== null ? [] : ['no new hole on Mars']),
+            ...(end.achievements.includes('boreholes25') ? [] : ['no Hollow Earth at 25 holes on three planets']),
+            ...holeBonusProblems(rules.boreholeBonus(end), 5 + 2 + 1, 17), // Earth's 22 holes: 5 count, 17 past its cap
+        ],
+        () => [],
+        (end) => (end.milkyWay.planets.mars.hole > 0 ? [] : ['Mars\'s drills did not dig its new hole away']),
+    ],
+    newPlanet: [ // a planet only in the test's data reaches its centre and digs a borehole, with no code for it
+        (end, rules) => [
+            ...(end.milkyWay.planets.testia?.boreholes === 1 ? [] : [`Testia has ${end.milkyWay.planets.testia?.boreholes} boreholes, not 1`]),
+            ...(end.milkyWay.planets.testia?.hole > 0 ? [] : ['no borehole dug on Testia']),
+            ...(rules.boreholeCap('testia') === rules.CONFIG.boreholeCap ? [] : ['Testia, with no boreholeCap, does not get the default cap']),
+        ],
+        () => [],
+        (end) => (end.milkyWay.planets.testia?.hole > 0.01 ? [] : ['Testia\'s drill did not dig its hole while away']),
+    ],
     moonOpen: [ // Earth's centre in the first save: Core Sample's Human Knowledge opens the Moon (Knowledge Level 9)
         (end) => (end.achievements?.includes('openMoon') ? [] : ['the Moon did not open at Earth\'s centre']),
     ],
@@ -134,16 +168,19 @@ const EXPECT = {
 const php = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 let failed = 0;
 for (const [name, rows] of Object.entries(php)) {
+    if (name.startsWith('@')) continue; // '@configs': the patched fixtures' config, below
     const fixture = JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
+    // a fixture with a 'patch' (parity.php) runs on the rules with its config, the patched one
+    const rules = php['@configs']?.[name] ? loadRules(php['@configs'][name]) : R;
     rows.forEach((row, i) => {
         const s = structuredClone(row.start);
-        const offline = replay(s, structuredClone(fixture.saves[i].actions), fixture.saves[i].now);
+        const offline = replay(rules, s, structuredClone(fixture.saves[i].actions), fixture.saves[i].now);
         // JSON both ways, so -0, 1.0 and the like look the same as in PHP's output
         const lines = diff(row.end, JSON.parse(JSON.stringify(s)), 'state', []);
         const phpOffline = row.offline ? row.offline.ore : 0;
         if (!Object.is(phpOffline, offline) && !(phpOffline === 0 && offline === 0)) lines.push(`offline ore: ${phpOffline} vs ${offline}`);
         lines.push(...(row.storage ?? []).map((problem) => 'storage: ' + problem)); // the save read back from the database, checked in parity.php
-        lines.push(...(EXPECT[name]?.[i]?.(row.end) ?? []));
+        lines.push(...(EXPECT[name]?.[i]?.(row.end, rules) ?? []));
         if (lines.length) {
             failed++;
             console.log(`FAIL ${name} save ${i + 1}: ${lines.length} differences`);

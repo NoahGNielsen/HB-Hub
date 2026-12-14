@@ -7147,6 +7147,7 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-mw-holes-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; flex-wrap: wrap; }
 .miner-mw-holes-row:not(:has(> :not([hidden]))) { display: none; }
 .miner-mw-holes-count { font-size: 12px; font-weight: 700; color: #c6ccd6; }
+.miner-mw-holes-extra { order: 3; flex-basis: 100%; font-size: 11px; color: #9aa3b2; font-style: italic; }
 .miner-mw-borehole { font-size: 13px; }
 
 /* A landmark passed, at the top of the scene between the panel and the menu */

@@ -882,6 +882,31 @@
     // own game's only: s.milkyWay is {planets: {id: {depth, currency, earned, clicks, drills}}, electrons: {id: level}}.
 
     const planetEnd = (planetId) => Object.values(PLANETS[planetId].layers).at(-1).to;
+    // Whether a planet can be dug again from the top after its centre: every one with layers, unless it says
+    // boreholes: false (hbHubMinerHasBoreholes())
+    const hasBoreholes = (planetId) => PLANETS[planetId] !== undefined && Object.keys(PLANETS[planetId].layers ?? {}).length > 0
+        && PLANETS[planetId].boreholes !== false;
+    // How many of a planet's boreholes count toward the borehole bonus (hbHubMinerBoreholeCap())
+    const boreholeCap = (planetId) => PLANETS[planetId]?.boreholeCap ?? CONFIG.boreholeCap;
+    // The boreholes' part of the dig bonus: counted (each planet's holes up to its cap), extra (the ones past the caps)
+    // and soft (their optional extra, a geometric series summed by multiplying; hbHubMinerBoreholeBonus())
+    function boreholeBonus(s) {
+        let counted = 0;
+        let extra = 0;
+        for (const [planetId, planet] of Object.entries(s.milkyWay?.planets ?? {})) {
+            const holes = planet.boreholes ?? 0;
+            const cap = boreholeCap(planetId);
+            counted += Math.min(holes, cap);
+            extra += Math.max(0, holes - cap);
+        }
+        let soft = 0;
+        let term = CONFIG.boreholeSoft * (1 - CONFIG.boreholeSoftRatio);
+        for (let i = 0; i < Math.min(extra, 200); i++) {
+            soft += term;
+            term *= CONFIG.boreholeSoftRatio;
+        }
+        return { counted, extra, soft };
+    }
     const planetDone = (s, planetId) => s.milkyWay?.planets[planetId] !== undefined && s.milkyWay.planets[planetId].depth >= planetEnd(planetId)
         && (s.milkyWay.planets[planetId].hole ?? null) === null;
     // Whether a planet's centre has ever been reached (its first hole), whatever borehole is dug now (hbHubMinerPlanetReached())
@@ -930,15 +955,15 @@
         // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
         effects.currency += prestigeBonus(s.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt);
         effects.dig += prestigeBonus(s.warps, CONFIG.milkyWarpStep, CONFIG.milkyWarpCapAt);
-        // every Master node on any planet, then the boreholes finished (up to CONFIG.boreholeCap of them)
+        // every Master node on any planet, then the boreholes finished (each planet's up to its cap, and the optional
+        // extra from the ones past the caps)
         for (const planet of Object.values(s.milkyWay.planets)) {
             for (const nodes of Object.values(planet.tree)) {
                 if (nodes.includes('ultimate')) effects.dig += CONFIG.ultimateDig;
             }
         }
-        for (const planet of Object.values(s.milkyWay.planets)) {
-            effects.dig += (CONFIG.boreholeDig + effects.boreholeDig) * Math.min(planet.boreholes ?? 0, CONFIG.boreholeCap);
-        }
+        const holes = boreholeBonus(s);
+        effects.dig += (CONFIG.boreholeDig + effects.boreholeDig) * holes.counted + holes.soft;
         return effects;
     }
 
@@ -1174,7 +1199,7 @@
         drills: Object.fromEntries(Object.keys(PLANETS[planetId].drills).map((id) => [id, 0])),
         unlocked: Object.keys(PLANETS[planetId].drills).filter((id) => PLANETS[planetId].drills[id].unlock <= 0),
         tree: Object.fromEntries(Object.keys(PLANETS[planetId].drills).map((id) => [id, []])),
-        ...(PLANETS[planetId].boreholes ? { boreholes: 0, hole: null } : {}),
+        ...(hasBoreholes(planetId) ? { boreholes: 0, hole: null } : {}),
     });
 
     // A new s.milkyWay, with Earth opened (hbHubMinerNormalizeMilkyWay([]))
@@ -1201,7 +1226,7 @@
         if (!s.milkyWay) return false;
         if (action.type === 'borehole') { // a new borehole from the top, once the centre is reached and none is being dug
             const planetId = action.planet;
-            if (typeof planetId !== 'string' || !PLANETS[planetId]?.boreholes || !s.milkyWay.planets[planetId]
+            if (typeof planetId !== 'string' || !hasBoreholes(planetId) || !s.milkyWay.planets[planetId]
                 || !planetDone(s, planetId)) return false;
             s.milkyWay.planets[planetId].hole = 0;
             return true;
@@ -3167,7 +3192,7 @@
             ...(saveState.milkyWay ? [['Dug into Earth', formatKm(saveState.milkyWay.planets.earth.depth)],
                 ...(saveState.milkyWay.planets.moon ? [['Dug into the Moon', formatKm(saveState.milkyWay.planets.moon.depth)]] : []),
                 ...(saveState.milkyWay.planets.mars ? [['Dug into Mars', formatKm(saveState.milkyWay.planets.mars.depth)]] : []),
-                ...((saveState.milkyWay.planets.earth.boreholes ?? 0) > 0 ? [['Boreholes finished', saveState.milkyWay.planets.earth.boreholes.toLocaleString('en-US')]] : []),
+                ...(stat(saveState, 'boreholes') > 0 ? [['Boreholes finished', stat(saveState, 'boreholes').toLocaleString('en-US')]] : []),
                 ['Human Knowledge', format(milkyStat(saveState, 'knowledge'))],
                 ['Knowledge Level', String(knowledgeLevel(saveState))],
                 ['Milky Way Geology from Big Crunches', prestigeStat(saveState.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt)],
@@ -3640,7 +3665,8 @@
         toast: mwFind('toast'), toastTitle: mwFind('toast-title'), toastText: mwFind('toast-text'), hint: mwFind('hint'),
         rail: Object.fromEntries([...mwScene.querySelectorAll('.miner-mw-rail [data-mw-go]')].map((node) => [node.dataset.mwGo, node])),
         railPlanet: mwFind('rail-planet'), railInside: mwFind('rail-inside'),
-        rigs: mwFind('rigs'), rigsMore: mwFind('rigs-more'), holesCount: mwFind('holes-count'),
+        holesCount: mwFind('holes-count'),
+        holesExtra: mwFind('holes-extra'),
         borehole: mwFind('borehole'), stormLine: mwFind('storm-line'), storm: mwFind('storm'),
         drillsText: milkyView.querySelector('[data-mw-drills-text]'), perkText: milkyView.querySelector('[data-mw-perk-text]'),
         perkBar: milkyView.querySelector('[data-mw-perk-bar]'), perkLeft: milkyView.querySelector('[data-mw-perk-left]'),
@@ -3649,13 +3675,29 @@
         currencies: [...milkyView.querySelectorAll('[data-mw-currency]')],
     };
     // Each planet that can be dug, as drawn (data-mw-globe): its clip (the "pac-man"), air, wedge, finished boreholes,
-    // shaft, drill head and sparks, all in Earth's units (a radius of 9) inside the planet's own group
+    // shaft, drill head and sparks, all in Earth's units (a radius of 9) inside the planet's own group. The boreholes'
+    // pieces are made here for every globe, so a new planet's drawing needs none of them: the finished shafts (a path
+    // at the end of its wedge) and their small rigs round the surface with "+N" (just before its main rig).
+    const MW_SVG = 'http://www.w3.org/2000/svg';
+    const mwSvg = (name, attributes) => {
+        const node = document.createElementNS(MW_SVG, name);
+        for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+        return node;
+    };
     const mwGlobes = Object.fromEntries([...mwScene.querySelectorAll('[data-mw-globe]')].map((globe) => {
         const id = globe.dataset.mwGlobe;
         const find = (name) => globe.querySelector('[data-mw-' + name + ']');
+        const holes = mwSvg('path', { class: 'miner-mw-holes' });
+        find('cut').append(holes);
+        const rigs = mwSvg('path', {});
+        const rigsMore = mwSvg('text', { class: 'miner-mw-rigs-more', x: '-10.6', y: '7.6' });
+        const rigGroup = mwSvg('g', { class: 'miner-mw-rigs' });
+        rigGroup.append(rigs, rigsMore);
+        globe.insertBefore(rigGroup, globe.querySelector('.miner-mw-rig'));
         return [id, {
             pac: mwScene.querySelector('[data-mw-pac="' + id + '"]'), air: find('air'), cut: find('cut'), shaft: find('shaft'),
-            arcs: find('arcs'), edges: find('edges'), head: find('head'), sparks: find('sparks'), holes: find('holes'),
+            arcs: find('arcs'), edges: find('edges'), head: find('head'), sparks: find('sparks'), holes, rigs, rigsMore,
+            shafts: 0, // the boreholes finished before the one the shaft shows (each a shaft and a rig, MW_HOLES at most)
             shaftLines: globe.querySelectorAll('[data-mw-shaft-line]'), sparkDots: globe.querySelectorAll('[data-mw-spark]'),
             slices: Object.fromEntries([...globe.querySelectorAll('[data-mw-slice]')].map((node) => [node.dataset.mwSlice, node])),
         }];
@@ -3666,7 +3708,6 @@
         cam: null, flight: null, // {from, to, t0, dur, fromLevel, toLevel} while flying
         t: 1, open: 0, // how far through the flight, and how open the planet's wedge is (0 to 1)
         depth: 0, rot: 0, // the shown planet's depth (km, mwShown()), and how far Earth's land has turned (0 to 18, one copy of it)
-        shafts: 0, // the boreholes finished before the one the shaft shows (each drawn as a shaft and a rig, 12 at most)
         raf: 0, last: 0, lastDig: -1e9, hinted: false, wheelAt: 0, toastTimer: 0,
         floats: [], floatId: 0, // the "+X km" floats: {id, t, text, node}
     };
@@ -3856,26 +3897,41 @@
         if (mwGaugeFor !== planetId) mwBuildGauge(planetId);
         const called = PLANETS[planetId].called;
         const depth = planet.hole ?? planet.depth; // the borehole being dug, if there is one (digDepth())
-        // Earth's boreholes: the finished ones before the one the shaft shows (all of them while a new one is dug), drawn
-        // whichever planet is shown
-        const earth = saveState.milkyWay.planets.earth;
-        const shafts = Math.max(0, (earth.boreholes ?? 0) - ((earth.hole ?? null) === null ? 1 : 0));
-        const hasHoles = PLANETS[planetId].boreholes === true;
-        const holes = hasHoles ? planet.boreholes ?? 0 : 0;
-        if (shafts !== mw.shafts) {
-            mw.shafts = shafts;
+        // Every planet's boreholes: the finished ones before the one its shaft shows (all of them while a new one is
+        // dug), drawn on every globe whichever planet is shown
+        let redraw = false;
+        for (const [globeId, globe] of Object.entries(mwGlobes)) {
+            const dug = saveState.milkyWay.planets[globeId];
+            const shafts = dug ? Math.max(0, (dug.boreholes ?? 0) - ((dug.hole ?? null) === null ? 1 : 0)) : 0;
+            if (shafts === globe.shafts) continue;
+            globe.shafts = shafts;
             const drawn = Math.min(shafts, MW_HOLES);
-            mwAttr(mwEls.rigs, 'd', MW_RIG_ANGLES.slice(0, drawn).map((degrees) => {
+            mwAttr(globe.rigs, 'd', MW_RIG_ANGLES.slice(0, drawn).map((degrees) => {
                 const a = degrees * Math.PI / 180;
                 const at = (r, side) => mwN(r * Math.cos(a) - side * Math.sin(a)) + ' ' + mwN(r * Math.sin(a) + side * Math.cos(a));
                 return 'M' + at(9, -0.28) + 'L' + at(9.75, 0) + 'L' + at(9, 0.28) + 'M' + at(9.25, -0.19) + 'L' + at(9.25, 0.19);
             }).join(''));
-            mwText(mwEls.rigsMore, shafts > MW_HOLES ? '+' + (shafts - MW_HOLES) : '');
-            mwDraw(performance.now());
+            mwText(globe.rigsMore, shafts > MW_HOLES ? '+' + (shafts - MW_HOLES) : '');
+            redraw = true;
         }
+        if (redraw) mwDraw(performance.now());
+        const hasHoles = hasBoreholes(planetId);
+        const holes = hasHoles ? planet.boreholes ?? 0 : 0;
+        const allHoles = stat(saveState, 'boreholes'); // every planet's
+        const holeBonus = boreholeBonus(saveState);
+        const cap = boreholeCap(planetId);
+        const allCaps = sum(Object.keys(PLANETS).filter(hasBoreholes).map(boreholeCap)); // the full bonus
         mwEls.holesCount.hidden = !hasHoles || holes === 0;
-        mwText(mwEls.holesCount, 'Boreholes: ' + holes.toLocaleString('en-US') + ' (+' + Math.round(CONFIG.boreholeDig * 100 * Math.min(holes, CONFIG.boreholeCap)) + '% digging'
-            + (holes >= CONFIG.boreholeCap ? ', the most there is' : '') + ')');
+        mwText(mwEls.holesCount, 'Boreholes: ' + holes.toLocaleString('en-US')
+            + (allHoles > holes ? ' here' : '') + ' (' + Math.min(holes, cap) + ' of ' + cap + ' count'
+            + (allHoles > holes ? '), ' + holeBonus.counted.toLocaleString('en-US') + ' counted on all planets (' : ', ')
+            + '+' + Math.round(CONFIG.boreholeDig * 100 * holeBonus.counted) + '% digging'
+            + (holeBonus.counted >= allCaps ? ', the most there is' : '') + ')');
+        // the holes past the caps: an extra that needs no planning, so it says it's optional
+        mwEls.holesExtra.hidden = mwEls.holesCount.hidden || holeBonus.extra === 0;
+        mwText(mwEls.holesExtra, 'Optional bonus: +' + (Math.floor(holeBonus.soft * 1000) / 10).toFixed(1) + '% digging from '
+            + holeBonus.extra.toLocaleString('en-US') + ' hole' + (holeBonus.extra === 1 ? '' : 's') + ' past the caps. Each adds less than the last, never more than +'
+            + Math.round(CONFIG.boreholeSoft * 100) + '% in all.');
         mwEls.borehole.hidden = !(isDone && !inAnomaly && hasHoles);
         if (depth !== mw.depth) {
             mw.depth = depth;
@@ -3958,8 +4014,9 @@
         const level = mw.flight ? mw.flight.toLevel : mw.level;
         mwText(mwEls.cardName, planet.name);
         mwText(mwEls.cardFact, planet.fact);
-        const holes = isEarth ? saveState?.milkyWay?.planets.earth.boreholes ?? 0 : 0;
-        const digging = isEarth && (saveState?.milkyWay?.planets.earth.hole ?? null) !== null;
+        const dug = canDig ? saveState.milkyWay.planets[mw.planet] : undefined; // undefined until something is done there
+        const holes = dug?.boreholes ?? 0;
+        const digging = (dug?.hole ?? null) !== null;
         mwText(mwEls.cardStatusText, canDig ? (digging ? 'Borehole ' + (holes + 1).toLocaleString('en-US') : 'Your hole')
             + ' is ' + formatKm(mwDepthOf(mw.planet)) + ' deep.' + (holes > 0 ? ' Boreholes finished: ' + holes.toLocaleString('en-US') + '.' : '')
             : isOpen ? planet.name + ' is open. Its layers come in a later update.'
@@ -3987,7 +4044,8 @@
                 ? (canDig ? (wheel ? 'Click ' + called + ' or scroll in to look inside. Scroll out for the whole Solar System.' : 'Click ' + called + ' to look inside.')
                     : 'This world is not open yet.' + (wheel ? ' Scroll out to see the whole Solar System.' : ''))
                 : inAnomaly ? 'You\'re in an Anomaly: the digging waits until you\'re back.'
-                    : isDone ? (isEarth ? 'You reached the centre of the Earth. Start a new borehole to dig again.' : 'You reached the centre of ' + called + '.')
+                    : isDone ? 'You reached the centre of ' + (mw.planet === 'earth' ? 'the Earth' : called) + '.'
+                        + (hasBoreholes(mwShown()) ? ' Start a new borehole to dig again.' : '')
                         : 'Click the planet to dig. Your drills keep digging while you are away.';
         mwText(mwEls.hint, hint);
         mwEls.hint.hidden = narrow && level !== 'system';
@@ -4127,9 +4185,9 @@
             const sa = Math.sin(angle);
             const pie = (r) => 'M0 0L0 ' + mwN(-r) + 'A' + mwN(r) + ' ' + mwN(r) + ' 0 0 1 ' + mwN(r * ca) + ' ' + mwN(r * sa) + 'Z';
             const arc = (r) => 'M0 ' + mwN(-r) + 'A' + mwN(r) + ' ' + mwN(r) + ' 0 0 1 ' + mwN(r * ca) + ' ' + mwN(r * sa);
-            if (mwSame(globe.cut, 'open', open + ':' + (globe.holes ? mw.shafts : 0))) continue;
-            if (globe.holes) { // Earth's boreholes finished before: shafts to the centre, spread over the open wedge
-                const drawn = Math.min(mw.shafts, MW_HOLES);
+            if (mwSame(globe.cut, 'open', open + ':' + globe.shafts)) continue;
+            { // the planet's boreholes finished before: shafts to the centre, spread over the open wedge
+                const drawn = Math.min(globe.shafts, MW_HOLES);
                 mwAttr(globe.holes, 'd', Array.from({ length: drawn }, (_, i) => {
                     const a = (-90 + open * 90 * (i + 1) / (drawn + 1)) * Math.PI / 180;
                     return 'M' + mwN(R * Math.cos(a)) + ' ' + mwN(R * Math.sin(a)) + 'L0 0';
@@ -4290,7 +4348,7 @@
         else if (button === mwEls.moonRing || button === mwEls.moonTag) mwGoTo('planet', 'moon');
         else if (button === mwEls.backEarth) mwGoTo('planet', 'earth');
         else if (button === mwEls.borehole) { // back to the top for a new borehole, and the drills start on it
-            if (!act({ type: 'borehole', planet: 'earth' })) return;
+            if (!act({ type: 'borehole', planet: mwShown() })) return;
             sound('buy');
             renderMilkyWay();
             saveSoon();
@@ -4609,8 +4667,9 @@
             const isCentre = landmark.depth >= planetEnd(planetId);
             const text = landmark.text + (perk ? ' ' + perk.name + ': ' + perk.text : '')
                 + (isCentre && !again && SKINS[PLANETS[planetId].skin] ? ' And ' + SKINS[PLANETS[planetId].skin].name + ' is a new asteroid skin.' : '')
-                + (isCentre && again ? ' Borehole ' + planet.boreholes.toLocaleString('en-US') + ' is finished'
-                    + (planet.boreholes <= CONFIG.boreholeCap ? ': all digging is ' + Math.round(CONFIG.boreholeDig * 100) + '% faster.' : '.') : '');
+                + (isCentre && again ? ' Borehole ' + planet.boreholes.toLocaleString('en-US') + ' on ' + PLANETS[planetId].called + ' is finished'
+                    + (planet.boreholes <= boreholeCap(planetId) ? ': all digging is ' + Math.round(CONFIG.boreholeDig * 100) + '% faster.'
+                        : ', past ' + PLANETS[planetId].called + '\'s cap of ' + boreholeCap(planetId) + ', so it adds a little to the optional bonus.') : '');
             if (planetId === mwShown() && !milkyView.hidden) { // in the scene, between the depth panel and the menu
                 mwToast(landmark.title, text);
             } else {
