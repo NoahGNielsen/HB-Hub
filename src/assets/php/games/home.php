@@ -40,7 +40,8 @@ const HBHUB_GAMES_HOME_GROUPS = [
 // Every game in the library, in the order they're shown. The key is the game's skin in games.css (games-skin-<key>)
 // and its drawing in HBHUB_GAMES_HOME_ART. players: the tag on a multiplayer game's tile. short: what it is in a few
 // words, under its name. beta: shows the Beta badge. foot: what the bottom of the tile says instead of "No best yet",
-// for a game that never has a best (Doom keeps no scores).
+// for a game that never has a best (Doom keeps no scores). cover: a picture (under the web root) that fills the tile's
+// cover instead of its drawing, for a game with real box art (Doom); the Continue row still uses the drawing.
 const HBHUB_GAMES_HOME_GAMES = [
     'matador' => [
         'name' => 'Matador', 'href' => '/games/matador/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 4 players',
@@ -93,7 +94,7 @@ const HBHUB_GAMES_HOME_GAMES = [
     'doom' => [
         'name' => 'Doom', 'href' => '/games/doom/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Fight your way out of a moon base overrun by demons.',
-        'foot' => 'No scores, just play',
+        'foot' => 'No scores, just play', 'cover' => '/assets/images/games/doomCover.jpg',
     ],
     'miner' => [
         'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_ARCADE,

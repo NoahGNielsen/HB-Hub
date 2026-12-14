@@ -210,7 +210,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                 </div>
             </div>
             <div class="credits-library">
-                <!-- A made-up view down a dark stone corridor to a doorway glowing red: a simpler copy of the Doom tile on
+                <!-- A made-up view down a dark stone corridor to a doorway glowing red: a simpler copy of Doom's drawing for
                      the Games home (HBHUB_GAMES_HOME_ART in assets/php/games/home.php, without its wall seams and the
                      pistol's sight), tilted like the others -->
                 <div class="credits-doom" aria-hidden="true">
@@ -226,9 +226,10 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                         Af mrdoob, bygget på id Softwares egen kildekode til Doom. Hele <a href="/games/doom/">Doom</a> i
                         Spil-sektionen: shareware-udgaven fra 1993 (første episode, Knee-Deep in the Dead) med id Softwares
                         egne spildata, som de har frigivet til fri deling. HB Hub har ændret et par småting, så spillet kører
-                        i en boks på siden og ikke henter noget uden for HB Hub. Det kører kun i din browser.
+                        i en boks på siden og ikke henter noget uden for HB Hub. Det kører kun i din browser. Billedet på
+                        Doom-feltet under Spil er spillets originale forsidemaleri fra 1993 af Don Ivan Punchatz.
                     </p>
-                    <p class="credits-license">GNU GPL v2 (koden), shareware-udgaven af spildataene</p>
+                    <p class="credits-license">GNU GPL v2 (koden), shareware-udgaven af spildataene, forsidebilledet © id Software</p>
                 </div>
             </div>
             <div class="credits-library">
