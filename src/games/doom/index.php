@@ -22,16 +22,16 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <link rel="stylesheet" href="/assets/css/doom.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/doom.css') ?>">
     <script type="module" src="/assets/doomGame/src/i_main.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/doomGame/src/i_main.js') ?>"></script>
     <script src="/assets/js/doom.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/doom.js') ?>" defer></script>
-    <title>Doom - HB Hub</title>
+    <title>Doom (1993) - HB Hub</title>
     <meta name="robots" content="noindex">
-    <meta name="description" content="Play Doom on the HB Hub">
+    <meta name="description" content="Play Doom (1993) on the HB Hub">
 </head>
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games doom">
         <a class="casino-back" href="/games/">&larr; Games</a>
         <div class="casino-title-row">
-            <h1>Doom</h1>
+            <h1>Doom (1993)</h1>
         </div>
         <p class="casino-intro">
             The first episode of the 1993 shooter. Click the game to play: move with WASD or the arrow keys, aim with the
