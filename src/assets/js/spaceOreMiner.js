@@ -361,13 +361,14 @@
     // global (before the buildings owned count), click, clickShare, clicks}.
     function rateParts(s) {
         const effects = skillEffects(s);
-        let global = (1 + darkBonus(s) * s.darkEarned) * antiMultiplier(s) * strangeMultiplier(s);
-        if (hasDark(s, 'darkEngines')) global *= 1.5;
-        if (hasDark(s, 'darkTurbines')) global *= 2;
-        if (hasAnti(s, 'annihilation')) global *= 2;
-        global *= effects.production * (1 + effects.perSkill * s.skills.length) * (1 + effects.perWarp * s.flights)
-            * (1 + effects.perCrunch * s.crunches) * engineEffects(s).production * ignition(s) * afterglow(s);
-        global *= entropy(s);
+        // Every step through finite() (product()), in the same order as hbHubMinerBuildingRates()
+        let global = product(1 + darkBonus(s) * s.darkEarned, antiMultiplier(s), strangeMultiplier(s));
+        if (hasDark(s, 'darkEngines')) global = finite(global * 1.5);
+        if (hasDark(s, 'darkTurbines')) global = finite(global * 2);
+        if (hasAnti(s, 'annihilation')) global = finite(global * 2);
+        global = finite(global * product(effects.production, 1 + effects.perSkill * s.skills.length, 1 + effects.perWarp * s.flights,
+            1 + effects.perCrunch * s.crunches, engineEffects(s).production, ignition(s), afterglow(s)));
+        global = product(global, entropy(s));
         const parts = {
             multipliers: Object.fromEntries(BUILDING_IDS.map((id) => [id, 1])),
             crew: Object.fromEntries(BUILDING_IDS.map((id) => [id, 0])),
@@ -380,6 +381,17 @@
         return parts;
     }
 
+    // value with Infinity brought down to the biggest float and NaN made 0 (hbHubMinerFinite()): every factor and running
+    // product of the production chain goes through it, so Infinity x 0 can never make the rate NaN. Below the biggest
+    // float it changes nothing.
+    const finite = (value) => (Number.isNaN(value) ? 0 : Math.min(value, Number.MAX_VALUE));
+    // The factors multiplied together in order, through finite() at every step (hbHubMinerProduct())
+    function product(...factors) {
+        let result = 1;
+        for (const factor of factors) result = finite(result * finite(factor));
+        return result;
+    }
+
     // What a building or synergy upgrade multiplies its building's ore per second by (synergies twice as much with
     // Dark Tethers)
     function upgradeMultiplier(s, upgrade, effects) {
@@ -389,11 +401,11 @@
 
     function addRatePart(s, parts, upgrade, effects) {
         if (upgrade.type === 'building' || upgrade.type === 'synergy') {
-            parts.multipliers[upgrade.building] *= upgradeMultiplier(s, upgrade, effects);
+            parts.multipliers[upgrade.building] = finite(parts.multipliers[upgrade.building] * upgradeMultiplier(s, upgrade, effects));
         } else if (upgrade.type === 'crew') {
             parts.crew[upgrade.building] += upgrade.value * effects.crew * (hasDark(s, 'shadowCrews') ? 2 : 1);
         } else if (upgrade.type === 'global') {
-            parts.global *= 1 + upgrade.value;
+            parts.global = finite(parts.global * (1 + upgrade.value));
         } else if (upgrade.type === 'click') {
             parts.click *= upgrade.value;
         } else if (upgrade.type === 'clickPct') {
@@ -433,7 +445,7 @@
         for (const upgradeId of s.upgrades) {
             const upgrade = UPGRADES[upgradeId];
             if ((upgrade.type === 'building' || upgrade.type === 'synergy') && buildings.includes(upgrade.building)) {
-                multipliers[upgrade.building] *= upgradeMultiplier(s, upgrade, effects);
+                multipliers[upgrade.building] = finite(multipliers[upgrade.building] * upgradeMultiplier(s, upgrade, effects));
             }
         }
         return { ...parts, multipliers };
@@ -443,9 +455,9 @@
     function eachBuildingRate(s, parts, each) {
         const effects = skillEffects(s);
         const owned = sum(Object.values(s.buildings));
-        const global = parts.global * (1 + effects.owned * owned);
+        const global = finite(parts.global * (1 + effects.owned * owned));
         for (const id of BUILDING_IDS) {
-            each(id, (BUILDINGS[id].rate + parts.crew[id] * (owned - s.buildings[id])) * s.buildings[id] * parts.multipliers[id] * global * (effects.buildings[id] ?? 1));
+            each(id, product(BUILDINGS[id].rate + parts.crew[id] * (owned - s.buildings[id]), s.buildings[id], parts.multipliers[id], global, effects.buildings[id] ?? 1));
         }
     }
 
@@ -463,7 +475,7 @@
         eachBuildingRate(s, parts, (id, value) => {
             total += value;
         });
-        return total;
+        return finite(total);
     }
 
     // All the comet effects running on 'production' or 'click', multiplied together, with the Shard Shop's boosts
@@ -500,10 +512,11 @@
         let total = mod(s, 'handsOnly') ? 0 : production(s, parts) * buff(s, 'production', time); // only clicks mine in Hands Only
         const clicks = autoClicks(s, parts);
         if (clicks > 0) total += clicks * clickValue(s, time, parts);
-        return total;
+        return finite(total);
     }
 
     function earn(s, ore) {
+        if (Number.isNaN(ore)) ore = 0; // NaN ore adds nothing (hbHubMinerEarn())
         s.ore = Math.min(s.ore + ore, Number.MAX_VALUE);
         s.runOre = Math.min(s.runOre + ore, Number.MAX_VALUE);
         s.universeOre = Math.min(s.universeOre + ore, Number.MAX_VALUE);
@@ -596,7 +609,7 @@
                 ore = perSecond * (next - s.tick) / 1000 * share;
             }
             if (s.tick >= fullUntil) {
-                offlineOre += ore;
+                offlineOre = finite(offlineOre + ore); // never Infinity (hbHubMinerAdvance())
             } else {
                 shift(s, 'playing', next - s.tick, given);
             }
@@ -1512,11 +1525,11 @@
         const offlineOre = advance(s.anomaly.state, Math.min(to, limit), fullUntil, null, runOreGoal);
         if (s.anomaly.state.runOre >= runOreGoal) {
             anomalyCheck(s, given); // done, and back in the player's own game
-            return offlineOre + advance(s, to, fullUntil, given);
+            return finite(offlineOre + advance(s, to, fullUntil, given));
         }
         if (to < limit) return offlineOre;
         anomalyLeave(s); // out of time
-        return offlineOre + advance(s, to, fullUntil, given);
+        return finite(offlineOre + advance(s, to, fullUntil, given));
     }
 
     // Returns false when it didn't count, otherwise something truthy (what click() and catchComet() return, the

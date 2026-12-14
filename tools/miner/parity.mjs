@@ -67,6 +67,23 @@ function holeBonusProblems(bonus, counted, extra) {
 }
 
 const EXPECT = {
+    overflow: [0, 1, 2, 3].map(() => (end, rules) => { // the production chain's guard (makeFixtures.mjs)
+        const problems = [];
+        const rate = rules.rate(end, Infinity);
+        if (rate !== Number.MAX_VALUE) problems.push(`the rate is ${rate}, not the biggest float`);
+        if (rules.production(end, rules.rateParts(end)) !== Number.MAX_VALUE) problems.push('production is not the biggest float');
+        const odd = [];
+        const walk = (value, at) => {
+            if (typeof value === 'number' && !Number.isFinite(value)) odd.push(at);
+            else if (value && typeof value === 'object') for (const [key, inner] of Object.entries(value)) walk(inner, at + '.' + key);
+        };
+        walk(end, 'save');
+        if (odd.length) problems.push('not finite: ' + odd.join(', '));
+        if (end.allOre !== Number.MAX_VALUE) problems.push(`allOre is ${end.allOre}, not the biggest float`);
+        const empty = Object.entries(rules.buildingRates(end)).filter(([id]) => end.buildings[id] === 0);
+        if (empty.some(([, value]) => value !== 0)) problems.push('a building owned 0 times mines something');
+        return problems;
+    }),
     softcap: [ // Strange Matter's softcap (makeFixtures.mjs): the multiplier around the cap, and the save stays finite
         (end, rules) => {
             const cap = rules.CONFIG.strangeSoftcap;

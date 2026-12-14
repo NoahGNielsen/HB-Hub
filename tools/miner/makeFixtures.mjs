@@ -604,3 +604,21 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
         write(name, { start: save(strangeEarned, seedNumber), saves });
     }
 }
+
+// The guard on the production chain (14 Dec 2026): Dark Matter and Antimatter so big that the multipliers overflow,
+// with half the buildings owned 0 times. Before the guard that was Infinity x 0 = NaN for those buildings, and the whole
+// rate NaN; now every step is brought down to the biggest float, so the rate is the biggest float and the ore stops
+// there. parity.mjs checks the rate and that no number in the save is NaN.
+{
+    const start = {
+        seed: 9201, tick: T0, started: T0 - 60 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e300, runOre: 1e300, universeOre: 1e300, allOre: 1e300,
+        buildings: Object.fromEntries(BUILDINGS.map((id, i) => [id, i % 2 ? 0 : 300])),
+        dark: 50, darkEarned: 1e300, antimatterEarned: 1e300, strangeEarned: 19652, strange: 100,
+    };
+    const saves = playing(T0, 3, (at, second) => [{ type: 'click', count: 4, at },
+        ...(second % 11 === 0 ? [{ type: 'comet', at: at + 60 }] : [])]);
+    const last = saves[saves.length - 1].now;
+    saves.push({ actions: [], now: last + 8 * 3600000 }); // a night away
+    write('overflow', { start, saves });
+}
