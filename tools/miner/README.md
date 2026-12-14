@@ -192,6 +192,56 @@ smaller step (`_SOFT_RATIO` nearer 1) would only make it last a few more days.
   Anomalies at 0.1-2 hours a day with the fitted player (the sim's online time 0.79 of the real one, 0.77 clicks a
   second, Engine 14; Hands Only at 3 clicks a second too) into `sim/grid-*.log`.
 
+## Anomaly levels (14 Dec 2026)
+
+Tier I and II Anomalies (stacks and the weekly one too) have levels: level L's goal is level 1's × 1000^(L−1)
+(`HBHUB_MINER_ANOMALY_LEVEL_GOAL`), and it gives the parts × (1 + 0.25 × (L−1)). The basis, from real saves:
+
+- `anomalySaves.sql` is a read-only query for phpMyAdmin: the saves with 250+ Strange Matter earned (Tier I open),
+  with no names or user ids. Its JSON export goes in `sim/saves/` (gitignored).
+- `./node.sh sim/levels.mjs <name> '{"who":"top","anomalies":["deadHands"],"step":15}'` plays each Tier I/II
+  Anomaly level by level from a save (`who`: top, mid, new or a place), online the whole time at 3 clicks a second,
+  until a level isn't done in `maxHours` (12), and logs each level's hours and parts an hour, the wall (the last level
+  done) and the sources to compare with. `"weekly"` in `anomalies` plays the save's week's weekly Anomaly at the
+  level the game gives it, from the walls in `walls` (`{"entropy":9,...}`). `set` changes `CONFIG`
+  (`{"anomalyLevelGoal":100}`). Run one per Anomaly: on 12 cores 22 at once took about 5 hours. `sim/anomaly.mjs`
+  takes `start` (a save), `mods`, `level` and `maxHours` for it.
+
+**The walls at ×1000** on 14 Dec 2026 (the top save: 14,006 Strange Matter, the middle one of 27: 3,690, the newest
+in Tier I: 267). Hours for the last level done; the next one wasn't done in 12 h. No level was done in under a minute
+(skipped): the top player's level 1 takes about 1.5 minutes in the sim, levels 1-6 under 10 minutes each, and after
+that each level takes 2-3 times as long as the one before.
+
+| Anomaly | Top: wall | Top: hours | Top: parts/h | Mid: wall | Mid: hours | Mid: parts/h |
+|---|---|---|---|---|---|---|
+| Dead Hands | 10 | 9.0 (level 9: 2.0) | 9 | 4 | 3.9 | 11 |
+| Dark Sky | 9 | 2.7 | 27 | 3 | 1.1 | 33 |
+| Inflation | 9 | 2.0 | 38 | 4 | 4.2 | 10 |
+| Bare Metal | 9 | 3.1 | 24 | 4 | 10.3 | 4 |
+| Entropy | 9 | 4.2 | 71 | 3 | 2.2 | 67 |
+| Minimalist | 9 | 9.5 | 32 | 3 | 2.2 | 67 |
+| One Track | 8 | 3.4 | 80 | 2 | 1.6 | 78 |
+| Speed of Light | 9 | 1.6 (its own 2 h ends the next) | 191 | 3 | 0.9 | 169 |
+| Unstable Vacuum | 5 | 0.06 (a cliff: its buildings go) | - | 1 | 0.04 | - |
+| Weekly (Entropy + Minimalist + One Track) | 7 | 1.2 | - | 2 | 2.6 | - |
+
+The new player finishes no Tier I level 1 in 12 h, so levels don't touch them yet.
+
+**The multiplier hardly moves the wall's hours**: the top player's Dead Hands reached a level of about 2.0 h at ×100
+(level 13), ×1000 (level 9) and ×10,000 (level 7). Near the wall the game grows so fast that the goal hardly matters;
+the multiplier only sets how many quick levels (and first-time parts) come before it. ×1000 is the middle.
+
+**Parts**: at the wall 10-80 an hour (Speed of Light 170-190), less than repeating level 1 at 25% already gives today
+(the top player 130-460 an hour, the mid one 25-110: worth a look of its own). Shifts give 75-95 a day, ore donations
+5 a day, Strange Matter donations a part per 10 (the top player earns about 1 an hour). The new income is the
+first-time parts on the way up: about 8,800 once for the top player (most in the first 10 hours of play), 1,900 for
+the mid one, against Engine stages of 40,000-60,000 now.
+
+**The weekly one's level**: first the highest level of its Anomalies (alone or in a stack); at the top player's 9 and
+the mid one's 3 it wasn't done in 12 h, as a stack of three is far harder than any of them alone. Their real weekly
+walls were 7 (1.2 h; 8 not in 12 h) and 2 (2.6 h), so it's now one below the lowest level of its Anomalies, each alone
+(the top player: 9, 9 and 8, so 7; the mid one: 3, 3 and 2, so 1, 0.5 h).
+
 ## Iron Universe's goal: 3e20 (14 Dec 2026; 1e21 from 12 Dec)
 
 The basis, to look at again once more runs have finished (`ironRuns.sql` for the real runs, `sim/grid.sh` for the grid).

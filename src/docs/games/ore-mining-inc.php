@@ -353,7 +353,27 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <strong>Den ugentlige Anomaly</strong> er en stak på <?= implode(' eller ', HBHUB_MINER_WEEKLY_SIZES) ?>,
                             valgt for alle hver uge (ugerne starter mandag kl. 00:00 UTC), aldrig en, der ikke kan klares. At
                             gennemføre den i den uge er værd <?= HBHUB_MINER_ANOMALY_WEEKLY ?> gange så mange dele, og
-                            <a href="/games/ore-mining-inc/leaderboard?board=weekly">ranglisten</a> viser de hurtigste tider hver uge.
+                            <a href="/games/ore-mining-inc/leaderboard?board=weekly">ranglisten</a> viser hver uge, hvem der nåede det
+                            højeste niveau, og den hurtigste tid på det.
+                        </p>
+                        <p>
+                            <strong>Niveauer:</strong> hver Tier I- og Tier II-Anomaly (også stakkene og den ugentlige) har niveauer.
+                            Niveau 1 er dens almindelige mål. Når du gennemfører et niveau, åbner det næste, med et mål
+                            <?= number_format(HBHUB_MINER_ANOMALY_LEVEL_GOAL, 0, ',', '.') ?> gange så højt, og det er værd
+                            <?= round(HBHUB_MINER_ANOMALY_LEVEL_PARTS * 100) ?> % af niveau 1's dele mere for hvert niveau over det
+                            (niveau 3 giver altså <?= number_format(1 + 2 * HBHUB_MINER_ANOMALY_LEVEL_PARTS, 1, ',', '.') ?> gange så mange),
+                            op til niveau <?= HBHUB_MINER_ANOMALY_LEVEL_MAX ?>. Du vælger selv, hvilket åbent niveau du spiller, med
+                            <strong>‹</strong> og <strong>›</strong> i kortets <strong>Level</strong>-felt, og kortet viser målet, delene
+                            og din bedste tid for det niveau og det højeste, du har gennemført. Du får alle delene første gang, du
+                            gennemfører hvert niveau, og når du slår din bedste tid på det med mindst
+                            <?= round(HBHUB_MINER_ANOMALY_BEST_MARGIN * 100) ?> % (så en kort tid ikke kan barberes et øjeblik ned igen
+                            og igen). Ellers får du <?= HBHUB_MINER_ANOMALY_REPEAT * 100 ?> %. Den ugentlige Anomaly spilles altid ét
+                            niveau under det laveste, du har gennemført af dens Anomalies hver for sig (mindst niveau 1, for en stak
+                            af tre er langt sværere end hver af dem alene), og gennemfører du den,
+                            åbner niveauerne under også for den stak, men uden tid og uden dele: spiller du et af dem senere, giver det
+                            <?= HBHUB_MINER_ANOMALY_REPEAT * 100 ?> %, til det har sin egen tid at slå. Gemte forsøg før niveauerne er niveau 1, og alle Anomalies, du allerede havde
+                            gennemført, har niveau 1 gennemført. Ranglisten viser det højeste niveau først og så den hurtigste tid på
+                            det, og fra niveau 2 viser din profil dit højeste Anomaly-niveau. Tier III har ingen niveauer.
                         </p>
                         <p>
                             <strong>Belønninger til dig:</strong> et mærke og en bedste tid for hver Anomaly, præstationer,
@@ -372,7 +392,8 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </p>
                         <p>
                             At gennemføre en giver det Project Starbound, der bliver bygget, dens dele første gang (og igen første
-                            gang for hvert nyt byggeri), og når du slår din bedste tid, og ellers <?= HBHUB_MINER_ANOMALY_REPEAT * 100 ?> %
+                            gang for hvert nyt byggeri), og når du slår din bedste tid med mindst
+                            <?= round(HBHUB_MINER_ANOMALY_BEST_MARGIN * 100) ?> %, og ellers <?= HBHUB_MINER_ANOMALY_REPEAT * 100 ?> %
                             af dem (rundet ned). Disse dele går ind, også mens Project Starbound er fyldt og venter på en lås, da nogle
                             låse kræver Anomalies. Du får også et mærke for hver af dem i Anomalies-visningen, med din bedste tid.
                         </p>

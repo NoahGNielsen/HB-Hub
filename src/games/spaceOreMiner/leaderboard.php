@@ -157,10 +157,12 @@ if ($board === 'starbound' || $board === 'starboundAll') {
     $engineRows = $statement->fetchAll();
 }
 
-// The Anomaly tabs: the fastest time each player has, for one Anomaly or stack (timeWeek 0, every run of it), or for
-// a week's weekly Anomaly in that week. The Anomalies to pick from are every one on its own, and the stacks someone has
+// The Anomaly tabs: the highest Anomaly level each player has finished and their fastest time at it (Tier III has no
+// levels: just the fastest), for one Anomaly or stack (timeWeek 0, every run of it), or for a week's weekly Anomaly in
+// that week. The Anomalies to pick from are every one on its own, and the stacks someone has
 // finished.
 $anomalyRows = [];
+$anomalyLevels = false; // whether it has levels (a Level column)
 $anomalyKey = '';
 $anomalyKeys = [];
 $week = hbHubMinerWeek(hbHubMinerNow());
@@ -180,14 +182,15 @@ if ($board === 'anomalies' || $board === 'weekly') {
         $anomalyKey = hbHubMinerAnomalyKey(hbHubMinerWeeklyMods($week));
         $timeWeek = $week;
     }
-    $statement = $db->prepare('SELECT t.timeUserId AS userId, u.userName, u.userAvatarAttachmentId, t.timeBest, t.timeDone, t.timeUpdatedTimestamp
+    $statement = $db->prepare('SELECT t.timeUserId AS userId, u.userName, u.userAvatarAttachmentId, t.timeLevel, t.timeBest, t.timeDone, t.timeUpdatedTimestamp
         FROM `HBHub-MinerAnomalyTimes` t
         JOIN `HBHub-Users` u ON u.userId = t.timeUserId
         WHERE t.timeWeek = ? AND t.timeAnomaly = ? AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . '
-        ORDER BY t.timeBest, t.timeUpdatedTimestamp
+        ORDER BY t.timeLevel DESC, t.timeBest, t.timeUpdatedTimestamp
         LIMIT ' . LEADERBOARD_ROWS);
     $statement->execute([$timeWeek, $anomalyKey, LEADERBOARD_STATUS_BANNED]);
     $anomalyRows = $statement->fetchAll();
+    $anomalyLevels = hbHubMinerAnomalyHasLevels(hbHubMinerAnomalyMods($anomalyKey));
 }
 
 $sort = is_string($_GET['sort'] ?? null) && isset(LEADERBOARD_COLUMNS[$_GET['sort']]) ? $_GET['sort'] : 'ore';
@@ -294,12 +297,13 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
         <?php elseif ($board === 'anomalies' || $board === 'weekly'): ?>
         <p class="casino-intro">
             <?php if ($board === 'anomalies'): ?>
-                The fastest time each player has finished an Anomaly (or a stack of them) in, from going in to reaching its
-                goal, time away included. Pick one:
+                The highest level each player has finished of an Anomaly (or a stack of them), and their fastest time at that
+                level, from going in to reaching its goal, time away included. Tier III has no levels. Pick one:
             <?php else: ?>
                 The weekly Anomaly is a stack picked for everyone each week (from Monday 00:00 UTC), worth twice the Starbound Parts
                 that week. <?= $week === $thisWeek ? 'This week' : 'That week' ?> it's <strong><?= htmlspecialchars(leaderboardAnomalyName($anomalyKey)) ?></strong>.
-                The fastest times finished in the week:
+                It's played at the highest level each player has finished of the Anomalies in it, so the highest level
+                comes first, then the fastest time at it:
             <?php endif; ?>
         </p>
         <?php if ($board === 'anomalies'): ?>
@@ -331,7 +335,8 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
                             <tr>
                                 <th scope="col"><span class="casino-rank">#</span></th>
                                 <th scope="col">Player</th>
-                                <th scope="col" aria-sort="ascending">Best time</th>
+                                <?php if ($anomalyLevels): ?><th scope="col" aria-sort="descending">Level</th><?php endif; ?>
+                                <th scope="col"<?= $anomalyLevels ? '' : ' aria-sort="ascending"' ?>>Best time</th>
                                 <th scope="col">Times finished</th>
                             </tr>
                         </thead>
@@ -340,6 +345,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
                                 <tr<?= (int) $row['userId'] === $userId ? ' class="is-you"' : '' ?>>
                                     <td class="casino-rank"<?= $index < 3 ? ' data-podium="' . ($index + 1) . '"' : '' ?>><?= $index + 1 ?></td>
                                     <td><?= leaderboardPlayer($row, $titles) ?></td>
+                                    <?php if ($anomalyLevels): ?><td><?= (int) $row['timeLevel'] ?></td><?php endif; ?>
                                     <td><?= leaderboardClock((int) $row['timeBest']) ?></td>
                                     <td><?= number_format((int) $row['timeDone']) ?></td>
                                 </tr>

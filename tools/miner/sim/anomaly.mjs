@@ -24,7 +24,7 @@ import { loadRules, readConfig } from '../rules.mjs';
 export const DEFAULTS = {
     anomaly: 'gauntlet', engineStage: 0, innerCore: false, cleared: [], hours: 3, sessions: 2, startHour: 8, cps: 3,
     comets: 1, days: 40, step: 5, decide: 30, utility: 300, seed: 1234, warpAt: [1, 2, 3], marks: [], set: {}, quiet: false,
-    prestige: false, warpRatio: 1, crunchRatio: 1,
+    prestige: false, warpRatio: 1, crunchRatio: 1, start: null, mods: null, level: 1, maxHours: Infinity,
 };
 const HOUR = 3600000;
 const AWAY_CHUNK = 600000; // time away goes by 10 minutes at a time, so a mark passed while away is timed closely enough
@@ -45,8 +45,9 @@ export function runAnomaly(params, log) {
 
     // The player's own game: nothing in it matters but what an Anomaly keeps (and the Theory of Everything, which opens
     // Tier II and III)
-    const T0 = Date.UTC(2026, 11, 7, P.startHour, 0, 0);
-    const s = {
+    // With `start` (a real save, levels.mjs) the player is that save instead, from its own time
+    const T0 = P.start ? P.start.tick : Date.UTC(2026, 11, 7, P.startHour, 0, 0);
+    const s = P.start ? { ...structuredClone(P.start), anomaly: null, saved: {}, mods: [] } : {
         seed: P.seed, tick: T0, started: T0, runStarted: T0, ore: 0, runOre: 0, universeOre: 0, allOre: 0, clickOre: 0,
         buildings: Object.fromEntries(BUILDING_IDS.map((id) => [id, 0])), upgrades: [], dark: 0, darkEarned: 0,
         darkUpgrades: [], warps: 1, flights: 1, antimatter: 0, antimatterEarned: 0, antiUpgrades: [], crunches: 0, strange: 0,
@@ -58,11 +59,15 @@ export function runAnomaly(params, log) {
         bought: [], effect: null, diamondPity: 0, milkyWay: R.newMilkyWay(), cleared: [...P.cleared],
     };
     if (P.innerCore) s.milkyWay.planets.earth.depth = 5150; // Geomagnetic Field: comets stay longer
-    if (!R.apply(s, { type: 'anomalyStart', mods: [P.anomaly] })) throw new Error('anomaly.mjs: could not start ' + P.anomaly);
-    const key = P.anomaly;
+    // `mods`: a stack instead of `anomaly`; `level`: the Anomaly level, which the save must have open
+    const mods = P.mods ?? [P.anomaly];
+    if (!R.apply(s, { type: 'anomalyStart', mods, level: P.level })) throw new Error('anomaly.mjs: could not start ' + mods.join('+') + ' at level ' + P.level);
+    const key = mods.join('+');
     const started = s.anomaly.started;
+    const doneBefore = s.anomalies[mods.join('+')]?.done ?? 0; // so an old best time in the save doesn't count as this run
+    let lastReached = 0; // the stat when the run ended without finishing (Speed of Light's 2 hours end it)
     const goal = s.anomaly.goal;
-    const stat = config.anomalies[key].stat ?? 'antimatterEarned';
+    const stat = R.anomalyStat(mods);
     const g = () => s.anomaly?.state ?? null;
     const hoursIn = (t) => (t - started) / HOUR;
     const say = (line) => log(`SIM ${P.name ?? key} t=${hoursIn(g()?.tick ?? s.tick).toFixed(2)}h ${line}`);
@@ -192,7 +197,8 @@ export function runAnomaly(params, log) {
     const gapMs = 24 / P.sessions * HOUR;
     let done = false;
     const finish = () => {
-        if (s.anomaly === null) done = true;
+        if (g() !== null) lastReached = Number(g()[stat]);
+        if (s.anomaly === null || (g() !== null && hoursIn(g().tick) > P.maxHours)) done = true; // done, or given up at maxHours
         return done;
     };
     for (let day = 0; day < P.days && !done; day++) {
@@ -240,12 +246,15 @@ export function runAnomaly(params, log) {
         }
     }
 
+    // The time at this level, once it's finished (a save from levels.mjs has the levels below it in its record already)
     const record = s.anomalies[key];
+    // (an old record without bests only has level 1's; a level opened by a weekly one is null until it has a time)
+    const best = (record?.bests ? record.bests[P.level - 1] : P.level === 1 ? record?.best : undefined) ?? undefined;
+    const finished = best !== undefined && (record.done ?? 0) > doneBefore;
     const result = {
         name: P.name ?? key, anomaly: key, engineStage: P.engineStage, hours: P.hours, sessions: P.sessions, cps: P.cps,
-        comets: P.comets, seed: P.seed, goal, finished: record !== undefined,
-        finishedHours: record !== undefined ? record.best / HOUR : null,
-        reached: record !== undefined ? null : Number(g()[stat]), marks: passed, ...counts,
+        comets: P.comets, seed: P.seed, goal, finished, finishedHours: finished ? best / HOUR : null, level: P.level,
+        reached: finished ? null : g() !== null ? Number(g()[stat]) : lastReached, marks: passed, ...counts,
     };
     say('END ' + (result.finished ? `finished in ${result.finishedHours.toFixed(1)}h` : `not finished after ${P.days} days, ${stat}=${result.reached}`));
     log('RESULT ' + JSON.stringify(result));
