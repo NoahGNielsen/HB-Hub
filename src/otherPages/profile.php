@@ -92,10 +92,12 @@ $profileHasStatus = hbHubProfileHasStatus($profileStatus);
 [$profileStatusEmoji, $profileStatusText, $profileStatusClearAfter] = $profileStatusForm ?? [$profileStatus['emoji'], $profileStatus['text'], null];
 $profileGradient = hbHubProfileBannerGradient($profileSettings);
 // Ore Mining Inc.: a badge for each Engine they helped build and each last stage they helped fill, and their weekly
-// Anomaly medals once the Starforge gives them out
+// Anomaly medals once the Starforge gives them out (1st to 3rd: the highest Anomaly level, then the fastest at it), and
+// the highest Anomaly level they've finished, from level 2 on
 $profileEngineBadges = hbHubMinerEngineBadges(hbHubDatabase(), (int) $profile['userId']);
 $profileMedals = hbHubMinerWeeklyMedals(hbHubDatabase(), (int) $profile['userId']);
-const PROFILE_MEDALS = [1 => ['🥇', 'Gold', 'fastest'], 2 => ['🥈', 'Silver', '2nd fastest'], 3 => ['🥉', 'Bronze', '3rd fastest']];
+$profileAnomalyLevel = hbHubMinerAnomalyTopLevel(hbHubDatabase(), (int) $profile['userId']);
+const PROFILE_MEDALS = [1 => ['🥇', 'Gold', '1st'], 2 => ['🥈', 'Silver', '2nd'], 3 => ['🥉', 'Bronze', '3rd']];
 
 $profileAvatarSrc = hbHubAvatarUrl((int) $profile['userId'], $profile['userAvatarAttachmentId'] !== null ? (int) $profile['userAvatarAttachmentId'] : null);
 $profileBannerSrc = $profile['bannerId'] !== null ? hbHubProfileBannerUrl((int) $profile['userId'], (int) $profile['bannerId']) : null;
@@ -211,7 +213,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
                 <h1 class="profile-name" id="profile-name"><?= htmlspecialchars($profile['userName']) ?></h1>
 
-                <?php if ($profileIsAdmin || $profileClass !== null || $profileEducation !== null || $profileEngineBadges !== [] || $profileMedals !== [] || $profileDiscord !== null): ?>
+                <?php if ($profileIsAdmin || $profileClass !== null || $profileEducation !== null || $profileEngineBadges !== [] || $profileMedals !== [] || $profileAnomalyLevel > 1 || $profileDiscord !== null): ?>
                     <ul class="profile-badges" aria-label="Badges">
                         <?php if ($profileIsAdmin): ?>
                             <li class="profile-badge is-admin"><img src="/assets/images/icons/admin.svg" alt="">Site admin</li>
@@ -228,6 +230,9 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                         <?php foreach ($profileMedals as $place => $times): ?>
                             <li class="profile-badge" title="<?= $times ?> <?= $times === 1 ? 'week' : 'weeks' ?> the <?= PROFILE_MEDALS[$place][2] ?> at Ore Mining Inc.'s weekly Anomaly"><span aria-hidden="true"><?= PROFILE_MEDALS[$place][0] ?></span><?= PROFILE_MEDALS[$place][1] ?><?= $times > 1 ? ' ×' . $times : '' ?></li>
                         <?php endforeach; ?>
+                        <?php if ($profileAnomalyLevel > 1): ?>
+                            <li class="profile-badge" title="The highest Anomaly level finished in Ore Mining Inc."><span aria-hidden="true">🌀</span>Anomaly level <?= $profileAnomalyLevel ?></li>
+                        <?php endif; ?>
                         <?php if ($profileDiscord !== null): ?>
                             <li class="profile-badge is-discord" title="Discord"><?= hbHubDiscordLogo() ?><span class="profile-visually-hidden">Discord: </span><?= htmlspecialchars($profileDiscord) ?></li>
                         <?php endif; ?>

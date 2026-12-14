@@ -1034,13 +1034,13 @@ const HBHUB_MINER_ANOMALIES = [
     'nakedSingularity' => ['name' => 'Naked Singularity', 'icon' => 'strangelet', 'tier' => 3, 'goal' => 1e5, 'parts' => 800,
         'reward' => 'Electrons go 5 energy levels higher',
         'text' => 'No twist at all, just the whole game from nothing, past a Big Rip: earn ten times the Antimatter one needs.'],
-    // Iron Universe's goal (12 Dec 2026, back to 1e21 after a day at 2e23 on dev): the sim fitted to the three real runs
-    // on the live database (tools/miner/README.md, "Iron Universe's goal") puts 1e21 at about 1,300 h for a player online
-    // 6 minutes a day and 85 h at 2 hours, near the geometric middle of the two limits (3e20 keeps idle players near
-    // 500 h, 5e22 keeps active ones above Hands Only and Naked Singularity). A goal can be lowered later without hurting
-    // anyone, never raised: a stored goal only ever goes down (hbHubMinerAnomalyLowerGoal()), so a run started at 2e23
-    // gets 1e21 at the next check.
-    'ironUniverse' => ['name' => 'Iron Universe', 'icon' => 'rig', 'tier' => 3, 'goal' => 1e21, 'stat' => 'runOre',
+    // Iron Universe's goal (14 Dec 2026, down from 1e21): the real runs on the live database (921 h and 341 h, neither
+    // finished) are far past the 200-250 h aim, and 3e20 is the idle limit of the sim fitted to them (tools/miner/README.md,
+    // "Iron Universe's goal"): it keeps players online 6-15 minutes a day near 500-1,000 h instead of 600-1,300. A goal can
+    // be lowered later without hurting anyone, never raised: a stored goal only ever goes down
+    // (hbHubMinerAnomalyLowerGoal()), so a run started at 1e21 (or at 2e23, on dev for a day) gets 3e20 at the next check,
+    // and one already past it finishes then.
+    'ironUniverse' => ['name' => 'Iron Universe', 'icon' => 'rig', 'tier' => 3, 'goal' => 3e20, 'stat' => 'runOre',
         'reward' => 'Strange Matter\'s base +0.001',
         'text' => 'No Warp Jumps at all: mine everything in one run.'],
     'handsOnly' => ['name' => 'Hands Only', 'icon' => 'neutronFist', 'tier' => 3, 'goal' => 1e6, 'stat' => 'darkEarned',
@@ -1053,6 +1053,19 @@ const HBHUB_MINER_ANOMALIES = [
 ];
 const HBHUB_MINER_ANOMALY_STRANGE = 250; // Strange Matter earned before Tier I opens (the Theory of Everything alone costs more)
 const HBHUB_MINER_ANOMALY_REPEAT = 0.25; // of the parts, for finishing one again without beating the best time
+// A new best time only pays in full when it's at least this much faster than the old one at that level (this share of
+// it), so a run of a few seconds can't be shaved by milliseconds for full parts again and again
+const HBHUB_MINER_ANOMALY_BEST_MARGIN = 0.1;
+// Anomaly levels (December 2026), for the tiers up to HBHUB_MINER_ANOMALY_STACK_TIER only (Tier III has none): top
+// players had grown so far past the Tier I and II goals that they finished them in seconds, with nothing left to grind.
+// Each Anomaly (and stack, and the weekly one) has levels: level 1 is the goal above, and finishing level L opens L+1,
+// whose goal is HBHUB_MINER_ANOMALY_LEVEL_GOAL times as high (hbHubMinerAnomalyGoal()). Its parts are the base parts
+// times 1 + HBHUB_MINER_ANOMALY_LEVEL_PARTS for each level after the first (hbHubMinerAnomalyParts()). The player picks
+// which open level to play; the weekly one is played at the highest level finished of any Anomaly in it
+// (hbHubMinerWeeklyLevel()). Tuned with the balance sim (tools/miner/README.md, "Anomaly levels").
+const HBHUB_MINER_ANOMALY_LEVEL_GOAL = 1000.0;
+const HBHUB_MINER_ANOMALY_LEVEL_PARTS = 0.25;
+const HBHUB_MINER_ANOMALY_LEVEL_MAX = 40; // the highest level, so a goal stays far below the largest number a double holds
 // How many Anomalies a player can save to carry on later (hbHubMinerAnomalySave()), at most one of each key. Each is a
 // whole game kept in the save, so there's a cap.
 const HBHUB_MINER_ANOMALY_SAVED_MAX = 3;
@@ -1908,6 +1921,10 @@ function hbHubMinerConfig(): array
         'anomalyTiers' => HBHUB_MINER_ANOMALY_TIERS,
         'anomalyStrange' => HBHUB_MINER_ANOMALY_STRANGE,
         'anomalyRepeat' => HBHUB_MINER_ANOMALY_REPEAT,
+        'anomalyBestMargin' => HBHUB_MINER_ANOMALY_BEST_MARGIN,
+        'anomalyLevelGoal' => HBHUB_MINER_ANOMALY_LEVEL_GOAL,
+        'anomalyLevelParts' => HBHUB_MINER_ANOMALY_LEVEL_PARTS,
+        'anomalyLevelMax' => HBHUB_MINER_ANOMALY_LEVEL_MAX,
         'anomalySavedMax' => HBHUB_MINER_ANOMALY_SAVED_MAX,
         'inflationGrowth' => HBHUB_MINER_INFLATION_GROWTH,
         'entropyMs' => HBHUB_MINER_ENTROPY_MS,
@@ -2031,12 +2048,14 @@ function hbHubMinerRandom(int $seed, int $counter, int $salt): float
  *   donatedToday: parts given from ore that day. shifts: how far each of the day's Engine Shifts is. shiftSwap: the
  *   Shift swapped for the spare one that day (hbHubMinerShiftSwap()), or -1.
  * - anomaly: null, or the Anomaly the player is in: mods (the HBHUB_MINER_ANOMALIES ids whose rules it has), started
- *   (Unix ms), goal (the Antimatter to earn in it, kept from when it started) and state (its own game, a save of this
+ *   (Unix ms), level (its Anomaly level, HBHUB_MINER_ANOMALY_LEVEL_GOAL; 1 for Tier III and in saves from before),
+ *   goal (the Antimatter to earn in it, kept from when it started) and state (its own game, a save of this
  *   same shape, with no anomaly of its own). While it's there, every action is played in it (hbHubMinerApply()) and
  *   only its time moves on; this game's 'tick' waits where it was, and catches up as time away when it's left
  *   (hbHubMinerAnomalyLeave()). anomalies: the ones finished, by key (hbHubMinerAnomalyKey()) => {done: how many times,
- *   best: the fastest, in ms, engine: the Engine it was last finished for, as the first time for each Engine pays in
- *   full}. saved: the Anomalies saved to carry on later (hbHubMinerAnomalySave()), by key => the same shape as anomaly,
+ *   best: the fastest at level 1, in ms, engine: the Engine it was last finished for, as the first time for each Engine
+ *   pays in full, level: the highest level finished, bests: the fastest at each level, bests[L - 1]}. Saves from before
+ *   levels have every one finished at level 1 (hbHubMinerNormalize()). saved: the Anomalies saved to carry on later (hbHubMinerAnomalySave()), by key => the same shape as anomaly,
  *   at most HBHUB_MINER_ANOMALY_SAVED_MAX ({} in an Anomaly's game). Their games wait where they were saved.
  *   lastAnomaly: the key of the last one gone into, or null (the Again button). afterglow: when the Afterglow from
  *   finishing one runs out (Unix ms, 0 or in the past when there's none, always 0 in an Anomaly's game).
@@ -2190,8 +2209,15 @@ function hbHubMinerNormalize(array $saved, int $now): array
     $anomalies = [];
     foreach (is_array($state['anomalies']) ? $state['anomalies'] : [] as $key => $record) {
         if (is_array($record) && hbHubMinerAnomalyMods((string) $key) !== null) {
-            $anomalies[(string) $key] = ['done' => (int) ($record['done'] ?? 0), 'best' => (int) ($record['best'] ?? 0),
-                'engine' => max(1, (int) ($record['engine'] ?? 1))]; // the ones from before Build #2 were for Build #1
+            $best = (int) ($record['best'] ?? 0);
+            // The fastest time at each level finished: a record from before levels was finished at level 1, in 'best'
+            // (null for a level opened by finishing a weekly one above it, with no time of its own)
+            $bests = is_array($record['bests'] ?? null) && array_is_list($record['bests']) && $record['bests'] !== []
+                ? array_map(static fn (mixed $ms): ?int => $ms === null ? null : (int) $ms, array_slice($record['bests'], 0, HBHUB_MINER_ANOMALY_LEVEL_MAX))
+                : [$best];
+            $anomalies[(string) $key] = ['done' => (int) ($record['done'] ?? 0), 'best' => $best,
+                'engine' => max(1, (int) ($record['engine'] ?? 1)), // the ones from before Build #2 were for Build #1
+                'level' => count($bests), 'bests' => $bests];
         }
     }
     $state['anomalies'] = $anomalies;
@@ -2298,10 +2324,12 @@ function hbHubMinerNormalizeAnomaly(mixed $anomaly, int $now): ?array
         || ($mods = hbHubMinerAnomalyMods(implode('+', $anomaly['mods']))) === null) {
         return null;
     }
+    $level = hbHubMinerAnomalyHasLevels($mods) ? min(max(1, (int) ($anomaly['level'] ?? 1)), HBHUB_MINER_ANOMALY_LEVEL_MAX) : 1;
     return [
         'mods' => $mods,
         'started' => (int) ($anomaly['started'] ?? $now),
-        'goal' => (float) ($anomaly['goal'] ?? hbHubMinerAnomalyGoal($mods)),
+        'level' => $level, // 1 for one started before levels
+        'goal' => (float) ($anomaly['goal'] ?? hbHubMinerAnomalyGoal($mods, [], $level)),
         'state' => ['mods' => hbHubMinerAnomalyRules($mods)]
             + hbHubMinerNormalize(['anomaly' => null, 'anomalies' => [], 'saved' => []] + $anomaly['state'], $now),
     ];
@@ -4492,14 +4520,55 @@ function hbHubMinerAnomalyRules(array $mods): array
 /**
  * The goal of an Anomaly with these $mods: the lowest of their goals (with the highest, a stack with the Unstable
  * Vacuum, which runs out of Warp Jumps around its own, could never be done), times HBHUB_MINER_CLEARED_GOAL once The
- * Gauntlet is in the player's $cleared (hbHubMinerClearedList()).
+ * Gauntlet is in the player's $cleared (hbHubMinerClearedList()). At Anomaly level $level it's
+ * HBHUB_MINER_ANOMALY_LEVEL_GOAL times as high for each level after the first, multiplied one level at a time (not
+ * with **), so the script gets exactly the same number.
  *
  * @param list<string> $cleared
  */
-function hbHubMinerAnomalyGoal(array $mods, array $cleared = []): float
+function hbHubMinerAnomalyGoal(array $mods, array $cleared = [], int $level = 1): float
 {
     $goal = (float) min(array_map(static fn (string $id): float => HBHUB_MINER_ANOMALIES[$id]['goal'], $mods));
+    for ($i = 1; $i < $level; $i++) {
+        $goal *= HBHUB_MINER_ANOMALY_LEVEL_GOAL;
+    }
     return in_array('gauntlet', $cleared, true) ? $goal * HBHUB_MINER_CLEARED_GOAL : $goal;
+}
+
+/**
+ * Whether an Anomaly with these $mods has levels: only the tiers that stack (HBHUB_MINER_ANOMALY_STACK_TIER), and a
+ * stack is only ever of those.
+ */
+function hbHubMinerAnomalyHasLevels(array $mods): bool
+{
+    return HBHUB_MINER_ANOMALIES[$mods[0]]['tier'] <= HBHUB_MINER_ANOMALY_STACK_TIER;
+}
+
+/**
+ * The highest Anomaly level open for the Anomaly (or stack) with these $mods: one more than the highest finished of
+ * that key, up to HBHUB_MINER_ANOMALY_LEVEL_MAX, and always 1 for Tier III.
+ */
+function hbHubMinerAnomalyLevelOpen(array $state, array $mods): int
+{
+    if (!hbHubMinerAnomalyHasLevels($mods)) {
+        return 1;
+    }
+    return min(($state['anomalies'][hbHubMinerAnomalyKey($mods)]['level'] ?? 0) + 1, HBHUB_MINER_ANOMALY_LEVEL_MAX);
+}
+
+/**
+ * The level the weekly Anomaly ($mods) is played at, not picked: one below the lowest level the player has finished of
+ * the Anomalies in it, each alone (0 for one never finished), at least 1. Not the highest (14 Dec 2026): a stack of
+ * three is far harder than any of them alone, and in the sim (tools/miner/README.md, "Anomaly levels") the top player
+ * finished no weekly one at the level of their single walls in 12 hours, but one below the lowest in about an hour.
+ */
+function hbHubMinerWeeklyLevel(array $state, array $mods): int
+{
+    $lowest = HBHUB_MINER_ANOMALY_LEVEL_MAX + 1;
+    foreach ($mods as $id) {
+        $lowest = min($lowest, $state['anomalies'][$id]['level'] ?? 0);
+    }
+    return max(1, $lowest - 1);
 }
 
 /**
@@ -4511,7 +4580,7 @@ function hbHubMinerAnomalyGoal(array $mods, array $cleared = []): float
  */
 function hbHubMinerAnomalyLowerGoal(array &$anomaly, array $cleared): void
 {
-    $anomaly['goal'] = min($anomaly['goal'], hbHubMinerAnomalyGoal($anomaly['mods'], $cleared));
+    $anomaly['goal'] = min($anomaly['goal'], hbHubMinerAnomalyGoal($anomaly['mods'], $cleared, $anomaly['level']));
 }
 
 /**
@@ -4526,14 +4595,17 @@ function hbHubMinerAnomalyStat(array $mods): string
 /**
  * The Engine Parts finishing an Anomaly with these $mods is worth, before the first-time and best-time rules: each
  * one's (or its tier's) together, times HBHUB_MINER_ANOMALY_STACK for each after the first, HBHUB_MINER_ANOMALY_WEEKLY
- * for the weekly one, and the Engine's Navigation Computer. In the player's game ($state, for the Engine's perks).
+ * for the weekly one, and the Engine's Navigation Computer. At Anomaly level $level, the parts are 1 +
+ * HBHUB_MINER_ANOMALY_LEVEL_PARTS times as many for each level after the first. In the player's game ($state, for the
+ * Engine's perks).
  */
-function hbHubMinerAnomalyParts(array $state, array $mods, bool $isWeekly): int
+function hbHubMinerAnomalyParts(array $state, array $mods, bool $isWeekly, int $level = 1): int
 {
     $parts = 0;
     foreach ($mods as $id) {
         $parts += HBHUB_MINER_ANOMALIES[$id]['parts'] ?? HBHUB_MINER_ANOMALY_TIERS[HBHUB_MINER_ANOMALIES[$id]['tier']]['parts'];
     }
+    $parts *= 1 + HBHUB_MINER_ANOMALY_LEVEL_PARTS * ($level - 1);
     return (int) floor($parts * HBHUB_MINER_ANOMALY_STACK ** (count($mods) - 1) * ($isWeekly ? HBHUB_MINER_ANOMALY_WEEKLY : 1)
         * hbHubMinerEngineEffects($state)['anomalyParts']);
 }
@@ -4630,9 +4702,11 @@ function hbHubMinerGame(array $state): array
  * Tier III one ('fresh') also starts HBHUB_MINER_ANOMALY_FRESH over, so it's from nothing. Returns false when it can't
  * be done: in one already, an unknown one or stack, a stack that can't be done (hbHubMinerStackClash(), unless it's this
  * week's weekly one), a tier isn't open yet, or it's saved (it's carried on with hbHubMinerAnomalyResume() or thrown
- * away first, so hours of it are never lost by a click).
+ * away first, so hours of it are never lost by a click). $level is the Anomaly level to play (null: 1, or the weekly
+ * one's): it must be open (hbHubMinerAnomalyLevelOpen()), and this week's weekly Anomaly is only played at its own
+ * (hbHubMinerWeeklyLevel()).
  */
-function hbHubMinerAnomalyStart(array &$state, mixed $mods): bool
+function hbHubMinerAnomalyStart(array &$state, mixed $mods, mixed $level = null): bool
 {
     if ($state['anomaly'] !== null || $state['mods'] !== [] || !is_array($mods) || !array_is_list($mods) || $mods === []
         || array_filter($mods, 'is_string') !== $mods || ($mods = hbHubMinerAnomalyMods(hbHubMinerAnomalyKey($mods))) === null
@@ -4644,6 +4718,12 @@ function hbHubMinerAnomalyStart(array &$state, mixed $mods): bool
         if (!hbHubMinerAnomalyTierOpen($state, HBHUB_MINER_ANOMALIES[$id]['tier'])) {
             return false;
         }
+    }
+    $weeklyMods = hbHubMinerWeeklyMods(hbHubMinerWeek($state['tick']));
+    $weeklyLevel = $mods === $weeklyMods ? hbHubMinerWeeklyLevel($state, $mods) : null;
+    $level ??= $weeklyLevel ?? 1;
+    if (!is_int($level) || ($weeklyLevel !== null ? $level !== $weeklyLevel : $level < 1 || $level > hbHubMinerAnomalyLevelOpen($state, $mods))) {
+        return false;
     }
 
     $game = $state;
@@ -4663,7 +4743,8 @@ function hbHubMinerAnomalyStart(array &$state, mixed $mods): bool
     }
     hbHubMinerNewMultiverse($game);
     $game['comet'] = ['n' => 0, 'at' => $game['tick'] + hbHubMinerCometWait($game, 0)];
-    $state['anomaly'] = ['mods' => $mods, 'started' => $state['tick'], 'goal' => hbHubMinerAnomalyGoal($mods, $state['cleared']), 'state' => $game];
+    $state['anomaly'] = ['mods' => $mods, 'started' => $state['tick'], 'level' => $level, 'goal' => hbHubMinerAnomalyGoal($mods, $state['cleared'], $level),
+        'state' => $game];
     $state['lastAnomaly'] = hbHubMinerAnomalyKey($mods);
     return true;
 }
@@ -4720,9 +4801,10 @@ function hbHubMinerAnomalyResume(array &$state, mixed $key, ?array &$given): boo
 
 /**
  * When the Anomaly the player is in has its goal: it's done, its time goes in 'anomalies' (and its parts in $given, as
- * [HBHUB_MINER_ENGINE_SOURCE_ANOMALY, parts, key, ms it took, the week when it's that week's weekly Anomaly or null],
- * see hbHubMinerApply(): all of them the first time for each Engine (hbHubMinerEngineNumber()) and for a new best
- * time, HBHUB_MINER_ANOMALY_REPEAT of them otherwise), and the player leaves it. Their own game then gets its
+ * [HBHUB_MINER_ENGINE_SOURCE_ANOMALY, parts, key, ms it took, the week when it's that week's weekly Anomaly or null,
+ * its Anomaly level], see hbHubMinerApply(): all of them the first time each level is finished, the first time for
+ * each Engine (hbHubMinerEngineNumber()) and for a new best time at that level at least HBHUB_MINER_ANOMALY_BEST_MARGIN
+ * faster than the old one, HBHUB_MINER_ANOMALY_REPEAT of them otherwise), and the player leaves it. Their own game then gets its
  * Afterglow (hbHubMinerAnomalyAfterglowMs()) from that time, added to any still running, up to
  * HBHUB_MINER_AFTERGLOW_MAX_MS ahead.
  */
@@ -4740,19 +4822,34 @@ function hbHubMinerAnomalyCheck(array &$state, ?array &$given): void
     $week = hbHubMinerWeek($anomaly['state']['tick']);
     $isWeekly = hbHubMinerAnomalyKey(hbHubMinerWeeklyMods($week)) === $key;
     $record = $state['anomalies'][$key] ?? null;
-    $parts = hbHubMinerAnomalyParts($state, $anomaly['mods'], $isWeekly);
+    $level = $anomaly['level'];
+    $parts = hbHubMinerAnomalyParts($state, $anomaly['mods'], $isWeekly, $level);
     $engineNumber = hbHubMinerEngineNumber($state);
-    if ($record !== null && $record['engine'] >= $engineNumber && $ms >= $record['best']) {
-        $parts = (int) floor($parts * HBHUB_MINER_ANOMALY_REPEAT);
+    $bests = $record['bests'] ?? [];
+    $old = $bests[$level - 1] ?? null; // null: opened by a weekly one, with no time of its own yet
+    if (array_key_exists($level - 1, $bests) && $record['engine'] >= $engineNumber
+        && ($old === null || $ms > $old * (1 - HBHUB_MINER_ANOMALY_BEST_MARGIN))) {
+        $parts = (int) floor($parts * HBHUB_MINER_ANOMALY_REPEAT); // this level again, and not clearly faster
     }
-    $state['anomalies'][$key] = ['done' => ($record['done'] ?? 0) + 1, 'best' => $record !== null ? min($record['best'], $ms) : $ms,
-        'engine' => $engineNumber];
+    $bests[$level - 1] = $old === null ? $ms : min($old, $ms);
+    // A level past the next one (the weekly one's, played at the highest level of the Anomalies in it) opens the levels
+    // below it too, so they stay one after the other, but with no time (null): they count as done, so playing one later
+    // pays the repeat share, and only once it has a time of its own can beating it pay in full
+    for ($i = $level - 2; $i >= 0; $i--) {
+        if (!array_key_exists($i, $bests)) {
+            $bests[$i] = null;
+        }
+    }
+    ksort($bests);
+    $bests = array_values($bests);
+    $state['anomalies'][$key] = ['done' => ($record['done'] ?? 0) + 1, 'best' => $bests[0] ?? $record['best'] ?? $ms, 'engine' => $engineNumber,
+        'level' => count($bests), 'bests' => $bests];
     $state['cleared'] = hbHubMinerClearedList($state); // what it gives holds from now on
     if ($isWeekly) {
         $state['weeklies']++;
     }
     if ($given !== null && $state['warps'] >= 1) {
-        hbHubMinerGive($state, $given, [HBHUB_MINER_ENGINE_SOURCE_ANOMALY, $parts, $key, $ms, $isWeekly ? $week : null]);
+        hbHubMinerGive($state, $given, [HBHUB_MINER_ENGINE_SOURCE_ANOMALY, $parts, $key, $ms, $isWeekly ? $week : null, $level]);
     }
     hbHubMinerAnomalyLeave($state);
     $state['afterglow'] = min(max($state['afterglow'], $state['tick']) + hbHubMinerAnomalyAfterglowMs($anomaly['mods'], $isWeekly),
@@ -4801,7 +4898,8 @@ function hbHubMinerAdvanceGame(array &$state, int $to, int $fullUntil = PHP_INT_
  * - ['type' => 'donate', 'what' => 'ore' or 'strange', 'parts' => n]: gives n parts to the Cosmic Engine, for ore
  *   (hbHubMinerOreDonationCost(), at most hbHubMinerOrePartsMax() a day) or HBHUB_MINER_ENGINE_STRANGE_PART
  *   Strange Matter each.
- * - ['type' => 'anomalyStart', 'mods' => [id, ...]] (hbHubMinerAnomalyStart(), more than one for a stack),
+ * - ['type' => 'anomalyStart', 'mods' => [id, ...], 'level' => n] (hbHubMinerAnomalyStart(), more than one for a stack;
+ *   level left out: 1, or the weekly one's),
  *   ['type' => 'anomalyQuit'] (the run is lost), ['type' => 'anomalySave'] (hbHubMinerAnomalySave(): left, but kept),
  *   ['type' => 'anomalyResume', 'key' => key] (hbHubMinerAnomalyResume()), ['type' => 'anomalyDrop', 'key' => key]
  *   (throws a saved one away, in an Anomaly too).
@@ -4880,7 +4978,7 @@ function hbHubMinerApply(array &$state, array $action, ?array &$given = null): b
     }
 
     if ($type === 'anomalyStart') {
-        return hbHubMinerAnomalyStart($state, $action['mods'] ?? null);
+        return hbHubMinerAnomalyStart($state, $action['mods'] ?? null, $action['level'] ?? null);
     }
 
     if ($type === 'anomalyQuit') {
@@ -5328,7 +5426,9 @@ function hbHubMinerSync(PDO $db, int $userId, string $tab, bool $claim, array $a
         }
         if ($replay['given'] !== []) {
             hbHubMinerEngineGive($db, $engine, $userId, $replay['given']);
-            hbHubMinerAnomalyTimesSave($db, $userId, $replay['given']);
+            if (!$isDev) { // never on the dev site (it gives nothing anyway): the table is the live leaderboard's
+                hbHubMinerAnomalyTimesSave($db, $userId, $replay['given']);
+            }
         } elseif (!$isDev && hbHubMinerEngineRecheckDue($engine)) { // a full stage nobody can give to: is its lock met by now?
             $engine = hbHubMinerEngineRow($db, true);
             if (hbHubMinerEngineRecheckDue($engine)) {
@@ -5372,7 +5472,7 @@ function hbHubMinerSync(PDO $db, int $userId, string $tab, bool $claim, array $a
  * the last part, only $recovered is played ($actions waits) and the game stops at the last of them instead of going on
  * to $now, so the next part still comes after the save's time and counts.
  *
- * @return array{offline: ?array{ms: int, ore: float}, recovered: int, given: list<array{0: int, 1: int, 2?: string, 3?: int, 4?: ?int}>}
+ * @return array{offline: ?array{ms: int, ore: float}, recovered: int, given: list<array{0: int, 1: int, 2?: string, 3?: int, 4?: ?int, 5?: int}>}
  */
 function hbHubMinerReplay(array &$state, array $actions, array $recovered, int $now, bool $canGive = false,
     bool $moreRecovered = false): array

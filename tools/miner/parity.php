@@ -47,8 +47,10 @@ foreach (glob(__DIR__ . '/fixtures/*.json') as $file) {
         $saved = json_decode(is_string($saved) ? $saved : json_encode($saved, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
         $state = hbHubMinerNormalize($saved, (int) $save['now']);
         $start = $state;
-        $replay = hbHubMinerReplay($state, $save['actions'], $save['recovered'] ?? [], (int) $save['now']);
+        // A fixture with 'give' plays as a member who can give to the Engine, and its gifts are compared too
+        $replay = hbHubMinerReplay($state, $save['actions'], $save['recovered'] ?? [], (int) $save['now'], (bool) ($fixture['give'] ?? false));
         $rows[] = ['start' => hbHubMinerView($start), 'end' => hbHubMinerView($state), 'offline' => $replay['offline'], 'recovered' => $replay['recovered'],
+            'given' => $replay['given'],
             'storage' => storageProblems($state, (int) $save['now'])];
         $saved = hbHubMinerEncode($state); // as the database keeps it
     }

@@ -322,20 +322,24 @@ function hbHubMinerEngineRecheck(PDO $db, array &$engine): void
 
 /**
  * Puts the Anomalies a save finished (hbHubMinerReplay()'s 'given' rows from Anomalies, which have the key, the ms it
- * took and the week when it was the weekly one) in HBHub-MinerAnomalyTimes: the best time and how many times for each
- * (timeWeek 0), and again for the week when it was that week's weekly Anomaly.
+ * took, the week when it was the weekly one and its Anomaly level) in HBHub-MinerAnomalyTimes: the highest level
+ * finished, the best time at it and how many times for each (timeWeek 0), and again for the week when it was that
+ * week's weekly Anomaly. A higher level than the row's takes its time, the same level keeps the faster one, and a lower
+ * one only counts as done once more (timeBest is set before timeLevel, so it compares with the row's old level).
  */
 function hbHubMinerAnomalyTimesSave(PDO $db, int $userId, array $given): void
 {
-    $insert = $db->prepare('INSERT INTO `HBHub-MinerAnomalyTimes` (timeUserId, timeAnomaly, timeWeek, timeBest, timeDone, timeUpdatedTimestamp)
-        VALUES (?, ?, ?, ?, 1, UTC_TIMESTAMP())
-        ON DUPLICATE KEY UPDATE timeBest = LEAST(timeBest, VALUES(timeBest)), timeDone = timeDone + 1, timeUpdatedTimestamp = UTC_TIMESTAMP()');
+    $insert = $db->prepare('INSERT INTO `HBHub-MinerAnomalyTimes` (timeUserId, timeAnomaly, timeWeek, timeLevel, timeBest, timeDone, timeUpdatedTimestamp)
+        VALUES (?, ?, ?, ?, ?, 1, UTC_TIMESTAMP())
+        ON DUPLICATE KEY UPDATE
+            timeBest = IF(VALUES(timeLevel) > timeLevel, VALUES(timeBest), IF(VALUES(timeLevel) = timeLevel, LEAST(timeBest, VALUES(timeBest)), timeBest)),
+            timeLevel = GREATEST(timeLevel, VALUES(timeLevel)), timeDone = timeDone + 1, timeUpdatedTimestamp = UTC_TIMESTAMP()');
     foreach ($given as $gift) {
         if ($gift[0] !== HBHUB_MINER_ENGINE_SOURCE_ANOMALY || !isset($gift[3])) {
             continue;
         }
         foreach (array_unique([0, (int) ($gift[4] ?? 0)]) as $week) {
-            $insert->execute([$userId, $gift[2], $week, (int) $gift[3]]);
+            $insert->execute([$userId, $gift[2], $week, max(1, (int) ($gift[5] ?? 1)), (int) $gift[3]]);
         }
     }
 }
@@ -635,8 +639,9 @@ function hbHubMinerEngineBadges(PDO $db, int $userId): array
 }
 
 /**
- * $userId's weekly Anomaly medals (the medals perk): how many weeks they were 1st, 2nd and 3rd fastest at that week's
- * weekly Anomaly, [1 => n, 2 => n, 3 => n], over the weeks that are over. Banned and deleted players aren't ranked.
+ * $userId's weekly Anomaly medals (the medals perk): how many weeks they were 1st, 2nd and 3rd at that week's
+ * weekly Anomaly (the highest Anomaly level first, then the fastest at it), [1 => n, 2 => n, 3 => n], over the weeks
+ * that are over. Banned and deleted players aren't ranked.
  * Empty until the perk is done.
  *
  * @return array<int, int>
@@ -647,7 +652,7 @@ function hbHubMinerWeeklyMedals(PDO $db, int $userId): array
         return [];
     }
     $statement = $db->prepare('SELECT place, COUNT(*) AS times FROM (
-            SELECT t.timeUserId, RANK() OVER (PARTITION BY t.timeWeek ORDER BY t.timeBest) AS place
+            SELECT t.timeUserId, RANK() OVER (PARTITION BY t.timeWeek ORDER BY t.timeLevel DESC, t.timeBest) AS place
             FROM `HBHub-MinerAnomalyTimes` t
             JOIN `HBHub-Users` u ON u.userId = t.timeUserId
             WHERE t.timeWeek > 0 AND t.timeWeek < ? AND u.userStatus IS NOT NULL AND u.userStatus <> ?
@@ -660,6 +665,17 @@ function hbHubMinerWeeklyMedals(PDO $db, int $userId): array
         $medals[(int) $row['place']] = (int) $row['times'];
     }
     return $medals;
+}
+
+/**
+ * The highest Anomaly level $userId has finished of any Anomaly or stack (HBHUB_MINER_ANOMALY_LEVEL_GOAL), for their
+ * profile: 0 when they've finished none.
+ */
+function hbHubMinerAnomalyTopLevel(PDO $db, int $userId): int
+{
+    $statement = $db->prepare('SELECT COALESCE(MAX(timeLevel), 0) FROM `HBHub-MinerAnomalyTimes` WHERE timeUserId = ? AND timeWeek = 0');
+    $statement->execute([$userId]);
+    return (int) $statement->fetchColumn();
 }
 
 /**

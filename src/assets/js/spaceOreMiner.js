@@ -1340,17 +1340,29 @@
         || CONFIG.anomalyClashes.some(([a, b]) => mods.includes(a) && mods.includes(b)));
     // The rules an Anomaly's game has: each one, and its 'rules' (hbHubMinerAnomalyRules())
     const anomalyRules = (mods) => [...new Set(mods.flatMap((id) => [id, ...(ANOMALIES[id].rules ?? [])]))];
-    // Times clearedGoal once The Gauntlet is finished (hbHubMinerAnomalyGoal())
-    function anomalyGoal(mods, cleared = []) {
-        const goal = Math.min(...mods.map((id) => ANOMALIES[id].goal));
+    // Times anomalyLevelGoal for each Anomaly level after the first, one level at a time (not **, so it's PHP's number),
+    // and times clearedGoal once The Gauntlet is finished (hbHubMinerAnomalyGoal())
+    function anomalyGoal(mods, cleared = [], level = 1) {
+        let goal = Math.min(...mods.map((id) => ANOMALIES[id].goal));
+        for (let i = 1; i < level; i++) goal *= CONFIG.anomalyLevelGoal;
         return cleared.includes('gauntlet') ? goal * CONFIG.clearedGoal : goal;
     }
     // A stored goal only ever goes down (hbHubMinerAnomalyLowerGoal())
-    const anomalyLowerGoal = (anomaly, cleared) => { anomaly.goal = Math.min(anomaly.goal, anomalyGoal(anomaly.mods, cleared)); };
+    const anomalyLowerGoal = (anomaly, cleared) => {
+        anomaly.goal = Math.min(anomaly.goal, anomalyGoal(anomaly.mods, cleared, anomaly.level ?? 1));
+    };
+    // Anomaly levels: only the tiers that stack have them (hbHubMinerAnomalyHasLevels()); the highest open for a key
+    // (hbHubMinerAnomalyLevelOpen()); and the weekly one's, one below the lowest finished of the Anomalies in it, each
+    // alone, at least 1 (hbHubMinerWeeklyLevel())
+    const anomalyHasLevels = (mods) => ANOMALIES[mods[0]].tier <= CONFIG.anomalyStackTier;
+    const anomalyLevelOpen = (s, mods) => (anomalyHasLevels(mods)
+        ? Math.min((s.anomalies[anomalyKey(mods)]?.level ?? 0) + 1, CONFIG.anomalyLevelMax) : 1);
+    const weeklyLevel = (s, mods) => Math.max(1, Math.min(...mods.map((id) => s.anomalies[id]?.level ?? (s.anomalies[id] ? 1 : 0))) - 1);
     const anomalyStat = (mods) => ANOMALIES[mods[0]].stat ?? 'antimatterEarned';
-    function anomalyParts(s, mods, isWeekly) {
+    function anomalyParts(s, mods, isWeekly, level = 1) {
         let parts = 0;
         for (const id of mods) parts += ANOMALIES[id].parts ?? ANOMALY_TIERS[ANOMALIES[id].tier].parts;
+        parts *= 1 + CONFIG.anomalyLevelParts * (level - 1);
         return Math.floor(parts * CONFIG.anomalyStack ** (mods.length - 1) * (isWeekly ? CONFIG.anomalyWeekly : 1) * engineEffects(s).anomalyParts);
     }
     // How long the Afterglow from finishing one lasts, in ms (hbHubMinerAnomalyAfterglowMs())
@@ -1391,11 +1403,16 @@
     // The game being played: the Anomaly's while the player is in one (hbHubMinerGame())
     const gameOf = (s) => s.anomaly?.state ?? s;
 
-    function anomalyStart(s, mods) {
+    // level: the Anomaly level to play (undefined: 1, or the weekly one's), open, and the weekly one only at its own
+    function anomalyStart(s, mods, level = null) {
         if (s.anomaly || s.mods.length > 0 || !Array.isArray(mods) || mods.length === 0 || !mods.every((id) => typeof id === 'string')) return false;
         mods = anomalyMods(anomalyKey(mods));
         if (!mods || !mods.every((id) => anomalyTierOpen(s, ANOMALIES[id].tier)) || s.saved?.[anomalyKey(mods)]) return false; // a saved one is carried on instead
         if (stackClash(mods) && anomalyKey(mods) !== anomalyKey(weeklyMods(weekOf(s.tick)))) return false; // can't be done (an older week's weekly could be)
+        const isWeekly = anomalyKey(mods) === anomalyKey(weeklyMods(weekOf(s.tick)));
+        const fixed = isWeekly ? weeklyLevel(s, mods) : null;
+        level ??= fixed ?? 1;
+        if (!Number.isInteger(level) || (fixed !== null ? level !== fixed : level < 1 || level > anomalyLevelOpen(s, mods))) return false;
 
         let game = structuredClone({ ...s, anomaly: null, saved: {} });
         game.anomalies = {};
@@ -1410,7 +1427,7 @@
         if (ANOMALY_TIERS[ANOMALIES[mods[0]].tier].fresh) game = { ...game, ...structuredClone(CONFIG.anomalyFresh) }; // Tier III: from nothing
         newMultiverse(game);
         game.comet = { n: 0, at: game.tick + cometWait(game, 0) };
-        s.anomaly = { mods, started: s.tick, goal: anomalyGoal(mods, s.cleared ?? []), state: game };
+        s.anomaly = { mods, started: s.tick, level, goal: anomalyGoal(mods, s.cleared ?? [], level), state: game };
         s.lastAnomaly = anomalyKey(mods);
         return true;
     }
@@ -1460,14 +1477,22 @@
         const week = weekOf(anomaly.state.tick);
         const isWeekly = anomalyKey(weeklyMods(week)) === key;
         const record = s.anomalies[key] ?? null;
-        let parts = anomalyParts(s, anomaly.mods, isWeekly);
-        // All of them the first time for each Engine, and for a new best time
+        const level = anomaly.level ?? 1;
+        let parts = anomalyParts(s, anomaly.mods, isWeekly, level);
+        // All of them the first time each level is finished, the first time for each Engine, and for a new best time at it
         const number = engineNumber(s);
-        if (record !== null && (record.engine ?? 1) >= number && ms >= record.best) parts = Math.floor(parts * CONFIG.anomalyRepeat);
-        s.anomalies[key] = { done: (record?.done ?? 0) + 1, best: record !== null ? Math.min(record.best, ms) : ms, engine: number };
+        const bests = [...(record?.bests ?? (record ? [record.best] : []))];
+        const old = bests[level - 1] ?? null; // null: opened by a weekly one, with no time of its own yet
+        if (bests[level - 1] !== undefined && (record.engine ?? 1) >= number && (old === null || ms > old * (1 - CONFIG.anomalyBestMargin))) {
+            parts = Math.floor(parts * CONFIG.anomalyRepeat); // this level again, and not clearly faster
+        }
+        bests[level - 1] = old === null ? ms : Math.min(old, ms);
+        // A level past the next one (the weekly one's) opens the levels below it, with no time (null), so no full parts
+        for (let i = level - 2; i >= 0; i--) if (bests[i] === undefined) bests[i] = null;
+        s.anomalies[key] = { done: (record?.done ?? 0) + 1, best: bests[0] ?? record?.best ?? ms, engine: number, level: bests.length, bests };
         s.cleared = clearedList(s); // what it gives holds from now on
         if (isWeekly) s.weeklies = (s.weeklies ?? 0) + 1;
-        if (given !== null && s.warps >= 1) give(s, given, [CONFIG.sourceAnomaly, parts, key, ms, isWeekly ? week : null]);
+        if (given !== null && s.warps >= 1) give(s, given, [CONFIG.sourceAnomaly, parts, key, ms, isWeekly ? week : null, level]);
         anomalyLeave(s);
         s.afterglow = Math.min(Math.max(s.afterglow ?? 0, s.tick) + anomalyAfterglowMs(anomaly.mods, isWeekly), s.tick + CONFIG.afterglowMax);
     }
@@ -1643,7 +1668,7 @@
                 return result;
             }
             case 'anomalyStart':
-                return anomalyStart(s, action.mods);
+                return anomalyStart(s, action.mods, action.level);
             case 'anomalyQuit':
                 if (!s.anomaly) return false;
                 anomalyLeave(s);
@@ -6802,6 +6827,20 @@
     let anomalyBannerKey = '';
     // What the dialog asks: the key of the Anomaly to go into, 'leave', or 'resume:' / 'drop:' and the key of a saved one
     let anomalyAsked = null;
+    let anomalyAskedLevel = 1; // and the Anomaly level to go in at
+    // The Anomaly level picked for each Anomaly or stack, by key (the ‹ › buttons on its Level tile), until the page reloads
+    const levelPicked = {};
+
+    // The Anomaly level an Anomaly or stack would be played at now: this week's weekly one at its own (weeklyLevel()),
+    // Tier III at 1, and any other at the one picked, or the highest open (anomalyLevelOpen()) until one is
+    function levelFor(mods) {
+        if (anomalyKey(mods) === anomalyKey(weeklyMods(weekOf(state.tick)))) return weeklyLevel(saveState, mods);
+        const open = anomalyLevelOpen(saveState, mods);
+        return Math.min(Math.max(1, levelPicked[anomalyKey(mods)] ?? open), open);
+    }
+    // The best time at a level of an Anomaly's record (saveState.anomalies), or undefined
+    // (undefined for a level opened by a weekly one, which has no time of its own yet)
+    const levelBest = (record, level) => (record?.bests ? record.bests[level - 1] ?? undefined : level === 1 ? record?.best : undefined);
 
     const anomalyName = (key) => (anomalyMods(key ?? '') ?? []).map((id) => ANOMALIES[id].name).join(' + ') || 'an Anomaly';
 
@@ -6823,7 +6862,7 @@
         const key = anomalyKey(anomaly.mods);
         // runOre, not allOre, for what the player's own game mines meanwhile: late in the game allOre is so much bigger
         // than a run's ore that adding hours of it doesn't change the number at all (a float keeps ~16 digits)
-        return { key, record: saveState.anomalies[key] ?? null, runOre: saveState.runOre, started: anomaly.started };
+        return { key, record: saveState.anomalies[key] ?? null, runOre: saveState.runOre, started: anomaly.started, level: anomaly.level ?? 1 };
     }
 
     // After anything that can take the player into or out of an Anomaly: state is the game being played again, and how
@@ -6847,12 +6886,16 @@
         const record = saveState.anomalies[was.key];
         if (record && record.done > (was.record?.done ?? 0)) {
             const ms = saveState.tick - was.started;
-            const isBest = was.record === null || ms < was.record.best;
-            const full = anomalyParts(saveState, anomalyMods(was.key), anomalyKey(weeklyMods(weekOf(saveState.tick))) === was.key);
+            const before = levelBest(was.record, was.level);
+            const isFirst = !was.record || (was.record.bests ? was.record.bests[was.level - 1] === undefined : was.level > 1);
+            const isBest = isFirst || newForEngine(was.record) || (before !== undefined && ms <= before * (1 - CONFIG.anomalyBestMargin));
+            const full = anomalyParts(saveState, anomalyMods(was.key), anomalyKey(weeklyMods(weekOf(saveState.tick))) === was.key, was.level);
             const parts = isBest ? full : Math.floor(full * CONFIG.anomalyRepeat);
+            const levelText = anomalyHasLevels(anomalyMods(was.key)) ? ' (level ' + was.level + ')' : '';
             sound('achievement');
-            toast(ANOMALIES[anomalyMods(was.key)[0]].icon, name + ' finished in ' + formatClock(ms)
-                + (was.record === null ? ', for the first time!' : isBest ? ', a new best time!' : '.')
+            toast(ANOMALIES[anomalyMods(was.key)[0]].icon, name + levelText + ' finished in ' + formatClock(ms)
+                + (isFirst ? ', for the first time!' : before === undefined || ms < before ? ', a new best time!' : '.')
+                + (levelText && record.level > (was.record?.level ?? 0) && record.level < CONFIG.anomalyLevelMax ? ' Level ' + (record.level + 1) + ' is open now.' : '')
                 + (IS_GUEST || saveState.warps < 1 ? '' : ' +' + partsText(parts) + ' for the ' + engineNameOf(engineNumber(saveState)) + '.')
                 + ' Afterglow: your own game mines ' + CONFIG.afterglowTimes + ' times as much for the next ' + formatDuration(saveState.afterglow - saveState.tick) + '.'
                 + away, 'is-welcome', 12000);
@@ -6876,19 +6919,20 @@
             return;
         }
         const key = anomalyKey(anomaly.mods);
-        if (key !== anomalyBannerKey) {
-            anomalyBannerKey = key;
+        const level = anomaly.level ?? 1;
+        if (key + '|' + level !== anomalyBannerKey) {
+            anomalyBannerKey = key + '|' + level;
             anomalyBannerIcon.replaceChildren(iconBox('miner-anomaly-banner-box', ANOMALIES[anomaly.mods[0]].icon));
-            anomalyBannerName.textContent = 'In ' + anomalyName(key) + ':';
+            anomalyBannerName.textContent = 'In ' + anomalyName(key) + (anomalyHasLevels(anomaly.mods) ? ', level ' + level : '') + ':';
         }
         const time = anomaly.mods.includes('speedOfLight')
             ? formatClock(Math.max(0, anomaly.started + CONFIG.lightMs - state.tick)) + ' left'
             : formatClock(state.tick - anomaly.started);
         const stat = anomalyStat(anomaly.mods);
         // The Tempering Ring's perk: the best time to beat, and how far ahead or behind it the run is
-        const record = saveState.anomalies[key] ?? null;
-        const pace = engineEffectsOn('pace') && record ? ' · Best ' + formatClock(record.best)
-            + (state.tick - anomaly.started <= record.best ? ' (still ahead)' : ' (behind it now)') : '';
+        const best = levelBest(saveState.anomalies[key] ?? null, level); // at this level
+        const pace = engineEffectsOn('pace') && best !== undefined ? ' · Best ' + formatClock(best)
+            + (state.tick - anomaly.started <= best ? ' (still ahead)' : ' (behind it now)') : '';
         anomalyBannerInfo.textContent = time + ' · ' + format(state[stat]) + ' of ' + format(anomaly.goal) + ' ' + GOAL_STAT_TEXT[stat] + pace
             + (isNoAuto() ? ' · Autopilot and Auto Crunch are off in here' : '');
         // Save and leave: not in Speed of Light (its time runs on), or with anomalySavedMax saved already (anomalySave())
@@ -6902,36 +6946,83 @@
 
     // What an Anomaly's goal counts, in words (anomalyStat())
     const GOAL_STAT_TEXT = { antimatterEarned: 'Antimatter', runOre: 'ore this run', darkEarned: 'Dark Matter' };
-    function goalText(mods) {
-        const goal = format(anomalyGoal(mods, saveState.cleared ?? []));
+    function goalText(mods, level = 1) {
+        const goal = format(anomalyGoal(mods, saveState.cleared ?? [], level));
         const stat = anomalyStat(mods);
         return stat === 'runOre' ? 'mine ' + goal + ' ore in one run' : 'earn ' + goal + ' ' + GOAL_STAT_TEXT[stat] + ' in it';
     }
 
     // The parts an Anomaly or stack is worth now: in full the first time and for a new best time, and twice as many as
     // the weekly one this week
-    const partsNow = (mods) => anomalyParts(saveState, mods, anomalyKey(weeklyMods(weekOf(state.tick))) === anomalyKey(mods));
+    const partsNow = (mods, level = 1) => anomalyParts(saveState, mods, anomalyKey(weeklyMods(weekOf(state.tick))) === anomalyKey(mods), level);
     // The same for its Afterglow, as text ("an hour", "6 hours")
     const afterglowNow = (mods) => formatDuration(anomalyAfterglowMs(mods, anomalyKey(weeklyMods(weekOf(state.tick))) === anomalyKey(mods)));
 
     // An Anomaly's or stack's numbers as tiles in a <dl> (.miner-anomaly-stats): the goal, the parts and Afterglow it's
-    // worth now, and the best time at it (record, from saveState.anomalies, or null)
+    // worth now, and the best time at it (record, from saveState.anomalies, or null). With levels (anomalyHasLevels()), all of it is
+    // for the level it would be played at (levelFor()), with a Level tile to pick it (‹ ›, data-level-step) and the
+    // highest level finished.
     function anomalyStats(list, mods, record) {
         const stat = anomalyStat(mods);
+        const hasLevels = anomalyHasLevels(mods);
+        const level = levelFor(mods);
+        const best = levelBest(record, level);
         list.replaceChildren(...[
-            ['Goal', format(anomalyGoal(mods, saveState.cleared ?? [])) + ' ' + (stat === 'runOre' ? 'ore in a run' : GOAL_STAT_TEXT[stat])],
-            ['Parts', format(partsNow(mods))],
+            ...(hasLevels ? [['Level', levelPicker(mods, level)]] : []),
+            ['Goal', format(anomalyGoal(mods, saveState.cleared ?? [], level)) + ' ' + (stat === 'runOre' ? 'ore in a run' : GOAL_STAT_TEXT[stat])],
+            ['Parts', format(partsNow(mods, level))],
             ['Afterglow', afterglowNow(mods)],
-            ['Best time', record ? formatClock(record.best) : '-'],
+            [hasLevels ? 'Best at level ' + level : 'Best time', best !== undefined ? formatClock(best) : '-'],
+            ...(hasLevels ? [['Highest level', record ? 'Level ' + (record.level ?? 1) : 'None yet']] : []),
             // what finishing it gives for good (HBHUB_MINER_CLEARED_*), the Tier III ones'
             ...(mods.length === 1 && ANOMALIES[mods[0]].reward ? [['Reward', ANOMALIES[mods[0]].reward]] : []),
         ].map(([name, value]) => {
             const tile = element('div', 'miner-anomaly-stat' + (name === 'Reward' ? ' is-wide' : ''));
-            tile.append(element('dt', '', name), element('dd', '', value));
+            const dd = element('dd', '', typeof value === 'string' ? value : '');
+            if (typeof value !== 'string') dd.append(value);
+            tile.append(element('dt', '', name), dd);
             return tile;
         }));
         return list;
     }
+
+    // The Level tile's picker: ‹ Level N › for any level from 1 to the highest open, or the weekly one's own level, which
+    // isn't picked (the highest level finished of any Anomaly in it)
+    function levelPicker(mods, level) {
+        const key = anomalyKey(mods);
+        const box = element('span', 'miner-level-picker');
+        if (key === anomalyKey(weeklyMods(weekOf(state.tick)))) {
+            box.append(element('span', 'miner-level-number', String(level)));
+            box.title = 'The weekly Anomaly is played one level below the lowest you\'ve finished of the Anomalies in it.';
+            return box;
+        }
+        const open = anomalyLevelOpen(saveState, mods);
+        const step = (by, text, label) => {
+            const button = element('button', 'miner-level-step', text);
+            button.type = 'button';
+            button.dataset.levelKey = key;
+            button.dataset.levelStep = String(by);
+            button.disabled = level + by < 1 || level + by > open;
+            button.setAttribute('aria-label', label);
+            return button;
+        };
+        box.append(step(-1, '‹', 'A level lower'), element('span', 'miner-level-number', String(level)), step(1, '›', 'A level higher'));
+        box.title = 'Levels 1 to ' + open + ' are open. Finish a level to open the next.';
+        return box;
+    }
+    // A ‹ or › anywhere in the Anomalies view: picks that level and shows its numbers, keeping the focus on the button
+    root.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-level-step]');
+        if (!button || button.disabled) return;
+        const { levelKey: key, levelStep: by } = button.dataset;
+        const mods = anomalyMods(key);
+        if (!mods) return;
+        levelPicked[key] = levelFor(mods) + Number(by);
+        const inStack = button.closest('[data-miner-stack-stats]') !== null;
+        renderAnomalies();
+        const again = root.querySelector((inStack ? '[data-miner-stack-stats] ' : '') + `[data-level-key="${CSS.escape(key)}"][data-level-step="${by}"]`);
+        (again && !again.disabled ? again : root.querySelector(`[data-level-key="${CSS.escape(key)}"]:not(:disabled)`))?.focus();
+    });
 
     // A row per Anomaly in mods with its badge, name and rule (the weekly one's, and Go in's dialog says the same)
     const anomalyRuleRows = (mods) => mods.map((id) => {
@@ -6975,8 +7066,9 @@
         weeklyName.textContent = anomalyName(key);
         weeklyRules.replaceChildren(...anomalyRuleRows(mods));
         anomalyStats(weeklyStats, mods, record);
-        weeklyBest.textContent = record ? 'Finished ' + (record.done === 1 ? 'once' : record.done + ' times') + '.'
-            + (newForEngine(record) ? ' Not finished for this build yet: full parts.' : '') : 'You haven\'t finished it yet.';
+        weeklyBest.textContent = (record ? 'Finished ' + (record.done === 1 ? 'once' : record.done + ' times') + '.'
+            + (newForEngine(record) ? ' Not finished for this build yet: full parts.' : '') : 'You haven\'t finished it yet.')
+            + ' It\'s played at level ' + levelFor(mods) + ', one below the lowest you\'ve finished of the Anomalies in it.';
         weeklyStart.dataset.anomalyStart = key;
         weeklyStart.disabled = !canStart(mods);
     }
@@ -7032,7 +7124,8 @@
         const week = weekOf(state.tick);
         const key = JSON.stringify(saveState.anomalies) + '|' + (saveState.anomaly ? anomalyKey(saveState.anomaly.mods) : '')
             + '|' + Object.keys(ANOMALY_TIERS).map((tier) => anomalyTierOpen(saveState, Number(tier))).join() + '|' + week + '|' + saveState.engineStage
-            + '|' + stackPicked.join() + '|' + (saveState.lastAnomaly ?? '') + '|' + Object.keys(saveState.saved ?? {}).join();
+            + '|' + stackPicked.join() + '|' + (saveState.lastAnomaly ?? '') + '|' + Object.keys(saveState.saved ?? {}).join()
+            + '|' + JSON.stringify(levelPicked);
         if (key === anomaliesKey) return;
         anomaliesKey = key;
         renderSaved();
@@ -7084,7 +7177,8 @@
                 const name = element('div', 'miner-anomaly-head');
                 name.append(element('p', 'miner-anomaly-name', anomaly.name),
                     element('p', 'miner-anomaly-state', isIn ? 'You\'re in it' : isSaved ? 'Saved' : record
-                        ? 'Finished ' + (record.done === 1 ? 'once' : record.done + ' times') : 'Not finished yet'));
+                        ? 'Finished ' + (record.done === 1 ? 'once' : record.done + ' times')
+                            + (anomalyHasLevels([id]) ? ', up to level ' + (record.level ?? 1) : '') : 'Not finished yet'));
                 top.append(badge, name);
                 item.append(top, element('p', 'miner-anomaly-text', anomaly.text), anomalyStats(element('dl', 'miner-anomaly-stats'), [id], record));
                 if (newForEngine(record)) item.append(element('p', 'miner-anomaly-new', 'Not finished for this build yet: full parts.'));
@@ -7117,7 +7211,7 @@
             const main = element('div', 'miner-anomaly-saved-main');
             const bar = element('span', 'miner-engine-part-bar');
             bar.style.setProperty('--progress', Math.round(Math.min(1, have / anomaly.goal) * 100) + '%');
-            main.append(element('p', 'miner-anomaly-name', anomalyName(key)), bar,
+            main.append(element('p', 'miner-anomaly-name', anomalyName(key) + (anomalyHasLevels(anomaly.mods) ? ', level ' + (anomaly.level ?? 1) : '')), bar,
                 element('p', 'miner-anomaly-state', 'Saved ' + formatClock(anomaly.state.tick - anomaly.started) + ' in, with '
                     + format(have) + ' of ' + format(anomaly.goal) + ' ' + GOAL_STAT_TEXT[stat]));
             const resume = element('button', 'casino-btn casino-btn-primary', 'Carry on');
@@ -7165,8 +7259,9 @@
         }
         const tiers = mods.map((id) => ANOMALY_TIERS[ANOMALIES[id].tier]);
         anomalyAsked = key;
-        anomalyDialogTitle.textContent = 'Go into ' + anomalyName(key) + '?';
-        anomalyDialogText.textContent = mods.map((id) => ANOMALIES[id].text).join(' ') + ' To finish it, ' + goalText(mods) + '. '
+        anomalyAskedLevel = levelFor(mods);
+        anomalyDialogTitle.textContent = 'Go into ' + anomalyName(key) + (anomalyHasLevels(mods) ? ' at level ' + anomalyAskedLevel : '') + '?';
+        anomalyDialogText.textContent = mods.map((id) => ANOMALIES[id].text).join(' ') + ' To finish it, ' + goalText(mods, anomalyAskedLevel) + '. '
             + (tiers[0].fresh ? 'You start from nothing: no skills, no Strange Matter and no upgrades'
                 : 'You start with your skills and Strange Matter, but no Dark Matter or Antimatter'
                     + (tiers.some((tier) => tier.noAuto) ? ', and Autopilot and Auto Crunch are off' : ''))
@@ -7209,7 +7304,7 @@
             const isResume = anomalyAsked.startsWith('resume:');
             const key = isResume ? anomalyAsked.slice(7) : anomalyAsked;
             const mods = anomalyMods(key);
-            if (!act(isResume ? { type: 'anomalyResume', key } : { type: 'anomalyStart', mods })) return;
+            if (!act(isResume ? { type: 'anomalyResume', key } : { type: 'anomalyStart', mods, level: anomalyAskedLevel })) return;
             sound('rip');
             shake('is-ripping');
             toast(ANOMALIES[mods[0]].icon, (isResume ? 'Back in ' : 'Welcome to ') + anomalyName(key) + '. ' + mods.map((id) => ANOMALIES[id].text).join(' '), 'is-comet', 7000);
