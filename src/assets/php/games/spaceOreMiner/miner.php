@@ -1034,13 +1034,13 @@ const HBHUB_MINER_ANOMALIES = [
     'nakedSingularity' => ['name' => 'Naked Singularity', 'icon' => 'strangelet', 'tier' => 3, 'goal' => 1e5, 'parts' => 800,
         'reward' => 'Electrons go 5 energy levels higher',
         'text' => 'No twist at all, just the whole game from nothing, past a Big Rip: earn ten times the Antimatter one needs.'],
-    // Iron Universe's goal (12 Dec 2026, back to 1e21 after a day at 2e23 on dev): the sim fitted to the three real runs
-    // on the live database (tools/miner/README.md, "Iron Universe's goal") puts 1e21 at about 1,300 h for a player online
-    // 6 minutes a day and 85 h at 2 hours, near the geometric middle of the two limits (3e20 keeps idle players near
-    // 500 h, 5e22 keeps active ones above Hands Only and Naked Singularity). A goal can be lowered later without hurting
-    // anyone, never raised: a stored goal only ever goes down (hbHubMinerAnomalyLowerGoal()), so a run started at 2e23
-    // gets 1e21 at the next check.
-    'ironUniverse' => ['name' => 'Iron Universe', 'icon' => 'rig', 'tier' => 3, 'goal' => 1e21, 'stat' => 'runOre',
+    // Iron Universe's goal (14 Dec 2026, down from 1e21): the real runs on the live database (921 h and 341 h, neither
+    // finished) are far past the 200-250 h aim, and 3e20 is the idle limit of the sim fitted to them (tools/miner/README.md,
+    // "Iron Universe's goal"): it keeps players online 6-15 minutes a day near 500-1,000 h instead of 600-1,300. A goal can
+    // be lowered later without hurting anyone, never raised: a stored goal only ever goes down
+    // (hbHubMinerAnomalyLowerGoal()), so a run started at 1e21 (or at 2e23, on dev for a day) gets 3e20 at the next check,
+    // and one already past it finishes then.
+    'ironUniverse' => ['name' => 'Iron Universe', 'icon' => 'rig', 'tier' => 3, 'goal' => 3e20, 'stat' => 'runOre',
         'reward' => 'Strange Matter\'s base +0.001',
         'text' => 'No Warp Jumps at all: mine everything in one run.'],
     'handsOnly' => ['name' => 'Hands Only', 'icon' => 'neutronFist', 'tier' => 3, 'goal' => 1e6, 'stat' => 'darkEarned',

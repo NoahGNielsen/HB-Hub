@@ -180,7 +180,8 @@ smaller step (`_SOFT_RATIO` nearer 1) would only make it last a few more days.
   Universe) with that player and logs the goal that takes `want` hours, the round goals between 200 and 250 h with and
   without The Gauntlet's −15%, and how long the goal in the game takes now (`sim/calibrate-<name>.log`, ending in a
   `RESULT` line). 12 Dec 2026: this gave Iron Universe 2e23 for a day (Engine stage 14, a Warp Jump at every Dark
-  Matter, 2.3 h a day: 205 h), but real play turned out far slower (below), so the goal went back to 1e21.
+  Matter, 2.3 h a day: 205 h), but real play turned out far slower (below), so the goal went back to 1e21, and on
+  14 Dec 2026 down to 3e20.
 - `ironRuns.sql` is a read-only query for phpMyAdmin: every Iron Universe run on the live database (finished, in
   progress or saved), with its hours, runOre, goal, Engine stage, clicks and comets. The sim's day lines carry clicks
   and comets too, so a real run can be matched. 12 Dec 2026: the three real runs were 4-40 times slower than the
@@ -191,9 +192,16 @@ smaller step (`_SOFT_RATIO` nearer 1) would only make it last a few more days.
   Anomalies at 0.1-2 hours a day with the fitted player (the sim's online time 0.79 of the real one, 0.77 clicks a
   second, Engine 14; Hands Only at 3 clicks a second too) into `sim/grid-*.log`.
 
-## Iron Universe's goal: 1e21 (12 Dec 2026)
+## Iron Universe's goal: 3e20 (14 Dec 2026; 1e21 from 12 Dec)
 
 The basis, to look at again once more runs have finished (`ironRuns.sql` for the real runs, `sim/grid.sh` for the grid).
+
+**14 Dec 2026: down to 3e20.** Two days on, the two longest real runs were at 921 h (the owner's, saved) and 341 h
+(Player A's, active), and neither had finished: both far past the 200-250 h aim. 3e20 is the idle limit from the grid
+below (the goal that keeps players online 0.1-0.25 h a day near 500 h: 1,045 h and 480 h, against 1,296 and 612 at
+1e21). An active player (1-2 h a day) now takes 72-156 h, under Hands Only and Naked Singularity, which the 12 Dec choice
+already didn't meet at 1e21; the idle players were the bigger problem. Goals only ever go down, so every run in progress
+or saved gets 3e20 at its next check, and one already past it (the owner's, at 1.41e20 on 12 Dec, isn't) finishes then.
 
 **The real runs** on the live database on 12 Dec 2026. None had finished. Hours are from the run's start to its last
 save; a saved run's clock goes on, and it catches up as time away when it's resumed.
@@ -212,15 +220,15 @@ The four Gauntlet-calibrated players (1.2-3.7 h a day, 3 clicks a second) were 4
 **The grid**: hours to finish with the fitted player (the sim's online time 0.79 of the real one, 0.77 clicks a second,
 Engine stage 14), without The Gauntlet's −15%. "never": not done in 75 days (1,800 h).
 
-| Online a day | IU 2e18 | IU 1e19 | IU 5e19 | IU 1e20 | IU 3e20 | **IU 1e21** | IU 1e22 | IU 3e22 | IU 1e23 | Hands Only (0.77 cps) | Hands Only (3 cps) | Naked Singularity |
+| Online a day | IU 2e18 | IU 1e19 | IU 5e19 | IU 1e20 | **IU 3e20** | IU 1e21 | IU 1e22 | IU 3e22 | IU 1e23 | Hands Only (0.77 cps) | Hands Only (3 cps) | Naked Singularity |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.1 h | 432 | 576 | 814 | 924 | 1,045 | **1,296** | never | never | never | never | never | never |
-| 0.25 h | 225 | 300 | 336 | 348 | 480 | **612** | 1,032 | 1,344 | never | never | 684 | 1,200 |
-| 0.5 h | 132 | 156 | 240 | 264 | 300 | **333** | 468 | 672 | 948 | 1,104 | 468 | 792 |
-| 1 h | 84 | 96 | 108 | 132 | 156 | **168** | 288 | 396 | 612 | 516 | 228 | 420 |
-| 2 h | 36 | 48 | 48 | 49 | 72 | **85** | 156 | 217 | 300 | 240 | 97 | 229 |
+| 0.1 h | 432 | 576 | 814 | 924 | **1,045** | 1,296 | never | never | never | never | never | never |
+| 0.25 h | 225 | 300 | 336 | 348 | **480** | 612 | 1,032 | 1,344 | never | never | 684 | 1,200 |
+| 0.5 h | 132 | 156 | 240 | 264 | **300** | 333 | 468 | 672 | 948 | 1,104 | 468 | 792 |
+| 1 h | 84 | 96 | 108 | 132 | **156** | 168 | 288 | 396 | 612 | 516 | 228 | 420 |
+| 2 h | 36 | 48 | 48 | 49 | **72** | 85 | 156 | 217 | 300 | 240 | 97 | 229 |
 
-**The choice.** The two limits can't both be met: about 3e20 keeps idle players (0.1-0.25 h a day) near 500 h, and
+**The choice on 12 Dec** (1e21, since lowered to 3e20, above). The two limits can't both be met: about 3e20 keeps idle players (0.1-0.25 h a day) near 500 h, and
 about 5e22 keeps active ones (1-2 h a day) above Hands Only and Naked Singularity. 1e21 is near the geometric middle.
 At 1e21 an active player still finishes Iron Universe before Hands Only and Naked Singularity (85-168 h against
 97-516 h), so that rule isn't met yet. A goal can be lowered later without hurting anyone (a stored goal only ever goes

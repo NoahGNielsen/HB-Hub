@@ -5,8 +5,8 @@
 --          active:   the run they're in now ('anomaly'): hours = from its start to its last save
 --          saved:    a run put aside ('saved'): hours = from its start to when it was put aside (its clock runs on
 --                    meanwhile, and it catches up as time away when they go back in)
--- runOre   the ore mined in the run so far (what the goal counts); goal = the goal stored in the run (1e21 if started on
---          main, 2e23 if started on dev)
+-- runOre   the ore mined in the run so far (what the goal counts); goal = the goal stored in the run (3e20 from 14 Dec
+--          2026; 1e21 if started on main before, 2e23 if started on dev for a day; a stored goal goes down at the next check)
 -- clicks, comets: in the run, as a hint of how much of it was played online (3 clicks a second = 10,800 an hour)
 -- hoursSinceSave: how long ago the save was written (the run hasn't moved since)
 -- startedUtc: when the run started (UTC), from its start tick
