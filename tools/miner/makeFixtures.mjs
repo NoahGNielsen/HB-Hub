@@ -686,6 +686,12 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
         write('bounceGoalThird', { start: base(9309, { bounces: 2, bounceStarted: T0 - 9 * 86400000, runOre: 5e120 }), saves });
     }
     {
+        // The Bounced skin: worn after a bounce, turned away before one (its 'bounces' unlock)
+        const saves = playing(T0, 2, tick({ 1: [{ type: 'skin', id: 'bounced' }] }));
+        write('bounceSkin', { start: base(9310, { bounces: 1, bounceStarted: T0 - 86400000, runOre: 1e60 }), saves });
+        write('bounceSkinLocked', { start: base(9311, { runOre: 1e60 }), saves });
+    }
+    {
         const saves = playing(T0, 2, tick({ 1: [{ type: 'anomalyStart', mods: ['deadHands'] }], 3: [{ type: 'bounce' }, { type: 'bounceBuy', id: 'autoRip' }] }));
         write('bounceAnomaly', { start: base(9305, {
             bounces: 3, bounceStarted: T0 - 86400000, bouncePoints: 200,

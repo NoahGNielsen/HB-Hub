@@ -5944,19 +5944,20 @@
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="gauntlet"] { --rock-light: #fff1a0; --rock: #ff7a1a; --rock-dark: #4a0a00; --rock-glow: rgba(255, 90, 0, 0.6); }
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="engineCore"] { --rock-light: #e0ffff; --rock: #2fd4e8; --rock-dark: #0a2a4a; --rock-glow: rgba(60, 230, 255, 0.55); }
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="ignition"] { --rock-light: #ffffff; --rock: #ffd23a; --rock-dark: #c0200a; --rock-glow: rgba(255, 200, 60, 0.7); }
+:is(.miner-asteroid, .miner-shop-swatch)[data-skin="bounced"] { --rock-light: #ffe3f6; --rock: #ff7ad9; --rock-dark: #5a0a44; --rock-glow: rgba(255, 122, 217, 0.6); }
 
 :is(.miner-asteroid, .miner-shop-swatch):is([data-skin="nakedSingularity"], [data-skin="ironUniverse"], [data-skin="handsOnly"], [data-skin="gauntlet"],
-  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"]) {
+  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"], [data-skin="bounced"]) {
   animation: var(--skin-animation);
 }
 
 .miner-asteroid:is([data-skin="nakedSingularity"], [data-skin="ironUniverse"], [data-skin="handsOnly"], [data-skin="gauntlet"],
-  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"]).is-hit {
+  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"], [data-skin="bounced"]).is-hit {
   animation: miner-hit 0.15s ease, var(--skin-animation);
 }
 
 .miner-asteroid:is([data-skin="nakedSingularity"], [data-skin="ironUniverse"], [data-skin="handsOnly"], [data-skin="gauntlet"],
-  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"]).is-hit-again {
+  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"], [data-skin="bounced"]).is-hit-again {
   animation: miner-hit-again 0.15s ease, var(--skin-animation);
 }
 
@@ -5966,6 +5967,14 @@
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="gauntlet"] { --skin-animation: miner-skin-gauntlet 1.6s ease-in-out infinite alternate; }
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="engineCore"] { --skin-animation: miner-skin-core 2.4s ease-in-out infinite alternate; }
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="ignition"] { --skin-animation: miner-skin-ignition 1.2s ease-in-out infinite alternate; }
+/* Big Bounce's: squashes and springs back, like the ball in its view */
+:is(.miner-asteroid, .miner-shop-swatch)[data-skin="bounced"] { --skin-animation: miner-skin-bounce 1.4s ease-in-out infinite; }
+
+@keyframes miner-skin-bounce {
+  0%, 100% { scale: 1; }
+  45% { scale: 1.08 0.9; }
+  60% { scale: 0.95 1.06; }
+}
 
 /* A black hole whose light ring flares and dims */
 @keyframes miner-skin-singularity {
@@ -6008,6 +6017,14 @@
 /* A player's title on the leaderboard, small under their name */
 .miner-board-title {
   font-weight: 600;
+}
+
+/* How many Big Bounces a player has made, next to their name (x3), in the Big Bounce's pink */
+.miner-board-bounces {
+  margin-left: 4px;
+  font-size: 0.8em;
+  font-weight: 700;
+  color: var(--miner-bounce);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,7 +4,9 @@
 // comets), Dark Matter earned in this universe, Antimatter earned in this multiverse, Strange Matter ever earned, Warp
 // Jumps, clicks and achievements. Sorted by any column with ?sort=column&dir=asc|desc, which the headings link to.
 // The other tabs (?board=, LEADERBOARD_BOARDS): rising is the same list for the players who haven't learned the whole
-// skill tree yet (saveSkills), so the ones still on their way have a board of their own. starbound and starboundAll list who
+// skill tree yet (saveSkills), so the ones still on their way have a board of their own. bounces lists who has made the
+// most Big Bounces (saveBounces), then the fastest one (saveBounceBest); it and the first two show the count by the
+// name (x3). starbound and starboundAll list who
 // has given the most Engine Parts to the Cosmic Engine, from HBHub-MinerContributions
 // (assets/php/games/spaceOreMiner/engine.php): to the one being built, and to every Engine ever, with how many came from
 // Strange Matter, ore, Engine Shifts and Anomalies. They're always by parts. anomalies has the fastest times for one
@@ -37,6 +39,7 @@ const LEADERBOARD_COLUMNS = [ // sort => [heading, which way it sorts first, the
 const LEADERBOARD_BOARDS = [ // ?board= => the tab's text
     'players' => 'Players',
     'rising' => 'Rising',
+    'bounces' => 'Big Bounces',
     'starbound' => 'Starbound contributors',
     'starboundAll' => 'Starbound contributors, all time',
     'anomalies' => 'Anomaly times',
@@ -100,6 +103,16 @@ function leaderboardClock(int $ms): string
 }
 
 /**
+ * A long time, like a Big Bounce's: 3 d 4 h, or 5 h 12 min under a day.
+ */
+function leaderboardDuration(int $ms): string
+{
+    $minutes = intdiv($ms, 60000);
+    $hours = intdiv($minutes, 60);
+    return $hours >= 24 ? intdiv($hours, 24) . ' d ' . ($hours % 24) . ' h' : $hours . ' h ' . ($minutes % 60) . ' min';
+}
+
+/**
  * An Anomaly's (or a stack's) name, from its key: the names joined with +.
  */
 function leaderboardAnomalyName(string $key): string
@@ -119,9 +132,12 @@ function leaderboardPlayer(array $row, array $titles): string
         . '<noscript><img src="' . htmlspecialchars($avatarSrc) . '" alt="" loading="lazy"></noscript>'
         : htmlspecialchars(mb_strtoupper(mb_substr($row['userName'], 0, 1)));
     $title = isset($titles[$rowUserId]) ? '<span class="casino-table-unit miner-board-title">' . htmlspecialchars($titles[$rowUserId]) . '</span>' : '';
+    // How many Big Bounces they've made, by the name, on the tabs that have it (saveBounces)
+    $bounces = (int) ($row['saveBounces'] ?? 0);
+    $bounceMark = $bounces > 0 ? ' <span class="miner-board-bounces" title="' . $bounces . ' Big Bounce' . ($bounces === 1 ? '' : 's') . '">&times;' . $bounces . '</span>' : '';
     return '<a class="casino-player" href="' . htmlspecialchars(hbHubProfileUrl($rowUserId, $_SERVER['REQUEST_URI'])) . '">'
         . '<span class="casino-avatar" aria-hidden="true">' . $avatar . '</span>'
-        . '<span class="casino-player-name">' . htmlspecialchars($row['userName']) . $title . '</span></a>';
+        . '<span class="casino-player-name">' . htmlspecialchars($row['userName']) . $bounceMark . $title . '</span></a>';
 }
 
 $db = hbHubDatabase();
@@ -205,7 +221,7 @@ $podium = $sort !== 'player' && $dir === LEADERBOARD_COLUMNS[$sort][1];
 $rows = [];
 if (in_array($board, LEADERBOARD_SORTED_BOARDS, true)) {
     $statement = $db->prepare('SELECT s.userId, u.userName, u.userAvatarAttachmentId, s.saveOreAllTime, s.saveOrePerSecond,
-            s.saveDarkMatter, s.saveAntimatter, s.saveStrangeMatter, s.saveWarps, s.saveClicks, s.saveAchievements
+            s.saveDarkMatter, s.saveAntimatter, s.saveStrangeMatter, s.saveWarps, s.saveClicks, s.saveAchievements, s.saveBounces
         FROM ' . hbHubMinerSavesTable() . ' s
         JOIN `HBHub-Users` u ON u.userId = s.userId
         WHERE s.saveOreAllTime > 0 AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . ($board === 'rising' ? ' AND s.saveSkills < ?' : '') . '
@@ -215,7 +231,21 @@ if (in_array($board, LEADERBOARD_SORTED_BOARDS, true)) {
     $rows = $statement->fetchAll();
 }
 
-$titles = hbHubMinerTitles($db, array_map(static fn (array $row): int => (int) $row['userId'], [...$rows, ...$engineRows, ...$anomalyRows]));
+// The Big Bounces tab: everyone who has made one, the most first, then the fastest bounce (one who has only made the
+// first has no time yet, so comes after the ones who have), then the most Strange Matter
+$bounceRows = [];
+if ($board === 'bounces') {
+    $statement = $db->prepare('SELECT s.userId, u.userName, u.userAvatarAttachmentId, s.saveBounces, s.saveBounceBest, s.saveStrangeMatter
+        FROM ' . hbHubMinerSavesTable() . ' s
+        JOIN `HBHub-Users` u ON u.userId = s.userId
+        WHERE s.saveBounces > 0 AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . '
+        ORDER BY s.saveBounces DESC, s.saveBounceBest = 0, s.saveBounceBest, s.saveStrangeMatter DESC, u.userName
+        LIMIT ' . LEADERBOARD_ROWS);
+    $statement->execute([LEADERBOARD_STATUS_BANNED]);
+    $bounceRows = $statement->fetchAll();
+}
+
+$titles = hbHubMinerTitles($db, array_map(static fn (array $row): int => (int) $row['userId'], [...$rows, ...$engineRows, ...$anomalyRows, ...$bounceRows]));
 
 /**
  * The heading's link: the other way round when it's already sorted by it, otherwise the way it sorts first. On the
@@ -287,6 +317,42 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
                                     <td><?= number_format((int) $row['fromOre']) ?></td>
                                     <td><?= number_format((int) $row['fromShifts']) ?></td>
                                     <td><?= number_format((int) $row['fromAnomalies']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </section>
+        <?php elseif ($board === 'bounces'): ?>
+        <p class="casino-intro">
+            Who has made the most Big Bounces, then who made one the fastest (from one bounce to the next, so the first
+            doesn't count). It's updated every time their game saves.
+        </p>
+
+        <section class="casino-card casino-board" aria-label="Big Bounces">
+            <?php if ($bounceRows === []): ?>
+                <p class="casino-hint">Nobody has made a Big Bounce yet. <a href="/games/ore-mining-inc/?view=bigBounce">Be the first!</a></p>
+            <?php else: ?>
+                <div class="casino-table-wrap">
+                    <table class="casino-table">
+                        <thead>
+                            <tr>
+                                <th scope="col"><span class="casino-rank">#</span></th>
+                                <th scope="col">Player</th>
+                                <th scope="col" aria-sort="descending">Big Bounces</th>
+                                <th scope="col">Fastest bounce</th>
+                                <th scope="col">Strange Matter</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($bounceRows as $index => $row): ?>
+                                <tr<?= (int) $row['userId'] === $userId ? ' class="is-you"' : '' ?>>
+                                    <td class="casino-rank"<?= $index < 3 ? ' data-podium="' . ($index + 1) . '"' : '' ?>><?= $index + 1 ?></td>
+                                    <td><?= leaderboardPlayer($row, $titles) ?></td>
+                                    <td><?= number_format((int) $row['saveBounces']) ?></td>
+                                    <td><?= (int) $row['saveBounceBest'] > 0 ? leaderboardDuration((int) $row['saveBounceBest']) : '&ndash;' ?></td>
+                                    <td><?= number_format((int) $row['saveStrangeMatter']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

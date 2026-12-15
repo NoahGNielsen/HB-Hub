@@ -1782,6 +1782,7 @@
         if (unlock.crew) return (s.crews ?? []).includes(unlock.crew);
         if (unlock.shop) return (s.bought ?? []).includes(id);
         if (unlock.planet) return planetReached(s, unlock.planet);
+        if (unlock.bounces) return (s.bounces ?? 0) >= unlock.bounces;
         return false;
     }
 
@@ -3457,10 +3458,12 @@
     // Where a skin comes from: how to get it (not had yet), or where it came from (had). The Shard Shop's say what they
     // look like instead, with their price while they're still in the shop.
     const SKIN_UNLOCK_TEXT = (unlock) => (unlock.anomaly ? 'Finish ' + ANOMALIES[unlock.anomaly].name + '.'
+        : unlock.bounces ? 'Make your first Big Bounce.'
         : unlock.planet ? 'Dig to the centre of ' + PLANETS[unlock.planet].called + ' in the Milky Way.'
         : unlock.stage ? 'Comes with the ' + engineNameOf(Math.ceil(unlock.stage / CONFIG.engineStageTotal)) + '\'s ' + ENGINE_STAGES[unlock.stage - 1].name + '.'
             : 'For everyone who gives parts to the ' + engineNameOf(unlock.crew) + '\'s last stage, ' + ENGINE_STAGES[unlock.crew * CONFIG.engineStageTotal - 1].name + '.');
     const SKIN_FROM_TEXT = (unlock) => (unlock.anomaly ? 'For finishing ' + ANOMALIES[unlock.anomaly].name + '.'
+        : unlock.bounces ? 'For your first Big Bounce.'
         : unlock.planet ? 'For digging to the centre of ' + PLANETS[unlock.planet].called + '.'
         : unlock.stage ? 'From the ' + engineNameOf(Math.ceil(unlock.stage / CONFIG.engineStageTotal)) + '\'s ' + ENGINE_STAGES[unlock.stage - 1].name + '.'
             : 'For giving parts to the ' + engineNameOf(unlock.crew) + '\'s last stage.');

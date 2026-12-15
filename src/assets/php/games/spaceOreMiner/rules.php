@@ -78,7 +78,10 @@ $rulesNumber = static function (float $number): string {
         Antimatter-opgraderingerne), Quick Learner (50 % flere Bounce Points), Archivist (dobbelt så meget Human Knowledge),
         Auto Buyer (Auto Buy uden Dark Matter-opgraderingen), Wider Cap (grænsen hæves med
         <?= HBHUB_MINER_BOUNCE_SOFTCAP_WIDE ?> i stedet) og Echoes. Intet af det virker i en Anomaly, og dine præstationer,
-        Project Starbound, Anomalies, Milky Way og Star Shards bliver, hvor de er.
+        Project Starbound, Anomalies, Milky Way og Star Shards bliver, hvor de er. Din første Big Bounce giver
+        asteroideskinnet Bounced, og ranglisten viser, hvor mange du har lavet, ved dit navn og på fanen Big Bounces (flest
+        først, så den hurtigste). Fra <?= HBHUB_MINER_TITLES['bouncer']['bounces'] ?> Big Bounces får du titlen
+        <?= HBHUB_MINER_TITLES['bouncer']['name'] ?> på ranglisten.
     </li>
     <li>
         Strange Matter bruges i færdighedstræet, på <?= count(HBHUB_MINER_SKILLS) ?> færdigheder, du beholder for altid. Det

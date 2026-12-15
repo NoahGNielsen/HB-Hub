@@ -261,7 +261,9 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 testsidens rangliste og slettes sammen med din konto.
                                 Spillet registrerer i din browser, hvordan du klikker, for at opdage autoklikkere, men sender kun, om et
                                 klik lignede en autoklikker, og det gemmes ikke. Ranglisten viser kun totaler, og fanen Rising viser kun
-                                spillere, der ikke har lært hele færdighedstræet.
+                                spillere, der ikke har lært hele færdighedstræet. Har du lavet Big Bounces, vises antallet ved dit navn
+                                på ranglisten, og fanen Big Bounces viser antallet, din hurtigste Big Bounce og din Strange Matter; fra
+                                5 får du titlen Perpetual Bouncer på ranglisten.
                             </li>
                             <li><strong>Synligt for alle med en konto:</strong> det højeste niveau, du har gennemført, din bedste tid på det og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil, og fra niveau 2 viser din profil dit højeste Anomaly-niveau.</li>
                             <li><strong>Synligt for alle med en konto:</strong> de Starbound Parts, du bidrager med til Project Starbound: antal, kilde (malm, Strange Matter, et Shift eller en Anomaly og din tid), hvilket byggeri og trin, og hvornår. Dit navn og dine bidrag vises i listen over seneste bidrag, top 10, ranglistens Project Starbound-faner og, når Starforges Alloy Bins er bygget, i Hall of Engines (top 3 pr. færdigt byggeri). Bidrag kan give mærker på din profil. Byggeriernes låse tæller antallet af forskellige spillere uden at vise, hvem de er. Når et trin bliver færdigt, får alle, der har lavet et Warp Jump, en notifikation, der ikke nævner, hvem der hjalp.</li>

@@ -1164,7 +1164,8 @@ const HBHUB_MINER_LIGHT_HOUR_MS = 3600000; // the Faster Than Light achievement
 // the Engines' stages done, counted over all of them like engineStage, for everyone), crew (gave parts to that
 // Engine's last stage before it was done, crews in the save) or shop (bought for Star Shards in the Shard Shop, the
 // item of the same id in HBHUB_MINER_SHOP) or planet (dug to the centre of that planet in the Milky Way,
-// hbHubMinerPlanetReached(), so a borehole being dug doesn't take it away). 'moving' ones are animated.
+// hbHubMinerPlanetReached(), so a borehole being dug doesn't take it away) or bounces (that many Big Bounces made).
+// 'moving' ones are animated.
 const HBHUB_MINER_SKINS = [
     'entropy' => ['name' => 'Heat Death', 'unlock' => ['anomaly' => 'entropy'], 'moving' => false],
     'minimalist' => ['name' => 'Paper White', 'unlock' => ['anomaly' => 'minimalist'], 'moving' => false],
@@ -1200,6 +1201,7 @@ const HBHUB_MINER_SKINS = [
     'earth' => ['name' => 'Blue Marble', 'unlock' => ['planet' => 'earth'], 'moving' => false],
     'moon' => ['name' => 'Moon Dust', 'unlock' => ['planet' => 'moon'], 'moving' => false],
     'mars' => ['name' => 'Red Dust', 'unlock' => ['planet' => 'mars'], 'moving' => false],
+    'bounced' => ['name' => 'Bounced', 'unlock' => ['bounces' => 1], 'moving' => true],
 ];
 
 // ----- Star Shards: the rare currency. One flies past in every HBHUB_MINER_SHARD_SLOT_MS of time (slots counted from
@@ -1287,8 +1289,10 @@ const HBHUB_MINER_BACKDROPS = [
 ];
 
 // Titles by players' names on the leaderboard, the first one a player has (games/spaceOreMiner/leaderboard.php): for
-// finishing an 'anomaly' or every Anomaly of a 'tier', or for giving parts to 'engine' (by its number) once its title stage is done
+// finishing an 'anomaly' or every Anomaly of a 'tier', for giving parts to 'engine' (by its number) once its title stage is
+// done, or for making that many Big Bounces ('bounces', saveBounces in the saves table)
 const HBHUB_MINER_TITLES = [
+    'bouncer' => ['name' => 'Perpetual Bouncer', 'bounces' => 5],
     'tamer' => ['name' => 'Tamer of Rifts', 'tier' => 3], // every Anomaly of the tier finished
     'gauntlet' => ['name' => 'Gauntlet Runner', 'anomaly' => 'gauntlet'],
     'singularity' => ['name' => 'Singularity', 'anomaly' => 'nakedSingularity'],
@@ -5481,6 +5485,7 @@ function hbHubMinerSkinOpen(array $state, string $skinId): bool
         isset($unlock['crew']) => in_array($unlock['crew'], $state['crews'], true),
         isset($unlock['shop']) => in_array($skinId, $state['bought'], true),
         isset($unlock['planet']) => hbHubMinerPlanetReached($state, $unlock['planet']),
+        isset($unlock['bounces']) => $state['bounces'] >= $unlock['bounces'],
         default => false,
     };
 }
@@ -5720,11 +5725,11 @@ function hbHubMinerSync(PDO $db, int $userId, string $tab, bool $claim, array $a
 
         $db->prepare('UPDATE ' . $table . ' SET saveState = ?, saveTab = ?, saveOreAllTime = ?, saveOrePerSecond = ?,
                 saveDarkMatter = ?, saveAntimatter = ?, saveStrangeMatter = ?, saveWarps = ?, saveClicks = ?, saveAchievements = ?, saveSkills = ?,
-                saveUpdatedTimestamp = UTC_TIMESTAMP(), saveRateCount = ?, saveRateTimestamp = IF(?, saveRateTimestamp, UTC_TIMESTAMP())
+                saveBounces = ?, saveBounceBest = ?, saveUpdatedTimestamp = UTC_TIMESTAMP(), saveRateCount = ?, saveRateTimestamp = IF(?, saveRateTimestamp, UTC_TIMESTAMP())
             WHERE userId = ?')
             ->execute([hbHubMinerEncode($state), $tab, $state['allOre'], hbHubMinerRate($state, PHP_INT_MAX), $state['darkEarned'],
                 $state['antimatterEarned'], $state['strangeEarned'], $state['warps'], $state['clicks'], count($state['achievements']),
-                count($state['skills']), $inRateWindow ? (int) $row['saveRateCount'] + 1 : 1, (int) $inRateWindow, $userId]);
+                count($state['skills']), min($state['bounces'], 65535), $state['bounceBest'], $inRateWindow ? (int) $row['saveRateCount'] + 1 : 1, (int) $inRateWindow, $userId]);
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) {

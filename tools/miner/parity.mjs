@@ -166,6 +166,12 @@ const EXPECT = {
     bounceGoalThird: [ // the third needs 1e130, so the same 5e120 doesn't
         (end) => (end.bounces === 2 ? [] : [`bounces is ${end.bounces}, not 2 (bounced short of 1e130)`]),
     ],
+    bounceSkin: [ // the Bounced skin, after a bounce
+        (end) => (end.skin === 'bounced' ? [] : [`the skin is ${end.skin}, not bounced`]),
+    ],
+    bounceSkinLocked: [ // and not before one
+        (end) => (end.skin === null ? [] : [`the skin is ${end.skin} without a bounce`]),
+    ],
     bounceAutoBuyer: [ // Auto Buyer: Auto Buy's 10, 10 and 100 without the upgrade or Bulk Buying
         (end) => (end.buildings[Object.keys(end.buildings)[0]] === 120 ? [] : [`bought ${end.buildings[Object.keys(end.buildings)[0]]}, not 120`]),
     ],
