@@ -664,11 +664,11 @@
   opacity: 0.8;
 }
 
-/* The daily chips and the tasks, side by side */
+/* The daily chips and the tasks, side by side, stretched to the same height (the taller one sets it) */
 .casino-home-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 18px;
 }
 
