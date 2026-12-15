@@ -1131,7 +1131,9 @@
   flex: none;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr); /* the felt's width, even where a drawing is wider */
+  /* One cell the felt's size, even where a drawing is wider or taller before it's scaled down (an auto row grows to
+     the drawing's height and pushes it down out of the felt's middle) */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   background:
     radial-gradient(ellipse 90% 80% at 50% 0%, rgba(255, 255, 255, 0.18), transparent 70%),
