@@ -4,7 +4,7 @@
 // going on at it right now (open tables and players for Blackjack and Baccarat, who's playing at the shared Roulette table
 // and the user's last spins there, who's spun the slots lately) and the user's own result in it; the daily chips and this
 // round's 3-hour tasks side by side (casino/tasksSection.php, kept up to date by tasks.js), the daily chips with the streak
-// as a bar and the 30-day calendar folded away under it; and the top of the casino leaderboard with a few facts and links.
+// and the 30-day calendar as a strip of small chips under it; and the top of the casino leaderboard with a few facts and links.
 // (The 3-hour bonus that follows the daily chips pops up in the bottom-right corner of every casino page instead,
 // navPanel.php.)
 // casino.js (loaded by navPanel.php along with the chip count in the top bar) keeps the chips, the daily chips, the
@@ -90,14 +90,6 @@ $casinoSlotsPlaying = hbHubSlotsPlayingNow($db);
 function casinoCountdown(int $seconds): string
 {
     return sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds, 60) % 60, $seconds % 60);
-}
-
-/**
- * A calendar day's chips, short enough to go under its chip on a phone: 2500 is "2.5k", 15000 "15k".
- */
-function casinoShortChips(int $chips): string
-{
-    return rtrim(rtrim(number_format($chips / 1000, 2), '0'), '.') . 'k';
 }
 
 /**
@@ -361,19 +353,16 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 </p>
                 <p class="casino-home-daily-message" role="status" data-casino-daily-message></p>
 
-                <!-- The streak, as far along the 30 days as it's got, and the calendar itself folded away under it -->
-                <div class="casino-home-progress">
-                    <progress max="<?= HBHUB_CASINO_DAILY_DAYS ?>" value="<?= $casinoDaily['collected'] ?>" aria-labelledby="casino-streak" data-casino-progress></progress>
-                    <p id="casino-streak" data-casino-streak><?= casinoStreakText($casinoDaily['collected']) ?></p>
-                </div>
-                <details class="casino-home-calendar">
-                    <summary>30-day calendar</summary>
-                    <p class="casino-hint">
-                        Collect every day to move along: the further you get, the more you get, with a bonus at the end of
-                        every week. Miss a day and you start over at day 1.
-                    </p>
+                <!-- The 30-day calendar, always in view: the streak and the one rule over it, then a small chip for each
+                     day, two rows of 15 (three of 10 in a narrow card). The green days are the streak, so it needs no bar
+                     of its own. Each day's chips are in its tooltip and, for screen readers, in its text. -->
+                <div class="casino-home-calendar">
+                    <div class="casino-home-calendar-head">
+                        <p data-casino-streak><?= casinoStreakText($casinoDaily['collected']) ?></p>
+                        <p class="casino-hint">Miss a day, start over</p>
+                    </div>
                 <!-- A chip for each day. casino.js moves the ticks and the highlighted day along (data-casino-calendar, data-day). -->
-                <ol class="casino-calendar" data-casino-calendar>
+                <ol class="casino-calendar" aria-label="<?= HBHUB_CASINO_DAILY_DAYS ?>-day calendar" data-casino-calendar>
                     <?php foreach (HBHUB_CASINO_DAILY_CALENDAR as $casinoIndex => $casinoChips):
                         $casinoDay = $casinoIndex + 1;
                         $casinoClasses = ['casino-calendar-day'];
@@ -382,9 +371,6 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                         }
                         if ($casinoDay === HBHUB_CASINO_DAILY_DAYS) {
                             $casinoClasses[] = 'is-last';
-                        }
-                        if ($casinoIndex > 0 && $casinoChips < HBHUB_CASINO_DAILY_CALENDAR[$casinoIndex - 1]) {
-                            $casinoClasses[] = 'is-lean'; // less than the day before
                         }
                         $casinoIsCollected = $casinoDay <= $casinoDaily['collected'];
                         $casinoIsNext = !$casinoIsCollected && $casinoDay === $casinoDaily['day'];
@@ -402,13 +388,12 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                                     <path d="M5 12.5l4.5 4.5L19 7.5"/>
                                 </svg>
                             </span>
-                            <span class="casino-calendar-short" aria-hidden="true"><?= casinoShortChips($casinoChips) ?></span>
                             <span class="casino-sr-only">: <?= number_format($casinoChips) ?> chips</span>
                             <span class="casino-sr-only" data-casino-calendar-state><?= casinoCalendarStateText($casinoIsCollected, $casinoIsNext, $casinoDaily['ready']) ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ol>
-                </details>
+                </div>
             </section>
 
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasksSection.php'; ?>

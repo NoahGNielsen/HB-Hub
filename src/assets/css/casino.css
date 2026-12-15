@@ -516,7 +516,7 @@
 }
 
 /* The casino home (casino/index.php), a compact dashboard: a slim felt header with the chips, the games as tiles in a
-   row, the daily chips and the tasks side by side (the 30-day calendar folded away in the daily chips), and the top
+   row, the daily chips and the tasks side by side (the 30-day calendar as a strip in the daily chips), and the top
    players. Its colours are the casino's own: the felt green, the gold of the bonus days and the site's orange for what
    can be done now. */
 .casino.casino-home {
@@ -673,7 +673,7 @@
 }
 
 /* The daily chips: a card, lit up orange while they can be collected (is-ready, casino.js). The amount and the day on
-   the left, the Collect button and the countdown on the right, then the streak and the folded calendar. */
+   the left, the Collect button and the countdown on the right, then the streak and the 30-day calendar. */
 .casino-home-daily {
   transition: box-shadow 0.3s ease;
 }
@@ -761,83 +761,44 @@
   color: var(--casino-down);
 }
 
-/* The streak, as a bar of how far along the 30 days it is, with "5 days in a row" under it */
-.casino-home-progress {
-  margin-top: 20px;
+/* The 30-day calendar, always in view under the Collect button, in about the room the streak's bar and the folded
+   calendar used to take, so the card is no taller: a line with the streak and the rule, then a small chip for each day,
+   always two rows of 15 (the chips get smaller in a narrow card, the container query below, rather than taking a third
+   row). The amounts are in each day's tooltip. */
+.casino-home-calendar {
+  margin-top: 15px;
+  container-type: inline-size;
 }
 
-.casino-home-progress progress {
-  width: 100%;
-  height: 10px;
-  display: block;
-  appearance: none;
-  border: none;
-  border-radius: 999px;
-  background: var(--background);
-  overflow: hidden;
+.casino-home-calendar-head {
+  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
 }
 
-.casino-home-progress progress::-webkit-progress-bar {
-  border-radius: 999px;
-  background: var(--background);
-}
-
-.casino-home-progress progress::-webkit-progress-value {
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--casino-up), var(--casino-gold));
-  transition: width 0.4s ease;
-}
-
-.casino-home-progress progress::-moz-progress-bar {
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--casino-up), var(--casino-gold));
-}
-
-.casino-home-progress p {
-  margin: 6px 0 0;
+.casino-home-calendar-head p {
+  margin: 0;
   font-size: 0.85rem;
   font-weight: 700;
-  opacity: 0.75;
 }
 
-/* The 30-day calendar, folded away under the streak until it's opened */
-.casino-home-calendar {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+.casino-home-calendar-head .casino-hint {
+  font-weight: 400;
 }
 
-.casino-home-calendar summary {
-  width: fit-content;
-  padding: 4px 0;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.casino-home-calendar summary:hover {
-  color: var(--accent);
-}
-
-.casino-home-calendar summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.casino-home-calendar .casino-hint {
-  margin: 8px 0 18px;
-}
-
-/* The 30-day calendar: a casino chip for each day, with its chips under it. Slate for days to come, gold for the end of
-   each week and day 30, green with a tick once collected, and the site's orange for the next one. Each day sets its
-   chip's colours with --chip (the face), --chip-ring (the dashes round the edge) and --chip-text. casino.js moves
+/* The days: a casino chip each, the day's number on it. Slate for days to come, gold for the end of each week and
+   day 30, green with a tick once collected, and the site's orange for the next one. Each day sets its chip's colours
+   with --chip (the face), --chip-ring (the dashes round the edge) and --chip-text. casino.js moves
    is-collected/is-next/is-ready along. */
 .casino-calendar {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 16px 8px;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 6px 4px;
   list-style: none;
 }
 
@@ -846,23 +807,21 @@
   --chip-ring: rgba(255, 255, 255, 0.2);
   --chip-text: color-mix(in srgb, var(--text) 75%, transparent);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  justify-content: center;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 .casino-calendar-chip {
   position: relative;
   width: 100%;
-  max-width: 56px;
+  max-width: 30px;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: radial-gradient(circle, var(--chip) 0 56%, color-mix(in srgb, var(--chip) 78%, #000) 57%);
   color: var(--chip-text);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--chip) 50%, #000), 0 6px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--chip) 50%, #000);
   transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
 }
 
@@ -871,41 +830,31 @@
   content: "";
   position: absolute;
   inset: 8%;
-  border: 3px dashed var(--chip-ring);
+  border: 2px dashed var(--chip-ring);
   border-radius: 50%;
 }
 
 .casino-calendar-number {
   position: relative;
-  font-size: 0.95rem;
+  font-size: 0.7rem;
   font-weight: 800;
-}
-
-.casino-calendar-short {
-  font-size: 0.75rem;
-  font-weight: 700;
-  opacity: 0.7;
-}
-
-.casino-calendar-day.is-lean .casino-calendar-short {
-  opacity: 0.6;
 }
 
 .casino-calendar-tick {
   position: absolute;
   top: -4px;
   right: -4px;
-  width: 20px;
-  height: 20px;
-  padding: 3px;
+  width: 13px;
+  height: 13px;
+  padding: 2px;
   box-sizing: border-box;
   display: none;
   border-radius: 50%;
   background: var(--casino-up);
-  box-shadow: 0 0 0 2px var(--secondary);
+  box-shadow: 0 0 0 1.5px var(--secondary);
   fill: none;
   stroke: #fff;
-  stroke-width: 3.5;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -917,15 +866,9 @@
   --chip-text: #3a2a00;
 }
 
-.casino-calendar-day.is-big .casino-calendar-short,
-.casino-calendar-day.is-last .casino-calendar-short {
-  color: var(--casino-gold);
-  opacity: 1;
-}
-
 /* Day 30 glows */
 .casino-calendar-day.is-last .casino-calendar-chip {
-  box-shadow: 0 3px 0 #8a6a10, 0 0 22px color-mix(in srgb, var(--casino-gold) 55%, transparent);
+  box-shadow: 0 2px 0 #8a6a10, 0 0 14px color-mix(in srgb, var(--casino-gold) 55%, transparent);
 }
 
 .casino-calendar-day.is-collected {
@@ -935,12 +878,7 @@
 }
 
 .casino-calendar-day.is-collected .casino-calendar-chip {
-  box-shadow: 0 3px 0 #0d3b25, 0 6px 12px rgba(0, 0, 0, 0.2);
-}
-
-.casino-calendar-day.is-collected .casino-calendar-short {
-  color: inherit;
-  opacity: 0.6;
+  box-shadow: 0 2px 0 #0d3b25;
 }
 
 .casino-calendar-day.is-collected .casino-calendar-tick {
@@ -950,12 +888,7 @@
 /* The day the next daily chips are for: ringed, and orange and bobbing while they can be collected */
 .casino-calendar-day.is-next .casino-calendar-chip {
   outline: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent);
-  outline-offset: 3px;
-}
-
-.casino-calendar-day.is-next .casino-calendar-short {
-  color: var(--accent);
-  opacity: 1;
+  outline-offset: 2px;
 }
 
 .casino-calendar-day.is-ready {
@@ -970,7 +903,7 @@
 }
 
 @keyframes casino-calendar-ready {
-  50% { transform: translateY(-4px); }
+  50% { transform: translateY(-3px); }
 }
 
 /* Ticked off just now (casino.js) */
@@ -979,7 +912,32 @@
 }
 
 @keyframes casino-calendar-collect {
-  40% { transform: scale(1.18) rotate(25deg); }
+  40% { transform: scale(1.25) rotate(25deg); }
+}
+
+/* A narrow card (a small window, two cards side by side, or a phone): the chips go down to about 15-20px, so the gaps,
+   the dashes, the numbers and the tick get smaller with them */
+@container (max-width: 420px) {
+  .casino-calendar {
+    gap: 6px 3px;
+  }
+
+  .casino-calendar-chip::before {
+    inset: 10%;
+    border-width: 1px;
+  }
+
+  .casino-calendar-number {
+    font-size: 0.55rem;
+  }
+
+  .casino-calendar-tick {
+    top: -3px;
+    right: -3px;
+    width: 10px;
+    height: 10px;
+    padding: 1.5px;
+  }
 }
 
 /* The games: a tile each, with a felt top in the game's colours and the game's drawing from the front page
@@ -1755,25 +1713,6 @@
     text-align: center;
   }
 
-  /* Six chips to a row, five rows */
-  .casino-calendar {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 14px 6px;
-  }
-
-  .casino-calendar-number {
-    font-size: 0.85rem;
-  }
-
-  .casino-calendar-short {
-    font-size: 0.7rem;
-  }
-
-  .casino-calendar-tick {
-    width: 17px;
-    height: 17px;
-  }
-
   /* The games one to a row, a small felt on the left */
   .casino-home-games {
     grid-template-columns: minmax(0, 1fr);
@@ -1818,10 +1757,6 @@
   .casino-home-game,
   .casino-home-game-art,
   .casino-calendar-chip {
-    transition: none;
-  }
-
-  .casino-home-progress progress::-webkit-progress-value {
     transition: none;
   }
 

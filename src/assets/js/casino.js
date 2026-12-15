@@ -1,7 +1,7 @@
 // Casino chips (assets/php/casino/wallet.php), on every casino page: keeps the chip count in the top bar up to date,
 // and on the casino home the big chip count too, and the daily chips panel with its countdown and Collect button, its
 // streak, a note when another of the person's accounts already had today's (so this one gets less, wallet.php), and
-// the 30-day calendar under it (which days are ticked off, which one is next, and the streak's bar over it). On every
+// the 30-day calendar under it (which days are ticked off, which one is next, and the streak over it). On every
 // casino page it also pops up the 3-hour bonus that follows the daily chips (navPanel.php's box in the bottom-right
 // corner) as soon as it can be collected, counting down to that without showing it, and collects it from there.
 // Its x hides it on this page until the next bonus.
@@ -23,7 +23,6 @@
     const dailyAmount = daily?.querySelector('[data-casino-daily-amount]');
     const dailyShared = daily?.querySelector('[data-casino-daily-shared]');
     const calendarDays = document.querySelectorAll('[data-casino-calendar] [data-day]');
-    const progress = document.querySelector('[data-casino-progress]');
     const bonus = document.querySelector('[data-casino-bonus]');
     const bonusButton = bonus?.querySelector('[data-casino-bonus-claim]');
     const bonusClose = bonus?.querySelector('[data-casino-bonus-close]');
@@ -110,7 +109,6 @@
         // Another of the person's accounts already had today's, so this one only gets part of them (wallet.php)
         if (dailyShared) dailyShared.hidden = !(state.ready && state.shared);
         daily.classList.toggle('is-ready', state.ready);
-        if (progress) progress.value = state.collected;
 
         calendarDays.forEach((cell) => {
             const day = Number(cell.dataset.day);
