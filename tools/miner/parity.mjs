@@ -103,6 +103,63 @@ const EXPECT = {
             return problems;
         },
     ],
+    bounce: [ // the first Big Bounce (makeFixtures.mjs)
+        (end) => {
+            const problems = [];
+            const want = { bounces: 1, bouncePoints: 10, bounceBest: 0, strangeEarned: 700, darkEarned: 0 };
+            for (const [key, value] of Object.entries(want)) if (end[key] !== value) problems.push(`${key} is ${end[key]}, not ${value}`);
+            const tree = ['strangeMemory', 'muscleMemory', 'autoRip', 'cometSeason', 'headStartPlus'];
+            if (JSON.stringify(end.bounceTree) !== JSON.stringify(tree)) problems.push(`the tree is ${JSON.stringify(end.bounceTree)}`);
+            if (end.skills.length !== 6) problems.push('the skills were not kept (Muscle Memory)');
+            if (end.darkUpgrades.length || end.antiUpgrades.length) problems.push('Dark Matter or Antimatter upgrades were kept without the nodes');
+            if (end.runOre >= 1e130) problems.push('the run did not start over');
+            return problems;
+        },
+    ],
+    bounceLater: [ // the third Big Bounce, with most of the tree
+        (end, rules) => {
+            const problems = [];
+            // A bounce a few seconds past 10 days: floor(100 x 14 / 10.00...) = 139 points, x1.5 = 208, then 190 spent
+            const want = { bounces: 3, bouncePoints: 30 + 208 - 120 - 70, strangeEarned: 900, strange: 900 };
+            for (const [key, value] of Object.entries(want)) if (end[key] !== value) problems.push(`${key} is ${end[key]}, not ${value}`);
+            if (!(end.bounceBest > 10 * 86400000 && end.bounceBest < 10 * 86400000 + 60000)) problems.push(`the best time is ${end.bounceBest}`);
+            if (end.darkUpgrades.length !== 4 || end.antiUpgrades.length !== 3) problems.push('Dark Memory or Anti Memory did not keep the upgrades');
+            if (rules.strangeSoftcap(end) !== rules.CONFIG.strangeSoftcap + 750 * 3) problems.push(`the softcap is ${rules.strangeSoftcap(end)}`);
+            if (rules.bounceBonus(end) !== rules.powInt(rules.CONFIG.bounceBonus, 3)) problems.push(`the bonus is ${rules.bounceBonus(end)}`);
+            if (rules.bounceKnowledge(end) !== 2 * 6 * rules.CONFIG.bounceKnowledge) problems.push(`Archivist's knowledge is ${rules.bounceKnowledge(end)}`);
+            if (!(rules.milkyStat(end, 'knowledge') >= rules.bounceKnowledge(end))) problems.push('the lumps are not in Human Knowledge');
+            if (!end.bounceTree.includes('echoes') || !end.bounceTree.includes('autoBuyer')) problems.push('the nodes bought are missing');
+            return problems;
+        },
+    ],
+    bounceKeep: [ // Dark Memory and Anti Memory through a Big Crunch and a Big Rip
+        (end) => {
+            const problems = [];
+            if (!(end.crunches > 400) || !(end.rips > 30)) problems.push(`no crunch or rip was made (${end.crunches}, ${end.rips})`);
+            if (end.darkUpgrades.length !== 4 || end.antiUpgrades.length !== 3) problems.push('the upgrades were not kept');
+            return problems;
+        },
+    ],
+    bounceCap: [ // 7 bounces: the bonus stops at 5, the softcap keeps going
+        (end, rules) => {
+            const problems = [];
+            if (rules.bounceBonus(end) !== rules.powInt(rules.CONFIG.bounceBonus, rules.CONFIG.bounceBonusMax)) problems.push(`the bonus is ${rules.bounceBonus(end)}`);
+            if (rules.strangeSoftcap(end) !== rules.CONFIG.strangeSoftcap + 500 * 7) problems.push(`the softcap is ${rules.strangeSoftcap(end)}`);
+            return problems;
+        },
+    ],
+    bounceAnomaly: [ // an Anomaly with bounces and nodes in the save: none of it counts in there
+        (end, rules) => {
+            const problems = [];
+            const game = end.anomaly?.state;
+            if (!game) return ['the Anomaly did not start'];
+            if (rules.bounces(game) !== 0 || rules.bounceBonus(game) !== 1 || rules.bounceNode(game, 'darkMemory')) problems.push('the bounces count in the Anomaly');
+            if (rules.strangeSoftcap(game) !== rules.CONFIG.strangeSoftcap) problems.push('the softcap is raised in the Anomaly');
+            if (game.darkUpgrades.length || game.antiUpgrades.length) problems.push('Dark Memory or Anti Memory kept upgrades in the Anomaly');
+            if (end.bounces !== 3 || end.bouncePoints !== 200) problems.push('a bounce or a node was bought in the Anomaly');
+            return problems;
+        },
+    ],
     levelsPay: [ // the parts each finish gives (makeFixtures.mjs): source 4 rows only, in order
         (end, rules, given) => {
             const weekly = rules.weeklyMods(rules.weekOf(end.tick)).join('+');

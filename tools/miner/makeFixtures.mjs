@@ -622,3 +622,68 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     saves.push({ actions: [], now: last + 8 * 3600000 }); // a night away
     write('overflow', { start, saves });
 }
+
+// The Big Bounce (December 2026, HBHUB_MINER_BOUNCE_*). parity.mjs checks the numbers each ends with.
+// - bounce: the first bounce, from a save past the goal: the free nodes, 100 points, three nodes bought with them (and
+//   one too dear), a second bounce that can't be done yet, then a night away.
+// - bounceLater: the third bounce 10 days after the second, with most of the tree: 140 points x1.5, the fastest time,
+//   the upgrades and skills kept, the softcap +750 each, Archivist's Human Knowledge, more comets.
+// - bounceKeep: Dark Memory and Anti Memory through a Big Crunch and a Big Rip.
+// - bounceCap: 7 bounces, where the production bonus stopped at 5.
+// - bounceAnomaly: an Anomaly started with bounces and nodes, where none of them count, and a bounce can't be done.
+{
+    const skills = Object.keys(CONFIG.skills).slice(0, 6);
+    const dark = Object.keys(CONFIG.darkUpgrades).slice(0, 4);
+    const anti = Object.keys(CONFIG.antiUpgrades).slice(0, 3);
+    const base = (seedNumber, extra) => ({
+        seed: seedNumber, tick: T0, started: T0 - 90 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e129, runOre: 2e130, universeOre: 3e130, allOre: 1e200,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 300])),
+        dark: 40, darkEarned: 5000, darkUpgrades: dark, antimatter: 10, antimatterEarned: 1e6, antiUpgrades: anti,
+        strangeEarned: 7000, strange: 50, skills, rips: 30, crunches: 400, warps: 900, flights: 500,
+        milkyWay: { planets: {}, electrons: {} }, ...extra,
+    });
+    const tick = (events) => (at, second) => [{ type: 'click', count: 3, at },
+        ...(events[second] ?? []).map((action, i) => ({ ...action, at: at + 100 + i * 10 })),
+        ...(second % 13 === 7 ? [{ type: 'comet', at: at + 300 }] : [])];
+    {
+        const saves = playing(T0, 4, tick({
+            3: [{ type: 'bounce' }],
+            5: [{ type: 'bounceBuy', id: 'cometSeason' }, { type: 'bounceBuy', id: 'headStartPlus' }, { type: 'bounceBuy', id: 'autoRip' },
+                { type: 'bounceBuy', id: 'darkMemory' }, { type: 'bounceBuy', id: 'strangeMemory' }, { type: 'bounceBuy', id: 'nope' }],
+            8: [{ type: 'bounce' }, { type: 'buy', building: BUILDINGS[0], amount: 1 }],
+            40: [{ type: 'warp' }],
+        }));
+        const last = saves[saves.length - 1].now;
+        saves.push({ actions: [], now: last + 8 * 3600000 }); // a night away
+        write('bounce', { start: base(9301, {}), saves });
+    }
+    {
+        const saves = playing(T0, 3, tick({ 2: [{ type: 'bounce' }], 4: [{ type: 'bounceBuy', id: 'echoes' }, { type: 'bounceBuy', id: 'autoBuyer' }] }));
+        const last = saves[saves.length - 1].now;
+        saves.push({ actions: [], now: last + 6 * 3600000 });
+        write('bounceLater', { start: base(9302, {
+            bounces: 2, bounceStarted: T0 - 10 * 86400000, bounceBest: 12 * 86400000, bouncePoints: 30, strangeEarned: 9000,
+            bounceTree: ['strangeMemory', 'muscleMemory', 'darkMemory', 'antiMemory', 'quickLearner', 'widerCap', 'archivist', 'cometSeason', 'headStartPlus'],
+        }), saves });
+    }
+    {
+        // A crunch and a rip each have enough to be done at once: Dark Matter in this universe, Antimatter in this multiverse
+        const saves = playing(T0, 2, tick({ 2: [{ type: 'crunch' }], 6: [{ type: 'rip' }] }));
+        write('bounceKeep', { start: base(9303, {
+            bounces: 1, bounceStarted: T0 - 3 * 86400000, bounceTree: ['strangeMemory', 'muscleMemory', 'darkMemory', 'antiMemory'],
+            runOre: 1e60, universeOre: 1e80, darkEarned: 1e40, antimatterEarned: 1e300, strangeEarned: 2000,
+        }), saves });
+    }
+    {
+        const saves = playing(T0, 2, tick({}));
+        write('bounceCap', { start: base(9304, { bounces: 7, bounceStarted: T0 - 86400000, runOre: 1e100, bounceTree: ['strangeMemory', 'muscleMemory'] }), saves });
+    }
+    {
+        const saves = playing(T0, 2, tick({ 1: [{ type: 'anomalyStart', mods: ['deadHands'] }], 3: [{ type: 'bounce' }, { type: 'bounceBuy', id: 'autoRip' }] }));
+        write('bounceAnomaly', { start: base(9305, {
+            bounces: 3, bounceStarted: T0 - 86400000, bouncePoints: 200,
+            bounceTree: ['strangeMemory', 'muscleMemory', 'darkMemory', 'antiMemory', 'headStartPlus', 'cometSeason', 'widerCap'],
+        }), saves });
+    }
+}

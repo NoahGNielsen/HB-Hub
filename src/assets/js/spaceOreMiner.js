@@ -312,10 +312,73 @@
         if (hasCleared(s, 'tier3')) base += CONFIG.clearedStrangeTier3;
         return base;
     }
+    // ----- The Big Bounce (hbHubMinerBounce*() in miner.php): the player's own game's only, never an Anomaly's
+
+    // PHP's intdiv() for whole numbers from 0 up (a / b in doubles can round up to the next whole number)
+    function intdiv(a, b) {
+        let q = Math.floor(a / b);
+        while (q * b > a) q--;
+        while ((q + 1) * b <= a) q++;
+        return q;
+    }
+    const bounces = (s) => ((s.mods ?? []).length === 0 ? s.bounces ?? 0 : 0); // hbHubMinerBounces()
+    const bounceNode = (s, id) => (s.mods ?? []).length === 0 && (s.bounceTree ?? []).includes(id); // hbHubMinerBounceNode()
+    const bounceBonus = (s) => powInt(CONFIG.bounceBonus, Math.min(bounces(s), CONFIG.bounceBonusMax)); // hbHubMinerBounceBonus()
+    // The Human Knowledge the bounces have added: bounceKnowledge times n for bounce n, twice with Archivist
+    function bounceKnowledge(s) {
+        const n = bounces(s);
+        const total = intdiv(n * (n + 1), 2) * CONFIG.bounceKnowledge;
+        return bounceNode(s, 'archivist') ? total * 2 : total;
+    }
+    // The Bounce Points a Big Bounce would give now, 0 when it can't be done (hbHubMinerBounceGain())
+    function bounceGain(s) {
+        if ((s.mods ?? []).length > 0 || s.anomaly || s.runOre < CONFIG.bounceGoal) return 0;
+        let points = CONFIG.bouncePoints;
+        if ((s.bounces ?? 0) > 0) {
+            const ms = Math.max(s.tick - s.bounceStarted, CONFIG.bounceFastestMs);
+            points = Math.max(1, intdiv(CONFIG.bouncePoints * CONFIG.bounceReferenceMs, ms));
+        }
+        return bounceNode(s, 'quickLearner') ? intdiv(points * CONFIG.bounceLearner, 2) : points;
+    }
+    const sortBounceTree = (tree) => Object.keys(CONFIG.bounceNodes).filter((id) => tree.includes(id));
+    // Big Bounce: everything a Big Rip starts over, and the Strange Matter and skills too, for Bounce Points; the first
+    // gives Strange Memory and Muscle Memory (hbHubMinerBounce()). Returns the points, or false.
+    function bounce(s) {
+        const points = bounceGain(s);
+        if (points < 1) return false;
+        if ((s.bounces ?? 0) > 0) {
+            const ms = s.tick - s.bounceStarted;
+            s.bounceBest = s.bounceBest > 0 ? Math.min(s.bounceBest, ms) : ms;
+        } else {
+            s.bounceTree = sortBounceTree([...(s.bounceTree ?? []), ...CONFIG.bounceFree]);
+        }
+        s.bounces = (s.bounces ?? 0) + 1; // (a save the sims read straight from the database has none of these yet)
+        s.bouncePoints = (s.bouncePoints ?? 0) + points;
+        s.bounceStarted = s.tick;
+        const kept = bounceNode(s, 'strangeMemory') ? intdiv(s.strangeEarned, CONFIG.bounceKeep) : 0;
+        s.strange = kept;
+        s.strangeEarned = kept;
+        if (!bounceNode(s, 'muscleMemory')) s.skills = [];
+        if (!bounceNode(s, 'antiMemory')) s.antiUpgrades = [];
+        if (!bounceNode(s, 'darkMemory')) s.darkUpgrades = [];
+        newMultiverse(s);
+        return points;
+    }
+    // Buys a Bounce tree node with Bounce Points (hbHubMinerBounceBuy())
+    function bounceBuy(s, id) {
+        const node = typeof id === 'string' ? CONFIG.bounceNodes[id] : undefined;
+        if (!node || (s.bounceTree ?? []).includes(id) || !((s.bouncePoints ?? 0) >= node.cost) || node.cost < 1) return false;
+        s.bouncePoints -= node.cost;
+        s.bounceTree = sortBounceTree([...(s.bounceTree ?? []), id]);
+        return true;
+    }
+    // The Strange Matter softcap, higher with each bounce (hbHubMinerStrangeSoftcap())
+    const strangeSoftcap = (s) => CONFIG.strangeSoftcap + (bounceNode(s, 'widerCap') ? CONFIG.bounceSoftcapWide : CONFIG.bounceSoftcap) * bounces(s);
+
     // Up to the softcap the base to the power of Strange Matter, past it only linearly, never less than 1 + Strange
     // Matter (hbHubMinerStrangeMultiplier(), the same steps in the same order)
     function strangeMultiplier(s) {
-        const cap = CONFIG.strangeSoftcap;
+        const cap = strangeSoftcap(s);
         let bonus = powInt(strangeBase(s), Math.min(s.strangeEarned, cap));
         if (s.strangeEarned > cap) bonus *= 1 + (s.strangeEarned - cap) / cap;
         return Math.min(Math.max(1 + s.strangeEarned, bonus), Number.MAX_VALUE);
@@ -369,6 +432,7 @@
         global = finite(global * product(effects.production, 1 + effects.perSkill * s.skills.length, 1 + effects.perWarp * s.flights,
             1 + effects.perCrunch * s.crunches, engineEffects(s).production, ignition(s), afterglow(s)));
         global = product(global, entropy(s));
+        if (bounces(s) > 0) global = finite(global * bounceBonus(s));
         const parts = {
             multipliers: Object.fromEntries(BUILDING_IDS.map((id) => [id, 1])),
             crew: Object.fromEntries(BUILDING_IDS.map((id) => [id, 0])),
@@ -525,8 +589,9 @@
 
     function cometWait(s, n) {
         const [min, max] = CONFIG.cometWaitMs;
-        const wait = min + random(s.seed, n, SALT_COMET_WAIT) * (max - min);
-        return Math.floor((has(s, 'radar') ? wait / 2 : wait) * skillEffects(s).cometWait * engineEffects(s).cometWait);
+        let wait = min + random(s.seed, n, SALT_COMET_WAIT) * (max - min);
+        wait = (has(s, 'radar') ? wait / 2 : wait) * skillEffects(s).cometWait * engineEffects(s).cometWait;
+        return Math.floor(bounceNode(s, 'cometSeason') ? wait * CONFIG.bounceCometWait : wait); // Comet Season
     }
 
     const cometStay = (s) => Math.floor((has(s, 'magnet') ? CONFIG.cometStayMs * 2 : CONFIG.cometStayMs) * skillEffects(s).cometStay)
@@ -820,6 +885,9 @@
         if (mod(s, 'minimalist') || mod(s, 'oneTrack')) return Object.fromEntries(BUILDING_IDS.map((id) => [id, 0]));
         const start = Object.fromEntries(BUILDING_IDS.map((id) => [id, skillEffects(s).start[id] ?? 0]));
         if (hasDark(s, 'headStart')) start.drone = Math.max(start.drone, CONFIG.headStart);
+        if (bounceNode(s, 'headStartPlus')) { // Head Start Plus: some of each of the first few
+            for (const id of BUILDING_IDS.slice(0, CONFIG.bounceHeadStartKinds)) start[id] = Math.max(start[id], CONFIG.bounceHeadStart);
+        }
         for (const id of s.destroyed) start[id] = 0;
         if (mod(s, 'gauntlet')) { // clicks mine nothing there
             for (const [id, count] of Object.entries(CONFIG.gauntletStart)) start[id] = Math.max(start[id], count);
@@ -864,7 +932,7 @@
 
         s.dark = 0;
         s.darkEarned = 0;
-        if (!hasAnti(s, 'echo')) s.darkUpgrades = [];
+        if (!hasAnti(s, 'echo') && !bounceNode(s, 'darkMemory')) s.darkUpgrades = [];
         s.universeOre = 0;
         s.antimatter += gain;
         s.antimatterEarned += gain;
@@ -886,10 +954,10 @@
 
     // What a Big Rip starts over, and an Anomaly starts with (hbHubMinerNewMultiverse())
     function newMultiverse(s) {
-        if (!skillEffects(s).keepAnti) s.antiUpgrades = [];
+        if (!skillEffects(s).keepAnti && !bounceNode(s, 'antiMemory')) s.antiUpgrades = [];
         s.antimatter = 0;
         s.antimatterEarned = 0;
-        if (!hasAnti(s, 'echo')) s.darkUpgrades = [];
+        if (!hasAnti(s, 'echo') && !bounceNode(s, 'darkMemory')) s.darkUpgrades = [];
         s.dark = 0;
         s.darkEarned = 0;
         s.universeOre = 0;
@@ -1330,6 +1398,7 @@
             case 'knowledge': { // each planet's currency weighed, plus the layer perks' lumps (hbHubMinerMilkyStat())
                 let total = sum(Object.entries(s.milkyWay.planets).map(([planetId, planet]) => planet.earned * (PLANETS[planetId].knowledgeWeight ?? 1)));
                 for (const perkId of layerPerks(s)) total += LAYER_PERKS[perkId].knowledge ?? 0;
+                if (bounces(s) > 0) total += bounceKnowledge(s); // and the Big Bounces' lumps
                 return total * (1 + milkyEffects(s).knowledge); // all of it more with the electrons
             }
             case 'electrons': return levels.length;
@@ -1574,7 +1643,7 @@
         const milky = milkyApply(s, action); // the Milky Way's, never played in an Anomaly
         if (milky !== undefined) return milky;
         if (s.anomaly && action.type !== 'anomalyStart' && action.type !== 'anomalyQuit') {
-            if (['skill', 'rip', 'donate'].includes(action.type)) return false;
+            if (['skill', 'rip', 'donate', 'bounce', 'bounceBuy'].includes(action.type)) return false;
             const result = apply(s.anomaly.state, action, null);
             if (!result) return false;
             anomalyCheck(s, given);
@@ -1686,6 +1755,10 @@
                 if (result) shift(s, 'rips', 1, given);
                 return result;
             }
+            case 'bounce':
+                return bounce(s);
+            case 'bounceBuy':
+                return bounceBuy(s, action.id);
             case 'anomalyStart':
                 return anomalyStart(s, action.mods, action.level);
             case 'anomalyQuit':
