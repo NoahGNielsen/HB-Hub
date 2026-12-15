@@ -1,5 +1,5 @@
 // The 3-hour tasks (assets/php/casino/tasks.php), on every page for those who get them (navPanel.php loads it):
-// - the number on Tasks in the side bar: tasks done but not collected yet
+// - the number on Tasks in the top bar's corner: tasks done but not collected yet
 // - where the round's card is (casino/tasksSection.php: the tasks page and the top of the casino home), each task's
 //   progress, what it gives and its Collect button, how many have been collected, the bonus for collecting all, and the
 //   countdown to the next round. When that runs out it asks /casino/task-chips for the new round's tasks and makes their
@@ -13,7 +13,6 @@
 (() => {
     const navCount = document.querySelector('[data-nav-count="tasks"]');
     const navLink = navCount?.closest('a');
-    const navLabel = navLink?.querySelector('.nav-side-label').textContent;
     const section = document.querySelector('[data-tasks]');
     const list = section?.querySelector('[data-tasks-list]');
     const template = section?.querySelector('[data-tasks-template]');
@@ -40,16 +39,13 @@
         return Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
     }
 
-    // Like chatUnread.js does it for Chat
+    // The red number on Tasks in the top bar, like the bell's
     function showCount(ready) {
         if (!navCount || typeof ready !== 'number') return;
         navCount.hidden = ready === 0;
         navCount.textContent = ready > 9 ? '9+' : String(ready);
-        if (ready > 0) {
-            navLink.setAttribute('aria-label', navLabel + ' (' + ready + ' ready to collect)');
-        } else {
-            navLink.removeAttribute('aria-label');
-        }
+        // The link is just an icon, so it always has a label, the same as navPanel.php writes it
+        navLink.setAttribute('aria-label', ready > 0 ? 'Tasks (' + ready + ' ready to collect)' : 'Tasks');
     }
 
     // A task's row, the same as hbHubTasksRowHtml() in tasks.php makes it

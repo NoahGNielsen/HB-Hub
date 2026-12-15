@@ -1,7 +1,7 @@
 <?php
 // The 3-hour tasks (assets/php/casino/tasks.php): this round's tasks with their progress and Collect buttons (the same
 // card as the box at the top of the casino home, casino/tasksSection.php), the next round's tasks, and how it works.
-// Opened from Tasks in the side bar (navPanel.php), which has the number of tasks ready to collect on it.
+// Opened from Tasks in the top bar's corner (navPanel.php), which has the number of tasks ready to collect on it.
 // tasks.js keeps the card up to date from the nav polling and swaps in the next round's tasks when it starts.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/access.php';
