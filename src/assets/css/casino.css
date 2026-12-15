@@ -673,8 +673,11 @@
 }
 
 /* The daily chips: a card, lit up orange while they can be collected (is-ready, casino.js). The amount and the day on
-   the left, the Collect button and the countdown on the right, then the streak and the 30-day calendar. */
+   the left, the Collect button and the countdown on the right, then the streak and the 30-day calendar. A column, so
+   the calendar can take whatever height the tasks' card next to it leaves over. */
 .casino-home-daily {
+  display: flex;
+  flex-direction: column;
   transition: box-shadow 0.3s ease;
 }
 
@@ -761,13 +764,31 @@
   color: var(--casino-down);
 }
 
-/* The 30-day calendar, always in view under the Collect button, in about the room the streak's bar and the folded
-   calendar used to take, so the card is no taller: a line with the streak and the rule, then a small chip for each day,
-   always two rows of 15 (the chips get smaller in a narrow card, the container query below, rather than taking a third
-   row). The amounts are in each day's tooltip. */
+/* The 30-day calendar, always in view under the Collect button: a line with the streak and the rule, then a chip for
+   each day. It never makes the card taller. At the least it's two rows of 15 small chips, in about the room the
+   streak's bar and the folded calendar used to take (the chips get smaller in a narrow card rather than taking a third
+   row). When the tasks' card next to it is taller, the calendar fills the room that leaves: .casino-calendar-room is a
+   size container that grows into it (flex) but whose own content doesn't size it, so it's exactly as tall as the
+   smallest calendar (its min-height) or as the room left over, whichever is more, and the queries at the end of the
+   calendar's rules show the days' amounts under them, then bigger chips in three rows of 10, as the room allows. The
+   amounts are always in each day's tooltip. */
 .casino-home-calendar {
+  --calendar-gap: 4px; /* between the chips across: 3px in a narrow card */
   margin-top: 15px;
-  container-type: inline-size;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  container: casino-calendar-width / inline-size;
+}
+
+/* As tall as two rows of 15 chips at the least: the same sum as the chips' size below (100cqw is the calendar's width) */
+.casino-calendar-room {
+  min-height: calc(2 * min(30px, (100cqw - 14 * var(--calendar-gap)) / 15) + 6px);
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  container: casino-calendar-room / size;
 }
 
 .casino-home-calendar-head {
@@ -798,7 +819,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(15, minmax(0, 1fr));
-  gap: 6px 4px;
+  gap: 6px var(--calendar-gap);
   list-style: none;
 }
 
@@ -807,7 +828,9 @@
   --chip-ring: rgba(255, 255, 255, 0.2);
   --chip-text: color-mix(in srgb, var(--text) 75%, transparent);
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -838,6 +861,32 @@
   position: relative;
   font-size: 0.7rem;
   font-weight: 800;
+}
+
+/* The day's chips under it ("2.5k"), only when there's room for them (the queries at the end) */
+.casino-calendar-short {
+  display: none;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+
+.casino-calendar-day.is-big .casino-calendar-short,
+.casino-calendar-day.is-last .casino-calendar-short {
+  color: var(--casino-gold);
+  opacity: 1;
+}
+
+.casino-calendar-day.is-collected .casino-calendar-short {
+  color: inherit;
+  opacity: 0.55;
+}
+
+.casino-calendar-day.is-next .casino-calendar-short {
+  color: var(--accent);
+  opacity: 1;
 }
 
 .casino-calendar-tick {
@@ -917,9 +966,9 @@
 
 /* A narrow card (a small window, two cards side by side, or a phone): the chips go down to about 15-20px, so the gaps,
    the dashes, the numbers and the tick get smaller with them */
-@container (max-width: 420px) {
-  .casino-calendar {
-    gap: 6px 3px;
+@container casino-calendar-width (max-width: 420px) {
+  .casino-calendar-room {
+    --calendar-gap: 3px;
   }
 
   .casino-calendar-chip::before {
@@ -937,6 +986,48 @@
     width: 10px;
     height: 10px;
     padding: 1.5px;
+  }
+}
+
+/* Room to spare (the tasks' card next to it is taller): each day's chips under it, still two rows of 15. Two rows of
+   chips at 30px, their amounts and the gaps take about 92px. */
+@container casino-calendar-room (min-height: 96px) and (min-width: 400px) {
+  .casino-calendar-short {
+    display: block;
+  }
+}
+
+/* More room still: three rows of 10 bigger chips (up to 40px) with their amounts, about 182px */
+@container casino-calendar-room (min-height: 190px) and (min-width: 300px) {
+  .casino-calendar {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 10px 6px;
+  }
+
+  .casino-calendar-chip {
+    max-width: 40px;
+  }
+
+  .casino-calendar-chip::before {
+    inset: 8%;
+    border-width: 2px;
+  }
+
+  .casino-calendar-number {
+    font-size: 0.75rem;
+  }
+
+  .casino-calendar-short {
+    display: block;
+    font-size: 0.7rem;
+  }
+
+  .casino-calendar-tick {
+    top: -4px;
+    right: -4px;
+    width: 15px;
+    height: 15px;
+    padding: 2px;
   }
 }
 
