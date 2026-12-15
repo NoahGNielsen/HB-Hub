@@ -58,8 +58,9 @@ $rulesNumber = static function (float $number): string {
     </li>
     <li>
         Efter dit første Big Rip åbner Big Bounce-visningen. Når du har minet
-        10<sup><?= (int) round(log10(HBHUB_MINER_BOUNCE_GOAL)) ?></sup>
-        malm i én runde, kan du lave en Big Bounce: alt det, et Big Rip starter forfra, starter forfra, og din Strange
+        10<sup><?= (int) round(log10(HBHUB_MINER_BOUNCE_GOALS[0])) ?></sup> malm i én runde (til den anden Big Bounce
+        10<sup><?= (int) round(log10(HBHUB_MINER_BOUNCE_GOALS[1])) ?></sup>, og fra den tredje
+        10<sup><?= (int) round(log10(HBHUB_MINER_BOUNCE_GOALS[2])) ?></sup>), kan du lave en Big Bounce: alt det, et Big Rip starter forfra, starter forfra, og din Strange
         Matter og dine færdigheder med, for Bounce Points. Din første Big Bounce giver
         <?= HBHUB_MINER_BOUNCE_POINTS ?> point og to knuder gratis: Strange Memory, der beholder en tiendedel af den Strange
         Matter, du har tjent, og Muscle Memory, der beholder dine færdigheder. De næste giver

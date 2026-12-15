@@ -567,7 +567,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <div class="miner-progress-bar" role="progressbar" aria-labelledby="miner-bounce-progress-label"
                                  aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-miner-bounce-progress><span class="miner-progress-fill"></span></div>
                             <p class="miner-progress-label" id="miner-bounce-progress-label">
-                                <span data-miner-bounce="ore">0</span> of <span data-miner-bounce="target"><?= htmlspecialchars(sprintf('%.0e', HBHUB_MINER_BOUNCE_GOAL)) ?></span> ore mined this run
+                                <span data-miner-bounce="ore">0</span> of <span data-miner-bounce="target"><?= htmlspecialchars(sprintf('%.0e', HBHUB_MINER_BOUNCE_GOALS[0])) ?></span> ore mined this run
                             </p>
                         </div>
                         <button type="button" class="miner-prestige-btn" data-miner-bounce-button disabled>

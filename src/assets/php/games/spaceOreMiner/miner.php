@@ -80,15 +80,18 @@ const HBHUB_MINER_STRANGE_BASE = 1.005;
 // on 14 Dec 2026, everyone else had 3,100-4,650).
 const HBHUB_MINER_STRANGE_SOFTCAP = 5000;
 // The Big Bounce (December 2026), the fourth prestige after Warp Jump, Big Crunch and Big Rip: once a run has mined
-// HBHUB_MINER_BOUNCE_GOAL ore, everything a Big Rip starts over starts over, and the Strange Matter, Dark Matter,
-// Antimatter and the skills with it (what the Bounce tree keeps aside), for Bounce Points to spend on the tree
+// its goal (HBHUB_MINER_BOUNCE_GOALS), everything a Big Rip starts over starts over, and the Strange Matter, Dark
+// Matter, Antimatter and the skills with it (what the Bounce tree keeps aside), for Bounce Points to spend on the tree
 // (HBHUB_MINER_BOUNCE_NODES). Each bounce multiplies production by HBHUB_MINER_BOUNCE_BONUS, for the first
 // HBHUB_MINER_BOUNCE_BONUS_MAX only (a hard cap, so it can't feed itself like Strange Matter did), raises the softcap
 // by HBHUB_MINER_BOUNCE_SOFTCAP (HBHUB_MINER_BOUNCE_SOFTCAP_WIDE with Wider Cap) and adds a lump of Human Knowledge,
 // HBHUB_MINER_BOUNCE_KNOWLEDGE times its number. All of it is the player's own game's only, never an Anomaly's
-// (hbHubMinerBounces(), hbHubMinerBounceNode()). Tuned with the balance sim (tools/miner/sim/bounce.mjs): a top player's
-// second bounce takes 8-10 days, a mid player's about 4 weeks.
-const HBHUB_MINER_BOUNCE_GOAL = 1e130; // ore mined in one run (runOre); 1.8e308 can't be reached since the softcap
+// (hbHubMinerBounces(), hbHubMinerBounceNode()). Tuned with the balance sim (tools/miner/sim/bounce.mjs): with the goals
+// below a top player's second bounce takes about 3 days and a mid player's about 12, and later ones level out at 1-2
+// days (30 bounces simmed, no spiral).
+// The ore to mine in one run (runOre) for bounce 1, 2 and 3; every later one has the last. Lower at first, so the first
+// bounce comes sooner for a player starting out (hbHubMinerBounceGoal()); 1.8e308 can't be reached since the softcap.
+const HBHUB_MINER_BOUNCE_GOALS = [1e110, 1e120, 1e130];
 const HBHUB_MINER_BOUNCE_BONUS = 1e5;
 const HBHUB_MINER_BOUNCE_BONUS_MAX = 5;
 const HBHUB_MINER_BOUNCE_SOFTCAP = 500;
@@ -1890,7 +1893,7 @@ function hbHubMinerConfig(): array
         'strangeSteps' => HBHUB_MINER_STRANGE_STEPS,
         'strangeBase' => HBHUB_MINER_STRANGE_BASE,
         'strangeSoftcap' => HBHUB_MINER_STRANGE_SOFTCAP,
-        'bounceGoal' => HBHUB_MINER_BOUNCE_GOAL,
+        'bounceGoals' => HBHUB_MINER_BOUNCE_GOALS,
         'bounceBonus' => HBHUB_MINER_BOUNCE_BONUS,
         'bounceBonusMax' => HBHUB_MINER_BOUNCE_BONUS_MAX,
         'bounceSoftcap' => HBHUB_MINER_BOUNCE_SOFTCAP,
@@ -3871,6 +3874,12 @@ function hbHubMinerBounceKnowledge(array $state): float
     return hbHubMinerBounceNode($state, 'archivist') ? $total * 2 : $total;
 }
 
+/** The ore the next Big Bounce needs mined in one run: HBHUB_MINER_BOUNCE_GOALS by how many there have been. */
+function hbHubMinerBounceGoal(array $state): float
+{
+    return HBHUB_MINER_BOUNCE_GOALS[min($state['bounces'], count(HBHUB_MINER_BOUNCE_GOALS) - 1)];
+}
+
 /**
  * The Bounce Points a Big Bounce would give now, or 0 when it can't be done (the goal not mined in this run, or in an
  * Anomaly). The first gives HBHUB_MINER_BOUNCE_POINTS; each later one that many times HBHUB_MINER_BOUNCE_REFERENCE_MS
@@ -3879,7 +3888,7 @@ function hbHubMinerBounceKnowledge(array $state): float
  */
 function hbHubMinerBounceGain(array $state): int
 {
-    if ($state['mods'] !== [] || $state['anomaly'] !== null || $state['runOre'] < HBHUB_MINER_BOUNCE_GOAL) {
+    if ($state['mods'] !== [] || $state['anomaly'] !== null || $state['runOre'] < hbHubMinerBounceGoal($state)) {
         return 0;
     }
     $points = HBHUB_MINER_BOUNCE_POINTS;

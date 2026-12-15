@@ -331,9 +331,11 @@
         const total = intdiv(n * (n + 1), 2) * CONFIG.bounceKnowledge;
         return bounceNode(s, 'archivist') ? total * 2 : total;
     }
+    // The ore the next Big Bounce needs mined in one run (hbHubMinerBounceGoal())
+    const bounceGoal = (s) => CONFIG.bounceGoals[Math.min(s.bounces ?? 0, CONFIG.bounceGoals.length - 1)];
     // The Bounce Points a Big Bounce would give now, 0 when it can't be done (hbHubMinerBounceGain())
     function bounceGain(s) {
-        if ((s.mods ?? []).length > 0 || s.anomaly || s.runOre < CONFIG.bounceGoal) return 0;
+        if ((s.mods ?? []).length > 0 || s.anomaly || s.runOre < bounceGoal(s)) return 0;
         let points = CONFIG.bouncePoints;
         if ((s.bounces ?? 0) > 0) {
             const ms = Math.max(s.tick - s.bounceStarted, CONFIG.bounceFastestMs);
@@ -3175,13 +3177,13 @@
         }
         const gain = bounceGain(s);
         bounceNumbers.ore.textContent = format(s.runOre);
-        bounceNumbers.target.textContent = format(CONFIG.bounceGoal);
+        bounceNumbers.target.textContent = format(bounceGoal(s));
         bounceNumbers.gain.textContent = format(gain);
         bounceNumbers.count.textContent = format(s.bounces ?? 0) + ((s.bounces ?? 0) === 1 ? ' Big Bounce' : ' Big Bounces');
         bounceNumbers.bonus.textContent = '×' + format(bounceBonus(s));
         bounceNumbers.softcap.textContent = format(strangeSoftcap(s));
         // The bar fills by orders of magnitude: 1e65 is halfway to 1e130, not nothing
-        setProgress(bounceProgress, s.runOre > 1 ? Math.log10(s.runOre) / Math.log10(CONFIG.bounceGoal) : 0);
+        setProgress(bounceProgress, s.runOre > 1 ? Math.log10(s.runOre) / Math.log10(bounceGoal(s)) : 0);
         bounceView.classList.toggle('is-ready', gain >= 1);
         bounceButton.disabled = gain < 1;
         if (s.anomaly) {
@@ -3190,7 +3192,7 @@
             bounceHint.textContent = (s.bounces ?? 0) === 0 ? 'Your first bounce also gives you Strange Memory and Muscle Memory.'
                 : 'Faster bounces give more points: ' + format(CONFIG.bouncePoints * 2) + ' at most.';
         } else {
-            bounceHint.textContent = 'Mine ' + format(CONFIG.bounceGoal - s.runOre) + ' more ore in this run to bounce.';
+            bounceHint.textContent = 'Mine ' + format(bounceGoal(s) - s.runOre) + ' more ore in this run to bounce.';
         }
         renderBounceTree();
     }

@@ -6,7 +6,7 @@
 // Matter earned), and a Big Bounce as soon as the goal is mined. Within `finishHours` of the goal it stops jumping.
 // After each bounce it buys the tree's nodes cheapest first (`tree`: false buys none, so only the free ones count),
 // leaving out the ones that only the page uses (Auto Rip, Auto Buyer) and Echoes. `fresh`: the save starts as if from
-// nothing (no Strange Matter, skills, upgrades or bounces). `goals`: a goal per bounce to try (see setGoal()).
+// nothing (no Strange Matter, skills, upgrades or bounces). `goals`: a goal per bounce to try instead of the real ones.
 //
 // Logs every event to sim/<name>.log as it happens (CLAUDE.md: long runs log live): a BOUNCE line per bounce, a day
 // line each day, then RESULT {json}.
@@ -32,9 +32,9 @@ const R = loadRules(config);
 const { UPGRADES, BUILDING_IDS, CONFIG } = R;
 const HOUR = 3600000;
 const PAGE_ONLY = ['autoRip', 'autoBuyer', 'echoes'];
-// goals: a goal per bounce (the last one for every bounce after), e.g. [1e110, 1e120, 1e130], tried instead of the one
-// bounceGoal for all; set before each bounce from how many there have been
-const setGoal = () => { if (P.goals) CONFIG.bounceGoal = P.goals[Math.min(s.bounces, P.goals.length - 1)]; };
+// goals: a goal per bounce to try instead of HBHUB_MINER_BOUNCE_GOALS (the last one for every bounce after), e.g.
+// [1e130] for one goal for all
+if (P.goals) CONFIG.bounceGoals = P.goals;
 
 const data = JSON.parse(readFileSync(P.file, 'utf8'));
 const rows = (Array.isArray(data) ? data.flatMap((t) => (t?.type === 'table' ? t.data : t?.type ? [] : [t])) : [data])
@@ -54,7 +54,6 @@ if (P.fresh) {
         antimatterEarned: 0, antiUpgrades: [], upgrades: [], bounces: 0, bounceTree: [], bouncePoints: 0 });
     R.newMultiverse(s);
 }
-setGoal();
 say(`start ${JSON.stringify(P)} SM=${s.strangeEarned} rate=${R.rate(s, Infinity).toExponential(3)} runOre=${s.runOre.toExponential(3)}`);
 
 let bounceStart = T0;
@@ -76,7 +75,6 @@ function bounce() {
         + `tree=${s.bounceTree.join(',')} ${JSON.stringify(counts)}`);
     bounceStart = s.tick;
     finishing = false;
-    setGoal();
     for (const key of Object.keys(counts)) counts[key] = 0;
 }
 
@@ -122,7 +120,7 @@ function prestige() {
     }
     if (R.bounceGain(s) > 0) { bounce(); return; }
     if (finishing) return;
-    if (s.runOre + R.rate(s, Infinity) * P.finishHours * 3600 >= CONFIG.bounceGoal) {
+    if (s.runOre + R.rate(s, Infinity) * P.finishHours * 3600 >= R.bounceGoal(s)) {
         finishing = true;
         say(`FINISHING runOre=${s.runOre.toExponential(3)} rate=${R.rate(s, Infinity).toExponential(3)}/s`);
         return;

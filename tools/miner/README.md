@@ -267,6 +267,24 @@ after the bonus stops, not slower (the softcap's +500 and the kept Strange Matte
 least 7 days): top 100, 164, 200; mid 100, 47-54, 112-127, so two bounces buy about half the tree (570) for top and a
 quarter for mid.
 
+**30 bounces, top, x1e5** (`t30-top`): 6.6, 2.5, 2.0, 1.5, 1.5 days, then 0.6-1.5 (mostly 1.0) up to 30, so no spiral.
+The Strange Matter earned settles at about 5,800 a cycle (a tenth kept, the rest earned again), under the softcap from
+bounce 2 on (6,000, then +500 each), so the softcap's growth does nothing there. Bounce Points pile up (8,045 after 29
+against 570 for the tree) until Echoes gives them a use. About 1 day is partly the bot's 2 sessions a day.
+
+**Goals 1e110, 1e120, 1e130 (15 Dec 2026, `HBHUB_MINER_BOUNCE_GOALS`; `goals` in the sim tries others).** Lower at first
+for players starting out. Days per bounce from the 2nd, with 1e130 for all, then with these goals:
+
+| | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|
+| Top, 1e130 | 6.6 | 2.5 | 2.0 | 1.5 | 1.5 | 1.1 | 1.0 |
+| Top, goals | 3.1 | 2.5 | 2.0 | 2.0 | 1.0 | 1.0 | 1.5 |
+| Mid, 1e130 | 25.5 | 11 | 5.5 | 2.6 | 2.4 | 2.0 | 1.6 |
+| Mid, goals | 12.1 | 7.5 | 4.4 | 2.5 | 1.5 | 2.0 | 2.5 |
+
+From nothing (mid save, `fresh`) the first bounce wasn't simmed through (the runs died with the PC at day 59, at 2e24
+run ore); an older run (no goals option) had a best run of 8e107 at day 149, so 1e110 comes at about day 150-160.
+
 ## Iron Universe's goal: 3e20 (14 Dec 2026; 1e21 from 12 Dec)
 
 The basis, to look at again once more runs have finished (`ironRuns.sql` for the real runs, `sim/grid.sh` for the grid).

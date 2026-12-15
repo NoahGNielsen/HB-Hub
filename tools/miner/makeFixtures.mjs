@@ -680,6 +680,12 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
         write('bounceCap', { start: base(9304, { bounces: 7, bounceStarted: T0 - 86400000, runOre: 1e100, bounceTree: ['strangeMemory', 'muscleMemory'] }), saves });
     }
     {
+        // The goals by bounce (HBHUB_MINER_BOUNCE_GOALS): 5e120 is enough for the second bounce, not for the third
+        const saves = playing(T0, 2, tick({ 1: [{ type: 'bounce' }] }));
+        write('bounceGoalSecond', { start: base(9308, { bounces: 1, bounceStarted: T0 - 9 * 86400000, runOre: 5e120 }), saves });
+        write('bounceGoalThird', { start: base(9309, { bounces: 2, bounceStarted: T0 - 9 * 86400000, runOre: 5e120 }), saves });
+    }
+    {
         const saves = playing(T0, 2, tick({ 1: [{ type: 'anomalyStart', mods: ['deadHands'] }], 3: [{ type: 'bounce' }, { type: 'bounceBuy', id: 'autoRip' }] }));
         write('bounceAnomaly', { start: base(9305, {
             bounces: 3, bounceStarted: T0 - 86400000, bouncePoints: 200,

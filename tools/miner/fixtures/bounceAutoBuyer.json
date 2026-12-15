@@ -49,21 +49,21 @@
      "building": "pickaxe",
      "amount": 10,
      "auto": true,
-     "at": 1796634000739
+     "at": 1796634000144
     },
     {
      "type": "buy",
      "building": "pickaxe",
      "amount": 10,
      "auto": true,
-     "at": 1796634001274
+     "at": 1796634001394
     },
     {
      "type": "buy",
      "building": "pickaxe",
      "amount": 100,
      "auto": true,
-     "at": 1796634002170
+     "at": 1796634002049
     }
    ],
    "now": 1796634030000
