@@ -47,6 +47,7 @@ User-agent: Crawlspace
 User-agent: VelenPublicWebCrawler
 User-agent: Factset_spyderbot
 User-agent: SBIntuitionsBot
+User-agent: __usage_ai-training
 Content-Signal: ai-train=no, search=no, ai-input=no
 Disallow: /
 
