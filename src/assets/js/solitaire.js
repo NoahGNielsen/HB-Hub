@@ -2,7 +2,8 @@
 // any card (not only a King) allowed on an empty column. Deals the cards (only games that can be won: canBeWon() looks for
 // a way through each shuffle first), draws them into data-sol-table and handles the moves: a click (or Enter/Space, as every card you can move is a
 // button) sends a card where it fits best, a drag puts it where you drop it, and a click on the stock turns a card. It
-// also runs the tools (New game, Undo, Finish), the clock and the pause.
+// also runs the tools (New game, Undo, Finish), the clock, the pause and full screen (data-sol-play, with the
+// Fullscreen API, or covering the window where the browser has none, as on an iPhone).
 // It all happens in the browser: nothing goes to the server, and there's no leaderboard. The game being played and the
 // stats are kept in localStorage under STORAGE_KEY, so a game can be closed and picked up later in the same browser:
 //   {game: {stock, waste, foundations, tableau, moves, ms, started, won}, played, won, bestMs}
@@ -72,6 +73,8 @@
     const result = root.querySelector('[data-sol-result]');
     const resultText = root.querySelector('[data-sol-result-text]');
     const confirmDialog = root.querySelector('[data-sol-confirm]');
+    const play = root.querySelector('[data-sol-play]');
+    const fullscreenButton = root.querySelector('[data-sol-fullscreen]');
     const piles = {};
     table.querySelectorAll('[data-sol-pile]').forEach((element) => { piles[element.dataset.solPile] = element; });
 
@@ -863,7 +866,8 @@
             layer.append(copy);
             element.classList.add('is-lifted');
         });
-        document.body.append(layer);
+        // In full screen only what's inside the full screen element is shown, so the layer goes in there
+        (document.fullscreenElement === play ? play : document.body).append(layer);
         drag.layer = layer;
         drag.lifted = elements;
         try { table.setPointerCapture(drag.pointer); } catch { /* not a real pointer: the table still gets the moves */ }
@@ -927,6 +931,47 @@
 
     pauseButton.addEventListener('click', () => setPaused(!paused));
     resumeButton.addEventListener('click', () => setPaused(false));
+
+    // ---- Full screen: the browser's own (the Fullscreen API, which Esc leaves) where it has one, otherwise
+    // .sol-play just covers the window (is-fills-window in solitaire.css), which Esc or the button leaves too ----
+
+    const canFullscreen = document.fullscreenEnabled === true && typeof play.requestFullscreen === 'function';
+    let fillsWindow = false;
+
+    const isFullscreen = () => document.fullscreenElement === play || fillsWindow;
+
+    // The look and the button follow whichever full screen it's in (and the browser's, when Esc leaves it)
+    function showFullscreen() {
+        const on = isFullscreen();
+        play.classList.toggle('is-fullscreen', on);
+        play.classList.toggle('is-fills-window', fillsWindow);
+        fullscreenButton.textContent = on ? 'Exit full screen' : 'Full screen';
+        fullscreenButton.setAttribute('aria-pressed', String(on));
+    }
+
+    function setFullscreen(on) {
+        if (on === isFullscreen()) return;
+        if (!on) {
+            fillsWindow = false;
+            if (document.fullscreenElement === play) document.exitFullscreen().catch(() => {});
+        } else if (canFullscreen) {
+            // Refused (in a frame that doesn't allow it, say): covers the window instead
+            play.requestFullscreen().catch(() => {
+                fillsWindow = true;
+                showFullscreen();
+            });
+        } else {
+            fillsWindow = true;
+        }
+        showFullscreen();
+    }
+
+    fullscreenButton.addEventListener('click', () => setFullscreen(!isFullscreen()));
+    document.addEventListener('fullscreenchange', showFullscreen);
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !fillsWindow || confirmDialog.open) return;
+        setFullscreen(false);
+    });
 
     // Ctrl + Z is undo anywhere on the page (not while a card is being dragged: takeBack() waits for it)
     document.addEventListener('keydown', (event) => {

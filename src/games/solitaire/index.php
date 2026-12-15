@@ -31,12 +31,14 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             seven columns in falling order and alternating colours.
         </p>
 
-        <div class="sol-play">
+        <!-- What goes full screen (the Full screen button): the table, the stats and tools, and the result once won -->
+        <div class="sol-play" data-sol-play>
             <div class="sol-main">
                 <div class="sol-bar">
                     <span class="sol-bar-moves" data-sol-moves>0 moves</span>
                     <span class="sol-bar-time" role="timer" aria-label="Time" data-sol-time>0:00</span>
                     <button type="button" class="sol-pause" data-sol-pause aria-pressed="false">Pause</button>
+                    <button type="button" class="sol-pause" data-sol-fullscreen aria-pressed="false">Full screen</button>
                 </div>
                 <div class="sol-table-wrap">
                     <div class="sol-table" data-sol-table aria-label="Solitaire table" role="group">
@@ -88,15 +90,15 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </button>
                 </div>
             </div>
-        </div>
 
-        <section class="casino-card sol-result" aria-labelledby="sol-result-title" data-sol-result hidden>
-            <h2 id="sol-result-title">You won!</h2>
-            <p class="sol-result-text" data-sol-result-text></p>
-            <div class="casino-actions">
-                <button type="button" class="casino-btn casino-btn-primary" data-sol-tool="new">New game</button>
-            </div>
-        </section>
+            <section class="casino-card sol-result" aria-labelledby="sol-result-title" data-sol-result hidden>
+                <h2 id="sol-result-title">You won!</h2>
+                <p class="sol-result-text" data-sol-result-text></p>
+                <div class="casino-actions">
+                    <button type="button" class="casino-btn casino-btn-primary" data-sol-tool="new">New game</button>
+                </div>
+            </section>
+        </div>
 
         <section class="casino-card casino-rules" aria-labelledby="sol-rules-title">
             <h2 id="sol-rules-title">How to play</h2>

@@ -10,7 +10,8 @@
    (.sol-card-pip, each with --sol-pip-x 0-2 and --sol-pip-y 0-1 from PIP_LAYOUTS in solitaire.js) or a Jack's,
    Queen's or King's frame (.sol-card-court). A face-down card has a blue lattice back (--sol-back).
    The cards' gliding is done in solitaire.js (the Web Animations API); here is the back of a card turning over
-   (is-turning) and the Kings' hop when a game is won (the table's is-celebrating). */
+   (is-turning) and the Kings' hop when a game is won (the table's is-celebrating).
+   The Full screen button puts .sol-play (table, stats, tools and result) full screen: .sol-play.is-fullscreen. */
 /* Wider than the casino's 880px page (as Doom's and Pengeby's are), so the cards aren't too small to read and hit */
 .casino.solitaire {
   max-width: 1120px;
@@ -37,7 +38,7 @@
     radial-gradient(circle at 50% 50%, #2b64c0, var(--sol-back-ink));
 }
 
-/* The board on the left, the stats and tools on the right; stacked on narrow screens */
+/* The board on the left, the stats and tools on the right (stacked on narrow screens), and the result under them */
 .sol-play {
   margin-bottom: 24px;
   display: flex;
@@ -53,11 +54,41 @@
   min-width: 0;
 }
 
+/* Full screen (the Full screen button, solitaire.js): .sol-play fills the screen, with the page's background behind
+   it. is-fullscreen either way; is-fills-window when the browser can't do real full screen (an iPhone), so it just
+   covers the window, over the nav bar, and the page behind it doesn't scroll */
+.sol-play.is-fullscreen {
+  margin: 0;
+  padding: 16px;
+  box-sizing: border-box;
+  align-content: flex-start;
+  overflow: auto;
+  background: var(--background);
+  color: var(--text);
+}
+
+.sol-play.is-fills-window {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+}
+
+html:has(.sol-play.is-fills-window) {
+  overflow: hidden;
+}
+
+/* The table as wide as lets a game's usual columns fit the screen's height (a card is a fifth of the table's width
+   tall, and a game mostly needs about four and a half cards' height of table), but never narrower than the page's */
+.sol-play.is-fullscreen .sol-main {
+  max-width: max(420px, calc((100dvh - 120px) * 1.1));
+}
+
 .sol-bar {
   margin-bottom: 8px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .sol-bar-moves {
@@ -540,8 +571,9 @@ button.sol-slot:focus-visible {
   cursor: default;
 }
 
+/* A row of its own under the table and tools (it's inside .sol-play, so it's there in full screen too) */
 .sol-result {
-  margin-bottom: 20px;
+  flex: 1 1 100%;
   background: color-mix(in srgb, var(--casino-up, #2fa36b) 14%, var(--secondary));
 }
 
