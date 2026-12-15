@@ -24,8 +24,9 @@
 //   "Help improve HB Hub" in their settings (and only statistics, when anyone has that), next to Browser errors
 // - Giphy API calls: a thin bar per hour of the last 7 days of the requests the GIF picker sent to Giphy
 //   (HBHub-GiphyCalls, assets/php/giphy.php), the hours that hit Giphy's hourly limit in red
-// - Visits from links: the pages opened from an address with ?utm_source= in the last ADMIN_OVERVIEW_DAYS days, per
-//   source and page, with how many were guests and the last day it happened (counts in HBHub-PageSources, same file)
+// - Visits from links: the pages opened from a link in the last ADMIN_OVERVIEW_DAYS days, per source (the address's
+//   ?utm_source=, or else the other site's domain from the referrer) and page, with how many were guests and the last
+//   day it happened (counts in HBHub-PageSources, pageViews.php)
 // - Casino: the chips in everyone's wallets, and each game's rounds, players, chips bet and what the house won or
 //   lost in the last 7 days, with a total
 // - Games: each game's games played and players in the last 7 days, and games played ever (Solitaire, Doom and
@@ -312,7 +313,8 @@ function adminOverviewTopPages(PDO $db): array
 }
 
 /**
- * The pages opened from a link with ?utm_source= in the last ADMIN_OVERVIEW_DAYS days, one row per source and page,
+ * The pages opened from a link (?utm_source= or another site, hbHubPageViewSource()) in the last ADMIN_OVERVIEW_DAYS
+ * days, one row per source and page,
  * the most first: how many times, how many weren't logged in, and the last day it happened. At most
  * ADMIN_OVERVIEW_TOP_SOURCES rows.
  *
@@ -802,11 +804,11 @@ $adminActivePercent = $adminTotals['accounts'] > 0 ? round($adminTotals['seenDay
 
                     <?php ob_start(); ?>
                     <?php if ($adminSources === []): ?>
-                        <p class="admin-empty">Nobody has opened a page from a link with ?utm_source= in the last <?= ADMIN_OVERVIEW_DAYS ?> days.</p>
+                        <p class="admin-empty">Nobody has opened a page from a link in the last <?= ADMIN_OVERVIEW_DAYS ?> days.</p>
                     <?php else: ?>
                         <div class="admin-table-wrap">
                             <table class="admin-table admin-dash-table">
-                                <caption class="admin-visually-hidden">Pages opened from links with utm_source</caption>
+                                <caption class="admin-visually-hidden">Pages opened from links, per source</caption>
                                 <thead><tr><th scope="col">Source</th><th scope="col">Page</th><th scope="col">Visits</th><th scope="col" title="Not logged in">Guests</th><th scope="col">Last time</th></tr></thead>
                                 <tbody>
                                     <?php foreach ($adminSources as $source): ?>
@@ -822,7 +824,7 @@ $adminActivePercent = $adminTotals['accounts'] > 0 ? round($adminTotals['seenDay
                             </table>
                         </div>
                     <?php endif; ?>
-                    <p class="admin-panel-foot">Page views from an address with ?utm_source= on it, like <code>/?utm_source=instagram</code></p>
+                    <p class="admin-panel-foot">Page views from an address with ?utm_source= on it, like <code>/?utm_source=instagram</code>, or else from a link on another site, by its domain (like <code>discord.com</code>). Visits with neither (typed in, bookmarks, most apps, links with <code>rel="noreferrer"</code>) aren't here.</p>
                     <?= adminOverviewPanelHtml('admin-overview-sources-heading', 'Visits from links', 'Last ' . ADMIN_OVERVIEW_DAYS . ' days', 12, ob_get_clean()) ?>
 
                     <?php ob_start(); ?>

@@ -25,13 +25,17 @@ if ($discordClient === null) {
 }
 
 /**
- * On to $location, with a toast when $toast is given.
+ * On to $location, with a toast when $toast is given. Sent with Referrer-Policy: no-referrer, so the browser drops the
+ * discord.com referrer it came back from Discord with, and the page it lands on isn't counted as a visit from a link
+ * on discord.com under "Visits from links" (pageViews.php). .htaccess only sets its own Referrer-Policy when there's
+ * none yet.
  */
 function discordRedirect(string $location, ?string $toast = null): never
 {
     if ($toast !== null) {
         hbHubSetToast($toast);
     }
+    header('Referrer-Policy: no-referrer');
     header('Location: ' . $location, true, 303);
     exit;
 }

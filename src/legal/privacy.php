@@ -359,10 +359,12 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             visninger ikke (statistikken kan kun være slået til sammen med fejlrapporterne).
                         </p>
                         <p>
-                            Åbner du en side fra et link med <code>utm_source</code> i adressen (fx
-                            <code>?utm_source=instagram</code>, som fortæller, hvor linket er delt), tæller vi også visningen pr.
-                            kilde: vi gemmer datoen, kilden, sidens sti, antal visninger, og hvor mange af dem der var uden login. Heller
-                            ikke her gemmes hvem, IP-adresse eller browser. Side-admins kan se tallene i adminpanelet.
+                            Åbner du en side fra et link, tæller vi også visningen pr. kilde. Kilden er <code>utm_source</code> i
+                            adressen, hvis den har en (fx <code>?utm_source=instagram</code>, som fortæller, hvor linket er delt), og
+                            ellers domænet på den anden hjemmeside, linket var på (fx <code>discord.com</code>), som din browser selv
+                            sender med. Vi gemmer kun domænet, aldrig resten af adressen. Links mellem HB Hubs egne sider tælles ikke
+                            som en kilde. Vi gemmer datoen, kilden, sidens sti, antal visninger, og hvor mange af dem der var uden
+                            login. Heller ikke her gemmes hvem, IP-adresse eller browser. Side-admins kan se tallene i adminpanelet.
                         </p>
 
                         <h3 id="admin-log">Adminlog</h3>
@@ -501,7 +503,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Teksten i slettede beskeder</strong> 3 dage efter, de blev slettet. Side-admins kan ikke se den derefter.</li>
                             <li><strong>Nedbrudsrapporter og nedbrudsbeskeder</strong> fra Ore Mining Inc. efter 90 dage. Side-admins kan slette rapporter tidligere.</li>
                             <li><strong>Fejlrapporter fra browseren</strong> efter 30 dage. Rapporter sendt uden login er ikke knyttet til en konto og slettes kun på denne måde.</li>
-                            <li><strong>Sidevisningstal</strong> (også dem pr. <code>utm_source</code>) efter 90 dage. De er ikke knyttet til nogen og slettes derfor ikke sammen med din konto.</li>
+                            <li><strong>Sidevisningstal</strong> (også dem pr. kilde) efter 90 dage. De er ikke knyttet til nogen og slettes derfor ikke sammen med din konto.</li>
                             <li><strong>Adminloggen</strong> efter ét år.</li>
                         </ul>
                         <p>

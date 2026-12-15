@@ -9,10 +9,17 @@
 // /chat/, and /index is /). Rows older than HBHUB_PAGE_VIEWS_KEEP_DAYS are deleted by the nightly clean-up
 // (cron/nightly.php, hbHubPageViewsSweep()).
 //
-// A view whose address has ?utm_source= (a link shared with a tag on it, like /?utm_source=instagram) is also counted
-// in HBHub-PageSources (viewDate, viewSource, viewPath, viewCount, viewGuestCount), for "Visits from links" on the
-// Overview: the same kind of count, per source, page and day, never who. The source is tidied up by
-// hbHubPageViewSource(), and the rows are kept and swept the same way as the page views.
+// A view that came from somewhere is also counted in HBHub-PageSources (viewDate, viewSource, viewPath, viewCount,
+// viewGuestCount), for "Visits from links" on the Overview: the same kind of count, per source, page and day, never
+// who. The source (hbHubPageViewSource()) is the address's ?utm_source= (a link shared with a tag on it, like
+// /?utm_source=instagram) when it has one, and otherwise the domain of the other site the link was on, from the
+// browser's Referer header (like discord.com). Only one of them, so a tagged link that also sends a referrer is counted
+// once, under its tag. Links between HB Hub's own pages have our own domain as the referrer and aren't counted, and
+// nor are visits with no referrer at all (typed in, a bookmark, an app, or a link with rel="noreferrer"). The browser
+// keeps the referrer when the page is reloaded, so a reload counts again, the same as one with ?utm_source= still on.
+// Coming back from logging in with Discord would look like a visit from discord.com, so userMgmt/discord.php sends
+// its redirects with Referrer-Policy: no-referrer, which makes the browser drop it. The rows are kept and swept the
+// same way as the page views.
 //
 // What counts as a view:
 // - a GET that ends in a page (a 200, so error pages and their made-up addresses never get a row)
@@ -24,13 +31,23 @@
 const HBHUB_PAGE_VIEWS_KEEP_DAYS = 90;
 // User agents of search engines, link previews and scripts, which would drown out the people
 const HBHUB_PAGE_VIEWS_BOT_PATTERN = '~bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|headless|lighthouse~i';
-const HBHUB_PAGE_VIEWS_SOURCE_MAX = 64; // characters of utm_source kept, the size of viewSource in HBHub-PageSources
+const HBHUB_PAGE_VIEWS_SOURCE_MAX = 64; // characters of the source kept, the size of viewSource in HBHub-PageSources
+
+/**
+ * Where this visit came from, for "Visits from links": the address's ?utm_source= when there's a usable one
+ * (hbHubPageViewUtmSource()), otherwise the other site's domain from the Referer header (hbHubPageViewReferrerSource()),
+ * otherwise null. Never both, so a visit is only counted once.
+ */
+function hbHubPageViewSource(): ?string
+{
+    return hbHubPageViewUtmSource() ?? hbHubPageViewReferrerSource();
+}
 
 /**
  * The address's ?utm_source=, in lower case, trimmed and cut to HBHUB_PAGE_VIEWS_SOURCE_MAX characters, or null when
  * there isn't one (or it's empty, not text, or holds control characters, so nobody can put odd lines in the list).
  */
-function hbHubPageViewSource(): ?string
+function hbHubPageViewUtmSource(): ?string
 {
     $source = $_GET['utm_source'] ?? null;
     if (!is_string($source) || !mb_check_encoding($source, 'UTF-8') || preg_match('~\p{C}~u', $source)) {
@@ -38,6 +55,29 @@ function hbHubPageViewSource(): ?string
     }
     $source = mb_substr(mb_strtolower(trim($source)), 0, HBHUB_PAGE_VIEWS_SOURCE_MAX);
     return $source !== '' ? $source : null;
+}
+
+/**
+ * The domain of the site the link was on, from the Referer header, in lower case and without a leading "www.", like
+ * discord.com or l.instagram.com (or com.google.android.gm, as Android apps send android-app://<the app's id>/). Only
+ * the domain is kept, never the rest of the address, though browsers mostly send no more than that to other sites
+ * anyway. Null when there's no referrer, it's one of our own pages (the same domain as this request), or it isn't a
+ * plain domain name.
+ */
+function hbHubPageViewReferrerSource(): ?string
+{
+    $referrer = $_SERVER['HTTP_REFERER'] ?? null;
+    $host = is_string($referrer) ? parse_url($referrer, PHP_URL_HOST) : null;
+    if (!is_string($host)) {
+        return null;
+    }
+    $host = rtrim(strtolower($host), '.');
+    $ownHost = strtolower(preg_replace('~:\d+$~', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+    if ($host === '' || $host === $ownHost || !preg_match('~^[a-z0-9.-]+$~', $host)) {
+        return null;
+    }
+    $host = preg_replace('~^www\.~', '', $host);
+    return substr($host, 0, HBHUB_PAGE_VIEWS_SOURCE_MAX);
 }
 
 /**
@@ -67,7 +107,7 @@ function hbHubPageViewCount(string $path, bool $loggedIn): void
         hbHubDatabase()->prepare('INSERT INTO `HBHub-PageViews` (viewDate, viewPath, viewCount, viewGuestCount) VALUES (CURDATE(), ?, 1, ?)
             ON DUPLICATE KEY UPDATE viewCount = viewCount + 1, viewGuestCount = viewGuestCount + ?')
             ->execute([$path, $loggedIn ? 0 : 1, $loggedIn ? 0 : 1]);
-        // Came from a tagged link: one more for that source on this page too
+        // Came from a tagged link or another site: one more for that source on this page too
         $source = hbHubPageViewSource();
         if ($source !== null) {
             hbHubDatabase()->prepare('INSERT INTO `HBHub-PageSources` (viewDate, viewSource, viewPath, viewCount, viewGuestCount) VALUES (CURDATE(), ?, ?, 1, ?)
@@ -80,7 +120,7 @@ function hbHubPageViewCount(string $path, bool $loggedIn): void
 }
 
 /**
- * Deletes the days older than HBHUB_PAGE_VIEWS_KEEP_DAYS from both the page views and the utm_source counts, for the
+ * Deletes the days older than HBHUB_PAGE_VIEWS_KEEP_DAYS from both the page views and the per-source counts, for the
  * nightly clean-up. Returns how many rows went.
  */
 function hbHubPageViewsSweep(PDO $db): int

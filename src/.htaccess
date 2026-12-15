@@ -68,8 +68,9 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
     # Enforce HTTPS for 1 year, including subdomains
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 
-    # Limit Referrer Information Shared Off-Site
-    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    # Limit Referrer Information Shared Off-Site (unless the page set its own: userMgmt/discord.php's redirects send
+    # no-referrer, so coming back from Discord doesn't count as a visit from a link there, see assets/php/pageViews.php)
+    Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
 
     # Restrict Unused Hardware & Browser APIs
     Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
