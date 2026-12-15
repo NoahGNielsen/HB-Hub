@@ -193,6 +193,9 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     </button>
                 </div>
 
+                <!-- The 3D asteroid's name ("Gold Asteroid", or the skin's), only while it's on ("The 3D asteroid" in
+                     spaceOreMiner.js) -->
+                <p class="miner-rock-name" data-miner-rock-name hidden></p>
                 <p class="miner-click-value"><span data-miner-click>1</span> ore per click</p>
                 <p class="miner-save" role="status" data-miner-save>Loading your save…</p>
             </section>
@@ -1894,6 +1897,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
         <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/guestGames/bottom.php'; ?>
     <?php endif; ?>
     <?php $hbHubShowSiteFooter = $guestGame !== null; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>
+    <script src="/assets/js/spaceOreMinerRock.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/spaceOreMinerRock.js') ?>" defer></script>
     <script src="/assets/js/spaceOreMiner.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/spaceOreMiner.js') ?>" defer></script>
 </body>
 </html>

@@ -8189,3 +8189,306 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-anomaly-stat.is-wide {
   grid-column: 1 / -1;
 }
+
+/* ----- The 3D asteroid (15 Dec 2026)
+
+   With the settings' Effects on Auto, Normal or Quality, spaceOreMiner.js draws the asteroid on a canvas
+   (.miner-rock, spaceOreMinerRock.js) and puts is-3d on the button, which hides the classic look under it: its
+   gradient, shadow and craters (the !important beats the stages' and skins' glowing animations). Its colours still
+   come from here, though: the canvas reads a skin's --rock colours off the button. With Performance or Maximum
+   performance none of this is used. */
+.miner-asteroid.is-3d {
+  background: none !important;
+  box-shadow: none !important;
+  border-radius: 50%;
+}
+
+.miner-asteroid.is-3d .miner-crater {
+  display: none;
+}
+
+/* The glow behind it, in the step's or skin's glow colour (--rock-aura, set by spaceOreMiner.js) */
+.miner-asteroid.is-3d::before {
+  content: '';
+  position: absolute;
+  inset: -28%;
+  z-index: -1;
+  border: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--rock-aura, transparent) 0%, transparent 62%);
+  box-shadow: none;
+  pointer-events: none;
+  animation: miner-rock-aura 4.5s ease-in-out infinite;
+}
+
+@keyframes miner-rock-aura {
+  50% { scale: 1.08; opacity: 0.8; }
+}
+
+/* The canvas: a square round the button's middle, 1.24 times its width (ROCK.SPACE), so the bumps and the rim fit.
+   Clicks go through it to the button. */
+.miner-rock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 124%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* Cracked all over, just before it breaks */
+.miner-rock.is-trembling {
+  animation: miner-rock-tremble 0.09s linear infinite alternate;
+}
+
+@keyframes miner-rock-tremble {
+  from { transform: translate(-0.8px, 0.5px); }
+  to { transform: translate(0.8px, -0.5px); }
+}
+
+/* Its name under it: "Gold Asteroid", or the skin's */
+.miner-rock-name {
+  margin: 4px 0 0;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* The little rocks in the Skins view and the Shard Shop, drawn the same way */
+.miner-shop-swatch.is-3d {
+  position: relative;
+  background: none !important;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.miner-swatch-rock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 124%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+/* What flies off it (spaceOreMiner.js, rockBits() and breakRock()), all at --x, --y in the field and gone when their
+   animation ends. Their colours are the rock's, from the field (--rock-chip...). */
+.miner-rock-chip,
+.miner-rock-puff,
+.miner-rock-pow,
+.miner-rock-flash,
+.miner-rock-shock,
+.miner-rock-spark,
+.miner-rock-nugget {
+  position: absolute;
+  z-index: 3;
+  left: var(--x);
+  top: var(--y);
+  pointer-events: none;
+}
+
+/* Chips: little outlined cartoon stones that arc off and fall */
+.miner-rock-chip {
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  overflow: visible;
+  animation: miner-rock-chip var(--dur, 0.7s) ease-in forwards;
+}
+
+.miner-rock-chip-stone {
+  fill: var(--rock-chip, #86868c);
+  stroke: var(--rock-chip-dark, #1e1e28);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.miner-rock-chip-shine {
+  fill: none;
+  stroke: var(--rock-chip-light, #fff);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+@keyframes miner-rock-chip {
+  0% { transform: translate(0, 0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  40% { transform: translate(calc(var(--dx) * 0.5), var(--up)) rotate(calc(var(--rot) * 0.4)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  100% { transform: translate(var(--dx), var(--fall)) rotate(var(--rot)); opacity: 0; }
+}
+
+/* Dust: round outlined puffs that swell and fade */
+.miner-rock-puff {
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border: 2px solid rgba(20, 20, 40, 0.25);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--rock-chip-light, #fff) 35%, #eceef6), color-mix(in srgb, var(--rock-chip, #888) 35%, #b4b6c4));
+  animation: miner-rock-puff var(--dur) cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+
+@keyframes miner-rock-puff {
+  from { transform: translate(0, 0) scale(0.2); opacity: 0.95; }
+  60% { opacity: 0.8; }
+  to { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+}
+
+/* Impact lines round a hit, comic style */
+.miner-rock-pow {
+  width: 4px;
+  height: 14px;
+  margin: -7px 0 0 -2px;
+  border-radius: 2px;
+  background: #fff6d0;
+  box-shadow: 0 0 4px #ffd27a;
+  transform: rotate(var(--a)) translateY(-10px);
+  animation: miner-rock-pow 0.3s ease-out forwards;
+}
+
+@keyframes miner-rock-pow {
+  to { transform: rotate(var(--a)) translateY(-30px) scaleY(0.3); opacity: 0; }
+}
+
+/* The break: a flash, a ring going out, sparks, ore nuggets flying into the ore count */
+.miner-rock-flash {
+  width: 80px;
+  height: 80px;
+  margin: -40px 0 0 -40px;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  background: radial-gradient(circle, #fff 0%, color-mix(in srgb, var(--rock-chip-ore, #fff) 70%, #fff) 25%, color-mix(in srgb, var(--rock-chip-ore, #fff) 40%, transparent) 55%, transparent 72%);
+  animation: miner-rock-flash 0.5s ease-out forwards;
+}
+
+@keyframes miner-rock-flash {
+  from { transform: scale(0.4); }
+  30% { opacity: 1; }
+  to { transform: scale(5); opacity: 0; }
+}
+
+.miner-rock-shock {
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  border: 4px solid color-mix(in srgb, var(--rock-chip-ore, #fff) 40%, #fff);
+  border-radius: 50%;
+  animation: miner-rock-shock 0.6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes miner-rock-shock {
+  from { transform: scale(0.2); opacity: 1; }
+  to { transform: scale(4); opacity: 0; border-width: 1px; }
+}
+
+.miner-rock-spark {
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 50%;
+  background: #fff3c8;
+  box-shadow: 0 0 6px 1px #ffc94a;
+  animation: miner-rock-spark var(--dur) cubic-bezier(0.1, 0.6, 0.4, 1) forwards;
+}
+
+.miner-rock-spark.is-ore {
+  background: var(--rock-chip-ore, #fff3c8);
+  box-shadow: 0 0 6px 1px var(--rock-chip-ore, #ffc94a);
+}
+
+@keyframes miner-rock-spark {
+  70% { opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+
+.miner-rock-nugget {
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border: 1.5px solid color-mix(in srgb, var(--rock-chip-ore, #ffd700) 30%, #000);
+  border-radius: 35% 50% 40% 45%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--rock-chip-ore, #ffd700) 45%, color-mix(in srgb, var(--rock-chip-ore, #ffd700) 45%, #000));
+  box-shadow: 0 0 8px var(--rock-chip-ore, #ffd700);
+  animation: miner-rock-nugget var(--dur) cubic-bezier(0.35, 0.05, 0.35, 1) forwards;
+}
+
+@keyframes miner-rock-nugget {
+  0% { transform: translate(0, 0) scale(0.4); }
+  35% { transform: translate(var(--bx), var(--by)) scale(1) rotate(90deg); }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0.35) rotate(300deg); opacity: 0.9; }
+}
+
+/* The pieces it breaks into (canvases cut from its picture), tumbling away in 3D */
+.miner-rock-chunk {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  animation: miner-rock-chunk var(--dur, 1.2s) cubic-bezier(0.12, 0.55, 0.35, 1) forwards;
+}
+
+@keyframes miner-rock-chunk {
+  0% { transform: perspective(800px); }
+  8% { transform: perspective(800px) translate3d(calc(var(--dx) * 0.05), calc(var(--dy) * 0.05), 0); }
+  70% { opacity: 1; }
+  100% { transform: perspective(800px) translate3d(var(--dx), calc(var(--dy) + var(--fall)), var(--dz)) rotate3d(var(--ax), var(--ay), var(--az), var(--rot)); opacity: 0; }
+}
+
+/* With less motion, the old rock fades away over the new one */
+.miner-rock-ghost {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  animation: miner-rock-ghost 1s ease forwards;
+}
+
+@keyframes miner-rock-ghost {
+  to { opacity: 0; }
+}
+
+/* "New asteroid: Gold Asteroid", at the top of the field for a moment */
+.miner-rock-banner {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 50%;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: miner-rock-banner 2.6s ease forwards;
+}
+
+.miner-rock-banner small {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.miner-rock-banner b {
+  font-size: 1.3rem;
+  color: #fff;
+  text-shadow: 0 0 14px var(--rock-banner-glow), 0 0 4px var(--rock-banner-glow), 0 1px 3px #000;
+}
+
+@keyframes miner-rock-banner {
+  from { opacity: 0; transform: translate(-50%, -12px); }
+  15%, 75% { opacity: 1; transform: translate(-50%, 0); }
+  to { opacity: 0; }
+}
+
+@keyframes miner-rock-banner-quiet {
+  from, to { opacity: 0; }
+  15%, 75% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .miner-asteroid.is-3d::before,
+  .miner-rock.is-trembling {
+    animation: none;
+  }
+
+  .miner-rock-banner {
+    animation-name: miner-rock-banner-quiet;
+  }
+}

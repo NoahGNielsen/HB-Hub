@@ -2588,6 +2588,8 @@
                 announceKnowledge();
                 renderMilkyWay();
             }
+            drawRock3d(at); // the 3D asteroid, while the Effects choice has it (see "The 3D asteroid")
+            drawSwatches(at);
         }
         requestAnimationFrame(frame);
         step(null);
@@ -2917,7 +2919,8 @@
         }
         const stage = String(STAGES.findLastIndex((at) => state.runOre >= at));
         if (asteroid.dataset.stage === stage) return;
-        if (asteroid.dataset.stage !== undefined) {
+        // (Not on the 3D asteroid, which breaks into the next one instead, see "The 3D asteroid")
+        if (asteroid.dataset.stage !== undefined && rockCanvas === null) {
             asteroid.classList.remove('is-changing');
             void asteroid.offsetWidth; // so the flash starts over if it's still going
             asteroid.classList.add('is-changing');
@@ -2925,6 +2928,405 @@
             stageTimer = setTimeout(() => asteroid.classList.remove('is-changing'), 1700); // once the colours are done
         }
         asteroid.dataset.stage = stage;
+    }
+
+    // ----- The 3D asteroid
+    // With the settings' Effects on Auto, Normal or Quality (effects.js) and a graphics card to draw with, the asteroid
+    // is a turning 3D rock drawn on a canvas in the button (spaceOreMinerRock.js draws it; is-3d on the button hides the
+    // classic look under it). With Performance, Maximum performance or no graphics card (drawLess()) it's the classic CSS
+    // asteroid with its ten stages, as it always was; it switches there and then if Auto turns the effects down.
+    // On the 3D one, only for the eye (nothing in the game changes):
+    // - its colour goes in steps with the run's ore, every 3 powers of ten up to 1e27 and every 10 up to 1e300, each with
+    //   a name (ROCK.STEPS), shown under it. A skin goes over the steps: its colours are read from the button's CSS (the
+    //   --rock colours of its data-skin), so the moving ones move, and a picture skin (ROCK_PICTURES) fills it.
+    // - cracks grow over it as the run's ore goes from one power of ten to the next, and glow at the end. At the next
+    //   power it breaks into pieces and the next asteroid swells out from inside, at most once every ROCK_BREAK_GAP_MS
+    //   (until then it waits, cracked all over and trembling). Not when the page opens or a new run starts (a Warp Jump,
+    //   an Anomaly...), when there's just a new rock.
+    // - a click digs a hole where it hit (ROCK.dig()), deepens the cracks a little for a moment (ROCK_CLICK_CRACK) and
+    //   knocks off cartoon chips and dust (rockDig() and rockBits(), the latter in place of burst()'s usual bits).
+    // With less motion it holds still, and the break is a quiet fade into the next one.
+    const ROCK = window.hbHubMinerRock ?? null; // null if spaceOreMinerRock.js didn't load: the classic asteroid
+    const ROCK_BREAK_GAP_MS = 8000;
+    const ROCK_SETTLE_MS = 3000; // after the save loads, powers passed (the time away) only change the rock, no break
+    const ROCK_CLICK_CRACK = 0.005; // per click
+    const ROCK_CLICK_CRACK_MAX = 0.15;
+    const ROCK_QUIET_MS = 250; // with less motion, drawn at most this often
+    const ROCK_PICTURES = { noah: '/assets/images/spaceOreMiner/skinNoah.png' }; // skins that are a picture
+    const rockName = root.querySelector('[data-miner-rock-name]');
+    let rockCanvas = null; // the 3D asteroid's canvas while it's on, null for the classic one
+    let rock = null; // the rock drawn (ROCK.makeRock()): its shape, craters, cracks and the holes dug
+    let rockSeed = Math.floor(Math.random() * 100000);
+    let rockSize = 0; // the canvas's size in CSS px, kept up to date by rockSizer
+    let rockRatio = 1;
+    let rockAngle = Math.random() * 6;
+    let rockSpin = 0; // extra turning from clicks and breaks, slowing down
+    let rockM = null;
+    let rockPal = null; // the colours drawn, easing towards rockTarget()'s
+    let rockGlint = 0;
+    let rockClickCrack = 0;
+    let rockPower = null; // the power of ten whose rock is shown (null until the page has one)
+    let rockStep = 0;
+    let rockReadyAt = null; // performance.now() when the asteroid could first be clicked
+    let rockBreakAt = -Infinity;
+    let rockSnapUntil = 0; // the break's snap, while every crack blazes
+    let rockLastAt = 0;
+    let rockDrawnAt = 0;
+    let rockLook = ''; // the colours and name last put on the page
+    let skinPaint = null; // {skin, pal, at}: a skin's colours, read from the CSS
+    let swatchesAt = 0;
+    const rockPictures = {}; // skin => its Image, loaded the first time it's needed
+    const swatchRock = ROCK?.makeRock(4242) ?? null;
+
+    const rockSizer = new ResizeObserver(() => {
+        if (rockCanvas === null) return;
+        rockSize = asteroid.offsetWidth * ROCK.SPACE;
+        rockRatio = ROCK.ratio();
+        const px = Math.max(1, Math.round(rockSize * rockRatio));
+        if (rockCanvas.width !== px) rockCanvas.width = rockCanvas.height = px;
+        rockRatio = px / Math.max(1, rockSize);
+    });
+
+    /** Whether the asteroid should be the 3D one (see above) */
+    const wantsRock3d = () => ROCK !== null && !isDrawnInSoftware && (hbHubEffects.level === 'normal' || hbHubEffects.level === 'quality');
+
+    /** Switches between the 3D asteroid and the classic one */
+    function setRock3d(isOn) {
+        if (isOn) {
+            rockCanvas = element('canvas', 'miner-rock');
+            rockCanvas.setAttribute('aria-hidden', 'true');
+            asteroid.prepend(rockCanvas);
+            asteroid.classList.add('is-3d');
+            asteroid.classList.remove('is-changing');
+            rock = ROCK.makeRock(7919 * ++rockSeed);
+            rockPower = null;
+            rockLook = '';
+            rockPal = null;
+            rockSizer.observe(asteroid);
+        } else {
+            rockSizer.disconnect();
+            rockCanvas?.remove();
+            rockCanvas = null;
+            asteroid.classList.remove('is-3d');
+            asteroid.style.removeProperty('--rock-aura');
+            rockName.hidden = true;
+            for (const swatch of root.querySelectorAll('.miner-shop-swatch.is-3d')) {
+                swatch.classList.remove('is-3d');
+                swatch.replaceChildren();
+            }
+        }
+    }
+
+    /** A picture skin's Image (null until it has loaded, and for the skins that are colours) */
+    function rockPicture(skin) {
+        const url = ROCK_PICTURES[skin];
+        if (url === undefined) return null;
+        if (rockPictures[skin] === undefined) {
+            rockPictures[skin] = new Image();
+            rockPictures[skin].src = url;
+        }
+        return rockPictures[skin].complete && rockPictures[skin].naturalWidth > 0 ? rockPictures[skin] : null;
+    }
+
+    /** An element's --rock colours (a skin's, from spaceOreMiner.css), as a palette with the light colour for the ore */
+    function cssPalette(node) {
+        const style = getComputedStyle(node);
+        const get = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+        const light = get('--rock-light', '#9a9a9a');
+        return ROCK.palette(light, get('--rock', '#6c6c6c'), get('--rock-dark', '#3a3a3a'), get('--rock-glow', 'rgba(0,0,0,0)'), light);
+    }
+
+    /** The colours the 3D asteroid should have now: the skin's, or the step's with the next step's colour as the ore */
+    function rockTarget(skin, step, at) {
+        if (skin !== '') {
+            // Read again every frame or so for the moving skins (their CSS fades the colours round), once for the rest
+            if (skinPaint?.skin !== skin || (SKINS[skin]?.moving && at - skinPaint.at > 50)) skinPaint = { skin, pal: cssPalette(asteroid), at };
+            return skinPaint.pal;
+        }
+        const [, , light, mid, dark, glow] = ROCK.STEPS[step];
+        return ROCK.palette(light, mid, dark, glow, ROCK.STEPS[Math.min(ROCK.STEPS.length - 1, step + 1)][3]);
+    }
+
+    /** Draws the 3D asteroid for this frame (frame() calls it), and breaks it at a new power of ten */
+    function drawRock3d(at) {
+        const isWanted = wantsRock3d();
+        if (isWanted !== (rockCanvas !== null)) setRock3d(isWanted);
+        if (rockCanvas === null) return;
+        const dt = Math.min(0.05, Math.max(0, (at - rockLastAt) / 1000));
+        rockLastAt = at;
+        const quiet = isMotionReduced();
+        const skin = saveState.skin ?? '';
+        const power = ROCK.powerOf(state.runOre);
+        const step = ROCK.stepAt(state.runOre);
+
+        // A new rock without a break: when the page opens, while the save loads and settles, and for a new run
+        if (asteroid.disabled) rockReadyAt = null;
+        else rockReadyAt ??= at;
+        if (rockPower === null || rockReadyAt === null || at - rockReadyAt < ROCK_SETTLE_MS || power < rockPower) {
+            if (rockPower !== null && power !== rockPower) {
+                rock = ROCK.makeRock(7919 * ++rockSeed);
+                rockClickCrack = 0;
+            }
+            rockPower = power;
+            rockStep = step;
+        } else if (power > rockPower && at - rockBreakAt >= ROCK_BREAK_GAP_MS && !views.ore.hidden) {
+            rockPower = power;
+            if (step > rockStep && skin === '') rockBanner(step);
+            rockStep = step;
+            breakRock(at, quiet);
+        }
+
+        if (!quiet) rockAngle += (0.16 + rockSpin) * dt;
+        rockSpin *= Math.pow(0.12, dt);
+        rockClickCrack = Math.max(0, rockClickCrack - dt * 0.05);
+        if (views.ore.hidden || rockSize === 0) return;
+        if (quiet && at - rockDrawnAt < ROCK_QUIET_MS) return;
+        rockDrawnAt = at;
+
+        // The colours, eased into new ones (at once the first time)
+        const target = rockTarget(skin, step, at);
+        if (rockPal === null || quiet) rockPal = target;
+        else {
+            const k = Math.min(1, dt * 2.2);
+            rockPal = Object.fromEntries(Object.entries(rockPal).map(([key, c]) => [key, c.map((v, i) => v + (target[key][i] - v) * k)]));
+        }
+        rockGlint += ((skin !== '' ? 0.6 : ROCK.glintOf(step)) - rockGlint) * Math.min(1, dt * 2.2);
+        // The aura behind it, the chips' colours (CSS variables on the field) and the name under it, when they change
+        const look = skin + '|' + step + '|' + (skin !== '' && SKINS[skin]?.moving ? '' : target.glow.join());
+        if (look !== rockLook) {
+            rockLook = look;
+            asteroid.style.setProperty('--rock-aura', ROCK.css(target.glow));
+            field.style.setProperty('--rock-chip', ROCK.css(target.mid));
+            field.style.setProperty('--rock-chip-dark', ROCK.css(ROCK.mix(target.dark, [8, 6, 20], 0.5)));
+            field.style.setProperty('--rock-chip-light', ROCK.css(target.light));
+            field.style.setProperty('--rock-chip-ore', ROCK.css(target.ore));
+            rockName.textContent = skin !== '' ? (SKINS[skin]?.name ?? 'A') + ' skin' : ROCK.STEPS[step][1] + ' Asteroid';
+            rockName.hidden = false;
+        }
+
+        const isSnapping = at < rockSnapUntil;
+        const isWaiting = power > rockPower; // a new power, but the last break was too recent
+        const crack = isSnapping || isWaiting ? 1 : Math.min(1, ROCK.crackOf(state.runOre) + rockClickCrack);
+        rockCanvas.classList.toggle('is-trembling', !quiet && !isSnapping && crack > 0.9);
+        rockM = ROCK.rotation(rockAngle);
+        ROCK.drawRock(rockCanvas, rock, {
+            M: rockM, pal: rockPal, crack, heat: isSnapping ? 1 : ROCK.heatOf(crack), glint: rockGlint, time: at / 1000, still: quiet,
+            picture: rockPicture(skin), ratio: rockRatio, shadows: hbHubEffects.shadows,
+        });
+    }
+
+    /**
+     * The little rocks in the Skins view and the Shard Shop (.miner-shop-swatch), drawn as the 3D asteroid too while it's
+     * on: each gets a canvas the first time it's seen, and the moving skins' are drawn again a few times a second.
+     */
+    function drawSwatches(at) {
+        if (rockCanvas === null || at - swatchesAt < 150) return;
+        swatchesAt = at;
+        const M = ROCK.rotation(0.4);
+        for (const view of [views.skins, views.shop]) {
+            if (!view || view.hidden) continue;
+            for (const swatch of view.querySelectorAll('.miner-shop-swatch')) {
+                const skin = swatch.dataset.skin ?? '';
+                const isNew = !swatch.classList.contains('is-3d');
+                let canvas = swatch.firstElementChild;
+                // Drawn again for a moving skin, a picture that has loaded since, and a new skin (the Skins view's
+                // preview of the one worn)
+                if (!isNew && canvas.dataset.skin === skin && !SKINS[skin]?.moving && !(ROCK_PICTURES[skin] && !canvas.dataset.pictured)) continue;
+                if (isNew) {
+                    swatch.classList.add('is-3d');
+                    canvas = element('canvas', 'miner-swatch-rock');
+                    swatch.replaceChildren(canvas);
+                    const size = swatch.offsetWidth * ROCK.SPACE;
+                    canvas.width = canvas.height = Math.max(1, Math.round(size * ROCK.ratio()));
+                    canvas.dataset.ratio = String(canvas.width / Math.max(1, size));
+                }
+                const picture = rockPicture(skin);
+                canvas.dataset.skin = skin;
+                if (picture !== null) canvas.dataset.pictured = '1';
+                else delete canvas.dataset.pictured;
+                ROCK.drawRock(canvas, swatchRock, {
+                    M, pal: cssPalette(swatch), crack: 0, heat: 0, glint: 0.6, time: 1, still: true, picture, ratio: Number(canvas.dataset.ratio),
+                    shadows: hbHubEffects.shadows,
+                });
+            }
+        }
+    }
+
+    // ----- The 3D asteroid's effects: loose bits in the field (data-miner-field), each removed when its animation ends
+
+    /** A span (or an svg) in the field at x, y (px in the field), with CSS variables, gone when its animation ends */
+    function rockBit(className, x, y, vars = {}, tag = 'span') {
+        const bit = tag === 'svg' ? document.createElementNS(SVG_NS, 'svg') : element(tag);
+        bit.setAttribute('class', className);
+        bit.style.setProperty('--x', x + 'px');
+        bit.style.setProperty('--y', y + 'px');
+        for (const [name, value] of Object.entries(vars)) bit.style.setProperty(name, value);
+        bit.addEventListener('animationend', () => bit.remove());
+        field.append(bit);
+        return bit;
+    }
+
+    // Six stone shapes for the chips (made once): a rough outline and a little shine, coloured by the field's
+    // --rock-chip variables in spaceOreMiner.css
+    const CHIP_SHAPES = Array.from({ length: 6 }, () => {
+        const n = 5 + Math.round(Math.random());
+        const points = Array.from({ length: n }, (_, i) => {
+            const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, r = 3 + Math.random() * 2;
+            return (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1);
+        });
+        return 'M' + points.join(' L') + ' Z';
+    });
+
+    /** A cartoon chip of rock, flying off in an arc and falling */
+    function rockChip(x, y, vars) {
+        const chip = rockBit('miner-rock-chip', x, y, vars, 'svg');
+        chip.setAttribute('viewBox', '-6 -6 12 12');
+        const stone = document.createElementNS(SVG_NS, 'path');
+        stone.setAttribute('class', 'miner-rock-chip-stone');
+        stone.setAttribute('d', CHIP_SHAPES[Math.floor(Math.random() * CHIP_SHAPES.length)]);
+        const shine = document.createElementNS(SVG_NS, 'path');
+        shine.setAttribute('class', 'miner-rock-chip-shine');
+        shine.setAttribute('d', 'M-2.5 -1.5 L-0.5 -3');
+        chip.append(stone, shine);
+    }
+
+    /**
+     * A click on the 3D asteroid at x, y (px in the field; the middle for Space): a hole where it hit (the asteroid and
+     * so the canvas are in the middle of the field), the cracks a little deeper for a moment, and a push to its turning
+     */
+    function rockDig(x, y) {
+        const box = fieldBox();
+        const point = ROCK.pick(rock, rockM ?? ROCK.rotation(rockAngle), x - box.width / 2, y - box.height / 2, rockSize);
+        if (point !== null) ROCK.dig(rock, point, performance.now() / 1000);
+        rockClickCrack = Math.min(ROCK_CLICK_CRACK_MAX, rockClickCrack + ROCK_CLICK_CRACK);
+        if (!isMotionReduced()) rockSpin += 0.3;
+    }
+
+    /** What flies off a click on the 3D asteroid (burst() calls it): chips, dust and impact lines. times: 2 for Supernova. */
+    function rockBits(x, y, isCrit, times) {
+        const box = fieldBox();
+        const nx = (x - box.width / 2) / Math.max(1, rockSize), ny = (y - box.height / 2) / Math.max(1, rockSize);
+        const lines = isCrit ? 6 : 4;
+        for (let i = 0; i < lines; i++) rockBit('miner-rock-pow', x, y, { '--a': (i / lines) * 360 + Math.random() * 20 + 'deg' });
+        for (let i = 0; i < (isCrit ? 3 : 2); i++) {
+            const a = Math.atan2(ny, nx) + (Math.random() - 0.5) * 2;
+            rockBit('miner-rock-puff', x, y, { '--s': 16 + Math.random() * 14 + 'px', '--dx': Math.cos(a) * 26 + 'px', '--dy': Math.sin(a) * 26 - 8 + 'px', '--dur': '0.55s' });
+        }
+        for (let i = 0; i < (isCrit ? 8 : 4) * times; i++) {
+            rockChip(x, y, {
+                '--s': 8 + Math.random() * 6 + 'px', '--dx': nx * 160 + (Math.random() * 70 - 35) + 'px', '--up': -(25 + Math.random() * 35) + 'px',
+                '--fall': 60 + Math.random() * 50 + 'px', '--rot': Math.random() * 500 - 250 + 'deg', '--dur': 0.6 + Math.random() * 0.25 + 's',
+            });
+        }
+    }
+
+    /** "New asteroid: Gold Asteroid" over the field for a moment, for a new colour step */
+    function rockBanner(step) {
+        field.querySelector('.miner-rock-banner')?.remove();
+        const banner = element('div', 'miner-rock-banner');
+        banner.append(element('small', '', 'New asteroid'), element('b', '', ROCK.STEPS[step][1] + ' Asteroid'));
+        banner.style.setProperty('--rock-banner-glow', ROCK.STEPS[step][5]);
+        banner.addEventListener('animationend', () => banner.remove());
+        field.append(banner);
+    }
+
+    /**
+     * The break, at a new power of ten. A snap (a hard shake while every crack blazes), then the rock comes apart in
+     * tumbling pieces cut from its picture, dust and sparks blow out, nuggets fly into the ore count, and the next
+     * asteroid swells out from inside. With less motion: the old one just fades away over the new one.
+     */
+    function breakRock(at, quiet) {
+        rockBreakAt = at;
+        sound('break');
+        const fieldRect = field.getBoundingClientRect();
+        if (quiet) {
+            const box = rockCanvas.getBoundingClientRect();
+            const ghost = element('canvas', 'miner-rock-ghost');
+            ghost.width = rockCanvas.width;
+            ghost.height = rockCanvas.height;
+            ghost.getContext('2d').drawImage(rockCanvas, 0, 0);
+            positionIn(ghost, box, fieldRect, 0, 0, box.width / rockCanvas.width, rockCanvas.width, rockCanvas.height);
+            ghost.addEventListener('animationend', () => ghost.remove());
+            field.append(ghost);
+            rock = ROCK.makeRock(7919 * ++rockSeed);
+            rockClickCrack = 0;
+            return;
+        }
+        rockSnapUntil = at + 200;
+        rockSpin += 2;
+        rockCanvas.animate([{ transform: 'none' }, { transform: 'translate(-4px, 2px) scale(1.02)' }, { transform: 'translate(4px, -2px) scale(1.03)' },
+            { transform: 'translate(-3px, -2px) scale(1.04)' }, { transform: 'scale(1.04)' }], { duration: 200 });
+        setTimeout(() => {
+            if (rockCanvas === null) return;
+            const box = rockCanvas.getBoundingClientRect(), k = box.width / rockCanvas.width;
+            const cx = box.left - fieldRect.left + box.width / 2, cy = box.top - fieldRect.top + box.height / 2;
+            let towardUs = 0;
+            for (const piece of ROCK.shatter(rockCanvas, rockPal, rockRatio)) {
+                const { el } = piece;
+                el.className = 'miner-rock-chunk';
+                positionIn(el, box, fieldRect, piece.x, piece.y, k, piece.w, piece.h);
+                const a = Math.atan2(piece.my, piece.mx) + (Math.random() - 0.5) * 0.3;
+                const distance = piece.inner ? box.width * (0.25 + Math.random() * 0.3) : box.width * (0.6 + Math.random() * 0.45);
+                const isAtUs = piece.inner && towardUs++ < 2; // two inner pieces fly out at the player
+                el.style.setProperty('--dx', Math.cos(a) * distance + 'px');
+                el.style.setProperty('--dy', Math.sin(a) * distance * 0.85 + 'px');
+                el.style.setProperty('--dz', (isAtUs ? 380 + Math.random() * 100 : (Math.random() - 0.4) * 300) + 'px');
+                el.style.setProperty('--fall', 60 + Math.random() * 90 + 'px');
+                el.style.setProperty('--ax', (Math.random() - 0.5).toFixed(2));
+                el.style.setProperty('--ay', (Math.random() - 0.5).toFixed(2));
+                el.style.setProperty('--az', (Math.random() * 0.6).toFixed(2));
+                el.style.setProperty('--rot', (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 300) + 'deg');
+                el.style.setProperty('--dur', (isAtUs ? 0.7 : 1 + Math.random() * 0.45) + 's');
+                el.addEventListener('animationend', () => el.remove());
+                field.append(el);
+            }
+            // The next asteroid, already there under the shell: it swells to full size with a glow
+            rock = ROCK.makeRock(7919 * ++rockSeed);
+            rockClickCrack = 0;
+            rockCanvas.animate([{ transform: 'scale(0.6)', filter: 'brightness(2)' }, { transform: 'scale(1.05)', filter: 'brightness(1.2)', offset: 0.6 },
+                { transform: 'none', filter: 'none' }], { duration: 750, easing: 'cubic-bezier(0.2, 0.9, 0.4, 1)' });
+            rockBit('miner-rock-flash', cx, cy);
+            rockBit('miner-rock-shock', cx, cy);
+            for (let i = 0; i < 12; i++) {
+                const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 110;
+                rockBit('miner-rock-puff', cx + Math.cos(a) * 50, cy + Math.sin(a) * 50, {
+                    '--s': 34 + Math.random() * 40 + 'px', '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d + 'px', '--dur': 0.8 + Math.random() * 0.5 + 's',
+                });
+            }
+            for (let i = 0; i < 18; i++) {
+                const a = Math.random() * Math.PI * 2, d = 80 + Math.random() * 170;
+                rockBit('miner-rock-spark' + (Math.random() < 0.5 ? ' is-ore' : ''), cx, cy, {
+                    '--s': 3 + Math.random() * 4 + 'px', '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d + 'px', '--dur': 0.45 + Math.random() * 0.5 + 's',
+                });
+            }
+            for (let i = 0; i < 10; i++) {
+                const a = Math.random() * Math.PI * 2;
+                rockChip(cx, cy, {
+                    '--s': 12 + Math.random() * 10 + 'px', '--dx': Math.cos(a) * (70 + Math.random() * 130) + 'px', '--up': Math.sin(a) * 70 - 50 + 'px',
+                    '--fall': 110 + Math.random() * 90 + 'px', '--rot': Math.random() * 720 - 360 + 'deg', '--dur': 0.9 + Math.random() * 0.4 + 's',
+                });
+            }
+            // Nuggets into the ore count, which gives a little bump as each lands
+            const count = oreText.getBoundingClientRect();
+            const tx = count.left - fieldRect.left + count.width / 2, ty = count.top - fieldRect.top + count.height / 2;
+            for (let i = 0; i < 12; i++) {
+                const a = Math.random() * Math.PI * 2, d = 120 * (0.4 + Math.random() * 0.6);
+                rockBit('miner-rock-nugget', cx, cy, {
+                    '--s': 7 + Math.random() * 6 + 'px', '--bx': Math.cos(a) * d + 'px', '--by': Math.sin(a) * d - 36 + 'px',
+                    '--tx': tx - cx + 'px', '--ty': ty - cy + 'px', '--dur': 0.9 + Math.random() * 0.5 + 's',
+                }).addEventListener('animationend', () => oreText.animate([{ transform: 'scale(1.2)' }, { transform: 'none' }], 260));
+            }
+            field.animate([{ transform: 'none' }, { transform: 'translate(-6px, 4px)' }, { transform: 'translate(5px, -3px)' },
+                { transform: 'translate(-3px, -2px)' }, { transform: 'translate(2px, 1px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+        }, 200);
+    }
+
+    /** Puts a canvas cut from the rock's (at x, y, w, h in its pixels, k CSS px each) where that part is in the field */
+    function positionIn(node, box, fieldRect, x, y, k, w, h) {
+        node.style.left = box.left - fieldRect.left + x * k + 'px';
+        node.style.top = box.top - fieldRect.top + y * k + 'px';
+        node.style.width = w * k + 'px';
+        node.style.height = h * k + 'px';
     }
 
     // The buildings in the picture (SCENE). Only what changed is added or taken away, so the rest keep moving instead of
@@ -5551,6 +5953,10 @@
         forge: [[1760, 0, 0.3, 'triangle', 0.09, 1700], [2637, 0, 0.45, 'sine', 0.05, 2600], [880, 0.01, 0.12, 'square', 0.03, 600]],
         forgeStage: [[110, 0, 0.5, 'square', 0.12, 55], [1319, 0.05, 1.6, 'sine', 0.1, 1300], [1976, 0.1, 1.4, 'triangle', 0.06, 1960], [2637, 0.6, 1.0, 'sine', 0.05]],
         bell: [[2093, 0, 0.8, 'sine', 0.08], [2637, 0.05, 0.7, 'sine', 0.05], [3136, 0.1, 0.6, 'sine', 0.03]],
+        // The 3D asteroid breaking (breakRock()): a crackle, a deep crunch, then the nuggets landing
+        break: [[2400, 0, 0.04, 'square', 0.025, 1800], [3100, 0.07, 0.04, 'square', 0.02, 2200], [2000, 0.14, 0.04, 'square', 0.02, 1400],
+            [180, 0.2, 0.5, 'sawtooth', 0.13, 30], [90, 0.22, 0.7, 'square', 0.08, 25], [55, 0.2, 0.9, 'sine', 0.2, 28],
+            [1568, 0.9, 0.12, 'triangle', 0.04], [2093, 1.0, 0.12, 'triangle', 0.035], [2637, 1.1, 0.18, 'triangle', 0.03]],
         // A Star Shard: a glittery shimmer when one shows up, and a run up the scale when it's caught
         shard: [[1568, 0, 0.25, 'sine', 0.05], [2349, 0.08, 0.25, 'sine', 0.04], [3136, 0.16, 0.4, 'sine', 0.03]],
         shardCatch: [[1047, 0, 0.12, 'triangle', 0.15], [1319, 0.06, 0.12, 'triangle', 0.15], [1568, 0.12, 0.12, 'triangle', 0.15],
@@ -5637,7 +6043,10 @@
             }
         }
         const look = BIT_LOOKS[effect] ?? null;
-        for (let i = 0; i < (effect === 'darts' ? 0 : (isCrit ? 10 : 5) * (effect === 'supernova' ? 2 : 1)); i++) {
+        // The 3D asteroid's cartoon chips and dust instead of the usual bits (a Shard Shop look still has its own)
+        const isRockBits = rockCanvas !== null && look === null && effect !== 'darts';
+        if (isRockBits) rockBits(x, y, isCrit, effect === 'supernova' ? 2 : 1);
+        for (let i = 0; i < (effect === 'darts' || isRockBits ? 0 : (isCrit ? 10 : 5) * (effect === 'supernova' ? 2 : 1)); i++) {
             const bit = element('span', 'miner-bit' + (look !== null ? ' is-' + look : ''));
             if (look === 'confetti' || look === 'pixels') bit.style.setProperty('--hue', String(Math.floor(Math.random() * 360)));
             // Embers float up and snow drifts down; the rest fly off every way
@@ -5745,6 +6154,7 @@
         const box = fieldBox();
         const x = fromKeyboard ? box.width / 2 : event.clientX - box.left;
         const y = fromKeyboard ? box.height / 2 : event.clientY - box.top;
+        if (rockCanvas !== null) rockDig(x, y); // a hole where it hit the 3D asteroid
         burst(x, y, result.mined, result.crits > 0);
         sound(result.crits > 0 ? 'crit' : 'click');
         // The shake, started over: switching to its other name does that (see .is-hit-again in the CSS)

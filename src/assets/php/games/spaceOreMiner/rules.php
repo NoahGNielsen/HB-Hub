@@ -22,6 +22,14 @@ $rulesNumber = static function (float $number): string {
 <ul class="casino-rule-list" lang="da">
     <li>Klik på asteroiden for at mine malm. Brug den i butikken på bygninger, som miner for dig hvert sekund, og på opgraderinger, der gør klik og bygninger bedre.</li>
     <li>
+        Med <b>Effects</b> på Auto, Normal eller Quality i indstillingerne er asteroiden en 3D-sten, der drejer rundt. Den
+        skifter farve og navn, jo mere malm du har minet i runden (hver 3. tierpotens op til 10<sup>27</sup>, derefter hver
+        10. op til 10<sup>300</sup>, fra Grey Rock til Infinity). Revner vokser hen over den frem mod næste tierpotens, og
+        når du når den, springer den i stykker, og den næste asteroide kommer frem indefra (højst én gang hvert 8. sekund).
+        Dine klik graver huller med malm i. Det er kun til pynt og ændrer intet i spillet. Med Performance eller Maximum
+        performance er det den klassiske asteroide.
+    </li>
+    <li>
         Hver bygning koster <?= round((HBHUB_MINER_COST_GROWTH - 1) * 100) ?> % mere end den før
         (Space Pickaxe Guys kun <?= round((HBHUB_MINER_BUILDINGS['pickaxe']['growth'] - 1) * 100) ?> %). Hver af dem
         får <?= count(HBHUB_MINER_BUILDING_UPGRADE_AT) ?> opgraderinger, ved
