@@ -106,7 +106,8 @@ const EXPECT = {
     bounce: [ // the first Big Bounce (makeFixtures.mjs)
         (end) => {
             const problems = [];
-            const want = { bounces: 1, bouncePoints: 10, bounceBest: 0, strangeEarned: 700, darkEarned: 0 };
+            const want = { bounces: 1, bouncePoints: 10 + 20, // + (7000 - 5000) / 100 for the Strange Matter above the softcap
+                bounceBest: 0, strangeEarned: 700, darkEarned: 0 };
             for (const [key, value] of Object.entries(want)) if (end[key] !== value) problems.push(`${key} is ${end[key]}, not ${value}`);
             const tree = ['strangeMemory', 'muscleMemory', 'autoRip', 'cometSeason', 'headStartPlus'];
             if (JSON.stringify(end.bounceTree) !== JSON.stringify(tree)) problems.push(`the tree is ${JSON.stringify(end.bounceTree)}`);
@@ -120,7 +121,8 @@ const EXPECT = {
         (end, rules) => {
             const problems = [];
             // A bounce a few seconds past 10 days: floor(100 x 14 / 10.00...) = 139 points, x1.5 = 208, then 190 spent
-            const want = { bounces: 3, bouncePoints: 30 + 208 - 120 - 70, strangeEarned: 900, strange: 900 };
+            const want = { bounces: 3, bouncePoints: 30 + 208 + 25 - 120 - 70, // 25: (9000 - 6500) / 100 above the softcap (Wider Cap)
+                strangeEarned: 900, strange: 900 };
             for (const [key, value] of Object.entries(want)) if (end[key] !== value) problems.push(`${key} is ${end[key]}, not ${value}`);
             if (!(end.bounceBest > 10 * 86400000 && end.bounceBest < 10 * 86400000 + 60000)) problems.push(`the best time is ${end.bounceBest}`);
             if (end.darkUpgrades.length !== 4 || end.antiUpgrades.length !== 3) problems.push('Dark Memory or Anti Memory did not keep the upgrades');
@@ -168,7 +170,8 @@ const EXPECT = {
     ],
     deepMemory: [ // three levels (225 of 300), then a bounce a few seconds past 10 days (139 points) keeping 13 % of 9000, in one save
         (end) => {
-            const want = { bounceDeep: 3, bouncePoints: 75 + 139, bounces: 3, strangeEarned: 1170 };
+            const want = { bounceDeep: 3, bouncePoints: 75 + 139 + 30, // 30: (9000 - 6000) / 100 above the softcap
+                bounces: 3, strangeEarned: 1170 };
             return Object.entries(want).filter(([key, value]) => end[key] !== value).map(([key, value]) => `${key} is ${end[key]}, not ${value}`);
         },
     ],
@@ -177,6 +180,13 @@ const EXPECT = {
     ],
     deepLocked: [ // no levels without Strange Memory
         (end) => ((end.bounceDeep ?? 0) === 0 && end.bouncePoints === 5000 ? [] : [`bounceDeep ${end.bounceDeep}, points ${end.bouncePoints}`]),
+    ],
+    bounceExcess: [ // a first bounce with 23,743 Strange Matter earned: 100 + 187 for the 18,743 above the softcap of 5,000
+        (end, rules) => (end.bounces === 1 && end.bouncePoints === 287 && end.strangeEarned === 2374 ? []
+            : [`bounces ${end.bounces}, points ${end.bouncePoints}, Strange Matter ${end.strangeEarned}`]),
+    ],
+    bounceExcessUnder: [ // 6,400 under the softcap of 6,500 (two bounces and two Echoes): 9 days, so 155 points and none more
+        (end) => (end.bounces === 3 && end.bouncePoints === 155 ? [] : [`bounces ${end.bounces}, points ${end.bouncePoints}`]),
     ],
     echoSilence: [ // no Dark Matter or Antimatter upgrades in Echo of Silence
         (end) => {

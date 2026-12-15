@@ -341,8 +341,11 @@
             const ms = Math.max(s.tick - s.bounceStarted, CONFIG.bounceFastestMs);
             points = Math.max(1, intdiv(CONFIG.bouncePoints * CONFIG.bounceReferenceMs, ms));
         }
-        return bounceNode(s, 'quickLearner') ? intdiv(points * CONFIG.bounceLearner, 2) : points;
+        points = bounceNode(s, 'quickLearner') ? intdiv(points * CONFIG.bounceLearner, 2) : points;
+        return points + bounceExcess(s);
     }
+    // The points for the Strange Matter earned above the softcap: one per bounceExcessRate (hbHubMinerBounceExcess())
+    const bounceExcess = (s) => intdiv(Math.max(0, s.strangeEarned - strangeSoftcap(s)), CONFIG.bounceExcessRate);
     const sortBounceTree = (tree) => Object.keys(CONFIG.bounceNodes).filter((id) => tree.includes(id));
     // Big Bounce: everything a Big Rip starts over, and the Strange Matter and skills too, for Bounce Points; the first
     // gives Strange Memory and Muscle Memory (hbHubMinerBounce()). Returns the points, or false.
@@ -3215,8 +3218,10 @@
         if (s.anomaly) {
             bounceHint.textContent = 'There are no Big Bounces in an Anomaly.';
         } else if (gain >= 1) {
-            bounceHint.textContent = (s.bounces ?? 0) === 0 ? 'Your first bounce also gives you Strange Memory and Muscle Memory.'
-                : 'Faster bounces give more points: ' + format(CONFIG.bouncePoints * 2) + ' at most.';
+            const excess = bounceExcess(s);
+            bounceHint.textContent = ((s.bounces ?? 0) === 0 ? 'Your first bounce also gives you Strange Memory and Muscle Memory.'
+                : 'Faster bounces give more points: ' + format(CONFIG.bouncePoints * 2) + ' at most.')
+                + (excess > 0 ? ' ' + format(excess) + ' of these points are for the Strange Matter above the softcap.' : '');
         } else {
             bounceHint.textContent = 'Mine ' + format(bounceGoal(s) - s.runOre) + ' more ore in this run to bounce.';
         }
@@ -6412,10 +6417,14 @@
         if (gain < 1) return;
         const isFirst = (saveState.bounces ?? 0) === 0;
         const keepsStrange = isFirst || bounceNode(saveState, 'strangeMemory');
+        const excess = bounceExcess(saveState);
+        const keepShare = isFirst ? CONFIG.bounceKeep : CONFIG.bounceKeep + (saveState.bounceDeep ?? 0);
         bounceDialogText.textContent = 'You\'ll get ' + format(gain) + ' Bounce Points'
+            + (excess > 0 ? ' (' + format(excess) + ' of them for the ' + format(saveState.strangeEarned - strangeSoftcap(saveState))
+                + ' Strange Matter above the softcap)' : '')
             + ((saveState.bounces ?? 0) < CONFIG.bounceBonusMax ? ', and everything mines ' + format(CONFIG.bounceBonus) + ' times faster for good' : '')
             + '. Your ore, buildings, upgrades, Dark Matter, Antimatter and Strange Matter start over'
-            + (keepsStrange ? ', apart from a tenth of the Strange Matter you\'ve earned' : '')
+            + (keepsStrange ? ', apart from ' + keepShare + '% of the Strange Matter you\'ve earned' : '')
             + (isFirst || bounceNode(saveState, 'muscleMemory') ? '. You keep your skills.' : ', and so do your skills.');
         bounceDialog.showModal();
     });

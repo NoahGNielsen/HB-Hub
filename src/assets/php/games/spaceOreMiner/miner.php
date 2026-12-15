@@ -113,6 +113,9 @@ const HBHUB_MINER_BOUNCE_HEAD_START = 25; // Head Start Plus: each run starts wi
 const HBHUB_MINER_BOUNCE_HEAD_START_KINDS = 8; // ...this many buildings
 const HBHUB_MINER_BOUNCE_COMET_WAIT = 0.8; // Comet Season: comets wait this much as long (25% more of them)
 const HBHUB_MINER_BOUNCE_LEARNER = 3; // Quick Learner: Bounce Points times this, divided by 2 (x1.5)
+// Strange Matter earned above the softcap (hbHubMinerStrangeSoftcap()) at a bounce: one more Bounce Point for each this
+// many, on top of the others and not times Quick Learner (hbHubMinerBounceExcess())
+const HBHUB_MINER_BOUNCE_EXCESS_RATE = 100;
 const HBHUB_MINER_BOUNCE_FREE = ['strangeMemory', 'muscleMemory']; // given at the first bounce
 // The Bounce tree: id => name, icon, cost in Bounce Points, text. None multiplies production: they keep things, automate or
 // add fixed amounts. Auto Rip is a switch on the page (like Autopilot), and Auto Buyer lets Auto Buy work without its Dark
@@ -1937,6 +1940,7 @@ function hbHubMinerConfig(): array
         'bounceReferenceMs' => HBHUB_MINER_BOUNCE_REFERENCE_MS,
         'bounceFastestMs' => HBHUB_MINER_BOUNCE_FASTEST_MS,
         'bounceKeep' => HBHUB_MINER_BOUNCE_KEEP,
+        'bounceExcessRate' => HBHUB_MINER_BOUNCE_EXCESS_RATE,
         'bounceDeepMax' => HBHUB_MINER_BOUNCE_DEEP_MAX,
         'bounceDeepBase' => HBHUB_MINER_BOUNCE_DEEP_BASE,
         'bounceDeepStep' => HBHUB_MINER_BOUNCE_DEEP_STEP,
@@ -3958,7 +3962,7 @@ function hbHubMinerBounceGoal(array $state): float
  * The Bounce Points a Big Bounce would give now, or 0 when it can't be done (the goal not mined in this run, or in an
  * Anomaly). The first gives HBHUB_MINER_BOUNCE_POINTS; each later one that many times HBHUB_MINER_BOUNCE_REFERENCE_MS
  * over the time since the last, that time counted as at least HBHUB_MINER_BOUNCE_FASTEST_MS, whole numbers only, never
- * less than 1. Then x1.5 with Quick Learner.
+ * less than 1. Then x1.5 with Quick Learner, and hbHubMinerBounceExcess() on top.
  */
 function hbHubMinerBounceGain(array $state): int
 {
@@ -3970,7 +3974,17 @@ function hbHubMinerBounceGain(array $state): int
         $ms = max($state['tick'] - $state['bounceStarted'], HBHUB_MINER_BOUNCE_FASTEST_MS);
         $points = max(1, intdiv(HBHUB_MINER_BOUNCE_POINTS * HBHUB_MINER_BOUNCE_REFERENCE_MS, $ms));
     }
-    return hbHubMinerBounceNode($state, 'quickLearner') ? intdiv($points * HBHUB_MINER_BOUNCE_LEARNER, 2) : $points;
+    $points = hbHubMinerBounceNode($state, 'quickLearner') ? intdiv($points * HBHUB_MINER_BOUNCE_LEARNER, 2) : $points;
+    return $points + hbHubMinerBounceExcess($state);
+}
+
+/**
+ * The Bounce Points a bounce adds for the Strange Matter earned above the softcap now (hbHubMinerStrangeSoftcap()): one
+ * for each whole HBHUB_MINER_BOUNCE_EXCESS_RATE of it, 0 when it's under. For everyone, on top of the other points.
+ */
+function hbHubMinerBounceExcess(array $state): int
+{
+    return intdiv(max(0, (int) $state['strangeEarned'] - hbHubMinerStrangeSoftcap($state)), HBHUB_MINER_BOUNCE_EXCESS_RATE);
 }
 
 /**

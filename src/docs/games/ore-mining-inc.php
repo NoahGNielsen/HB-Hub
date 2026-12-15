@@ -195,7 +195,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                         <td>Big Bounce</td>
                                         <td>Efter <?= implode(', ', array_map(fn ($goal) => '10<sup>' . (int) round(log10($goal)) . '</sup>', HBHUB_MINER_BOUNCE_GOALS)) ?> malm i en runde for den 1., 2. og 3. (og alle efter)</td>
                                         <td>Alt ovenfor, også Strange Matter og færdighederne (Bounce-træet beholder en tiendedel af den Strange Matter, du har tjent, op til halvdelen med Deep Memory, og færdighederne)</td>
-                                        <td>Bounce Points: <?= HBHUB_MINER_BOUNCE_POINTS ?> for den første, og for de næste flere, jo hurtigere de går. De første <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> gør hver al produktion <?= number_format(HBHUB_MINER_BOUNCE_BONUS, 0, ',', '.') ?> gange hurtigere for altid, og pointene køber knuder i Bounce-træet</td>
+                                        <td>Bounce Points: <?= HBHUB_MINER_BOUNCE_POINTS ?> for den første, og for de næste flere, jo hurtigere de går, plus 1 for hver <?= HBHUB_MINER_BOUNCE_EXCESS_RATE ?> Strange Matter, du har tjent over grænsen for den eksponentielle bonus. De første <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> gør hver al produktion <?= number_format(HBHUB_MINER_BOUNCE_BONUS, 0, ',', '.') ?> gange hurtigere for altid, og pointene køber knuder i Bounce-træet</td>
                                     </tr>
                                 </tbody>
                             </table>

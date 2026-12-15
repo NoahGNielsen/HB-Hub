@@ -67,7 +67,9 @@ $rulesNumber = static function (float $number): string {
         <?= HBHUB_MINER_BOUNCE_POINTS ?> point for en Big Bounce på
         <?= intdiv(HBHUB_MINER_BOUNCE_REFERENCE_MS, 86400000) ?> dage, flere, jo hurtigere den går (højst
         <?= 2 * HBHUB_MINER_BOUNCE_POINTS ?> på <?= intdiv(HBHUB_MINER_BOUNCE_FASTEST_MS, 86400000) ?> dage eller mindre),
-        og færre, jo langsommere, men aldrig 0. Hver af dine første <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> Big Bounces gør al
+        og færre, jo langsommere, men aldrig 0. Oven i det giver hver Big Bounce 1 point for hver
+        <?= HBHUB_MINER_BOUNCE_EXCESS_RATE ?> Strange Matter, du har tjent over grænsen for Strange Matters eksponentielle
+        bonus (ikke ganget med Quick Learner). Hver af dine første <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> Big Bounces gør al
         minedrift <?= number_format(HBHUB_MINER_BOUNCE_BONUS, 0, ',', '.') ?> gange hurtigere for altid (de næste gør ikke),
         hver Big Bounce hæver grænsen for Strange Matters eksponentielle bonus med
         <?= HBHUB_MINER_BOUNCE_SOFTCAP ?>, og hver giver Milky Way <?= number_format(HBHUB_MINER_BOUNCE_KNOWLEDGE, 0, ',', '.') ?>

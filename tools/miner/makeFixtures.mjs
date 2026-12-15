@@ -684,6 +684,11 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
         const saves = playing(T0, 2, tick({ 1: [{ type: 'bounce' }] }));
         write('bounceGoalSecond', { start: base(9308, { bounces: 1, bounceStarted: T0 - 9 * 86400000, runOre: 5e120 }), saves });
         write('bounceGoalThird', { start: base(9309, { bounces: 2, bounceStarted: T0 - 9 * 86400000, runOre: 5e120 }), saves });
+        // Strange Matter above the softcap (15 Dec 2026): a first bounce with 23,743 earned gets 100 + (23,743 - 5,000) / 100
+        // = 287; a third with 6,400 under a softcap of 6,000 + 500 (two Echoes) gets none for it
+        write('bounceExcess', { start: base(9313, { strangeEarned: 23743, runOre: 5e130 }), saves });
+        write('bounceExcessUnder', { start: base(9314, { bounces: 2, bounceStarted: T0 - 9 * 86400000, runOre: 5e130, strangeEarned: 6400,
+            bounceTree: ['strangeMemory', 'muscleMemory'], anomalies: { echoHands: { done: 1, best: 3600000, engine: 1 }, echoAges: { done: 1, best: 3600000, engine: 1 } } }), saves });
     }
     {
         // Deep Memory (16 Dec 2026): three levels bought (60 + 75 + 90), a fourth turned away (105 > 75 left), then a

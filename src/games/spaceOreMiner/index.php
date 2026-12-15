@@ -623,6 +623,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                                 Every bounce raises the Strange Matter softcap by <?= HBHUB_MINER_BOUNCE_SOFTCAP ?>
                                 (now <span data-miner-bounce="softcap"><?= number_format(HBHUB_MINER_STRANGE_SOFTCAP) ?></span>) and adds
                                 <?= number_format(HBHUB_MINER_BOUNCE_KNOWLEDGE) ?> Human Knowledge times its number to the Milky Way.
+                                Strange Matter you've earned above the softcap when you bounce gives 1 more Bounce Point for every
+                                <?= HBHUB_MINER_BOUNCE_EXCESS_RATE ?>.
                             </p>
                         </div>
                     </li>
