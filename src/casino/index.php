@@ -1,6 +1,6 @@
 <?php
 // Casino home (the Gambling section), a compact dashboard: a slim felt header with the title, the user's chips and their
-// place, chips won or lost and rounds on the casino leaderboard; the four games as tiles in a row, each with what's
+// place and chips won or lost on the casino leaderboard; the four games as tiles in a row, each with what's
 // going on at it right now (open tables and players for Blackjack and Baccarat, who's playing at the shared Roulette table
 // and the user's last spins there, who's spun the slots lately) and the user's own result in it; the daily chips and this
 // round's 3-hour tasks side by side (casino/tasksSection.php, kept up to date by tasks.js), the daily chips with the streak
@@ -201,7 +201,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-home">
-        <!-- One line of felt: the title, the chips and the user's place, chips won or lost and rounds -->
+        <!-- One line of felt: the title, the chips and the user's place and chips won or lost -->
         <header class="casino-home-hero">
             <h1>Casino</h1>
             <div class="casino-home-wallet">
@@ -217,7 +217,6 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                         $casinoMyNet = casinoNet($casinoMe['net']); ?>
                         <div><dt>Place</dt><dd>#<?= $casinoPlace ?> <span class="casino-home-of">of <?= count($casinoBoard) ?></span></dd></div>
                         <div><dt>Won / lost</dt><dd class="<?= $casinoMyNet['class'] ?>"><?= $casinoMyNet['text'] ?></dd></div>
-                        <div><dt>Rounds</dt><dd><?= number_format($casinoMe['rounds']) ?></dd></div>
                     <?php endif; ?>
                 </dl>
             </div>
