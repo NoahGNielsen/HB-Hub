@@ -124,8 +124,8 @@ Disallow: /assets/php/
 Disallow: /.well-known/
 Disallow: /admin/
 
-# Internet Archive (Wayback Machine): allowed on purpose, it keeps a public history of the
-# legal pages and the frontpage. Same rules as "*"; change to "Disallow: /" to opt out.
+# Internet Archive (Wayback Machine): allowed on purpose for the rest of the public pages, but
+# kept out of the legal pages and the help docs. Change to "Disallow: /" to opt out entirely.
 User-agent: archive.org_bot
 User-agent: ia_archiver
 Content-Signal: ai-train=no, search=yes, ai-input=yes
@@ -133,6 +133,8 @@ Allow: /
 Disallow: /assets/php/
 Disallow: /.well-known/
 Disallow: /admin/
+Disallow: /legal/
+Disallow: /docs/
 
 # Everyone else, including the search engines people here use (Google, Bing, Apple, DuckDuckGo...)
 User-agent: *
