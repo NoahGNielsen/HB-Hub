@@ -1,13 +1,18 @@
 <?php
 // Casino home (the Gambling section), laid out like a casino floor: a felt header with the user's chips, their place on
-// the casino leaderboard and the daily chips; the 30-day calendar of daily chips as a row of chips; the four games
-// with what's going on at them right now (open tables and players for Blackjack and Baccarat, who's playing at the shared
-// Roulette table and the user's last spins there, and who's spun the slots lately) and the user's own result in each;
-// and the top of the casino leaderboard. Under the header, this round's 3-hour tasks (casino/tasksSection.php, kept up to
-// date by tasks.js). (The 3-hour bonus that follows the daily chips pops up in the bottom-right
-// corner of every casino page instead, navPanel.php.)
+// the casino leaderboard and the daily chips; under it this round's 3-hour tasks (casino/tasksSection.php, kept up to
+// date by tasks.js); the four games with what's going on at them right now (open tables and players for Blackjack and
+// Baccarat, who's playing at the shared Roulette table and the user's last spins there, and who's spun the slots lately)
+// and the user's own result in each; the 30-day calendar of daily chips as a row of chips; and the top of the casino
+// leaderboard. (The 3-hour bonus that follows the daily chips pops up in the bottom-right corner of every casino page
+// instead, navPanel.php.)
 // casino.js (loaded by navPanel.php along with the chip count in the top bar) keeps the chips, the daily chips, the
 // calendar and the countdown up to date. The rest is as it was when the page was made.
+// Accessibility, as the page is built around it: the games come before the calendar so they're near the top; each game
+// is a card with its name as a heading and the only link (stretched over the card by casino.css, so a screen reader
+// hears "Blackjack, link" and the rest as text, not one long link); whatever a colour or a tick shows (a calendar day
+// collected or next, the user's own row, a spin's colour) is also in text for screen readers (casino-sr-only); and the
+// Collect button is aria-disabled rather than disabled, so it keeps keyboard focus after it's been pressed.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php';
@@ -107,6 +112,15 @@ function casinoStreakText(int $collected): string
 }
 
 /**
+ * What a calendar day's chip shows by its colour and tick, for screen readers: the same as calendarStateText() in
+ * casino.js, which keeps it up to date.
+ */
+function casinoCalendarStateText(bool $isCollected, bool $isNext, bool $isReady): string
+{
+    return $isCollected ? ', collected' : ($isNext ? ($isReady ? ', ready to collect' : ', next') : '');
+}
+
+/**
  * Chips won or lost, with a "+" or a "−" and coloured by casino.css: casino-net-up, casino-net-down or neither for 0.
  *
  * @return array{text: string, class: string}
@@ -162,7 +176,8 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
         . '<span class="casino-home-place"' . ($place <= 3 ? ' data-podium="' . $place . '"' : '') . '>' . $place . '</span>'
         . '<a class="casino-player" href="' . htmlspecialchars(hbHubProfileUrl($row['userId'], $_SERVER['REQUEST_URI'])) . '">'
         . '<span class="casino-avatar" aria-hidden="true">' . $avatar . '</span>'
-        . '<span class="casino-player-name">' . htmlspecialchars($row['player']) . '</span></a>'
+        . '<span class="casino-player-name">' . htmlspecialchars($row['player']) . '</span>'
+        . ($row['userId'] === $userId ? '<span class="casino-sr-only"> (you)</span>' : '') . '</a>' // is-you's colour, in words
         . '<span class="casino-home-player-net ' . $net['class'] . '">' . $net['text'] . '</span>'
         . '</li>';
 }
@@ -229,8 +244,10 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 <p class="casino-home-daily-shared" data-casino-daily-shared<?= $casinoDaily['shared'] ? '' : ' hidden' ?>>
                     Another of your accounts already collected today's chips, so this one gets <?= HBHUB_CASINO_DAILY_ALT_PERCENT ?>%.
                 </p>
-                <button type="button" class="casino-btn casino-btn-primary" data-casino-claim<?= $casinoDaily['ready'] ? '' : ' disabled' ?>>Collect daily chips</button>
-                <p class="casino-home-daily-timer" role="timer" data-casino-daily-timer>
+                <?php // aria-disabled, not disabled: it stays focusable once pressed, and its description says when it's ready ?>
+                <button type="button" class="casino-btn casino-btn-primary" aria-disabled="<?= $casinoDaily['ready'] ? 'false' : 'true' ?>"
+                        aria-describedby="casino-daily-timer" data-casino-claim>Collect daily chips</button>
+                <p class="casino-home-daily-timer" id="casino-daily-timer" role="timer" data-casino-daily-timer>
                     <?= $casinoDaily['ready'] ? 'Your daily chips are ready.' : 'Next daily chips in ' . casinoCountdown($casinoDaily['seconds']) ?>
                 </p>
                 <p class="casino-home-daily-message" role="status" data-casino-daily-message></p>
@@ -238,6 +255,138 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
         </header>
 
         <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasksSection.php'; ?>
+
+        <section class="casino-home-tables" aria-labelledby="casino-games-title">
+            <div class="casino-home-section-head">
+                <h2 id="casino-games-title">Games</h2>
+                <p class="casino-hint">Every game uses chips.</p>
+            </div>
+            <!-- A card per game. The body comes first so a screen reader starts at the game's name (a heading, and the
+                 card's link); casino.css puts the felt above it again and stretches the link over the whole card. -->
+            <ul class="casino-home-games">
+                <li class="casino-home-game casino-home-game-blackjack">
+                    <div class="casino-home-game-body">
+                        <div class="casino-home-game-head">
+                            <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/blackjack/">Blackjack</a></h3>
+                            <p class="casino-home-game-tag">1 to <?= HBHUB_BLACKJACK_SEATS ?> players</p>
+                        </div>
+                        <p class="casino-home-game-text">Get closer to 21 than the dealer without going over. Blackjack pays 3:2.</p>
+                        <div class="casino-home-game-foot">
+                            <span class="casino-home-game-live<?= $casinoTables['blackjack']['players'] > 0 ? ' is-live' : '' ?>"><?= casinoTablesText($casinoTables['blackjack']) ?></span>
+                            <?= casinoYouHtml($casinoMe, 'blackjack') ?>
+                        </div>
+                    </div>
+                    <div class="casino-home-game-felt">
+                        <?php if ($casinoTables['blackjack']['seat'] !== null): ?>
+                            <p class="casino-home-game-seated">You're at <?= htmlspecialchars($casinoTables['blackjack']['seat']['roomName']) ?></p>
+                        <?php endif; ?>
+                        <!-- The front page's blackjack hand (a blackjack, with its total) next to a bet -->
+                        <span class="casino-home-game-art casino-art-blackjack" aria-hidden="true">
+                            <span class="casino-art-hand">
+                                <span class="casino-art-card is-black"><span class="casino-art-card-corner">K<br>♠</span><span class="casino-art-card-pip">♠</span></span>
+                                <span class="casino-art-card"><span class="casino-art-card-corner">A<br>♥</span><span class="casino-art-card-pip">♥</span></span>
+                                <span class="casino-art-hand-total">21</span>
+                            </span>
+                            <span class="casino-art-bet">
+                                <img src="/assets/images/icons/chip.svg" alt="">
+                                <img src="/assets/images/icons/chip.svg" alt="">
+                                <img src="/assets/images/icons/chip.svg" alt="">
+                            </span>
+                        </span>
+                    </div>
+                </li>
+                <li class="casino-home-game casino-home-game-baccarat">
+                    <div class="casino-home-game-body">
+                        <div class="casino-home-game-head">
+                            <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/baccarat/">Baccarat</a></h3>
+                            <p class="casino-home-game-tag">1 to <?= HBHUB_BACCARAT_SEATS ?> players</p>
+                        </div>
+                        <p class="casino-home-game-text">Bet on the Player or the Banker, whichever hand ends closest to 9.</p>
+                        <div class="casino-home-game-foot">
+                            <span class="casino-home-game-live<?= $casinoTables['baccarat']['players'] > 0 ? ' is-live' : '' ?>"><?= casinoTablesText($casinoTables['baccarat']) ?></span>
+                            <?= casinoYouHtml($casinoMe, 'baccarat') ?>
+                        </div>
+                    </div>
+                    <div class="casino-home-game-felt">
+                        <?php if ($casinoTables['baccarat']['seat'] !== null): ?>
+                            <p class="casino-home-game-seated">You're at <?= htmlspecialchars($casinoTables['baccarat']['seat']['roomName']) ?></p>
+                        <?php endif; ?>
+                        <!-- The front page's piece of a Baccarat table: the side bets on top, the Player and the Banker
+                             under them, with a bet on the Banker. The payouts are the table's own (round.php). -->
+                        <span class="casino-home-game-art casino-art-baccarat" aria-hidden="true">
+                            <span class="casino-art-spot is-side">P Pair<small><?= HBHUB_BACCARAT_PAYS['playerPair'] ?> to 1</small></span>
+                            <span class="casino-art-spot is-side is-tie">Tie<small><?= HBHUB_BACCARAT_PAYS['tie'] ?> to 1</small></span>
+                            <span class="casino-art-spot is-side is-banker">B Pair<small><?= HBHUB_BACCARAT_PAYS['bankerPair'] ?> to 1</small></span>
+                            <span class="casino-art-spot">Player<small><?= HBHUB_BACCARAT_PAYS['player'] ?> to 1</small></span>
+                            <span class="casino-art-spot is-banker">
+                                Banker<small><?= HBHUB_BACCARAT_PAYS['banker'] ?> to 1<br>with <?= HBHUB_BACCARAT_BANKER_COMMISSION / 10 ?>% cut</small>
+                                <span class="casino-art-spot-chips">
+                                    <img src="/assets/images/icons/chip.svg" alt="">
+                                    <img src="/assets/images/icons/chip.svg" alt="">
+                                </span>
+                            </span>
+                        </span>
+                    </div>
+                </li>
+                <li class="casino-home-game casino-home-game-roulette">
+                    <div class="casino-home-game-body">
+                        <div class="casino-home-game-head">
+                            <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/roulette/">Roulette</a></h3>
+                            <p class="casino-home-game-tag">One table for everyone</p>
+                        </div>
+                        <p class="casino-home-game-text">Bet on a number, a color or anything in between on a single-zero wheel.</p>
+                        <div class="casino-home-game-foot">
+                            <?php if ($casinoRoulettePlaying > 0): ?>
+                                <span class="casino-home-game-live is-live"><?= $casinoRoulettePlaying ?> playing</span>
+                            <?php elseif ($casinoSpins === []): ?>
+                                <span class="casino-home-game-live">Quiet right now. Place the first bet!</span>
+                            <?php endif; ?>
+                            <?php if ($casinoSpins !== []): ?>
+                                <?php // Newest first, in the wheel's colours, and the colour in words for screen readers ?>
+                                <span class="casino-home-spins">
+                                    <span class="casino-home-spins-label">Your spins<span class="casino-sr-only">, newest first</span>:</span>
+                                    <?php foreach ($casinoSpins as $casinoSpin): ?>
+                                        <span class="casino-home-spin is-<?= $casinoSpin['color'] ?>"><?= $casinoSpin['number'] ?><span class="casino-sr-only"> <?= $casinoSpin['color'] ?>,</span></span>
+                                    <?php endforeach; ?>
+                                </span>
+                            <?php endif; ?>
+                            <?= casinoYouHtml($casinoMe, 'roulette') ?>
+                        </div>
+                    </div>
+                    <div class="casino-home-game-felt">
+                        <!-- The front page's European roulette wheel, the ball resting on 17 -->
+                        <span class="casino-home-game-art casino-art-roulette" aria-hidden="true">
+                            <span class="casino-art-roulette-pockets"><span class="casino-art-roulette-ball"></span></span>
+                        </span>
+                    </div>
+                </li>
+                <li class="casino-home-game casino-home-game-slots">
+                    <div class="casino-home-game-body">
+                        <div class="casino-home-game-head">
+                            <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/slots/">Slots</a></h3>
+                            <p class="casino-home-game-tag">Solo &middot; <?= count(HBHUB_SLOTS_LINES) ?> lines</p>
+                        </div>
+                        <p class="casino-home-game-text">Spin three reels and line up the symbols.</p>
+                        <div class="casino-home-game-foot">
+                            <?php if ($casinoSlotsPlaying > 0): ?>
+                                <span class="casino-home-game-live is-live"><?= $casinoSlotsPlaying ?> playing</span>
+                            <?php else: ?>
+                                <span class="casino-home-game-live">Quiet right now. Take a spin!</span>
+                            <?php endif; ?>
+                            <?= casinoYouHtml($casinoMe, 'slots') ?>
+                        </div>
+                    </div>
+                    <div class="casino-home-game-felt">
+                        <!-- A slot machine's window, three 7s on the middle line -->
+                        <span class="casino-home-game-art casino-art-slots" aria-hidden="true">
+                            <span class="casino-art-slots-reel"><span>🍒</span><span class="is-seven">7</span><span>🔔</span></span>
+                            <span class="casino-art-slots-reel"><span>💎</span><span class="is-seven">7</span><span>🍋</span></span>
+                            <span class="casino-art-slots-reel"><span>⭐</span><span class="is-seven">7</span><span>🍇</span></span>
+                        </span>
+                    </div>
+                </li>
+            </ul>
+        </section>
 
         <section class="casino-card casino-home-calendar" aria-labelledby="casino-calendar-title">
             <div class="casino-home-section-head">
@@ -267,9 +416,11 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                     if ($casinoIndex > 0 && $casinoChips < HBHUB_CASINO_DAILY_CALENDAR[$casinoIndex - 1]) {
                         $casinoClasses[] = 'is-lean'; // less than the day before
                     }
-                    if ($casinoDay <= $casinoDaily['collected']) {
+                    $casinoIsCollected = $casinoDay <= $casinoDaily['collected'];
+                    $casinoIsNext = !$casinoIsCollected && $casinoDay === $casinoDaily['day'];
+                    if ($casinoIsCollected) {
                         $casinoClasses[] = 'is-collected';
-                    } elseif ($casinoDay === $casinoDaily['day']) {
+                    } elseif ($casinoIsNext) {
                         $casinoClasses[] = $casinoDaily['ready'] ? 'is-next is-ready' : 'is-next';
                     }
                     ?>
@@ -283,146 +434,10 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                         </span>
                         <span class="casino-calendar-short" aria-hidden="true"><?= casinoShortChips($casinoChips) ?></span>
                         <span class="casino-sr-only">: <?= number_format($casinoChips) ?> chips</span>
+                        <span class="casino-sr-only" data-casino-calendar-state><?= casinoCalendarStateText($casinoIsCollected, $casinoIsNext, $casinoDaily['ready']) ?></span>
                     </li>
                 <?php endforeach; ?>
             </ol>
-        </section>
-
-        <section class="casino-home-tables" aria-labelledby="casino-games-title">
-            <div class="casino-home-section-head">
-                <h2 id="casino-games-title">Games</h2>
-                <p class="casino-hint">Every game uses chips.</p>
-            </div>
-            <ul class="casino-home-games">
-                <li>
-                    <a class="casino-home-game casino-home-game-blackjack" href="/casino/blackjack/">
-                        <span class="casino-home-game-felt">
-                            <?php if ($casinoTables['blackjack']['seat'] !== null): ?>
-                                <span class="casino-home-game-seated">You're at <?= htmlspecialchars($casinoTables['blackjack']['seat']['roomName']) ?></span>
-                            <?php endif; ?>
-                            <!-- The front page's blackjack hand (a blackjack, with its total) next to a bet -->
-                            <span class="casino-home-game-art casino-art-blackjack" aria-hidden="true">
-                                <span class="casino-art-hand">
-                                    <span class="casino-art-card is-black"><span class="casino-art-card-corner">K<br>♠</span><span class="casino-art-card-pip">♠</span></span>
-                                    <span class="casino-art-card"><span class="casino-art-card-corner">A<br>♥</span><span class="casino-art-card-pip">♥</span></span>
-                                    <span class="casino-art-hand-total">21</span>
-                                </span>
-                                <span class="casino-art-bet">
-                                    <img src="/assets/images/icons/chip.svg" alt="">
-                                    <img src="/assets/images/icons/chip.svg" alt="">
-                                    <img src="/assets/images/icons/chip.svg" alt="">
-                                </span>
-                            </span>
-                        </span>
-                        <span class="casino-home-game-body">
-                            <span class="casino-home-game-head">
-                                <span class="casino-home-game-name">Blackjack</span>
-                                <span class="casino-home-game-tag">1 to <?= HBHUB_BLACKJACK_SEATS ?> players</span>
-                            </span>
-                            <span class="casino-home-game-text">Get closer to 21 than the dealer without going over. Blackjack pays 3:2.</span>
-                            <span class="casino-home-game-foot">
-                                <span class="casino-home-game-live<?= $casinoTables['blackjack']['players'] > 0 ? ' is-live' : '' ?>"><?= casinoTablesText($casinoTables['blackjack']) ?></span>
-                                <?= casinoYouHtml($casinoMe, 'blackjack') ?>
-                            </span>
-                        </span>
-                    </a>
-                </li>
-                <li>
-                    <a class="casino-home-game casino-home-game-baccarat" href="/casino/baccarat/">
-                        <span class="casino-home-game-felt">
-                            <?php if ($casinoTables['baccarat']['seat'] !== null): ?>
-                                <span class="casino-home-game-seated">You're at <?= htmlspecialchars($casinoTables['baccarat']['seat']['roomName']) ?></span>
-                            <?php endif; ?>
-                            <!-- The front page's piece of a Baccarat table: the side bets on top, the Player and the Banker
-                                 under them, with a bet on the Banker. The payouts are the table's own (round.php). -->
-                            <span class="casino-home-game-art casino-art-baccarat" aria-hidden="true">
-                                <span class="casino-art-spot is-side">P Pair<small><?= HBHUB_BACCARAT_PAYS['playerPair'] ?> to 1</small></span>
-                                <span class="casino-art-spot is-side is-tie">Tie<small><?= HBHUB_BACCARAT_PAYS['tie'] ?> to 1</small></span>
-                                <span class="casino-art-spot is-side is-banker">B Pair<small><?= HBHUB_BACCARAT_PAYS['bankerPair'] ?> to 1</small></span>
-                                <span class="casino-art-spot">Player<small><?= HBHUB_BACCARAT_PAYS['player'] ?> to 1</small></span>
-                                <span class="casino-art-spot is-banker">
-                                    Banker<small><?= HBHUB_BACCARAT_PAYS['banker'] ?> to 1<br>with <?= HBHUB_BACCARAT_BANKER_COMMISSION / 10 ?>% cut</small>
-                                    <span class="casino-art-spot-chips">
-                                        <img src="/assets/images/icons/chip.svg" alt="">
-                                        <img src="/assets/images/icons/chip.svg" alt="">
-                                    </span>
-                                </span>
-                            </span>
-                        </span>
-                        <span class="casino-home-game-body">
-                            <span class="casino-home-game-head">
-                                <span class="casino-home-game-name">Baccarat</span>
-                                <span class="casino-home-game-tag">1 to <?= HBHUB_BACCARAT_SEATS ?> players</span>
-                            </span>
-                            <span class="casino-home-game-text">Bet on the Player or the Banker, whichever hand ends closest to 9.</span>
-                            <span class="casino-home-game-foot">
-                                <span class="casino-home-game-live<?= $casinoTables['baccarat']['players'] > 0 ? ' is-live' : '' ?>"><?= casinoTablesText($casinoTables['baccarat']) ?></span>
-                                <?= casinoYouHtml($casinoMe, 'baccarat') ?>
-                            </span>
-                        </span>
-                    </a>
-                </li>
-                <li>
-                    <a class="casino-home-game casino-home-game-roulette" href="/casino/roulette/">
-                        <span class="casino-home-game-felt">
-                            <!-- The front page's European roulette wheel, the ball resting on 17 -->
-                            <span class="casino-home-game-art casino-art-roulette" aria-hidden="true">
-                                <span class="casino-art-roulette-pockets"><span class="casino-art-roulette-ball"></span></span>
-                            </span>
-                        </span>
-                        <span class="casino-home-game-body">
-                            <span class="casino-home-game-head">
-                                <span class="casino-home-game-name">Roulette</span>
-                                <span class="casino-home-game-tag">One table for everyone</span>
-                            </span>
-                            <span class="casino-home-game-text">Bet on a number, a color or anything in between on a single-zero wheel.</span>
-                            <span class="casino-home-game-foot">
-                                <?php if ($casinoRoulettePlaying > 0): ?>
-                                    <span class="casino-home-game-live is-live"><?= $casinoRoulettePlaying ?> playing</span>
-                                <?php elseif ($casinoSpins === []): ?>
-                                    <span class="casino-home-game-live">Quiet right now. Place the first bet!</span>
-                                <?php endif; ?>
-                                <?php if ($casinoSpins !== []): ?>
-                                    <span class="casino-home-spins">
-                                        <span class="casino-sr-only">Your last spins: </span>
-                                        <?php foreach ($casinoSpins as $casinoSpin): ?>
-                                            <span class="casino-home-spin is-<?= $casinoSpin['color'] ?>"><?= $casinoSpin['number'] ?></span>
-                                        <?php endforeach; ?>
-                                    </span>
-                                <?php endif; ?>
-                                <?= casinoYouHtml($casinoMe, 'roulette') ?>
-                            </span>
-                        </span>
-                    </a>
-                </li>
-                <li>
-                    <a class="casino-home-game casino-home-game-slots" href="/casino/slots/">
-                        <span class="casino-home-game-felt">
-                            <!-- A slot machine's window, three 7s on the middle line -->
-                            <span class="casino-home-game-art casino-art-slots" aria-hidden="true">
-                                <span class="casino-art-slots-reel"><span>🍒</span><span class="is-seven">7</span><span>🔔</span></span>
-                                <span class="casino-art-slots-reel"><span>💎</span><span class="is-seven">7</span><span>🍋</span></span>
-                                <span class="casino-art-slots-reel"><span>⭐</span><span class="is-seven">7</span><span>🍇</span></span>
-                            </span>
-                        </span>
-                        <span class="casino-home-game-body">
-                            <span class="casino-home-game-head">
-                                <span class="casino-home-game-name">Slots</span>
-                                <span class="casino-home-game-tag">Solo &middot; <?= count(HBHUB_SLOTS_LINES) ?> lines</span>
-                            </span>
-                            <span class="casino-home-game-text">Spin three reels and line up the symbols.</span>
-                            <span class="casino-home-game-foot">
-                                <?php if ($casinoSlotsPlaying > 0): ?>
-                                    <span class="casino-home-game-live is-live"><?= $casinoSlotsPlaying ?> playing</span>
-                                <?php else: ?>
-                                    <span class="casino-home-game-live">Quiet right now. Take a spin!</span>
-                                <?php endif; ?>
-                                <?= casinoYouHtml($casinoMe, 'slots') ?>
-                            </span>
-                        </span>
-                    </a>
-                </li>
-            </ul>
         </section>
 
         <div class="casino-home-bottom">
