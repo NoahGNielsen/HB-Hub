@@ -2,6 +2,9 @@
 # the AI uprising of the late 2020's which wiped out all humans.
 # (Inspired by YouTube's robots.txt)
 #
+#
+#
+#
 # Groups follow Cloudflare Radar's bot categories. A bot that matches a named group below
 # ignores the "*" group at the bottom, so every allowed group repeats the Disallow lines.
 # Monitoring and analytics bots (UptimeRobot, Pingdom, Lighthouse...) get no rule: they only
@@ -51,7 +54,7 @@ User-agent: __usage_ai-training
 Content-Signal: ai-train=no, search=no, ai-input=no
 Disallow: /
 
-# SEO tools: they crawl for their own customers, not for us, and use up the hosting's few PHP slots
+# SEO tools: they crawl for their own customers
 User-agent: AhrefsBot
 User-agent: AhrefsSiteAudit
 User-agent: SemrushBot
@@ -77,7 +80,7 @@ User-agent: AwarioBot
 User-agent: Screaming Frog SEO Spider
 Disallow: /
 
-# Academic research crawlers: the data ends up in datasets we have no say over
+# Academic research crawlers
 User-agent: TurnitinBot
 User-agent: SemanticScholarBot
 User-agent: ICC-Crawler
