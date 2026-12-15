@@ -91,6 +91,16 @@
     const streakText = (collected) => collected === 0 ? 'No streak yet'
         : collected === 1 ? '1 day in a row' : collected + ' days in a row';
 
+    // What a calendar day's colour and tick show, for screen readers: the same as casinoCalendarStateText() in
+    // casino/index.php
+    const calendarStateText = (isCollected, isNext, isReady) => isCollected ? ', collected'
+        : isNext ? (isReady ? ', ready to collect' : ', next') : '';
+
+    // The Collect button is aria-disabled rather than disabled, so it keeps keyboard focus after it's pressed (a
+    // disabled button drops it); clicks on it while it's aria-disabled do nothing
+    const setClaimable = (isClaimable) => claimButton.setAttribute('aria-disabled', isClaimable ? 'false' : 'true');
+    const isClaimable = () => claimButton.getAttribute('aria-disabled') !== 'true';
+
     // Ticks off the days collected so far and marks the next one, like casino/index.php does when it makes the page.
     // A day that's ticked off now but wasn't before bounces once.
     function showCalendar(state) {
@@ -115,6 +125,8 @@
             cell.classList.toggle('is-collected', isCollected);
             cell.classList.toggle('is-next', isNext);
             cell.classList.toggle('is-ready', isNext && state.ready);
+            const stateText = cell.querySelector('[data-casino-calendar-state]');
+            if (stateText) stateText.textContent = calendarStateText(isCollected, isNext, state.ready);
         });
     }
 
@@ -124,7 +136,7 @@
         if (!daily) return;
         clearInterval(countdownTimer);
         countdownTimer = null;
-        claimButton.disabled = !state.ready || isClaiming;
+        setClaimable(state.ready && !isClaiming);
         showCalendar(state);
 
         if (state.ready) {
@@ -203,14 +215,15 @@
     }
 
     claimButton?.addEventListener('click', async () => {
+        if (!isClaimable()) return;
         isClaiming = true;
-        claimButton.disabled = true;
+        setClaimable(false);
         showMessage('');
 
         const wallet = await request({ method: 'POST', body: new URLSearchParams({ action: 'claimDaily' }) });
         isClaiming = false;
         if (wallet === null) {
-            claimButton.disabled = false;
+            setClaimable(true);
             showMessage('Could not collect your chips. Please try again.', true);
             return;
         }
