@@ -383,6 +383,8 @@ if (($_GET['export'] ?? null) === '1') {
         FROM `HBHub-BlockfallGames` WHERE userId = ? ORDER BY gameId DESC', $one);
     $games['slope'] = adminExportRows($db, 'SELECT gameId, gameResult, gameScore, gameMs, gameCreatedTimestamp, gameEndTimestamp
         FROM `HBHub-SlopeGames` WHERE userId = ? ORDER BY gameId DESC', $one);
+    $games['pengeby'] = adminExportRows($db, 'SELECT saveUser, saveCreatedTimestamp, saveUpdatedTimestamp
+        FROM `HBHub-PengebySaves` WHERE userId = ?', $one, ['saveUser'])[0] ?? null;
     $games['oreMiningInc'] = [
         'save' => adminExportRows($db, 'SELECT saveState, saveOreAllTime, saveOrePerSecond, saveDarkMatter, saveAntimatter, saveStrangeMatter, saveWarps,
                 saveClicks, saveAchievements, saveSkills, saveStartTimestamp, saveUpdatedTimestamp

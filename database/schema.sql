@@ -1100,6 +1100,19 @@ CREATE TABLE `HBHub-PageViews` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-PengebySaves`
+--
+
+CREATE TABLE `HBHub-PengebySaves` (
+  `userId` int UNSIGNED NOT NULL,
+  `saveUser` json NOT NULL COMMENT 'The game''s own save, exactly as Pengeby kept it in localStorage (pengeby-user): the character''s name and looks, wallet, inventory and where it stands in the house, wishlist, which places were visited and the family game''s names (the user object in assets/pengebyGame/.../js/game.js)',
+  `saveCreatedTimestamp` datetime NOT NULL COMMENT 'UTC, the first save',
+  `saveUpdatedTimestamp` datetime NOT NULL COMMENT 'UTC, the last save'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Pengeby''s character, one per user, so it follows the account instead of the browser (src/games/pengeby/save.php, assets/js/pengebyFrame.js)';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-RouletteBets`
 --
 
@@ -1819,6 +1832,12 @@ ALTER TABLE `HBHub-PageViews`
   ADD PRIMARY KEY (`viewDate`,`viewPath`) COMMENT 'One row per page and day';
 
 --
+-- Indexes for table `HBHub-PengebySaves`
+--
+ALTER TABLE `HBHub-PengebySaves`
+  ADD PRIMARY KEY (`userId`) COMMENT 'One save per user';
+
+--
 -- Indexes for table `HBHub-RouletteBets`
 --
 ALTER TABLE `HBHub-RouletteBets`
@@ -2532,6 +2551,12 @@ ALTER TABLE `HBHub-MinerSaves`
 --
 ALTER TABLE `HBHub-MinerDevSaves`
   ADD CONSTRAINT `fk_minerdevsaves_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-PengebySaves`
+--
+ALTER TABLE `HBHub-PengebySaves`
+  ADD CONSTRAINT `fk_pengebysaves_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-RouletteBets`

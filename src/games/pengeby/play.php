@@ -8,15 +8,23 @@
 // game asks for them with addresses relative to the page (images/..., files/..., gameadmin/getcontent/...), so the
 // <base> below points those at that folder. This markup is pengeby.dk's own index.html, minus what HB Hub's CSP
 // doesn't allow: its inline styles are in assets/css/pengebyFrame.css, and its inline script and onclick attributes
-// are in assets/js/pengebyFrame.js, which also lets the game save the player's profile (see there). jQuery, GSAP and
-// pixi-filters came from CDNs and are served from assets/pengebyGame/vendor/ now.
+// are in assets/js/pengebyFrame.js, which also saves the game to the account instead of the browser (see there).
+// jQuery, GSAP and pixi-filters came from CDNs and are served from assets/pengebyGame/vendor/ now.
 // pengeby.dk's front page (the town gate with a play button) and the intro film it started (intro.js) aren't here:
 // pengebyFrame.js starts the game straight away, on its character screen, like the film's skip button did.
-// Nothing here talks to HB Hub's server: the game runs in the browser only and keeps the profile in localStorage
-// (pengeby-user, on the privacy page). Logged in only, like every Games page, and blocked with the rest of Games.
+// The game runs in the browser, but your character is saved on the server (HBHub-PengebySaves,
+// assets/php/games/pengeby/pengeby.php): it comes with this page, as JSON in #pengeby-save (null when there's none),
+// for pengebyFrame.js to hand to the game, and each change goes to games/pengeby/save. Logged in only, like every
+// Games page, and blocked with the rest of Games.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/pengeby/pengeby.php';
 hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
+
+// The saved character, decoded as objects so an empty {} in it stays one, and written so it can't end the <script>
+$pengebySave = hbHubPengebyLoad(hbHubDatabase(), (int) $hbHubUser['userId']);
+$pengebySaveJson = json_encode($pengebySave === null ? null : json_decode($pengebySave, false),
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
 
 /** A file of HB Hub's own with its ?v= for the cache, like every page's stylesheets and scripts */
 $pengebyAsset = static fn (string $path): string => $path . '?v=' . filemtime($_SERVER['DOCUMENT_ROOT'] . $path);
@@ -37,6 +45,8 @@ $pengebyTheme = 'wp-content/themes/pengeby2018/'; // the game's own stylesheets,
     <script src="<?= $pengebyAsset('/assets/js/pengebyFrame.js') ?>"></script>
 </head>
 <body>
+    <!-- Your saved character, for pengebyFrame.js (data only: the CSP doesn't run it, and it doesn't need to) -->
+    <script id="pengeby-save" type="application/json"><?= $pengebySaveJson ?></script>
     <!-- Held the front page on pengeby.dk. Empty and hidden here, but game.js still uses it on Android phones, as a
          blue backdrop behind a field you type in -->
     <div id="container"></div>

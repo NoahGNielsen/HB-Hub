@@ -44,8 +44,11 @@ None of the game's code. Only:
 - pengeby.dk's inline script and onclick attributes are in `assets/js/pengebyFrame.js`, and its inline styles in
   `assets/css/pengebyFrame.css` (the CSP runs neither inline). Its maintenance notice and the jQuery fallback from
   another site are gone.
-- `pengebyFrame.js` swaps the game's `checkCookie()` for one that says yes: the game only saves your profile
-  (`pengeby-user` in localStorage) after pengeby.dk's cookie banner set a cookie, and the archive has no banner.
+- Saving is on the player's HB Hub account instead of in the browser: `pengebyFrame.js` swaps the game's
+  `getUserCookie()` and `updateUserCookie()`, which read and wrote the `user` object to localStorage
+  (`pengeby-user`), for ones that read it from the page and send it to the server (`games/pengeby/save`). It also
+  swaps `checkCookie()` for one that says yes: the game only saves after pengeby.dk's cookie banner set a cookie, and
+  the archive has no banner.
 
 ## What's missing
 

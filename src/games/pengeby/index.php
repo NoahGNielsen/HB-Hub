@@ -6,8 +6,8 @@
 // says more), drawing at a fixed 1024 x 704. assets/js/pengeby.js scales that frame to the box (.pengeby-screen,
 // sized by assets/css/pengeby.css as tall as the screen allows), and scrolls the page to it when the game is clicked.
 // It has a tile on the Games home (games-skin-pengeby in games.css, with the game's front page as its cover), but no
-// leaderboard and nothing on the server: the game keeps your character in localStorage (pengeby-user, on the privacy
-// page). It skips pengeby.dk's front page and intro film and opens on the character screen (pengebyFrame.js). The
+// leaderboard: the only thing on the server is your character, which the frame saves to your account
+// (HBHub-PengebySaves; pengebyFrame.js says how). It skips pengeby.dk's front page and intro film and opens on the character screen (pengebyFrame.js). The
 // game's own speaker button mutes it, so there's no Sound button.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';

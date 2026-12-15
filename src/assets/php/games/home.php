@@ -614,7 +614,7 @@ function hbHubGamesHomeBests(PDO $db, int $userId): array
     // Doom runs in the browser only and keeps nothing on the server, so it has no best (its tile says so: 'foot')
     $bests['doom'] = null;
 
-    // Pengeby too: it keeps your character in your browser only, so it has no best either ('foot')
+    // Pengeby too: it saves your character, but there's no score in it, so it has no best either ('foot')
     $bests['pengeby'] = null;
 
     // Ore Mining Inc.: how fast their company mines (it never ends, so it isn't on the Continue row)
