@@ -108,10 +108,16 @@
 }
 
 /* ----- The Games home (games/index.php, its data from assets/php/games/home.php) -----
-   A game library: a header like the casino home's (the title, whose turn it is and three numbers); Continue, the games
+   A game library: a header like the casino home's (the title, and whose turn it is when it's the user's); Continue, the games
    the user has going as a row of small cards (the ones waiting for their turn ringed in orange); and every game as a
    tile of the same size, with tabs over them (gamesHome.js) to show one kind at a time. Every game's colours come from
    its skin (games-skin-<key>, further down), so its tile and its card on the Continue row match. */
+/* As wide as the casino home and as far from the top bar (casino.css' .casino.casino-home), so the two headers match */
+.casino.games.games-home {
+  max-width: 1120px;
+  margin: 32px auto 48px;
+}
+
 .games-home > section {
   margin-top: 32px;
 }
@@ -122,8 +128,11 @@
 }
 
 /* The header: casino.css's casino-home-hero (its shape, padding, shadow and how it folds on a phone), but a deep blue
-   instead of the casino's green felt, with a pale arc and a controller and dice lying about instead of the chips */
+   instead of the casino's green felt, with a pale arc and a controller and dice lying about instead of the chips.
+   min-height is the casino's row of stat boxes (6px padding twice, the 12px label, 2px and the 16px number, at
+   Raleway's normal line height), so the header is as tall as the casino's with only the title in it */
 .games-home-hero {
+  min-height: 47px;
   background:
     radial-gradient(ellipse 80% 120% at 15% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
     linear-gradient(160deg, #3a3f9c, #15173f 75%);
@@ -148,18 +157,22 @@
   letter-spacing: -0.03em;
 }
 
+/* "It's your turn in 2 games." on the right, where the casino has its chips, in orange. A fixed light orange, as the
+   header is dark in both themes. Under the title on a phone, where the header folds (casino.css). */
 .games-home-status {
-  max-width: 46ch;
-  margin: 8px 0 0;
-  line-height: 1.45;
-  opacity: 0.85;
-}
-
-/* "It's your turn in 2 games." in orange, when it is. A fixed light orange, as the header is dark in both themes. */
-.games-home-status.games-status-turn {
+  margin: 0;
+  justify-self: end;
   color: #ffc078;
   font-weight: 700;
-  opacity: 1;
+  line-height: 1.45;
+  text-align: right;
+}
+
+@media (max-width: 860px) {
+  .games-home-status {
+    justify-self: start;
+    text-align: left;
+  }
 }
 
 /* Continue: one row that scrolls sideways (and snaps to each card) when there are more than fit */
@@ -526,6 +539,13 @@
 
   .games-tile-short {
     display: none; /* the name and the foot are enough on a phone */
+  }
+}
+
+/* Closer to the top bar on a phone, like the casino home */
+@media (max-width: 600px) {
+  .casino.games.games-home {
+    margin: 16px auto 32px;
   }
 }
 

@@ -628,7 +628,7 @@
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
 }
 
-/* The user's place, chips won or lost and rounds, from the casino leaderboard */
+/* The user's place and chips won or lost, from the casino leaderboard */
 .casino-home-stats {
   margin: 0;
   display: flex;
