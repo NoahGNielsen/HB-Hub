@@ -5,7 +5,8 @@
 // the Dark Matter earned, a Big Crunch once it doubles the Antimatter, a Big Rip at max(ripMin, ripShare x Strange
 // Matter earned), and a Big Bounce as soon as the goal is mined. Within `finishHours` of the goal it stops jumping.
 // After each bounce it buys the tree's nodes cheapest first (`tree`: false buys none, so only the free ones count),
-// leaving out the ones that only the page uses (Auto Rip, Auto Buyer) and Echoes. `fresh`: the save starts as if from
+// leaving out the ones that only the page uses (Auto Rip, Auto Buyer) and Echoes. Then, with `deep` (default on), as many Deep
+// Memory levels as the points left buy. `fresh`: the save starts as if from
 // nothing (no Strange Matter, skills, upgrades or bounces). `goals`: a goal per bounce to try instead of the real ones.
 //
 // Logs every event to sim/<name>.log as it happens (CLAUDE.md: long runs log live): a BOUNCE line per bounce, a day
@@ -20,7 +21,7 @@ const [name = 'bounce', json = '{}'] = process.argv.slice(2);
 const P = {
     pick: 'top', file: 'sim/saves/HBHub-MinerSaves.json', hours: 4, sessions: 2, cps: 3, days: 60, step: 30, decide: 300,
     buys: 60, warpRatio: 1, crunchRatio: 1, ripMin: 20, ripShare: 0.02, finishHours: 2, bounces: 3, tree: true,
-    fresh: false, set: {}, goals: null, ...JSON.parse(json),
+    fresh: false, set: {}, goals: null, deep: true, ...JSON.parse(json),
 };
 const logFile = new URL(`./${name}.log`, import.meta.url);
 writeFileSync(logFile, '');
@@ -67,12 +68,13 @@ function bounce() {
     const points = R.apply(s, { type: 'bounce' });
     if (!points) return;
     if (P.tree) {
-        const nodes = Object.entries(CONFIG.bounceNodes).filter(([id]) => !PAGE_ONLY.includes(id)).sort((a, b) => a[1].cost - b[1].cost);
+        const nodes = Object.entries(CONFIG.bounceNodes).filter(([id]) => !PAGE_ONLY.includes(id) && !CONFIG.bounceNodes[id].levels).sort((a, b) => a[1].cost - b[1].cost);
         for (const [id] of nodes) R.apply(s, { type: 'bounceBuy', id });
+        while (P.deep && R.apply(s, { type: 'bounceBuy', id: 'deepMemory' })) { /* the next level */ }
     }
     bounceLog.push({ bounce: s.bounces, hours: +hours.toFixed(1), days: +(hours / 24).toFixed(1), points, smBefore, ...counts });
     say(`BOUNCE ${s.bounces} after ${hours.toFixed(1)}h (${(hours / 24).toFixed(1)} days) +${points} points SM=${smBefore} `
-        + `tree=${s.bounceTree.join(',')} ${JSON.stringify(counts)}`);
+        + `deep=${s.bounceDeep ?? 0} left=${s.bouncePoints} tree=${s.bounceTree.join(',')} ${JSON.stringify(counts)}`);
     bounceStart = s.tick;
     finishing = false;
     for (const key of Object.keys(counts)) counts[key] = 0;

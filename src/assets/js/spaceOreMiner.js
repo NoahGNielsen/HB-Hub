@@ -358,7 +358,7 @@
         s.bounces = (s.bounces ?? 0) + 1; // (a save the sims read straight from the database has none of these yet)
         s.bouncePoints = (s.bouncePoints ?? 0) + points;
         s.bounceStarted = s.tick;
-        const kept = bounceNode(s, 'strangeMemory') ? intdiv(s.strangeEarned, CONFIG.bounceKeep) : 0;
+        const kept = bounceNode(s, 'strangeMemory') ? intdiv(s.strangeEarned * (CONFIG.bounceKeep + (s.bounceDeep ?? 0)), 100) : 0;
         s.strange = kept;
         s.strangeEarned = kept;
         if (!bounceNode(s, 'muscleMemory')) s.skills = [];
@@ -367,8 +367,17 @@
         newMultiverse(s);
         return points;
     }
-    // Buys a Bounce tree node with Bounce Points (hbHubMinerBounceBuy())
+    // What the next Deep Memory level costs, 0 once all are bought (hbHubMinerBounceDeepCost())
+    const bounceDeepCost = (s) => ((s.bounceDeep ?? 0) >= CONFIG.bounceDeepMax ? 0 : CONFIG.bounceDeepBase + CONFIG.bounceDeepStep * (s.bounceDeep ?? 0));
+    // Buys a Bounce tree node with Bounce Points, or the next Deep Memory level (hbHubMinerBounceBuy())
     function bounceBuy(s, id) {
+        if (id === 'deepMemory') {
+            const cost = bounceDeepCost(s);
+            if (cost < 1 || !((s.bouncePoints ?? 0) >= cost) || !(s.bounceTree ?? []).includes('strangeMemory')) return false;
+            s.bouncePoints -= cost;
+            s.bounceDeep = (s.bounceDeep ?? 0) + 1;
+            return true;
+        }
         const node = typeof id === 'string' ? CONFIG.bounceNodes[id] : undefined;
         if (!node || (s.bounceTree ?? []).includes(id) || !((s.bouncePoints ?? 0) >= node.cost) || node.cost < 1) return false;
         s.bouncePoints -= node.cost;
@@ -376,7 +385,8 @@
         return true;
     }
     // The Strange Matter softcap, higher with each bounce (hbHubMinerStrangeSoftcap())
-    const strangeSoftcap = (s) => CONFIG.strangeSoftcap + (bounceNode(s, 'widerCap') ? CONFIG.bounceSoftcapWide : CONFIG.bounceSoftcap) * bounces(s);
+    const strangeSoftcap = (s) => CONFIG.strangeSoftcap + (bounceNode(s, 'widerCap') ? CONFIG.bounceSoftcapWide : CONFIG.bounceSoftcap) * bounces(s)
+        + CONFIG.echoSoftcap * ANOMALY_IDS.filter((id) => ANOMALIES[id].tier === 4 && hasCleared(s, id)).length; // and each Echo finished
 
     // Up to the softcap the base to the power of Strange Matter, past it only linearly, never less than 1 + Strange
     // Matter (hbHubMinerStrangeMultiplier(), the same steps in the same order)
@@ -407,6 +417,14 @@
     const entropySteps = (s) => (mod(s, 'gauntlet') ? CONFIG.gauntletEntropySteps : CONFIG.entropySteps); // the most halvings
 
     // What Entropy leaves of production: halved for every whole entropyMs() of the run (hbHubMinerEntropy())
+    // What Echo of Ages leaves of production: 1 / echoSlowFloor when it starts, growing evenly a whole hour at a time to
+    // all of it after echoSlowHours (hbHubMinerSlowEcho())
+    function slowEcho(s) {
+        if (!mod(s, 'echoAges')) return 1;
+        const hours = Math.min(CONFIG.echoSlowHours, intdiv(Math.max(0, s.tick - s.started), 3600000));
+        return (1 + (CONFIG.echoSlowFloor - 1) * hours / CONFIG.echoSlowHours) / CONFIG.echoSlowFloor;
+    }
+
     function entropy(s) {
         if (!mod(s, 'entropy')) return 1;
         return 0.5 ** Math.min(entropySteps(s), Math.floor(Math.max(0, s.tick - s.runStarted) / entropyMs(s)));
@@ -414,7 +432,7 @@
 
     function buildingCost(s, id, amount) {
         const growth = costGrowth(s, id);
-        return Math.ceil(BUILDINGS[id].cost * skillEffects(s).cost * engineEffects(s).cost
+        return Math.ceil(powInt(CONFIG.echoRecoil, s.echoWarps ?? 0) * BUILDINGS[id].cost * skillEffects(s).cost * engineEffects(s).cost
             * (hasAnti(s, 'negativePrices') ? CONFIG.negativePrices : 1) * growth ** s.buildings[id] * (growth ** amount - 1) / (growth - 1));
     }
 
@@ -435,6 +453,7 @@
         global = finite(global * product(effects.production, 1 + effects.perSkill * s.skills.length, 1 + effects.perWarp * s.flights,
             1 + effects.perCrunch * s.crunches, engineEffects(s).production, ignition(s), afterglow(s)));
         global = product(global, entropy(s));
+        global = product(global, slowEcho(s));
         if (bounces(s) > 0) global = finite(global * bounceBonus(s));
         const parts = {
             multipliers: Object.fromEntries(BUILDING_IDS.map((id) => [id, 1])),
@@ -925,6 +944,7 @@
         if (gain >= s.darkEarned) s.flights++; // only these count for Frequent Flyer Miles (hbHubMinerWarp())
         s.dark += gain;
         s.darkEarned += gain;
+        if (mod(s, 'echoHands')) s.echoWarps = (s.echoWarps ?? 0) + 1; // Recoil (hbHubMinerWarp())
         s.warps++;
         return gain;
     }
@@ -939,6 +959,7 @@
         s.universeOre = 0;
         s.antimatter += gain;
         s.antimatterEarned += gain;
+        s.echoWarps = 0; // Recoil starts over
         s.crunches++;
         newRun(s);
         return gain;
@@ -1488,7 +1509,8 @@
     // Whether the player's own game has opened Anomaly tier tier
     function anomalyTierOpen(s, tier) {
         const unlock = ANOMALY_TIERS[tier].unlock;
-        return unlock === 'strange' ? s.strangeEarned >= CONFIG.anomalyStrange : unlock === 'theory' ? hasSkill(s, 'theory') : false;
+        return unlock === 'strange' ? s.strangeEarned >= CONFIG.anomalyStrange : unlock === 'theory' ? hasSkill(s, 'theory')
+            : unlock === 'echoes' ? bounceNode(s, 'echoes') : false;
     }
 
     // The game being played: the Anomaly's while the player is in one (hbHubMinerGame())
@@ -1581,6 +1603,7 @@
         // A level past the next one (the weekly one's) opens the levels below it, with no time (null), so no full parts
         for (let i = level - 2; i >= 0; i--) if (bests[i] === undefined) bests[i] = null;
         s.anomalies[key] = { done: (record?.done ?? 0) + 1, best: bests[0] ?? record?.best ?? ms, engine: number, level: bests.length, bests };
+        if (record === null && ANOMALIES[anomaly.mods[0]].tier === 4) s.bouncePoints = (s.bouncePoints ?? 0) + CONFIG.echoPoints; // an Echo, the first time
         s.cleared = clearedList(s); // what it gives holds from now on
         if (isWeekly) s.weeklies = (s.weeklies ?? 0) + 1;
         if (given !== null && s.warps >= 1) give(s, given, [CONFIG.sourceAnomaly, parts, key, ms, isWeekly ? week : null, level]);
@@ -1685,7 +1708,7 @@
             }
             case 'dark': {
                 const upgrade = DARK_UPGRADES[action.id];
-                if (!upgrade || hasDark(s, action.id) || s.dark < upgrade.cost) return false;
+                if (mod(s, 'echoSilence') || !upgrade || hasDark(s, action.id) || s.dark < upgrade.cost) return false;
                 s.dark -= upgrade.cost;
                 s.darkUpgrades.push(action.id);
                 if (action.id === 'headStart') s.buildings.drone = Math.max(s.buildings.drone, startBuildings(s).drone);
@@ -1693,7 +1716,7 @@
             }
             case 'anti': {
                 const upgrade = ANTI_UPGRADES[action.id];
-                if (!upgrade || hasAnti(s, action.id) || s.antimatter < upgrade.cost) return false;
+                if (mod(s, 'echoSilence') || !upgrade || hasAnti(s, action.id) || s.antimatter < upgrade.cost) return false;
                 s.antimatter -= upgrade.cost;
                 s.antiUpgrades.push(action.id);
                 return true;
@@ -2674,11 +2697,12 @@
         menuCounts.strangeMatter.textContent = saveState.rips > 0 ? format(saveState.strange) : '';
         menuCounts.bigBounce.textContent = (saveState.bounces ?? 0) > 0 ? format(saveState.bouncePoints ?? 0) : '';
         menuNews.bigBounce.hidden = saveState.anomaly !== null || (bounceGain(saveState) < 1
-            && !Object.entries(CONFIG.bounceNodes).some(([id, node]) => node.cost > 0 && !(saveState.bounceTree ?? []).includes(id)
-                && (saveState.bouncePoints ?? 0) >= node.cost));
+            && !Object.entries(CONFIG.bounceNodes).some(([id, node]) => (node.levels
+                ? bounceDeepCost(saveState) > 0 && (saveState.bounceTree ?? []).includes('strangeMemory') && (saveState.bouncePoints ?? 0) >= bounceDeepCost(saveState)
+                : node.cost > 0 && !(saveState.bounceTree ?? []).includes(id) && (saveState.bouncePoints ?? 0) >= node.cost)));
         const canUnlockMilkyWay = !saveState.milkyWay && saveState.anomaly === null && saveState.dark >= CONFIG.milkyWayCost;
         menuNews.darkMatter.hidden = warpGain(state) < 1 && !canUnlockMilkyWay
-            && !Object.entries(DARK_UPGRADES).some(([id, upgrade]) => !hasDark(state, id) && state.dark >= upgrade.cost);
+            && !Object.entries(DARK_UPGRADES).some(([id, upgrade]) => !mod(state, 'echoSilence') && !hasDark(state, id) && state.dark >= upgrade.cost);
         // The Milky Way: an electron to learn or excite (not the drills, which are like the buildings)
         const milkyWay = saveState.milkyWay ?? null;
         menuNews.milkyWay.hidden = milkyWay === null || saveState.anomaly !== null || !Object.entries(ELECTRONS).some(([id, electron]) => {
@@ -2688,7 +2712,7 @@
             return electron.excite && level < exciteMax(saveState) && canPay(saveState, { [electron.planet]: exciteCost(id, level) });
         });
         menuNews.antimatter.hidden = crunchGain(state) < 1
-            && !Object.entries(ANTI_UPGRADES).some(([id, upgrade]) => !hasAnti(state, id) && state.antimatter >= upgrade.cost);
+            && !Object.entries(ANTI_UPGRADES).some(([id, upgrade]) => !mod(state, 'echoSilence') && !hasAnti(state, id) && state.antimatter >= upgrade.cost);
         menuNews.strangeMatter.hidden = saveState.anomaly !== null || (ripGain(state) < 1
             && !Object.entries(SKILLS).some(([id, skill]) => skillOpen(state, id) && state.strange >= skill.cost));
         const finished = Object.keys(saveState.anomalies).length;
@@ -3045,7 +3069,7 @@
             : gain < 1 ? 'Mine a bit more first: a jump now wouldn\'t give you any Dark Matter.' : '';
         renderAutoSwitch(autoWarpSwitch, autoWarpTimesBox, skillEffects(state).autoWarp && !isNoAuto(), isAutoWarping);
 
-        const key = state.dark + '|' + state.darkUpgrades.join();
+        const key = state.dark + '|' + state.darkUpgrades.join() + '|' + state.mods.join();
         if (key === darkKey) return;
         darkKey = key;
         darkOwned.textContent = state.darkUpgrades.length + ' of ' + Object.keys(DARK_UPGRADES).length + ' bought';
@@ -3070,14 +3094,15 @@
             button.type = 'button';
             button.dataset[kind] = id;
             const isOwned = owned.includes(id);
+            const isSilenced = !isOwned && mod(state, 'echoSilence'); // none bought in Echo of Silence
             button.classList.toggle('is-owned', isOwned);
-            button.classList.toggle('is-affordable', !isOwned && toSpend >= upgrade.cost);
-            button.disabled = isOwned;
+            button.classList.toggle('is-affordable', !isOwned && !isSilenced && toSpend >= upgrade.cost);
+            button.disabled = isOwned || isSilenced;
             button.append(
                 iconBox('miner-perk-icon', upgrade.icon),
                 element('span', 'miner-perk-name', upgrade.name),
                 element('span', 'miner-perk-text', upgrade.text),
-                element('span', 'miner-perk-cost', isOwned ? 'Bought' : format(upgrade.cost) + ' ' + currency),
+                element('span', 'miner-perk-cost', isOwned ? 'Bought' : isSilenced ? 'Not in Echo of Silence' : format(upgrade.cost) + ' ' + currency),
             );
             item.append(button);
             return item;
@@ -3108,7 +3133,7 @@
             ? 'Earn ' + format(target - state.darkEarned) + ' more Dark Matter in this universe to unlock the Big Crunch.' : '';
         renderAutoSwitch(autoCrunchSwitch, autoCrunchTimesBox, skillEffects(state).autoCrunch && !isNoAuto(), isAutoCrunching);
 
-        const key = state.antimatter + '|' + state.antiUpgrades.join();
+        const key = state.antimatter + '|' + state.antiUpgrades.join() + '|' + state.mods.join();
         if (key === antiKey) return;
         antiKey = key;
         antiOwned.textContent = state.antiUpgrades.length + ' of ' + Object.keys(ANTI_UPGRADES).length + ' bought';
@@ -3203,31 +3228,39 @@
         const s = saveState;
         const owned = s.bounceTree ?? [];
         const points = s.bouncePoints ?? 0;
-        const key = [owned.join(), points, s.anomaly !== null].join('|');
+        const deep = s.bounceDeep ?? 0;
+        const key = [owned.join(), points, deep, s.anomaly !== null].join('|');
         if (key === bounceTreeKey) return;
         bounceTreeKey = key;
         const ids = Object.keys(CONFIG.bounceNodes);
-        bounceOwned.textContent = owned.length + ' of ' + ids.length + ' nodes';
+        const nodeCount = ids.filter((id) => !CONFIG.bounceNodes[id].levels).length; // Deep Memory has levels instead
+        bounceOwned.textContent = owned.length + ' of ' + nodeCount + ' nodes'
+            + (deep > 0 ? ', Deep Memory ' + deep + '/' + CONFIG.bounceDeepMax : '');
         bounceTreeList.replaceChildren(...ids.map((id) => {
             const node = CONFIG.bounceNodes[id];
-            const isOwned = owned.includes(id);
+            const cost = node.levels ? bounceDeepCost(s) : node.cost;
+            const isOwned = node.levels ? cost < 1 : owned.includes(id);
             const row = element('li', 'miner-shop-item is-bounce' + (isOwned ? ' is-owned' : ''));
             row.append(iconBox('miner-shop-icon', node.icon));
             const info = element('div', 'miner-shop-info');
-            info.append(element('span', 'miner-shop-name', node.name), element('span', 'miner-shop-text', node.text));
+            info.append(element('span', 'miner-shop-name', node.levels ? node.name + ' ' + deep + '/' + node.levels : node.name),
+                element('span', 'miner-shop-text', node.levels ? node.text + ' Keeps ' + (CONFIG.bounceKeep + deep) + '% now.' : node.text));
             const button = element('button', 'casino-btn miner-shop-btn');
             button.type = 'button';
-            if (isOwned) {
-                button.textContent = 'Had';
+            if (node.levels && !owned.includes('strangeMemory')) {
+                button.textContent = 'Needs Strange Memory';
+                button.disabled = true;
+            } else if (isOwned) {
+                button.textContent = node.levels ? 'Maxed' : 'Had';
                 button.disabled = true;
             } else if (node.cost < 1) {
                 button.textContent = 'First bounce';
                 button.disabled = true;
             } else {
                 button.dataset.bounceNode = id;
-                button.textContent = format(node.cost);
-                button.setAttribute('aria-label', 'Buy ' + node.name + ' for ' + node.cost + ' Bounce Points');
-                button.disabled = points < node.cost || s.anomaly !== null;
+                button.textContent = format(cost);
+                button.setAttribute('aria-label', 'Buy ' + (node.levels ? node.name + ' level ' + (deep + 1) : node.name) + ' for ' + cost + ' Bounce Points');
+                button.disabled = points < cost || s.anomaly !== null;
                 button.classList.toggle('casino-btn-primary', !button.disabled);
             }
             row.append(info, button);
@@ -6403,7 +6436,7 @@
         const node = CONFIG.bounceNodes[button.dataset.bounceNode];
         if (!act({ type: 'bounceBuy', id: button.dataset.bounceNode })) return;
         sound('buy');
-        toast(node.icon, node.name + ': ' + node.text);
+        toast(node.icon, node.name + (node.levels ? ' ' + saveState.bounceDeep + ': Strange Memory keeps ' + (CONFIG.bounceKeep + saveState.bounceDeep) + '%.' : ': ' + node.text));
         renderAll();
         saveSoon();
     });
@@ -7106,8 +7139,9 @@
     const stackInfo = root.querySelector('[data-miner-stack-text]');
     const stackStats = root.querySelector('[data-miner-stack-stats]');
     const stackStart = root.querySelector('[data-miner-stack-start]');
-    const TIER_NUMERALS = { 1: 'I', 2: 'II', 3: 'III' };
-    const TIER_UNLOCK_TEXT = { strange: 'Opens once you\'ve earned ' + CONFIG.anomalyStrange + ' Strange Matter.', theory: 'Opens once you\'ve learned the Theory of Everything.' };
+    const TIER_NUMERALS = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
+    const TIER_UNLOCK_TEXT = { strange: 'Opens once you\'ve earned ' + CONFIG.anomalyStrange + ' Strange Matter.', theory: 'Opens once you\'ve learned the Theory of Everything.',
+        echoes: 'Opens with Echoes, the far node of the Bounce tree.' };
 
     let anomaliesKey = '';
     let anomalyBannerKey = '';

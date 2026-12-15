@@ -24,7 +24,7 @@ import { loadRules, readConfig } from '../rules.mjs';
 export const DEFAULTS = {
     anomaly: 'gauntlet', engineStage: 0, innerCore: false, cleared: [], hours: 3, sessions: 2, startHour: 8, cps: 3,
     comets: 1, days: 40, step: 5, decide: 30, utility: 300, seed: 1234, warpAt: [1, 2, 3], marks: [], set: {}, quiet: false,
-    prestige: false, warpRatio: 1, crunchRatio: 1, start: null, mods: null, level: 1, maxHours: Infinity,
+    prestige: false, warpRatio: 1, crunchRatio: 1, start: null, mods: null, level: 1, maxHours: Infinity, bounceTree: [],
 };
 const HOUR = 3600000;
 const AWAY_CHUNK = 600000; // time away goes by 10 minutes at a time, so a mark passed while away is timed closely enough
@@ -57,6 +57,8 @@ export function runAnomaly(params, log) {
         engineIgnited: 0, crews: [], crewsChecked: 0, engineGiven: 0, shiftDays: 0, weeklies: 0, skin: null, shiftSwap: -1,
         lastAnomaly: null, afterglow: 0, backdrop: null, sparks: true, shards: 0, shardsCaught: 0, shardSlot: -1, boosts: {},
         bought: [], effect: null, diamondPity: 0, milkyWay: R.newMilkyWay(), cleared: [...P.cleared],
+        // Echoes (Tier IV) open with the Bounce tree's far node: `bounceTree`, e.g. ["echoes"]
+        bounces: P.bounceTree.length > 0 ? 1 : 0, bouncePoints: 0, bounceTree: [...P.bounceTree], bounceStarted: T0, bounceBest: 0,
     };
     if (P.innerCore) s.milkyWay.planets.earth.depth = 5150; // Geomagnetic Field: comets stay longer
     // `mods`: a stack instead of `anomaly`; `level`: the Anomaly level, which the save must have open

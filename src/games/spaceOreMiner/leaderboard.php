@@ -10,8 +10,8 @@
 // has given the most Engine Parts to the Cosmic Engine, from HBHub-MinerContributions
 // (assets/php/games/spaceOreMiner/engine.php): to the one being built, and to every Engine ever, with how many came from
 // Strange Matter, ore, Engine Shifts and Anomalies. They're always by parts. anomalies has the fastest times for one
-// Anomaly or stack (?anomaly=key) and weekly the fastest this week (or ?week=n) for the weekly Anomaly, both from
-// HBHub-MinerAnomalyTimes. Players' titles (hbHubMinerTitles()) are under their names on every tab.
+// Anomaly or stack (?anomaly=key) of Tiers I-III, echoes the same for the Tier IV ones (the Echoes), and weekly the
+// fastest this week (or ?week=n) for the weekly Anomaly, all from HBHub-MinerAnomalyTimes. Players' titles (hbHubMinerTitles()) are under their names on every tab.
 // The game is one save that never ends, so a player who has turned leaderboards off in their settings is left off every
 // tab for as long as it's off (hbHubLeaderboardsOn() in assets/php/userSettings.php), rather than only their new games.
 // On the dev site the first tabs are the dev site's own copies of the saves (hbHubMinerSavesTable()), so testing there
@@ -43,6 +43,7 @@ const LEADERBOARD_BOARDS = [ // ?board= => the tab's text
     'starbound' => 'Starbound contributors',
     'starboundAll' => 'Starbound contributors, all time',
     'anomalies' => 'Anomaly times',
+    'echoes' => 'Echoes',
     'weekly' => 'Weekly Anomaly',
 ];
 const LEADERBOARD_SORTED_BOARDS = ['players', 'rising']; // the ones LEADERBOARD_COLUMNS sorts
@@ -183,11 +184,15 @@ $anomalyKey = '';
 $anomalyKeys = [];
 $week = hbHubMinerWeek(hbHubMinerNow());
 $thisWeek = $week;
-if ($board === 'anomalies' || $board === 'weekly') {
-    if ($board === 'anomalies') {
-        $anomalyKeys = array_keys(HBHUB_MINER_ANOMALIES);
+if ($board === 'anomalies' || $board === 'echoes' || $board === 'weekly') {
+    if ($board === 'echoes') { // the Tier IV ones, a tab of their own
+        $anomalyKeys = array_keys(array_filter(HBHUB_MINER_ANOMALIES, static fn (array $anomaly): bool => $anomaly['tier'] === 4));
+        $anomalyKey = is_string($_GET['anomaly'] ?? null) && in_array($_GET['anomaly'], $anomalyKeys, true) ? $_GET['anomaly'] : $anomalyKeys[0];
+        $timeWeek = 0;
+    } elseif ($board === 'anomalies') {
+        $anomalyKeys = array_keys(array_filter(HBHUB_MINER_ANOMALIES, static fn (array $anomaly): bool => $anomaly['tier'] < 4));
         foreach ($db->query('SELECT DISTINCT timeAnomaly FROM `HBHub-MinerAnomalyTimes` WHERE timeWeek = 0 ORDER BY timeAnomaly')->fetchAll(PDO::FETCH_COLUMN) as $key) {
-            if (!in_array($key, $anomalyKeys, true) && hbHubMinerAnomalyMods($key) !== null) {
+            if (!in_array($key, $anomalyKeys, true) && count(hbHubMinerAnomalyMods($key) ?? []) > 1) { // the stacks (Echoes have their own tab)
                 $anomalyKeys[] = $key;
             }
         }
@@ -360,9 +365,12 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
                 </div>
             <?php endif; ?>
         </section>
-        <?php elseif ($board === 'anomalies' || $board === 'weekly'): ?>
+        <?php elseif ($board === 'anomalies' || $board === 'echoes' || $board === 'weekly'): ?>
         <p class="casino-intro">
-            <?php if ($board === 'anomalies'): ?>
+            <?php if ($board === 'echoes'): ?>
+                The Echoes are the Tier IV Anomalies, opened with the Bounce tree's far node: who has finished each, and their
+                fastest time, from going in to reaching its goal, time away included. Pick one:
+            <?php elseif ($board === 'anomalies'): ?>
                 The highest level each player has finished of an Anomaly (or a stack of them), and their fastest time at that
                 level, from going in to reaching its goal, time away included. Tier III has no levels. Pick one:
             <?php else: ?>
@@ -372,10 +380,10 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
                 comes first, then the fastest time at it:
             <?php endif; ?>
         </p>
-        <?php if ($board === 'anomalies'): ?>
-            <nav class="miner-board-picks" aria-label="Anomalies">
+        <?php if ($board === 'anomalies' || $board === 'echoes'): ?>
+            <nav class="miner-board-picks" aria-label="<?= $board === 'echoes' ? 'Echoes' : 'Anomalies' ?>">
                 <?php foreach ($anomalyKeys as $key): ?>
-                    <a class="casino-btn<?= $key === $anomalyKey ? ' casino-btn-primary' : '' ?>" href="?<?= htmlspecialchars(http_build_query(['board' => 'anomalies', 'anomaly' => $key])) ?>"<?= $key === $anomalyKey ? ' aria-current="page"' : '' ?>><?= htmlspecialchars(leaderboardAnomalyName($key)) ?></a>
+                    <a class="casino-btn<?= $key === $anomalyKey ? ' casino-btn-primary' : '' ?>" href="?<?= htmlspecialchars(http_build_query(['board' => $board, 'anomaly' => $key])) ?>"<?= $key === $anomalyKey ? ' aria-current="page"' : '' ?>><?= htmlspecialchars(leaderboardAnomalyName($key)) ?></a>
                 <?php endforeach; ?>
             </nav>
         <?php else: ?>

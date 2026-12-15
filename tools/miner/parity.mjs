@@ -166,6 +166,54 @@ const EXPECT = {
     bounceGoalThird: [ // the third needs 1e130, so the same 5e120 doesn't
         (end) => (end.bounces === 2 ? [] : [`bounces is ${end.bounces}, not 2 (bounced short of 1e130)`]),
     ],
+    deepMemory: [ // three levels (225 of 300), then a bounce a few seconds past 10 days (139 points) keeping 13 % of 9000, in one save
+        (end) => {
+            const want = { bounceDeep: 3, bouncePoints: 75 + 139, bounces: 3, strangeEarned: 1170 };
+            return Object.entries(want).filter(([key, value]) => end[key] !== value).map(([key, value]) => `${key} is ${end[key]}, not ${value}`);
+        },
+    ],
+    deepMax: [ // 45 comes back as 40, and no 41st
+        (end) => (end.bounceDeep === 40 && end.bouncePoints === 5000 ? [] : [`bounceDeep ${end.bounceDeep}, points ${end.bouncePoints}`]),
+    ],
+    deepLocked: [ // no levels without Strange Memory
+        (end) => ((end.bounceDeep ?? 0) === 0 && end.bouncePoints === 5000 ? [] : [`bounceDeep ${end.bounceDeep}, points ${end.bouncePoints}`]),
+    ],
+    echoSilence: [ // no Dark Matter or Antimatter upgrades in Echo of Silence
+        (end) => {
+            const game = end.anomaly?.state;
+            if (!game) return ['not in Echo of Silence any more'];
+            return game.darkUpgrades.length || game.antiUpgrades.length ? ['an upgrade was bought in Echo of Silence'] : [];
+        },
+    ],
+    echoFinish: [ // finished: 100 Bounce Points, cleared, the softcap +250 each, then Echo of Ages
+        (end, rules) => {
+            const problems = [];
+            if (end.bouncePoints !== 105) problems.push(`bouncePoints is ${end.bouncePoints}, not 105`);
+            for (const id of ['echoHands', 'echoSilence']) if (!end.cleared.includes(id)) problems.push(`${id} not in cleared`);
+            if (rules.strangeSoftcap(end) !== 6000) problems.push(`the softcap is ${rules.strangeSoftcap(end)}, not 6000`);
+            return problems;
+        },
+        (end) => (end.anomaly?.mods?.[0] === 'echoAges' ? [] : ['Echo of Ages did not start']), // the second save
+    ],
+    echoAges: [ // 30 hours into Echo of Ages: production at (1 + 99 x 30 / 168) / 100
+        (end, rules) => (rules.slowEcho(end.anomaly.state) === (1 + 99 * 30 / 168) / 100 ? [] : [`Slow Echo gives ${rules.slowEcho(end.anomaly.state)}`]),
+    ],
+    echoAgesLate: [ // past 7 days: all of it
+        (end, rules) => (rules.slowEcho(end.anomaly.state) === 1 ? [] : [`Slow Echo gives ${rules.slowEcho(end.anomaly.state)}`]),
+    ],
+    echoHands: [ // a Warp Jump (4) and a Big Crunch (back to 0), with buildings bought on the way
+        (end) => {
+            const game = end.anomaly?.state;
+            if (!game) return ['not in Echo of Hands any more'];
+            const problems = [];
+            if (game.echoWarps !== 0) problems.push(`echoWarps is ${game.echoWarps}, not 0 after the Big Crunch`);
+            if (game.crunches < 1) problems.push('the Big Crunch was not made');
+            return problems;
+        },
+    ],
+    echoLocked: [ // without the Echoes node it can't start
+        (end) => (end.anomaly === null ? [] : ['an Echo started without the node']),
+    ],
     bounceSkin: [ // the Bounced skin, after a bounce
         (end) => (end.skin === 'bounced' ? [] : [`the skin is ${end.skin}, not bounced`]),
     ],
