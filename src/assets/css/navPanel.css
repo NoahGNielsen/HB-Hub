@@ -383,8 +383,9 @@ a.nav-notification.is-unread:focus-visible {
 
 /* The tasks (hbHubTasksViewHtml() in assets/php/casino/tasks.php), the same in the panel above and in the card on the
    casino home. From the top: the countdown and the streak, the round's meter (a step per task leading
-   to the bonus's chip) with its words, and a row for each task: a ring in its kind's colour, the kind and the count over
-   the title, and the button with what it gives, which lights up as Collect once it's done. tasks.js moves the classes
+   to the bonus's chip) with its words, and a row for each task: a ring in a colour by its place in the list (1st gold,
+   2nd green, 3rd the accent, 4th the primary; not by what kind of task it is, which isn't shown), the count over the
+   title, and the button with what it gives, which lights up as Collect once it's done. tasks.js moves the classes
    along (is-done, is-collected, is-complete, ...) and plays the one-off animations (is-popping, is-bursting,
    is-growing); the chips that fly to the chip count are .tasks-fly and .tasks-float at the end. The colours are the
    casino's own (casino.css), kept here as this is on every page. */
@@ -568,19 +569,19 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .tasks-task {
-  --task-kind: var(--tasks-gold);
+  --task-colour: var(--tasks-gold);
 }
 
-.tasks-task.is-solo {
-  --task-kind: var(--tasks-up);
+.tasks-task:nth-child(4n + 2) {
+  --task-colour: var(--tasks-up);
 }
 
-.tasks-task.is-multi {
-  --task-kind: var(--accent);
+.tasks-task:nth-child(4n + 3) {
+  --task-colour: var(--accent);
 }
 
-.tasks-task.is-chat {
-  --task-kind: var(--primary);
+.tasks-task:nth-child(4n + 4) {
+  --task-colour: var(--primary);
 }
 
 .tasks-task {
@@ -595,8 +596,8 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .tasks-task.is-done:not(.is-collected) {
-  background: color-mix(in srgb, var(--task-kind) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--task-kind) 45%, transparent);
+  background: color-mix(in srgb, var(--task-colour) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--task-colour) 45%, transparent);
 }
 
 .tasks-task.is-collected {
@@ -612,7 +613,7 @@ a.nav-notification.is-unread:focus-visible {
   position: relative;
   width: 36px;
   height: 36px;
-  color: var(--task-kind);
+  color: var(--task-colour);
 }
 
 .tasks-ring {
@@ -638,7 +639,7 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .tasks-task.is-done:not(.is-collected) .tasks-ring {
-  filter: drop-shadow(0 0 4px var(--task-kind));
+  filter: drop-shadow(0 0 4px var(--task-colour));
 }
 
 .tasks-task.is-popping .tasks-task-ring {
@@ -676,13 +677,6 @@ a.nav-notification.is-unread:focus-visible {
   color: color-mix(in srgb, var(--text) 60%, transparent);
   font-size: 0.72rem;
   font-weight: 700;
-}
-
-.tasks-task-kind {
-  color: var(--task-kind);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .tasks-task-title {

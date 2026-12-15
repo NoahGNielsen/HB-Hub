@@ -16,6 +16,9 @@
 // page and every request agrees. Each kind goes through its whole
 // pool, in an order shuffled from the round number, before a task comes back.
 //
+// The kinds are only for picking: the players aren't shown them (no kind on a task, nothing in the help docs), and a
+// round's tasks come in a shuffled order, so the tasks look like a random handful rather than one of each.
+//
 // Like the daily chips, the chips are per person, not per account (personAccounts.php): once one of someone's accounts
 // has collected a task in a round, their other accounts only get HBHUB_CASINO_DAILY_ALT_PERCENT of it.
 //
@@ -40,13 +43,8 @@ const HBHUB_TASKS_REASON_BONUS = 'taskBonus';
 const HBHUB_TASKS_HELP = '/docs/casino/#tasks'; // how the tasks work, in the help docs (linked from the panel and the casino home)
 const HBHUB_TASKS_STREAK_MAX_DAYS = 400; // how far back hbHubTasksStreak() looks
 
-// The kinds, in the order a round shows them, with the word on each task
-const HBHUB_TASKS_KINDS = [
-    'casino' => 'Casino',
-    'solo' => 'Solo',
-    'multi' => 'Multiplayer',
-    'chat' => 'Chat',
-];
+// The kinds: a round picks one task from each (in hbHubTasksPick(), then shuffles them). Never shown to the players.
+const HBHUB_TASKS_KINDS = ['casino', 'solo', 'multi', 'chat'];
 
 // Every task. kind is which pool it's in; goal how much is needed (minutes for the ones counted in time); chips what it
 // gives; link where to do it. sql counts the progress: a number, from rows of the user (the first ?) since the round
@@ -207,25 +205,37 @@ function hbHubTasksRound(int $time): array
 }
 
 /**
- * The keys of round $roundId's tasks, one of each kind in HBHUB_TASKS_KINDS' order. Each kind's pool is shuffled once
- * per pass through it (by the pass's number), and round after round takes the next one, so every task in a pool comes
- * once before any comes again.
+ * The keys of round $roundId's tasks, one of each kind, in an order shuffled from the round's number (so the kinds
+ * don't always come in the same places). Each kind's pool is shuffled once per pass through it (by the pass's number),
+ * and round after round takes the next one, so every task in a pool comes once before any comes again.
  *
  * @return list<string>
  */
 function hbHubTasksPick(int $roundId): array
 {
     $keys = [];
-    foreach (array_keys(HBHUB_TASKS_KINDS) as $kind) {
+    foreach (HBHUB_TASKS_KINDS as $kind) {
         $pool = array_keys(array_filter(HBHUB_TASKS, fn (array $task): bool => $task['kind'] === $kind));
         $pass = intdiv($roundId, count($pool));
-        for ($i = count($pool) - 1; $i > 0; $i--) { // Fisher-Yates, its "random" numbers from crc32() of the pass
-            $j = crc32($kind . ':' . $pass . ':' . $i) % ($i + 1);
-            [$pool[$i], $pool[$j]] = [$pool[$j], $pool[$i]];
-        }
-        $keys[] = $pool[$roundId % count($pool)];
+        $keys[] = hbHubTasksShuffle($pool, $kind . ':' . $pass)[$roundId % count($pool)];
     }
-    return $keys;
+    return hbHubTasksShuffle($keys, 'order:' . $roundId);
+}
+
+/**
+ * $items shuffled (Fisher-Yates) with "random" numbers from crc32() of $seed, so the same seed always gives the same
+ * order.
+ *
+ * @param list<string> $items
+ * @return list<string>
+ */
+function hbHubTasksShuffle(array $items, string $seed): array
+{
+    for ($i = count($items) - 1; $i > 0; $i--) {
+        $j = crc32($seed . ':' . $i) % ($i + 1);
+        [$items[$i], $items[$j]] = [$items[$j], $items[$i]];
+    }
+    return $items;
 }
 
 /**
@@ -316,9 +326,7 @@ function hbHubTasksState(PDO $db, array $user, ?int $now = null): array
             $ready++;
         }
         $tasks[] = [
-            'key' => $key,
-            'kind' => $task['kind'],
-            'kindName' => HBHUB_TASKS_KINDS[$task['kind']],
+            'key' => $key, // not the kind: that stays on the server (see the top)
             'title' => $task['title'],
             'link' => $task['link'],
             'goal' => $task['goal'],
@@ -515,7 +523,7 @@ function hbHubTasksStreakText(array $streak): string
 }
 
 /**
- * The small line over a task's title: its kind, then how far along it is ("3 / 10 · 7 to go"), "Done!" or "Collected".
+ * The small line over a task's title: how far along it is ("3 / 10 · 7 to go"), "Done!" or "Collected".
  * The same as tasks.js writes it.
  */
 function hbHubTasksCountText(array $task): string
@@ -543,17 +551,17 @@ function hbHubTasksRingSvg(float $share, string $class, string $data): string
 }
 
 /**
- * A task as a row of the tasks (hbHubTasksViewHtml()): a ring in the kind's colour for how far along it is, with a tick
- * once it's done; the kind and the count over the title, which links to where it's done; and the button with what it
- * gives, which says Collect and lights up once it can be. tasks.js fills the same row in from the state
+ * A task as a row of the tasks (hbHubTasksViewHtml()): a ring for how far along it is (its colour comes from the row's
+ * place in the list, navPanel.css), with a tick once it's done; the count over the title, which links to where it's
+ * done; and the button with what it gives, which says Collect and lights up once it can be. tasks.js fills the same row in from the state
  * (hbHubTasksState()) whenever it changes, and makes new ones from a copy of an empty one ($task null) when the round
  * changes, so this is the only place the row is written.
  */
 function hbHubTasksRowHtml(?array $task): string
 {
-    $task ??= ['key' => '', 'kind' => 'casino', 'kindName' => '', 'title' => '', 'link' => '/casino/', 'goal' => 1,
-        'progress' => 0, 'chips' => 0, 'done' => false, 'collected' => false];
-    $classes = 'tasks-task is-' . $task['kind'] . ($task['done'] ? ' is-done' : '') . ($task['collected'] ? ' is-collected' : '');
+    $task ??= ['key' => '', 'title' => '', 'link' => '/casino/', 'goal' => 1, 'progress' => 0, 'chips' => 0,
+        'done' => false, 'collected' => false];
+    $classes = 'tasks-task' . ($task['done'] ? ' is-done' : '') . ($task['collected'] ? ' is-collected' : '');
 
     return '<li class="' . $classes . '" data-task="' . htmlspecialchars($task['key']) . '">'
         . '<span class="tasks-task-ring">'
@@ -561,8 +569,7 @@ function hbHubTasksRowHtml(?array $task): string
         . '<svg class="tasks-task-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
         . '</span>'
         . '<span class="tasks-task-text">'
-        . '<span class="tasks-task-meta"><span class="tasks-task-kind" data-task-kind>' . htmlspecialchars($task['kindName']) . '</span>'
-        . ' · <span data-task-count>' . hbHubTasksCountText($task) . '</span></span>'
+        . '<span class="tasks-task-meta" data-task-count>' . hbHubTasksCountText($task) . '</span>'
         . '<a class="tasks-task-title" href="' . htmlspecialchars($task['link']) . '" data-task-title>' . htmlspecialchars($task['title']) . '</a>'
         . '</span>'
         . '<button type="button" class="tasks-collect" data-task-collect' . ($task['done'] && !$task['collected'] ? '' : ' disabled') . '>'

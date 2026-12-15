@@ -13,8 +13,8 @@
 // The tasks come along with navUpdates.js's request every 15 seconds, so this never polls on its own: tasks=1 on
 // nav:poll asks for what Tasks in the top bar needs ({ ready, progress, complete }, hbHubTasksSummary()), and
 // tasks=full, while a view is showing (the card, or the panel while it's open), for all of it, the same as
-// hbHubTasksState() gives: { round, seconds, tasks: [{ key, kind, kindName, title, link, goal, progress, chips, done,
-// collected }], ready, bonus: { chips, collected }, streak: { days, today } }.
+// hbHubTasksState() gives: { round, seconds, tasks: [{ key, title, link, goal, progress, chips, done, collected }],
+// ready, bonus: { chips, collected }, streak: { days, today } }.
 // Neither is asked for while the page is hidden (the request still goes for browser notifications then).
 (() => {
     const menu = document.querySelector('[data-tasks-menu]');
@@ -120,11 +120,8 @@
     // A task's row, the same as hbHubTasksRowHtml() in tasks.php makes it
     function fillRow(row, task) {
         row.dataset.task = task.key;
-        row.classList.remove('is-casino', 'is-solo', 'is-multi', 'is-chat');
-        row.classList.add('is-' + task.kind);
         row.classList.toggle('is-done', task.done);
         row.classList.toggle('is-collected', task.collected);
-        row.querySelector('[data-task-kind]').textContent = task.kindName;
         row.querySelector('[data-task-count]').textContent = countText(task);
         const title = row.querySelector('[data-task-title]');
         title.textContent = task.title;
