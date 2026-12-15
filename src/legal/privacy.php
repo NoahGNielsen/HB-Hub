@@ -19,7 +19,7 @@ const HBHUB_PRIVACY_COOKIES = [
     'hbHubPendingLogin' => ['Husker, at din adgangskode (eller dit Discord-login) er godkendt, mens du indtaster din totrinskode.', '5 minutter'],
     'hbHubDiscordSignup' => ['Bruges, når du opretter dig med Discord. Indeholder, krypteret så kun HB Hub kan læse det, dit Discord-id, brugernavn, visningsnavn, billed-id og bio, så formularen kan udfyldes på forhånd, og kontoen kan kobles til Discord. Slettes, når kontoen er oprettet, eller du fravælger koblingen.', '30 minutter'],
     'hbHubDiscordState' => ['Bruges, når du logger ind, opretter dig eller kobler din konto til med Discord. Indeholder en tilfældig kode, handlingen og den side, du skal tilbage til, så kun din browser kan fuldføre den. Slettes, når du vender tilbage fra Discord.', '10 minutter'],
-    'hbHubDevice' => ['Genkender en browser, du har været logget ind i, så andres forkerte adgangskodeforsøg ikke låser dig ude. Bruges også til at overføre en spøgelsesudelukkelse til nye konti i samme browser, til at vise side-admins, hvilke konti der bruges i samme browser, og til at give de daglige chips én gang per person (se afsnit 3). De gratis spil på /play sender en browser med denne cookie videre til login og det almindelige spil.', '180 dage'],
+    'hbHubDevice' => ['Genkender en browser, du har været logget ind i, så andres forkerte adgangskodeforsøg ikke låser dig ude. Bruges også til at overføre en spøgelsesudelukkelse til nye konti i samme browser, til at vise side-admins, hvilke konti der bruges i samme browser, og til at give de daglige chips og opgavernes chips én gang per person (se afsnit 3). De gratis spil på /play sender en browser med denne cookie videre til login og det almindelige spil.', '180 dage'],
     'hbHubBanned' => ['Sættes, når en udelukket konto bruges i browseren, så der ikke blot kan oprettes en ny konto.', '400 dage, eller til kontoen ikke længere er udelukket og logger ind igen'],
     'hbHubToast' => ['En kort besked til den næste side, fx "Your password was changed".', '60 sekunder'],
 ];
@@ -166,7 +166,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         </p>
                         <ul>
                             <li>at vise side-admins, hvilke konti der bruges i samme browser, så udelukkede brugere ikke blot kan oprette en ny konto (se <a href="#see">Hvem har adgang</a>),</li>
-                            <li>at forhindre, at nogen henter de daglige chips flere gange med ekstra konti (se <a href="#why">afsnit 3</a>).</li>
+                            <li>at forhindre, at nogen henter de daglige chips eller opgavernes chips flere gange med ekstra konti (se <a href="#why">afsnit 3</a>).</li>
                         </ul>
                         <p>
                             Det bruges aldrig til reklamer, statistik, analyseprofiler eller til at følge dig på andre hjemmesider,
@@ -221,6 +221,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h3>Casino og spil</h3>
                         <ul>
                             <li>Din chipsaldo og alle ændringer af den (indsatser, gevinster, daglige chips og justeringer foretaget af en side-admin, med hvilken admin), samt hvornår du sidst hentede de daglige chips, hvor mange dage i træk, hvor meget din 3-timersbonus giver, og hvornår den næste kan hentes.</li>
+                            <li>3-timersopgaverne: hvilke opgaver du har hentet chips for, i hvilken runde, hvor mange chips det gav, og hvornår. Hvor langt du er med en opgave, gemmes ikke; det tælles, når siden vises, ud fra det, der allerede er gemt om dig i runden (dine runder og spins i casinoet, dine afsluttede spil, og hvor mange beskeder, svar og reaktioner du har sendt i chatten og i hvor mange chats, aldrig deres indhold). Kun du ser dine opgaver.</li>
                             <li>Dine runder i casinospillene (bl.a. Blackjack, Baccarat, Roulette og Slots), som bruges til ranglisterne. Andre ser kun dine totaler: runder, sejre, nederlag, sejrsprocent, største gevinst, vundne og tabte chips samt din nuværende saldo. Casinoets forside viser toppen af ranglisten og antallet af aktive spillere uden navne.</li>
                             <li>
                                 Ranglister: slår du <strong>Count my games on the leaderboards</strong> fra under Gambling and Games i
@@ -399,7 +400,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h2 id="privacy-why">3. Formål og retsgrundlag</h2>
                         <ul>
                             <li><strong>Levering af tjenesten</strong>: din konto, dine beskeder og dine spil er selve tjenesten.</li>
-                            <li><strong>Sikkerhed</strong>: IP-adresser, mislykkede logins, enhedscookien og browserfingeraftryk forhindrer kontoovertagelse, masseoprettelse af konti og omgåelse af udelukkelser. De samme koblinger sikrer, at de daglige chips gives én gang per person: når én af dine konti har hentet dem, får dine øvrige konti kun 20 % den dag. Det beregnes, når du henter dem, og der gemmes intet nyt om det. Listen over bandlyste billeder forhindrer udelukkede brugere i at vende tilbage med samme profil. Browserfingeraftryk bruges kun til disse formål og kan fravælges med Global Privacy Control (se <a href="#fingerprint">Browserfingeraftryk</a>).</li>
+                            <li><strong>Sikkerhed</strong>: IP-adresser, mislykkede logins, enhedscookien og browserfingeraftryk forhindrer kontoovertagelse, masseoprettelse af konti og omgåelse af udelukkelser. De samme koblinger sikrer, at de daglige chips og 3-timersopgavernes chips gives én gang per person: når én af dine konti har hentet dem, får dine øvrige konti kun 20 % den dag (for en opgave: i den runde). Det beregnes, når du henter dem, og der gemmes intet nyt om det. Listen over bandlyste billeder forhindrer udelukkede brugere i at vende tilbage med samme profil. Browserfingeraftryk bruges kun til disse formål og kan fravælges med Global Privacy Control (se <a href="#fingerprint">Browserfingeraftryk</a>).</li>
                             <li><strong>Et trygt fællesskab</strong>: beskeder gemmes, så admins kan gribe ind over for mobning og misbrug.</li>
                             <li><strong>Forbedring af siden</strong>: feedback, nedbrudsrapporter, fejlrapporter og sidevisningstal bruges til at finde fejl, forstå overbelastning og prioritere udviklingen.</li>
                         </ul>

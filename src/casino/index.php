@@ -3,7 +3,8 @@
 // the casino leaderboard and the daily chips; the 30-day calendar of daily chips as a row of chips; the four games
 // with what's going on at them right now (open tables and players for Blackjack and Baccarat, who's playing at the shared
 // Roulette table and the user's last spins there, and who's spun the slots lately) and the user's own result in each;
-// and the top of the casino leaderboard. (The 3-hour bonus that follows the daily chips pops up in the bottom-right
+// and the top of the casino leaderboard. Under the header, this round's 3-hour tasks (casino/tasksSection.php, kept up to
+// date by tasks.js). (The 3-hour bonus that follows the daily chips pops up in the bottom-right
 // corner of every casino page instead, navPanel.php.)
 // casino.js (loaded by navPanel.php along with the chip count in the top bar) keeps the chips, the daily chips, the
 // calendar and the countdown up to date. The rest is as it was when the page was made.
@@ -15,6 +16,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/blackjack/room.php'
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/baccarat/room.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/roulette/table.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/slots/slots.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasks.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 hbHubCasinoPage($hbHubUser); // blocked in settings, or not open yet
 
@@ -28,6 +30,8 @@ $userId = (int) $hbHubUser['userId'];
 $casinoWallet = hbHubCasinoStatus($db, $userId);
 $casinoDaily = $casinoWallet['daily'];
 $navCasinoChips = $casinoWallet['chips']; // the chip count in the top bar (navPanel.php)
+$tasksState = hbHubTasksState($db, $hbHubUser); // the tasks box under the header (tasksSection.php)
+$tasksOnHome = true;
 
 // The casino leaderboard by chips won or lost, like casino/leaderboard.php shows it first, and the user's place on it
 $casinoBoard = hbHubCasinoLeaderboardSort(hbHubCasinoLeaderboardRows($db), 'net', true);
@@ -233,6 +237,8 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 <p class="casino-home-daily-message" role="status" data-casino-daily-message></p>
             </section>
         </header>
+
+        <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasksSection.php'; ?>
 
         <section class="casino-card casino-home-calendar" aria-labelledby="casino-calendar-title">
             <div class="casino-home-section-head">
@@ -447,6 +453,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 <ul class="casino-home-facts">
                     <li>A new casino day starts at <?= HBHUB_CASINO_DAY_START ?> AM.</li>
                     <li>After your daily chips, you get <?= HBHUB_CASINO_BONUS_PERCENT ?>% of them again every 3 hours until the day ends.</li>
+                    <li>Every 3 hours there are new <a href="/casino/tasks">tasks</a> that give chips.</li>
                     <li>Chips are only for fun here: they can't be cashed out, and nothing you win is real money.</li>
                     <li>Each game has its own leaderboard with wins, losses and win %.</li>
                 </ul>

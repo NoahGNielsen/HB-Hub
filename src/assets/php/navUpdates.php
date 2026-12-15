@@ -1,11 +1,12 @@
 <?php
-// What the nav bar keeps up to date (navUpdates.js): the numbers on the bell and on Chat, the casino chips and the new
-// messages for browser notifications. /nav-updates (otherPages/navUpdates.php) answers with it on its own, and the pages
+// What the nav bar keeps up to date (navUpdates.js): the numbers on the bell, on Chat and on Tasks, the casino chips and
+// the new messages for browser notifications. /nav-updates (otherPages/navUpdates.php) answers with it on its own, and the pages
 // that ask their own server every few seconds anyway take it along with theirs (hbHubNavRide()), so the nav bar doesn't
 // cost one of the hosting's ~10 PHP requests of its own there: the chat's polling, the game tables and the lobbies.
 // Needs session.php (included first by every page anyway).
 require_once __DIR__ . '/casino/access.php';
 require_once __DIR__ . '/casino/wallet.php';
+require_once __DIR__ . '/casino/tasks.php';
 require_once __DIR__ . '/chatUnread.php';
 require_once __DIR__ . '/messageNotifications.php';
 require_once __DIR__ . '/notifications.php';
@@ -17,6 +18,9 @@ const HBHUB_NAV_RIDE_MAX = 200; // characters in ?nav=, which only ever holds a 
  * The nav bar's answer, from the fields navUpdates.js collected on nav:poll:
  * - unread: unread notifications, the number on the bell (notificationBell.js)
  * - unreadChats: chats with unread messages, the number on Chat in the side bar (chatUnread.js)
+ * - with tasks=1 (tasks.js, while the page is in view): tasks, { ready } for the number on Tasks in the side bar, and
+ *   with tasks=full (on the tasks page and the casino home) every task and its progress too (hbHubTasksState()).
+ *   Left out, like the wallet, while the user can't use the casino.
  * - with wallet=1 (casino pages, casino.js): wallet, the chips and daily chips like /casino/chips sends them.
  *   Left out while the user can't use the casino (blocked in settings, or not open to them).
  * - with messages=1 (when browser notifications or the message sound are on, notifications.js): messages, the new
@@ -24,7 +28,7 @@ const HBHUB_NAV_RIDE_MAX = 200; // characters in ?nav=, which only ever holds a 
  *
  * @param array $user $hbHubUser from session.php
  * @param array $params the fields, like $_GET
- * @return array{unread: int, unreadChats: int, wallet?: array, messages?: array}
+ * @return array{unread: int, unreadChats: int, tasks?: array, wallet?: array, messages?: array}
  */
 function hbHubNavUpdates(PDO $db, array $user, array $params): array
 {
@@ -35,7 +39,13 @@ function hbHubNavUpdates(PDO $db, array $user, array $params): array
         'unread' => hbHubUnreadNotificationCount($db, $userId),
         'unreadChats' => hbHubUnreadChatCount($db, $userId, $userSettings),
     ];
-    if (($params['wallet'] ?? null) === '1' && hbHubCasinoDenied($user) === null) {
+    $hasCasino = hbHubCasinoDenied($user) === null;
+    if (($params['tasks'] ?? null) === 'full' && $hasCasino) {
+        $response['tasks'] = hbHubTasksState($db, $user);
+    } elseif (($params['tasks'] ?? null) === '1' && $hasCasino) {
+        $response['tasks'] = ['ready' => hbHubTasksReadyCount($db, $user)];
+    }
+    if (($params['wallet'] ?? null) === '1' && $hasCasino) {
         $response['wallet'] = hbHubCasinoStatus($db, $userId);
     }
     if (($params['messages'] ?? null) === '1') {
