@@ -76,9 +76,10 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             Hver 3. time (kl. 0, 3, 6, 9, 12, 15, 18 og 21) kommer der nye opgaver: én i casinoet, ét spil for
                             dig selv, ét spil med andre og én i chatten, fx <em>Spin the slots 30 times</em>,
                             <em>Win a game of UNO</em> eller <em>React to 5 messages</em>. Alle får de samme opgaver, så der er
-                            altid andre, der også mangler et spil. Du finder dem under <strong>Tasks</strong> (tjeklisten øverst i højre
-                            hjørne, ved siden af klokken), hvor tallet viser, hvor mange der er klar til at blive hentet, og øverst på
-                            casinoets forside.
+                            altid andre, der også mangler et spil. Tryk på <strong>Tasks</strong> (tjeklisten øverst i højre
+                            hjørne, ved siden af klokken) for at se og hente dem fra enhver side. Tallet på den viser, hvor mange
+                            der er klar til at blive hentet, og ringen omkring den, hvor langt du er med rundens opgaver. De står
+                            også øverst på casinoets forside.
                         </p>
                         <p>
                             En opgave giver
@@ -90,6 +91,11 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             slettede beskeder heller ikke. Har en anden af dine konti hentet en opgave i runden, får du
                             <?= HBHUB_CASINO_DAILY_ALT_PERCENT ?> % af den. Chips fra opgaver tæller ikke som gevinster på
                             ranglisterne.
+                        </p>
+                        <p>
+                            Din stime er, hvor mange dage i træk du har hentet alle opgaverne i mindst én runde. Én runde om
+                            dagen er nok til at holde den, så du behøver ikke være vågen til nattens runder. Stimen giver ikke
+                            ekstra chips.
                         </p>
                     </section>
 

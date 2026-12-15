@@ -2,7 +2,7 @@
 .casino {
   --casino-up: #2fa36b;
   --casino-down: #d64545;
-  --casino-gold: #e8b931; /* the bonus days on the casino home's calendar, and the tasks' bars */
+  --casino-gold: #e8b931; /* the bonus days on the casino home's calendar */
   max-width: 880px;
   margin: 48px auto;
   padding: 0 16px;
@@ -808,22 +808,18 @@
   opacity: 0.85;
 }
 
-/* What Collect did, here and on the tasks (casino/tasksSection.php) */
-.casino-home-daily-message,
-.casino-tasks-message {
+.casino-home-daily-message {
   margin: 6px 0 0;
   color: var(--casino-up);
   font-size: 0.9rem;
   font-weight: 600;
 }
 
-.casino-home-daily-message:empty,
-.casino-tasks-message:empty {
+.casino-home-daily-message:empty {
   display: none;
 }
 
-.casino-home-daily-message.is-error,
-.casino-tasks-message.is-error {
+.casino-home-daily-message.is-error {
   color: var(--casino-down);
 }
 
@@ -833,8 +829,7 @@
   min-width: 180px;
 }
 
-.casino-home-progress progress,
-.casino-task-bar {
+.casino-home-progress progress {
   width: 100%;
   height: 10px;
   display: block;
@@ -845,21 +840,18 @@
   overflow: hidden;
 }
 
-.casino-home-progress progress::-webkit-progress-bar,
-.casino-task-bar::-webkit-progress-bar {
+.casino-home-progress progress::-webkit-progress-bar {
   border-radius: 999px;
   background: var(--background);
 }
 
-.casino-home-progress progress::-webkit-progress-value,
-.casino-task-bar::-webkit-progress-value {
+.casino-home-progress progress::-webkit-progress-value {
   border-radius: 999px;
   background: linear-gradient(90deg, var(--casino-up), var(--casino-gold));
   transition: width 0.4s ease;
 }
 
-.casino-home-progress progress::-moz-progress-bar,
-.casino-task-bar::-moz-progress-bar {
+.casino-home-progress progress::-moz-progress-bar {
   border-radius: 999px;
   background: linear-gradient(90deg, var(--casino-up), var(--casino-gold));
 }
@@ -1697,9 +1689,9 @@ a.casino-home-game:hover .casino-home-game-art {
   color: var(--accent);
 }
 
-/* The 3-hour tasks (casino/tasksSection.php, on the tasks page casino/tasks.php and at the top of the casino home):
-   a row for each task, with its kind, what it gives, a bar for how far along it is and Collect. Each kind has its own
-   colour (--task-kind), on its word and along the row's left edge once done. tasks.js moves is-done/is-collected along. */
+/* The 3-hour tasks' card (casino/tasksSection.php), on the tasks page casino/tasks.php and at the top of the casino
+   home. The tasks inside it are the same view as in the panel under Tasks in the top bar, styled in navPanel.css
+   (.tasks), as that's on every page. */
 .casino-tasks-page .casino-card {
   margin-bottom: 20px;
 }
@@ -1708,146 +1700,27 @@ a.casino-home-game:hover .casino-home-game-art {
   margin-top: 28px;
 }
 
+.casino-tasks .casino-home-section-head {
+  margin-bottom: 10px;
+  align-items: center;
+}
+
 .casino-tasks .casino-home-section-head h2 {
-  margin: 0 0 4px;
+  margin: 0;
 }
 
-.casino-tasks-timer {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums lining-nums;
+/* The next round's tasks on the tasks page: just their kind (.tasks-task-kind, navPanel.css) and title */
+.casino-tasks-next .casino-hint {
+  margin-bottom: 14px;
 }
 
-.casino-task-list,
 .casino-tasks-next-list {
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   list-style: none;
-}
-
-.casino-task,
-.casino-tasks-next-list li {
-  --task-kind: var(--casino-gold);
-}
-
-.casino-task.is-solo,
-.casino-tasks-next-list .is-solo {
-  --task-kind: var(--casino-up);
-}
-
-.casino-task.is-multi,
-.casino-tasks-next-list .is-multi {
-  --task-kind: var(--accent);
-}
-
-.casino-task.is-chat,
-.casino-tasks-next-list .is-chat {
-  --task-kind: var(--primary);
-}
-
-.casino-task {
-  padding: 12px 14px;
-  display: grid;
-  /* Fixed widths for the kind and the chips, so the titles and bars line up from row to row */
-  grid-template-columns: 7.5rem minmax(0, 1fr) 6.5rem auto;
-  grid-template-areas:
-    "kind title chips collect"
-    "bar bar count collect";
-  align-items: center;
-  gap: 8px 14px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--background) 55%, transparent);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.casino-task.is-done:not(.is-collected) {
-  background: color-mix(in srgb, var(--task-kind) 12%, var(--secondary));
-  box-shadow: inset 3px 0 var(--task-kind);
-}
-
-.casino-task.is-collected {
-  opacity: 0.6;
-}
-
-.casino-task-kind {
-  grid-area: kind;
-  justify-self: start;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--task-kind) 18%, transparent);
-  color: var(--task-kind);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.casino-task-title {
-  grid-area: title;
-  color: inherit;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.casino-task-title:hover,
-.casino-task-title:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.casino-task.is-collected .casino-task-title {
-  text-decoration: line-through;
-}
-
-.casino-task-chips {
-  grid-area: chips;
-  justify-self: end;
-  font-size: 0.9rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.casino-task-bar {
-  grid-area: bar;
-  height: 8px;
-}
-
-.casino-task-count {
-  grid-area: count;
-  justify-self: end;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-  opacity: 0.75;
-}
-
-.casino-task-collect {
-  grid-area: collect;
-}
-
-.casino-tasks-bonus {
-  margin: 14px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-
-.casino-tasks-bonus.is-collected {
-  color: var(--casino-gold);
-}
-
-.casino-tasks-bonus-icon {
-  flex: none;
-  width: 22px;
-  height: 22px;
-}
-
-/* The next round's tasks on the tasks page: just their kind and title */
-.casino-tasks-next .casino-hint {
-  margin-bottom: 14px;
 }
 
 .casino-tasks-next-list li {
@@ -1995,17 +1868,6 @@ a.casino-home-game:hover .casino-home-game-art {
     padding-right: 10px;
     gap: 10px;
   }
-
-  /* A task's kind and chips on top, its title under them, then the bar, and Collect the whole width */
-  .casino-task {
-    padding: 12px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "kind chips"
-      "title title"
-      "bar count"
-      "collect collect";
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2017,8 +1879,7 @@ a.casino-home-game:hover .casino-home-game-art {
     transition: none;
   }
 
-  .casino-home-progress progress::-webkit-progress-value,
-  .casino-task-bar::-webkit-progress-value {
+  .casino-home-progress progress::-webkit-progress-value {
     transition: none;
   }
 

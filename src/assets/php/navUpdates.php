@@ -18,8 +18,9 @@ const HBHUB_NAV_RIDE_MAX = 200; // characters in ?nav=, which only ever holds a 
  * The nav bar's answer, from the fields navUpdates.js collected on nav:poll:
  * - unread: unread notifications, the number on the bell (notificationBell.js)
  * - unreadChats: chats with unread messages, the number on Chat in the side bar (chatUnread.js)
- * - with tasks=1 (tasks.js, while the page is in view): tasks, { ready } for the number on Tasks in the top bar, and
- *   with tasks=full (on the tasks page and the casino home) every task and its progress too (hbHubTasksState()).
+ * - with tasks=1 (tasks.js, while the page is in view): tasks, { ready, progress, complete } for the number and the
+ *   ring on Tasks in the top bar (hbHubTasksSummary()), and with tasks=full (while the tasks are shown: the tasks page,
+ *   the casino home, or the panel under Tasks while it's open) every task and its progress (hbHubTasksState()).
  *   Left out, like the wallet, while the user can't use the casino.
  * - with wallet=1 (casino pages, casino.js): wallet, the chips and daily chips like /casino/chips sends them.
  *   Left out while the user can't use the casino (blocked in settings, or not open to them).
@@ -43,7 +44,7 @@ function hbHubNavUpdates(PDO $db, array $user, array $params): array
     if (($params['tasks'] ?? null) === 'full' && $hasCasino) {
         $response['tasks'] = hbHubTasksState($db, $user);
     } elseif (($params['tasks'] ?? null) === '1' && $hasCasino) {
-        $response['tasks'] = ['ready' => hbHubTasksReadyCount($db, $user)];
+        $response['tasks'] = hbHubTasksSummary($db, $user);
     }
     if (($params['wallet'] ?? null) === '1' && $hasCasino) {
         $response['wallet'] = hbHubCasinoStatus($db, $userId);

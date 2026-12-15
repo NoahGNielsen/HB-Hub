@@ -24,8 +24,9 @@
 // the tasks they have.
 //
 // Used by casino/tasks.php (the page), casino/index.php (the box at the top), casino/task-chips.php (collecting),
-// navPanel.php and navUpdates.php (the number on Tasks in the top bar, "tasks" in the nav polling: just the number,
-// hbHubTasksReadyCount(), unless the page shows the tasks). tasks.js shows it.
+// navPanel.php (Tasks in the top bar, and its panel) and navUpdates.php ("tasks" in the nav polling: just the number and
+// the ring on Tasks, hbHubTasksSummary(), unless the tasks are being shown). The view itself is hbHubTasksViewHtml(), the
+// same everywhere, and tasks.js keeps it up to date.
 require_once __DIR__ . '/access.php';
 require_once __DIR__ . '/wallet.php';
 require_once __DIR__ . '/../games/access.php';
@@ -37,6 +38,7 @@ const HBHUB_TASKS_BONUS_KEY = 'allDone'; // claimTask of the bonus in HBHub-Task
 const HBHUB_TASKS_REASON = 'task'; // transactionReason in HBHub-CasinoTransactions, transactionReference is the claimId
 const HBHUB_TASKS_REASON_BONUS = 'taskBonus';
 const HBHUB_TASKS_PAGE = '/casino/tasks';
+const HBHUB_TASKS_STREAK_MAX_DAYS = 400; // how far back hbHubTasksStreak() looks
 
 // The kinds, in the order a round shows them, with the word on each task
 const HBHUB_TASKS_KINDS = [
@@ -287,11 +289,12 @@ function hbHubTasksChips(int $chips, bool $isShared): int
  *   collected it already), whether it's done (can be collected) and collected
  * - ready: how many are done but not collected, the number on Tasks in the top bar
  * - bonus: what collecting every task adds, and whether it has been
+ * - streak: days in a row with a whole round collected (hbHubTasksStreak())
  * - next: the next round's tasks (key, kind and title only)
  *
  * @param array $user $hbHubUser from session.php
  * @return array{round: int, seconds: int, tasks: list<array>, ready: int, bonus: array{chips: int, collected: bool},
- *     next: list<array{key: string, kind: string, kindName: string, title: string}>}
+ *     streak: array{days: int, today: bool}, next: list<array{key: string, kind: string, kindName: string, title: string}>}
  */
 function hbHubTasksState(PDO $db, array $user, ?int $now = null): array
 {
@@ -337,6 +340,7 @@ function hbHubTasksState(PDO $db, array $user, ?int $now = null): array
             'chips' => hbHubTasksChips(HBHUB_TASKS_BONUS_CHIPS, isset($sharedClaimed[HBHUB_TASKS_BONUS_KEY])),
             'collected' => isset($claimed[HBHUB_TASKS_BONUS_KEY]),
         ],
+        'streak' => hbHubTasksStreak($db, $userId, $round['id']),
         'next' => array_map(fn (string $key): array => [
             'key' => $key,
             'kind' => HBHUB_TASKS[$key]['kind'],
@@ -401,11 +405,15 @@ function hbHubTasksAddClaim(PDO $db, int $userId, int $roundId, string $key, int
 }
 
 /**
- * The number on Tasks in the top bar: tasks done but not collected. Null when the user doesn't get tasks (they can't
- * use the casino), so the top bar leaves Tasks out. Lighter than hbHubTasksState(), as it's on every page and in every
- * nav poll: only the tasks not collected yet are counted, and the person's other accounts aren't looked up.
+ * What Tasks in the top bar shows on every page: the red number (ready: tasks done but not collected), the ring around
+ * its icon (progress: how far along the round's tasks are together, 0 to 1, a collected task counting as all the way)
+ * and whether the whole round is collected (complete: the ring turns gold). Null when the user doesn't get tasks (they
+ * can't use the casino), so the top bar leaves Tasks out. Lighter than hbHubTasksState(), as it's on every page and in
+ * every nav poll: the tasks already collected aren't counted, and the person's other accounts aren't looked up.
+ *
+ * @return ?array{ready: int, progress: float, complete: bool}
  */
-function hbHubTasksReadyCount(PDO $db, array $user, ?int $now = null): ?int
+function hbHubTasksSummary(PDO $db, array $user, ?int $now = null): ?array
 {
     if (hbHubCasinoDenied($user) !== null) {
         return null;
@@ -415,35 +423,205 @@ function hbHubTasksReadyCount(PDO $db, array $user, ?int $now = null): ?int
     $round = hbHubTasksRound($now);
     $claimed = hbHubTasksClaimed($db, [$userId], $round['id']);
 
-    $ready = 0;
+    $tasks = [];
     foreach (hbHubTasksFor($user, $round['id']) as $key) {
-        if (!isset($claimed[$key]) && hbHubTasksProgress($db, $userId, $key, $round['start'], $now) >= HBHUB_TASKS[$key]['goal']) {
-            $ready++;
-        }
+        $goal = HBHUB_TASKS[$key]['goal'];
+        $isCollected = isset($claimed[$key]);
+        $tasks[] = [
+            'goal' => $goal,
+            'progress' => $isCollected ? $goal : hbHubTasksProgress($db, $userId, $key, $round['start'], $now),
+            'collected' => $isCollected,
+        ];
     }
-    return $ready;
+    return hbHubTasksSummaryOf($tasks, isset($claimed[HBHUB_TASKS_BONUS_KEY]));
 }
 
 /**
- * A task as a row of the list on the tasks page and the casino home's box. tasks.js fills the same row in from the
- * state (hbHubTasksState()) whenever it changes, and makes new ones from a copy of an empty one ($task null) when the
- * round changes, so this is the only place the row is written.
+ * hbHubTasksSummary() from tasks the page already has (hbHubTasksState()'s "tasks" and whether the bonus is collected),
+ * so the casino home and the tasks page don't count them twice. tasks.js works it out the same way from the full state.
+ *
+ * @param list<array{goal: int, progress: int, collected: bool}> $tasks
+ * @return array{ready: int, progress: float, complete: bool}
+ */
+function hbHubTasksSummaryOf(array $tasks, bool $bonusCollected): array
+{
+    $ready = 0;
+    $share = 0.0;
+    foreach ($tasks as $task) {
+        if (!$task['collected'] && $task['progress'] >= $task['goal']) {
+            $ready++;
+        }
+        $share += $task['collected'] ? 1 : min(1, $task['progress'] / $task['goal']);
+    }
+    return [
+        'ready' => $ready,
+        'progress' => $tasks === [] ? 0.0 : round($share / count($tasks), 3),
+        'complete' => $bonusCollected,
+    ];
+}
+
+/**
+ * The user's streak: days in a row (Danish dates, like the rounds) on which they collected every task of at least one
+ * round, counted back from today, or from yesterday while today has none yet (so it isn't lost until the day is). Worked
+ * out from the bonus rows in HBHub-TaskClaims (claimSlot divided by the rounds in a day is the day), so nothing more is
+ * stored. Days, not rounds, on purpose: a streak of rounds would break every night, or ask people to play through it.
+ *
+ * @return array{days: int, today: bool} today: whether today already counts
+ */
+function hbHubTasksStreak(PDO $db, int $userId, int $roundId): array
+{
+    $perDay = intdiv(24, HBHUB_TASKS_ROUND_HOURS);
+    $today = intdiv($roundId, $perDay);
+    $statement = $db->prepare('SELECT DISTINCT claimSlot DIV ? FROM `HBHub-TaskClaims`
+        WHERE userId = ? AND claimTask = ? AND claimSlot >= ? ORDER BY 1 DESC');
+    $statement->execute([$perDay, $userId, HBHUB_TASKS_BONUS_KEY, ($today - HBHUB_TASKS_STREAK_MAX_DAYS) * $perDay]);
+    $days = array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
+
+    $isToday = ($days[0] ?? null) === $today;
+    $expect = $isToday ? $today : $today - 1;
+    $streak = 0;
+    foreach ($days as $day) {
+        if ($day !== $expect) {
+            break;
+        }
+        $streak++;
+        $expect--;
+    }
+    return ['days' => $streak, 'today' => $isToday];
+}
+
+/**
+ * The words next to the round's meter, which get more eager the closer the bonus is. The same as tasks.js writes them.
+ *
+ * @param array $state hbHubTasksState()
+ */
+function hbHubTasksGoalText(array $state): string
+{
+    $total = count($state['tasks']);
+    $left = $total - count(array_filter($state['tasks'], fn (array $task): bool => $task['collected']));
+    $bonus = '+' . number_format($state['bonus']['chips']) . ' extra chips';
+    return match (true) {
+        $state['bonus']['collected'] => 'All done! You got the ' . $bonus . '.',
+        $left === 1 => 'Just 1 more to collect for ' . $bonus . '!',
+        $left === $total => 'Collect all ' . $total . ' for ' . $bonus . '.',
+        default => $left . ' more to collect for ' . $bonus . '.',
+    };
+}
+
+/**
+ * The streak's words. The same as tasks.js writes them.
+ *
+ * @param array{days: int, today: bool} $streak
+ */
+function hbHubTasksStreakText(array $streak): string
+{
+    if ($streak['days'] === 0) {
+        return 'Finish a round to start a streak';
+    }
+    $days = $streak['days'] === 1 ? '1-day streak' : $streak['days'] . '-day streak';
+    return $streak['today'] ? $days : $days . ' · finish a round today to keep it';
+}
+
+/**
+ * The small line over a task's title: its kind, then how far along it is ("3 / 10 · 7 to go"), "Done!" or "Collected".
+ * The same as tasks.js writes it.
+ */
+function hbHubTasksCountText(array $task): string
+{
+    if ($task['collected']) {
+        return 'Collected';
+    }
+    if ($task['done']) {
+        return 'Done!';
+    }
+    return number_format($task['progress']) . ' / ' . number_format($task['goal']) . ' · ' . number_format($task['goal'] - $task['progress']) . ' to go';
+}
+
+/**
+ * A ring of progress as SVG, for the tasks and the round's meter: a faint track and a fill drawn $share (0 to 1) of the
+ * way round from the top. stroke-dasharray is an attribute, as the CSP allows no inline styles; tasks.js changes it.
+ */
+function hbHubTasksRingSvg(float $share, string $class, string $data): string
+{
+    $dash = round(max(0, min(1, $share)) * 100, 1);
+    return '<svg class="' . $class . '" viewBox="0 0 36 36" aria-hidden="true">'
+        . '<circle class="tasks-ring-track" cx="18" cy="18" r="15"/>'
+        . '<circle class="tasks-ring-fill" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="' . $dash . ' 100" ' . $data . '/>'
+        . '</svg>';
+}
+
+/**
+ * A task as a row of the tasks (hbHubTasksViewHtml()): a ring in the kind's colour for how far along it is, with a tick
+ * once it's done; the kind and the count over the title, which links to where it's done; and the button with what it
+ * gives, which says Collect and lights up once it can be. tasks.js fills the same row in from the state
+ * (hbHubTasksState()) whenever it changes, and makes new ones from a copy of an empty one ($task null) when the round
+ * changes, so this is the only place the row is written.
  */
 function hbHubTasksRowHtml(?array $task): string
 {
     $task ??= ['key' => '', 'kind' => 'casino', 'kindName' => '', 'title' => '', 'link' => '/casino/', 'goal' => 1,
         'progress' => 0, 'chips' => 0, 'done' => false, 'collected' => false];
-    $classes = 'casino-task is-' . $task['kind'] . ($task['done'] ? ' is-done' : '') . ($task['collected'] ? ' is-collected' : '');
+    $classes = 'tasks-task is-' . $task['kind'] . ($task['done'] ? ' is-done' : '') . ($task['collected'] ? ' is-collected' : '');
 
     return '<li class="' . $classes . '" data-task="' . htmlspecialchars($task['key']) . '">'
-        . '<span class="casino-task-kind" data-task-kind>' . htmlspecialchars($task['kindName']) . '</span>'
-        . '<a class="casino-task-title" href="' . htmlspecialchars($task['link']) . '" data-task-title>' . htmlspecialchars($task['title']) . '</a>'
-        . '<span class="casino-task-chips">+<span data-task-chips>' . number_format($task['chips']) . '</span> chips</span>'
-        . '<progress class="casino-task-bar" max="' . $task['goal'] . '" value="' . $task['progress'] . '" aria-hidden="true" data-task-bar></progress>'
-        . '<span class="casino-task-count" data-task-count>' . number_format($task['progress']) . ' / ' . number_format($task['goal']) . '</span>'
-        . '<button type="button" class="casino-btn casino-btn-primary casino-task-collect" data-task-collect'
-        . ($task['done'] && !$task['collected'] ? '' : ' disabled') . '>' . ($task['collected'] ? 'Collected' : 'Collect') . '</button>'
+        . '<span class="tasks-task-ring">'
+        . hbHubTasksRingSvg($task['progress'] / $task['goal'], 'tasks-ring', 'data-task-ring')
+        . '<svg class="tasks-task-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+        . '</span>'
+        . '<span class="tasks-task-text">'
+        . '<span class="tasks-task-meta"><span class="tasks-task-kind" data-task-kind>' . htmlspecialchars($task['kindName']) . '</span>'
+        . ' · <span data-task-count>' . hbHubTasksCountText($task) . '</span></span>'
+        . '<a class="tasks-task-title" href="' . htmlspecialchars($task['link']) . '" data-task-title>' . htmlspecialchars($task['title']) . '</a>'
+        . '</span>'
+        . '<button type="button" class="tasks-collect" data-task-collect' . ($task['done'] && !$task['collected'] ? '' : ' disabled') . '>'
+        . '<span class="tasks-collect-label" data-task-collect-label>' . ($task['collected'] ? 'Collected' : 'Collect') . '</span> '
+        . '+<span data-task-chips>' . number_format($task['chips']) . '</span><span class="tasks-sr-only"> chips</span>'
+        . '</button>'
         . '</li>';
+}
+
+/**
+ * The tasks as one view, the same wherever they're shown: in the panel under Tasks in the top bar (navPanel.php), on
+ * the tasks page and at the top of the casino home (casino/tasksSection.php). From the top:
+ * - the countdown to the next round and the streak (hbHubTasksStreak())
+ * - the round's meter: a step for each task (lit once collected, glowing while ready to be) leading to the bonus's chip
+ *   at the end, and the words under it (hbHubTasksGoalText())
+ * - a row for each task (hbHubTasksRowHtml()), and an empty one in a <template> for tasks.js to copy for a new round
+ * - a line for what Collect did
+ * With $state null (the panel, which loads the tasks when it's opened, like the bell does) it's empty and says
+ * "Loading…", and has data-tasks-lazy, so the nav polling only asks for every task while it's open.
+ *
+ * @param ?array $state hbHubTasksState(), or null
+ */
+function hbHubTasksViewHtml(?array $state): string
+{
+    $steps = '';
+    foreach ($state['tasks'] ?? [] as $task) {
+        $steps .= '<li class="tasks-step' . ($task['collected'] ? ' is-collected' : ($task['done'] ? ' is-done' : '')) . '"></li>';
+    }
+    $bonusCollected = $state['bonus']['collected'] ?? false;
+
+    return '<div class="tasks' . ($state === null ? ' is-loading' : '') . '" data-tasks' . ($state === null
+            ? ' data-tasks-lazy'
+            : ' data-round="' . $state['round'] . '" data-seconds="' . $state['seconds'] . '"') . '>'
+        . '<div class="tasks-top">'
+        . '<p class="tasks-timer" role="timer" data-tasks-timer>' . ($state === null ? 'Loading…' : 'New tasks in ' . hbHubTasksCountdown($state['seconds'])) . '</p>'
+        . '<p class="tasks-streak' . (($state['streak']['days'] ?? 0) > 0 ? ' is-on' : '') . (($state['streak']['today'] ?? false) ? ' is-today' : '') . '" data-tasks-streak>'
+        . '<svg class="tasks-streak-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3.2-1.6 5-3.2 7A7 7 0 0 0 12 21.5a7 7 0 0 0 6.6-9.3c-.6 1.6-1.8 2.6-3.1 2.8 1-3.8-.5-8.6-3.5-12.5z"/></svg>'
+        . '<span data-tasks-streak-text>' . ($state === null ? '' : hbHubTasksStreakText($state['streak'])) . '</span></p>'
+        . '</div>'
+        . '<div class="tasks-meter' . ($bonusCollected ? ' is-complete' : '') . '" data-tasks-meter>'
+        . '<ol class="tasks-steps" aria-hidden="true" data-tasks-steps>' . $steps . '</ol>'
+        . '<span class="tasks-meter-bonus" data-tasks-bonus>'
+        . '<img class="tasks-meter-chip" src="/assets/images/icons/chip.svg" alt="">'
+        . '+<span data-tasks-bonus-chips>' . number_format($state['bonus']['chips'] ?? HBHUB_TASKS_BONUS_CHIPS) . '</span>'
+        . '</span>'
+        . '</div>'
+        . '<p class="tasks-goal" data-tasks-goal>' . ($state === null ? '' : htmlspecialchars(hbHubTasksGoalText($state))) . '</p>'
+        . '<ol class="tasks-list" data-tasks-list>' . implode('', array_map('hbHubTasksRowHtml', $state['tasks'] ?? [])) . '</ol>'
+        . '<template data-tasks-template>' . hbHubTasksRowHtml(null) . '</template>'
+        . '<p class="tasks-message" role="status" data-tasks-message></p>'
+        . '</div>';
 }
 
 /**
