@@ -98,7 +98,7 @@ const HBHUB_GAMES_HOME_GAMES = [
         'foot' => 'No scores, just play', 'cover' => '/assets/images/games/doomCover.jpg',
     ],
     'pengeby' => [
-        'name' => 'Pengeby', 'href' => '/games/pengeby/', 'group' => HBHUB_GAMES_HOME_ARCADE,
+        'name' => 'Pengeby', 'href' => '/games/pengeby/', 'group' => HBHUB_GAMES_HOME_ARCADE, 'beta' => true,
         'short' => 'Earn coins doing jobs around town, then spend or save them.',
         'foot' => 'No scores, just play', 'cover' => '/assets/images/games/pengebyCover.jpg',
     ],
