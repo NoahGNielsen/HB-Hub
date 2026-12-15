@@ -40,7 +40,7 @@ Most of the site needs an account; the pages below can be read without one. Casi
 
 ## Casino
 
-- [How the casino works](https://hbhub.noahgajnielsen.dk/docs/casino/): Chips, the daily chips, tables and codes, leaderboards, and what chips are and aren't.
+- [How the casino works](https://hbhub.noahgajnielsen.dk/docs/casino/): Chips, the daily chips, the 3-hour tasks, tables and codes, leaderboards, and what chips are and aren't.
 - [Blackjack](https://hbhub.noahgajnielsen.dk/docs/casino/blackjack): Beat the dealer without going over 21, solo or at a table with up to 5 players.
 - [Baccarat](https://hbhub.noahgajnielsen.dk/docs/casino/baccarat): Bet on the Player, the Banker or a tie, solo or at a table with up to 6 players.
 - [Roulette](https://hbhub.noahgajnielsen.dk/docs/casino/roulette): European roulette with a single zero, and every bet placed straight on the board.

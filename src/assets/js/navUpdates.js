@@ -1,13 +1,14 @@
 // Keeps the nav bar up to date on every page for logged in users, with one request to /nav-updates every
-// 15 seconds. The hosting only runs about 10 PHP requests at once for the whole site, so the bell, the number on Chat,
-// the casino chips and the browser notifications all share this one instead of each asking on their own.
+// 15 seconds. The hosting only runs about 10 PHP requests at once for the whole site, so the bell, the numbers on Chat
+// and Tasks, the casino chips and the browser notifications all share this one instead of each asking on their own.
 // The other scripts take part through two events on document:
 // - nav:poll, just before each request, with detail { params, inBackground }: params is the URLSearchParams it sends,
-//   for adding what they want (casino.js adds wallet=1, notifications.js messages=1 and after=). While the page is
+//   for adding what they want (casino.js adds wallet=1, tasks.js tasks=1 or tasks=full, notifications.js messages=1 and
+//   after=). While the page is
 //   hidden nothing is sent, unless a script sets inBackground to true - notifications.js does, as browser notifications
 //   are for when the user isn't looking at the site.
-// - nav:update, with the answer as detail: { unread, unreadChats, wallet?, messages? }
-//   (notificationBell.js, chatUnread.js, casino.js, notifications.js)
+// - nav:update, with the answer as detail: { unread, unreadChats, tasks?, wallet?, messages? }
+//   (notificationBell.js, chatUnread.js, tasks.js, casino.js, notifications.js)
 //
 // Pages that ask their own server every few seconds anyway (the chat, the game tables and the lobbies) take this
 // request along with theirs, so there it doesn't cost a PHP request of its own. Before each of theirs they send

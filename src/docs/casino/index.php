@@ -1,11 +1,12 @@
 <?php
 // Help docs: how the casino works - the chip wallet (assets/php/casino/wallet.php: the start and daily chips, the 3-hour
-// bonus and when a casino day starts), the tables (public, code and solo, plus invites, like casino/blackjack/room.php), the
+// bonus and when a casino day starts), the 3-hour tasks (assets/php/casino/tasks.php), the tables (public, code and solo, plus invites, like casino/blackjack/room.php), the
 // leaderboards, and what chips are (the terms' "The casino and chips"). Open to everyone. Built by
 // assets/php/docs/top.php and bottom.php.
 $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasks.php';
 
 $docsPath = '/docs/casino/';
 $docsIntro = 'Blackjack, Baccarat, Roulette og Slots, spillet med chips, du får gratis. Der er ingen rigtige penge med
@@ -66,6 +67,28 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         <p>
                             Bonussen gælder kun den casinodag, du hentede de daglige chips. Ville den næste først være klar efter
                             kl. <?= HBHUB_CASINO_DAY_START ?>, er der ikke flere den dag, og næste dags daglige chips starter den forfra.
+                        </p>
+                    </section>
+
+                    <section id="tasks" aria-labelledby="docs-tasks">
+                        <h2 id="docs-tasks">Opgaver</h2>
+                        <p>
+                            Hver 3. time (kl. 0, 3, 6, 9, 12, 15, 18 og 21) kommer der nye opgaver: én i casinoet, ét spil for
+                            dig selv, ét spil med andre og én i chatten, fx <em>Spin the slots 30 times</em>,
+                            <em>Win a game of UNO</em> eller <em>React to 5 messages</em>. Alle får de samme opgaver, så der er
+                            altid andre, der også mangler et spil. Du finder dem under <strong>Tasks</strong> i menuen, hvor tallet
+                            viser, hvor mange der er klar til at blive hentet, og øverst på casinoets forside.
+                        </p>
+                        <p>
+                            En opgave giver
+                            <?= number_format(min(array_column(HBHUB_TASKS, 'chips')), 0, ',', '.') ?>-<?= number_format(max(array_column(HBHUB_TASKS, 'chips')), 0, ',', '.') ?>
+                            chips med <strong>Collect</strong>, når den er klaret, og henter du alle rundens opgaver, får du
+                            <?= number_format(HBHUB_TASKS_BONUS_CHIPS, 0, ',', '.') ?> chips ekstra. Kun det, du gør i løbet af
+                            runden, tæller, og en opgave skal hentes, før runden slutter; ellers er den væk. Spil, du forlader,
+                            giver op med det samme eller klarer for hurtigt til, at det kan være ægte, tæller ikke, og det gør
+                            slettede beskeder heller ikke. Har en anden af dine konti hentet en opgave i runden, får du
+                            <?= HBHUB_CASINO_DAILY_ALT_PERCENT ?> % af den. Chips fra opgaver tæller ikke som gevinster på
+                            ranglisterne.
                         </p>
                     </section>
 

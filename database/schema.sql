@@ -1198,6 +1198,21 @@ CREATE TABLE `HBHub-SlotSpins` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-TaskClaims`
+--
+
+CREATE TABLE `HBHub-TaskClaims` (
+  `claimId` bigint UNSIGNED NOT NULL,
+  `userId` int UNSIGNED NOT NULL,
+  `claimSlot` int UNSIGNED NOT NULL COMMENT 'The 3-hour round it was collected in: rounds since 1 January 1970, 8 a day by the Danish date and hour (hbHubTasksRound() in src/assets/php/casino/tasks.php)',
+  `claimTask` varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'The task''s key in HBHUB_TASKS (like slotsSpins), or allDone for the bonus for collecting every task of the round',
+  `claimChips` int UNSIGNED NOT NULL COMMENT 'The chips it gave (less when another of the person''s accounts had collected it already), also in HBHub-CasinoTransactions',
+  `claimTimestamp` datetime NOT NULL COMMENT 'UTC'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The 3-hour tasks collected (src/assets/php/casino/tasks.php), one row per task per user per round. Progress isn''t stored: it''s counted from the games'' and chat''s own tables';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-UnoChat`
 --
 
@@ -1875,6 +1890,13 @@ ALTER TABLE `HBHub-SlotSpins`
   ADD KEY `time` (`spinTimestamp`);
 
 --
+-- Indexes for table `HBHub-TaskClaims`
+--
+ALTER TABLE `HBHub-TaskClaims`
+  ADD PRIMARY KEY (`claimId`),
+  ADD UNIQUE KEY `userSlotTask` (`userId`,`claimSlot`,`claimTask`) COMMENT 'Each task once per user per round';
+
+--
 -- Indexes for table `HBHub-UnoChat`
 --
 ALTER TABLE `HBHub-UnoChat`
@@ -2165,6 +2187,12 @@ ALTER TABLE `HBHub-RouletteSpins`
 --
 ALTER TABLE `HBHub-SlotSpins`
   MODIFY `spinId` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `HBHub-TaskClaims`
+--
+ALTER TABLE `HBHub-TaskClaims`
+  MODIFY `claimId` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `HBHub-UnoChat`
@@ -2581,6 +2609,12 @@ ALTER TABLE `HBHub-Sessions`
 --
 ALTER TABLE `HBHub-SlotSpins`
   ADD CONSTRAINT `fk_slotspins_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-TaskClaims`
+--
+ALTER TABLE `HBHub-TaskClaims`
+  ADD CONSTRAINT `fk_taskclaims_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-UnoChat`

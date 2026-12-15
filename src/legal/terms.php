@@ -10,6 +10,7 @@
 $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php'; // only for the start and daily chip amounts
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasks.php'; // only for the tasks' bonus
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/legalUpdated.php';
 
 /**
@@ -173,6 +174,16 @@ function termsNumber(int $number): string
                             forside og stiger, jo flere dage i træk du henter dem. Springer du en dag over, starter kalenderen forfra.
                             Når du har hentet dagens chips, kan du hver 3. time hente en bonus på
                             <?= HBHUB_CASINO_BONUS_PERCENT ?> % af dem resten af casinodagen. Bonusser, du ikke henter, gemmes ikke.
+                        </p>
+                        <p>
+                            Hver 3. time er der nye opgaver i casinoet (fx at spille et antal runder, et spil med andre eller at
+                            skrive i chatten), som giver chips, når de er klaret, og
+                            <?= termsNumber(HBHUB_TASKS_BONUS_CHIPS) ?> chips ekstra, når alle rundens opgaver er hentet. Kun
+                            det, du gør i rundens 3 timer, tæller, og en opgave skal hentes, før runden slutter; ellers er den
+                            væk. Ligesom de daglige chips gives opgavernes chips én gang per person: har en anden af dine konti
+                            hentet en opgave, får denne konto kun <?= HBHUB_CASINO_DAILY_ALT_PERCENT ?> % af den. Opgaverne er
+                            ingen undskyldning for spam i chatten eller for at lade andre vinde med vilje: det er stadig spam og
+                            snyd (se <a href="#games">spillene</a>), og chips fra opgaver, der er klaret sådan, kan fratages.
                         </p>
                         <ul>
                             <li><strong>Chips er ikke penge.</strong> De kan ikke veksles til penge, gavekort eller andet, og gevinster i casinoet kan ikke udbetales.</li>
