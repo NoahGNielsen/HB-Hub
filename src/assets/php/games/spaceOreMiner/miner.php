@@ -106,21 +106,22 @@ const HBHUB_MINER_BOUNCE_HEAD_START_KINDS = 8; // ...this many buildings
 const HBHUB_MINER_BOUNCE_COMET_WAIT = 0.8; // Comet Season: comets wait this much as long (25% more of them)
 const HBHUB_MINER_BOUNCE_LEARNER = 3; // Quick Learner: Bounce Points times this, divided by 2 (x1.5)
 const HBHUB_MINER_BOUNCE_FREE = ['strangeMemory', 'muscleMemory']; // given at the first bounce
-// The Bounce tree: id => name, cost in Bounce Points, text. None multiplies production: they keep things, automate or
-// add fixed amounts. Auto Rip and Auto Buyer are switches on the page (like Autopilot); the server replays what they do.
+// The Bounce tree: id => name, icon, cost in Bounce Points, text. None multiplies production: they keep things, automate or
+// add fixed amounts. Auto Rip is a switch on the page (like Autopilot), and Auto Buyer lets Auto Buy work without its Dark
+// Matter upgrade (its 10s and 100s, hbHubMinerApply()); the server replays what they do.
 const HBHUB_MINER_BOUNCE_NODES = [
-    'strangeMemory' => ['name' => 'Strange Memory', 'cost' => 0, 'text' => 'Keep 10% of the Strange Matter earned through a Big Bounce.'],
-    'muscleMemory' => ['name' => 'Muscle Memory', 'cost' => 0, 'text' => 'Keep the skill tree through a Big Bounce.'],
-    'autoRip' => ['name' => 'Auto Rip', 'cost' => 25, 'text' => 'A switch that does a Big Rip by itself once it would add the share of Strange Matter you pick.'],
-    'cometSeason' => ['name' => 'Comet Season', 'cost' => 25, 'text' => 'Comets come 25% more often.'],
-    'headStartPlus' => ['name' => 'Head Start Plus', 'cost' => 40, 'text' => 'Every run starts with 25 of each of the first 8 buildings.'],
-    'darkMemory' => ['name' => 'Dark Memory', 'cost' => 50, 'text' => 'Keep the Dark Matter upgrades through Big Crunches, Big Rips and Big Bounces.'],
-    'antiMemory' => ['name' => 'Anti Memory', 'cost' => 50, 'text' => 'Keep the Antimatter upgrades through Big Rips and Big Bounces.'],
-    'quickLearner' => ['name' => 'Quick Learner', 'cost' => 60, 'text' => '50% more Bounce Points.'],
-    'archivist' => ['name' => 'Archivist', 'cost' => 60, 'text' => 'Twice the Human Knowledge from each Big Bounce.'],
-    'autoBuyer' => ['name' => 'Auto Buyer', 'cost' => 70, 'text' => 'A switch that buys the building with the most ore for its price every few seconds.'],
-    'widerCap' => ['name' => 'Wider Cap', 'cost' => 70, 'text' => 'Each Big Bounce raises the Strange Matter softcap by 750 instead of 500.'],
-    'echoes' => ['name' => 'Echoes', 'cost' => 120, 'text' => 'Opens the Echoes: Anomalies with a Big Bounce rule.'],
+    'strangeMemory' => ['name' => 'Strange Memory', 'icon' => 'strangelet', 'cost' => 0, 'text' => 'Keep 10% of the Strange Matter earned through a Big Bounce.'],
+    'muscleMemory' => ['name' => 'Muscle Memory', 'icon' => 'dna', 'cost' => 0, 'text' => 'Keep the skill tree through a Big Bounce.'],
+    'autoRip' => ['name' => 'Auto Rip', 'icon' => 'bigRip', 'cost' => 25, 'text' => 'A switch that does a Big Rip by itself once it would add the share of Strange Matter you pick.'],
+    'cometSeason' => ['name' => 'Comet Season', 'icon' => 'comet', 'cost' => 25, 'text' => 'Comets come 25% more often.'],
+    'headStartPlus' => ['name' => 'Head Start Plus', 'icon' => 'headStart', 'cost' => 40, 'text' => 'Every run starts with 25 of each of the first 8 buildings.'],
+    'darkMemory' => ['name' => 'Dark Memory', 'icon' => 'darkEngine', 'cost' => 50, 'text' => 'Keep the Dark Matter upgrades through Big Crunches, Big Rips and Big Bounces.'],
+    'antiMemory' => ['name' => 'Anti Memory', 'icon' => 'annihilation', 'cost' => 50, 'text' => 'Keep the Antimatter upgrades through Big Rips and Big Bounces.'],
+    'quickLearner' => ['name' => 'Quick Learner', 'icon' => 'gradCap', 'cost' => 60, 'text' => '50% more Bounce Points.'],
+    'archivist' => ['name' => 'Archivist', 'icon' => 'books', 'cost' => 60, 'text' => 'Twice the Human Knowledge from each Big Bounce.'],
+    'autoBuyer' => ['name' => 'Auto Buyer', 'icon' => 'autoBuy', 'cost' => 70, 'text' => 'Auto Buy works without its Dark Matter upgrade, from the start of every run.'],
+    'widerCap' => ['name' => 'Wider Cap', 'icon' => 'strangeStar', 'cost' => 70, 'text' => 'Each Big Bounce raises the Strange Matter softcap by 750 instead of 500.'],
+    'echoes' => ['name' => 'Echoes', 'icon' => 'cycle', 'cost' => 120, 'text' => 'Opens the Echoes: Anomalies with a Big Bounce rule.'],
 ];
 const HBHUB_MINER_LEFTOVER_ORE = 1e7; // ore every run starts with, with Big Bang Leftovers
 const HBHUB_MINER_COMET_WAIT_MS = [60000, 180000]; // between two comets, halved with Comet Radar
@@ -5302,7 +5303,7 @@ function hbHubMinerApply(array &$state, array $action, ?array &$given = null): b
     if ($type === 'buy') {
         $buildingId = $action['building'] ?? null;
         $amount = (int) ($action['amount'] ?? 1);
-        $isAutoBuy = ($action['auto'] ?? false) === true && hbHubMinerHasDark($state, 'autoBuy');
+        $isAutoBuy = ($action['auto'] ?? false) === true && (hbHubMinerHasDark($state, 'autoBuy') || hbHubMinerBounceNode($state, 'autoBuyer'));
         if (!is_string($buildingId) || !isset(HBHUB_MINER_BUILDINGS[$buildingId]) || $amount < 1
             || ($amount > 1 && !hbHubMinerHas($state, 'bulk') && !$isAutoBuy)
             || (!in_array($amount, [1, 10, 100], true) && !hbHubMinerHas($state, 'bulkMax')) || !hbHubMinerCanBuild($state, $buildingId, $amount)) {

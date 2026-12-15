@@ -57,6 +57,29 @@ $rulesNumber = static function (float $number): string {
         <?= number_format(HBHUB_MINER_STRANGE_SOFTCAP, 0, ',', '.') ?>, tre gange så meget det tredobbelte, og så videre.
     </li>
     <li>
+        Efter dit første Big Rip åbner Big Bounce-visningen. Når du har minet
+        10<sup><?= (int) round(log10(HBHUB_MINER_BOUNCE_GOAL)) ?></sup>
+        malm i én runde, kan du lave en Big Bounce: alt det, et Big Rip starter forfra, starter forfra, og din Strange
+        Matter og dine færdigheder med, for Bounce Points. Din første Big Bounce giver
+        <?= HBHUB_MINER_BOUNCE_POINTS ?> point og to knuder gratis: Strange Memory, der beholder en tiendedel af den Strange
+        Matter, du har tjent, og Muscle Memory, der beholder dine færdigheder. De næste giver
+        <?= HBHUB_MINER_BOUNCE_POINTS ?> point for en Big Bounce på
+        <?= intdiv(HBHUB_MINER_BOUNCE_REFERENCE_MS, 86400000) ?> dage, flere, jo hurtigere den går (højst
+        <?= 2 * HBHUB_MINER_BOUNCE_POINTS ?> på <?= intdiv(HBHUB_MINER_BOUNCE_FASTEST_MS, 86400000) ?> dage eller mindre),
+        og færre, jo langsommere, men aldrig 0. Hver af dine første <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> Big Bounces gør al
+        minedrift <?= number_format(HBHUB_MINER_BOUNCE_BONUS, 0, ',', '.') ?> gange hurtigere for altid (de næste gør ikke),
+        hver Big Bounce hæver grænsen for Strange Matters eksponentielle bonus med
+        <?= HBHUB_MINER_BOUNCE_SOFTCAP ?>, og hver giver Milky Way <?= number_format(HBHUB_MINER_BOUNCE_KNOWLEDGE, 0, ',', '.') ?>
+        Human Knowledge gange sit nummer. Bounce Points bruges i Bounce-træet, på knuder, du beholder for altid: Auto Rip
+        (en knap, der laver et Big Rip af sig selv, når det giver mindst den andel af din Strange Matter, du vælger), Comet
+        Season (25 % flere kometer), Head Start Plus (hver runde starter med <?= HBHUB_MINER_BOUNCE_HEAD_START ?> af hver af
+        de første <?= HBHUB_MINER_BOUNCE_HEAD_START_KINDS ?> bygninger), Dark Memory og Anti Memory (behold Dark Matter- og
+        Antimatter-opgraderingerne), Quick Learner (50 % flere Bounce Points), Archivist (dobbelt så meget Human Knowledge),
+        Auto Buyer (Auto Buy uden Dark Matter-opgraderingen), Wider Cap (grænsen hæves med
+        <?= HBHUB_MINER_BOUNCE_SOFTCAP_WIDE ?> i stedet) og Echoes. Intet af det virker i en Anomaly, og dine præstationer,
+        Project Starbound, Anomalies, Milky Way og Star Shards bliver, hvor de er.
+    </li>
+    <li>
         Strange Matter bruges i færdighedstræet, på <?= count(HBHUB_MINER_SKILLS) ?> færdigheder, du beholder for altid. Det
         vokser mod højre fra Strangelet til venstre, med en række for hver af dets fem grene, og en færdighed kan læres, når
         alle færdigheder, der er forbundet til venstre for den, er lært, også dem i grenene ved siden af. Vælg en for at se,

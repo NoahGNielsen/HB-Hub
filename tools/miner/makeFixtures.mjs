@@ -687,3 +687,18 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
         }), saves });
     }
 }
+
+// Auto Buyer (a Bounce tree node): Auto Buy's 10s and 100s ('auto': true) without the Auto Buy upgrade or Bulk Buying.
+// The same buys without the node, in the second save of its own start, aren't allowed (parity.mjs counts them).
+{
+    const first = BUILDINGS[0];
+    const start = (tree, seedNumber) => ({
+        seed: seedNumber, tick: T0, started: T0 - 30 * 86400000, runStarted: T0 - 3600000,
+        ore: 1e40, runOre: 1e40, universeOre: 1e40, allOre: 1e40,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 0])), strangeEarned: 300, strange: 0, rips: 1,
+        bounces: 1, bounceStarted: T0 - 86400000, bounceTree: tree,
+    });
+    const saves = () => playing(T0, 1, (at, second) => (second < 3 ? [{ type: 'buy', building: first, amount: second === 2 ? 100 : 10, auto: true, at }] : []));
+    write('bounceAutoBuyer', { start: start(['strangeMemory', 'muscleMemory', 'autoBuyer'], 9306), saves: saves() });
+    write('bounceNoAutoBuyer', { start: start(['strangeMemory', 'muscleMemory'], 9307), saves: saves() });
+}

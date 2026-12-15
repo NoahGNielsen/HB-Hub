@@ -7,10 +7,11 @@
 // (claiming the game for this tab, with the random id in data-tab), runs the game, fills everything in, and saves
 // every 30 seconds. data-config has the game's data and numbers (hbHubMinerConfig()), so the script plays by the same
 // rules as the server, and data-icons is where the game's drawn icons are (assets/images/spaceOreMiner/icons.svg).
-// It has nine views, picked in the menu down the right side (over the views on small screens; Project Starbound,
+// It has ten views, picked in the menu down the right side (over the views on small screens; Project Starbound,
 // Anomalies and the Milky Way in a second group, the Shard Shop and Skins in a third): Ore (the asteroid and the store, the default), Dark Matter
 // (?view=darkMatter, the Warp Jump), Antimatter (?view=antimatter, the Big Crunch), Strange Matter
-// (?view=strangeMatter, the Big Rip and the skill tree), Project Starbound (?view=starbound, the Engine the whole site
+// (?view=strangeMatter, the Big Rip and the skill tree), Big Bounce (?view=bigBounce, the fourth prestige and the
+// Bounce tree), Project Starbound (?view=starbound, the Engine the whole site
 // builds together, see assets/php/games/spaceOreMiner/engine.php), Anomalies (?view=anomalies, the challenge runs,
 // HBHUB_MINER_ANOMALIES; while the player is in one, a banner over every view says so), the Milky Way (?view=milkyWay,
 // digging into Earth and the atom, bought once with Dark Matter, HBHUB_MINER_PLANETS), the Shard Shop (?view=shop,
@@ -43,6 +44,7 @@ const MINER_VIEWS = [ // ?view= => [the menu's text (HTML), its address after th
     'darkMatter' => ['Dark Matter', '?view=darkMatter'],
     'antimatter' => ['Antimatter', '?view=antimatter'],
     'strangeMatter' => ['Strange Matter', '?view=strangeMatter'],
+    'bigBounce' => ['Big Bounce', '?view=bigBounce'],
     'starbound' => ['<span class="miner-menu-long">Project </span>Starbound', '?view=starbound'], // just "Starbound" in the bar on small screens
     'anomalies' => ['Anomalies', '?view=anomalies'],
     'milkyWay' => ['Milky Way', '?view=milkyWay'],
@@ -444,10 +446,20 @@ if ($guestGame === null && $minerErrorReportsOn) {
                                 <span data-miner-rip="anti">0</span> of <span data-miner-rip="target"><?= number_format(HBHUB_MINER_RIP_ANTI) ?></span> Antimatter earned this multiverse
                             </p>
                         </div>
-                        <button type="button" class="miner-prestige-btn" data-miner-rip-button disabled>
-                            <span class="miner-prestige-btn-text">Big Rip</span>
-                            <span class="miner-prestige-btn-gain">+<span data-miner-rip="gain">0</span> Strange Matter</span>
-                        </button>
+                        <div class="miner-prestige-actions">
+                            <button type="button" class="miner-prestige-btn" data-miner-rip-button disabled>
+                                <span class="miner-prestige-btn-text">Big Rip</span>
+                                <span class="miner-prestige-btn-gain">+<span data-miner-rip="gain">0</span> Strange Matter</span>
+                            </button>
+                            <!-- With Auto Rip (a Bounce tree node): Big Rips by itself while it's on (autoPrestige() in spaceOreMiner.js) -->
+                            <button type="button" class="miner-amount miner-auto-prestige" aria-pressed="false"
+                                    title="Big Rip by itself whenever a rip would add at least the share of your Strange Matter next to it" data-miner-auto-rip hidden>
+                                Auto Rip
+                            </button>
+                            <label class="miner-auto-times" title="Auto Rip waits until a rip would add at least this share of the Strange Matter you've earned" data-miner-auto-rip-share hidden>
+                                +<input type="number" min="1" step="any" value="10" inputmode="decimal" aria-label="Auto Rip rips once it would add this many percent of your Strange Matter">%
+                            </label>
+                        </div>
                         <p class="miner-prestige-hint" data-miner-rip-hint></p>
                     </div>
                 </div>
@@ -529,6 +541,100 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         </button>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- Big Bounce: the fourth prestige (HBHUB_MINER_BOUNCE_*), built like the other three. Locked until the first
+             Big Rip; the bar is the ore mined this run towards the goal. Under it how it works and the Bounce tree, a
+             card per node (renderBounce() in spaceOreMiner.js). -->
+        <section class="miner-view casino-card miner-prestige is-bounce is-locked" aria-labelledby="miner-bounce-title" data-miner-view="bigBounce" data-miner-bounce-view<?= $minerView !== 'bigBounce' ? ' hidden' : '' ?>>
+            <div class="miner-prestige-hero">
+                <!-- A ball that falls, squashes on the floor and bounces back up, with its shadow -->
+                <div class="miner-prestige-art" aria-hidden="true">
+                    <span class="miner-art-floor"></span>
+                    <span class="miner-art-ball"></span>
+                </div>
+                <div class="miner-prestige-main">
+                    <h2 id="miner-bounce-title" class="miner-prestige-title">Big Bounce</h2>
+                    <p class="miner-prestige-balance"><span class="miner-prestige-amount" data-miner-bounce-points>0</span> Bounce Points</p>
+                    <p class="miner-locked" data-miner-bounce-locked>
+                        <?= hbHubMinerIcon('lock', 'miner-locked-icon') ?>
+                        Some say a torn multiverse doesn't end, it just bounces. Do your first Big Rip to see how high.
+                    </p>
+                    <div data-miner-bounce-section hidden>
+                        <p class="miner-prestige-bonus"><strong data-miner-bounce="bonus">×1</strong> production from <span data-miner-bounce="count">0 Big Bounces</span></p>
+                        <div class="miner-progress">
+                            <div class="miner-progress-bar" role="progressbar" aria-labelledby="miner-bounce-progress-label"
+                                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-miner-bounce-progress><span class="miner-progress-fill"></span></div>
+                            <p class="miner-progress-label" id="miner-bounce-progress-label">
+                                <span data-miner-bounce="ore">0</span> of <span data-miner-bounce="target"><?= htmlspecialchars(sprintf('%.0e', HBHUB_MINER_BOUNCE_GOAL)) ?></span> ore mined this run
+                            </p>
+                        </div>
+                        <button type="button" class="miner-prestige-btn" data-miner-bounce-button disabled>
+                            <span class="miner-prestige-btn-text">Big Bounce</span>
+                            <span class="miner-prestige-btn-gain">+<span data-miner-bounce="gain">0</span> Bounce Points</span>
+                        </button>
+                        <p class="miner-prestige-hint" data-miner-bounce-hint></p>
+                    </div>
+                </div>
+            </div>
+            <div data-miner-bounce-section hidden>
+                <ul class="miner-prestige-facts" aria-label="How Big Bounces work">
+                    <li class="miner-prestige-fact">
+                        <?= hbHubMinerIcon('bigBang', 'miner-prestige-fact-icon') ?>
+                        <div>
+                            <p class="miner-prestige-fact-title">Everything bounces</p>
+                            <p class="miner-prestige-fact-text">
+                                Everything a Big Rip takes is gone, and so are your Strange Matter and your skills. Your
+                                achievements, Project Starbound, Anomalies, the Milky Way and your Star Shards stay. The
+                                first bounce gives you Strange Memory and Muscle Memory, which keep a tenth of your Strange
+                                Matter and all your skills.
+                            </p>
+                        </div>
+                    </li>
+                    <li class="miner-prestige-fact">
+                        <?= hbHubMinerIcon('hourglass', 'miner-prestige-fact-icon') ?>
+                        <div>
+                            <p class="miner-prestige-fact-title">Points for speed</p>
+                            <p class="miner-prestige-fact-text">
+                                The first bounce gives <?= HBHUB_MINER_BOUNCE_POINTS ?> Bounce Points. After that a bounce in
+                                <?= intdiv(HBHUB_MINER_BOUNCE_REFERENCE_MS, 86400000) ?> days gives <?= HBHUB_MINER_BOUNCE_POINTS ?>,
+                                a faster one more (up to <?= 2 * HBHUB_MINER_BOUNCE_POINTS ?> in <?= intdiv(HBHUB_MINER_BOUNCE_FASTEST_MS, 86400000) ?> days or less)
+                                and a slower one fewer. The universe rewards punctuality, apparently.
+                            </p>
+                        </div>
+                    </li>
+                    <li class="miner-prestige-fact">
+                        <?= hbHubMinerIcon('chartDown', 'miner-prestige-fact-icon') ?>
+                        <div>
+                            <p class="miner-prestige-fact-title">×<?= number_format(HBHUB_MINER_BOUNCE_BONUS) ?> each, the first <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?></p>
+                            <p class="miner-prestige-fact-text">
+                                Each of your first <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> bounces multiplies all your mining by
+                                <?= number_format(HBHUB_MINER_BOUNCE_BONUS) ?>, for good. After that it stops: the bounce
+                                has to land somewhere.
+                            </p>
+                        </div>
+                    </li>
+                    <li class="miner-prestige-fact">
+                        <?= hbHubMinerIcon('strangeStar', 'miner-prestige-fact-icon') ?>
+                        <div>
+                            <p class="miner-prestige-fact-title">A higher softcap, and Human Knowledge</p>
+                            <p class="miner-prestige-fact-text">
+                                Every bounce raises the Strange Matter softcap by <?= HBHUB_MINER_BOUNCE_SOFTCAP ?>
+                                (now <span data-miner-bounce="softcap"><?= number_format(HBHUB_MINER_STRANGE_SOFTCAP) ?></span>) and adds
+                                <?= number_format(HBHUB_MINER_BOUNCE_KNOWLEDGE) ?> Human Knowledge times its number to the Milky Way.
+                            </p>
+                        </div>
+                    </li>
+                </ul>
+                <div class="miner-store-head miner-prestige-store-head">
+                    <div>
+                        <h3 class="miner-store-title">Bounce tree</h3>
+                        <p class="miner-prestige-store-note">Bought with Bounce Points, kept for good.</p>
+                    </div>
+                    <p class="miner-prestige-owned" data-miner-bounce-owned></p>
+                </div>
+                <ul class="miner-shop-list miner-bounce-tree" aria-label="Bounce tree" data-miner-bounce-tree></ul>
             </div>
         </section>
 
@@ -1702,6 +1808,16 @@ if ($guestGame === null && $minerErrorReportsOn) {
             <div class="games-dialog-actions">
                 <button type="button" class="casino-btn" data-miner-rip-cancel>Not yet</button>
                 <button type="button" class="casino-btn casino-btn-primary" data-miner-rip-confirm>Big Rip</button>
+            </div>
+        </dialog>
+
+        <!-- Always asked: a Big Bounce takes the Strange Matter and the skills too (unless the tree keeps them) -->
+        <dialog class="games-dialog miner-prestige-dialog is-bounce" data-miner-bounce-dialog aria-labelledby="miner-bounce-dialog-title">
+            <h2 id="miner-bounce-dialog-title">Bounce the multiverse?</h2>
+            <p data-miner-bounce-dialog-text></p>
+            <div class="games-dialog-actions">
+                <button type="button" class="casino-btn" data-miner-bounce-cancel>Not yet</button>
+                <button type="button" class="casino-btn casino-btn-primary" data-miner-bounce-confirm>Big Bounce</button>
             </div>
         </dialog>
 

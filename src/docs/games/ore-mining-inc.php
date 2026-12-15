@@ -161,10 +161,10 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                     </section>
 
                     <section id="prestige" aria-labelledby="docs-prestige">
-                        <h2 id="docs-prestige">Warp Jump, Big Crunch og Big Rip</h2>
+                        <h2 id="docs-prestige">Warp Jump, Big Crunch, Big Rip og Big Bounce</h2>
                         <p>
                             Før eller siden går væksten langsomt. Det er dér, du starter forfra, for noget, der gør næste runde meget
-                            hurtigere. Der er tre måder, hver større end den forrige, og hver i sin egen visning (menuen øverst skifter
+                            hurtigere. Der er fire måder, hver større end den forrige, og hver i sin egen visning (menuen øverst skifter
                             visning uden at stoppe spillet):
                         </p>
                         <div class="docs-table-wrap">
@@ -191,13 +191,19 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                         <td>Alt ovenfor, også Antimatter og dens opgraderinger</td>
                                         <td>Strange Matter: mere for hver ti gange så meget Antimatter, men langsomt. Hver, du nogensinde har tjent, gør al produktion <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, oven i alle dem før (de ganges sammen, men aldrig mindre end 1 + din Strange Matter gange), og den køber færdigheder</td>
                                     </tr>
+                                    <tr>
+                                        <td>Big Bounce</td>
+                                        <td>Efter 10<sup><?= (int) round(log10(HBHUB_MINER_BOUNCE_GOAL)) ?></sup> malm i en runde</td>
+                                        <td>Alt ovenfor, også Strange Matter og færdighederne (Bounce-træet beholder en tiendedel af den Strange Matter, du har tjent, og færdighederne)</td>
+                                        <td>Bounce Points: <?= HBHUB_MINER_BOUNCE_POINTS ?> for den første, og for de næste flere, jo hurtigere de går. De første <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> gør hver al produktion <?= number_format(HBHUB_MINER_BOUNCE_BONUS, 0, ',', '.') ?> gange hurtigere for altid, og pointene køber knuder i Bounce-træet</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
                         <p>
                             Et Warp Jump og et Big Rip giver kun det, der er mere, end du har fået fra dem før, så hver skal slå din
                             bedste. Antimatter-visningen åbner efter dit første Warp Jump, Strange Matter-visningen efter dit første
-                            Big Crunch. Project Starbound og Anomalies har deres egen bjælke under menuen, og Shard Shop og Skins en
+                            Big Crunch og Big Bounce-visningen efter dit første Big Rip. Project Starbound og Anomalies har deres egen bjælke under menuen, og Shard Shop og Skins en
                             anden under den: Project Starbound-visningen åbner, når du har tjent
                             <?= number_format(HBHUB_MINER_ENGINE_STRANGE, 0, ',', '.') ?> Strange Matter (før det viser den kun raketten,
                             og hvor langt den er), og du kan starte Anomalies, når du også har tjent

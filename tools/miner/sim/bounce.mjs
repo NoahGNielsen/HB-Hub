@@ -6,7 +6,7 @@
 // Matter earned), and a Big Bounce as soon as the goal is mined. Within `finishHours` of the goal it stops jumping.
 // After each bounce it buys the tree's nodes cheapest first (`tree`: false buys none, so only the free ones count),
 // leaving out the ones that only the page uses (Auto Rip, Auto Buyer) and Echoes. `fresh`: the save starts as if from
-// nothing (no Strange Matter, skills, upgrades or bounces).
+// nothing (no Strange Matter, skills, upgrades or bounces). `goals`: a goal per bounce to try (see setGoal()).
 //
 // Logs every event to sim/<name>.log as it happens (CLAUDE.md: long runs log live): a BOUNCE line per bounce, a day
 // line each day, then RESULT {json}.
@@ -20,7 +20,7 @@ const [name = 'bounce', json = '{}'] = process.argv.slice(2);
 const P = {
     pick: 'top', file: 'sim/saves/HBHub-MinerSaves.json', hours: 4, sessions: 2, cps: 3, days: 60, step: 30, decide: 300,
     buys: 60, warpRatio: 1, crunchRatio: 1, ripMin: 20, ripShare: 0.02, finishHours: 2, bounces: 3, tree: true,
-    fresh: false, set: {}, ...JSON.parse(json),
+    fresh: false, set: {}, goals: null, ...JSON.parse(json),
 };
 const logFile = new URL(`./${name}.log`, import.meta.url);
 writeFileSync(logFile, '');
@@ -32,6 +32,9 @@ const R = loadRules(config);
 const { UPGRADES, BUILDING_IDS, CONFIG } = R;
 const HOUR = 3600000;
 const PAGE_ONLY = ['autoRip', 'autoBuyer', 'echoes'];
+// goals: a goal per bounce (the last one for every bounce after), e.g. [1e110, 1e120, 1e130], tried instead of the one
+// bounceGoal for all; set before each bounce from how many there have been
+const setGoal = () => { if (P.goals) CONFIG.bounceGoal = P.goals[Math.min(s.bounces, P.goals.length - 1)]; };
 
 const data = JSON.parse(readFileSync(P.file, 'utf8'));
 const rows = (Array.isArray(data) ? data.flatMap((t) => (t?.type === 'table' ? t.data : t?.type ? [] : [t])) : [data])
@@ -51,6 +54,7 @@ if (P.fresh) {
         antimatterEarned: 0, antiUpgrades: [], upgrades: [], bounces: 0, bounceTree: [], bouncePoints: 0 });
     R.newMultiverse(s);
 }
+setGoal();
 say(`start ${JSON.stringify(P)} SM=${s.strangeEarned} rate=${R.rate(s, Infinity).toExponential(3)} runOre=${s.runOre.toExponential(3)}`);
 
 let bounceStart = T0;
@@ -72,6 +76,7 @@ function bounce() {
         + `tree=${s.bounceTree.join(',')} ${JSON.stringify(counts)}`);
     bounceStart = s.tick;
     finishing = false;
+    setGoal();
     for (const key of Object.keys(counts)) counts[key] = 0;
 }
 

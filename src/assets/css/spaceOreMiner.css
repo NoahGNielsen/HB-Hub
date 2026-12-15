@@ -14,6 +14,7 @@
   --miner-anomaly: #ff5d73;
   --miner-shard: #ff9ee6; /* Star Shards, with --miner-diamond for their shimmer */
   --miner-milky: #6fb7ff; /* the Milky Way */
+  --miner-bounce: #ff7ad9; /* the Big Bounce */
   --miner-gap: 16px;
   max-width: 1180px;
   margin: 0 auto;
@@ -139,6 +140,10 @@
 
 .miner-menu-link.is-strangeMatter {
   --miner-view-colour: var(--miner-strange);
+}
+
+.miner-menu-link.is-bigBounce {
+  --miner-view-colour: var(--miner-bounce);
 }
 
 .miner-menu-link.is-anomalies {
@@ -2716,6 +2721,52 @@
   0%, 100% { border-radius: 45% 55% 52% 48% / 52% 44% 56% 48%; }
   33% { border-radius: 58% 42% 46% 54% / 44% 58% 42% 56%; scale: 1.06; }
   66% { border-radius: 48% 52% 60% 40% / 56% 46% 54% 44%; scale: 0.96; }
+}
+
+/* Big Bounce: a ball that falls, squashes flat on the floor and bounces back up, its shadow under it growing as it
+   lands */
+.miner-prestige.is-bounce {
+  --view: var(--miner-bounce);
+  --view-2: #ffd1f1;
+}
+
+.miner-prestige.is-bounce .miner-art-floor {
+  width: 56%;
+  height: 8%;
+  align-self: end;
+  margin-bottom: 14%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--view) 45%, transparent), transparent);
+  animation: miner-bounce-shadow calc(1.4s / var(--spin)) ease-in infinite;
+}
+
+.miner-prestige.is-bounce .miner-art-ball {
+  width: 34%;
+  height: 34%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, var(--view-2) 24%, var(--view) 58%, color-mix(in srgb, var(--view) 40%, #2a0020));
+  box-shadow: 0 0 30px 6px color-mix(in srgb, var(--view) 55%, transparent);
+  transform-origin: 50% 100%;
+  animation: miner-bounce-ball calc(1.4s / var(--spin)) infinite;
+}
+
+@keyframes miner-bounce-ball {
+  0%, 100% { translate: 0 -55%; scale: 1; animation-timing-function: ease-in; }
+  45% { translate: 0 62%; scale: 1; }
+  52% { translate: 0 66%; scale: 1.25 0.75; animation-timing-function: ease-out; }
+  60% { translate: 0 58%; scale: 0.95 1.08; }
+}
+
+@keyframes miner-bounce-shadow {
+  0%, 100% { scale: 0.45; opacity: 0.4; }
+  52% { scale: 1.1; opacity: 1; }
+}
+
+/* The Bounce tree's cards, tinted pink; the ones had are dimmed a little */
+.miner-shop-item.is-bounce {
+  --shop-tint: var(--miner-bounce);
+}
+
+.miner-shop-item.is-bounce.is-owned {
+  opacity: 0.75;
 }
 
 /* Locked: grey and holding still */
@@ -5298,6 +5349,10 @@
 
 .miner-prestige-dialog.is-strange {
   --view: var(--miner-strange);
+}
+
+.miner-prestige-dialog.is-bounce {
+  --view: var(--miner-bounce);
 }
 
 .miner-prestige-dialog h2 {

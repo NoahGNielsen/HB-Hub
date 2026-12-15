@@ -160,6 +160,12 @@ const EXPECT = {
             return problems;
         },
     ],
+    bounceAutoBuyer: [ // Auto Buyer: Auto Buy's 10, 10 and 100 without the upgrade or Bulk Buying
+        (end) => (end.buildings[Object.keys(end.buildings)[0]] === 120 ? [] : [`bought ${end.buildings[Object.keys(end.buildings)[0]]}, not 120`]),
+    ],
+    bounceNoAutoBuyer: [ // and without the node, none of them
+        (end) => (end.buildings[Object.keys(end.buildings)[0]] === 0 ? [] : [`bought ${end.buildings[Object.keys(end.buildings)[0]]} without Auto Buyer`]),
+    ],
     levelsPay: [ // the parts each finish gives (makeFixtures.mjs): source 4 rows only, in order
         (end, rules, given) => {
             const weekly = rules.weeklyMods(rules.weekOf(end.tick)).join('+');
