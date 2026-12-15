@@ -11,6 +11,11 @@
    Queen's or King's frame (.sol-card-court). A face-down card has a blue lattice back (--sol-back).
    The cards' gliding is done in solitaire.js (the Web Animations API); here is the back of a card turning over
    (is-turning) and the Kings' hop when a game is won (the table's is-celebrating). */
+/* Wider than the casino's 880px page (as Doom's and Pengeby's are), so the cards aren't too small to read and hit */
+.casino.solitaire {
+  max-width: 1120px;
+}
+
 .solitaire {
   --sol-line: color-mix(in srgb, var(--text) 10%, var(--background));
   --sol-gap: 6px;
@@ -44,7 +49,7 @@
 
 .sol-main {
   flex: 1 1 420px;
-  max-width: 640px;
+  max-width: 820px;
   min-width: 0;
 }
 
