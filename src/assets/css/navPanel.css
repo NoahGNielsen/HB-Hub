@@ -409,17 +409,31 @@ a.nav-notification.is-unread:focus-visible {
   display: none;
 }
 
+/* The countdown and the streak side by side, or in the casino home's card (.tasks-head) its title with the streak in
+   the corner across from it, and the countdown under them */
 .tasks-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.85rem;
+}
+
+.tasks-head {
+  gap: 8px 16px;
+}
+
+.tasks .tasks-head h2 {
+  margin: 0; /* over .casino h2's (casino.css, loaded after this) */
+}
+
+.tasks-head + .tasks-timer {
+  margin-top: -6px; /* closer to the title than the gap between the rest */
 }
 
 .tasks-timer {
   margin: 0;
+  font-size: 0.85rem;
   font-weight: 700;
   opacity: 0.75;
 }
@@ -434,6 +448,7 @@ a.nav-notification.is-unread:focus-visible {
   border-radius: 999px;
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: color-mix(in srgb, var(--text) 65%, transparent);
+  font-size: 0.85rem;
   font-weight: 700;
 }
 

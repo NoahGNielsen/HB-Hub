@@ -1695,15 +1695,6 @@ a.casino-home-game:hover .casino-home-game-art {
   margin-top: 28px;
 }
 
-.casino-tasks .casino-home-section-head {
-  margin-bottom: 10px;
-  align-items: center;
-}
-
-.casino-tasks .casino-home-section-head h2 {
-  margin: 0;
-}
-
 @media (max-width: 960px) {
   .casino-calendar {
     grid-template-columns: repeat(10, minmax(0, 1fr));
