@@ -161,10 +161,10 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                     </section>
 
                     <section id="prestige" aria-labelledby="docs-prestige">
-                        <h2 id="docs-prestige">Warp Jump, Big Crunch og Big Rip</h2>
+                        <h2 id="docs-prestige">Warp Jump, Big Crunch, Big Rip og Big Bounce</h2>
                         <p>
                             Før eller siden går væksten langsomt. Det er dér, du starter forfra, for noget, der gør næste runde meget
-                            hurtigere. Der er tre måder, hver større end den forrige, og hver i sin egen visning (menuen øverst skifter
+                            hurtigere. Der er fire måder, hver større end den forrige, og hver i sin egen visning (menuen øverst skifter
                             visning uden at stoppe spillet):
                         </p>
                         <div class="docs-table-wrap">
@@ -191,13 +191,19 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                         <td>Alt ovenfor, også Antimatter og dens opgraderinger</td>
                                         <td>Strange Matter: mere for hver ti gange så meget Antimatter, men langsomt. Hver, du nogensinde har tjent, gør al produktion <?= number_format((HBHUB_MINER_STRANGE_BASE - 1) * 100, 1, ',', '.') ?> % hurtigere for altid, oven i alle dem før (de ganges sammen, men aldrig mindre end 1 + din Strange Matter gange), og den køber færdigheder</td>
                                     </tr>
+                                    <tr>
+                                        <td>Big Bounce</td>
+                                        <td>Efter <?= implode(', ', array_map(fn ($goal) => '10<sup>' . (int) round(log10($goal)) . '</sup>', HBHUB_MINER_BOUNCE_GOALS)) ?> malm i en runde for den 1., 2. og 3. (og alle efter)</td>
+                                        <td>Alt ovenfor, også Strange Matter og færdighederne (Bounce-træet beholder en tiendedel af den Strange Matter, du har tjent, op til halvdelen med Deep Memory, og færdighederne)</td>
+                                        <td>Bounce Points: <?= HBHUB_MINER_BOUNCE_POINTS ?> for den første, og for de næste flere, jo hurtigere de går, plus 1 for hver <?= HBHUB_MINER_BOUNCE_EXCESS_RATE ?> Strange Matter, du har tjent over grænsen for den eksponentielle bonus. De første <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> gør hver al produktion <?= number_format(HBHUB_MINER_BOUNCE_BONUS, 0, ',', '.') ?> gange hurtigere for altid, og pointene køber knuder i Bounce-træet</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
                         <p>
                             Et Warp Jump og et Big Rip giver kun det, der er mere, end du har fået fra dem før, så hver skal slå din
                             bedste. Antimatter-visningen åbner efter dit første Warp Jump, Strange Matter-visningen efter dit første
-                            Big Crunch. Project Starbound og Anomalies har deres egen bjælke under menuen, og Shard Shop og Skins en
+                            Big Crunch og Big Bounce-visningen efter dit første Big Rip. Project Starbound og Anomalies har deres egen bjælke under menuen, og Shard Shop og Skins en
                             anden under den: Project Starbound-visningen åbner, når du har tjent
                             <?= number_format(HBHUB_MINER_ENGINE_STRANGE, 0, ',', '.') ?> Strange Matter (før det viser den kun raketten,
                             og hvor langt den er), og du kan starte Anomalies, når du også har tjent
@@ -407,9 +413,9 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             og virker sammen med dem og med Ignition.
                         </p>
                         <?php foreach (HBHUB_MINER_ANOMALY_TIERS as $docsTier => $docsTierData): ?>
-                            <h3>Tier <?= str_repeat('I', $docsTier) ?>: <?= htmlspecialchars($docsTierData['name']) ?></h3>
+                            <h3>Tier <?= [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV'][$docsTier] ?>: <?= htmlspecialchars($docsTierData['name']) ?></h3>
                             <p>
-                                <?= $docsTierData['unlock'] === 'strange' ? 'Åbner, når du har tjent ' . number_format(HBHUB_MINER_ANOMALY_STRANGE, 0, ',', '.') . ' Strange Matter.' : 'Åbner, når du har lært Theory of Everything.' ?>
+                                <?= match ($docsTierData['unlock']) { 'strange' => 'Åbner, når du har tjent ' . number_format(HBHUB_MINER_ANOMALY_STRANGE, 0, ',', '.') . ' Strange Matter.', 'echoes' => 'Åbner med Echoes, den yderste knude i Bounce-træet.', default => 'Åbner, når du har lært Theory of Everything.' } ?>
                                 <?= $docsTierData['fresh'] ? 'Fra nul, og de kan ikke stables.' : $docsTierData['parts'] . ' dele hver.' ?><?= $docsTierData['noAuto'] ? ' Autopilot og Auto Crunch er slået fra i disse.' : '' ?>
                             </p>
                             <div class="docs-table-wrap">
@@ -446,6 +452,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <li><strong>Alle Tier I:</strong> +<?= HBHUB_MINER_CLEARED_CURRENCY * 100 ?> % Geology.</li>
                             <li><strong>Alle Tier II:</strong> chancen for en Diamond Comet stiger op til <?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> % i stedet for <?= HBHUB_MINER_DIAMOND_PITY_MAX * 100 ?> %.</li>
                             <li><strong>Alle Tier III:</strong> grundtallet +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> mere (<?= number_format(HBHUB_MINER_STRANGE_BASE + HBHUB_MINER_CLEARED_STRANGE_IRON + HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> i alt) og titlen <strong>Tamer of Rifts</strong> på ranglisten.</li>
+                            <li><strong>Hver Echo (Tier IV):</strong> grænsen for Strange Matters eksponentielle bonus +<?= HBHUB_MINER_ECHO_SOFTCAP ?>, og første gang <?= HBHUB_MINER_ECHO_POINTS ?> Bounce Points.</li>
                         </ul>
                         <p>
                             Strange Matter gør aldrig din produktion mindre end 1 + din Strange Matter gange, uanset grundtallet. Grundtallet

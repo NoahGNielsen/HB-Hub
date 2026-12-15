@@ -242,6 +242,49 @@ the mid one's 3 it wasn't done in 12 h, as a stack of three is far harder than a
 walls were 7 (1.2 h; 8 not in 12 h) and 2 (2.6 h), so it's now one below the lowest level of its Anomalies, each alone
 (the top player: 9, 9 and 8, so 7; the mid one: 3, 3 and 2, so 1, 0.5 h).
 
+## Big Bounce (15 Dec 2026)
+
+- `./node.sh sim/bounce.mjs <name> '{"pick":"top","bounces":8,"days":150,"tree":true}'` plays a save from
+  `sim/saves/` bounce after bounce on the real rules (4 h a day in 2 sessions, away the rest), buying the tree's nodes
+  cheapest first after each bounce (`tree: false`: only the free ones). `fresh: true` starts it from nothing; `set`
+  changes CONFIG keys (`{"bounceBonus": 1e6}`). BOUNCE lines as it goes, RESULT at the end. Days are calendar days.
+
+**The goal, 1e130 runOre.** With the softcap, 30 days of play flattened at about 1e130-1e145 (the top save 5.3e144, a
+mid one 1.7e129), so 1.8e308 is out of reach and the goal sits where a mid player gets in about 10 days.
+
+**The bonus, x1e5 a bounce up to 5** (tuned on the scratch version of this sim, Strange Memory and Muscle Memory free
+from the first; the top and mid saves are already past the goal, so their first bounce is at once):
+
+| Bonus | Top, 2nd | Top, 3rd | Mid, 2nd | Mid, 3rd |
+|---|---|---|---|---|
+| x1e5 | 8.5-10 days | 5-5.6 days | 25.5-29.6 days | 11-12.5 days |
+| x1e10 | 3.6-4 days | 2 days | 10.6-11.5 days | 3.5-4 days |
+| x1e20 | 2 days | 1 h | 2.5 days | 0.5 days |
+
+x1e5 gives the 1-2 weeks asked for the top player. The tree barely changes the times (within the bot's noise): the
+bonus and Strange Memory carry them. Top's bounces 4-8 with x1e5: 2.9, 1.5, 1.9, 1.5, 1.0 days, so they get faster
+after the bonus stops, not slower (the softcap's +500 and the kept Strange Matter). **Points** (100 x 14 days / time, at
+least 7 days): top 100, 164, 200; mid 100, 47-54, 112-127, so two bounces buy about half the tree (570) for top and a
+quarter for mid.
+
+**30 bounces, top, x1e5** (`t30-top`): 6.6, 2.5, 2.0, 1.5, 1.5 days, then 0.6-1.5 (mostly 1.0) up to 30, so no spiral.
+The Strange Matter earned settles at about 5,800 a cycle (a tenth kept, the rest earned again), under the softcap from
+bounce 2 on (6,000, then +500 each), so the softcap's growth does nothing there. Bounce Points pile up (8,045 after 29
+against 570 for the tree) until Echoes gives them a use. About 1 day is partly the bot's 2 sessions a day.
+
+**Goals 1e110, 1e120, 1e130 (15 Dec 2026, `HBHUB_MINER_BOUNCE_GOALS`; `goals` in the sim tries others).** Lower at first
+for players starting out. Days per bounce from the 2nd, with 1e130 for all, then with these goals:
+
+| | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|
+| Top, 1e130 | 6.6 | 2.5 | 2.0 | 1.5 | 1.5 | 1.1 | 1.0 |
+| Top, goals | 3.1 | 2.5 | 2.0 | 2.0 | 1.0 | 1.0 | 1.5 |
+| Mid, 1e130 | 25.5 | 11 | 5.5 | 2.6 | 2.4 | 2.0 | 1.6 |
+| Mid, goals | 12.1 | 7.5 | 4.4 | 2.5 | 1.5 | 2.0 | 2.5 |
+
+From nothing (mid save, `fresh`) the first bounce wasn't simmed through (the runs died with the PC at day 59, at 2e24
+run ore); an older run (no goals option) had a best run of 8e107 at day 149, so 1e110 comes at about day 150-160.
+
 ## Iron Universe's goal: 3e20 (14 Dec 2026; 1e21 from 12 Dec)
 
 The basis, to look at again once more runs have finished (`ironRuns.sql` for the real runs, `sim/grid.sh` for the grid).

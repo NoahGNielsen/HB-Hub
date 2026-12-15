@@ -1,0 +1,72 @@
+{
+ "start": {
+  "seed": 9306,
+  "tick": 1796634000000,
+  "started": 1794042000000,
+  "runStarted": 1796630400000,
+  "ore": 1e+40,
+  "runOre": 1e+40,
+  "universeOre": 1e+40,
+  "allOre": 1e+40,
+  "buildings": {
+   "pickaxe": 0,
+   "drone": 0,
+   "laser": 0,
+   "rig": 0,
+   "base": 0,
+   "freighter": 0,
+   "station": 0,
+   "excavator": 0,
+   "cracker": 0,
+   "siphon": 0,
+   "forge": 0,
+   "nebula": 0,
+   "dyson": 0,
+   "wormhole": 0,
+   "multiverse": 0,
+   "timeQuarry": 0,
+   "stringLoom": 0,
+   "bigBangReactor": 0,
+   "realityPrinter": 0,
+   "infinityMine": 0
+  },
+  "strangeEarned": 300,
+  "strange": 0,
+  "rips": 1,
+  "bounces": 1,
+  "bounceStarted": 1796547600000,
+  "bounceTree": [
+   "strangeMemory",
+   "muscleMemory",
+   "autoBuyer"
+  ]
+ },
+ "saves": [
+  {
+   "actions": [
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 10,
+     "auto": true,
+     "at": 1796634000657
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 10,
+     "auto": true,
+     "at": 1796634001256
+    },
+    {
+     "type": "buy",
+     "building": "pickaxe",
+     "amount": 100,
+     "auto": true,
+     "at": 1796634002289
+    }
+   ],
+   "now": 1796634030000
+  }
+ ]
+}

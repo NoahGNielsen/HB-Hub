@@ -387,7 +387,7 @@ if (($_GET['export'] ?? null) === '1') {
         FROM `HBHub-PengebySaves` WHERE userId = ?', $one, ['saveUser'])[0] ?? null;
     $games['oreMiningInc'] = [
         'save' => adminExportRows($db, 'SELECT saveState, saveOreAllTime, saveOrePerSecond, saveDarkMatter, saveAntimatter, saveStrangeMatter, saveWarps,
-                saveClicks, saveAchievements, saveSkills, saveStartTimestamp, saveUpdatedTimestamp
+                saveClicks, saveAchievements, saveSkills, saveBounces, saveBounceBest, saveStartTimestamp, saveUpdatedTimestamp
             FROM `HBHub-MinerSaves` WHERE userId = ?', $one, ['saveState'])[0] ?? null,
         'anomalyTimes' => adminExportRows($db, 'SELECT timeAnomaly, timeWeek, timeBest, timeDone, timeUpdatedTimestamp
             FROM `HBHub-MinerAnomalyTimes` WHERE timeUserId = ? ORDER BY timeUpdatedTimestamp DESC', $one),

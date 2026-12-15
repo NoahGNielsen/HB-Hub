@@ -681,7 +681,8 @@ function hbHubMinerAnomalyTopLevel(PDO $db, int $userId): int
 /**
  * The leaderboard titles of $userIds (HBHUB_MINER_TITLES): user id => the name of the first one each has, for the
  * ones who have one. An Anomaly's counts once it's finished alone or in a stack (HBHub-MinerAnomalyTimes), a tier's once
- * every Anomaly of the tier is; an Engine's once they've given parts to that Engine and its title stage is done.
+ * every Anomaly of the tier is; an Engine's once they've given parts to that Engine and its title stage is done; a
+ * bounce one once their save's saveBounces is that many (needs miner.php, as the leaderboard has).
  *
  * @param list<int> $userIds
  * @return array<int, string>
@@ -712,7 +713,10 @@ function hbHubMinerTitles(PDO $db, array $userIds): array
             }
             continue;
         }
-        if (isset($title['anomaly'])) {
+        if (isset($title['bounces'])) { // from the saves (on the dev site its own copies, like the boards)
+            $statement = $db->prepare('SELECT userId FROM ' . hbHubMinerSavesTable() . ' WHERE saveBounces >= ? AND userId IN (' . $in . ')');
+            $statement->execute([$title['bounces'], ...$userIds]);
+        } elseif (isset($title['anomaly'])) {
             $statement = $db->prepare('SELECT DISTINCT timeUserId FROM `HBHub-MinerAnomalyTimes`
                 WHERE timeWeek = 0 AND FIND_IN_SET(?, REPLACE(timeAnomaly, \'+\', \',\')) > 0 AND timeUserId IN (' . $in . ')');
             $statement->execute([$title['anomaly'], ...$userIds]);

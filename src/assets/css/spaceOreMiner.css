@@ -14,6 +14,7 @@
   --miner-anomaly: #ff5d73;
   --miner-shard: #ff9ee6; /* Star Shards, with --miner-diamond for their shimmer */
   --miner-milky: #6fb7ff; /* the Milky Way */
+  --miner-bounce: #ff7ad9; /* the Big Bounce */
   --miner-gap: 16px;
   max-width: 1180px;
   margin: 0 auto;
@@ -139,6 +140,10 @@
 
 .miner-menu-link.is-strangeMatter {
   --miner-view-colour: var(--miner-strange);
+}
+
+.miner-menu-link.is-bigBounce {
+  --miner-view-colour: var(--miner-bounce);
 }
 
 .miner-menu-link.is-anomalies {
@@ -2716,6 +2721,52 @@
   0%, 100% { border-radius: 45% 55% 52% 48% / 52% 44% 56% 48%; }
   33% { border-radius: 58% 42% 46% 54% / 44% 58% 42% 56%; scale: 1.06; }
   66% { border-radius: 48% 52% 60% 40% / 56% 46% 54% 44%; scale: 0.96; }
+}
+
+/* Big Bounce: a ball that falls, squashes flat on the floor and bounces back up, its shadow under it growing as it
+   lands */
+.miner-prestige.is-bounce {
+  --view: var(--miner-bounce);
+  --view-2: #ffd1f1;
+}
+
+.miner-prestige.is-bounce .miner-art-floor {
+  width: 56%;
+  height: 8%;
+  align-self: end;
+  margin-bottom: 14%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--view) 45%, transparent), transparent);
+  animation: miner-bounce-shadow calc(1.4s / var(--spin)) ease-in infinite;
+}
+
+.miner-prestige.is-bounce .miner-art-ball {
+  width: 34%;
+  height: 34%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, var(--view-2) 24%, var(--view) 58%, color-mix(in srgb, var(--view) 40%, #2a0020));
+  box-shadow: 0 0 30px 6px color-mix(in srgb, var(--view) 55%, transparent);
+  transform-origin: 50% 100%;
+  animation: miner-bounce-ball calc(1.4s / var(--spin)) infinite;
+}
+
+@keyframes miner-bounce-ball {
+  0%, 100% { translate: 0 -55%; scale: 1; animation-timing-function: ease-in; }
+  45% { translate: 0 62%; scale: 1; }
+  52% { translate: 0 66%; scale: 1.25 0.75; animation-timing-function: ease-out; }
+  60% { translate: 0 58%; scale: 0.95 1.08; }
+}
+
+@keyframes miner-bounce-shadow {
+  0%, 100% { scale: 0.45; opacity: 0.4; }
+  52% { scale: 1.1; opacity: 1; }
+}
+
+/* The Bounce tree's cards, tinted pink; the ones had are dimmed a little */
+.miner-shop-item.is-bounce {
+  --shop-tint: var(--miner-bounce);
+}
+
+.miner-shop-item.is-bounce.is-owned {
+  opacity: 0.75;
 }
 
 /* Locked: grey and holding still */
@@ -5300,6 +5351,10 @@
   --view: var(--miner-strange);
 }
 
+.miner-prestige-dialog.is-bounce {
+  --view: var(--miner-bounce);
+}
+
 .miner-prestige-dialog h2 {
   color: var(--view);
 }
@@ -5889,19 +5944,20 @@
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="gauntlet"] { --rock-light: #fff1a0; --rock: #ff7a1a; --rock-dark: #4a0a00; --rock-glow: rgba(255, 90, 0, 0.6); }
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="engineCore"] { --rock-light: #e0ffff; --rock: #2fd4e8; --rock-dark: #0a2a4a; --rock-glow: rgba(60, 230, 255, 0.55); }
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="ignition"] { --rock-light: #ffffff; --rock: #ffd23a; --rock-dark: #c0200a; --rock-glow: rgba(255, 200, 60, 0.7); }
+:is(.miner-asteroid, .miner-shop-swatch)[data-skin="bounced"] { --rock-light: #ffe3f6; --rock: #ff7ad9; --rock-dark: #5a0a44; --rock-glow: rgba(255, 122, 217, 0.6); }
 
 :is(.miner-asteroid, .miner-shop-swatch):is([data-skin="nakedSingularity"], [data-skin="ironUniverse"], [data-skin="handsOnly"], [data-skin="gauntlet"],
-  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"]) {
+  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"], [data-skin="bounced"]) {
   animation: var(--skin-animation);
 }
 
 .miner-asteroid:is([data-skin="nakedSingularity"], [data-skin="ironUniverse"], [data-skin="handsOnly"], [data-skin="gauntlet"],
-  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"]).is-hit {
+  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"], [data-skin="bounced"]).is-hit {
   animation: miner-hit 0.15s ease, var(--skin-animation);
 }
 
 .miner-asteroid:is([data-skin="nakedSingularity"], [data-skin="ironUniverse"], [data-skin="handsOnly"], [data-skin="gauntlet"],
-  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"]).is-hit-again {
+  [data-skin="engineCore"], [data-skin="ignition"], [data-skin="molten"], [data-skin="starforged"], [data-skin="firstLight"], [data-skin="bounced"]).is-hit-again {
   animation: miner-hit-again 0.15s ease, var(--skin-animation);
 }
 
@@ -5911,6 +5967,14 @@
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="gauntlet"] { --skin-animation: miner-skin-gauntlet 1.6s ease-in-out infinite alternate; }
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="engineCore"] { --skin-animation: miner-skin-core 2.4s ease-in-out infinite alternate; }
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="ignition"] { --skin-animation: miner-skin-ignition 1.2s ease-in-out infinite alternate; }
+/* Big Bounce's: squashes and springs back, like the ball in its view */
+:is(.miner-asteroid, .miner-shop-swatch)[data-skin="bounced"] { --skin-animation: miner-skin-bounce 1.4s ease-in-out infinite; }
+
+@keyframes miner-skin-bounce {
+  0%, 100% { scale: 1; }
+  45% { scale: 1.08 0.9; }
+  60% { scale: 0.95 1.06; }
+}
 
 /* A black hole whose light ring flares and dims */
 @keyframes miner-skin-singularity {
@@ -5953,6 +6017,14 @@
 /* A player's title on the leaderboard, small under their name */
 .miner-board-title {
   font-weight: 600;
+}
+
+/* How many Big Bounces a player has made, next to their name (x3), in the Big Bounce's pink */
+.miner-board-bounces {
+  margin-left: 4px;
+  font-size: 0.8em;
+  font-weight: 700;
+  color: var(--miner-bounce);
 }
 
 @media (prefers-reduced-motion: reduce) {
