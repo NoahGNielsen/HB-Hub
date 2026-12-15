@@ -187,9 +187,10 @@ function termsNumber(int $number): string
                         </p>
                         <ul>
                             <li><strong>Chips er ikke penge.</strong> De kan ikke veksles til penge, gavekort eller andet, og gevinster i casinoet kan ikke udbetales.</li>
-                            <li>Du må ikke købe, sælge eller spille om chips, konti eller casinoresultater for rigtige penge eller ting, hverken på HB Hub eller andre steder, bortset fra køb direkte hos ejeren, se <a href="#chips-koeb">nedenfor</a>.</li>
+                            <li>Du må ikke købe, sælge eller spille om chips, konti eller casinoresultater for rigtige penge eller ting, hverken på HB Hub eller andre steder.</li>
+                            <li>Chips kan ikke købes for rigtige penge, heller ikke hos ejeren. Alle chips er gratis.</li>
                             <li>Drikkepenge til dealeren i Blackjack er kun for sjov: chipsene går til huset, giver ingen fordel i spillet og kan ikke fås tilbage.</li>
-                            <li>Side-admins kan tilføje og fratage chips, fx for at tilføje chips i de sjældne tilfælde, hvor nogen har købt dem, eller rette og nulstille saldoer efter fejl eller snyd.</li>
+                            <li>Side-admins kan tilføje og fratage chips, fx for at rette og nulstille saldoer efter fejl eller snyd.</li>
                         </ul>
                         <h3>Legechips i de gratis spil</h3>
                         <p>
@@ -197,30 +198,6 @@ function termsNumber(int $number): string
                             Legechips har ingen værdi, gælder kun, til siden lukkes eller genindlæses, fornyes, når de slipper op, og
                             overføres aldrig til en konto.
                         </p>
-                        <h3 id="chips-koeb">Køb af chips</h3>
-                        <p>
-                            Chips er gratis, og casinoet er lavet til at blive spillet med de gratis chips. At købe chips er
-                            <strong>ikke en almindelig del af HB Hub</strong>, men en undtagelse, som ejeren kun gør i enkelte
-                            tilfælde. Der findes ingen betaling på siden, og du skal aldrig købe chips for at kunne bruge HB Hub
-                            eller spille i casinoet.
-                        </p>
-                        <ul>
-                            <li>
-                                Ekstra chips kan kun købes direkte fra ejeren af HB Hub til
-                                <?= termsNumber(HBHUB_CASINO_CHIPS_PER_KRONE) ?> chips pr. 1 kr., som beskrevet på siden
-                                <a href="/casino/buy-chips">Buy chips</a>.
-                            </li>
-                            <li>Ejeren bestemmer selv, om et køb kan lade sig gøre, og kan sige nej uden at give en grund. Ingen har krav på at kunne købe chips.</li>
-                            <li>
-                                <strong>Er du under 18 år, kan du aldrig købe chips.</strong> Det er der ingen undtagelser fra.
-                            </li>
-                            <li>Købte chips er almindelige chips. De kan tabes i spillene, og ovenstående regler gælder også for dem.</li>
-                            <li>
-                                <strong>Køb refunderes ikke.</strong> Det gælder også, hvis du bliver udelukket, sletter din konto,
-                                eller casinoet bliver blokeret af dig selv eller en admin, og hvis købte chips tabes, rettes eller
-                                nulstilles.
-                            </li>
-                        </ul>
                         <p class="legal-note">
                             Du kan blokere casinoet og spillene for dig selv under <a href="/settings">indstillinger</a>, fx i
                             skoletiden. Føles spil, også om rigtige penge, som et problem, kan du få gratis og anonym hjælp hos
