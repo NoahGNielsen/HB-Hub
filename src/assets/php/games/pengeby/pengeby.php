@@ -1,6 +1,6 @@
 <?php
 // Pengeby's save, kept on the server so your character follows your account instead of one browser. The game itself
-// is pengeby.dk's own code (assets/pengebyGame/), which HB Hub doesn't change: it keeps everything about the player in
+// is pengeby.dk's own code (assets/games/pengebyGame/), which HB Hub doesn't change: it keeps everything about the player in
 // one object, `user` in game.js (name and looks, wallet, inventory and where each thing stands in the house, wishlist,
 // which places were visited, the family game's names), and on pengeby.dk wrote it to localStorage as JSON
 // ("pengeby-user") with updateUserCookie() and read it back with getUserCookie(). assets/js/pengebyFrame.js swaps

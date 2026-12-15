@@ -6,7 +6,7 @@ Zupa and tekstur, about 2019: `game.js` says version 1.3, PixiJS 5.2.0). Pengeby
 belong to Danske Bank; HB Hub hosts this copy so the game can still be played, and changes none of its code.
 
 `games/pengeby/play.php` is the page the game runs in (pengeby.dk's `index.html`, rewritten for HB Hub's CSP), shown in
-an iframe on `games/pengeby/`. It sets `<base href="/assets/pengebyGame/">`, because the game asks for its files with
+an iframe on `games/pengeby/`. It sets `<base href="/assets/games/pengebyGame/">`, because the game asks for its files with
 addresses relative to the page.
 
 ## Where the files are from

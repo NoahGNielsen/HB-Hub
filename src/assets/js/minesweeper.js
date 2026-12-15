@@ -1,4 +1,4 @@
-// Minesweeper's page (games/minesweeper/): everything around the game. The game itself is in assets/minesweeper/js/,
+// Minesweeper's page (games/minesweeper/): everything around the game. The game itself is in assets/games/minesweeper/js/,
 // right on the page (data-minesweeper-game), and is loaded after this file, so these listeners are there for the
 // first board's "new".
 // It listens for the game's minesweeper:* events on the document (main.js sends them): "new" (a new board, detail

@@ -890,17 +890,17 @@
   opacity: 0.8;
 }
 
-/* Minesweeper's two fonts, from the game's own folder (assets/minesweeper/css/, like in its main.css): Press Start's
+/* Minesweeper's two fonts, from the game's own folder (assets/games/minesweeper/css/, like in its main.css): Press Start's
    pixel letters, which go chunky on hover, and Digital Dismay's red clock digits on black, which light up on hover */
 @font-face {
   font-family: "Press Start";
-  src: url("/assets/minesweeper/css/prstart.ttf") format("truetype");
+  src: url("/assets/games/minesweeper/css/prstart.ttf") format("truetype");
   font-display: swap;
 }
 
 @font-face {
   font-family: "Digital Dismay";
-  src: url("/assets/minesweeper/css/digital-dismay.otf") format("opentype");
+  src: url("/assets/games/minesweeper/css/digital-dismay.otf") format("opentype");
   font-display: swap;
 }
 

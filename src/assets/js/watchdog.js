@@ -55,7 +55,7 @@
     // - connect.facebook.net: Facebook's, Instagram's and Messenger's built-in browsers add .../pcm.js to every page
     //   they open, a file the site never asks for.
     // - unity3d.com, id.net, y8.com, dreamlo.com: the trackers, ads and logins built into Slope's Unity game
-    //   (assets/slopeGame/: Unity's analytics, the id.net/y8 portal it came from, dreamlo's high scores). The CSP blocks
+    //   (assets/games/slopeGame/: Unity's analytics, the id.net/y8 portal it came from, dreamlo's high scores). The CSP blocks
     //   all of them on purpose, so every game would fill the log with them ("Blocked by CSP", then "No answer").
     const IGNORED_HOSTS = ['connect.facebook.net', 'unity3d.com', 'id.net', 'y8.com', 'dreamlo.com'];
 

@@ -73,6 +73,7 @@ src/                     web root (everything here is uploaded)
                          sitemap.xml + llms.txt. Game pages include the games' own rules.php files; update the text when a feature changes
   assets/php/            all shared PHP (libraries, not pages); game logic in casino/<game>/ and games/<game>/
   assets/js/, assets/css/  one file per page/feature
+  assets/games/          third-party games that come as a whole folder of their own (Doom, Minesweeper, Pengeby, Slope)
 docs/                    public docs (start at docs/index.md)
 config-examples/         hbHubSiteConfig.example.php - template for the real config
 tools/                   console scripts for testing by hand (not uploaded): slotsEffectsTest.js fakes slot wins,

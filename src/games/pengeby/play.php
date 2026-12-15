@@ -4,12 +4,12 @@
 // whole window: it sizes its canvas to the window (1024 x 704 is what it draws in), puts its name fields at fixed
 // places in it, and styles html and body. The iframe gives it that window, and assets/js/pengeby.js scales it to the
 // page's column.
-// The game's files are in assets/pengebyGame/ (README.md there says where they're from and what HB Hub changed). The
+// The game's files are in assets/games/pengebyGame/ (README.md there says where they're from and what HB Hub changed). The
 // game asks for them with addresses relative to the page (images/..., files/..., gameadmin/getcontent/...), so the
 // <base> below points those at that folder. This markup is pengeby.dk's own index.html, minus what HB Hub's CSP
 // doesn't allow: its inline styles are in assets/css/pengebyFrame.css, and its inline script and onclick attributes
 // are in assets/js/pengebyFrame.js, which also saves the game to the account instead of the browser (see there).
-// jQuery, GSAP and pixi-filters came from CDNs and are served from assets/pengebyGame/vendor/ now.
+// jQuery, GSAP and pixi-filters came from CDNs and are served from assets/games/pengebyGame/vendor/ now.
 // pengeby.dk's front page (the town gate with a play button) and the intro film it started (intro.js) aren't here:
 // pengebyFrame.js starts the game straight away, on its character screen, like the film's skip button did.
 // The game runs in the browser, but your character is saved on the server (HBHub-PengebySaves,
@@ -34,7 +34,7 @@ $pengebyTheme = 'wp-content/themes/pengeby2018/'; // the game's own stylesheets,
 <html class="no-js" lang="da">
 <head>
     <meta charset="utf-8">
-    <base href="/assets/pengebyGame/">
+    <base href="/assets/games/pengebyGame/">
     <title>Pengeby - HB Hub</title>
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="<?= $pengebyTheme ?>css/normalize.css">

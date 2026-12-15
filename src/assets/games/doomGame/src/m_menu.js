@@ -76,7 +76,7 @@ const GAMMA_MESSAGES = [GAMMALVL0, GAMMALVL1, GAMMALVL2, GAMMALVL3, GAMMALVL4];
 // M_CONT isn't a WAD lump; it's a user-supplied PNG in the project root for
 // the in-game "Continue" entry. Load it asynchronously — until it's ready
 // the menu's text fallback ("Continue") renders in its place.
-// HB Hub: from assets/doomGame/, not from the page's address
+// HB Hub: from assets/games/doomGame/, not from the page's address
 V_RegisterPNGPatch('M_CONT', new URL('../M_CONT.png', import.meta.url).href);
 
 // ---------- Menu structure ----------

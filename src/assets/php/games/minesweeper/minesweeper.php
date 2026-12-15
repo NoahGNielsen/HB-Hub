@@ -1,6 +1,6 @@
 <?php
 // Minesweeper's games, kept on the server so the leaderboard can trust them: the browser never knows where the mines
-// are, like Wordle never knows the word. The game in the frame (assets/minesweeper/js/main.js) sends each square it
+// are, like Wordle never knows the word. The game in the frame (assets/games/minesweeper/js/main.js) sends each square it
 // opens to games/minesweeper/move, and gets back the squares that opened (with their numbers). Flags stay in the
 // browser, they don't change anything here.
 // The mines are placed on the first click, away from the square clicked and the 8 around it, so the first click always

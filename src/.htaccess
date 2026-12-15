@@ -21,7 +21,7 @@ FileETag MTime Size
 # WebAssembly (the chat's JPEG XL codec) has to be sent as application/wasm for browsers to compile it as it downloads
 AddType application/wasm .wasm
 
-# The fonts (assets/fonts/, and Minesweeper's in assets/minesweeper/css/), in case the server's own list lacks them
+# The fonts (assets/fonts/, and Minesweeper's in assets/games/minesweeper/css/), in case the server's own list lacks them
 AddType font/woff2 .woff2
 AddType font/ttf .ttf
 AddType font/otf .otf

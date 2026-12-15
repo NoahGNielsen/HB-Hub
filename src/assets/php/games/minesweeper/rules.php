@@ -1,7 +1,7 @@
 <?php
 // The rules of Minesweeper as played here, shown on the Minesweeper page (games/minesweeper/) and in its help docs
 // (docs/games/minesweeper.php). In Danish, like the docs (a public page), also on the game. The game is
-// assets/minesweeper/js/main.js and cell.js, with the mines and the timing on the server
+// assets/games/minesweeper/js/main.js and cell.js, with the mines and the timing on the server
 // (assets/php/games/minesweeper/minesweeper.php, HBHUB_MINESWEEPER_SIZES has the boards and their mines), so change
 // them together.
 ?>

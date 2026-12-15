@@ -1,5 +1,5 @@
 /* Minesweeper's page (games/minesweeper/): loaded after casino.css, games.css and the game's own look
-   (assets/minesweeper/css/main.css). Only where the game's box sits on the page and the line above it with how the
+   (assets/games/minesweeper/css/main.css). Only where the game's box sits on the page and the line above it with how the
    last game went are here. */
 
 /* The game's box (data-minesweeper-game): as wide as the page, as tall as the game, with the page's rounded corners.

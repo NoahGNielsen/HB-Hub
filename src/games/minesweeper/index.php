@@ -2,7 +2,7 @@
 // Minesweeper: the classic, Windows 95 look and all. This is a normal Games page (side bar, back link, title, a
 // Leaderboard button and the rules under it, from assets/php/games/minesweeper/rules.php), with the game itself right
 // on the page (data-minesweeper-game): Nick Arocho's Minesweeper (see the credits), whose code is in
-// assets/minesweeper/ (main.js builds the board into #board, cell.js has the cells, and main.css, its look, only
+// assets/games/minesweeper/ (main.js builds the board into #board, cell.js has the cells, and main.css, its look, only
 // reaches inside .minesweeper-game). The mines are on the server for the leaderboard
 // (assets/php/games/minesweeper/minesweeper.php): main.js sends every square opened to the address in data-api. Only
 // the squares opened, the result and the time are kept, and a game closed halfway can't be picked up again: it counts
@@ -29,7 +29,7 @@ if ($guestGame === null) {
     <?php $headerHomeNav = $guestGame !== null; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
-    <link rel="stylesheet" href="/assets/minesweeper/css/main.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/minesweeper/css/main.css') ?>">
+    <link rel="stylesheet" href="/assets/games/minesweeper/css/main.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/minesweeper/css/main.css') ?>">
     <link rel="stylesheet" href="/assets/css/minesweeper.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/minesweeper.css') ?>">
     <?php if ($guestGame !== null): ?>
         <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/guestGames/head.php'; ?>
@@ -76,11 +76,11 @@ if ($guestGame === null) {
             </div>
             <section id="footer">
                 <div id="size-btns">
-                    <div class="size-btn"><button type="button" id="size-9"><img src="/assets/minesweeper/images/easy.png" alt=""> Easy</button></div>
-                    <div class="size-btn"><button type="button" id="size-16"><img src="/assets/minesweeper/images/medium.png" alt=""> Medium</button></div>
-                    <div class="size-btn"><button type="button" id="size-30"><img src="/assets/minesweeper/images/hard.png" alt=""> Hard</button></div>
+                    <div class="size-btn"><button type="button" id="size-9"><img src="/assets/games/minesweeper/images/easy.png" alt=""> Easy</button></div>
+                    <div class="size-btn"><button type="button" id="size-16"><img src="/assets/games/minesweeper/images/medium.png" alt=""> Medium</button></div>
+                    <div class="size-btn"><button type="button" id="size-30"><img src="/assets/games/minesweeper/images/hard.png" alt=""> Hard</button></div>
                 </div>
-                <div id="clock"><em>"Shift + Click"</em> or right click to toggle <img src="/assets/minesweeper/images/flag.png" alt="a flag"></div>
+                <div id="clock"><em>"Shift + Click"</em> or right click to toggle <img src="/assets/games/minesweeper/images/flag.png" alt="a flag"></div>
             </section>
         </div>
 
@@ -94,7 +94,7 @@ if ($guestGame === null) {
     <?php endif; ?>
     <?php $hbHubShowSiteFooter = $guestGame !== null; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>
     <script src="/assets/js/minesweeper.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/minesweeper.js') ?>" defer></script>
-    <script src="/assets/minesweeper/js/cell.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/minesweeper/js/cell.js') ?>" defer></script>
-    <script src="/assets/minesweeper/js/main.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/minesweeper/js/main.js') ?>" defer></script>
+    <script src="/assets/games/minesweeper/js/cell.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/minesweeper/js/cell.js') ?>" defer></script>
+    <script src="/assets/games/minesweeper/js/main.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/minesweeper/js/main.js') ?>" defer></script>
 </body>
 </html>

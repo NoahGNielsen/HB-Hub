@@ -1,5 +1,5 @@
 <?php
-// Minesweeper's JSON, for the game in the frame (assets/minesweeper/js/main.js, on frame.php). POST only:
+// Minesweeper's JSON, for the game in the frame (assets/games/minesweeper/js/main.js, on frame.php). POST only:
 //   action=open, row and col (the square, from 0 at the top left), and either game (the id the first answer gave) or,
 //   for the first click of a new game, size (9, 16 or 30), which starts it and places the mines.
 // Answers with what opened (hbHubMinesweeperOpen() in assets/php/games/minesweeper/minesweeper.php):

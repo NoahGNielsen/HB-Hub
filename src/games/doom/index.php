@@ -1,14 +1,14 @@
 <?php
 // Doom: the shareware version of id Software's Doom (1993, Episode 1), played in mrdoob's three-doom, a port of Doom's
 // C source to JavaScript and Three.js (see the credits). This is a normal Games page (side bar, back link, title) with
-// the game right on the page, like Slope. Its files are in assets/doomGame/ (README.md there says where they're from
+// the game right on the page, like Slope. Its files are in assets/games/doomGame/ (README.md there says where they're from
 // and what HB Hub changed): src/i_main.js starts it, and it draws in #container (Three.js' WebGL canvas, which it adds)
 // with #overlay on top (its 2D screens: menus, status bar, automap), both in .doom-screen, sized by assets/css/doom.css
 // as tall as the screen; assets/js/doom.js scrolls the page to it when it's clicked.
 // It has a tile on the Games home (games-skin-doom in games.css), but no leaderboard and nothing on the server: the
 // game runs in the browser only, and keeps its settings and saved games in localStorage (doom:defaults, doom:save:<slot>,
 // on the privacy page). The game's own menu (Esc) has its sound volumes, so there's no Sound button.
-// The site's CSP needs nothing extra (no eval, no workers, no import map: Three.js is served from assets/doomGame/three/).
+// The site's CSP needs nothing extra (no eval, no workers, no import map: Three.js is served from assets/games/doomGame/three/).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
@@ -20,7 +20,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
     <link rel="stylesheet" href="/assets/css/doom.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/doom.css') ?>">
-    <script type="module" src="/assets/doomGame/src/i_main.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/doomGame/src/i_main.js') ?>"></script>
+    <script type="module" src="/assets/games/doomGame/src/i_main.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/doomGame/src/i_main.js') ?>"></script>
     <script src="/assets/js/doom.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/doom.js') ?>" defer></script>
     <title>Doom (1993) - HB Hub</title>
     <meta name="robots" content="noindex">
