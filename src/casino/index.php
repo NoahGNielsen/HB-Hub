@@ -291,7 +291,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                             <?php if ($casinoSpins !== []): ?>
                                 <?php // Newest first, in the wheel's colours, and the colour in words for screen readers ?>
                                 <span class="casino-home-spins">
-                                    <span class="casino-home-spins-label">Your spins<span class="casino-sr-only">, newest first</span>:</span>
+                                    <span class="casino-home-spins-label"> Spins<span class="casino-sr-only">, newest first</span>:</span>
                                     <?php foreach ($casinoSpins as $casinoSpin): ?>
                                         <span class="casino-home-spin is-<?= $casinoSpin['color'] ?>"><?= $casinoSpin['number'] ?><span class="casino-sr-only"> <?= $casinoSpin['color'] ?>,</span></span>
                                     <?php endforeach; ?>
