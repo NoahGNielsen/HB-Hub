@@ -28,7 +28,8 @@
 //   source and page, with how many were guests and the last day it happened (counts in HBHub-PageSources, same file)
 // - Casino: the chips in everyone's wallets, and each game's rounds, players, chips bet and what the house won or
 //   lost in the last 7 days, with a total
-// - Games: each game's games played and players in the last 7 days, and games played ever
+// - Games: each game's games played and players in the last 7 days, and games played ever (Solitaire, Doom and
+//   Pengeby keep nothing on the server, so only their page views of the last 7 days)
 //   (both panels show a small + or - under each number: the change from a week before)
 // The casino's and the games' tables keep their times in UTC (UTC_TIMESTAMP()), the users', chats' and messages' in
 // the database's own time (NOW(), CURDATE()), so each query goes by its table's clock.
@@ -180,10 +181,17 @@ function adminOverviewCasino(PDO $db, int $weeksAgo = 0): array
  * Mining Inc.'s players are null then, as a save only keeps when it was last saved; its saves a week ago go by when
  * each game was started ("started" in saveState, Unix ms; one without it counts as older).
  *
- * @return array<string, array{week: ?int, players: ?int, ever: int}> the game's name => its numbers
+ * Solitaire, Doom and Pengeby run in the browser only and keep nothing on the server, so all that's known about them
+ * is how many times their page was opened (HBHub-PageViews, adminOverviewGameViews()): that's their "views", and their
+ * games, players and ever are null.
+ *
+ * @return array<string, array{week: ?int, players: ?int, ever: ?int, views?: int}> the game's name => its numbers, in
+ *     the Games home's order
  */
 function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
 {
+    $views = adminOverviewGameViews($db, $weeksAgo);
+    $viewsOnly = static fn(string $path): array => ['week' => null, 'players' => null, 'ever' => null, 'views' => $views[$path] ?? 0];
     $from = 'UTC_TIMESTAMP() - INTERVAL ' . (7 * ($weeksAgo + 1)) . ' DAY';
     $to = 'UTC_TIMESTAMP() - INTERVAL ' . (7 * $weeksAgo) . ' DAY';
     // One game in the multiplayer games' tables: its room and the second it ended (see above)
@@ -217,6 +225,13 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
                 ' . $countGames($inEver) . '
             FROM `' . $table . '` WHERE (' . $finished . ')')->fetch(PDO::FETCH_NUM);
         $games[$name] = ['week' => (int) $week, 'players' => (int) $players, 'ever' => (int) $ever];
+        // The browser-only games go where they are on the Games home
+        if ($name === 'Color Connect') {
+            $games['Solitaire'] = $viewsOnly('/games/solitaire/');
+        } elseif ($name === 'Slope') {
+            $games['Doom (1993)'] = $viewsOnly('/games/doom/');
+            $games['Pengeby'] = $viewsOnly('/games/pengeby/');
+        }
     }
     if ($weeksAgo > 0) {
         $ever = $db->query('SELECT COUNT(*) FROM `HBHub-MinerSaves`
@@ -227,6 +242,30 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
     [$players, $ever] = $db->query('SELECT COALESCE(SUM(saveUpdatedTimestamp >= ' . $from . '), 0), COUNT(*) FROM `HBHub-MinerSaves`')->fetch(PDO::FETCH_NUM);
     $games['Ore Mining Inc.'] = ['week' => null, 'players' => (int) $players, 'ever' => (int) $ever];
     return $games;
+}
+
+/**
+ * How many times the browser-only games' pages (Solitaire, Doom, Pengeby) were opened in the last 7 days (today and
+ * the 6 days before, as page views are kept per day, like "Most visited pages"), or the 7 days before that for
+ * $weeksAgo 1. Only what header.php counted: not Pengeby's game frame (games/pengeby/play.php has no header), and not
+ * people who turned "Anonymous usage statistics" off. The address without its last slash counts too, in case one
+ * ever gets a row.
+ *
+ * @return array<string, int> the page's path with its slash, like /games/doom/ => views
+ */
+function adminOverviewGameViews(PDO $db, int $weeksAgo): array
+{
+    $statement = $db->prepare('SELECT viewPath, SUM(viewCount) FROM `HBHub-PageViews`
+        WHERE viewPath IN (\'/games/solitaire/\', \'/games/solitaire\', \'/games/doom/\', \'/games/doom\', \'/games/pengeby/\', \'/games/pengeby\')
+            AND viewDate > CURDATE() - INTERVAL ? DAY AND viewDate <= CURDATE() - INTERVAL ? DAY
+        GROUP BY viewPath');
+    $statement->execute([7 * ($weeksAgo + 1), 7 * $weeksAgo]);
+    $views = [];
+    foreach ($statement->fetchAll(PDO::FETCH_NUM) as [$path, $count]) {
+        $path = rtrim($path, '/') . '/';
+        $views[$path] = ($views[$path] ?? 0) + (int) $count;
+    }
+    return $views;
 }
 
 /**
@@ -829,11 +868,18 @@ $adminActivePercent = $adminTotals['accounts'] > 0 ? round($adminTotals['seenDay
                             <tbody>
                                 <?php foreach ($adminGames as $name => $game): ?>
                                     <?php $before = $adminGamesBefore[$name]; ?>
-                                    <tr<?= $game['players'] === 0 ? ' class="is-quiet"' : '' ?>>
+                                    <?php $viewsOnly = isset($game['views']); // Solitaire, Doom, Pengeby: nothing on the server but page views ?>
+                                    <tr<?= ($viewsOnly ? $game['views'] : $game['players']) === 0 ? ' class="is-quiet"' : '' ?>>
                                         <th scope="row"><?= htmlspecialchars($name) ?></th>
-                                        <td><?= $game['week'] !== null ? number_format($game['week']) . adminOverviewDeltaHtml($game['week'], $before['week']) : '<span class="admin-muted" title="It has no games, only saves">–</span>' ?></td>
-                                        <td><?= number_format($game['players']) . adminOverviewDeltaHtml($game['players'], $before['players']) ?></td>
-                                        <td><?= number_format($game['ever']) . ($game['week'] === null ? ' <span class="admin-small">saves</span>' : '') . adminOverviewDeltaHtml($game['ever'], $before['ever']) ?></td>
+                                        <?php if ($viewsOnly): ?>
+                                            <td><?= number_format($game['views']) ?> <span class="admin-small">views</span><?= adminOverviewDeltaHtml($game['views'], $before['views']) ?></td>
+                                            <td><span class="admin-muted" title="It keeps nothing on the server, so who played isn't known">–</span></td>
+                                            <td><span class="admin-muted" title="Page views are only kept for <?= HBHUB_PAGE_VIEWS_KEEP_DAYS ?> days">–</span></td>
+                                        <?php else: ?>
+                                            <td><?= $game['week'] !== null ? number_format($game['week']) . adminOverviewDeltaHtml($game['week'], $before['week']) : '<span class="admin-muted" title="It has no games, only saves">–</span>' ?></td>
+                                            <td><?= number_format($game['players']) . adminOverviewDeltaHtml($game['players'], $before['players']) ?></td>
+                                            <td><?= number_format($game['ever']) . ($game['week'] === null ? ' <span class="admin-small">saves</span>' : '') . adminOverviewDeltaHtml($game['ever'], $before['ever']) ?></td>
+                                        <?php endif; ?>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
