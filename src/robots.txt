@@ -121,7 +121,6 @@ User-agent: DuckAssistBot
 Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /assets/php/
-Disallow: /.well-known/
 Disallow: /admin/
 
 # Internet Archive (Wayback Machine): allowed on purpose for the rest of the public pages, but
@@ -131,7 +130,6 @@ User-agent: ia_archiver
 Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /assets/php/
-Disallow: /.well-known/
 Disallow: /admin/
 Disallow: /legal/
 Disallow: /docs/
@@ -141,7 +139,6 @@ User-agent: *
 Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /assets/php/
-Disallow: /.well-known/
 Disallow: /admin/
 
 Sitemap: https://hbhub.noahgajnielsen.dk/sitemap.xml
