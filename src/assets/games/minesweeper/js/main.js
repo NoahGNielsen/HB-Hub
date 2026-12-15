@@ -6,7 +6,7 @@
 // (index.php, the data-minesweeper-game box). Changed for HB Hub:
 // - the game sits right on an HB Hub page, so it only looks for cells inside its own #board (the original searched
 //   the whole document, which had nothing else in it)
-// - the pictures are linked from /assets/minesweeper/images/, and the Read Me/Source Code links open safely in a new tab
+// - the pictures are linked from /assets/games/minesweeper/images/, and the Read Me/Source Code links open safely in a new tab
 // - a click on a difficulty button's picture (not just its text) picks it too, instead of breaking the board
 // - a right click flags a cell too, a flag can be taken off again when the mine counter is at 0, and a click doesn't
 //   open a flagged cell
@@ -23,9 +23,9 @@
 //   extension: anything whose event isn't isTrusted; an auto clicker program outside the browser makes real clicks) stops the game and tells the server, which ends it as scripted (caught()).
 (function() {
 /*----- constants -----*/
-var bombImage = '<img src="/assets/minesweeper/images/bomb.png" alt="Mine">';
-var flagImage = '<img src="/assets/minesweeper/images/flag.png" alt="Flag">';
-var wrongBombImage = '<img src="/assets/minesweeper/images/wrong-bomb.png" alt="Wrong flag">'
+var bombImage = '<img src="/assets/games/minesweeper/images/bomb.png" alt="Mine">';
+var flagImage = '<img src="/assets/games/minesweeper/images/flag.png" alt="Flag">';
+var wrongBombImage = '<img src="/assets/games/minesweeper/images/wrong-bomb.png" alt="Wrong flag">'
 var sizeLookup = {
   '9': {totalBombs: 10, tableWidth: '245px'},
   '16': {totalBombs: 40, tableWidth: '420px'},
@@ -217,8 +217,8 @@ function buildTable() {
   var topRow = `
   <tr>
     <td class="menu" id="window-title-bar" colspan="${size}">
-      <div id="window-title"><img src="/assets/minesweeper/images/mine-menu-icon.png" alt=""> Minesweeper</div>
-      <div id="window-controls"><img src="/assets/minesweeper/images/window-controls.png" alt=""></div>
+      <div id="window-title"><img src="/assets/games/minesweeper/images/mine-menu-icon.png" alt=""> Minesweeper</div>
+      <div id="window-controls"><img src="/assets/games/minesweeper/images/window-controls.png" alt=""></div>
     </td>
   <tr>
     <td class="menu" id="folder-bar" colspan="${size}">
@@ -231,7 +231,7 @@ function buildTable() {
       <td class="menu" colspan="${size}">
           <section id="status-bar">
             <div id="bomb-counter">000</div>
-            <div id="reset"><img src="/assets/minesweeper/images/smiley-face.png" alt="New game"></div>
+            <div id="reset"><img src="/assets/games/minesweeper/images/smiley-face.png" alt="New game"></div>
             <div id="timer">000</div>
           </section>
       </td>
@@ -307,7 +307,7 @@ function render() {
     }
   });
   if (hitBomb) {
-    document.getElementById('reset').innerHTML = '<img src="/assets/minesweeper/images/dead-face.png" alt="New game">';
+    document.getElementById('reset').innerHTML = '<img src="/assets/games/minesweeper/images/dead-face.png" alt="New game">';
     runCodeForAllCells(function(cell) {
       if (!cell.bomb && cell.flagged) {
         var td = boardEl.querySelector(`[data-row="${cell.row}"][data-col="${cell.col}"]`);
@@ -315,7 +315,7 @@ function render() {
       }
     });
   } else if (winner) {
-    document.getElementById('reset').innerHTML = '<img src="/assets/minesweeper/images/cool-face.png" alt="New game">';
+    document.getElementById('reset').innerHTML = '<img src="/assets/games/minesweeper/images/cool-face.png" alt="New game">';
     clearInterval(timerId);
   }
 };

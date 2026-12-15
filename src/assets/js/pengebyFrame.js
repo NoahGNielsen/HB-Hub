@@ -1,6 +1,6 @@
 // Pengeby's own document (games/pengeby/play, in the iframe on games/pengeby/): what pengeby.dk's index.html did in
 // inline scripts and onclick attributes, which HB Hub's CSP doesn't run, and saving the game to the account. Loaded in
-// the head, before the game's own scripts (assets/pengebyGame/), so the settings they read as they load are there
+// the head, before the game's own scripts (assets/games/pengebyGame/), so the settings they read as they load are there
 // first; the rest waits for the page, by which time jQuery and the game (game.js) have loaded too.
 // - Which country's version this is: siteURL, siteCountry and languageVersion, globals the game reads (Danish).
 // - Starting the game: pengeby.dk opened on a front page whose play button started an intro film (intro.js), and the

@@ -2,7 +2,7 @@
 
 import { I_Error } from './i_system.js';
 
-// HB Hub: the game's files (doom1.wad) are in assets/doomGame/, not next to the page (games/doom/), so a relative
+// HB Hub: the game's files (doom1.wad) are in assets/games/doomGame/, not next to the page (games/doom/), so a relative
 // path is read from there instead of from the page's address.
 const GAME_FOLDER = new URL('../', import.meta.url);
 

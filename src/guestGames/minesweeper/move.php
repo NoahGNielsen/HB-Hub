@@ -1,6 +1,6 @@
 <?php
 // The guest Minesweeper's JSON (/play/minesweeper/move), for the game in the frame on /play/minesweeper
-// (assets/minesweeper/js/main.js): the same as games/minesweeper/move for members, but the game comes and goes as a
+// (assets/games/minesweeper/js/main.js): the same as games/minesweeper/move for members, but the game comes and goes as a
 // sealed token instead of being stored (see assets/php/guestGames/guestGames.php and hbHubMinesweeperGuestOpen() in
 // assets/php/games/minesweeper/minesweeper.php). The token is what the members' answers have as the game's id
 // ("game"), so main.js plays both the same way and only keeps it in the page. POST only:

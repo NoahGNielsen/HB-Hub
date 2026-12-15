@@ -1,7 +1,7 @@
 /*
- * Doom (games/doom/): the page round the game, and the box it draws in. The game itself (assets/doomGame/) adds a
+ * Doom (games/doom/): the page round the game, and the box it draws in. The game itself (assets/games/doomGame/) adds a
  * WebGL canvas to #container and paints its menus, status bar and automap on #overlay on top of it, both filling
- * .doom-screen. It sizes both to #container (its gameSize() in assets/doomGame/src/i_video.js, an HB Hub change), and
+ * .doom-screen. It sizes both to #container (its gameSize() in assets/games/doomGame/src/i_video.js, an HB Hub change), and
  * keeps Doom's own 4:3 picture in the middle, with black bars round it if the box is another shape.
  */
 

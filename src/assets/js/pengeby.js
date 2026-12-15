@@ -1,6 +1,6 @@
 // Pengeby (games/pengeby/): fits the game to its box, and scrolls the page to it when you click it.
 // - The game runs in an iframe that's always 1024 x 704, the size it draws at (GAME_WIDTH in
-//   assets/pengebyGame/.../js/game.js). Its box (.pengeby-screen) is as wide as the page's column, in the same shape
+//   assets/games/pengebyGame/.../js/game.js). Its box (.pengeby-screen) is as wide as the page's column, in the same shape
 //   (assets/css/pengeby.css), so this sets --pengeby-scale on the box to its width over 1024 whenever it changes size,
 //   and the CSS scales the frame by that. The game inside never knows: its window stays 1024 x 704.
 // - The box is as tall as the screen under the top bar, so with the back link, title and intro above it, its bottom is

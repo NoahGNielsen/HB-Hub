@@ -1,6 +1,6 @@
 <?php
 // Slope's games, kept on the server for the leaderboard and the admin panel's Overview. The game itself is Slope's own
-// Unity WebGL build (assets/slopeGame/), which we can't change or replay, so unlike Snake and Tetris the server can't
+// Unity WebGL build (assets/games/slopeGame/), which we can't change or replay, so unlike Snake and Tetris the server can't
 // check a score: it takes the number the page sends, and only throws out the ones that can't be real.
 //
 // How the page gets the score (assets/js/slope.js): the build calls window.LoadAd() every time the ball dies (a hook

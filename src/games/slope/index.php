@@ -1,7 +1,7 @@
 <?php
 // Slope: roll a ball down an endless neon slope without falling off. This is a normal Games page (side bar, back
 // link, title) with the game right on the page: Slope's own Unity WebGL build (see the credits), whose files are in
-// assets/slopeGame/ (js/unityloader41.js is Unity's loader, data/slope.json says which .unityweb files to fetch, and
+// assets/games/slopeGame/ (js/unityloader41.js is Unity's loader, data/slope.json says which .unityweb files to fetch, and
 // css/style.css is the loading logo and bar, scoped to .webgl-content). assets/js/slope.js starts it in
 // #gameContainer. It has a tile on the Games home (games-skin-slope in games.css), and a Leaderboard button.
 // The game keeps its own best score in the browser (IndexedDB), but slope.js also sends each game's score to the server
@@ -24,9 +24,9 @@ $slopeGame = hbHubSlopeNew(hbHubDatabase(), (int) $hbHubUser['userId']);
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
-    <link rel="stylesheet" href="/assets/slopeGame/css/style.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/slopeGame/css/style.css') ?>">
-    <script src="/assets/slopeGame/js/UnityProgress.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/slopeGame/js/UnityProgress.js') ?>" defer></script>
-    <script src="/assets/slopeGame/js/unityloader41.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/slopeGame/js/unityloader41.js') ?>" defer></script>
+    <link rel="stylesheet" href="/assets/games/slopeGame/css/style.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/slopeGame/css/style.css') ?>">
+    <script src="/assets/games/slopeGame/js/UnityProgress.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/slopeGame/js/UnityProgress.js') ?>" defer></script>
+    <script src="/assets/games/slopeGame/js/unityloader41.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/slopeGame/js/unityloader41.js') ?>" defer></script>
     <script src="/assets/js/slope.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/slope.js') ?>" defer></script>
     <title>Slope - HB Hub</title>
     <meta name="robots" content="noindex">
@@ -53,7 +53,7 @@ $slopeGame = hbHubSlopeNew(hbHubDatabase(), (int) $hbHubUser['userId']);
         </div>
         <p class="casino-hint" data-slope-note aria-live="polite" hidden></p>
         <div class="webgl-content">
-            <div id="gameContainer" data-slope-game="<?= htmlspecialchars(json_encode($slopeGame)) ?>" data-slope-config="/assets/slopeGame/data/slope.json"></div>
+            <div id="gameContainer" data-slope-game="<?= htmlspecialchars(json_encode($slopeGame)) ?>" data-slope-config="/assets/games/slopeGame/data/slope.json"></div>
         </div>
     </main>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>

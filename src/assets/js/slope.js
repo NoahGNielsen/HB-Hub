@@ -1,7 +1,7 @@
 // Slope: starts the game on games/slope/, and sends each game's score to the server for the leaderboard. The game itself
-// is Slope's Unity WebGL build in assets/slopeGame/: this hands Unity's loader (assets/slopeGame/js/unityloader41.js,
+// is Slope's Unity WebGL build in assets/games/slopeGame/: this hands Unity's loader (assets/games/slopeGame/js/unityloader41.js,
 // loaded before this with defer) the element to draw in ([data-slope-game], #gameContainer) and the address of the
-// build's config (its data-slope-config, slope.json). UnityProgress (assets/slopeGame/js/UnityProgress.js) draws the
+// build's config (its data-slope-config, slope.json). UnityProgress (assets/games/slopeGame/js/UnityProgress.js) draws the
 // logo and loading bar while the files download. This used to be an inline <script>, which the CSP blocks.
 //
 // The score: we can't change the build, but it tells us enough from outside.

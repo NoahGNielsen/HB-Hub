@@ -163,7 +163,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                 <!-- A corner of a Minesweeper board around a flag: the squares around it open on hover -->
                 <div class="credits-mines" aria-hidden="true">
                     <i class="is-open">1</i><i class="is-open">1</i><i>1</i>
-                    <i class="is-open">1</i><i class="is-flag"><img src="/assets/minesweeper/images/flag.png" alt="" width="10" height="14"></i><i>1</i>
+                    <i class="is-open">1</i><i class="is-flag"><img src="/assets/games/minesweeper/images/flag.png" alt="" width="10" height="14"></i><i>1</i>
                     <i class="is-open">1</i><i>1</i><i>1</i>
                 </div>
                 <div class="credits-library-text">
@@ -196,9 +196,9 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                 </div>
             </div>
             <div class="credits-library">
-                <!-- Slope's own loading logo (assets/slopeGame/img/logo.png) on its dark loading screen -->
+                <!-- Slope's own loading logo (assets/games/slopeGame/img/logo.png) on its dark loading screen -->
                 <div class="credits-slope" aria-hidden="true">
-                    <img src="/assets/slopeGame/img/logo.png" alt="" width="154" height="130">
+                    <img src="/assets/games/slopeGame/img/logo.png" alt="" width="154" height="130">
                 </div>
                 <div class="credits-library-text">
                     <h3>Slope</h3>
@@ -246,10 +246,10 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                 </div>
             </div>
             <div class="credits-library">
-                <!-- Pengeby's own sign from the game (its Danish logo, assets/pengebyGame/images/universe/logo_dk.png) on
+                <!-- Pengeby's own sign from the game (its Danish logo, assets/games/pengebyGame/images/universe/logo_dk.png) on
                      the sky blue of its front page -->
                 <div class="credits-pengeby" aria-hidden="true">
-                    <img src="/assets/pengebyGame/images/universe/logo_dk.png" alt="">
+                    <img src="/assets/games/pengebyGame/images/universe/logo_dk.png" alt="">
                 </div>
                 <div class="credits-library-text">
                     <h3>Pengeby</h3>
@@ -381,7 +381,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
         </section>
 
         <!-- Fonts: the copies in assets/fonts/ (from Google Fonts, Raleway's static weights via Fontsource, each with its license next to it: OFL-*.txt), and Minesweeper's two,
-             which came with its code (assets/minesweeper/css/). hbhub-superscripts-*.woff2 are Raleway's superscript digits cut out
+             which came with its code (assets/games/minesweeper/css/). hbhub-superscripts-*.woff2 are Raleway's superscript digits cut out
              of Google's full font (mainStyle.css), renamed as the OFL asks of a changed copy -->
         <section class="credits-section" id="fonts" aria-labelledby="credits-fonts-title">
             <p class="home-kicker credits-kicker">Skrifttyper</p>
