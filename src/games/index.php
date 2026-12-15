@@ -1,7 +1,8 @@
 <?php
 // Games home (the Games section): every game, and what the user has going in them. Games use their own money inside
 // each game, not the casino's chips. Top to bottom:
-// - The title, and a line saying whether any game is waiting for the user's turn.
+// - The header (like the casino home's): the title, a line saying whether any game is waiting for the user's turn, and
+//   three numbers (games waiting for their turn, games going, games there are).
 // - Continue: the games the user has going (the game they sit at in Matador, Chess, UNO and Doodle Chain, a saved
 //   Matador game, today's Wordle, an unfinished puzzle), the ones waiting for their turn first and marked in orange.
 //   Not there when they have nothing going.
@@ -69,10 +70,21 @@ $gamesStatus = match (true) {
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games games-home">
-        <div class="casino-title-row">
-            <h1>Games</h1>
-        </div>
-        <p class="casino-intro<?= $gamesTurns > 0 ? ' games-status-turn' : '' ?>"><?= htmlspecialchars($gamesStatus) ?></p>
+        <!-- The header, built like the casino home's (casino-home-hero) but in the games' own colours: the title and the
+             line about whose turn it is on the left, the user's games in numbers on the right -->
+        <header class="casino-home-hero games-home-hero">
+            <div class="games-home-hero-text">
+                <h1>Games</h1>
+                <p class="games-home-status<?= $gamesTurns > 0 ? ' games-status-turn' : '' ?>"><?= htmlspecialchars($gamesStatus) ?></p>
+            </div>
+            <div class="casino-home-wallet">
+                <dl class="casino-home-stats">
+                    <div><dt>Your turn</dt><dd><?= number_format($gamesTurns) ?></dd></div>
+                    <div><dt>Going</dt><dd><?= number_format(count($gamesContinue)) ?></dd></div>
+                    <div><dt>Games</dt><dd><?= number_format(count(HBHUB_GAMES_HOME_GAMES)) ?></dd></div>
+                </dl>
+            </div>
+        </header>
 
         <?php if ($gamesContinue !== []): ?>
             <section class="games-continue" aria-labelledby="games-continue-title">
