@@ -83,6 +83,47 @@ html:has(.sol-play.is-fills-window) {
   max-width: max(420px, calc((100dvh - 120px) * 1.1));
 }
 
+/* Wider screens: a grid of the table and the stats and tools next to it, as tall as the screen, so the felt reaches
+   the bottom instead of stopping under the cards with the page's background below it. The result, once won, takes a
+   row of its own under both (the felt makes room for it), and a column longer than the screen still scrolls */
+@media (min-width: 721px) {
+  .sol-play.is-fullscreen {
+    display: grid;
+    grid-template-columns: minmax(0, max(420px, calc((100dvh - 120px) * 1.1))) minmax(200px, 260px);
+    grid-template-rows: 1fr;
+    justify-content: center;
+    align-items: start;
+    min-height: 100%;
+  }
+
+  .sol-play.is-fullscreen .sol-main {
+    max-width: none;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sol-play.is-fullscreen .sol-table-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The felt fills the rest of the height, and the columns reach down to its bottom edge, so a card can be dropped
+     anywhere under one */
+  .sol-play.is-fullscreen .sol-table {
+    flex: 1 1 auto;
+  }
+
+  .sol-play.is-fullscreen .sol-tableau {
+    flex: 1 1 auto;
+  }
+
+  .sol-play.is-fullscreen .sol-result {
+    grid-column: 1 / -1;
+  }
+}
+
 .sol-bar {
   margin-bottom: 8px;
   display: flex;
