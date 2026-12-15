@@ -24,7 +24,7 @@
 // the tasks they have.
 //
 // Used by casino/tasks.php (the page), casino/index.php (the box at the top), casino/task-chips.php (collecting),
-// navPanel.php and navUpdates.php (the number on Tasks in the side bar, "tasks" in the nav polling: just the number,
+// navPanel.php and navUpdates.php (the number on Tasks in the top bar, "tasks" in the nav polling: just the number,
 // hbHubTasksReadyCount(), unless the page shows the tasks). tasks.js shows it.
 require_once __DIR__ . '/access.php';
 require_once __DIR__ . '/wallet.php';
@@ -285,7 +285,7 @@ function hbHubTasksChips(int $chips, bool $isShared): int
  * - round: the round's number, and seconds until it ends (and new tasks come)
  * - tasks: each of them in order, with its progress, what it gives (less when shared: another of the person's accounts
  *   collected it already), whether it's done (can be collected) and collected
- * - ready: how many are done but not collected, the number on Tasks in the side bar
+ * - ready: how many are done but not collected, the number on Tasks in the top bar
  * - bonus: what collecting every task adds, and whether it has been
  * - next: the next round's tasks (key, kind and title only)
  *
@@ -401,8 +401,8 @@ function hbHubTasksAddClaim(PDO $db, int $userId, int $roundId, string $key, int
 }
 
 /**
- * The number on Tasks in the side bar: tasks done but not collected. Null when the user doesn't get tasks (they can't
- * use the casino), so the side bar leaves Tasks out. Lighter than hbHubTasksState(), as it's on every page and in every
+ * The number on Tasks in the top bar: tasks done but not collected. Null when the user doesn't get tasks (they can't
+ * use the casino), so the top bar leaves Tasks out. Lighter than hbHubTasksState(), as it's on every page and in every
  * nav poll: only the tasks not collected yet are counted, and the person's other accounts aren't looked up.
  */
 function hbHubTasksReadyCount(PDO $db, array $user, ?int $now = null): ?int

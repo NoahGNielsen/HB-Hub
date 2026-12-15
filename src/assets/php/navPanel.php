@@ -9,8 +9,9 @@
 // Casino pages set $navCasinoChips (the user's chips) before including this, to show them in the top bar too,
 // kept up to date by casino.js, and the 3-hour bonus pop-up in the bottom-right corner while it can be collected.
 // Those four share one request (navUpdates.js, otherPages/navUpdates.php), so a page only sends one every 15 seconds.
-// Tasks in the side bar opens the 3-hour tasks (casino/tasks.php), with the number of tasks ready to collect on it, kept
-// up to date by tasks.js from the same request. Only for those who can use the casino, as the tasks give chips.
+// Tasks, a checklist in the top bar's corner between the chips and the bell, opens the 3-hour tasks (casino/tasks.php),
+// with the number of tasks ready to collect on it, kept up to date by tasks.js from the same request. Only for those who
+// can use the casino, as the tasks give chips.
 // Site admins also get Admin in the side bar, the admin panel's lists of users and chats (admin/index.php), with the
 // number of new feedback on it.
 // Feedback, at the bottom of the side bar (at the end of the bottom bar on a phone), opens otherPages/feedback.php with
@@ -35,7 +36,7 @@ $navIsAdmin = $navUser !== null && (int) $navUser['userRole'] === 2; // userRole
 $navUnread = 0;
 $navUnreadChats = 0;
 $navNewFeedback = 0;
-$navTasks = null; // tasks ready to collect, null when the user gets no tasks (Tasks is left out of the side bar then)
+$navTasks = null; // tasks ready to collect, null when the user gets no tasks (Tasks is left out of the top bar then)
 if ($navUser !== null) {
     try {
         $navUnread = hbHubUnreadNotificationCount(hbHubDatabase(), (int) $navUser['userId']);
@@ -56,19 +57,12 @@ $navCasinoChips ??= null;
 // it's 0. Visitors, who aren't logged in, have no chats to count.
 $navPath = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $navSection = explode('/', trim($navPath, '/'))[0];
-// Tasks, right after Casino, has an address of its own inside the casino (href), and is the one marked while on it,
-// not Casino
-$navOnTasks = rtrim($navPath, '/') === HBHUB_TASKS_PAGE;
+$navOnTasks = rtrim($navPath, '/') === HBHUB_TASKS_PAGE; // Tasks in the top bar is marked while on it
 $navItems = [
     'chat'     => ['label' => 'Chat',     'icon' => 'chat.png', 'count' => $navUser !== null ? $navUnreadChats : null],
     'casino'   => ['label' => 'Casino',   'icon' => 'dice.png'],
-    'tasks'    => ['label' => 'Tasks',    'icon' => 'tasks.svg', 'count' => $navTasks, 'countWord' => 'ready to collect',
-                   'href' => HBHUB_TASKS_PAGE, 'active' => $navOnTasks],
     'games'    => ['label' => 'Games',    'icon' => 'controler.png'],
 ];
-if ($navTasks === null) {
-    unset($navItems['tasks']); // the user gets no tasks
-}
 if ($navIsAdmin) {
     $navItems['admin'] = ['label' => 'Admin', 'icon' => 'admin.svg', 'count' => $navNewFeedback, 'countWord' => 'new feedback'];
 }
@@ -94,6 +88,13 @@ $navFeedbackHref = $navOnFeedback
                 <img class="nav-chips-icon" src="/assets/images/icons/chip.svg" alt="">
                 <span data-casino-chips="<?= (int) $navCasinoChips ?>"><?= number_format($navCasinoChips) ?></span>
                 <span class="nav-visually-hidden">chips</span>
+            </a>
+        <?php endif; ?>
+        <?php if ($navTasks !== null): ?>
+            <a class="nav-icon-btn nav-tasks" href="<?= HBHUB_TASKS_PAGE ?>" title="Tasks"
+               aria-label="Tasks<?= $navTasks > 0 ? ' (' . $navTasks . ' ready to collect)' : '' ?>"<?= $navOnTasks ? ' aria-current="page"' : '' ?>>
+                <img class="nav-icon" src="/assets/images/icons/tasks.svg" alt="">
+                <span class="nav-bell-count" aria-hidden="true" data-nav-count="tasks"<?= $navTasks === 0 ? ' hidden' : '' ?>><?= $navTasks > 9 ? '9+' : $navTasks ?></span>
             </a>
         <?php endif; ?>
         <?php if ($navUser !== null): ?>
@@ -127,9 +128,9 @@ $navFeedbackHref = $navOnFeedback
     <?php foreach ($navItems as $slug => $item): ?>
         <?php
         $navCount = $item['count'] ?? null;
-        $navActive = $item['active'] ?? ($navSection === $slug && !$navOnTasks);
+        $navActive = $navSection === $slug;
         ?>
-        <a class="nav-side-link<?= $navActive ? ' active' : '' ?>" href="<?= $item['href'] ?? '/' . $slug . '/' ?>"<?= $navActive ? ' aria-current="page"' : '' ?><?=
+        <a class="nav-side-link<?= $navActive ? ' active' : '' ?>" href="/<?= $slug ?>/"<?= $navActive ? ' aria-current="page"' : '' ?><?=
             $navCount > 0 ? ' aria-label="' . $item['label'] . ' (' . $navCount . ' ' . ($item['countWord'] ?? 'unread') . ')"' : '' ?>>
             <span class="nav-side-icon">
                 <img class="nav-icon" src="/assets/images/icons/<?= $item['icon'] ?>" alt="">

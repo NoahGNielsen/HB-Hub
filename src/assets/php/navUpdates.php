@@ -18,7 +18,7 @@ const HBHUB_NAV_RIDE_MAX = 200; // characters in ?nav=, which only ever holds a 
  * The nav bar's answer, from the fields navUpdates.js collected on nav:poll:
  * - unread: unread notifications, the number on the bell (notificationBell.js)
  * - unreadChats: chats with unread messages, the number on Chat in the side bar (chatUnread.js)
- * - with tasks=1 (tasks.js, while the page is in view): tasks, { ready } for the number on Tasks in the side bar, and
+ * - with tasks=1 (tasks.js, while the page is in view): tasks, { ready } for the number on Tasks in the top bar, and
  *   with tasks=full (on the tasks page and the casino home) every task and its progress too (hbHubTasksState()).
  *   Left out, like the wallet, while the user can't use the casino.
  * - with wallet=1 (casino pages, casino.js): wallet, the chips and daily chips like /casino/chips sends them.
