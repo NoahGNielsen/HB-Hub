@@ -17,6 +17,9 @@ User-agent: anthropic-ai
 User-agent: Claude-Web
 User-agent: Google-Extended
 User-agent: Google-CloudVertexBot
+User-agent: GoogleOther
+User-agent: GoogleOther-Image
+User-agent: GoogleOther-Video
 User-agent: Applebot-Extended
 User-agent: meta-externalagent
 User-agent: FacebookBot
@@ -115,6 +118,16 @@ User-agent: Meta-ExternalFetcher
 User-agent: Google-NotebookLM
 User-agent: Amzn-SearchBot
 User-agent: DuckAssistBot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+Allow: /
+Disallow: /assets/php/
+Disallow: /.well-known/
+Disallow: /admin/
+
+# Internet Archive (Wayback Machine): allowed on purpose, it keeps a public history of the
+# legal pages and the frontpage. Same rules as "*"; change to "Disallow: /" to opt out.
+User-agent: archive.org_bot
+User-agent: ia_archiver
 Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 Disallow: /assets/php/
