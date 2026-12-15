@@ -108,10 +108,10 @@
 }
 
 /* ----- The Games home (games/index.php, its data from assets/php/games/home.php) -----
-   A game library: the title and a line about whose turn it is; Continue, the games the user has going as a row of
-   small cards (the ones waiting for their turn ringed in orange); and every game as a tile of the same size, with tabs
-   over them (gamesHome.js) to show one kind at a time. Every game's colours come from its skin (games-skin-<key>,
-   further down), so its tile and its card on the Continue row match. */
+   A game library: a header like the casino home's (the title, whose turn it is and three numbers); Continue, the games
+   the user has going as a row of small cards (the ones waiting for their turn ringed in orange); and every game as a
+   tile of the same size, with tabs over them (gamesHome.js) to show one kind at a time. Every game's colours come from
+   its skin (games-skin-<key>, further down), so its tile and its card on the Continue row match. */
 .games-home > section {
   margin-top: 32px;
 }
@@ -121,9 +121,43 @@
   margin: 0 0 4px;
 }
 
-/* "It's your turn in 2 games." in the accent colour, when it is */
-.games-home .casino-intro.games-status-turn {
-  color: var(--accent);
+/* The header: casino.css's casino-home-hero (its shape, padding, shadow and how it folds on a phone), but a deep blue
+   instead of the casino's green felt, with a pale arc and a controller and dice lying about instead of the chips */
+.games-home-hero {
+  background:
+    radial-gradient(ellipse 80% 120% at 15% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
+    linear-gradient(160deg, #3a3f9c, #15173f 75%);
+}
+
+.games-home-hero::before {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.games-home-hero::after {
+  background:
+    url("/assets/images/icons/controler.png") left 30% top -30px / 80px no-repeat,
+    url("/assets/images/icons/dice.png") left 55% bottom -40px / 96px no-repeat;
+  filter: invert(1); /* the icons are black lines */
+}
+
+/* The title, the same size as the casino home's */
+.games-home h1 {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 2.6rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.games-home-status {
+  max-width: 46ch;
+  margin: 8px 0 0;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+
+/* "It's your turn in 2 games." in orange, when it is. A fixed light orange, as the header is dark in both themes. */
+.games-home-status.games-status-turn {
+  color: #ffc078;
   font-weight: 700;
   opacity: 1;
 }
