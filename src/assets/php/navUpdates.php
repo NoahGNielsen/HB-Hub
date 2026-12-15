@@ -19,8 +19,8 @@ const HBHUB_NAV_RIDE_MAX = 200; // characters in ?nav=, which only ever holds a 
  * - unread: unread notifications, the number on the bell (notificationBell.js)
  * - unreadChats: chats with unread messages, the number on Chat in the side bar (chatUnread.js)
  * - with tasks=1 (tasks.js, while the page is in view): tasks, { ready, progress, complete } for the number and the
- *   ring on Tasks in the top bar (hbHubTasksSummary()), and with tasks=full (while the tasks are shown: the tasks page,
- *   the casino home, or the panel under Tasks while it's open) every task and its progress (hbHubTasksState()).
+ *   ring on Tasks in the top bar (hbHubTasksSummary()), and with tasks=full (while the tasks are shown: the casino home,
+ *   or the panel under Tasks while it's open) every task and its progress (hbHubTasksState()).
  *   Left out, like the wallet, while the user can't use the casino.
  * - with wallet=1 (casino pages, casino.js): wallet, the chips and daily chips like /casino/chips sends them.
  *   Left out while the user can't use the casino (blocked in settings, or not open to them).

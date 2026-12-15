@@ -31,7 +31,6 @@ $casinoWallet = hbHubCasinoStatus($db, $userId);
 $casinoDaily = $casinoWallet['daily'];
 $navCasinoChips = $casinoWallet['chips']; // the chip count in the top bar (navPanel.php)
 $tasksState = hbHubTasksState($db, $hbHubUser); // the tasks box under the header (tasksSection.php)
-$tasksOnHome = true;
 
 // The casino leaderboard by chips won or lost, like casino/leaderboard.php shows it first, and the user's place on it
 $casinoBoard = hbHubCasinoLeaderboardSort(hbHubCasinoLeaderboardRows($db), 'net', true);
@@ -453,7 +452,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 <ul class="casino-home-facts">
                     <li>A new casino day starts at <?= HBHUB_CASINO_DAY_START ?> AM.</li>
                     <li>After your daily chips, you get <?= HBHUB_CASINO_BONUS_PERCENT ?>% of them again every 3 hours until the day ends.</li>
-                    <li>Every 3 hours there are new <a href="/casino/tasks">tasks</a> that give chips.</li>
+                    <li>Every 3 hours there are new <a href="<?= HBHUB_TASKS_HELP ?>">tasks</a> that give chips.</li>
                     <li>Chips are only for fun here: they can't be cashed out, and nothing you win is real money.</li>
                     <li>Each game has its own leaderboard with wins, losses and win %.</li>
                 </ul>

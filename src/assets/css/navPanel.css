@@ -342,7 +342,7 @@ a.nav-notification.is-unread:focus-visible {
   80% { transform: rotate(4deg); }
 }
 
-/* The tasks' panel: the notifications panel's frame (it has both classes), a bit wider, with the link to the tasks page
+/* The tasks' panel: the notifications panel's frame (it has both classes), a bit wider, with the link to how they work
    next to its title and the tasks scrolling under them */
 .nav-tasks-panel {
   width: 380px;
@@ -382,14 +382,13 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 /* The tasks (hbHubTasksViewHtml() in assets/php/casino/tasks.php), the same in the panel above and in the card on the
-   tasks page and the casino home. From the top: the countdown and the streak, the round's meter (a step per task leading
+   casino home. From the top: the countdown and the streak, the round's meter (a step per task leading
    to the bonus's chip) with its words, and a row for each task: a ring in its kind's colour, the kind and the count over
    the title, and the button with what it gives, which lights up as Collect once it's done. tasks.js moves the classes
    along (is-done, is-collected, is-complete, ...) and plays the one-off animations (is-popping, is-bursting,
    is-growing); the chips that fly to the chip count are .tasks-fly and .tasks-float at the end. The colours are the
    casino's own (casino.css), kept here as this is on every page. */
 .tasks,
-.tasks-next,
 .nav-tasks,
 .tasks-fly,
 .tasks-float {
@@ -553,23 +552,19 @@ a.nav-notification.is-unread:focus-visible {
   list-style: none;
 }
 
-.tasks-task,
-.tasks-next {
+.tasks-task {
   --task-kind: var(--tasks-gold);
 }
 
-.tasks-task.is-solo,
-.tasks-next.is-solo {
+.tasks-task.is-solo {
   --task-kind: var(--tasks-up);
 }
 
-.tasks-task.is-multi,
-.tasks-next.is-multi {
+.tasks-task.is-multi {
   --task-kind: var(--accent);
 }
 
-.tasks-task.is-chat,
-.tasks-next.is-chat {
+.tasks-task.is-chat {
   --task-kind: var(--primary);
 }
 
@@ -765,16 +760,6 @@ a.nav-notification.is-unread:focus-visible {
 
 .tasks-message.is-error {
   color: var(--tasks-down);
-}
-
-/* A task of the next round on the tasks page (casino/tasks.php): its kind as a pill */
-.tasks-next .tasks-task-kind {
-  min-width: 7.5rem;
-  padding: 3px 8px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--task-kind) 18%, transparent);
-  font-size: 0.7rem;
 }
 
 /* The chips that fly from Collect to the chip count, and the "+400" rising where they left (tasks.js moves them) */

@@ -13,7 +13,7 @@
 // the leaderboards).
 //
 // Which tasks a round has isn't stored either: it's worked out from the round's number (hbHubTasksPick()), so every
-// page and every request agrees, and the next round can be shown before it starts. Each kind goes through its whole
+// page and every request agrees. Each kind goes through its whole
 // pool, in an order shuffled from the round number, before a task comes back.
 //
 // Like the daily chips, the chips are per person, not per account (personAccounts.php): once one of someone's accounts
@@ -23,7 +23,7 @@
 // are left out for someone the Games section isn't open to (games_access in the config), and the bonus is then for
 // the tasks they have.
 //
-// Used by casino/tasks.php (the page), casino/index.php (the box at the top), casino/task-chips.php (collecting),
+// Used by casino/index.php (the box at the top), casino/task-chips.php (collecting),
 // navPanel.php (Tasks in the top bar, and its panel) and navUpdates.php ("tasks" in the nav polling: just the number and
 // the ring on Tasks, hbHubTasksSummary(), unless the tasks are being shown). The view itself is hbHubTasksViewHtml(), the
 // same everywhere, and tasks.js keeps it up to date.
@@ -37,7 +37,7 @@ const HBHUB_TASKS_BONUS_CHIPS = 750; // for collecting every task of a round
 const HBHUB_TASKS_BONUS_KEY = 'allDone'; // claimTask of the bonus in HBHub-TaskClaims
 const HBHUB_TASKS_REASON = 'task'; // transactionReason in HBHub-CasinoTransactions, transactionReference is the claimId
 const HBHUB_TASKS_REASON_BONUS = 'taskBonus';
-const HBHUB_TASKS_PAGE = '/casino/tasks';
+const HBHUB_TASKS_HELP = '/docs/casino/#tasks'; // how the tasks work, in the help docs (linked from the panel and the casino home)
 const HBHUB_TASKS_STREAK_MAX_DAYS = 400; // how far back hbHubTasksStreak() looks
 
 // The kinds, in the order a round shows them, with the word on each task
@@ -290,11 +290,10 @@ function hbHubTasksChips(int $chips, bool $isShared): int
  * - ready: how many are done but not collected, the number on Tasks in the top bar
  * - bonus: what collecting every task adds, and whether it has been
  * - streak: days in a row with a whole round collected (hbHubTasksStreak())
- * - next: the next round's tasks (key, kind and title only)
  *
  * @param array $user $hbHubUser from session.php
  * @return array{round: int, seconds: int, tasks: list<array>, ready: int, bonus: array{chips: int, collected: bool},
- *     streak: array{days: int, today: bool}, next: list<array{key: string, kind: string, kindName: string, title: string}>}
+ *     streak: array{days: int, today: bool}}
  */
 function hbHubTasksState(PDO $db, array $user, ?int $now = null): array
 {
@@ -330,7 +329,6 @@ function hbHubTasksState(PDO $db, array $user, ?int $now = null): array
         ];
     }
 
-    $next = hbHubTasksFor($user, hbHubTasksRound($round['end'])['id']);
     return [
         'round' => $round['id'],
         'seconds' => max(1, $round['end'] - $now),
@@ -341,12 +339,6 @@ function hbHubTasksState(PDO $db, array $user, ?int $now = null): array
             'collected' => isset($claimed[HBHUB_TASKS_BONUS_KEY]),
         ],
         'streak' => hbHubTasksStreak($db, $userId, $round['id']),
-        'next' => array_map(fn (string $key): array => [
-            'key' => $key,
-            'kind' => HBHUB_TASKS[$key]['kind'],
-            'kindName' => HBHUB_TASKS_KINDS[HBHUB_TASKS[$key]['kind']],
-            'title' => HBHUB_TASKS[$key]['title'],
-        ], $next),
     ];
 }
 
@@ -581,8 +573,8 @@ function hbHubTasksRowHtml(?array $task): string
 }
 
 /**
- * The tasks as one view, the same wherever they're shown: in the panel under Tasks in the top bar (navPanel.php), on
- * the tasks page and at the top of the casino home (casino/tasksSection.php). From the top:
+ * The tasks as one view, the same wherever they're shown: in the panel under Tasks in the top bar (navPanel.php) and
+ * at the top of the casino home (casino/tasksSection.php). From the top:
  * - the countdown to the next round and the streak (hbHubTasksStreak())
  * - the round's meter: a step for each task (lit once collected, glowing while ready to be) leading to the bonus's chip
  *   at the end, and the words under it (hbHubTasksGoalText())
