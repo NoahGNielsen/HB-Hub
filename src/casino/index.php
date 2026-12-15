@@ -198,15 +198,6 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
     <main class="casino casino-home">
         <!-- One line of felt: the title, the chips and the user's place, chips won or lost and rounds -->
         <header class="casino-home-hero">
-            <!-- Kept faint on purpose: buying chips is there for whoever looks, not something to push -->
-            <a class="casino-pay-link" href="/casino/buy-chips" aria-label="Buy chips" title="Buy chips">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="2" y="5" width="20" height="14" rx="2"/>
-                    <path d="M2 10h20M6 15h4"/>
-                </svg>
-            </a>
-
             <h1>Casino</h1>
             <div class="casino-home-wallet">
                 <p class="casino-home-balance">
