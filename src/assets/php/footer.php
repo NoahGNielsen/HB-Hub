@@ -31,6 +31,7 @@ hbHubRenderToast();
 // Next to it, the same kind of box saying the terms and/or the privacy policy have changed. Also hidden; cornerBoxes.js
 // shows it to anyone who clicked the cookie notice away back when one of them had an older date than
 // data-terms-updated / data-privacy-updated, and hides the part (and the " and ") about the one that hasn't changed.
+// That one closes itself after 2 minutes; the cookie notice never does.
 require_once __DIR__ . '/legalUpdated.php';
 ?>
 <?php // In Danish, like the public pages (and the legal pages they link to). ?>

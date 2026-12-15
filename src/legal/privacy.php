@@ -60,6 +60,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubEffectsAuto' => 'Kun når Effects står på Auto: at spillene hakkede så meget (målt ud fra, hvor mange billeder i sekundet siden tegner), at der er skruet ned for effekterne, så de næste sider i fanen starter sådan. Gemmes i session storage, sendes ingen steder hen og slettes, når fanen lukkes.',
     'hbHubCookieNotice' => 'At du har lukket cookie-beskeden.',
     'hbHubTermsAgreed, hbHubPrivacyAgreed' => 'Datoerne for de vilkår og den privatlivspolitik, du sidst har accepteret, så du kun får besked, når de ændres igen.',
+    'hbHubLegalNoticeShown' => 'Hvornår beskeden om nye vilkår eller en ny privatlivspolitik først blev vist, så den forsvinder af sig selv efter 2 minutter, også selvom du skifter side. Slettes, når beskeden er lukket.',
 ];
 ?>
 <!DOCTYPE html>
@@ -558,7 +559,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h2 id="privacy-changes">9. Ændringer</h2>
                         <p>
                             Politikken opdateres, når HB Hub ændres. Datoen øverst viser, hvornår den sidst blev opdateret, og
-                            ved ændringer får du besked, næste gang du besøger siden. Opdager du en uoverensstemmelse, er du
+                            ved ændringer får du besked, næste gang du besøger siden. Beskeden forsvinder af sig selv efter
+                            2 minutter, eller når du trykker Forstået. Opdager du en uoverensstemmelse, er du
                             velkommen til at skrive til <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>.
                         </p>
                     </section>
