@@ -13,7 +13,7 @@
   background: color-mix(in srgb, var(--accent) 16%, var(--secondary));
 }
 
-/* "This game is in beta" under a game's title (games/uno/, games/spaceOreMiner/) */
+/* "This game is in beta" under a game's title (games/doodle/, games/spaceOreMiner/) */
 .games-beta {
   flex: none; /* the miner's page is a column that fits the screen */
   font-size: 0.9rem;

@@ -193,7 +193,7 @@
   outline-offset: 2px;
 }
 
-/* Messages under the header ("That table isn't there anymore.", UNO's beta note, Matador's stopped game) */
+/* Messages under the header ("That table isn't there anymore.", Doodle Chain's beta note, Matador's stopped game) */
 .lobby-notes {
   display: flex;
   flex-direction: column;

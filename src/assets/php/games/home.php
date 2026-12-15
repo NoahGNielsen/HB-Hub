@@ -53,7 +53,7 @@ const HBHUB_GAMES_HOME_GAMES = [
         'short' => 'Play a friend, with or without a clock.',
     ],
     'uno' => [
-        'name' => 'UNO', 'href' => '/games/uno/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 6 players', 'beta' => true,
+        'name' => 'UNO', 'href' => '/games/uno/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 6 players',
         'short' => 'Match the colour or the number, and don\'t forget to call UNO!',
     ],
     'doodle' => [

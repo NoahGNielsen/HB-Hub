@@ -135,7 +135,6 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                     <li><?= HBHUB_UNO_MIN_PLAYERS ?>-<?= HBHUB_UNO_MAX_PLAYERS ?> players</li>
                     <li><?= implode(', ', array_slice(HBHUB_UNO_TURN_CHOICES, 0, -1)) ?> or <?= HBHUB_UNO_TURN_CHOICES[array_key_last(HBHUB_UNO_TURN_CHOICES)] ?> second turns</li>
                     <li>House rules</li>
-                    <li>Beta</li>
                 </ul>
             </div>
             <div class="lobby-hero-actions">
@@ -145,7 +144,6 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
         </header>
 
         <div class="lobby-notes">
-            <p class="casino-alert games-notice games-beta">UNO is in beta, so things might break or change. If something goes wrong, tell us with the Feedback button in the side bar.</p>
             <?php if (isset($lobbyErrors['list'])): ?>
                 <p class="casino-alert" role="alert"><?= htmlspecialchars($lobbyErrors['list']) ?></p>
             <?php endif; ?>
