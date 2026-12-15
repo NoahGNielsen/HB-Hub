@@ -2567,10 +2567,11 @@ if ($isPoll) {
                 <?php endif; ?>
 
                 <!-- data-attach-max-bytes (all files in a message together), data-attach-max-files and data-ticket-bytes are
-                     for chat.js to say how big the picked files are in tickets, and what fits in one message -->
+                     for chat.js to say how big the picked files are in tickets, and what fits in one message.
+                     data-draft-user: whose drafts (unsent text kept in the browser, chatDraftSave in chat.js) these are -->
                 <form class="chat-composer" action="/chat/" method="post"
                       data-attach-max-bytes="<?= HBHUB_CHAT_ATTACHMENT_MAX_BYTES ?>" data-attach-max-files="<?= HBHUB_CHAT_ATTACHMENT_FILES_MAX ?>"
-                      data-ticket-bytes="<?= HBHUB_CHAT_ATTACHMENT_TICKET_BYTES ?>">
+                      data-ticket-bytes="<?= HBHUB_CHAT_ATTACHMENT_TICKET_BYTES ?>" data-draft-user="<?= $userId ?>">
                     <input type="hidden" name="action" value="send">
                     <input type="hidden" name="chat" value="<?= $openChat['chatId'] ?>">
                     <!-- Set by Reply in the message menu (chat.js). autocomplete="off" so the browser doesn't bring it back after a refresh. -->

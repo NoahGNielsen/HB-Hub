@@ -29,6 +29,7 @@ const HBHUB_PRIVACY_COOKIES = [
 const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbhub-chat-emoji-recent' => 'Dine senest brugte emoji, så de vises først i emojivælgeren.',
     'hbHubWatchdog' => 'Fejl i den åbne fane, indtil rapporten om dem er modtaget af serveren (se Fejlrapporter fra browseren). Gemmes i session storage og slettes, når rapporten er sendt, eller fanen lukkes.',
+    'hbHubChatDrafts' => 'Tekst, du har skrevet i en chats beskedfelt uden at sende den, så den stadig står der, når du kommer tilbage. Gemmes pr. konto og chat, sendes ingen steder hen (beskeden sendes først, når du selv sender den) og slettes, når den er sendt, feltet er tømt, eller du ikke har rørt den i 15 timer.',
     'hbHubChatListScroll' => 'Hvor langt du har scrollet i chatlisten. Gemmes i session storage og slettes, når fanen lukkes.',
     'hbHubNotifiedMessageId' => 'Den seneste besked, du har fået en notifikation eller lyd for, så du ikke får den to gange.',
     'hbHubNavPolledAt' => 'Tidspunktet for, hvornår en af dine HB Hub-faner sidst tjekkede for nye beskeder, så baggrundsfaner ikke tjekker samtidig.',

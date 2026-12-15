@@ -99,6 +99,22 @@ chatPart((signal, isSwap) => {
     }
     textarea.addEventListener('input', resize);
 
+    // What's typed but not sent stays in the box when going to another page or chat and coming back (chatDraftSave/Read
+    // below). Here, before the "is typing" part further down listens, so putting it back doesn't count as typing.
+    // A swap to the same chat already carries the box over (chatShowPage), so only an empty box is filled.
+    const chatId = composer.elements.chat.value;
+    const draftUser = composer.dataset.draftUser;
+    if (textarea.value === '') {
+        const draft = chatDraftRead(draftUser, chatId);
+        if (draft !== '') {
+            textarea.value = textarea.maxLength > 0 ? draft.slice(0, textarea.maxLength) : draft;
+            resize();
+        }
+    }
+    // Every change to the box sends an input event, the code's own too (Send emptying it, a message that wasn't sent
+    // coming back), so this keeps the draft up to date and takes it away once the box is empty
+    textarea.addEventListener('input', () => chatDraftSave(draftUser, chatId, textarea.value));
+
     textarea.addEventListener('keydown', (event) => {
         if (chatFormatShortcut(event, textarea)) return;
         if (event.key !== 'Enter' || event.shiftKey || event.isComposing || chatInCodeBlock(textarea)) return;
@@ -116,6 +132,48 @@ chatPart((signal, isSwap) => {
         event.stopImmediatePropagation();
     });
 });
+
+// Drafts: the text in a chat's message box that hasn't been sent, kept in localStorage (this browser only, never sent
+// anywhere) so it's still there after going to another page and coming back. One entry per user and chat, so someone
+// else logging in on the same computer doesn't get them:
+//   hbHubChatDrafts = { "<userId>:<chatId>": { "text": "...", "at": <ms since 1970, when it was last changed> } }
+// A draft not touched for 15 hours is old news and goes (the box starts empty), and so does one that's sent or emptied.
+// Without localStorage (blocked, private mode) there are simply no drafts.
+const CHAT_DRAFTS_KEY = 'hbHubChatDrafts';
+const CHAT_DRAFT_MAX_AGE_MS = 15 * 60 * 60 * 1000;
+
+/** All drafts still younger than 15 hours (older ones are left out, and go at the next save). */
+function chatDraftsLoad() {
+    let drafts = {};
+    try {
+        const saved = JSON.parse(localStorage.getItem(CHAT_DRAFTS_KEY));
+        if (saved && typeof saved === 'object') drafts = saved;
+    } catch {}
+    const now = Date.now();
+    for (const [key, draft] of Object.entries(drafts)) {
+        if (typeof draft?.text !== 'string' || !(now - draft.at < CHAT_DRAFT_MAX_AGE_MS)) delete drafts[key];
+    }
+    return drafts;
+}
+
+/** The draft for this user's chat, or '' when there's none (or it's too old). */
+function chatDraftRead(userId, chatId) {
+    if (!userId || !chatId) return '';
+    return chatDraftsLoad()[userId + ':' + chatId]?.text ?? '';
+}
+
+/** Keeps text as the chat's draft, or takes the draft away when the box is empty (only spaces counts as empty). */
+function chatDraftSave(userId, chatId, text) {
+    if (!userId || !chatId) return;
+    const drafts = chatDraftsLoad();
+    const key = userId + ':' + chatId;
+    if (text.trim() === '') delete drafts[key];
+    else drafts[key] = { text, at: Date.now() };
+    try {
+        if (Object.keys(drafts).length === 0) localStorage.removeItem(CHAT_DRAFTS_KEY);
+        else localStorage.setItem(CHAT_DRAFTS_KEY, JSON.stringify(drafts));
+    } catch {}
+}
 
 // Formatting while typing a message (the composer and Edit), from the formatting menu below or Ctrl+B, Ctrl+I and Ctrl+U.
 // The formatting itself is worked out by the server when the message is shown (assets/php/chatFormat.php),
@@ -4102,7 +4160,7 @@ function chatShowPage(response, page, { fromHistory = false, replace = false, re
 
     chatStart(true);
 
-    if (newTextarea && draft !== '') newTextarea.dispatchEvent(new Event('input', { bubbles: true })); // grows to fit it
+    if (newTextarea && draft !== '' && isSameChat) newTextarea.dispatchEvent(new Event('input', { bubbles: true })); // grows to fit it
     // Like autofocus does on a page load: straight into the message box - but not on phones and tablets, where that
     // would pull up the keyboard. Keyboard focus that was on a chat in the list stays there.
     const focusedChat = focusedChatId !== undefined ? newList?.querySelector(`[data-chat-id="${focusedChatId}"] a`) : null;

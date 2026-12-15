@@ -44,6 +44,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <li>En besked kan være op til 2.500 tegn lang og <a href="/docs/chat/formatting">formateres</a> med fed, kursiv, kode, lister og mere.</li>
                             <li>Knapperne ved beskedfeltet sender <a href="/docs/chat/attachments">filer og billeder</a>, <a href="/docs/chat/gifs">GIFs og smileys</a>.</li>
                             <li>Skriv <code>@</code> for at <a href="/docs/chat/mentions">omtale</a> nogen i chatten.</li>
+                            <li>Går du til en anden side eller chat, før du har sendt, står det, du har skrevet, der stadig, når du kommer tilbage. Det gemmes kun i din browser og forsvinder, når det er sendt, eller når du ikke har rørt det i 15 timer.</li>
                             <li>Mens du skriver, ser de andre i chatten <strong>... is typing</strong> over deres beskedfelt. Det forsvinder, når du sender, tømmer feltet eller holder op med at skrive i et par sekunder.</li>
                             <li>Beskeder, der er sendt i træk af den samme person (mindre end 10 minutter imellem), bliver vist samlet. Peg på en for at se, hvornår den blev sendt.</li>
                         </ul>
