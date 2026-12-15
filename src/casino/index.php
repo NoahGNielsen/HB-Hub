@@ -365,14 +365,15 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 <!-- The 30-day calendar, always in view: the streak and the one rule over it, then a small chip for each
                      day, two rows of 15 (three of 10 in a narrow card). The green days are the streak, so it needs no bar
                      of its own. Each day's chips are in its tooltip and, for screen readers, in its text. -->
+                <!-- The room grows into whatever height the tasks' card leaves over, and the streak and the days sit in the
+                     middle of it (casino.css) -->
                 <div class="casino-home-calendar">
+                <div class="casino-calendar-room">
                     <div class="casino-home-calendar-head">
                         <p data-casino-streak><?= casinoStreakText($casinoDaily['collected']) ?></p>
                         <p class="casino-hint">Miss a day, start over</p>
                     </div>
-                <!-- A chip for each day. casino.js moves the ticks and the highlighted day along (data-casino-calendar, data-day).
-                     The room around it grows into whatever height the tasks' card leaves over (casino.css). -->
-                <div class="casino-calendar-room">
+                <!-- A chip for each day. casino.js moves the ticks and the highlighted day along (data-casino-calendar, data-day). -->
                 <ol class="casino-calendar" aria-label="<?= HBHUB_CASINO_DAILY_DAYS ?>-day calendar" data-casino-calendar>
                     <?php foreach (HBHUB_CASINO_DAILY_CALENDAR as $casinoIndex => $casinoChips):
                         $casinoDay = $casinoIndex + 1;
