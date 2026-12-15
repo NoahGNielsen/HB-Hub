@@ -1544,11 +1544,11 @@
   opacity: 0.8;
 }
 
-/* Top players and Good to know, side by side */
+/* Top players and Good to know, side by side, stretched to the same height (the taller one sets it) */
 .casino-home-bottom {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
   gap: 18px;
 }
 
