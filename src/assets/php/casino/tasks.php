@@ -575,7 +575,8 @@ function hbHubTasksRowHtml(?array $task): string
 /**
  * The tasks as one view, the same wherever they're shown: in the panel under Tasks in the top bar (navPanel.php) and
  * at the top of the casino home (casino/tasksSection.php). From the top:
- * - the countdown to the next round and the streak (hbHubTasksStreak())
+ * - the countdown to the next round and the streak (hbHubTasksStreak()) side by side, or with $titleHtml (the casino
+ *   home's card) the title with the streak in the corner across from it, and the countdown under them
  * - the round's meter: a step for each task (lit once collected, glowing while ready to be) leading to the bonus's chip
  *   at the end, and the words under it (hbHubTasksGoalText())
  * - a row for each task (hbHubTasksRowHtml()), and an empty one in a <template> for tasks.js to copy for a new round
@@ -584,8 +585,9 @@ function hbHubTasksRowHtml(?array $task): string
  * "Loading…", and has data-tasks-lazy, so the nav polling only asks for every task while it's open.
  *
  * @param ?array $state hbHubTasksState(), or null
+ * @param string $titleHtml a heading to put first, with the streak across from it (already escaped), or '' for none
  */
-function hbHubTasksViewHtml(?array $state): string
+function hbHubTasksViewHtml(?array $state, string $titleHtml = ''): string
 {
     $steps = '';
     foreach ($state['tasks'] ?? [] as $task) {
@@ -593,15 +595,18 @@ function hbHubTasksViewHtml(?array $state): string
     }
     $bonusCollected = $state['bonus']['collected'] ?? false;
 
+    $timer = '<p class="tasks-timer" role="timer" data-tasks-timer>' . ($state === null ? 'Loading…' : 'New tasks in ' . hbHubTasksCountdown($state['seconds'])) . '</p>';
+    $streak = '<p class="tasks-streak' . (($state['streak']['days'] ?? 0) > 0 ? ' is-on' : '') . (($state['streak']['today'] ?? false) ? ' is-today' : '') . '" data-tasks-streak>'
+        . '<svg class="tasks-streak-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3.2-1.6 5-3.2 7A7 7 0 0 0 12 21.5a7 7 0 0 0 6.6-9.3c-.6 1.6-1.8 2.6-3.1 2.8 1-3.8-.5-8.6-3.5-12.5z"/></svg>'
+        . '<span data-tasks-streak-text>' . ($state === null ? '' : hbHubTasksStreakText($state['streak'])) . '</span></p>';
+    $top = $titleHtml === ''
+        ? '<div class="tasks-top">' . $timer . $streak . '</div>'
+        : '<div class="tasks-top tasks-head">' . $titleHtml . $streak . '</div>' . $timer;
+
     return '<div class="tasks' . ($state === null ? ' is-loading' : '') . '" data-tasks' . ($state === null
             ? ' data-tasks-lazy'
             : ' data-round="' . $state['round'] . '" data-seconds="' . $state['seconds'] . '"') . '>'
-        . '<div class="tasks-top">'
-        . '<p class="tasks-timer" role="timer" data-tasks-timer>' . ($state === null ? 'Loading…' : 'New tasks in ' . hbHubTasksCountdown($state['seconds'])) . '</p>'
-        . '<p class="tasks-streak' . (($state['streak']['days'] ?? 0) > 0 ? ' is-on' : '') . (($state['streak']['today'] ?? false) ? ' is-today' : '') . '" data-tasks-streak>'
-        . '<svg class="tasks-streak-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3.2-1.6 5-3.2 7A7 7 0 0 0 12 21.5a7 7 0 0 0 6.6-9.3c-.6 1.6-1.8 2.6-3.1 2.8 1-3.8-.5-8.6-3.5-12.5z"/></svg>'
-        . '<span data-tasks-streak-text>' . ($state === null ? '' : hbHubTasksStreakText($state['streak'])) . '</span></p>'
-        . '</div>'
+        . $top
         . '<div class="tasks-meter' . ($bonusCollected ? ' is-complete' : '') . '" data-tasks-meter>'
         . '<ol class="tasks-steps" aria-hidden="true" data-tasks-steps>' . $steps . '</ol>'
         . '<span class="tasks-meter-bonus" data-tasks-bonus>'
