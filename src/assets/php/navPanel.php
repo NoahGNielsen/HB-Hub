@@ -9,9 +9,11 @@
 // Casino pages set $navCasinoChips (the user's chips) before including this, to show them in the top bar too,
 // kept up to date by casino.js, and the 3-hour bonus pop-up in the bottom-right corner while it can be collected.
 // Those four share one request (navUpdates.js, otherPages/navUpdates.php), so a page only sends one every 15 seconds.
-// Tasks, a checklist in the top bar's corner between the chips and the bell, opens the 3-hour tasks (casino/tasks.php),
-// with the number of tasks ready to collect on it, kept up to date by tasks.js from the same request. Only for those who
-// can use the casino, as the tasks give chips.
+// Tasks, a checklist in the top bar's corner between the chips and the bell, opens the 3-hour tasks in a panel below it
+// like the bell's (hbHubTasksViewHtml(), loaded when it's opened), with a link to the tasks page (casino/tasks.php). It
+// has the number of tasks ready to collect on it, and a ring around it that fills as the round's tasks do (gold once
+// they're all collected), kept up to date by tasks.js from the same request. Only for those who can use the casino, as
+// the tasks give chips.
 // Site admins also get Admin in the side bar, the admin panel's lists of users and chats (admin/index.php), with the
 // number of new feedback on it.
 // Feedback, at the bottom of the side bar (at the end of the bottom bar on a phone), opens otherPages/feedback.php with
@@ -36,7 +38,7 @@ $navIsAdmin = $navUser !== null && (int) $navUser['userRole'] === 2; // userRole
 $navUnread = 0;
 $navUnreadChats = 0;
 $navNewFeedback = 0;
-$navTasks = null; // tasks ready to collect, null when the user gets no tasks (Tasks is left out of the top bar then)
+$navTasks = null; // hbHubTasksSummary(), null when the user gets no tasks (Tasks is left out of the top bar then)
 if ($navUser !== null) {
     try {
         $navUnread = hbHubUnreadNotificationCount(hbHubDatabase(), (int) $navUser['userId']);
@@ -45,7 +47,9 @@ if ($navUser !== null) {
             $navNewFeedback = (int) hbHubDatabase()->query('SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL')->fetchColumn();
         }
         // A page that has the tasks already (the casino home, the tasks page) doesn't count them again
-        $navTasks = isset($tasksState) ? $tasksState['ready'] : hbHubTasksReadyCount(hbHubDatabase(), $navUser);
+        $navTasks = isset($tasksState)
+            ? hbHubTasksSummaryOf($tasksState['tasks'], $tasksState['bonus']['collected'])
+            : hbHubTasksSummary(hbHubDatabase(), $navUser);
     } catch (PDOException $e) {
         error_log('Nav panel: could not count notifications, unread chats, tasks or new feedback: ' . $e->getMessage()); // the page still works without the numbers
     }
@@ -57,7 +61,6 @@ $navCasinoChips ??= null;
 // it's 0. Visitors, who aren't logged in, have no chats to count.
 $navPath = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $navSection = explode('/', trim($navPath, '/'))[0];
-$navOnTasks = rtrim($navPath, '/') === HBHUB_TASKS_PAGE; // Tasks in the top bar is marked while on it
 $navItems = [
     'chat'     => ['label' => 'Chat',     'icon' => 'chat.png', 'count' => $navUser !== null ? $navUnreadChats : null],
     'casino'   => ['label' => 'Casino',   'icon' => 'dice.png'],
@@ -91,11 +94,23 @@ $navFeedbackHref = $navOnFeedback
             </a>
         <?php endif; ?>
         <?php if ($navTasks !== null): ?>
-            <a class="nav-icon-btn nav-tasks" href="<?= HBHUB_TASKS_PAGE ?>" title="Tasks"
-               aria-label="Tasks<?= $navTasks > 0 ? ' (' . $navTasks . ' ready to collect)' : '' ?>"<?= $navOnTasks ? ' aria-current="page"' : '' ?>>
-                <img class="nav-icon" src="/assets/images/icons/tasks.svg" alt="">
-                <span class="nav-bell-count" aria-hidden="true" data-nav-count="tasks"<?= $navTasks === 0 ? ' hidden' : '' ?>><?= $navTasks > 9 ? '9+' : $navTasks ?></span>
-            </a>
+            <div class="nav-tasks-menu" data-tasks-menu>
+                <button type="button" class="nav-icon-btn nav-tasks<?= $navTasks['complete'] ? ' is-complete' : '' ?>" aria-expanded="false"
+                        aria-controls="nav-tasks-panel" title="Tasks" data-tasks-toggle
+                        aria-label="Tasks<?= $navTasks['ready'] > 0 ? ' (' . $navTasks['ready'] . ' ready to collect)' : '' ?>">
+                    <?= hbHubTasksRingSvg($navTasks['progress'], 'nav-tasks-ring', 'data-nav-tasks-ring') ?>
+                    <img class="nav-icon" src="/assets/images/icons/tasks.svg" alt="">
+                    <span class="nav-bell-count" aria-hidden="true" data-nav-count="tasks"<?= $navTasks['ready'] === 0 ? ' hidden' : '' ?>><?=
+                        $navTasks['ready'] > 9 ? '9+' : $navTasks['ready'] ?></span>
+                </button>
+                <div class="nav-notifications-panel nav-tasks-panel" id="nav-tasks-panel" role="region" aria-label="Tasks" hidden data-tasks-panel>
+                    <div class="nav-tasks-head">
+                        <h2 class="nav-notifications-title">Tasks</h2>
+                        <a class="nav-tasks-more" href="<?= HBHUB_TASKS_PAGE ?>">Next round &amp; rules</a>
+                    </div>
+                    <?= hbHubTasksViewHtml(null) ?>
+                </div>
+            </div>
         <?php endif; ?>
         <?php if ($navUser !== null): ?>
             <div class="nav-notifications" data-notifications>
