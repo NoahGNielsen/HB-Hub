@@ -1689,13 +1689,8 @@ a.casino-home-game:hover .casino-home-game-art {
   color: var(--accent);
 }
 
-/* The 3-hour tasks' card (casino/tasksSection.php), on the tasks page casino/tasks.php and at the top of the casino
-   home. The tasks inside it are the same view as in the panel under Tasks in the top bar, styled in navPanel.css
-   (.tasks), as that's on every page. */
-.casino-tasks-page .casino-card {
-  margin-bottom: 20px;
-}
-
+/* The 3-hour tasks' card (casino/tasksSection.php) at the top of the casino home. The tasks inside it are the same
+   view as in the panel under Tasks in the top bar, styled in navPanel.css (.tasks), as that's on every page. */
 .casino-home-tasks {
   margin-top: 28px;
 }
@@ -1707,27 +1702,6 @@ a.casino-home-game:hover .casino-home-game-art {
 
 .casino-tasks .casino-home-section-head h2 {
   margin: 0;
-}
-
-/* The next round's tasks on the tasks page: just their kind (.tasks-task-kind, navPanel.css) and title */
-.casino-tasks-next .casino-hint {
-  margin-bottom: 14px;
-}
-
-.casino-tasks-next-list {
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  list-style: none;
-}
-
-.casino-tasks-next-list li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 600;
 }
 
 @media (max-width: 960px) {

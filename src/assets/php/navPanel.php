@@ -10,7 +10,7 @@
 // kept up to date by casino.js, and the 3-hour bonus pop-up in the bottom-right corner while it can be collected.
 // Those four share one request (navUpdates.js, otherPages/navUpdates.php), so a page only sends one every 15 seconds.
 // Tasks, a checklist in the top bar's corner between the chips and the bell, opens the 3-hour tasks in a panel below it
-// like the bell's (hbHubTasksViewHtml(), loaded when it's opened), with a link to the tasks page (casino/tasks.php). It
+// like the bell's (hbHubTasksViewHtml(), loaded when it's opened), with a link to how they work in the help docs. It
 // has the number of tasks ready to collect on it, and a ring around it that fills as the round's tasks do (gold once
 // they're all collected), kept up to date by tasks.js from the same request. Only for those who can use the casino, as
 // the tasks give chips.
@@ -46,7 +46,7 @@ if ($navUser !== null) {
         if ($navIsAdmin) {
             $navNewFeedback = (int) hbHubDatabase()->query('SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL')->fetchColumn();
         }
-        // A page that has the tasks already (the casino home, the tasks page) doesn't count them again
+        // A page that has the tasks already (the casino home) doesn't count them again
         $navTasks = isset($tasksState)
             ? hbHubTasksSummaryOf($tasksState['tasks'], $tasksState['bonus']['collected'])
             : hbHubTasksSummary(hbHubDatabase(), $navUser);
@@ -106,7 +106,7 @@ $navFeedbackHref = $navOnFeedback
                 <div class="nav-notifications-panel nav-tasks-panel" id="nav-tasks-panel" role="region" aria-label="Tasks" hidden data-tasks-panel>
                     <div class="nav-tasks-head">
                         <h2 class="nav-notifications-title">Tasks</h2>
-                        <a class="nav-tasks-more" href="<?= HBHUB_TASKS_PAGE ?>">Next round &amp; rules</a>
+                        <a class="nav-tasks-more" href="<?= HBHUB_TASKS_HELP ?>">How it works</a>
                     </div>
                     <?= hbHubTasksViewHtml(null) ?>
                 </div>

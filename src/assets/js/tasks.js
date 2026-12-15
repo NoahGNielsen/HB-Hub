@@ -1,12 +1,11 @@
 // The 3-hour tasks (assets/php/casino/tasks.php), on every page for those who get them (navPanel.php loads it):
 // - Tasks in the top bar: the red number (tasks done but not collected yet), the ring around it that fills as the
 //   round's tasks do (gold once all are collected), and the panel it opens, like the bell's
-// - every view of the tasks ([data-tasks], hbHubTasksViewHtml(): the panel, and the card on the tasks page and the
-//   casino home): the countdown, the streak, the round's meter and its words, each task's ring, count and Collect
-//   button. The panel's view is empty (data-tasks-lazy) until it's opened, when it asks /casino/task-chips for the
-//   tasks, the same way the bell loads its list. When the countdown runs out it asks again for the new round's tasks,
-//   makes their rows from the empty one in each view's <template>, and on the tasks page swaps in the round after for
-//   "Next round".
+// - every view of the tasks ([data-tasks], hbHubTasksViewHtml(): the panel, and the card on the casino home): the
+//   countdown, the streak, the round's meter and its words, each task's ring, count and Collect button. The panel's
+//   view is empty (data-tasks-lazy) until it's opened, when it asks /casino/task-chips for the tasks, the same way the
+//   bell loads its list. When the countdown runs out it asks again for the new round's tasks and makes their rows from
+//   the empty one in each view's <template>.
 // - Collect posts action=collect&task=<key> to /casino/task-chips. The row pops and chips fly from the button to the
 //   chip count in the top bar (or to Tasks, on pages without it), more of them when the round's bonus comes with it,
 //   and the new chips are passed on as casino:wallet when they land, for the chip count (casino.js). None of that moves
@@ -15,7 +14,7 @@
 // nav:poll asks for what Tasks in the top bar needs ({ ready, progress, complete }, hbHubTasksSummary()), and
 // tasks=full, while a view is showing (the card, or the panel while it's open), for all of it, the same as
 // hbHubTasksState() gives: { round, seconds, tasks: [{ key, kind, kindName, title, link, goal, progress, chips, done,
-// collected }], ready, bonus: { chips, collected }, streak: { days, today }, next: [{ key, kind, kindName, title }] }.
+// collected }], ready, bonus: { chips, collected }, streak: { days, today } }.
 // Neither is asked for while the page is hidden (the request still goes for browser notifications then).
 (() => {
     const menu = document.querySelector('[data-tasks-menu]');
@@ -23,7 +22,6 @@
     const panel = menu?.querySelector('[data-tasks-panel]');
     const navCount = toggle?.querySelector('[data-nav-count="tasks"]');
     const navRing = toggle?.querySelector('[data-nav-tasks-ring]');
-    const nextList = document.querySelector('[data-tasks-next]');
     const views = [...document.querySelectorAll('[data-tasks]')].map((root) => ({
         root,
         isLazy: root.hasAttribute('data-tasks-lazy'),
@@ -137,22 +135,6 @@
         row.querySelector('[data-task-collect]').disabled = !task.done || task.collected || collecting.has(task.key);
     }
 
-    // "Next round" on the tasks page, the same as casino/tasks.php makes it
-    function showNext(next) {
-        if (!nextList || !Array.isArray(next)) return;
-        nextList.replaceChildren(...next.map((task) => {
-            const item = document.createElement('li');
-            item.className = 'tasks-next is-' + task.kind;
-            const kind = document.createElement('span');
-            kind.className = 'tasks-task-kind';
-            kind.textContent = task.kindName;
-            const title = document.createElement('span');
-            title.textContent = task.title;
-            item.append(kind, title);
-            return item;
-        }));
-    }
-
     function showMessage(view, text, isError = false) {
         view.message.textContent = text;
         view.message.classList.toggle('is-error', isError);
@@ -219,7 +201,6 @@
         views.forEach((view) => {
             if (!view.isLazy || view.root.dataset.round || isPanelOpen()) showView(view, state);
         });
-        showNext(state.next);
 
         // The server sends how many seconds are left instead of a time, so the countdown is right even when this
         // device's clock isn't
