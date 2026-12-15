@@ -1,6 +1,7 @@
 /*
  * Pengeby's own document (games/pengeby/play, in the iframe on games/pengeby/): the inline styles pengeby.dk's
- * index.html had, which HB Hub's CSP doesn't apply, moved here word for word. The game's own stylesheets
+ * index.html had, which HB Hub's CSP doesn't apply, moved here word for word, minus the front page's and the intro
+ * film's, which HB Hub skips (the two rules in the middle are HB Hub's own, for that). The game's own stylesheets
  * (assets/pengebyGame/wp-content/themes/pengeby2018/) come first and are left as they are; the game sets its other
  * styles from its scripts, which the CSP allows.
  */
@@ -11,47 +12,15 @@ body {
   overflow: hidden;
 }
 
-/* The intro film's box, hidden until the play button starts it (intro.js shows it) */
-#introvideo {
+/* The blue the intro film used to leave behind it, round the game's canvas. pengeby.dk's front page and film aren't
+   shown (pengebyFrame.js starts the game at once), so it's set here */
+body {
+  background: #08548c;
+}
+
+/* Held the front page; hidden, but game.js shows it on Android behind a field you type in (its own inline style) */
+#container {
   display: none;
-  width: 1024px;
-  height: 700px;
-  background-color: #08548c;
-  z-index: 1000;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-#introvideo video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: 50% 0;
-}
-
-/* The subtitles, above the top until the subtitles button slides them down */
-#videoSubtitles {
-  position: absolute;
-  opacity: 1;
-  top: -200px;
-  left: 330px;
-  width: 550px;
-  height: 70px;
-  padding: 50px;
-  padding-top: 80px;
-  color: white;
-  border-radius: 10px;
-  background-color: #0c1f3f;
-  font-size: 14px;
-}
-
-/* See-through buttons over the ones drawn in the film (intro.js places them) */
-#showVideoSubtitles,
-#skipintrobtn,
-#mutebtn {
-  position: absolute;
-  opacity: 0;
-  cursor: pointer;
 }
 
 /* "Turn your device" over everything, on a phone or tablet held upright (game.js shows it) */
@@ -69,11 +38,4 @@ body {
 
 #rotate-icon {
   margin-top: 100px;
-}
-
-/* The play button is reachable with Tab (pengeby.dk's wasn't): a white ring when it has the keyboard's focus */
-.play-btn:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-  border-radius: 50%;
 }

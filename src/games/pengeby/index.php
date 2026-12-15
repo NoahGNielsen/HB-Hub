@@ -7,7 +7,8 @@
 // sized by assets/css/pengeby.css as tall as the screen allows), and scrolls the page to it when the game is clicked.
 // It has a tile on the Games home (games-skin-pengeby in games.css, with the game's front page as its cover), but no
 // leaderboard and nothing on the server: the game keeps your character in localStorage (pengeby-user, on the privacy
-// page). Its own buttons mute the intro film and its voice, so there's no Sound button.
+// page). It skips pengeby.dk's front page and intro film and opens on the character screen (pengebyFrame.js). The
+// game's own speaker button mutes it, so there's no Sound button.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
@@ -33,7 +34,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         </div>
         <p class="casino-intro">
             The original Pengeby: make your own character, earn coins doing jobs around town, and decide what to spend
-            and what to save. The game is in Danish. Click the game to play.
+            and what to save. The game is in Danish. Pick your character to play.
         </p>
         <!-- The game draws at 1024 x 704 in its own document; pengeby.js scales the frame to this box -->
         <div class="pengeby-screen">

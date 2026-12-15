@@ -35,7 +35,12 @@ None of the game's code. Only:
 - `wp-content/themes/pengeby2018/img/dk/sign.png`, `bubble.png` and `gotogame.png`: the archive's were other
   countries' (the sign said "RAHAMAA", the bubble and the play button were in Estonian), so HB Hub drew Danish ones on
   the same pictures: "PENGEBY" in the Danish logo's white and yellow, "Prøv det nye bondegårdsspil!" and "KLIK HER OG
-  BEGYND AT SPILLE".
+  BEGYND AT SPILLE". The front page isn't shown any more (see below), but the sign is on the game's tile on the
+  Games home (`assets/images/games/pengebyCover.jpg`).
+- The front page and the intro film are skipped: `play.php` leaves out their markup and `intro.js`, and
+  `pengebyFrame.js` calls the game's `showGame()` as soon as the page has loaded, which is what the film's skip button
+  did. The game opens on its character screen. Their files (`img/forside*.jpg`, `img/dk/`, `images/Pengeby_Intro_dk.mp4`,
+  `js/intro.js`, `gameadmin/getcontent/intro.json`) are still here, unused.
 - pengeby.dk's inline script and onclick attributes are in `assets/js/pengebyFrame.js`, and its inline styles in
   `assets/css/pengebyFrame.css` (the CSP runs neither inline). Its maintenance notice and the jQuery fallback from
   another site are gone.

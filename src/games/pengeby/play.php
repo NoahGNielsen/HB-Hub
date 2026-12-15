@@ -10,6 +10,8 @@
 // doesn't allow: its inline styles are in assets/css/pengebyFrame.css, and its inline script and onclick attributes
 // are in assets/js/pengebyFrame.js, which also lets the game save the player's profile (see there). jQuery, GSAP and
 // pixi-filters came from CDNs and are served from assets/pengebyGame/vendor/ now.
+// pengeby.dk's front page (the town gate with a play button) and the intro film it started (intro.js) aren't here:
+// pengebyFrame.js starts the game straight away, on its character screen, like the film's skip button did.
 // Nothing here talks to HB Hub's server: the game runs in the browser only and keeps the profile in localStorage
 // (pengeby-user, on the privacy page). Logged in only, like every Games page, and blocked with the rest of Games.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
@@ -35,26 +37,9 @@ $pengebyTheme = 'wp-content/themes/pengeby2018/'; // the game's own stylesheets,
     <script src="<?= $pengebyAsset('/assets/js/pengebyFrame.js') ?>"></script>
 </head>
 <body>
-    <!-- The intro film (images/Pengeby_Intro_dk.mp4, started by intro.js), with see-through buttons over the ones
-         drawn in the film: subtitles, skip and mute -->
-    <div id="introvideo">
-        <video></video>
-        <div id="videoSubtitles">Undertekster</div>
-        <div id="showVideoSubtitles"><img src="images/dk/skipintro.png" alt=""></div>
-        <div id="skipintrobtn"><img src="images/dk/skipintro.png" alt=""></div>
-        <div id="mutebtn"><img src="images/dk/mutebtn.png" alt=""></div>
-    </div>
-    <!-- The front page: the town gate with the play button, which starts the intro -->
-    <div id="container">
-        <div id="frontpage">
-            <div id="forside-content">
-                <img class="forside-bg" src="<?= $pengebyTheme ?>img/forside.jpg" alt="">
-                <div class="play-btn" role="button" tabindex="0"><img src="<?= $pengebyTheme ?>img/dk/gotogame.png" alt="Klik her og begynd at spille"></div>
-                <img class="sign" src="<?= $pengebyTheme ?>img/dk/sign.png" alt="Pengeby">
-                <img class="bubble" src="<?= $pengebyTheme ?>img/dk/bubble.png" alt="">
-            </div>
-        </div>
-    </div>
+    <!-- Held the front page on pengeby.dk. Empty and hidden here, but game.js still uses it on Android phones, as a
+         blue backdrop behind a field you type in -->
+    <div id="container"></div>
     <!-- The fields the game puts over its canvas: your name, a number in the family game and the family's names -->
     <div id="nameinput" class="textinput"><input type="text" aria-label="Navn"></div>
     <div id="monoinput" class="textinput"><input type="text" aria-label="Tal"></div>
@@ -75,7 +60,6 @@ $pengebyTheme = 'wp-content/themes/pengeby2018/'; // the game's own stylesheets,
     <script src="vendor/unsafe-eval.js"></script>
     <script src="<?= $pengebyTheme ?>js/pixi-sound.js"></script>
     <script src="vendor/pixi-filters.js"></script>
-    <script src="<?= $pengebyTheme ?>js/intro.js"></script>
     <script src="<?= $pengebyTheme ?>js/game.js"></script>
 </body>
 </html>

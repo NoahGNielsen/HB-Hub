@@ -4,7 +4,7 @@
 //   (assets/css/pengeby.css), so this sets --pengeby-scale on the box to its width over 1024 whenever it changes size,
 //   and the CSS scales the frame by that. The game inside never knows: its window stays 1024 x 704.
 // - The box is as tall as the screen under the top bar, so with the back link, title and intro above it, its bottom is
-//   off the screen until you scroll. A click in the game (to play, or on its buttons) scrolls the page so the whole
+//   off the screen until you scroll. A click in the game (picking a character, or on its buttons) scrolls the page so the whole
 //   box shows, like Doom's (assets/js/doom.js), its scroll-margin-top keeping it clear of the top bar. A click inside
 //   the frame never reaches this page, but the frame is on the same site, so this listens in its document once it has
 //   loaded; the game is left alone, and reads the click where it was made. Smooth unless the computer or the settings

@@ -256,9 +256,10 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p>
                         Af Danske Bank, lavet af Zupa og tekstur. Hele det oprindelige <a href="/games/pengeby/">Pengeby</a>
                         i Spil-sektionen, som det lå på pengeby.dk, med al grafik, lyd og tale. Det er en arkiveret kopi, så
-                        spillet stadig kan spilles: HB Hub har ikke ændret spillets kode, men har tegnet de tre billeder på
-                        forsiden (skiltet, taleboblen og startknappen) med dansk tekst, fordi kopien havde andre landes.
-                        Det kører kun i din browser og husker din figur dér.
+                        spillet stadig kan spilles: HB Hub har ikke ændret spillets kode, men springer forsiden og
+                        introfilmen over, så du starter med at vælge din figur, og har tegnet skiltet på billedet af
+                        spillet med dansk tekst, fordi kopien havde andre landes. Det kører kun i din browser og husker din
+                        figur dér.
                     </p>
                     <p class="credits-license">Ingen licens angivet. Pengeby og al dets grafik, lyd og kode tilhører Danske Bank</p>
                 </div>
@@ -303,7 +304,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                 </div>
                 <div class="credits-library-text">
                     <h3><a href="https://jquery.com/?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">jQuery</a></h3>
-                    <p>Af OpenJS Foundation og bidragydere. Bruges af Pengeby til forsiden og felterne, du skriver i.</p>
+                    <p>Af OpenJS Foundation og bidragydere. Bruges af Pengeby til at styre siden og felterne, du skriver i.</p>
                     <p class="credits-license">MIT-licens</p>
                 </div>
             </div>
