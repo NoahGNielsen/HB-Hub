@@ -93,6 +93,15 @@ function casinoCountdown(int $seconds): string
 }
 
 /**
+ * A calendar day's chips, short enough to go under its small chip: 2500 is "2.5k", 15000 "15k". Shown only when the
+ * card has room for it (casino.css).
+ */
+function casinoShortChips(int $chips): string
+{
+    return rtrim(rtrim(number_format($chips / 1000, 2), '0'), '.') . 'k';
+}
+
+/**
  * The streak over the daily chips, the same as casino.js writes it.
  */
 function casinoStreakText(int $collected): string
@@ -361,7 +370,9 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                         <p data-casino-streak><?= casinoStreakText($casinoDaily['collected']) ?></p>
                         <p class="casino-hint">Miss a day, start over</p>
                     </div>
-                <!-- A chip for each day. casino.js moves the ticks and the highlighted day along (data-casino-calendar, data-day). -->
+                <!-- A chip for each day. casino.js moves the ticks and the highlighted day along (data-casino-calendar, data-day).
+                     The room around it grows into whatever height the tasks' card leaves over (casino.css). -->
+                <div class="casino-calendar-room">
                 <ol class="casino-calendar" aria-label="<?= HBHUB_CASINO_DAILY_DAYS ?>-day calendar" data-casino-calendar>
                     <?php foreach (HBHUB_CASINO_DAILY_CALENDAR as $casinoIndex => $casinoChips):
                         $casinoDay = $casinoIndex + 1;
@@ -388,11 +399,13 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                                     <path d="M5 12.5l4.5 4.5L19 7.5"/>
                                 </svg>
                             </span>
+                            <span class="casino-calendar-short" aria-hidden="true"><?= casinoShortChips($casinoChips) ?></span>
                             <span class="casino-sr-only">: <?= number_format($casinoChips) ?> chips</span>
                             <span class="casino-sr-only" data-casino-calendar-state><?= casinoCalendarStateText($casinoIsCollected, $casinoIsNext, $casinoDaily['ready']) ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ol>
+                </div>
                 </div>
             </section>
 
