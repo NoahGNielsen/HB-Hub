@@ -4,7 +4,8 @@
 // going on at it right now (open tables and players for Blackjack and Baccarat, who's playing at the shared Roulette table
 // and the user's last spins there, who's spun the slots lately) and the user's own result in it; the daily chips and this
 // round's 3-hour tasks side by side (casino/tasksSection.php, kept up to date by tasks.js), the daily chips with the streak
-// and the 30-day calendar as a strip of small chips under it; and the top of the casino leaderboard with a few facts and links.
+// and the 30-day calendar as a strip of small chips under it; and the top of the casino leaderboard with a few facts and links (as many players as fit beside the
+// facts, casinoTopPlayers.js).
 // (The 3-hour bonus that follows the daily chips pops up in the bottom-right corner of every casino page instead,
 // navPanel.php.)
 // casino.js (loaded by navPanel.php along with the chip count in the top bar) keeps the chips, the daily chips, the
@@ -27,7 +28,8 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 hbHubCasinoPage($hbHubUser); // blocked in settings, or not open yet
 
 const CASINO_BIG_DAYS = [7, 14, 21]; // the end of each week on the calendar, gold like day 30
-const CASINO_TOP_PLAYERS = 5; // how many of the casino leaderboard are on the page
+const CASINO_TOP_PLAYERS = 5; // how many of the casino leaderboard are always on the page
+const CASINO_TOP_PLAYERS_MAX = 15; // and how many at most, sent hidden for casinoTopPlayers.js to show as room allows
 const CASINO_LAST_SPINS = 6; // the user's last Roulette numbers on its card
 
 $db = hbHubDatabase();
@@ -164,9 +166,10 @@ function casinoYouHtml(?array $me, string $game): string
 }
 
 /**
- * A player on the top players' list. The profile picture is loaded by pictureQueue.js, as every one is a PHP request.
+ * A player on the top players' list. The profile picture is loaded by pictureQueue.js, as every one is a PHP request
+ * (and only once the row is shown, as a hidden one is never on screen). $attributes go on the <li>, with a space first.
  */
-function casinoTopPlayerHtml(array $row, int $place, int $userId): string
+function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attributes = ''): string
 {
     $avatarSrc = hbHubAvatarUrl($row['userId'], $row['avatarId']);
     $avatar = $avatarSrc !== null
@@ -174,7 +177,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
         : htmlspecialchars(mb_strtoupper(mb_substr($row['player'], 0, 1)));
     $net = casinoNet($row['net']);
 
-    return '<li class="casino-home-player' . ($row['userId'] === $userId ? ' is-you' : '') . '">'
+    return '<li class="casino-home-player' . ($row['userId'] === $userId ? ' is-you' : '') . '"' . $attributes . '>'
         . '<span class="casino-home-place"' . ($place <= 3 ? ' data-podium="' . $place . '"' : '') . '>' . $place . '</span>'
         . '<a class="casino-player" href="' . htmlspecialchars(hbHubProfileUrl($row['userId'], $_SERVER['REQUEST_URI'])) . '">'
         . '<span class="casino-avatar" aria-hidden="true">' . $avatar . '</span>'
@@ -190,6 +193,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <script src="/assets/js/pictureQueue.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/pictureQueue.js') ?>" defer></script>
+    <script src="/assets/js/casinoTopPlayers.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/casinoTopPlayers.js') ?>" defer></script>
     <title>Casino - HB Hub</title>
     <meta name="robots" content="noindex">
     <meta name="description" content="Casino page for the HB Hub">
@@ -422,13 +426,17 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                     <p class="casino-hint">Nobody has played in the casino yet. Be the first!</p>
                 <?php else: ?>
                     <p class="casino-hint">By chips won or lost in every game together.</p>
-                    <ol class="casino-home-players">
-                        <?php foreach (array_slice($casinoBoard, 0, CASINO_TOP_PLAYERS) as $casinoIndex => $casinoRow): ?>
-                            <?= casinoTopPlayerHtml($casinoRow, $casinoIndex + 1, $userId) ?>
+                    <?php // The first CASINO_TOP_PLAYERS, then the rest up to CASINO_TOP_PLAYERS_MAX hidden
+                          // (data-top-player-extra), which casinoTopPlayers.js shows one by one as long as they fit in
+                          // the room "Good to know" leaves. The user's own row under a gap (data-top-pin) goes away once
+                          // their row in the list is shown. ?>
+                    <ol class="casino-home-players" data-top-players>
+                        <?php foreach (array_slice($casinoBoard, 0, CASINO_TOP_PLAYERS_MAX) as $casinoIndex => $casinoRow): ?>
+                            <?= casinoTopPlayerHtml($casinoRow, $casinoIndex + 1, $userId, $casinoIndex < CASINO_TOP_PLAYERS ? '' : ' data-top-player-extra hidden') ?>
                         <?php endforeach; ?>
                         <?php if ($casinoPlace !== null && $casinoPlace > CASINO_TOP_PLAYERS): ?>
-                            <li class="casino-home-players-gap" aria-hidden="true">···</li>
-                            <?= casinoTopPlayerHtml($casinoMe, $casinoPlace, $userId) ?>
+                            <li class="casino-home-players-gap" aria-hidden="true" data-top-pin>···</li>
+                            <?= casinoTopPlayerHtml($casinoMe, $casinoPlace, $userId, ' data-top-pin') ?>
                         <?php endif; ?>
                     </ol>
                 <?php endif; ?>

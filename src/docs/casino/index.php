@@ -157,7 +157,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             Slots), så én heldig runde ikke kan komme øverst.
                         </p>
                         <p>
-                            <a href="/casino/">Casinoets forside</a> viser top 5 på casinoets rangliste og din egen plads på den, og
+                            <a href="/casino/">Casinoets forside</a> viser toppen af casinoets rangliste og din egen plads på den, og
                             under hvert spil, hvor mange borde der er åbne, og hvor mange der spiller lige nu.
                         </p>
                         <p>

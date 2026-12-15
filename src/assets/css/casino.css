@@ -1661,6 +1661,10 @@
   box-shadow: inset 3px 0 var(--accent);
 }
 
+.casino-home-players > [hidden] {
+  display: none;
+}
+
 .casino-home-player .casino-player {
   min-width: 0;
   max-width: none;
