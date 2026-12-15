@@ -1,18 +1,19 @@
 <?php
-// Casino home (the Gambling section), laid out like a casino floor: a felt header with the user's chips, their place on
-// the casino leaderboard and the daily chips; under it this round's 3-hour tasks (casino/tasksSection.php, kept up to
-// date by tasks.js); the four games with what's going on at them right now (open tables and players for Blackjack and
-// Baccarat, who's playing at the shared Roulette table and the user's last spins there, and who's spun the slots lately)
-// and the user's own result in each; the 30-day calendar of daily chips as a row of chips; and the top of the casino
-// leaderboard. (The 3-hour bonus that follows the daily chips pops up in the bottom-right corner of every casino page
-// instead, navPanel.php.)
+// Casino home (the Gambling section), a compact dashboard: a slim felt header with the title, the user's chips and their
+// place, chips won or lost and rounds on the casino leaderboard; the four games as tiles in a row, each with what's
+// going on at it right now (open tables and players for Blackjack and Baccarat, who's playing at the shared Roulette table
+// and the user's last spins there, who's spun the slots lately) and the user's own result in it; the daily chips and this
+// round's 3-hour tasks side by side (casino/tasksSection.php, kept up to date by tasks.js), the daily chips with the streak
+// as a bar and the 30-day calendar folded away under it; and the top of the casino leaderboard with a few facts and links.
+// (The 3-hour bonus that follows the daily chips pops up in the bottom-right corner of every casino page instead,
+// navPanel.php.)
 // casino.js (loaded by navPanel.php along with the chip count in the top bar) keeps the chips, the daily chips, the
 // calendar and the countdown up to date. The rest is as it was when the page was made.
-// Accessibility, as the page is built around it: the games come before the calendar so they're near the top; each game
-// is a card with its name as a heading and the only link (stretched over the card by casino.css, so a screen reader
-// hears "Blackjack, link" and the rest as text, not one long link); whatever a colour or a tick shows (a calendar day
-// collected or next, the user's own row, a spin's colour) is also in text for screen readers (casino-sr-only); and the
-// Collect button is aria-disabled rather than disabled, so it keeps keyboard focus after it's been pressed.
+// Accessibility, as the page is built around it: each game is a tile with its name as a heading and the only link
+// (stretched over the tile by casino.css, so a screen reader hears "Blackjack, link" and the rest as text, not one long
+// link); whatever a colour or a tick shows (a calendar day collected or next, the user's own row, a spin's colour) is also
+// in text for screen readers (casino-sr-only); and the Collect button is aria-disabled rather than disabled, so it keeps
+// keyboard focus after it's been pressed.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php';
@@ -195,6 +196,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-home">
+        <!-- One line of felt: the title, the chips and the user's place, chips won or lost and rounds -->
         <header class="casino-home-hero">
             <!-- Kept faint on purpose: buying chips is there for whoever looks, not something to push -->
             <a class="casino-pay-link" href="/casino/buy-chips" aria-label="Buy chips" title="Buy chips">
@@ -205,12 +207,11 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 </svg>
             </a>
 
+            <h1>Casino</h1>
             <div class="casino-home-wallet">
-                <p class="casino-kicker">Gambling, Chips & Fun!</p>
-                <h1>Casino</h1>
-                <p class="casino-home-label">Your chips</p>
                 <p class="casino-home-balance">
                     <img class="casino-home-balance-icon" src="/assets/images/icons/chip.svg" alt="">
+                    <span class="casino-sr-only">Your chips: </span>
                     <span data-casino-chips="<?= $casinoWallet['chips'] ?>"><?= number_format($casinoWallet['chips']) ?></span>
                 </p>
                 <dl class="casino-home-stats">
@@ -224,53 +225,16 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                     <?php endif; ?>
                 </dl>
             </div>
-
-            <section class="casino-home-daily<?= $casinoDaily['ready'] ? ' is-ready' : '' ?>" aria-labelledby="casino-daily-title"
-                     data-casino-daily data-seconds="<?= $casinoDaily['seconds'] ?>" data-amount="<?= $casinoDaily['amount'] ?>"
-                     data-day="<?= $casinoDaily['day'] ?>" data-collected="<?= $casinoDaily['collected'] ?>"
-                     data-shared="<?= $casinoDaily['shared'] ? '1' : '0' ?>">
-                <div class="casino-home-daily-head">
-                    <h2 id="casino-daily-title">Daily chips</h2>
-                    <p class="casino-home-streak" data-casino-streak><?= casinoStreakText($casinoDaily['collected']) ?></p>
-                </div>
-                <p class="casino-home-daily-amount">
-                    <span>+<span data-casino-daily-amount><?= number_format($casinoDaily['amount']) ?></span></span>
-                </p>
-                <p class="casino-home-daily-next">
-                    <span data-casino-daily-when><?= $casinoDaily['ready'] ? 'Today' : 'Tomorrow' ?></span>:
-                    day <span data-casino-daily-day><?= $casinoDaily['day'] ?></span> of <?= HBHUB_CASINO_DAILY_DAYS ?>
-                </p>
-                <?php // When another account used in the same browser already collected today (wallet.php), casino.js shows and hides it ?>
-                <p class="casino-home-daily-shared" data-casino-daily-shared<?= $casinoDaily['shared'] ? '' : ' hidden' ?>>
-                    Another of your accounts already collected today's chips, so this one gets <?= HBHUB_CASINO_DAILY_ALT_PERCENT ?>%.
-                </p>
-                <?php // aria-disabled, not disabled: it stays focusable once pressed, and its description says when it's ready ?>
-                <button type="button" class="casino-btn casino-btn-primary" aria-disabled="<?= $casinoDaily['ready'] ? 'false' : 'true' ?>"
-                        aria-describedby="casino-daily-timer" data-casino-claim>Collect daily chips</button>
-                <p class="casino-home-daily-timer" id="casino-daily-timer" role="timer" data-casino-daily-timer>
-                    <?= $casinoDaily['ready'] ? 'Your daily chips are ready.' : 'Next daily chips in ' . casinoCountdown($casinoDaily['seconds']) ?>
-                </p>
-                <p class="casino-home-daily-message" role="status" data-casino-daily-message></p>
-            </section>
         </header>
 
-        <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasksSection.php'; ?>
-
         <section class="casino-home-tables" aria-labelledby="casino-games-title">
-            <div class="casino-home-section-head">
-                <h2 id="casino-games-title">Games</h2>
-                <p class="casino-hint">Every game uses chips.</p>
-            </div>
+            <h2 id="casino-games-title">Games</h2>
             <!-- A card per game. The body comes first so a screen reader starts at the game's name (a heading, and the
                  card's link); casino.css puts the felt above it again and stretches the link over the whole card. -->
             <ul class="casino-home-games">
                 <li class="casino-home-game casino-home-game-blackjack">
                     <div class="casino-home-game-body">
-                        <div class="casino-home-game-head">
-                            <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/blackjack/">Blackjack</a></h3>
-                            <p class="casino-home-game-tag">1 to <?= HBHUB_BLACKJACK_SEATS ?> players</p>
-                        </div>
-                        <p class="casino-home-game-text">Get closer to 21 than the dealer without going over. Blackjack pays 3:2.</p>
+                        <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/blackjack/">Blackjack</a></h3>
                         <div class="casino-home-game-foot">
                             <span class="casino-home-game-live<?= $casinoTables['blackjack']['players'] > 0 ? ' is-live' : '' ?>"><?= casinoTablesText($casinoTables['blackjack']) ?></span>
                             <?= casinoYouHtml($casinoMe, 'blackjack') ?>
@@ -297,11 +261,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 </li>
                 <li class="casino-home-game casino-home-game-baccarat">
                     <div class="casino-home-game-body">
-                        <div class="casino-home-game-head">
-                            <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/baccarat/">Baccarat</a></h3>
-                            <p class="casino-home-game-tag">1 to <?= HBHUB_BACCARAT_SEATS ?> players</p>
-                        </div>
-                        <p class="casino-home-game-text">Bet on the Player or the Banker, whichever hand ends closest to 9.</p>
+                        <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/baccarat/">Baccarat</a></h3>
                         <div class="casino-home-game-foot">
                             <span class="casino-home-game-live<?= $casinoTables['baccarat']['players'] > 0 ? ' is-live' : '' ?>"><?= casinoTablesText($casinoTables['baccarat']) ?></span>
                             <?= casinoYouHtml($casinoMe, 'baccarat') ?>
@@ -330,11 +290,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 </li>
                 <li class="casino-home-game casino-home-game-roulette">
                     <div class="casino-home-game-body">
-                        <div class="casino-home-game-head">
-                            <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/roulette/">Roulette</a></h3>
-                            <p class="casino-home-game-tag">One table for everyone</p>
-                        </div>
-                        <p class="casino-home-game-text">Bet on a number, a color or anything in between on a single-zero wheel.</p>
+                        <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/roulette/">Roulette</a></h3>
                         <div class="casino-home-game-foot">
                             <?php if ($casinoRoulettePlaying > 0): ?>
                                 <span class="casino-home-game-live is-live"><?= $casinoRoulettePlaying ?> playing</span>
@@ -362,11 +318,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 </li>
                 <li class="casino-home-game casino-home-game-slots">
                     <div class="casino-home-game-body">
-                        <div class="casino-home-game-head">
-                            <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/slots/">Slots</a></h3>
-                            <p class="casino-home-game-tag">Solo &middot; <?= count(HBHUB_SLOTS_LINES) ?> lines</p>
-                        </div>
-                        <p class="casino-home-game-text">Spin three reels and line up the symbols.</p>
+                        <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/slots/">Slots</a></h3>
                         <div class="casino-home-game-foot">
                             <?php if ($casinoSlotsPlaying > 0): ?>
                                 <span class="casino-home-game-live is-live"><?= $casinoSlotsPlaying ?> playing</span>
@@ -388,57 +340,88 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
             </ul>
         </section>
 
-        <section class="casino-card casino-home-calendar" aria-labelledby="casino-calendar-title">
-            <div class="casino-home-section-head">
-                <div>
-                    <h2 id="casino-calendar-title">30-day calendar</h2>
+        <!-- The daily chips and the round's tasks side by side: what can be collected now -->
+        <div class="casino-home-row">
+            <section class="casino-card casino-home-daily<?= $casinoDaily['ready'] ? ' is-ready' : '' ?>" aria-labelledby="casino-daily-title"
+                     data-casino-daily data-seconds="<?= $casinoDaily['seconds'] ?>" data-amount="<?= $casinoDaily['amount'] ?>"
+                     data-day="<?= $casinoDaily['day'] ?>" data-collected="<?= $casinoDaily['collected'] ?>"
+                     data-shared="<?= $casinoDaily['shared'] ? '1' : '0' ?>">
+                <h2 id="casino-daily-title">Daily chips</h2>
+                <div class="casino-home-daily-main">
+                    <div>
+                        <p class="casino-home-daily-amount">+<span data-casino-daily-amount><?= number_format($casinoDaily['amount']) ?></span></p>
+                        <p class="casino-home-daily-next">
+                            <span data-casino-daily-when><?= $casinoDaily['ready'] ? 'Today' : 'Tomorrow' ?></span>:
+                            day <span data-casino-daily-day><?= $casinoDaily['day'] ?></span> of <?= HBHUB_CASINO_DAILY_DAYS ?>
+                        </p>
+                    </div>
+                    <div class="casino-home-daily-action">
+                        <?php // aria-disabled, not disabled: it stays focusable once pressed, and its description says when it's ready ?>
+                        <button type="button" class="casino-btn casino-btn-primary" aria-disabled="<?= $casinoDaily['ready'] ? 'false' : 'true' ?>"
+                                aria-describedby="casino-daily-timer" data-casino-claim>Collect daily chips</button>
+                        <p class="casino-home-daily-timer" id="casino-daily-timer" role="timer" data-casino-daily-timer>
+                            <?= $casinoDaily['ready'] ? 'Your daily chips are ready.' : 'Next daily chips in ' . casinoCountdown($casinoDaily['seconds']) ?>
+                        </p>
+                    </div>
+                </div>
+                <?php // When another account used in the same browser already collected today (wallet.php), casino.js shows and hides it ?>
+                <p class="casino-home-daily-shared" data-casino-daily-shared<?= $casinoDaily['shared'] ? '' : ' hidden' ?>>
+                    Another of your accounts already collected today's chips, so this one gets <?= HBHUB_CASINO_DAILY_ALT_PERCENT ?>%.
+                </p>
+                <p class="casino-home-daily-message" role="status" data-casino-daily-message></p>
+
+                <!-- The streak, as far along the 30 days as it's got, and the calendar itself folded away under it -->
+                <div class="casino-home-progress">
+                    <progress max="<?= HBHUB_CASINO_DAILY_DAYS ?>" value="<?= $casinoDaily['collected'] ?>" aria-labelledby="casino-streak" data-casino-progress></progress>
+                    <p id="casino-streak" data-casino-streak><?= casinoStreakText($casinoDaily['collected']) ?></p>
+                </div>
+                <details class="casino-home-calendar">
+                    <summary>30-day calendar</summary>
                     <p class="casino-hint">
                         Collect every day to move along: the further you get, the more you get, with a bonus at the end of
                         every week. Miss a day and you start over at day 1.
                     </p>
-                </div>
-                <div class="casino-home-progress">
-                    <progress max="<?= HBHUB_CASINO_DAILY_DAYS ?>" value="<?= $casinoDaily['collected'] ?>" aria-labelledby="casino-progress-text" data-casino-progress></progress>
-                    <p id="casino-progress-text"><span data-casino-progress-text><?= $casinoDaily['collected'] ?></span> of <?= HBHUB_CASINO_DAILY_DAYS ?> days</p>
-                </div>
-            </div>
-            <!-- A chip for each day. casino.js moves the ticks and the highlighted day along (data-casino-calendar, data-day). -->
-            <ol class="casino-calendar" data-casino-calendar>
-                <?php foreach (HBHUB_CASINO_DAILY_CALENDAR as $casinoIndex => $casinoChips):
-                    $casinoDay = $casinoIndex + 1;
-                    $casinoClasses = ['casino-calendar-day'];
-                    if (in_array($casinoDay, CASINO_BIG_DAYS, true)) {
-                        $casinoClasses[] = 'is-big';
-                    }
-                    if ($casinoDay === HBHUB_CASINO_DAILY_DAYS) {
-                        $casinoClasses[] = 'is-last';
-                    }
-                    if ($casinoIndex > 0 && $casinoChips < HBHUB_CASINO_DAILY_CALENDAR[$casinoIndex - 1]) {
-                        $casinoClasses[] = 'is-lean'; // less than the day before
-                    }
-                    $casinoIsCollected = $casinoDay <= $casinoDaily['collected'];
-                    $casinoIsNext = !$casinoIsCollected && $casinoDay === $casinoDaily['day'];
-                    if ($casinoIsCollected) {
-                        $casinoClasses[] = 'is-collected';
-                    } elseif ($casinoIsNext) {
-                        $casinoClasses[] = $casinoDaily['ready'] ? 'is-next is-ready' : 'is-next';
-                    }
-                    ?>
-                    <li class="<?= implode(' ', $casinoClasses) ?>" data-day="<?= $casinoDay ?>"
-                        title="Day <?= $casinoDay ?>: <?= number_format($casinoChips) ?> chips">
-                        <span class="casino-calendar-chip">
-                            <span class="casino-calendar-number"><span class="casino-sr-only">Day </span><?= $casinoDay ?></span>
-                            <svg class="casino-calendar-tick" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M5 12.5l4.5 4.5L19 7.5"/>
-                            </svg>
-                        </span>
-                        <span class="casino-calendar-short" aria-hidden="true"><?= casinoShortChips($casinoChips) ?></span>
-                        <span class="casino-sr-only">: <?= number_format($casinoChips) ?> chips</span>
-                        <span class="casino-sr-only" data-casino-calendar-state><?= casinoCalendarStateText($casinoIsCollected, $casinoIsNext, $casinoDaily['ready']) ?></span>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
-        </section>
+                <!-- A chip for each day. casino.js moves the ticks and the highlighted day along (data-casino-calendar, data-day). -->
+                <ol class="casino-calendar" data-casino-calendar>
+                    <?php foreach (HBHUB_CASINO_DAILY_CALENDAR as $casinoIndex => $casinoChips):
+                        $casinoDay = $casinoIndex + 1;
+                        $casinoClasses = ['casino-calendar-day'];
+                        if (in_array($casinoDay, CASINO_BIG_DAYS, true)) {
+                            $casinoClasses[] = 'is-big';
+                        }
+                        if ($casinoDay === HBHUB_CASINO_DAILY_DAYS) {
+                            $casinoClasses[] = 'is-last';
+                        }
+                        if ($casinoIndex > 0 && $casinoChips < HBHUB_CASINO_DAILY_CALENDAR[$casinoIndex - 1]) {
+                            $casinoClasses[] = 'is-lean'; // less than the day before
+                        }
+                        $casinoIsCollected = $casinoDay <= $casinoDaily['collected'];
+                        $casinoIsNext = !$casinoIsCollected && $casinoDay === $casinoDaily['day'];
+                        if ($casinoIsCollected) {
+                            $casinoClasses[] = 'is-collected';
+                        } elseif ($casinoIsNext) {
+                            $casinoClasses[] = $casinoDaily['ready'] ? 'is-next is-ready' : 'is-next';
+                        }
+                        ?>
+                        <li class="<?= implode(' ', $casinoClasses) ?>" data-day="<?= $casinoDay ?>"
+                            title="Day <?= $casinoDay ?>: <?= number_format($casinoChips) ?> chips">
+                            <span class="casino-calendar-chip">
+                                <span class="casino-calendar-number"><span class="casino-sr-only">Day </span><?= $casinoDay ?></span>
+                                <svg class="casino-calendar-tick" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M5 12.5l4.5 4.5L19 7.5"/>
+                                </svg>
+                            </span>
+                            <span class="casino-calendar-short" aria-hidden="true"><?= casinoShortChips($casinoChips) ?></span>
+                            <span class="casino-sr-only">: <?= number_format($casinoChips) ?> chips</span>
+                            <span class="casino-sr-only" data-casino-calendar-state><?= casinoCalendarStateText($casinoIsCollected, $casinoIsNext, $casinoDaily['ready']) ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+                </details>
+            </section>
+
+            <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasksSection.php'; ?>
+        </div>
 
         <div class="casino-home-bottom">
             <section class="casino-card casino-home-top" aria-labelledby="casino-top-title">

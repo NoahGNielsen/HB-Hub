@@ -1,5 +1,5 @@
 <?php
-// The round's tasks as a card at the top of the casino home (casino/index.php): its title with the streak in the
+// The round's tasks as a card next to the daily chips on the casino home (casino/index.php): its title with the streak in the
 // corner across from it, then the tasks themselves, the same view as in the panel under Tasks in the top bar
 // (hbHubTasksViewHtml(): the countdown, the streak, the round's meter, a row for each task with its Collect button).
 // casino/index.php sets before it:
