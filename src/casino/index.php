@@ -362,11 +362,11 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 </p>
                 <p class="casino-home-daily-message" role="status" data-casino-daily-message></p>
 
-                <!-- The 30-day calendar, always in view: the streak and the one rule over it, then a small chip for each
-                     day, two rows of 15 (three of 10 in a narrow card). The green days are the streak, so it needs no bar
-                     of its own. Each day's chips are in its tooltip and, for screen readers, in its text. -->
-                <!-- The room grows into whatever height the tasks' card leaves over, and the streak and the days sit in the
-                     middle of it (casino.css) -->
+                <!-- The 30-day calendar, always in view: the streak and the one rule over it, then a chip for each day, at
+                     the least two rows of 15 small ones. The green days are the streak, so it needs no bar of its own.
+                     The room grows into whatever height the tasks' card leaves over, with the streak and the days in its
+                     middle, and casino.css shows the days' amounts and bigger chips when there's room for them. Each
+                     day's chips are always in its tooltip and, for screen readers, in its text. -->
                 <div class="casino-home-calendar">
                 <div class="casino-calendar-room">
                     <div class="casino-home-calendar-head">
