@@ -362,7 +362,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 </p>
                 <p class="casino-home-daily-message" role="status" data-casino-daily-message></p>
 
-                <!-- The 30-day calendar, always in view: the streak and the one rule over it, then a chip for each day, at
+                <!-- The 30-day calendar, always in view: the streak over it, then a chip for each day, at
                      the least two rows of 15 small ones. The green days are the streak, so it needs no bar of its own.
                      The room grows into whatever height the tasks' card leaves over, with the streak and the days in its
                      middle, and casino.css shows the days' amounts and bigger chips when there's room for them. Each
@@ -371,7 +371,6 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId): string
                 <div class="casino-calendar-room">
                     <div class="casino-home-calendar-head">
                         <p data-casino-streak><?= casinoStreakText($casinoDaily['collected']) ?></p>
-                        <p class="casino-hint">Miss a day, start over</p>
                     </div>
                 <!-- A chip for each day. casino.js moves the ticks and the highlighted day along (data-casino-calendar, data-day). -->
                 <ol class="casino-calendar" aria-label="<?= HBHUB_CASINO_DAILY_DAYS ?>-day calendar" data-casino-calendar>

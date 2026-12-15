@@ -792,13 +792,9 @@
   container: casino-calendar-room / size;
 }
 
-/* The streak on the left and the rule on the right, on one line: the rule is cut short with "…" if they don't fit */
+/* The streak, over the days */
 .casino-home-calendar-head {
   margin-bottom: 8px;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
 }
 
 .casino-home-calendar-head p {
@@ -807,13 +803,6 @@
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;
-}
-
-.casino-home-calendar-head .casino-hint {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 400;
 }
 
 /* The days: a casino chip each, the day's number on it. Slate for days to come, gold for the end of each week and
