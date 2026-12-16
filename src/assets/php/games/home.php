@@ -14,6 +14,7 @@
 // The rooms' state holds hidden things (everyone's hand in UNO, the cards' order in Matador), so only what the user
 // can see in the game anyway comes out of it: whose turn it is, how many play and the round.
 require_once __DIR__ . '/../database.php';
+require_once __DIR__ . '/battleships/available.php';
 require_once __DIR__ . '/chess/room.php';
 require_once __DIR__ . '/uno/room.php';
 require_once __DIR__ . '/matador/room.php'; // and save.php
@@ -533,6 +534,9 @@ function hbHubGamesHomeBigNumber(float $number): string
 
 function hbHubGamesHomeFleet(PDO $db, int $userId): array
 {
+    if (!hbHubBattleshipsAvailable($db)) {
+        return [];
+    }
     $query = $db->prepare('SELECT roomView, roomPhase FROM `HBHub-BattleshipsSeats`
         JOIN `HBHub-BattleshipsRooms` USING (roomId) WHERE userId = ?');
     $query->execute([$userId]);
@@ -557,6 +561,9 @@ function hbHubGamesHomeLive(PDO $db): array
 
     $live = [];
     foreach ($games as $game => [$table, $publicType, $lobbyPhase, $graceSeconds]) {
+        if ($game === 'battleships' && !hbHubBattleshipsAvailable($db)) {
+            continue;
+        }
         $statement = $db->prepare('SELECT
             (SELECT COUNT(*) FROM `HBHub-' . $table . 'Rooms` r WHERE r.roomType = ? AND r.roomPhase = ?
                 AND EXISTS (SELECT 1 FROM `HBHub-' . $table . 'Seats` s WHERE s.roomId = r.roomId)) AS tables,

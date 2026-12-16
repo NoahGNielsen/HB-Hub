@@ -2,6 +2,8 @@
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 hbHubGamesPage($hbHubUser);
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/battleships/available.php';
+$fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -18,6 +20,9 @@ hbHubGamesPage($hbHubUser);
         <a class="casino-back" href="/games/">&larr; Games</a>
         <section id="fleet">
             <h1>Battleships</h1>
+            <?php if (!$fleetAvailable): ?>
+                <p>Battleships is temporarily unavailable. Please try again later.</p>
+            <?php else: ?>
             <div id="fleet-menu">
                 <?php foreach (['2D', '3D'] as $view): ?>
                     <fieldset>
@@ -54,9 +59,12 @@ hbHubGamesPage($hbHubUser);
             </div>
             <p>Place ships of lengths 4, 3 and 2. Once both fleets are confirmed, take turns picking a square in enemy waters. Find all nine sections first to win.</p>
             <p>Orange marks a hit. On a miss, sonar counts ship sections in the eight surrounding squares, including previous hits.</p>
+            <?php endif; ?>
         </section>
     </main>
     <?php $hbHubShowSiteFooter = false; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>
-    <script src="/assets/js/battleships.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/battleships.js') ?>" defer></script>
+    <?php if ($fleetAvailable): ?>
+        <script src="/assets/js/battleships.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/battleships.js') ?>" defer></script>
+    <?php endif; ?>
 </body>
 </html>

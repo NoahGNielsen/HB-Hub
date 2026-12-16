@@ -137,7 +137,9 @@ $gamesStatus = match (true) {
                             <span class="games-tile-body">
                                 <span class="games-tile-name"><?= htmlspecialchars($game['name']) ?></span>
                                 <span class="games-tile-short"><?= htmlspecialchars($game['short']) ?></span>
-                                <?php if ($isTogether): ?>
+                                <?php if ($isTogether && !isset($gamesLive[$key])): ?>
+                                    <span class="games-tile-foot is-empty">Temporarily unavailable</span>
+                                <?php elseif ($isTogether): ?>
                                     <span class="games-tile-foot games-live<?= $gamesLive[$key]['players'] > 0 ? ' is-live' : '' ?>"><?= gamesLiveLine($gamesLive[$key]) ?></span>
                                 <?php elseif ($best !== null): ?>
                                     <span class="games-tile-foot">
