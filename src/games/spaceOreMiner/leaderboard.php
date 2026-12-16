@@ -39,7 +39,7 @@ const LEADERBOARD_COLUMNS = [ // sort => [heading, which way it sorts first, the
 const LEADERBOARD_BOARDS = [ // ?board= => the tab's text
     'players' => 'Players',
     'rising' => 'Rising',
-    'bounces' => 'Big Bounces',
+    // 'bounces' => 'Big Bounces', // hidden for now (16 Dec 2026), while the Big Bounce is still being tested on dev: ?board=bounces shows Players
     'starbound' => 'Starbound contributors',
     'starboundAll' => 'Starbound contributors, all time',
     'anomalies' => 'Anomaly times',

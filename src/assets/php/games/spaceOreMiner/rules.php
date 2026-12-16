@@ -87,8 +87,7 @@ $rulesNumber = static function (float $number): string {
         selv, så snart den kan) ved den <?= HBHUB_MINER_BOUNCE_NODES['autoBounce']['at'] ?>.
         Intet af det virker i en Anomaly, og dine præstationer,
         Project Starbound, Anomalies, Milky Way og Star Shards bliver, hvor de er. Din første Big Bounce giver
-        asteroideskinnet Bounced, og ranglisten viser, hvor mange du har lavet, ved dit navn og på fanen Big Bounces (flest
-        først, så den hurtigste). Fra <?= HBHUB_MINER_TITLES['bouncer']['bounces'] ?> Big Bounces får du titlen
+        asteroideskinnet Bounced, og ranglisten viser, hvor mange du har lavet, ved dit navn. Fra <?= HBHUB_MINER_TITLES['bouncer']['bounces'] ?> Big Bounces får du titlen
         <?= HBHUB_MINER_TITLES['bouncer']['name'] ?> på ranglisten.
     </li>
     <li>
