@@ -13,7 +13,7 @@
     let soundOn = true;
     let audio;
     let noise;
-    let victoryTimer;
+    let resultTimer;
     try { soundOn = localStorage.getItem(soundKey) !== 'off'; } catch { /* Storage is optional. */ }
 
     function renderSound() {
@@ -82,6 +82,19 @@
         }
         if (kind === 'enabled') {
             voice('sine', 540, 810, .16, .08);
+        } else if (kind === 'victory') {
+            // Rising C-major fanfare with a sustained final chord.
+            [392, 523.25, 659.25, 783.99, 1046.5].forEach((note, i) => {
+                voice('triangle', note, note, i === 4 ? .95 : .35, .13, i * .13);
+            });
+            voice('sine', 523.25, 523.25, 1, .09, .52);
+            voice('sine', 659.25, 659.25, .95, .06, .52);
+        } else if (kind === 'defeat') {
+            // A slower descending minor phrase.
+            [392, 311.13, 261.63, 196].forEach((note, i) => {
+                voice('sine', note, note * .98, i === 3 ? 1 : .55, .15, i * .23);
+            });
+            voice('triangle', 130.81, 130.81, 1, .07, .69);
         } else if (kind === 'shot') {
             voice('noise', 2400, 170, .22, .32);
             voice('triangle', 210, 48, .24, .24);
@@ -115,7 +128,7 @@
     // Only compare consecutive snapshots of the same room. Depth changes and
     // initial loads never replay effects, and observers only use public marks.
     function playChanges(previous, firedHere) {
-        if (!previous || document.hidden) return;
+        if (!previous || document.hidden) return 0;
         let delay = 0;
         for (const own of [false, true]) {
             const key = own ? 'incoming' : 'outgoing';
@@ -135,6 +148,27 @@
             animateShot(target, outcome, delay + 160);
             delay += outcome === 'sunk' ? 800 : 480;
         }
+        return delay ? delay + 200 : 0;
+    }
+
+    function announceResult(previous, delay) {
+        if (room.watching || !room.result || announced === room.id) return;
+        announced = room.id;
+        const won = room.result === 'You won!';
+        const dialog = get('result');
+        dialog.classList.toggle('defeat', !won);
+        get('result-title').textContent = won ? 'Victory!' : 'Defeat';
+        if (!won) {
+            get('summary').textContent = room.opponent + ' sank your fleet in ' + Object.keys(room.incoming).length + ' shots.';
+        } else {
+            get('summary').textContent = Object.keys(room.sunk).length === sizes.length
+                ? 'You sank the entire fleet in ' + Object.keys(room.outgoing).length + ' shots!'
+                : room.opponent + ' left the game.';
+        }
+        resultTimer = setTimeout(() => {
+            dialog.showModal();
+            if (previous && !previous.result) playSound(won ? 'victory' : 'defeat');
+        }, delay);
     }
 
     function listGames(key, entries = []) {
@@ -166,7 +200,7 @@
     }
 
     function showLobby() {
-        clearTimeout(victoryTimer);
+        clearTimeout(resultTimer);
         watching = room = null;
         last = '';
         game.hidden = true;
@@ -174,7 +208,7 @@
         lobby.hidden = false;
         get('join').reset();
         get('invite').reset();
-        get('victory').close();
+        get('result').close();
     }
     let view = '2D';
     let lines = [];
@@ -229,7 +263,8 @@
                     error = get('notice');
                     document.getElementById('fleet').classList.toggle('depth', view === '3D' && !(data.depth > 1));
                     render(previous);
-                    playChanges(previous, action === 'move');
+                    const delay = playChanges(previous, action === 'move');
+                    announceResult(previous, delay);
                 } else {
                     if (room) showLobby();
                     for (const key of ['rooms', 'watch', 'invites']) listGames(key, data[key]);
@@ -597,13 +632,6 @@
             draw(false, false);
             draw(true, false);
             return;
-        }
-        if (room.result === 'You won!' && announced !== room.id) {
-            announced = room.id;
-            get('summary').textContent = Object.keys(room.sunk).length === sizes.length
-                ? 'You sank the entire fleet in ' + Object.keys(room.outgoing).length + ' shots!'
-                : room.opponent + ' left the game.';
-            victoryTimer = setTimeout(() => get('victory').showModal(), previous && room.lastShot?.outcome === 'Sunk!' ? 950 : 0);
         }
         const setup = !room.ships.length && !room.result;
         const status = room.result || (setup ? 'Place your fleet' : !room.opponent ? 'Waiting for a player'

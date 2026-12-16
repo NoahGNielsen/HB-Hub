@@ -192,8 +192,8 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                     <button id="fleet-exit">Leave game</button>
                 </div>
             </div>
-            <dialog class="games-dialog" id="fleet-victory" aria-labelledby="fleet-victory-title">
-                <h2 id="fleet-victory-title">Victory!</h2>
+            <dialog class="games-dialog" id="fleet-result" aria-labelledby="fleet-result-title" aria-describedby="fleet-summary">
+                <h2 id="fleet-result-title"></h2>
                 <p id="fleet-summary"></p>
                 <form method="dialog" class="games-dialog-actions">
                     <button>View board</button>

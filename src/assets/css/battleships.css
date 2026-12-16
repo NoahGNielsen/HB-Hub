@@ -128,8 +128,10 @@
 #fleet-host label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 #fleet-invite { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 #fleet-invite input { min-width: 0; flex: 1; }
-#fleet-victory { text-align: center; background: linear-gradient(145deg,#136775,#102440); color: white; }
-#fleet-victory h2 { font-size: 2rem; color: #ffda81; }
+#fleet-result { text-align: center; background: linear-gradient(145deg,#136775,#102440); color: white; }
+#fleet-result h2 { font-size: 2rem; color: #ffda81; }
+#fleet-result.defeat { background: linear-gradient(145deg,#682d40,#17233d); }
+#fleet-result.defeat h2 { color: #ffb79f; }
 #fleet #fleet-return { background: #ff922f; color: #171d29; }
 #fleet .sea > .snap-cell { box-shadow: inset 0 0 0 3px #70ffe4; background: #70ffe455; }
 #fleet-shots { white-space: pre-line; font-size: .9rem; }
