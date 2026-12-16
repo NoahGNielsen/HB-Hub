@@ -20,11 +20,11 @@ function fleetRequest(PDO $db, int $user, string $name, array $data): array
     }
     if (!$seat && $action === 'poll') {
         $query('DELETE FROM `HBHub-BattleshipsRooms` WHERE updatedAt < ?', [gmdate('Y-m-d H:i:s', time() - 86400)]);
-        $rooms = $query('SELECT r.roomId, u.userName FROM `HBHub-BattleshipsRooms` r
+        $rooms = $query('SELECT r.roomId, r.roomView, u.userName FROM `HBHub-BattleshipsRooms` r
             JOIN `HBHub-BattleshipsSeats` s ON s.roomId = r.roomId
             JOIN `HBHub-Users` u ON u.userId = s.userId
-            WHERE roomType = 1 AND roomPhase = 1 AND roomView = ? AND seatLastSeenTimestamp > ?
-            ORDER BY r.roomId DESC LIMIT 50', [$view, gmdate('Y-m-d H:i:s', time() - 90)]);
+            WHERE roomType = 1 AND roomPhase = 1 AND seatLastSeenTimestamp > ?
+            ORDER BY r.roomId DESC LIMIT 50', [gmdate('Y-m-d H:i:s', time() - 90)]);
         return ['rooms' => $rooms->fetchAll(PDO::FETCH_ASSOC)];
     }
 
@@ -55,9 +55,9 @@ function fleetRequest(PDO $db, int $user, string $name, array $data): array
         $room = $code !== ''
             ? $query('SELECT * FROM `HBHub-BattleshipsRooms` WHERE roomCode = ? AND roomType IN (1, 2)' . $lock, [$code])->fetch()
             : $query('SELECT * FROM `HBHub-BattleshipsRooms` WHERE roomId = ? AND roomType = 1' . $lock, [(int) ($data['id'] ?? 0)])->fetch();
-        if (!$room || (int) $room['roomPhase'] !== 1 || $room['roomView'] !== $view
+        if (!$room || (int) $room['roomPhase'] !== 1
             || !$query('SELECT 1 FROM `HBHub-BattleshipsSeats` WHERE roomId = ? AND seatNumber = 0', [$room['roomId']])->fetchColumn()) {
-            throw new DomainException('Game unavailable. Check the code and 2D/3D mode.');
+            throw new DomainException('Game unavailable. Check the code or choose another game.');
         }
         $query('INSERT INTO `HBHub-BattleshipsSeats` (userId, roomId, seatNumber, seatLastSeenTimestamp) VALUES (?, ?, 1, ?)',
             [$user, $room['roomId'], $now]);

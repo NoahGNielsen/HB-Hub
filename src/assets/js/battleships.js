@@ -1,6 +1,5 @@
 (() => {
     const get = id => document.getElementById('fleet-' + id);
-    const menu = get('menu');
     const lobby = get('lobby');
     const game = get('game');
     let error = get('error');
@@ -47,7 +46,7 @@
                     room = data;
                     sizes = data.sizes;
                     view = data.view;
-                    menu.hidden = lobby.hidden = true;
+                    lobby.hidden = true;
                     game.hidden = false;
                     error = get('notice');
                     document.getElementById('fleet').classList.toggle('depth', view === '3D' && !(data.depth > 1));
@@ -57,15 +56,32 @@
                         room = null;
                         game.hidden = true;
                         error = get('error');
-                        menu.hidden = false;
+                        lobby.hidden = false;
+                        get('join').reset();
                     }
                     const list = get('rooms');
-                    list.textContent = data.rooms.length ? '' : 'No public games waiting.';
+                    list.replaceChildren();
+                    get('count').textContent = data.rooms.length || '';
+                    get('empty').hidden = data.rooms.length > 0;
+                    get('empty').textContent = 'No public games waiting for players right now. Open a public game to appear here.';
                     for (const entry of data.rooms) {
+                        const row = document.createElement('li');
+                        row.className = 'lobby-room';
+                        const info = document.createElement('div');
+                        info.className = 'lobby-room-text';
+                        const name = document.createElement('strong');
+                        name.className = 'lobby-room-name';
+                        name.textContent = entry.userName;
+                        const label = document.createElement('span');
+                        label.className = 'lobby-hint';
+                        label.textContent = entry.roomView + ' · 1/2 players';
+                        info.append(name, label);
                         const join = document.createElement('button');
-                        join.textContent = 'Join ' + entry.userName;
-                        join.onclick = () => send('join', {id: Number(entry.roomId)});
-                        list.append(join);
+                        join.className = 'casino-btn casino-btn-primary';
+                        join.textContent = 'Join';
+                        join.onclick = () => send('join', {id: Number(entry.roomId), view: entry.roomView});
+                        row.append(info, join);
+                        list.append(row);
                     }
                 }
             } catch {
@@ -385,31 +401,17 @@
         if (setup || room.ships.length) draw(true, setup);
     }
 
-    menu.querySelectorAll('button').forEach(button => {
-        button.onclick = () => {
-            if (pending) return;
-            view = button.dataset.view;
-            error.textContent = '';
-            if (button.dataset.ai === 'yes') return send('create', {type: 'ai'});
-            menu.hidden = true;
-            lobby.hidden = false;
-            lobby.querySelector('h2').textContent = view + ' · Online lobby';
-            get('rooms').textContent = 'Loading…';
-            last = '';
-            send('poll');
-        };
+    lobby.querySelectorAll('[data-ai]').forEach(button => {
+        button.onclick = () => send('create', {type: 'ai', view: button.dataset.ai});
     });
-    lobby.querySelectorAll('[data-type]').forEach(button => {
-        button.onclick = () => send('create', {type: button.dataset.type});
-    });
-    lobby.querySelector('form').onsubmit = event => {
+    get('create').onsubmit = event => {
         event.preventDefault();
-        send('join', {code: lobby.querySelector('input').value});
+        const fields = new FormData(event.currentTarget);
+        send('create', {type: fields.get('type'), view: fields.get('view')});
     };
-    get('back').onclick = () => {
-        lobby.hidden = true;
-        menu.hidden = false;
-        error.textContent = '';
+    get('join').onsubmit = event => {
+        event.preventDefault();
+        send('join', {code: get('code').value.trim()});
     };
     document.addEventListener('keydown', event => {
         if (game.hidden || get('setup').hidden || pending || event.defaultPrevented ||
