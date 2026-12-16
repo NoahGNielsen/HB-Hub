@@ -16,7 +16,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
 </head>
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
-    <main class="casino games">
+    <main class="casino games fleet-page">
         <a class="casino-back" href="/games/">&larr; Games</a>
         <section id="fleet">
             <h1>Battleships</h1>
@@ -46,21 +46,35 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                 <button id="fleet-back">Back to modes</button>
             </div>
             <div id="fleet-game" hidden>
-                <h2 aria-live="polite"></h2>
-                <p id="fleet-log"></p>
-                <div id="fleet-setup">
-                    <p id="fleet-guide"></p>
-                    <button id="fleet-rotate">Rotate</button>
-                    <button id="fleet-vertical" hidden>Through layers</button>
-                    <button id="fleet-undo">Undo</button>
-                    <button id="fleet-ready">Confirm fleet</button>
+                <div class="fleet-status">
+                    <a class="casino-back" href="/games/">&larr; Games</a>
+                    <h2 aria-live="polite"></h2>
+                    <p id="fleet-log"></p>
+                    <p id="fleet-notice" role="alert"></p>
                 </div>
                 <div id="fleet-maps"></div>
-                <button id="fleet-exit">Leave game</button>
+                <div class="fleet-side">
+                    <div id="fleet-setup">
+                        <div id="fleet-dock">
+                            <button id="fleet-rotate" class="turn-arrow" aria-label="Rotate next ship" title="Rotate next ship (R)" aria-keyshortcuts="R">↻</button>
+                            <div id="fleet-sample"></div>
+                        </div>
+                        <p id="fleet-guide"></p>
+                        <p>Hover over a ship and press <kbd>R</kbd> or use its arrow. In open water, <kbd>R</kbd> rotates the next ship.</p>
+                        <button id="fleet-vertical" hidden>Through layers</button>
+                        <button id="fleet-undo">Undo</button>
+                        <button id="fleet-ready">Confirm fleet</button>
+                    </div>
+                    <div id="fleet-defense"></div>
+                    <details>
+                        <summary>Rules</summary>
+                        <p>Place ships of lengths 4, 3 and 2. Once both fleets are confirmed, take turns picking a square in enemy waters. Find all nine sections first to win.</p>
+                        <p>In 3D, select a depth from 1 to 10 on each map. Use “Through layers” to place a vertical ship. Teal dots mark your ships, orange marks hits and blue marks misses.</p>
+                        <p>On a miss, sonar counts nearby ship sections, including previous hits. It checks up to 8 neighbours in 2D and 26 in 3D, including diagonals one layer above and below.</p>
+                    </details>
+                    <button id="fleet-exit">Leave game</button>
+                </div>
             </div>
-            <p>Place ships of lengths 4, 3 and 2. Once both fleets are confirmed, take turns picking a square in enemy waters. Find all nine sections first to win.</p>
-            <p>In 3D, select a depth from 1 to 10 on each map. Use “Through layers” to place a vertical ship. Teal dots mark your ships, orange marks hits and blue marks misses.</p>
-            <p>On a miss, sonar counts nearby ship sections, including previous hits. It checks up to 8 neighbours in 2D and 26 in 3D, including diagonals one layer above and below.</p>
             <?php endif; ?>
         </section>
     </main>

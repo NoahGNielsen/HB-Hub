@@ -3,7 +3,7 @@
     const menu = get('menu');
     const lobby = get('lobby');
     const game = get('game');
-    const error = get('error');
+    let error = get('error');
     const sizes = [4, 3, 2];
     let room = null;
     let view = '2D';
@@ -47,12 +47,14 @@
                     view = data.view;
                     menu.hidden = lobby.hidden = true;
                     game.hidden = false;
+                    error = get('notice');
                     document.getElementById('fleet').classList.toggle('depth', view === '3D' && !(data.depth > 1));
                     render();
                 } else {
                     if (room) {
                         room = null;
                         game.hidden = true;
+                        error = get('error');
                         menu.hidden = false;
                     }
                     const list = get('rooms');
@@ -96,9 +98,35 @@
         return end >= 0 && end < (vertical ? room.depth : w) && parts(line, index).every(i => !used.includes(i));
     }
 
+    // Anchor each control inside an occupied square, so the adjacent water
+    // remains available even when two vessels are touching.
+    function attachArrow(grid, group, index, base) {
+        const w = room.width;
+        const visible = group.filter(i => i >= base && i < base + w * w);
+        if (!visible.length) return;
+        const cell = visible[0] - base;
+        const arrow = document.createElement('button');
+        arrow.className = 'turn-arrow';
+        arrow.dataset.ship = index;
+        arrow.textContent = '↻';
+        arrow.title = 'Rotate ' + sizes[index] + '-square ship (R)';
+        arrow.setAttribute('aria-label', arrow.title);
+        arrow.setAttribute('aria-keyshortcuts', 'R');
+        arrow.style.left = (cell % w + .5) * 100 / w + '%';
+        arrow.style.top = (Math.floor(cell / w) + .05) * 100 / w + '%';
+        arrow.onclick = () => place(null, index);
+        grid.append(arrow);
+    }
+
     function place(cell, index) {
         if (pending) return;
-        const line = index < 0 ? [cell, step] : [lines[index][0], rotate(lines[index][1])];
+        let line = [cell, step];
+        if (index >= 0) {
+            const [origin, direction] = lines[index];
+            line = [origin, rotate(direction)];
+            // Near an edge try the opposite end of the new axis first.
+            if (!fits(line, index) && fits([origin, -line[1]], index)) line[1] *= -1;
+        }
         const slot = index < 0 ? lines.length : index;
         if (!fits(line, slot)) {
             error.textContent = 'Not enough space. Try another direction or undo the placement.';
@@ -140,6 +168,20 @@
                 </g>
             </g>`;
         return svg;
+    }
+
+    function showNextShip() {
+        const length = sizes[lines.length];
+        get('dock').hidden = !length;
+        if (!length) return;
+        const w = room.width;
+        const vertical = Math.abs(step) === w;
+        const direction = Math.abs(step) === w * w ? 1 : step;
+        const origin = direction < 0 ? (1 - length) * direction : 0;
+        const svg = vessel(Array.from({length}, (_, i) => origin + i * direction));
+        svg.setAttribute('viewBox', vertical ? '0 0 100 ' + length * 100 : '0 0 ' + length * 100 + ' 100');
+        svg.style.width = (vertical ? 30 : length * 36) + 'px';
+        get('sample').replaceChildren(svg);
     }
 
     // Project the whole volume beside the depth controls. The selected slice
@@ -219,6 +261,10 @@
             const active = setup ? (occupied ? flat : lines.length < 3) :
                 !own && !room.result && room.turn && room.ready && result === undefined;
             const tile = document.createElement(active ? 'button' : 'span');
+            if (setup) {
+                tile.dataset.cell = i;
+                if (occupied) tile.dataset.ship = groups.findIndex(group => group.includes(i));
+            }
             tile.className = result === 'hit' ? 'hit' : occupied ? 'ship' : result !== undefined ? 'miss' : '';
             tile.textContent = result === 'hit' ? '×' : result ?? '';
             tile.title = 'ABCDEFGHIJ'[i % w] + (Math.floor(i / w) % w + 1);
@@ -258,10 +304,12 @@
                 if (group.length && group.every(i => i >= base && i < base + w * w)) grid.append(vessel(group));
             }
         }
+        if (setup) groups.forEach((group, index) => attachArrow(grid, group, index, base));
         panel.append(heading);
         if (cube) panel.append(depthPicker(side, own ? ships : [], shots));
         panel.append(grid);
-        get('maps').append(panel);
+        const secondary = own && !setup && room.ready && room.ships.length;
+        get(secondary ? 'defense' : 'maps').append(panel);
     }
 
     function render() {
@@ -273,6 +321,7 @@
             setup && room.ready && 'Opponent ready'].filter(Boolean).join(' · ');
         get('setup').hidden = !setup;
         get('maps').replaceChildren();
+        get('defense').replaceChildren();
         if (setup) {
             const complete = lines.length === 3;
             const w = room.width;
@@ -284,7 +333,7 @@
                 const end = layers.own + 1 + Math.sign(step) * (sizes[lines.length] - 1);
                 get('guide').textContent += end > 0 && end <= room.depth ? ' to depth ' + end + '.' : ' — choose another depth.';
             }
-            if (view === '2D' || room.depth > 1) get('guide').textContent += ' Tap a placed ship to rotate it.';
+            showNextShip();
             get('ready').disabled = !complete;
             get('undo').disabled = !lines.length;
             get('rotate').disabled = complete;
@@ -321,6 +370,25 @@
         menu.hidden = false;
         error.textContent = '';
     };
+    document.addEventListener('keydown', event => {
+        if (game.hidden || get('setup').hidden || pending || event.defaultPrevented ||
+            event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.key.toLowerCase() !== 'r' ||
+            event.target.isContentEditable || event.target.closest('input, textarea, select, [role="textbox"]')) return;
+        const maps = get('maps');
+        const target = maps.querySelector('[data-cell]:hover, [data-ship]:hover') ||
+            maps.querySelector('[data-cell]:focus, [data-ship]:focus');
+        const index = target?.dataset.ship;
+        const cell = target?.dataset.cell;
+        const keyboard = target && target === document.activeElement;
+        event.preventDefault();
+        if (index !== undefined) place(null, Number(index));
+        else if (lines.length < sizes.length) get('rotate').click();
+        else place(null, lines.length - 1);
+        const next = index !== undefined ? maps.querySelector('.turn-arrow[data-ship="' + index + '"]') :
+            maps.querySelector('[data-cell="' + cell + '"]');
+        if (keyboard) next?.focus({preventScroll: true});
+        else if (next?.matches(':hover')) next.onmouseenter?.();
+    });
     get('rotate').onclick = () => {
         step = view === '2D' || room.depth > 1 ? rotate(step) : (step === 1 ? 8 : 1);
         error.textContent = '';

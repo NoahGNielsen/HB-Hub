@@ -151,3 +151,94 @@
 #fleet .chart .shaft:not(.hit) {
     background: radial-gradient(circle, #f8b258 10%, #35556a 12% 25%, #d2e8ef 27% 37%, #70ffe4 39% 45%, transparent 47%);
 }
+
+/* Match the Matador board and side column while a room is open. */
+.casino.games.fleet-page:has(#fleet-game:not([hidden])) {
+    max-width: 1600px;
+    margin: 24px auto;
+}
+.fleet-page:has(#fleet-game:not([hidden])) > .casino-back,
+#fleet:has(#fleet-game:not([hidden])) > h1 { display: none; }
+#fleet:has(#fleet-game:not([hidden])) {
+    background: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    color: var(--text, #fff);
+}
+#fleet-game:not([hidden]) {
+    --board: min(1100px, max(360px, calc(100dvh - var(--nav-top-h, 60px) - 48px)));
+    display: grid;
+    grid-template-columns: minmax(0, var(--board)) 340px;
+    grid-template-areas: "board status" "board side";
+    grid-template-rows: auto 1fr;
+    gap: 16px 24px;
+    justify-content: center;
+    align-items: start;
+    text-align: left;
+}
+.fleet-status { grid-area: status; }
+#fleet .fleet-status :is(h2, p, a), #fleet-game h3 { margin: 0 0 8px; }
+#fleet .fleet-status h2 { font-size: 1.45rem; }
+#fleet #fleet-notice { color: #ff976a; }
+#fleet-maps {
+    grid-area: board;
+    display: block;
+    min-width: 0;
+    text-align: center;
+    margin: 0;
+}
+#fleet-maps > section { container-type: inline-size; }
+#fleet #fleet-maps .sea {
+    max-width: calc(var(--board) - 65px);
+    margin-bottom: 0;
+}
+#fleet #fleet-maps:has(.depth-picker) .sea { max-width: max(320px, calc(var(--board) - 220px)); }
+#fleet #fleet-maps .sea > :is(button, span) { font-size: clamp(.85rem, 3cqi, 1.65rem); }
+.fleet-side { grid-area: side; display: grid; gap: 14px; min-width: 0; }
+.fleet-side > :is(div, details) {
+    padding: 18px;
+    background: var(--secondary, #1d222b);
+    border-radius: 16px;
+}
+#fleet-defense:empty { display: none; }
+#fleet-defense { text-align: center; }
+#fleet #fleet-defense .sea > * { font-size: .8rem; }
+#fleet .fleet-side p { font-size: .9rem; color: inherit; }
+.fleet-side summary { cursor: pointer; font-weight: bold; }
+#fleet kbd { border: 1px solid #748390; border-radius: 4px; padding: 0 4px; }
+#fleet #fleet-ready:enabled { background: #ef751b; border-color: #ef751b; color: #111; font-weight: bold; }
+#fleet #fleet-exit { background: transparent; color: inherit; border-color: #626d78; }
+#fleet-dock { text-align: center; padding: 10px 0; background: #0e2739; border-radius: 12px; }
+#fleet-sample svg { display: block; margin: auto; }
+#fleet .turn-arrow, #fleet .sea > button.turn-arrow {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #ffd3ad;
+    border-radius: 50%;
+    background: #fb852d;
+    box-shadow: 0 2px 6px #04122699;
+    color: #161e26;
+    padding: 0;
+    font: bold 24px/1 system-ui;
+}
+#fleet #fleet-maps .sea > button.turn-arrow {
+    position: absolute;
+    z-index: 3;
+    transform: translateX(-50%);
+    width: clamp(22px, 4cqi, 34px);
+    height: auto;
+    font-size: clamp(16px, 3cqi, 24px);
+}
+#fleet #fleet-game .turn-arrow:is(:hover, :focus-visible) { background: #ffe2bd; outline: 2px solid white; }
+@media (max-width: 1000px) {
+    #fleet-game:not([hidden]) {
+        grid-template-columns: minmax(0, var(--board));
+        grid-template-areas: "status" "board" "side";
+        grid-template-rows: auto;
+    }
+    #fleet .fleet-status h2 { font-size: 1.15rem; }
+    #fleet #fleet-maps:has(.depth-picker) .sea { max-width: 100%; }
+}
