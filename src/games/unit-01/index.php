@@ -1,6 +1,6 @@
 <?php
 // Unit 01: an empty page for now, the game isn't built yet. A normal Games page (side bar, back link, title)
-// with nothing under the title. Its tile on the Games home is just as empty: only the name ('farmingdronesim' in
+// with nothing under the title. Its tile on the Games home is just as empty: only the name ('unit01' in
 // HBHUB_GAMES_HOME_GAMES, assets/php/games/home.php).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';

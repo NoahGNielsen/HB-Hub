@@ -176,7 +176,7 @@
 
 | | |
 |---|---|
-| **Unit 01** | Not built yet. `/games/farming-drone-sim/` is an empty page with only its title, and its tile under **Arcade** has only the name: no drawing, words or best |
+| **Unit 01** | Not built yet. `/games/unit-01/` is an empty page with only its title, and its tile under **Arcade** has only the name: no drawing, words or best |
 
 ## Free games without an account
 

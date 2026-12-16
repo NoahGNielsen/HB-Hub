@@ -112,8 +112,8 @@ const HBHUB_GAMES_HOME_GAMES = [
         'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Click the asteroid for ore and build a mining empire.',
     ],
-    'farmingdronesim' => [ // not built yet: an empty page and an empty tile with only the name on it
-        'name' => 'Unit 01', 'href' => '/games/farming-drone-sim/', 'group' => HBHUB_GAMES_HOME_ARCADE,
+    'unit01' => [ // not built yet: an empty page and an empty tile with only the name on it
+        'name' => 'Unit 01', 'href' => '/games/unit-01/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => '', 'foot' => '',
     ],
 ];
@@ -324,7 +324,7 @@ const HBHUB_GAMES_HOME_ART = [
             <path class="games-art-metal" d="M-13 6Q0 -8 13 6L11 7Q0 -2 -11 7Z"/>
         </g>
         SVG,
-    'farmingdronesim' => '', // no drawing yet
+    'unit01' => '', // no drawing yet
 ];
 
 /**
