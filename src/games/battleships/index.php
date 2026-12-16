@@ -147,6 +147,13 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
         <section id="fleet" class="casino games">
             <div id="fleet-game" hidden>
                 <div class="fleet-status">
+                    <button id="fleet-sound" type="button" aria-label="Sound" title="Sound" aria-pressed="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M11 5 6 9H2v6h4l5 4V5z"/>
+                            <path class="sound-on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+                            <path class="sound-off" d="m22 9-6 6m0-6 6 6"/>
+                        </svg>
+                    </button>
                     <a class="casino-back" href="/games/">&larr; Games</a>
                     <h2 aria-live="polite"></h2>
                     <p id="fleet-log"></p>

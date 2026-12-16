@@ -8,6 +8,134 @@
     let room = null;
     let watching = null;
     let announced = null;
+    const soundButton = get('sound');
+    const soundKey = 'hbHubBattleshipsSound';
+    let soundOn = true;
+    let audio;
+    let noise;
+    let victoryTimer;
+    try { soundOn = localStorage.getItem(soundKey) !== 'off'; } catch { /* Storage is optional. */ }
+
+    function renderSound() {
+        soundButton.setAttribute('aria-pressed', String(soundOn));
+        soundButton.title = soundOn ? 'Mute sound' : 'Enable sound';
+    }
+
+    // Audio contexts must start on a user gesture, including after a page reload.
+    function unlockAudio() {
+        if (!soundOn || audio?.state === 'running') return;
+        try {
+            audio ??= new AudioContext();
+            if (audio.state === 'suspended') audio.resume().catch(() => {});
+        } catch { /* The game also works without Web Audio. */ }
+    }
+    document.addEventListener('pointerdown', unlockAudio, {passive: true});
+    document.addEventListener('keydown', unlockAudio);
+    soundButton.onclick = () => {
+        soundOn = !soundOn;
+        try { localStorage.setItem(soundKey, soundOn ? 'on' : 'off'); } catch { /* Session only. */ }
+        renderSound();
+        if (soundOn) {
+            unlockAudio();
+            playSound('enabled');
+        } else if (audio) {
+            audio.close().catch(() => {});
+            audio = noise = null;
+        }
+    };
+    renderSound();
+
+    // Short pitch sweeps and filtered noise give each outcome a distinct timbre.
+    function playSound(kind, delay = 0) {
+        if (!soundOn || !audio || document.hidden) return;
+        const start = audio.currentTime + delay / 1000;
+        function voice(type, from, to, duration, level, offset = 0) {
+            const at = start + offset;
+            const gain = audio.createGain();
+            gain.gain.setValueAtTime(0, at);
+            gain.gain.linearRampToValueAtTime(level, at + .008);
+            gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
+            gain.connect(audio.destination);
+            let source, pitch;
+            if (type === 'noise') {
+                if (!noise) {
+                    noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+                    const samples = noise.getChannelData(0);
+                    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+                }
+                source = audio.createBufferSource();
+                source.buffer = noise;
+                const filter = audio.createBiquadFilter();
+                filter.type = 'bandpass';
+                pitch = filter.frequency;
+                source.connect(filter).connect(gain);
+            } else {
+                source = audio.createOscillator();
+                source.type = type;
+                pitch = source.frequency;
+                source.connect(gain);
+            }
+            pitch.setValueAtTime(from, at);
+            pitch.exponentialRampToValueAtTime(to, at + duration);
+            source.start(at);
+            source.stop(at + duration);
+        }
+        if (kind === 'enabled') {
+            voice('sine', 540, 810, .16, .08);
+        } else if (kind === 'shot') {
+            voice('noise', 2400, 170, .22, .32);
+            voice('triangle', 210, 48, .24, .24);
+        } else if (kind === 'miss') {
+            voice('noise', 4700, 650, .46, .22);
+            voice('sine', 330, 820, .14, .09, .04);
+            voice('sine', 540, 1120, .12, .05, .15);
+        } else {
+            voice('noise', 1500, 110, .42, .42);
+            voice('sine', 146, 44, .45, .26);
+            voice('triangle', 940, 510, .18, .07);
+            if (kind === 'sunk') {
+                voice('noise', 640, 75, .94, .42, .16);
+                voice('triangle', 164, 38, 1.15, .26, .12);
+                for (let i = 0; i < 4; i++) voice('sine', 290 - i * 44, 500 - i * 62, .2, .07, .35 + i * .12);
+            }
+        }
+    }
+
+    function animateShot(target, kind, delay = 0) {
+        if (!target || document.hidden || window.hbHubEffects?.reducedMotion.matches ||
+            (!window.hbHubEffects && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        const effect = document.createElement('span');
+        effect.className = 'fleet-fx fx-' + kind;
+        effect.setAttribute('aria-hidden', 'true');
+        effect.style.animationDelay = delay + 'ms';
+        target.append(effect);
+        setTimeout(() => effect.remove(), delay + 1200);
+    }
+
+    // Only compare consecutive snapshots of the same room. Depth changes and
+    // initial loads never replay effects, and observers only use public marks.
+    function playChanges(previous, firedHere) {
+        if (!previous || document.hidden) return;
+        let delay = 0;
+        for (const own of [false, true]) {
+            const key = own ? 'incoming' : 'outgoing';
+            const shot = own ? room.lastIncoming : room.lastShot;
+            const cell = shot?.cell ?? Object.keys(room[key]).find(i => !(i in previous[key]));
+            if (cell == null || cell in previous[key] || !(cell in room[key])) continue;
+            const panel = get(own ? 'defense' : 'maps');
+            const plane = room.width ** 2;
+            const layer = Math.floor(cell / plane);
+            const target = layer === layers[own ? 'own' : 'enemy']
+                ? panel.querySelector('.sea')?.children[cell % plane]
+                : panel.querySelectorAll('.depth-picker button')[layer];
+            if (own || !firedHere) playSound('shot', delay);
+            animateShot(target, 'shot', delay);
+            const outcome = shot?.outcome === 'Sunk!' ? 'sunk' : room[key][cell] === 'hit' ? 'hit' : 'miss';
+            playSound(outcome, delay + 160);
+            animateShot(target, outcome, delay + 160);
+            delay += outcome === 'sunk' ? 800 : 480;
+        }
+    }
 
     function listGames(key, entries = []) {
         const list = get(key);
@@ -38,6 +166,7 @@
     }
 
     function showLobby() {
+        clearTimeout(victoryTimer);
         watching = room = null;
         last = '';
         game.hidden = true;
@@ -100,6 +229,7 @@
                     error = get('notice');
                     document.getElementById('fleet').classList.toggle('depth', view === '3D' && !(data.depth > 1));
                     render(previous);
+                    playChanges(previous, action === 'move');
                 } else {
                     if (room) showLobby();
                     for (const key of ['rooms', 'watch', 'invites']) listGames(key, data[key]);
@@ -411,7 +541,12 @@
                     };
                     tile.onmouseleave = tile.onblur = clear;
                 }
-            } else if (active) tile.onclick = () => send('move', {cell: i});
+            } else if (active) tile.onclick = () => {
+                if (pending) return;
+                playSound('shot');
+                animateShot(tile, 'shot');
+                send('move', {cell: i});
+            };
             if (occupied && cube) {
                 const group = groups.find(cells => cells.includes(i));
                 if (Math.abs(group[1] - group[0]) === w * w) {
@@ -468,7 +603,7 @@
             get('summary').textContent = Object.keys(room.sunk).length === sizes.length
                 ? 'You sank the entire fleet in ' + Object.keys(room.outgoing).length + ' shots!'
                 : room.opponent + ' left the game.';
-            get('victory').showModal();
+            victoryTimer = setTimeout(() => get('victory').showModal(), previous && room.lastShot?.outcome === 'Sunk!' ? 950 : 0);
         }
         const setup = !room.ships.length && !room.result;
         const status = room.result || (setup ? 'Place your fleet' : !room.opponent ? 'Waiting for a player'

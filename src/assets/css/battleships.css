@@ -196,6 +196,91 @@
     text-align: left;
 }
 .fleet-status { grid-area: status; }
+#fleet #fleet-sound {
+    float: right;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 8px;
+    color: inherit;
+    background: transparent;
+    border: 0;
+}
+#fleet #fleet-sound:is(:hover, :focus-visible) { background: var(--secondary, #20344a); }
+#fleet-sound svg {
+    width: 21px;
+    height: 21px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    fill: none;
+}
+#fleet-sound[aria-pressed=true] .sound-off,
+#fleet-sound[aria-pressed=false] .sound-on { display: none; }
+#fleet-sound[aria-pressed=false] { opacity: .65; }
+#fleet .depth-picker button { position: relative; }
+#fleet .sea > :has(.fleet-fx) { z-index: 4; }
+.fleet-fx {
+    position: absolute;
+    pointer-events: none;
+    inset: 5%;
+    border-radius: 50%;
+    box-sizing: border-box;
+    z-index: 5;
+    animation: fleet-impact .55s ease-out both;
+}
+.fleet-fx.fx-shot {
+    border: 2px dashed #fff3bd;
+    box-shadow: 0 0 8px #fff3bd, inset 0 0 10px #ffc060;
+    animation: fleet-aim .23s ease-in both;
+}
+.fleet-fx.fx-miss {
+    border: 2px solid #d5faff;
+    box-shadow: inset 0 0 10px #6ddfff, 0 0 5px #36caff;
+    animation: fleet-splash .68s ease-out both;
+}
+.fleet-fx.fx-miss::before {
+    content: "";
+    position: absolute;
+    inset: 20%;
+    border-radius: 50%;
+    border: 1px solid #c5f9ff;
+}
+.fleet-fx:is(.fx-hit, .fx-sunk) {
+    background: radial-gradient(circle, #fff8cc 5%, #ffb328 26%, #ff4209a8 52%, transparent 72%);
+}
+.fleet-fx.fx-sunk {
+    animation-duration: .9s;
+    box-shadow: 0 0 12px #f86e29, inset 0 0 8px #ffe2aa;
+}
+.fleet-fx:not(.fx-shot)::after {
+    content: "";
+    position: absolute;
+    inset: -18%;
+    border: 3px dotted #ffd372;
+    border-radius: 50%;
+}
+.fleet-fx.fx-miss::after { border-color: #b6f4ff; border-width: 2px; }
+@keyframes fleet-aim {
+    from { transform: scale(1.7) rotate(-35deg); opacity: 0; }
+    45% { opacity: 1; }
+    to { transform: scale(.2); opacity: 0; }
+}
+@keyframes fleet-impact {
+    from { transform: scale(.2); opacity: 0; }
+    16% { transform: scale(1.1); opacity: 1; }
+    to { transform: scale(1.75) rotate(25deg); opacity: 0; }
+}
+@keyframes fleet-splash {
+    from { transform: scale(.12); opacity: 0; }
+    18% { opacity: 1; }
+    to { transform: scale(1.65); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fleet-fx { display: none; }
+}
 #fleet .fleet-status :is(h2, p, a), #fleet-game h3 { margin: 0 0 8px; }
 #fleet .fleet-status h2 { font-size: 1.45rem; }
 #fleet #fleet-notice { color: #ff976a; }
