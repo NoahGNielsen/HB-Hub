@@ -11,7 +11,7 @@
 // Anomalies and the Milky Way in a second group, the Shard Shop and Skins in a third): Ore (the asteroid and the store, the default), Dark Matter
 // (?view=darkMatter, the Warp Jump), Antimatter (?view=antimatter, the Big Crunch), Strange Matter
 // (?view=strangeMatter, the Big Rip and the skill tree), Big Bounce (?view=bigBounce, the fourth prestige and the
-// Bounce tree), Project Starbound (?view=starbound, the Engine the whole site
+// Bounce milestones), Project Starbound (?view=starbound, the Engine the whole site
 // builds together, see assets/php/games/spaceOreMiner/engine.php), Anomalies (?view=anomalies, the challenge runs,
 // HBHUB_MINER_ANOMALIES; while the player is in one, a banner over every view says so), the Milky Way (?view=milkyWay,
 // digging into Earth and the atom, bought once with Dark Matter, HBHUB_MINER_PLANETS), the Shard Shop (?view=shop,
@@ -454,7 +454,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                                 <span class="miner-prestige-btn-text">Big Rip</span>
                                 <span class="miner-prestige-btn-gain">+<span data-miner-rip="gain">0</span> Strange Matter</span>
                             </button>
-                            <!-- With Auto Rip (a Bounce tree node): Big Rips by itself while it's on (autoPrestige() in spaceOreMiner.js) -->
+                            <!-- With Auto Rip (a Bounce milestone): Big Rips by itself while it's on (autoPrestige() in spaceOreMiner.js) -->
                             <button type="button" class="miner-amount miner-auto-prestige" aria-pressed="false"
                                     title="Big Rip by itself whenever a rip would add at least the share of your Strange Matter next to it" data-miner-auto-rip hidden>
                                 Auto Rip
@@ -506,8 +506,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <p class="miner-prestige-fact-title">×<?= HBHUB_MINER_STRANGE_BASE ?> each, for good</p>
                             <p class="miner-prestige-fact-text">
                                 Every Strange Matter you've ever earned makes all your mining <?= (HBHUB_MINER_STRANGE_BASE - 1) * 100 ?>% faster, on top of all the
-                                ones before it, even after you spend it. Past <?= number_format(HBHUB_MINER_STRANGE_SOFTCAP) ?> it only adds up:
-                                twice as much gives twice the bonus.
+                                ones before it, even after you spend it. There's no ceiling.
                                 The accountants have stopped asking. The skills you buy with it below are permanent too.
                             </p>
                         </div>
@@ -548,8 +547,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
         </section>
 
         <!-- Big Bounce: the fourth prestige (HBHUB_MINER_BOUNCE_*), built like the other three. Locked until the first
-             Big Rip; the bar is the ore mined this run towards the goal. Under it how it works and the Bounce tree, a
-             card per node (renderBounce() in spaceOreMiner.js). -->
+             Big Rip; the bar is the ore mined this run towards the goal. Under it how it works and the milestones, a
+             card each (renderBounce() in spaceOreMiner.js). -->
         <section class="miner-view casino-card miner-prestige is-bounce is-locked" aria-labelledby="miner-bounce-title" data-miner-view="bigBounce" data-miner-bounce-view<?= $minerView !== 'bigBounce' ? ' hidden' : '' ?>>
             <div class="miner-prestige-hero">
                 <!-- A ball that falls, squashes on the floor and bounces back up, with its shadow -->
@@ -559,7 +558,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 </div>
                 <div class="miner-prestige-main">
                     <h2 id="miner-bounce-title" class="miner-prestige-title">Big Bounce</h2>
-                    <p class="miner-prestige-balance"><span class="miner-prestige-amount" data-miner-bounce-points>0</span> Bounce Points</p>
+                    <p class="miner-prestige-balance"><span class="miner-prestige-amount" data-miner-bounce-points>0</span> Big Bounces</p>
                     <p class="miner-locked" data-miner-bounce-locked>
                         <?= hbHubMinerIcon('lock', 'miner-locked-icon') ?>
                         Some say a torn multiverse doesn't end, it just bounces. Do your first Big Rip to see how high.
@@ -570,12 +569,12 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <div class="miner-progress-bar" role="progressbar" aria-labelledby="miner-bounce-progress-label"
                                  aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-miner-bounce-progress><span class="miner-progress-fill"></span></div>
                             <p class="miner-progress-label" id="miner-bounce-progress-label">
-                                <span data-miner-bounce="ore">0</span> of <span data-miner-bounce="target"><?= htmlspecialchars(sprintf('%.0e', HBHUB_MINER_BOUNCE_GOALS[0])) ?></span> ore mined this run
+                                <span data-miner-bounce="ore">0</span> of <span data-miner-bounce="target"><?= htmlspecialchars(sprintf('%.0e', HBHUB_MINER_BOUNCE_GOAL)) ?></span> ore mined this run
                             </p>
                         </div>
                         <button type="button" class="miner-prestige-btn" data-miner-bounce-button disabled>
                             <span class="miner-prestige-btn-text">Big Bounce</span>
-                            <span class="miner-prestige-btn-gain">+<span data-miner-bounce="gain">0</span> Bounce Points</span>
+                            <span class="miner-prestige-btn-gain">Bounce number <span data-miner-bounce="gain">1</span></span>
                         </button>
                         <p class="miner-prestige-hint" data-miner-bounce-hint></p>
                     </div>
@@ -596,50 +595,47 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         </div>
                     </li>
                     <li class="miner-prestige-fact">
-                        <?= hbHubMinerIcon('hourglass', 'miner-prestige-fact-icon') ?>
+                        <?= hbHubMinerIcon('chartDown', 'miner-prestige-fact-icon') ?>
                         <div>
-                            <p class="miner-prestige-fact-title">Points for speed</p>
+                            <p class="miner-prestige-fact-title">Faster every time, up to <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?></p>
                             <p class="miner-prestige-fact-text">
-                                The first bounce gives <?= HBHUB_MINER_BOUNCE_POINTS ?> Bounce Points. After that a bounce in
-                                <?= intdiv(HBHUB_MINER_BOUNCE_REFERENCE_MS, 86400000) ?> days gives <?= HBHUB_MINER_BOUNCE_POINTS ?>,
-                                a faster one more (up to <?= 2 * HBHUB_MINER_BOUNCE_POINTS ?> in <?= intdiv(HBHUB_MINER_BOUNCE_FASTEST_MS, 86400000) ?> days or less)
-                                and a slower one fewer. The universe rewards punctuality, apparently.
+                                Your first bounce multiplies all your mining by 10<sup><?= (int) round(log10(HBHUB_MINER_BOUNCE_BONUS_FIRST)) ?></sup>,
+                                and each one after it by <?= number_format(HBHUB_MINER_BOUNCE_BONUS) ?> more, for good, up to
+                                your <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?>th. The goal stays the same, so every run gets quicker.
                             </p>
                         </div>
                     </li>
                     <li class="miner-prestige-fact">
-                        <?= hbHubMinerIcon('chartDown', 'miner-prestige-fact-icon') ?>
+                        <?= hbHubMinerIcon('hourglass', 'miner-prestige-fact-icon') ?>
                         <div>
-                            <p class="miner-prestige-fact-title">×<?= number_format(HBHUB_MINER_BOUNCE_BONUS) ?> each, the first <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?></p>
+                            <p class="miner-prestige-fact-title">At least <?= intdiv(HBHUB_MINER_REBIRTH_MIN_SECONDS, 60) ?> minutes apart</p>
                             <p class="miner-prestige-fact-text">
-                                Each of your first <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> bounces multiplies all your mining by
-                                <?= number_format(HBHUB_MINER_BOUNCE_BONUS) ?>, for good. After that it stops: the bounce
-                                has to land somewhere.
+                                However fast a run goes, a bounce needs <?= intdiv(HBHUB_MINER_REBIRTH_MIN_SECONDS, 60) ?> minutes
+                                since the last one. Even a bouncing ball needs a moment in the air.
                             </p>
                         </div>
                     </li>
                     <li class="miner-prestige-fact">
                         <?= hbHubMinerIcon('strangeStar', 'miner-prestige-fact-icon') ?>
                         <div>
-                            <p class="miner-prestige-fact-title">A higher softcap, and Human Knowledge</p>
+                            <p class="miner-prestige-fact-title">After that, the Milky Way</p>
                             <p class="miner-prestige-fact-text">
-                                Every bounce raises the Strange Matter softcap by <?= HBHUB_MINER_BOUNCE_SOFTCAP ?>
-                                (now <span data-miner-bounce="softcap"><?= number_format(HBHUB_MINER_STRANGE_SOFTCAP) ?></span>) and adds
-                                <?= number_format(HBHUB_MINER_BOUNCE_KNOWLEDGE) ?> Human Knowledge times its number to the Milky Way.
-                                Strange Matter you've earned above the softcap when you bounce gives 1 more Bounce Point for every
-                                <?= HBHUB_MINER_BOUNCE_EXCESS_RATE ?>.
+                                Past your <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?>th bounce, each one makes digging in the Milky Way
+                                faster instead: a little less each time, never quite +<?= number_format(HBHUB_MINER_BOUNCE_MILKY_CAP * 100) ?>%.
+                                Your first <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> also add <?= number_format(HBHUB_MINER_BOUNCE_KNOWLEDGE) ?>
+                                Human Knowledge times their number.
                             </p>
                         </div>
                     </li>
                 </ul>
                 <div class="miner-store-head miner-prestige-store-head">
                     <div>
-                        <h3 class="miner-store-title">Bounce tree</h3>
-                        <p class="miner-prestige-store-note">Bought with Bounce Points, kept for good.</p>
+                        <h3 class="miner-store-title">Milestones</h3>
+                        <p class="miner-prestige-store-note">Each comes with a number of Big Bounces, kept for good.</p>
                     </div>
                     <p class="miner-prestige-owned" data-miner-bounce-owned></p>
                 </div>
-                <ul class="miner-shop-list miner-bounce-tree" aria-label="Bounce tree" data-miner-bounce-tree></ul>
+                <ul class="miner-shop-list miner-bounce-tree" aria-label="Milestones" data-miner-bounce-tree></ul>
             </div>
         </section>
 

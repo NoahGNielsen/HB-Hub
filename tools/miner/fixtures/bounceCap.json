@@ -63,12 +63,8 @@
    "planets": {},
    "electrons": {}
   },
-  "bounces": 7,
-  "bounceStarted": 1796547600000,
-  "bounceTree": [
-   "strangeMemory",
-   "muscleMemory"
-  ]
+  "bounces": 13,
+  "bounceStarted": 1796547600000
  },
  "saves": [
   {

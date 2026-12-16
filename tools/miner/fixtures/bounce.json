@@ -4,9 +4,9 @@
   "tick": 1796634000000,
   "started": 1788858000000,
   "runStarted": 1796547600000,
-  "ore": 1e+129,
-  "runOre": 2e+130,
-  "universeOre": 3e+130,
+  "ore": 1e+300,
+  "runOre": 1.2e+308,
+  "universeOre": 1.3e+308,
   "allOre": 1e+200,
   "buildings": {
    "pickaxe": 300,
@@ -108,28 +108,8 @@
     },
     {
      "type": "bounceBuy",
-     "id": "headStartPlus",
+     "id": "deepMemory",
      "at": 1796634005346
-    },
-    {
-     "type": "bounceBuy",
-     "id": "autoRip",
-     "at": 1796634005356
-    },
-    {
-     "type": "bounceBuy",
-     "id": "darkMemory",
-     "at": 1796634005366
-    },
-    {
-     "type": "bounceBuy",
-     "id": "strangeMemory",
-     "at": 1796634005376
-    },
-    {
-     "type": "bounceBuy",
-     "id": "nope",
-     "at": 1796634005386
     },
     {
      "type": "click",

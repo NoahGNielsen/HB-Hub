@@ -254,8 +254,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 præstationer, klik, Star Shards og køb i Shard Shop, valgte skins og effekter, Starbound Shifts og
                                 Anomalies, inklusive gemte Anomalies, niveauer og bedste tider (for hvert niveau), hvor mange kometer der er gået siden den sidste
                                 Diamond Comet, og Milky Way: hvor dybt du har gravet på hver planet, dine borehuller, din Geology, Selenology og Areology, dine bor,
-                                deres færdighedstræer og evner og dine elektroner, og Big Bounces: hvor mange, dine Bounce Points, de
-                                knuder i Bounce-træet, du har, dit Deep Memory-niveau, hvornår du sidst lavede en, og din hurtigste), hvornår du
+                                deres færdighedstræer og evner og dine elektroner, og Big Bounces: hvor mange, hvornår du sidst lavede en, og din hurtigste; et
+                                spil fra før 16. december 2026 kan også have dine gamle Bounce Points, Bounce-knuder og Deep Memory-niveau, som ikke bruges længere), hvornår du
                                 startede og sidst gemte, antallet af
                                 nylige gemninger (for at forhindre overbelastning), og et tilfældigt id for fanen. Hvert 30. sekund sender
                                 spillet dine handlinger siden sidste gemning, så serveren kan kontrollere dem; kun resultatet gemmes.

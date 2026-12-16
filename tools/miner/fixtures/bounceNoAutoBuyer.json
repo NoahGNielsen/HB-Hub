@@ -33,12 +33,8 @@
   "strangeEarned": 300,
   "strange": 0,
   "rips": 1,
-  "bounces": 1,
-  "bounceStarted": 1796547600000,
-  "bounceTree": [
-   "strangeMemory",
-   "muscleMemory"
-  ]
+  "bounces": 2,
+  "bounceStarted": 1796547600000
  },
  "saves": [
   {

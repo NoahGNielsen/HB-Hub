@@ -2760,7 +2760,7 @@
   52% { scale: 1.1; opacity: 1; }
 }
 
-/* The Bounce tree's cards, tinted pink; the ones had are dimmed a little */
+/* The Bounce milestones' cards, tinted pink; the ones had are dimmed a little */
 .miner-shop-item.is-bounce {
   --shop-tint: var(--miner-bounce);
 }

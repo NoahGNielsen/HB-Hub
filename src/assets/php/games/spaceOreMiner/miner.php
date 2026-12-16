@@ -74,68 +74,58 @@ const HBHUB_MINER_STRANGE_STEPS = [1, 1.12, 1.25, 1.4, 1.6, 1.8, 2, 2.24, 2.5, 2
 // Production is multiplied by this to the power of the Strange Matter ever earned (hbHubMinerStrangeMultiplier()), so
 // each one adds 0.5% to all the ones before it. It used to be + 100% each, added up (1 + Strange Matter).
 const HBHUB_MINER_STRANGE_BASE = 1.005;
-// Past this much Strange Matter earned the multiplier only grows linearly: base^cap x (1 + (Strange Matter - cap) /
-// cap), so twice the cap is x2 of what the cap gives (hbHubMinerStrangeMultiplier()). Without it the bonus fed itself:
-// more Strange Matter, faster Antimatter, bigger rips, until the top save hit the largest float (19,652 Strange Matter
-// on 14 Dec 2026, everyone else had 3,100-4,650).
-const HBHUB_MINER_STRANGE_SOFTCAP = 5000;
-// The Big Bounce (December 2026), the fourth prestige after Warp Jump, Big Crunch and Big Rip: once a run has mined
-// its goal (HBHUB_MINER_BOUNCE_GOALS), everything a Big Rip starts over starts over, and the Strange Matter, Dark
-// Matter, Antimatter and the skills with it (what the Bounce tree keeps aside), for Bounce Points to spend on the tree
-// (HBHUB_MINER_BOUNCE_NODES). Each bounce multiplies production by HBHUB_MINER_BOUNCE_BONUS, for the first
-// HBHUB_MINER_BOUNCE_BONUS_MAX only (a hard cap, so it can't feed itself like Strange Matter did), raises the softcap
-// by HBHUB_MINER_BOUNCE_SOFTCAP (HBHUB_MINER_BOUNCE_SOFTCAP_WIDE with Wider Cap) and adds a lump of Human Knowledge,
-// HBHUB_MINER_BOUNCE_KNOWLEDGE times its number. All of it is the player's own game's only, never an Anomaly's
-// (hbHubMinerBounces(), hbHubMinerBounceNode()). Tuned with the balance sim (tools/miner/sim/bounce.mjs): with the goals
-// below a top player's second bounce takes about 3 days and a mid player's about 12, and later ones level out at 1-2
-// days (30 bounces simmed, no spiral).
-// The ore to mine in one run (runOre) for bounce 1, 2 and 3; every later one has the last. Lower at first, so the first
-// bounce comes sooner for a player starting out (hbHubMinerBounceGoal()); 1.8e308 can't be reached since the softcap.
-const HBHUB_MINER_BOUNCE_GOALS = [1e110, 1e120, 1e130];
-const HBHUB_MINER_BOUNCE_BONUS = 1e5;
-const HBHUB_MINER_BOUNCE_BONUS_MAX = 5;
-const HBHUB_MINER_BOUNCE_SOFTCAP = 500;
-const HBHUB_MINER_BOUNCE_SOFTCAP_WIDE = 750;
-// Bounce Points: the first bounce gives HBHUB_MINER_BOUNCE_POINTS, every later one that many for a bounce in
-// HBHUB_MINER_BOUNCE_REFERENCE_MS, more when faster (up to HBHUB_MINER_BOUNCE_FASTEST_MS, which gives twice as many)
-// and fewer when slower, never 0 (hbHubMinerBounceGain())
-const HBHUB_MINER_BOUNCE_POINTS = 100;
-const HBHUB_MINER_BOUNCE_REFERENCE_MS = 14 * 86400000;
-const HBHUB_MINER_BOUNCE_FASTEST_MS = 7 * 86400000;
-const HBHUB_MINER_BOUNCE_KEEP = 10; // Strange Memory keeps this % of the Strange Matter earned...
-// ...and Deep Memory 1% more for each of its levels (up to HBHUB_MINER_BOUNCE_DEEP_MAX), the next level costing
-// HBHUB_MINER_BOUNCE_DEEP_BASE + HBHUB_MINER_BOUNCE_DEEP_STEP x the levels bought (60, 75, ... 645: 14,100 for all 40)
-const HBHUB_MINER_BOUNCE_DEEP_MAX = 40;
-const HBHUB_MINER_BOUNCE_DEEP_BASE = 60;
-const HBHUB_MINER_BOUNCE_DEEP_STEP = 15;
-const HBHUB_MINER_BOUNCE_KNOWLEDGE = 1e12; // Human Knowledge for bounce n: this times n (twice with Archivist)
+// There was a softcap on Strange Matter from 14 to 16 Dec 2026 (past 5,000 it only grew linearly), because the bonus
+// feeds itself (more Strange Matter, faster Antimatter, bigger rips) until a save hits the largest float. It went again
+// when the Big Bounce made the largest float a goal (HBHUB_MINER_BOUNCE_GOAL), which only that spiral gets a player to:
+// production never becomes INF or NaN anyway (hbHubMinerStrangeMultiplier(), hbHubMinerFinite()).
+// The Big Bounce (December 2026, reworked 16 Dec 2026), the fourth prestige after Warp Jump, Big Crunch and Big Rip: once
+// a run has mined HBHUB_MINER_BOUNCE_GOAL, everything a Big Rip starts over starts over, and the Strange Matter, Dark
+// Matter, Antimatter and the skills with it (what the Bounce milestones keep aside, HBHUB_MINER_BOUNCE_NODES).
+// Phase 1, bounces 1 to HBHUB_MINER_BOUNCE_BONUS_MAX (N): the first multiplies production by HBHUB_MINER_BOUNCE_BONUS_FIRST
+// and each after it by HBHUB_MINER_BOUNCE_BONUS, so runs get faster (big enough that the run after it takes a few minutes for the
+// top save, which reaches the goal in about 6 hours without it). Phase 2, past N: production stops growing, and each further bounce adds Milky Way dig speed that fades
+// towards a hard cap instead (hbHubMinerBounceMilkyDig()). Nothing else a bounce gives grows with the count: the
+// milestones all come by N, and the Human Knowledge lumps stop at N. That's what makes a
+// bounce every HBHUB_MINER_REBIRTH_MIN_SECONDS (30 an hour, with the auto switch) safe. All of it is the player's own
+// game's only, never an Anomaly's (hbHubMinerBounces(), hbHubMinerBounceNode()). Tuned with the balance sim
+// (tools/miner/sim/rebirth.mjs).
+// The ore to mine in one run (runOre), the same every time: just under the largest float, so a bounce never depends on
+// a number having run out to INF (hbHubMinerBounceGoal()).
+const HBHUB_MINER_BOUNCE_GOAL = 1e308;
+const HBHUB_MINER_BOUNCE_BONUS_FIRST = 1e20;
+const HBHUB_MINER_BOUNCE_BONUS = 1000;
+const HBHUB_MINER_BOUNCE_BONUS_MAX = 10;
+// The least time between two bounces, checked here (hbHubMinerBounceGain()), so at most 30 an hour however fast a run goes
+const HBHUB_MINER_REBIRTH_MIN_SECONDS = 120;
+// Phase 2: bounce N + k adds Milky Way dig speed HBHUB_MINER_BOUNCE_MILKY_CAP x (1 - HBHUB_MINER_BOUNCE_MILKY_FADE^k), so
+// +15% at the first, +130% at k = 10, +390% at 50, +476% at 100, never +500%. Past HBHUB_MINER_BOUNCE_MILKY_COUNT_MAX the
+// fade is counted as that many (0.97^1000 is 6e-14), so the work stays the same for any count.
+const HBHUB_MINER_BOUNCE_MILKY_CAP = 5.0;
+const HBHUB_MINER_BOUNCE_MILKY_FADE = 0.97;
+const HBHUB_MINER_BOUNCE_MILKY_COUNT_MAX = 1000;
+const HBHUB_MINER_BOUNCE_KEEP = 10; // Strange Memory keeps this % of the Strange Matter earned
+// Human Knowledge for bounce n: this times n (twice with Archivist), for the first HBHUB_MINER_BOUNCE_BONUS_MAX only
+const HBHUB_MINER_BOUNCE_KNOWLEDGE = 1e12;
 const HBHUB_MINER_BOUNCE_HEAD_START = 25; // Head Start Plus: each run starts with this many of each of the first...
 const HBHUB_MINER_BOUNCE_HEAD_START_KINDS = 8; // ...this many buildings
 const HBHUB_MINER_BOUNCE_COMET_WAIT = 0.8; // Comet Season: comets wait this much as long (25% more of them)
-const HBHUB_MINER_BOUNCE_LEARNER = 3; // Quick Learner: Bounce Points times this, divided by 2 (x1.5)
-// Strange Matter earned above the softcap (hbHubMinerStrangeSoftcap()) at a bounce: one more Bounce Point for each this
-// many, on top of the others and not times Quick Learner (hbHubMinerBounceExcess())
-const HBHUB_MINER_BOUNCE_EXCESS_RATE = 100;
-const HBHUB_MINER_BOUNCE_FREE = ['strangeMemory', 'muscleMemory']; // given at the first bounce
-// The Bounce tree: id => name, icon, cost in Bounce Points, text. None multiplies production: they keep things, automate or
-// add fixed amounts. Auto Rip is a switch on the page (like Autopilot), and Auto Buyer lets Auto Buy work without its Dark
-// Matter upgrade (its 10s and 100s, hbHubMinerApply()); the server replays what they do.
+// The Bounce milestones: id => name, icon, the bounce it comes with ('at'), text. Nothing to buy: each holds from its bounce on.
+// None multiplies production: they keep things, automate or add fixed amounts, and all of them come by
+// HBHUB_MINER_BOUNCE_BONUS_MAX. Auto Rip and Auto Bounce are switches on the page (like Autopilot), which sends the rip or
+// the bounce, and Auto Buyer lets Auto Buy work without its Dark Matter upgrade (its 10s and 100s, hbHubMinerApply());
+// the server replays what they do.
 const HBHUB_MINER_BOUNCE_NODES = [
-    'strangeMemory' => ['name' => 'Strange Memory', 'icon' => 'strangelet', 'cost' => 0, 'text' => 'Keep 10% of the Strange Matter earned through a Big Bounce.'],
-    'muscleMemory' => ['name' => 'Muscle Memory', 'icon' => 'dna', 'cost' => 0, 'text' => 'Keep the skill tree through a Big Bounce.'],
-    'autoRip' => ['name' => 'Auto Rip', 'icon' => 'bigRip', 'cost' => 25, 'text' => 'A switch that does a Big Rip by itself once it would add the share of Strange Matter you pick.'],
-    'cometSeason' => ['name' => 'Comet Season', 'icon' => 'comet', 'cost' => 25, 'text' => 'Comets come 25% more often.'],
-    'headStartPlus' => ['name' => 'Head Start Plus', 'icon' => 'headStart', 'cost' => 40, 'text' => 'Every run starts with 25 of each of the first 8 buildings.'],
-    'darkMemory' => ['name' => 'Dark Memory', 'icon' => 'darkEngine', 'cost' => 50, 'text' => 'Keep the Dark Matter upgrades through Big Crunches, Big Rips and Big Bounces.'],
-    'antiMemory' => ['name' => 'Anti Memory', 'icon' => 'annihilation', 'cost' => 50, 'text' => 'Keep the Antimatter upgrades through Big Rips and Big Bounces.'],
-    'quickLearner' => ['name' => 'Quick Learner', 'icon' => 'gradCap', 'cost' => 60, 'text' => '50% more Bounce Points.'],
-    'archivist' => ['name' => 'Archivist', 'icon' => 'books', 'cost' => 60, 'text' => 'Twice the Human Knowledge from each Big Bounce.'],
-    'autoBuyer' => ['name' => 'Auto Buyer', 'icon' => 'autoBuy', 'cost' => 70, 'text' => 'Auto Buy works without its Dark Matter upgrade, from the start of every run.'],
-    'widerCap' => ['name' => 'Wider Cap', 'icon' => 'strangeStar', 'cost' => 70, 'text' => 'Each Big Bounce raises the Strange Matter softcap by 750 instead of 500.'],
-    'echoes' => ['name' => 'Echoes', 'icon' => 'cycle', 'cost' => 120, 'text' => 'Opens the Echoes: three Tier IV Anomalies from nothing, each worth +250 on the softcap and 100 Bounce Points.'],
-    // Bought again and again (bounceDeep, hbHubMinerBounceDeepCost()) after Strange Memory, not kept in bounceTree
-    'deepMemory' => ['name' => 'Deep Memory', 'icon' => 'books', 'cost' => HBHUB_MINER_BOUNCE_DEEP_BASE, 'levels' => HBHUB_MINER_BOUNCE_DEEP_MAX,
-        'text' => 'Strange Memory keeps 1% more of the Strange Matter earned for each level, up to 50%.'],
+    'strangeMemory' => ['name' => 'Strange Memory', 'icon' => 'strangelet', 'at' => 1, 'text' => 'Keep 10% of the Strange Matter earned through a Big Bounce.'],
+    'muscleMemory' => ['name' => 'Muscle Memory', 'icon' => 'dna', 'at' => 1, 'text' => 'Keep the skill tree through a Big Bounce.'],
+    'autoRip' => ['name' => 'Auto Rip', 'icon' => 'bigRip', 'at' => 2, 'text' => 'A switch that does a Big Rip by itself once it would add the share of Strange Matter you pick.'],
+    'autoBuyer' => ['name' => 'Auto Buyer', 'icon' => 'autoBuy', 'at' => 3, 'text' => 'Auto Buy works without its Dark Matter upgrade, from the start of every run.'],
+    'cometSeason' => ['name' => 'Comet Season', 'icon' => 'comet', 'at' => 4, 'text' => 'Comets come 25% more often.'],
+    'headStartPlus' => ['name' => 'Head Start Plus', 'icon' => 'headStart', 'at' => 5, 'text' => 'Every run starts with 25 of each of the first 8 buildings.'],
+    'darkMemory' => ['name' => 'Dark Memory', 'icon' => 'darkEngine', 'at' => 6, 'text' => 'Keep the Dark Matter upgrades through Big Crunches, Big Rips and Big Bounces.'],
+    'antiMemory' => ['name' => 'Anti Memory', 'icon' => 'annihilation', 'at' => 7, 'text' => 'Keep the Antimatter upgrades through Big Rips and Big Bounces.'],
+    'archivist' => ['name' => 'Archivist', 'icon' => 'books', 'at' => 8, 'text' => 'Twice the Human Knowledge from each Big Bounce.'],
+    'echoes' => ['name' => 'Echoes', 'icon' => 'cycle', 'at' => 10, 'text' => 'Opens the Echoes: three Tier IV Anomalies from nothing, for the glory and the leaderboard.'],
+    'autoBounce' => ['name' => 'Auto Bounce', 'icon' => 'cycle', 'at' => 10, 'text' => 'A switch that does a Big Bounce by itself as soon as one can be done.'],
 ];
 const HBHUB_MINER_LEFTOVER_ORE = 1e7; // ore every run starts with, with Big Bang Leftovers
 const HBHUB_MINER_COMET_WAIT_MS = [60000, 180000]; // between two comets, halved with Comet Radar
@@ -156,8 +146,6 @@ const HBHUB_MINER_CLEARED_DIG_CLICKS = 2; // Hands Only: clicks on the planets d
 const HBHUB_MINER_CLEARED_EXCITE = 5; // Naked Singularity: the electrons' highest energy level +this
 const HBHUB_MINER_CLEARED_CURRENCY = 0.1; // every Tier I one: +10% Geology (each planet's currency)
 const HBHUB_MINER_CLEARED_PITY_MAX = 0.3; // every Tier II one: the Diamond Comet pity goes up to this instead
-const HBHUB_MINER_ECHO_SOFTCAP = 250; // each Echo (Tier IV) finished: the Strange Matter softcap +this (hbHubMinerStrangeSoftcap())
-const HBHUB_MINER_ECHO_POINTS = 100; // and this many Bounce Points the first time (hbHubMinerAnomalyCheck())
 // Echo of Ages: production starts at 1 / HBHUB_MINER_ECHO_SLOW_FLOOR and grows evenly, a whole hour at a time, to all of
 // it HBHUB_MINER_ECHO_SLOW_HOURS after going in (hbHubMinerSlowEcho())
 const HBHUB_MINER_ECHO_SLOW_FLOOR = 100;
@@ -1068,8 +1056,8 @@ const HBHUB_MINER_SHIFT_QUICK_MS = 60000; // quickWarps: less than a minute
 // its tier's), which pays back some of the time their own game spent mining as if they were away (hbHubMinerAfterglow()).
 // Its 'tier' opens with 'unlock': strange
 // (HBHUB_MINER_ANOMALY_STRANGE Strange Matter earned), theory (the Theory of Everything learned) or echoes (the Bounce
-// tree's far node, for Tier IV: the Echoes, from nothing like Tier III, whose rewards are their own, see
-// HBHUB_MINER_ECHO_SOFTCAP). Tier II ones also turn Autopilot and Auto Crunch off
+// tree's far node, for Tier IV: the Echoes, from nothing like Tier III, which give
+// nothing but their place on the leaderboard). Tier II ones also turn Autopilot and Auto Crunch off
 // ('noAuto'), which only the page has. 'rules' are the other Anomalies whose rules it has too (The Gauntlet). While the
 // player is in one, the Engine gets nothing else from them (no Shifts or donations), and their own game mines as if
 // they were away. The rules each changes are in the functions that check hbHubMinerMod(); the goals were tuned with
@@ -1128,13 +1116,13 @@ const HBHUB_MINER_ANOMALIES = [
         'afterglow' => 86400000, 'rules' => ['deadHands', 'darkSky', 'inflation', 'entropy'],
         'text' => 'Dead Hands, Dark Sky, Inflation and Entropy all at once, from nothing. Every run starts with one Space Pickaxe Guy, and Entropy stops after halving production twice.'],
     'echoHands' => ['name' => 'Echo of Hands', 'icon' => 'glove', 'tier' => 4, 'goal' => 1e5,
-        'reward' => 'The Strange Matter softcap +250, and 100 Bounce Points the first time',
+        'reward' => 'Nothing but the glory: your time on the Echoes leaderboard',
         'text' => 'Recoil, from nothing, past a Big Rip: every Warp Jump makes the buildings cost 5% more, until the next Big Crunch starts it over.'],
     'echoAges' => ['name' => 'Echo of Ages', 'icon' => 'hourglass', 'tier' => 4, 'goal' => 1e5, 'rules' => ['inflation'],
-        'reward' => 'The Strange Matter softcap +250, and 100 Bounce Points the first time',
+        'reward' => 'Nothing but the glory: your time on the Echoes leaderboard',
         'text' => 'Inflation, from nothing, past a Big Rip, and the Echo is slow to start: production begins at 1% and grows evenly to all of it over 7 days.'],
     'echoSilence' => ['name' => 'Echo of Silence', 'icon' => 'annihilation', 'tier' => 4, 'goal' => 1e5,
-        'reward' => 'The Strange Matter softcap +250, and 100 Bounce Points the first time',
+        'reward' => 'Nothing but the glory: your time on the Echoes leaderboard',
         'text' => 'No Dark Matter or Antimatter upgrades, from nothing, past a Big Rip: only what Dark Matter and Antimatter give by themselves.'],
 ];
 const HBHUB_MINER_ANOMALY_STRANGE = 250; // Strange Matter earned before Tier I opens (the Theory of Everything alone costs more)
@@ -1930,26 +1918,19 @@ function hbHubMinerConfig(): array
         'strangeUnit' => HBHUB_MINER_STRANGE_UNIT,
         'strangeSteps' => HBHUB_MINER_STRANGE_STEPS,
         'strangeBase' => HBHUB_MINER_STRANGE_BASE,
-        'strangeSoftcap' => HBHUB_MINER_STRANGE_SOFTCAP,
-        'bounceGoals' => HBHUB_MINER_BOUNCE_GOALS,
+        'bounceGoal' => HBHUB_MINER_BOUNCE_GOAL,
+        'bounceBonusFirst' => HBHUB_MINER_BOUNCE_BONUS_FIRST,
         'bounceBonus' => HBHUB_MINER_BOUNCE_BONUS,
         'bounceBonusMax' => HBHUB_MINER_BOUNCE_BONUS_MAX,
-        'bounceSoftcap' => HBHUB_MINER_BOUNCE_SOFTCAP,
-        'bounceSoftcapWide' => HBHUB_MINER_BOUNCE_SOFTCAP_WIDE,
-        'bouncePoints' => HBHUB_MINER_BOUNCE_POINTS,
-        'bounceReferenceMs' => HBHUB_MINER_BOUNCE_REFERENCE_MS,
-        'bounceFastestMs' => HBHUB_MINER_BOUNCE_FASTEST_MS,
+        'rebirthMinSeconds' => HBHUB_MINER_REBIRTH_MIN_SECONDS,
+        'bounceMilkyCap' => HBHUB_MINER_BOUNCE_MILKY_CAP,
+        'bounceMilkyFade' => HBHUB_MINER_BOUNCE_MILKY_FADE,
+        'bounceMilkyCountMax' => HBHUB_MINER_BOUNCE_MILKY_COUNT_MAX,
         'bounceKeep' => HBHUB_MINER_BOUNCE_KEEP,
-        'bounceExcessRate' => HBHUB_MINER_BOUNCE_EXCESS_RATE,
-        'bounceDeepMax' => HBHUB_MINER_BOUNCE_DEEP_MAX,
-        'bounceDeepBase' => HBHUB_MINER_BOUNCE_DEEP_BASE,
-        'bounceDeepStep' => HBHUB_MINER_BOUNCE_DEEP_STEP,
         'bounceKnowledge' => HBHUB_MINER_BOUNCE_KNOWLEDGE,
         'bounceHeadStart' => HBHUB_MINER_BOUNCE_HEAD_START,
         'bounceHeadStartKinds' => HBHUB_MINER_BOUNCE_HEAD_START_KINDS,
         'bounceCometWait' => HBHUB_MINER_BOUNCE_COMET_WAIT,
-        'bounceLearner' => HBHUB_MINER_BOUNCE_LEARNER,
-        'bounceFree' => HBHUB_MINER_BOUNCE_FREE,
         'bounceNodes' => HBHUB_MINER_BOUNCE_NODES,
         'diamondPityStep' => HBHUB_MINER_DIAMOND_PITY_STEP,
         'diamondPityMax' => HBHUB_MINER_DIAMOND_PITY_MAX,
@@ -1960,8 +1941,6 @@ function hbHubMinerConfig(): array
         'clearedExcite' => HBHUB_MINER_CLEARED_EXCITE,
         'clearedCurrency' => HBHUB_MINER_CLEARED_CURRENCY,
         'clearedPityMax' => HBHUB_MINER_CLEARED_PITY_MAX,
-        'echoSoftcap' => HBHUB_MINER_ECHO_SOFTCAP,
-        'echoPoints' => HBHUB_MINER_ECHO_POINTS,
         'echoSlowFloor' => HBHUB_MINER_ECHO_SLOW_FLOOR,
         'echoSlowHours' => HBHUB_MINER_ECHO_SLOW_HOURS,
         'echoRecoil' => HBHUB_MINER_ECHO_RECOIL,
@@ -2194,10 +2173,10 @@ function hbHubMinerRandom(int $seed, int $counter, int $salt): float
  *   clicks, drills: drill id => how many}, one for each planet opened, electrons: electron id => its energy level (0 when
  *   learned and not excited)}. Kept for good (HBHUB_MINER_PLANETS). An Anomaly's game has a copy, for the perks, but
  *   nothing is dug in there.
- * - bounces: Big Bounces made. bouncePoints: Bounce Points to spend. bounceTree: the HBHUB_MINER_BOUNCE_NODES bought
- *   (and the free ones), in its order. bounceStarted: when the last bounce was made (Unix ms, 0 before the first),
- *   bounceBest: the fastest bounce in ms (0 before the second; the first counts no time), bounceDeep: the Deep Memory
- *   levels bought (0 to HBHUB_MINER_BOUNCE_DEEP_MAX). See hbHubMinerBounce().
+ * - bounces: Big Bounces made (the milestones, HBHUB_MINER_BOUNCE_NODES, come from it). bounceStarted: when the last
+ *   bounce was made (Unix ms, 0 before the first), bounceBest: the fastest bounce in ms (0 before the second; the first
+ *   counts no time). See hbHubMinerBounce(). bouncePoints, bounceTree and bounceDeep are from the Bounce Points and the
+ *   tree bought with them (until 16 Dec 2026): dev saves still have them, and nothing reads them any more.
  * - echoWarps: Warp Jumps since the last Big Crunch in Echo of Hands (HBHUB_MINER_ECHO_RECOIL), 0 everywhere else.
  */
 function hbHubMinerNewState(int $now): array
@@ -2306,7 +2285,6 @@ function hbHubMinerNormalize(array $saved, int $now): array
         'bounces', 'bouncePoints', 'bounceStarted', 'bounceBest', 'bounceDeep', 'echoWarps'] as $key) {
         $state[$key] = max(0, (int) $state[$key]);
     }
-    $state['bounceDeep'] = min((int) $state['bounceDeep'], HBHUB_MINER_BOUNCE_DEEP_MAX);
     $state['engineOreRest'] %= HBHUB_MINER_ENGINE_ORE_QUARTERS;
     // Saves from before Engine #2 had ignitionCrew instead: whether they were the crew of Engine #1's Ignition
     if ($state['ignitionCrew'] ?? false) {
@@ -2925,37 +2903,15 @@ function hbHubMinerStrangeBase(array $state): float
 }
 
 /**
- * The Strange Matter softcap: HBHUB_MINER_STRANGE_SOFTCAP, plus HBHUB_MINER_BOUNCE_SOFTCAP for each Big Bounce
- * (HBHUB_MINER_BOUNCE_SOFTCAP_WIDE with Wider Cap) in the player's own game, and HBHUB_MINER_ECHO_SOFTCAP for each Echo
- * (Tier IV Anomaly) finished (in 'cleared', so in an Anomaly's game too, like the other cleared rewards).
- */
-function hbHubMinerStrangeSoftcap(array $state): int
-{
-    $step = hbHubMinerBounceNode($state, 'widerCap') ? HBHUB_MINER_BOUNCE_SOFTCAP_WIDE : HBHUB_MINER_BOUNCE_SOFTCAP;
-    $echoes = 0;
-    foreach (HBHUB_MINER_ANOMALIES as $anomalyId => $anomaly) {
-        if ($anomaly['tier'] === 4 && hbHubMinerHasCleared($state, $anomalyId)) {
-            $echoes++;
-        }
-    }
-    return HBHUB_MINER_STRANGE_SOFTCAP + $step * hbHubMinerBounces($state) + HBHUB_MINER_ECHO_SOFTCAP * $echoes;
-}
-
-/**
- * What Strange Matter does to production: hbHubMinerStrangeBase() to the power of the Strange Matter ever earned up to
- * the softcap (hbHubMinerStrangeSoftcap()), and past it only linearly (base^cap x (1 + (Strange Matter - cap) / cap)), but never
- * less than 1 + it (what it was before the base, so nobody has less than then), and never past the biggest float, so
+ * What Strange Matter does to production: hbHubMinerStrangeBase() to the power of the Strange Matter ever earned, but
+ * never less than 1 + it (what it was before the base, so nobody has less than then), and never past the biggest float, so
  * production can't become INF. The same steps in the same order as strangeMultiplier() in the script, so both get the
  * very same number.
  */
 function hbHubMinerStrangeMultiplier(array $state): float
 {
     $strange = (int) $state['strangeEarned'];
-    $cap = hbHubMinerStrangeSoftcap($state);
-    $bonus = hbHubMinerPowInt(hbHubMinerStrangeBase($state), min($strange, $cap));
-    if ($strange > $cap) {
-        $bonus *= 1.0 + (float) ($strange - $cap) / (float) $cap;
-    }
+    $bonus = hbHubMinerPowInt(hbHubMinerStrangeBase($state), $strange);
     return min(max(1.0 + $strange, $bonus), PHP_FLOAT_MAX);
 }
 
@@ -3924,99 +3880,93 @@ function hbHubMinerBounces(array $state): int
 }
 
 /**
- * Whether the player has the Bounce tree node $nodeId (HBHUB_MINER_BOUNCE_NODES) and it counts here: never in an
- * Anomaly's game.
+ * Whether the player has the Bounce milestone $nodeId (HBHUB_MINER_BOUNCE_NODES: its 'at' bounces made) and it counts
+ * here: never in an Anomaly's game.
  */
 function hbHubMinerBounceNode(array $state, string $nodeId): bool
 {
-    return $state['mods'] === [] && in_array($nodeId, $state['bounceTree'], true);
+    return isset(HBHUB_MINER_BOUNCE_NODES[$nodeId]) && hbHubMinerBounces($state) >= HBHUB_MINER_BOUNCE_NODES[$nodeId]['at'];
 }
 
 /**
- * What the bounces do to production: HBHUB_MINER_BOUNCE_BONUS for each, the first HBHUB_MINER_BOUNCE_BONUS_MAX only,
- * multiplied up (hbHubMinerPowInt()) so the script gets exactly the same.
+ * Phase 2's Milky Way dig speed (added to the 'dig' effect, hbHubMinerMilkyEffects()): for k bounces past
+ * HBHUB_MINER_BOUNCE_BONUS_MAX, HBHUB_MINER_BOUNCE_MILKY_CAP x (1 - HBHUB_MINER_BOUNCE_MILKY_FADE^k), k counted as at most
+ * HBHUB_MINER_BOUNCE_MILKY_COUNT_MAX, multiplied up (hbHubMinerPowInt()) and rounded down to thousandths so the script
+ * gets exactly the same. 0 up to N bounces, and in an Anomaly's game.
+ */
+function hbHubMinerBounceMilkyDig(array $state): float
+{
+    $past = min(hbHubMinerBounces($state) - HBHUB_MINER_BOUNCE_BONUS_MAX, HBHUB_MINER_BOUNCE_MILKY_COUNT_MAX);
+    if ($past < 1) {
+        return 0.0;
+    }
+    return floor(HBHUB_MINER_BOUNCE_MILKY_CAP * (1 - hbHubMinerPowInt(HBHUB_MINER_BOUNCE_MILKY_FADE, $past)) * 1000) / 1000;
+}
+
+/**
+ * What the bounces do to production: 1 before the first, then HBHUB_MINER_BOUNCE_BONUS_FIRST times HBHUB_MINER_BOUNCE_BONUS
+ * for each one after it, the first HBHUB_MINER_BOUNCE_BONUS_MAX only, multiplied up (hbHubMinerPowInt()) so the script
+ * gets exactly the same.
  */
 function hbHubMinerBounceBonus(array $state): float
 {
-    return hbHubMinerPowInt(HBHUB_MINER_BOUNCE_BONUS, min(hbHubMinerBounces($state), HBHUB_MINER_BOUNCE_BONUS_MAX));
+    $bounces = min(hbHubMinerBounces($state), HBHUB_MINER_BOUNCE_BONUS_MAX);
+    return $bounces < 1 ? 1.0 : HBHUB_MINER_BOUNCE_BONUS_FIRST * hbHubMinerPowInt(HBHUB_MINER_BOUNCE_BONUS, $bounces - 1);
 }
 
 /**
  * The Human Knowledge the bounces have added (hbHubMinerMilkyStat()): HBHUB_MINER_BOUNCE_KNOWLEDGE times n for bounce n,
- * all of them added up, twice that with Archivist.
+ * the first HBHUB_MINER_BOUNCE_BONUS_MAX added up (later ones add none, so it can't grow with the count), twice that with
+ * Archivist.
  */
 function hbHubMinerBounceKnowledge(array $state): float
 {
-    $bounces = hbHubMinerBounces($state);
+    $bounces = min(hbHubMinerBounces($state), HBHUB_MINER_BOUNCE_BONUS_MAX);
     $total = (float) intdiv($bounces * ($bounces + 1), 2) * HBHUB_MINER_BOUNCE_KNOWLEDGE;
     return hbHubMinerBounceNode($state, 'archivist') ? $total * 2 : $total;
 }
 
-/** The ore the next Big Bounce needs mined in one run: HBHUB_MINER_BOUNCE_GOALS by how many there have been. */
+/** The ore the next Big Bounce needs mined in one run: HBHUB_MINER_BOUNCE_GOAL, the same every time. */
 function hbHubMinerBounceGoal(array $state): float
 {
-    return HBHUB_MINER_BOUNCE_GOALS[min($state['bounces'], count(HBHUB_MINER_BOUNCE_GOALS) - 1)];
+    return HBHUB_MINER_BOUNCE_GOAL;
 }
 
 /**
- * The Bounce Points a Big Bounce would give now, or 0 when it can't be done (the goal not mined in this run, or in an
- * Anomaly). The first gives HBHUB_MINER_BOUNCE_POINTS; each later one that many times HBHUB_MINER_BOUNCE_REFERENCE_MS
- * over the time since the last, that time counted as at least HBHUB_MINER_BOUNCE_FASTEST_MS, whole numbers only, never
- * less than 1. Then x1.5 with Quick Learner, and hbHubMinerBounceExcess() on top.
+ * 1 when a Big Bounce can be done now, 0 when it can't: the goal not mined in this run, less than
+ * HBHUB_MINER_REBIRTH_MIN_SECONDS since the last bounce (checked here, so the page's Auto Bounce can't go faster
+ * either), or in an Anomaly.
  */
 function hbHubMinerBounceGain(array $state): int
 {
-    if ($state['mods'] !== [] || $state['anomaly'] !== null || $state['runOre'] < hbHubMinerBounceGoal($state)) {
+    if ($state['mods'] !== [] || $state['anomaly'] !== null || $state['runOre'] < hbHubMinerBounceGoal($state)
+        || $state['tick'] - $state['bounceStarted'] < HBHUB_MINER_REBIRTH_MIN_SECONDS * 1000) {
         return 0;
     }
-    $points = HBHUB_MINER_BOUNCE_POINTS;
-    if ($state['bounces'] > 0) {
-        $ms = max($state['tick'] - $state['bounceStarted'], HBHUB_MINER_BOUNCE_FASTEST_MS);
-        $points = max(1, intdiv(HBHUB_MINER_BOUNCE_POINTS * HBHUB_MINER_BOUNCE_REFERENCE_MS, $ms));
-    }
-    $points = hbHubMinerBounceNode($state, 'quickLearner') ? intdiv($points * HBHUB_MINER_BOUNCE_LEARNER, 2) : $points;
-    return $points + hbHubMinerBounceExcess($state);
-}
-
-/**
- * The Bounce Points a bounce adds for the Strange Matter earned above the softcap now (hbHubMinerStrangeSoftcap()): one
- * for each whole HBHUB_MINER_BOUNCE_EXCESS_RATE of it, 0 when it's under. For everyone, on top of the other points.
- */
-function hbHubMinerBounceExcess(array $state): int
-{
-    return intdiv(max(0, (int) $state['strangeEarned'] - hbHubMinerStrangeSoftcap($state)), HBHUB_MINER_BOUNCE_EXCESS_RATE);
+    return 1;
 }
 
 /**
  * Big Bounce: everything a Big Rip starts over (hbHubMinerNewMultiverse(), where Dark Memory and Anti Memory keep their
- * upgrades), and the Strange Matter and skills too, for Bounce Points. Strange Memory keeps HBHUB_MINER_BOUNCE_KEEP %
- * of the Strange Matter earned, 1 % more for each Deep Memory level (as Strange Matter to spend, too), Muscle Memory the skills; the
- * first bounce gives both (HBHUB_MINER_BOUNCE_FREE). Counts, achievements, the Engine, Anomalies, the Milky Way and the
- * Shard Shop stay. Returns false when it can't be done.
+ * upgrades), and the Strange Matter and skills too. Strange Memory keeps HBHUB_MINER_BOUNCE_KEEP % of the Strange
+ * Matter earned (as Strange Matter to spend, too), Muscle Memory the skills; both come with the first bounce.
+ * Counts, achievements, the Engine, Anomalies, the Milky Way and the Shard Shop stay. Returns false when it can't be
+ * done.
  */
 function hbHubMinerBounce(array &$state): bool
 {
-    $points = hbHubMinerBounceGain($state);
-    if ($points < 1) {
+    if (hbHubMinerBounceGain($state) < 1) {
         return false;
     }
 
     if ($state['bounces'] > 0) {
         $ms = $state['tick'] - $state['bounceStarted'];
         $state['bounceBest'] = $state['bounceBest'] > 0 ? min($state['bounceBest'], $ms) : $ms;
-    } else {
-        foreach (HBHUB_MINER_BOUNCE_FREE as $nodeId) {
-            $state['bounceTree'][] = $nodeId;
-        }
-        $state['bounceTree'] = array_values(array_filter(array_keys(HBHUB_MINER_BOUNCE_NODES),
-            static fn (string $nodeId): bool => in_array($nodeId, $state['bounceTree'], true)));
     }
     $state['bounces']++;
-    $state['bouncePoints'] += $points;
     $state['bounceStarted'] = $state['tick'];
 
-    $kept = hbHubMinerBounceNode($state, 'strangeMemory')
-        ? intdiv((int) $state['strangeEarned'] * (HBHUB_MINER_BOUNCE_KEEP + $state['bounceDeep']), 100) : 0;
+    $kept = hbHubMinerBounceNode($state, 'strangeMemory') ? intdiv((int) $state['strangeEarned'] * HBHUB_MINER_BOUNCE_KEEP, 100) : 0;
     $state['strange'] = $kept;
     $state['strangeEarned'] = $kept;
     if (!hbHubMinerBounceNode($state, 'muscleMemory')) {
@@ -4029,40 +3979,6 @@ function hbHubMinerBounce(array &$state): bool
         $state['darkUpgrades'] = [];
     }
     hbHubMinerNewMultiverse($state);
-    return true;
-}
-
-/**
- * What the next Deep Memory level costs in Bounce Points, or 0 when all of them are bought.
- */
-function hbHubMinerBounceDeepCost(array $state): int
-{
-    return $state['bounceDeep'] >= HBHUB_MINER_BOUNCE_DEEP_MAX ? 0 : HBHUB_MINER_BOUNCE_DEEP_BASE + HBHUB_MINER_BOUNCE_DEEP_STEP * $state['bounceDeep'];
-}
-
-/**
- * Buys the Bounce tree node $nodeId with Bounce Points, or the next level of Deep Memory (after Strange Memory).
- * Returns false when it's not one, is had already (all its levels), or costs more than there is.
- */
-function hbHubMinerBounceBuy(array &$state, mixed $nodeId): bool
-{
-    if ($nodeId === 'deepMemory') {
-        $cost = hbHubMinerBounceDeepCost($state);
-        if ($cost < 1 || $state['bouncePoints'] < $cost || !in_array('strangeMemory', $state['bounceTree'], true)) {
-            return false;
-        }
-        $state['bouncePoints'] -= $cost;
-        $state['bounceDeep']++;
-        return true;
-    }
-    if (!is_string($nodeId) || !isset(HBHUB_MINER_BOUNCE_NODES[$nodeId]) || in_array($nodeId, $state['bounceTree'], true)
-        || $state['bouncePoints'] < HBHUB_MINER_BOUNCE_NODES[$nodeId]['cost'] || HBHUB_MINER_BOUNCE_NODES[$nodeId]['cost'] < 1) {
-        return false;
-    }
-    $state['bouncePoints'] -= HBHUB_MINER_BOUNCE_NODES[$nodeId]['cost'];
-    $state['bounceTree'][] = $nodeId;
-    $state['bounceTree'] = array_values(array_filter(array_keys(HBHUB_MINER_BOUNCE_NODES),
-        static fn (string $id): bool => in_array($id, $state['bounceTree'], true)));
     return true;
 }
 
@@ -4218,6 +4134,7 @@ function hbHubMinerMilkyEffects(array $state): array
     // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
     $effects['currency'] += hbHubMinerPrestigeBonus($state['crunches'], HBHUB_MINER_MILKY_CRUNCH_STEP, HBHUB_MINER_MILKY_CRUNCH_CAP_AT);
     $effects['dig'] += hbHubMinerPrestigeBonus($state['warps'], HBHUB_MINER_MILKY_WARP_STEP, HBHUB_MINER_MILKY_WARP_CAP_AT);
+    $effects['dig'] += hbHubMinerBounceMilkyDig($state); // the Big Bounces past the production bonus's (phase 2)
     // every Master node on any planet, then the boreholes finished (each planet's up to its cap, and the optional extra
     // from the ones past the caps)
     foreach ($state['milkyWay']['planets'] as $planet) {
@@ -5220,9 +5137,6 @@ function hbHubMinerAnomalyCheck(array &$state, ?array &$given): void
     $bests = array_values($bests);
     $state['anomalies'][$key] = ['done' => ($record['done'] ?? 0) + 1, 'best' => $bests[0] ?? $record['best'] ?? $ms, 'engine' => $engineNumber,
         'level' => count($bests), 'bests' => $bests];
-    if ($record === null && HBHUB_MINER_ANOMALIES[$anomaly['mods'][0]]['tier'] === 4) { // an Echo, the first time
-        $state['bouncePoints'] += HBHUB_MINER_ECHO_POINTS;
-    }
     $state['cleared'] = hbHubMinerClearedList($state); // what it gives holds from now on
     if ($isWeekly) {
         $state['weeklies']++;
@@ -5274,7 +5188,7 @@ function hbHubMinerAdvanceGame(array &$state, int $to, int $fullUntil = PHP_INT_
  * - ['type' => 'upgrade', 'id' => id], ['type' => 'dark', 'id' => id] (a Dark Matter upgrade), ['type' => 'anti',
  *   'id' => id] (an Antimatter upgrade), ['type' => 'skill', 'id' => id] (learning a skill).
  * - ['type' => 'comet'], ['type' => 'warp'], ['type' => 'crunch'], ['type' => 'rip'], ['type' => 'bounce'] (a Big
- *   Bounce, hbHubMinerBounce()), ['type' => 'bounceBuy', 'id' => id] (a Bounce tree node, hbHubMinerBounceBuy()).
+ *   Bounce, hbHubMinerBounce()). There's no 'bounceBuy' since the milestones (16 Dec 2026): an old one is turned away.
  * - ['type' => 'donate', 'what' => 'ore' or 'strange', 'parts' => n]: gives n parts to the Cosmic Engine, for ore
  *   (hbHubMinerOreDonationCost(), at most hbHubMinerOrePartsMax() a day) or HBHUB_MINER_ENGINE_STRANGE_PART
  *   Strange Matter each.
@@ -5393,7 +5307,7 @@ function hbHubMinerApply(array &$state, array $action, ?array &$given = null): b
 
     if ($state['anomaly'] !== null) {
         $nothing = null;
-        if (in_array($type, ['skill', 'rip', 'donate', 'bounce', 'bounceBuy'], true) || !hbHubMinerApply($state['anomaly']['state'], $action, $nothing)) {
+        if (in_array($type, ['skill', 'rip', 'donate', 'bounce'], true) || !hbHubMinerApply($state['anomaly']['state'], $action, $nothing)) {
             return false;
         }
         hbHubMinerAnomalyCheck($state, $given);
@@ -5571,10 +5485,6 @@ function hbHubMinerApply(array &$state, array $action, ?array &$given = null): b
 
     if ($type === 'bounce') {
         return hbHubMinerBounce($state);
-    }
-
-    if ($type === 'bounceBuy') {
-        return hbHubMinerBounceBuy($state, $action['id'] ?? null);
     }
 
     return false;

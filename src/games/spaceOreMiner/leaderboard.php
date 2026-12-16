@@ -368,7 +368,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
         <?php elseif ($board === 'anomalies' || $board === 'echoes' || $board === 'weekly'): ?>
         <p class="casino-intro">
             <?php if ($board === 'echoes'): ?>
-                The Echoes are the Tier IV Anomalies, opened with the Bounce tree's far node: who has finished each, and their
+                The Echoes are the Tier IV Anomalies, opened with the Echoes milestone of the Big Bounce: who has finished each, and their
                 fastest time, from going in to reaching its goal, time away included. Pick one:
             <?php elseif ($board === 'anomalies'): ?>
                 The highest level each player has finished of an Anomaly (or a stack of them), and their fastest time at that

@@ -5,7 +5,7 @@
   "started": 1788858000000,
   "runStarted": 1796547600000,
   "ore": 1e+129,
-  "runOre": 2e+130,
+  "runOre": 1.2e+308,
   "universeOre": 3e+130,
   "allOre": 1e+200,
   "buildings": {
@@ -63,21 +63,9 @@
    "planets": {},
    "electrons": {}
   },
-  "bounces": 2,
+  "bounces": 5,
   "bounceStarted": 1795770000000,
-  "bounceBest": 1036800000,
-  "bouncePoints": 30,
-  "bounceTree": [
-   "strangeMemory",
-   "muscleMemory",
-   "darkMemory",
-   "antiMemory",
-   "quickLearner",
-   "widerCap",
-   "archivist",
-   "cometSeason",
-   "headStartPlus"
-  ]
+  "bounceBest": 1036800000
  },
  "saves": [
   {
@@ -110,16 +98,6 @@
      "type": "click",
      "count": 3,
      "at": 1796634004521
-    },
-    {
-     "type": "bounceBuy",
-     "id": "echoes",
-     "at": 1796634004621
-    },
-    {
-     "type": "bounceBuy",
-     "id": "autoBuyer",
-     "at": 1796634004631
     },
     {
      "type": "click",

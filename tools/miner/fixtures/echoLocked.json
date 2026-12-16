@@ -38,13 +38,8 @@
    "theory"
   ],
   "rips": 5,
-  "bounces": 1,
-  "bouncePoints": 5,
+  "bounces": 9,
   "bounceStarted": 1796547600000,
-  "bounceTree": [
-   "strangeMemory",
-   "muscleMemory"
-  ],
   "anomalies": {
    "echoHands": {
     "done": 1,

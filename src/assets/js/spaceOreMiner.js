@@ -322,81 +322,61 @@
         return q;
     }
     const bounces = (s) => ((s.mods ?? []).length === 0 ? s.bounces ?? 0 : 0); // hbHubMinerBounces()
-    const bounceNode = (s, id) => (s.mods ?? []).length === 0 && (s.bounceTree ?? []).includes(id); // hbHubMinerBounceNode()
+    // A Bounce milestone: had from its 'at' bounces on, never in an Anomaly's game (hbHubMinerBounceNode())
+    const bounceNode = (s, id) => CONFIG.bounceNodes[id] !== undefined && bounces(s) >= CONFIG.bounceNodes[id].at;
     const canAutoBuy = (s) => hasDark(s, 'autoBuy') || bounceNode(s, 'autoBuyer'); // the upgrade, or Auto Buyer
-    const bounceBonus = (s) => powInt(CONFIG.bounceBonus, Math.min(bounces(s), CONFIG.bounceBonusMax)); // hbHubMinerBounceBonus()
-    // The Human Knowledge the bounces have added: bounceKnowledge times n for bounce n, twice with Archivist
+    // What the bounces do to production: bounceBonusFirst x bounceBonus for each after the first, up to bounceBonusMax
+    // (hbHubMinerBounceBonus())
+    function bounceBonus(s) {
+        const n = Math.min(bounces(s), CONFIG.bounceBonusMax);
+        return n < 1 ? 1 : CONFIG.bounceBonusFirst * powInt(CONFIG.bounceBonus, n - 1);
+    }
+    // Phase 2's Milky Way dig speed: bounceMilkyCap x (1 - bounceMilkyFade^k) for k bounces past bounceBonusMax, k at
+    // most bounceMilkyCountMax, rounded down to thousandths (hbHubMinerBounceMilkyDig())
+    function bounceMilkyDig(s) {
+        const past = Math.min(bounces(s) - CONFIG.bounceBonusMax, CONFIG.bounceMilkyCountMax);
+        if (past < 1) return 0;
+        return Math.floor(CONFIG.bounceMilkyCap * (1 - powInt(CONFIG.bounceMilkyFade, past)) * 1000) / 1000;
+    }
+    // The Human Knowledge the bounces have added: bounceKnowledge times n for bounce n, the first bounceBonusMax only,
+    // twice with Archivist
     function bounceKnowledge(s) {
-        const n = bounces(s);
+        const n = Math.min(bounces(s), CONFIG.bounceBonusMax);
         const total = intdiv(n * (n + 1), 2) * CONFIG.bounceKnowledge;
         return bounceNode(s, 'archivist') ? total * 2 : total;
     }
-    // The ore the next Big Bounce needs mined in one run (hbHubMinerBounceGoal())
-    const bounceGoal = (s) => CONFIG.bounceGoals[Math.min(s.bounces ?? 0, CONFIG.bounceGoals.length - 1)];
-    // The Bounce Points a Big Bounce would give now, 0 when it can't be done (hbHubMinerBounceGain())
+    // The ore the next Big Bounce needs mined in one run, the same every time (hbHubMinerBounceGoal())
+    const bounceGoal = () => CONFIG.bounceGoal;
+    // 1 when a Big Bounce can be done now: the goal mined, rebirthMinSeconds since the last, not in an Anomaly
+    // (hbHubMinerBounceGain())
     function bounceGain(s) {
-        if ((s.mods ?? []).length > 0 || s.anomaly || s.runOre < bounceGoal(s)) return 0;
-        let points = CONFIG.bouncePoints;
-        if ((s.bounces ?? 0) > 0) {
-            const ms = Math.max(s.tick - s.bounceStarted, CONFIG.bounceFastestMs);
-            points = Math.max(1, intdiv(CONFIG.bouncePoints * CONFIG.bounceReferenceMs, ms));
-        }
-        points = bounceNode(s, 'quickLearner') ? intdiv(points * CONFIG.bounceLearner, 2) : points;
-        return points + bounceExcess(s);
+        if ((s.mods ?? []).length > 0 || s.anomaly || s.runOre < bounceGoal(s)
+            || s.tick - (s.bounceStarted ?? 0) < CONFIG.rebirthMinSeconds * 1000) return 0;
+        return 1;
     }
-    // The points for the Strange Matter earned above the softcap: one per bounceExcessRate (hbHubMinerBounceExcess())
-    const bounceExcess = (s) => intdiv(Math.max(0, s.strangeEarned - strangeSoftcap(s)), CONFIG.bounceExcessRate);
-    const sortBounceTree = (tree) => Object.keys(CONFIG.bounceNodes).filter((id) => tree.includes(id));
-    // Big Bounce: everything a Big Rip starts over, and the Strange Matter and skills too, for Bounce Points; the first
-    // gives Strange Memory and Muscle Memory (hbHubMinerBounce()). Returns the points, or false.
+    // Big Bounce: everything a Big Rip starts over, and the Strange Matter and skills too, but what the milestones keep
+    // (hbHubMinerBounce()). Returns 1, or false.
     function bounce(s) {
-        const points = bounceGain(s);
-        if (points < 1) return false;
+        if (bounceGain(s) < 1) return false;
         if ((s.bounces ?? 0) > 0) {
             const ms = s.tick - s.bounceStarted;
             s.bounceBest = s.bounceBest > 0 ? Math.min(s.bounceBest, ms) : ms;
-        } else {
-            s.bounceTree = sortBounceTree([...(s.bounceTree ?? []), ...CONFIG.bounceFree]);
         }
         s.bounces = (s.bounces ?? 0) + 1; // (a save the sims read straight from the database has none of these yet)
-        s.bouncePoints = (s.bouncePoints ?? 0) + points;
         s.bounceStarted = s.tick;
-        const kept = bounceNode(s, 'strangeMemory') ? intdiv(s.strangeEarned * (CONFIG.bounceKeep + (s.bounceDeep ?? 0)), 100) : 0;
+        const kept = bounceNode(s, 'strangeMemory') ? intdiv(s.strangeEarned * CONFIG.bounceKeep, 100) : 0;
         s.strange = kept;
         s.strangeEarned = kept;
         if (!bounceNode(s, 'muscleMemory')) s.skills = [];
         if (!bounceNode(s, 'antiMemory')) s.antiUpgrades = [];
         if (!bounceNode(s, 'darkMemory')) s.darkUpgrades = [];
         newMultiverse(s);
-        return points;
+        return 1;
     }
-    // What the next Deep Memory level costs, 0 once all are bought (hbHubMinerBounceDeepCost())
-    const bounceDeepCost = (s) => ((s.bounceDeep ?? 0) >= CONFIG.bounceDeepMax ? 0 : CONFIG.bounceDeepBase + CONFIG.bounceDeepStep * (s.bounceDeep ?? 0));
-    // Buys a Bounce tree node with Bounce Points, or the next Deep Memory level (hbHubMinerBounceBuy())
-    function bounceBuy(s, id) {
-        if (id === 'deepMemory') {
-            const cost = bounceDeepCost(s);
-            if (cost < 1 || !((s.bouncePoints ?? 0) >= cost) || !(s.bounceTree ?? []).includes('strangeMemory')) return false;
-            s.bouncePoints -= cost;
-            s.bounceDeep = (s.bounceDeep ?? 0) + 1;
-            return true;
-        }
-        const node = typeof id === 'string' ? CONFIG.bounceNodes[id] : undefined;
-        if (!node || (s.bounceTree ?? []).includes(id) || !((s.bouncePoints ?? 0) >= node.cost) || node.cost < 1) return false;
-        s.bouncePoints -= node.cost;
-        s.bounceTree = sortBounceTree([...(s.bounceTree ?? []), id]);
-        return true;
-    }
-    // The Strange Matter softcap, higher with each bounce (hbHubMinerStrangeSoftcap())
-    const strangeSoftcap = (s) => CONFIG.strangeSoftcap + (bounceNode(s, 'widerCap') ? CONFIG.bounceSoftcapWide : CONFIG.bounceSoftcap) * bounces(s)
-        + CONFIG.echoSoftcap * ANOMALY_IDS.filter((id) => ANOMALIES[id].tier === 4 && hasCleared(s, id)).length; // and each Echo finished
-
-    // Up to the softcap the base to the power of Strange Matter, past it only linearly, never less than 1 + Strange
-    // Matter (hbHubMinerStrangeMultiplier(), the same steps in the same order)
+    // The base to the power of Strange Matter, never less than 1 + Strange Matter and never past the biggest float
+    // (hbHubMinerStrangeMultiplier(), the same steps in the same order)
     function strangeMultiplier(s) {
-        const cap = strangeSoftcap(s);
-        let bonus = powInt(strangeBase(s), Math.min(s.strangeEarned, cap));
-        if (s.strangeEarned > cap) bonus *= 1 + (s.strangeEarned - cap) / cap;
+        const bonus = powInt(strangeBase(s), s.strangeEarned);
         return Math.min(Math.max(1 + s.strangeEarned, bonus), Number.MAX_VALUE);
     }
     const cometPower = (s) => (hasAnti(s, 'antiComets') ? 2 : 1) * skillEffects(s).cometPower;
@@ -1069,6 +1049,7 @@
         // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
         effects.currency += prestigeBonus(s.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt);
         effects.dig += prestigeBonus(s.warps, CONFIG.milkyWarpStep, CONFIG.milkyWarpCapAt);
+        effects.dig += bounceMilkyDig(s); // the Big Bounces past the production bonus's (phase 2)
         // every Master node on any planet, then the boreholes finished (each planet's up to its cap, and the optional
         // extra from the ones past the caps)
         for (const planet of Object.values(s.milkyWay.planets)) {
@@ -1606,7 +1587,6 @@
         // A level past the next one (the weekly one's) opens the levels below it, with no time (null), so no full parts
         for (let i = level - 2; i >= 0; i--) if (bests[i] === undefined) bests[i] = null;
         s.anomalies[key] = { done: (record?.done ?? 0) + 1, best: bests[0] ?? record?.best ?? ms, engine: number, level: bests.length, bests };
-        if (record === null && ANOMALIES[anomaly.mods[0]].tier === 4) s.bouncePoints = (s.bouncePoints ?? 0) + CONFIG.echoPoints; // an Echo, the first time
         s.cleared = clearedList(s); // what it gives holds from now on
         if (isWeekly) s.weeklies = (s.weeklies ?? 0) + 1;
         if (given !== null && s.warps >= 1) give(s, given, [CONFIG.sourceAnomaly, parts, key, ms, isWeekly ? week : null, level]);
@@ -1672,7 +1652,7 @@
         const milky = milkyApply(s, action); // the Milky Way's, never played in an Anomaly
         if (milky !== undefined) return milky;
         if (s.anomaly && action.type !== 'anomalyStart' && action.type !== 'anomalyQuit') {
-            if (['skill', 'rip', 'donate', 'bounce', 'bounceBuy'].includes(action.type)) return false;
+            if (['skill', 'rip', 'donate', 'bounce'].includes(action.type)) return false;
             const result = apply(s.anomaly.state, action, null);
             if (!result) return false;
             anomalyCheck(s, given);
@@ -1786,8 +1766,6 @@
             }
             case 'bounce':
                 return bounce(s);
-            case 'bounceBuy':
-                return bounceBuy(s, action.id);
             case 'anomalyStart':
                 return anomalyStart(s, action.mods, action.level);
             case 'anomalyQuit':
@@ -2185,7 +2163,7 @@
         // no storage: 4 each
     }
 
-    // The Auto Rip switch (a Bounce tree node), kept the same way, and its box: the share of the Strange Matter earned a
+    // The Auto Rip switch (a Bounce milestone), kept the same way, and its box: the share of the Strange Matter earned a
     // rip has to add before it makes it, in percent, 10 until it's changed, at least 1
     const AUTO_RIP_KEY = 'hbHubMinerAutoRip';
     const AUTO_RIP_SHARE_KEY = 'hbHubMinerAutoRipShare';
@@ -2700,11 +2678,8 @@
         menuCounts.darkMatter.textContent = state.warps > 0 ? format(state.dark) : '';
         menuCounts.antimatter.textContent = state.crunches > 0 ? format(state.antimatter) : '';
         menuCounts.strangeMatter.textContent = saveState.rips > 0 ? format(saveState.strange) : '';
-        menuCounts.bigBounce.textContent = (saveState.bounces ?? 0) > 0 ? format(saveState.bouncePoints ?? 0) : '';
-        menuNews.bigBounce.hidden = saveState.anomaly !== null || (bounceGain(saveState) < 1
-            && !Object.entries(CONFIG.bounceNodes).some(([id, node]) => (node.levels
-                ? bounceDeepCost(saveState) > 0 && (saveState.bounceTree ?? []).includes('strangeMemory') && (saveState.bouncePoints ?? 0) >= bounceDeepCost(saveState)
-                : node.cost > 0 && !(saveState.bounceTree ?? []).includes(id) && (saveState.bouncePoints ?? 0) >= node.cost)));
+        menuCounts.bigBounce.textContent = (saveState.bounces ?? 0) > 0 ? format(saveState.bounces) : '';
+        menuNews.bigBounce.hidden = saveState.anomaly !== null || bounceGain(saveState) < 1;
         const canUnlockMilkyWay = !saveState.milkyWay && saveState.anomaly === null && saveState.dark >= CONFIG.milkyWayCost;
         menuNews.darkMatter.hidden = warpGain(state) < 1 && !canUnlockMilkyWay
             && !Object.entries(DARK_UPGRADES).some(([id, upgrade]) => !mod(state, 'echoSilence') && !hasDark(state, id) && state.dark >= upgrade.cost);
@@ -3593,7 +3568,7 @@
     }
 
     // The Big Bounce view (the player's own game, also while in an Anomaly): locked until the first Big Rip, then the
-    // ore of this run towards the goal, the button, and the Bounce tree
+    // ore of this run towards the goal, the button, and the milestones
     let bounceTreeKey = null;
     function renderBounce() {
         const s = saveState;
@@ -3601,7 +3576,7 @@
         bounceView.classList.toggle('is-locked', isLocked);
         bounceSections.forEach((section) => { section.hidden = isLocked; });
         bounceLocked.hidden = !isLocked;
-        bouncePointsText.textContent = format(s.bouncePoints ?? 0);
+        bouncePointsText.textContent = format(s.bounces ?? 0);
         if (isLocked) {
             bounceView.classList.remove('is-ready');
             return;
@@ -3609,68 +3584,47 @@
         const gain = bounceGain(s);
         bounceNumbers.ore.textContent = format(s.runOre);
         bounceNumbers.target.textContent = format(bounceGoal(s));
-        bounceNumbers.gain.textContent = format(gain);
+        bounceNumbers.gain.textContent = format((s.bounces ?? 0) + 1);
         bounceNumbers.count.textContent = format(s.bounces ?? 0) + ((s.bounces ?? 0) === 1 ? ' Big Bounce' : ' Big Bounces');
         bounceNumbers.bonus.textContent = '×' + format(bounceBonus(s));
-        bounceNumbers.softcap.textContent = format(strangeSoftcap(s));
-        // The bar fills by orders of magnitude: 1e65 is halfway to 1e130, not nothing
+        // The bar fills by orders of magnitude: 1e154 is halfway to 1e308, not nothing
         setProgress(bounceProgress, s.runOre > 1 ? Math.log10(s.runOre) / Math.log10(bounceGoal(s)) : 0);
         bounceView.classList.toggle('is-ready', gain >= 1);
         bounceButton.disabled = gain < 1;
+        const wait = CONFIG.rebirthMinSeconds * 1000 - (s.tick - (s.bounceStarted ?? 0));
         if (s.anomaly) {
             bounceHint.textContent = 'There are no Big Bounces in an Anomaly.';
         } else if (gain >= 1) {
-            const excess = bounceExcess(s);
-            bounceHint.textContent = ((s.bounces ?? 0) === 0 ? 'Your first bounce also gives you Strange Memory and Muscle Memory.'
-                : 'Faster bounces give more points: ' + format(CONFIG.bouncePoints * 2) + ' at most.')
-                + (excess > 0 ? ' ' + format(excess) + ' of these points are for the Strange Matter above the softcap.' : '');
+            bounceHint.textContent = (s.bounces ?? 0) === 0 ? 'Your first bounce also gives you Strange Memory and Muscle Memory.'
+                : (s.bounces ?? 0) < CONFIG.bounceBonusMax ? 'This bounce makes everything mine ' + format(CONFIG.bounceBonus) + ' times faster.'
+                    : 'This bounce makes digging in the Milky Way a little faster.';
+        } else if (s.runOre >= bounceGoal(s) && wait > 0) {
+            bounceHint.textContent = 'Mined. The next bounce can be done in ' + Math.ceil(wait / 1000) + ' seconds.';
         } else {
             bounceHint.textContent = 'Mine ' + format(bounceGoal(s) - s.runOre) + ' more ore in this run to bounce.';
         }
         renderBounceTree();
     }
 
-    // The Bounce tree: a card per node, built again only when what's had or affordable changes
+    // The milestones: a card each, had from its number of bounces on, built again only when the count changes
     function renderBounceTree() {
         const s = saveState;
-        const owned = s.bounceTree ?? [];
-        const points = s.bouncePoints ?? 0;
-        const deep = s.bounceDeep ?? 0;
-        const key = [owned.join(), points, deep, s.anomaly !== null].join('|');
+        const count = s.bounces ?? 0;
+        const key = [count, s.anomaly !== null].join('|');
         if (key === bounceTreeKey) return;
         bounceTreeKey = key;
         const ids = Object.keys(CONFIG.bounceNodes);
-        const nodeCount = ids.filter((id) => !CONFIG.bounceNodes[id].levels).length; // Deep Memory has levels instead
-        bounceOwned.textContent = owned.length + ' of ' + nodeCount + ' nodes'
-            + (deep > 0 ? ', Deep Memory ' + deep + '/' + CONFIG.bounceDeepMax : '');
+        bounceOwned.textContent = ids.filter((id) => CONFIG.bounceNodes[id].at <= count).length + ' of ' + ids.length + ' milestones';
         bounceTreeList.replaceChildren(...ids.map((id) => {
             const node = CONFIG.bounceNodes[id];
-            const cost = node.levels ? bounceDeepCost(s) : node.cost;
-            const isOwned = node.levels ? cost < 1 : owned.includes(id);
+            const isOwned = count >= node.at;
             const row = element('li', 'miner-shop-item is-bounce' + (isOwned ? ' is-owned' : ''));
             row.append(iconBox('miner-shop-icon', node.icon));
             const info = element('div', 'miner-shop-info');
-            info.append(element('span', 'miner-shop-name', node.levels ? node.name + ' ' + deep + '/' + node.levels : node.name),
-                element('span', 'miner-shop-text', node.levels ? node.text + ' Keeps ' + (CONFIG.bounceKeep + deep) + '% now.' : node.text));
-            const button = element('button', 'casino-btn miner-shop-btn');
-            button.type = 'button';
-            if (node.levels && !owned.includes('strangeMemory')) {
-                button.textContent = 'Needs Strange Memory';
-                button.disabled = true;
-            } else if (isOwned) {
-                button.textContent = node.levels ? 'Maxed' : 'Had';
-                button.disabled = true;
-            } else if (node.cost < 1) {
-                button.textContent = 'First bounce';
-                button.disabled = true;
-            } else {
-                button.dataset.bounceNode = id;
-                button.textContent = format(cost);
-                button.setAttribute('aria-label', 'Buy ' + (node.levels ? node.name + ' level ' + (deep + 1) : node.name) + ' for ' + cost + ' Bounce Points');
-                button.disabled = points < cost || s.anomaly !== null;
-                button.classList.toggle('casino-btn-primary', !button.disabled);
-            }
-            row.append(info, button);
+            info.append(element('span', 'miner-shop-name', node.name), element('span', 'miner-shop-text', node.text));
+            const status = element('span', 'casino-btn miner-shop-btn', isOwned ? 'Had' : 'At bounce ' + node.at);
+            status.setAttribute('aria-disabled', 'true');
+            row.append(info, status);
             return row;
         }));
     }
@@ -6704,7 +6658,7 @@
     // Auto Buy.
     function autoPrestige() {
         if (isNoAuto()) return; // off in Tier II Anomalies
-        // Auto Rip (a Bounce tree node, the player's own game only): once a rip adds at least autoRipShare% of the
+        // Auto Rip (a Bounce milestone, the player's own game only): once a rip adds at least autoRipShare% of the
         // Strange Matter earned
         if (isAutoRipping && saveState.anomaly === null && bounceNode(saveState, 'autoRip')) {
             catchUp();
@@ -6826,36 +6780,24 @@
         const gain = bounceGain(saveState);
         if (gain < 1) return;
         const isFirst = (saveState.bounces ?? 0) === 0;
-        const keepsStrange = isFirst || bounceNode(saveState, 'strangeMemory');
-        const excess = bounceExcess(saveState);
-        const keepShare = isFirst ? CONFIG.bounceKeep : CONFIG.bounceKeep + (saveState.bounceDeep ?? 0);
-        bounceDialogText.textContent = 'You\'ll get ' + format(gain) + ' Bounce Points'
-            + (excess > 0 ? ' (' + format(excess) + ' of them for the ' + format(saveState.strangeEarned - strangeSoftcap(saveState))
-                + ' Strange Matter above the softcap)' : '')
-            + ((saveState.bounces ?? 0) < CONFIG.bounceBonusMax ? ', and everything mines ' + format(CONFIG.bounceBonus) + ' times faster for good' : '')
+        const count = saveState.bounces ?? 0;
+        bounceDialogText.textContent = (count < CONFIG.bounceBonusMax
+            ? 'Everything will mine ' + format(isFirst ? CONFIG.bounceBonusFirst : CONFIG.bounceBonus) + ' times faster for good'
+            : 'Digging in the Milky Way gets a little faster')
             + '. Your ore, buildings, upgrades, Dark Matter, Antimatter and Strange Matter start over'
-            + (keepsStrange ? ', apart from ' + keepShare + '% of the Strange Matter you\'ve earned' : '')
+            + ', apart from ' + CONFIG.bounceKeep + '% of the Strange Matter you\'ve earned'
             + (isFirst || bounceNode(saveState, 'muscleMemory') ? '. You keep your skills.' : ', and so do your skills.');
         bounceDialog.showModal();
     });
     root.querySelector('[data-miner-bounce-cancel]').addEventListener('click', () => bounceDialog.close());
     root.querySelector('[data-miner-bounce-confirm]').addEventListener('click', () => {
         bounceDialog.close();
-        const points = act({ type: 'bounce' });
-        if (!points) return;
+        if (!act({ type: 'bounce' })) return;
         sound('rip');
         shake('is-ripping');
-        toast('bigBang', 'The multiverse bounced. You got ' + format(points) + ' Bounce Points.', 'is-comet', 7000);
-        renderAll();
-        saveSoon();
-    });
-    bounceTreeList.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-bounce-node]');
-        if (!button) return;
-        const node = CONFIG.bounceNodes[button.dataset.bounceNode];
-        if (!act({ type: 'bounceBuy', id: button.dataset.bounceNode })) return;
-        sound('buy');
-        toast(node.icon, node.name + (node.levels ? ' ' + saveState.bounceDeep + ': Strange Memory keeps ' + (CONFIG.bounceKeep + saveState.bounceDeep) + '%.' : ': ' + node.text));
+        const reached = Object.values(CONFIG.bounceNodes).filter((node) => node.at === saveState.bounces).map((node) => node.name);
+        toast('bigBang', 'The multiverse bounced. That\'s Big Bounce number ' + format(saveState.bounces) + '.'
+            + (reached.length ? ' New: ' + reached.join(' and ') + '.' : ''), 'is-comet', 7000);
         renderAll();
         saveSoon();
     });
@@ -7560,7 +7502,7 @@
     const stackStart = root.querySelector('[data-miner-stack-start]');
     const TIER_NUMERALS = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
     const TIER_UNLOCK_TEXT = { strange: 'Opens once you\'ve earned ' + CONFIG.anomalyStrange + ' Strange Matter.', theory: 'Opens once you\'ve learned the Theory of Everything.',
-        echoes: 'Opens with Echoes, the far node of the Bounce tree.' };
+        echoes: 'Opens with Echoes, the milestone at Big Bounce ' + CONFIG.bounceNodes.echoes.at + '.' };
 
     let anomaliesKey = '';
     let anomalyBannerKey = '';
