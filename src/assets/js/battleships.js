@@ -76,18 +76,63 @@
         return Array.from({length: sizes[index]}, (_, k) => start + k * direction);
     }
 
-    function place(cell) {
-        if (pending || lines.length === 3) return;
-        const line = [cell, step];
-        const used = lines.flatMap(parts);
-        const offset = step === 1 ? cell % 8 : Math.floor(cell / 8);
-        if (offset + sizes[lines.length] > 8 || parts(line, lines.length).some(i => used.includes(i))) {
-            error.textContent = 'Choose a clear space inside the grid.';
+    function rotate(direction) {
+        return Math.abs(direction) === 1 ? direction * room.width : -Math.sign(direction);
+    }
+
+    function fits(line, index) {
+        const [cell, direction] = line;
+        const w = room.width;
+        const offset = Math.abs(direction) === 1 ? cell % w : Math.floor(cell / w);
+        const end = offset + Math.sign(direction) * (sizes[index] - 1);
+        const used = lines.flatMap((other, k) => k === index ? [] : parts(other, k));
+        return end >= 0 && end < w && parts(line, index).every(i => !used.includes(i));
+    }
+
+    function place(cell, index) {
+        if (pending) return;
+        const line = index < 0 ? [cell, step] : [lines[index][0], rotate(lines[index][1])];
+        const slot = index < 0 ? lines.length : index;
+        if (!fits(line, slot)) {
+            error.textContent = 'Not enough space. Try another direction or undo the placement.';
             return;
         }
         error.textContent = '';
-        lines.push(line);
+        lines[slot] = line;
         render();
+    }
+
+    // One transparent SVG per vessel. The ordered cells preserve orientation even
+    // when two ships touch. Only the player's own cells are available here.
+    function vessel(cells, preview = false) {
+        const w = room.width;
+        const d = cells[1] - cells[0];
+        const angle = [1, w, -1, -w].indexOf(d) * 90;
+        const length = cells.length * 100;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 ' + w * 100 + ' ' + w * 100);
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('class', preview ? 'vessel preview' : 'vessel');
+        const x = (cells[0] % w) * 100 + 50;
+        const y = Math.floor(cells[0] / w) * 100 + 50;
+        const deck = length - 60;
+        svg.innerHTML = `
+            <g transform="translate(${x} ${y}) rotate(${angle}) translate(-50 -50)">
+                <path d="M12 19 Q4 50 12 81 H${deck} Q${length-19} 74 ${length-5} 50 Q${length-19} 26 ${deck} 19Z"
+                      fill="#7293ab" stroke="#09283c" stroke-width="6"/>
+                <path d="M19 26 H${deck} L${length-16} 50 H16Z" fill="#c6dae4"/>
+                <path d="M21 32 H${deck} M21 68 H${deck}" stroke="#e5f6ff" stroke-width="3"/>
+                <rect x="28" y="37" width="38" height="26" rx="5" fill="#24435b"/>
+                <path d="M34 42H60 M34 50H60 M34 58H60" stroke="#9ebed2" stroke-width="3"/>
+                ${cells.slice(2).map((_, i) => `<rect x="${90+i*100}" y="34" width="62" height="32" rx="7"
+                    fill="#456579" stroke="#d4e6ed" stroke-width="4"/>`).join('')}
+                <g transform="translate(${length-100} 50)">
+                    <rect x="-24" y="-23" width="45" height="46" rx="9" fill="#ecf7f9" stroke="#426277" stroke-width="4"/>
+                    <path d="M10 -16V16" stroke="#14607a" stroke-width="9"/>
+                    <circle cx="-8" r="8" fill="#f3a347"/>
+                </g>
+            </g>`;
+        return svg;
     }
 
     function draw(own, setup) {
@@ -99,18 +144,44 @@
         const ships = setup ? lines.flatMap(parts) : room.ships;
         const grid = document.createElement('div');
         grid.className = 'sea';
-        for (let i = 0; i < 64; i++) {
+        const w = room.width;
+        const flat = view === '2D';
+        const groups = [ships.slice(0, 4), ships.slice(4, 7), ships.slice(7, 9)];
+        if (flat) {
+            grid.classList.add('chart');
+            grid.style.gridTemplateColumns = 'repeat(' + w + ', 1fr)';
+        }
+        for (let i = 0; i < w * w; i++) {
             const result = shots[i];
             const occupied = own && ships.includes(i);
-            const active = setup ? !occupied && lines.length < 3 :
+            const active = setup ? (occupied ? flat : lines.length < 3) :
                 !own && !room.result && room.turn && room.ready && result === undefined;
             const tile = document.createElement(active ? 'button' : 'span');
             tile.className = result === 'hit' ? 'hit' : occupied ? 'ship' : result !== undefined ? 'miss' : '';
             tile.textContent = result === 'hit' ? '×' : result ?? '';
-            tile.title = 'ABCDEFGH'[i % 8] + (Math.floor(i / 8) + 1);
+            tile.title = 'ABCDEFGHIJ'[i % w] + (Math.floor(i / w) + 1);
+            if (flat && i < w) tile.dataset.col = tile.title[0];
+            if (flat && i % w === 0) tile.dataset.row = String(1 + i / w);
             tile.setAttribute('aria-label', tile.title + ' ' + (tile.className || 'unknown') + ' ' + tile.textContent);
-            if (active) tile.onclick = () => setup ? place(i) : send('move', {cell: i});
+            if (active && setup) {
+                tile.onclick = () => place(i, groups.findIndex(group => group.includes(i)));
+                if (flat && !occupied) {
+                    const line = [i, step];
+                    tile.onmouseenter = tile.onfocus = () => {
+                        grid.querySelector('.preview')?.remove();
+                        if (fits(line, lines.length)) grid.append(vessel(parts(line, lines.length), true));
+                        else tile.classList.add('blocked');
+                    };
+                    tile.onmouseleave = tile.onblur = () => {
+                        grid.querySelector('.preview')?.remove();
+                        tile.classList.remove('blocked');
+                    };
+                }
+            } else if (active) tile.onclick = () => send('move', {cell: i});
             grid.append(tile);
+        }
+        if (flat && own) {
+            for (const group of groups) if (group.length) grid.append(vessel(group));
         }
         panel.append(heading, grid);
         get('maps').append(panel);
@@ -127,8 +198,10 @@
         get('maps').replaceChildren();
         if (setup) {
             const complete = lines.length === 3;
+            const direction = ['right →', 'down ↓', 'left ←', 'up ↑'][[1, room.width, -1, -room.width].indexOf(step)];
             get('guide').textContent = complete ? 'Check your layout, then confirm.' :
-                'Select the first square of your ' + sizes[lines.length] + '-square ship. It extends ' + (step === 1 ? 'right →' : 'down ↓');
+                'Select the first square of your ' + sizes[lines.length] + '-square ship. It extends ' + direction;
+            if (view === '2D') get('guide').textContent += ' Tap a placed ship to rotate it.';
             get('ready').disabled = !complete;
             get('undo').disabled = !lines.length;
             get('rotate').disabled = complete;
@@ -164,7 +237,7 @@
         menu.hidden = false;
         error.textContent = '';
     };
-    get('rotate').onclick = () => { step = step === 1 ? 8 : 1; render(); };
+    get('rotate').onclick = () => { step = view === '2D' ? rotate(step) : (step === 1 ? 8 : 1); error.textContent = ''; render(); };
     get('undo').onclick = () => { lines.pop(); error.textContent = ''; render(); };
     get('ready').onclick = () => send('place', {lines});
     get('exit').onclick = () => {

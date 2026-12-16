@@ -28,17 +28,30 @@ function request(int $user, string $action, array $params = [], bool $reject = f
     }
 }
 
-$a = ['lines' => [[0, 1], [8, 1], [16, 1]]];
-$b = ['lines' => [[7, 8], [6, 8], [5, 8]]];
 $id = 0;
+// Rooms created before the 10x10 update have no width in their saved state.
+$legacy = ['names' => ['One', 'Two'], 'ships' => [fleetBot(8), fleetBot(8)],
+    'shots' => [[], []], 'winner' => null, 'turn' => 0];
+assert(fleetView($legacy, 0)['width'] === 8);
+fleetMove($legacy, 0, 63);
+assert(isset($legacy['shots'][0][63]));
+assert(!fleetNear(9, 10, 10) && fleetNear(88, 99, 10));
+assert(fleetChoose(array_fill(0, 99, 0), 10) === 99);
 foreach (['2D', '3D'] as $view) {
+    $w = $view === '2D' ? 10 : 8;
+    $a = ['lines' => [[0, 1], [$w, 1], [2 * $w, 1]]];
+    $last = $w ** 2 - 1;
+    $b = ['lines' => [[$last, -$w], [$last - 1, -1], [5, $w]]];
     foreach (['code', 'public'] as $type) {
         $host = request(1, 'create', compact('type'));
         $id = $host['id'];
+        assert($host['width'] === $w);
+        request(1, 'place', ['lines' => [[$w, -1], [0, 1], [5, $w]]], true);
+        request(1, 'place', ['lines' => [[0, -$w], [4, 1], [5, $w]]], true);
         $rooms = request(2, 'poll')['rooms'];
         assert(count($rooms) === (int) ($type === 'public'));
-        request(1, 'place', ['lines' => [[7, 1], [0, 8], [1, 8]]], true);
-        request(1, 'place', ['lines' => [[0, 1], [0, 8], [1, 8]]], true);
+        request(1, 'place', ['lines' => [[7, 1], [0, $w], [1, $w]]], true);
+        request(1, 'place', ['lines' => [[0, 1], [0, $w], [1, $w]]], true);
         request(1, 'place', $a);
         request(1, 'move', ['cell' => 7], true);
         if ($type === 'code') request(2, 'join', [], true);
@@ -48,10 +61,11 @@ foreach (['2D', '3D'] as $view) {
         request(2, 'place', $b);
         request(2, 'place', $a, true);
         request(2, 'move', ['cell' => 0], true);
-        $targets = fleetPlace($b['lines']);
+        request(1, 'move', ['cell' => $last + 1], true);
+        $targets = fleetPlace($b['lines'], $w);
         foreach ($targets as $i => $cell) {
             $reply = request(1, 'move', compact('cell'));
-            assert($reply['ships'] === fleetPlace($a['lines']));
+            assert($reply['ships'] === fleetPlace($a['lines'], $w));
             if ($i < 8) request(2, 'move', ['cell' => 56 + $i]);
         }
         assert($reply['result'] === 'You won!');
@@ -61,9 +75,9 @@ foreach (['2D', '3D'] as $view) {
     }
     $id = request(1, 'create', ['type' => 'ai'])['id'];
     $reply = request(1, 'place', $a);
-    for ($i = 0; !$reply['result'] && $i < 64; $i++) {
+    for ($i = 0; !$reply['result'] && $i < $w ** 2; $i++) {
         $reply = request(1, 'move', ['cell' => $i]);
-        assert($reply['ships'] === fleetPlace($a['lines']));
+        assert($reply['ships'] === fleetPlace($a['lines'], $w));
     }
     assert($reply['result'] !== null);
     request(1, 'leave');

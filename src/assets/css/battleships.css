@@ -80,3 +80,44 @@
 }
 #fleet-maps > section:only-child { grid-column: 1 / -1; }
 #fleet .sea > * { min-width: 0; width: 100%; box-sizing: border-box; }
+
+#fleet .sea.chart {
+    position: relative;
+    isolation: isolate;
+    gap: 0;
+    padding: 0;
+    width: calc(100% - 2rem);
+    max-width: 460px;
+    margin: 2rem auto 1rem;
+    left: .5rem;
+    background: linear-gradient(145deg, #176883, #0b395a);
+    box-shadow: 0 0 0 3px #081c32, 0 12px 28px #04122677;
+    border-radius: 2px;
+}
+#fleet .chart > :is(button, span) {
+    border: 1px solid #082b4580;
+    border-radius: 0;
+    background: transparent;
+    font-size: clamp(.8rem, 2vw, 1.1rem);
+}
+#fleet .chart > [data-col]::before, #fleet .chart > [data-row]::after {
+    position: absolute;
+    color: #b7d7e7;
+    font: 600 .75rem system-ui;
+}
+#fleet .chart > [data-col]::before { content: attr(data-col); bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); }
+#fleet .chart > [data-row]::after { content: attr(data-row); right: calc(100% + 7px); top: 50%; transform: translateY(-50%); }
+#fleet .chart > .ship { background: #53ebd41f; }
+#fleet .chart > .vessel {
+    position: absolute;
+    inset: 0;
+    display: block;
+    height: 100%;
+    background: none;
+    border-radius: 0;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 2px #03172780);
+}
+#fleet .chart > .preview { opacity: .7; }
+#fleet .chart > .hit { z-index: 1; background: radial-gradient(circle, #ffa36d 49%, #ab4025 51%, transparent 57%); }
+#fleet .chart > button.blocked { background: #913f40; }
