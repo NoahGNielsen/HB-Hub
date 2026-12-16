@@ -10,7 +10,7 @@
 // Under that every report, newest first, ADMIN_WATCHDOG_SHOWN at a time (?page=): when the first and last of them
 // happened (and when the report got through, if that was later), how many, who (or "Not logged in"), the page they were
 // on, which errors (kind/status, address, line, message) and how often, the IP address, the browser's user agent and a
-// Dev mark when it came from the dev site.
+// Dev or Dev 2 mark when it came from a test site.
 // Form (action=clear) under the list takes every report off the list for good, and goes in the admin log
 // (assets/php/adminLog.php). It only clears the list: the rows stay (watchdogCleared) so the numbers at the top still
 // count them, and go by themselves after HBHUB_WATCHDOG_KEEP_DAYS like the rest.
@@ -241,8 +241,8 @@ function adminWatchdogErrorHtml(array $error): string
                                                 <?php if ($lateBy > 5): ?>
                                                     <br><span class="admin-small" title="The report had to be tried again until the server answered">reported <?= adminWatchdogTime($report['watchdogCreatedTimestamp']) ?></span>
                                                 <?php endif; ?>
-                                                <?php if ((int) $report['watchdogFromDev'] === 1): ?>
-                                                    <br><span class="settings-status admin-feedback-dev" title="From the dev site, not the live one">Dev</span>
+                                                <?php if (($reportDevSite = hbHubDevSiteName((int) $report['watchdogFromDev'])) !== null): ?>
+                                                    <br><span class="settings-status admin-feedback-dev" title="From the <?= htmlspecialchars($reportDevSite) ?> site, not the live one"><?= htmlspecialchars($reportDevSite) ?></span>
                                                 <?php endif; ?>
                                             </td>
                                             <td><strong><?= number_format((int) $report['watchdogCount']) ?></strong></td>

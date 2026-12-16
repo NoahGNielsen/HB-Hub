@@ -578,7 +578,7 @@ CREATE TABLE `HBHub-Feedback` (
   `feedbackUserId` int UNSIGNED DEFAULT NULL COMMENT 'Who sent it, NULL once that account is gone',
   `feedbackContent` varchar(2000) NOT NULL COMMENT 'As it was typed',
   `feedbackPage` varchar(255) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT 'The path of the page it was sent from (no query), NULL when not known',
-  `feedbackFromDev` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when it was sent from the dev site (dev branch), 0 from the live one',
+  `feedbackFromDev` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when it was sent from the dev site (dev branch), 2 from dev2 (farming-game branch), 0 from the live one (HBHUB_DEV_SITES in src/assets/php/devSite.php)',
   `feedbackDoneByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who marked it as done',
   `feedbackDoneTimestamp` datetime DEFAULT NULL COMMENT 'NULL while it is new',
   `feedbackCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -1354,7 +1354,7 @@ CREATE TABLE `HBHub-Watchdog` (
   `watchdogIpv4` varchar(15) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
   `watchdogIpv6` varchar(62) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
   `watchdogUserAgent` varchar(255) DEFAULT NULL COMMENT 'The browser''s user agent, as it sent the report',
-  `watchdogFromDev` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when it came from the dev site (dev branch), 0 from the live one',
+  `watchdogFromDev` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when it came from the dev site (dev branch), 2 from dev2 (farming-game branch), 0 from the live one (HBHUB_DEV_SITES in src/assets/php/devSite.php)',
   `watchdogCleared` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when an admin cleared it from the list of reports (Clear the reports): still counted in the numbers at the top until it''s deleted after HBHUB_WATCHDOG_KEEP_DAYS',
   `watchdogFirstTimestamp` datetime NOT NULL COMMENT 'When the first of them happened, by its age',
   `watchdogLastTimestamp` datetime NOT NULL COMMENT 'When the last of them happened, by its age',

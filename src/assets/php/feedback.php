@@ -6,8 +6,8 @@
 // The reply is kept in that notification and as the reason in the admin log (admin/feedback.php), not with the feedback.
 //
 // Each one is a row in HBHub-Feedback: who sent it, what they wrote, the path of the page they were on when they
-// pressed the button (only the path, never the query, so no chat ids or search words), whether it was sent from the dev
-// site (or dev2, hbHubIsDevSite()), when, and who marked it done. The test sites share the database with the live one, so
+// pressed the button (only the path, never the query, so no chat ids or search words), whether it was sent from a
+// test site and which one (hbHubDevSite()), when, and who marked it done. The test sites share the database with the live one, so
 // feedback from all of them lands in the same list.
 require_once __DIR__ . '/devSite.php';
 
@@ -65,12 +65,12 @@ function hbHubFeedbackLeft(PDO $db, int $userId): int
 
 /**
  * Saves a user's feedback. $content is already checked (not empty, at most HBHUB_FEEDBACK_MAX characters) and
- * $page comes from hbHubFeedbackPage(). It's marked as from the dev site when it was sent there (hbHubIsDevSite()).
+ * $page comes from hbHubFeedbackPage(). It's marked with the test site it was sent from (hbHubDevSite()).
  */
 function hbHubFeedbackSend(PDO $db, int $userId, string $content, ?string $page): void
 {
     $db->prepare('INSERT INTO `HBHub-Feedback` (feedbackUserId, feedbackContent, feedbackPage, feedbackFromDev) VALUES (?, ?, ?, ?)')
-        ->execute([$userId, $content, $page, (int) hbHubIsDevSite()]);
+        ->execute([$userId, $content, $page, hbHubDevSite()]);
 }
 
 /**

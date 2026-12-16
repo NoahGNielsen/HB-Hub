@@ -15,7 +15,7 @@
 //
 // Each report is a row in HBHub-Watchdog: who (NULL when not logged in), how many errors, the path of the page they were
 // on, which errors and how often (watchdogErrors: kind, address, HTTP status, message, line; addresses as paths, never
-// the query, so no chat ids or search words), their IP address and user agent, whether it came from the dev site, and
+// the query, so no chat ids or search words), their IP address and user agent, whether it came from a test site (hbHubDevSite()), and
 // when the first and last of them happened and when the report got through, and whether an admin has cleared it off the
 // list (it still counts in the totals). Rows from before every kind was counted have entries of only {path, count}:
 // those are 508s ('http', status 508), and everything that reads them treats a missing kind/status that way. Rows go
@@ -222,7 +222,7 @@ function hbHubWatchdogSave(PDO $db, ?int $userId, int $count, ?string $page, arr
         $db->prepare('INSERT INTO `HBHub-Watchdog` (watchdogUserId, watchdogCount, watchdogPage, watchdogErrors, watchdogIpv4,
                 watchdogIpv6, watchdogUserAgent, watchdogFromDev, watchdogFirstTimestamp, watchdogLastTimestamp)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW() - INTERVAL ? SECOND, NOW() - INTERVAL ? SECOND)')
-            ->execute([$userId, $count, $page, json_encode($errors, $jsonFlags), $ipv4, $ipv6, $userAgent, hbHubIsDevSite() ? 1 : 0,
+            ->execute([$userId, $count, $page, json_encode($errors, $jsonFlags), $ipv4, $ipv6, $userAgent, hbHubDevSite(),
                 $firstAgo, $lastAgo]);
         $db->commit();
     } catch (Throwable $e) {

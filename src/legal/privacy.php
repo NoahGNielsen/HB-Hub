@@ -308,7 +308,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h3>Feedback og meddelelser</h3>
                         <p>
                             Feedback, du sender via Feedback-knappen, gemmes med din konto, tidspunktet, den side, du var på (kun
-                            stien, fx <code>/chat/</code>), og om den kom fra testversionen. Side-admins kan markere den som
+                            stien, fx <code>/chat/</code>), og om den kom fra en af vores testsider (og hvilken). Side-admins kan markere den som
                             færdig, hvilket gemmer hvem og hvornår, og eventuelt svare. Svaret sendes til dig som en notifikation
                             fra "An admin" og gemmes i notifikationen og i adminloggen.
                         </p>
@@ -332,7 +332,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             blokeringer, fejlbeskeden (højst 300 tegn) og kodelinjen. Blokerer sikkerhedsreglerne kode eller
                             styling, som noget andet har lagt ind på siden (typisk en browserudvidelse), gemmes også de første
                             40 tegn af den, som browseren sender med. Derudover gemmes din konto (hvis du er logget
-                            ind), din IP-adresse, din browsers user agent, og om rapporten kom fra testversionen. Kun side-admins
+                            ind), din IP-adresse, din browsers user agent, og om rapporten kom fra en af vores testsider (og hvilken). Kun side-admins
                             kan se rapporterne.
                         </p>
                         <p>
