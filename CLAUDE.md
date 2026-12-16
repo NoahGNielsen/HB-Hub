@@ -59,7 +59,8 @@ HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's sch
 
 Pushing to `main` deploys: [.github/workflows/ftp-upload.yml](.github/workflows/ftp-upload.yml) syncs `src/` to
 `hbhub/` over FTPS. Pushing to `dev` deploys the test site, dev.noahgajnielsen.dk, the same way
-([.github/workflows/ftp-upload-dev.yml](.github/workflows/ftp-upload-dev.yml), to `dev_public/`). The dev site uses
+([.github/workflows/ftp-upload-dev.yml](.github/workflows/ftp-upload-dev.yml), to `dev_public/`). Pushing to `farming-game` deploys dev2.noahgajnielsen.dk
+([.github/workflows/ftp-upload-farming-game.yml](.github/workflows/ftp-upload-farming-game.yml), to `dev2/`), on the same database too. The dev site uses
 the **same database** as the main site, except Ore Mining Inc. saves, which have their own copy (see Rules). **The database is not migrated automatically**: the owner runs the `database/migrations/` files by
 hand, so tell them when a push needs one run first.
 
