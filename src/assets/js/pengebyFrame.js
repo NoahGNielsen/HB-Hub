@@ -7,6 +7,11 @@
 //   film's end or its skip button called showGame() (game.js). HB Hub skips both and calls showGame() at once, so the
 //   game opens on its character screen: your saved character or a new one, or making a new one if none is saved.
 //   The sound still works: pixi-sound starts it on the first click in the game.
+// - Drawing without a graphics card: the game draws with WebGL, and PixiJS 5 turns WebGL down when the browser would
+//   run it on the processor (graphics acceleration turned off, or a driver the browser doesn't trust, like on some
+//   school laptops), which stopped the game on an empty blue screen. It's only slower, so that's allowed here. With no
+//   WebGL at all the game isn't started, and data-no-webgl on <html> tells the page round the frame (pengeby.js) to
+//   say why.
 // - Saving: the game keeps everything about the player in one object, `user`, and on pengeby.dk wrote it to
 //   localStorage ("pengeby-user") with updateUserCookie() and read it with getUserCookie(), both in game.js. Here those
 //   two are swapped for ones that use the account instead (assets/php/games/pengeby/pengeby.php says more):
@@ -140,6 +145,13 @@
             latest = JSON.stringify(window.user);
             if (latest !== stored) later(SAVE_DELAY_MS);
         };
+
+        // Before anything asks PixiJS about WebGL, as it remembers the answer
+        window.PIXI.settings.FAIL_IF_MAJOR_PERFORMANCE_CAVEAT = false;
+        if (!window.PIXI.utils.isWebGLSupported()) {
+            document.documentElement.toggleAttribute('data-no-webgl', true);
+            return;
+        }
 
         window.showGame();
     });

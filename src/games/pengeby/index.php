@@ -36,6 +36,11 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             The original Pengeby: make your own character, earn coins doing jobs around town, and decide what to spend
             and what to save. The game is in Danish. Pick your character to play.
         </p>
+        <!-- Shown by pengeby.js instead of the game when the browser has no WebGL -->
+        <p class="casino-alert" role="alert" data-pengeby-no-webgl hidden>
+            Pengeby can't start, because WebGL is turned off or blocked in this browser. Turn on graphics acceleration
+            in the browser's settings (under System in Chrome and Edge), restart the browser and try again.
+        </p>
         <!-- The game draws at 1024 x 704 in its own document; pengeby.js scales the frame to this box -->
         <div class="pengeby-screen">
             <iframe src="/games/pengeby/play" title="Pengeby"></iframe>

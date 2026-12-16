@@ -9,11 +9,14 @@
 //   the frame never reaches this page, but the frame is on the same site, so this listens in its document once it has
 //   loaded; the game is left alone, and reads the click where it was made. Smooth unless the computer or the settings
 //   ask for less motion (hbHubEffects, assets/js/effects.js); nothing happens when the box already fits.
+// - When the browser has no WebGL the game can't start, and pengebyFrame.js puts data-no-webgl on the frame's <html>.
+//   Then the message about it ([data-pengeby-no-webgl]) is shown instead of the box.
 (() => {
     const box = document.querySelector('.pengeby-screen');
     const frame = box?.querySelector('iframe');
     if (!box || !frame) return;
 
+    const noWebgl = document.querySelector('[data-pengeby-no-webgl]');
     const GAME_WIDTH = 1024;
 
     /** Scales the frame to the box's width */
@@ -36,7 +39,14 @@
     };
 
     // Each time the frame loads its document (a reload inside it brings a new one)
-    const listen = () => frame.contentDocument?.addEventListener('click', reveal);
+    const listen = () => {
+        const game = frame.contentDocument;
+        game?.addEventListener('click', reveal);
+        if (noWebgl && game?.documentElement.hasAttribute('data-no-webgl')) {
+            noWebgl.hidden = false;
+            box.hidden = true;
+        }
+    };
     frame.addEventListener('load', listen);
     if (frame.contentDocument?.readyState === 'complete') listen();
 })();

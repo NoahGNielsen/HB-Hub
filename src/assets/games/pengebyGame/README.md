@@ -49,6 +49,9 @@ None of the game's code. Only:
   (`pengeby-user`), for ones that read it from the page and send it to the server (`games/pengeby/save`). It also
   swaps `checkCookie()` for one that says yes: the game only saves after pengeby.dk's cookie banner set a cookie, and
   the archive has no banner.
+- PixiJS draws without a graphics card too: `pengebyFrame.js` sets its `FAIL_IF_MAJOR_PERFORMANCE_CAVEAT` setting to
+  false before the game starts. It's true by default, which stopped the game on an empty blue screen in browsers with
+  graphics acceleration off. With no WebGL at all the game isn't started, and the page says why.
 
 ## What's missing
 
