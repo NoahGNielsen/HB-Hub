@@ -87,6 +87,7 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     saves.push({ actions: [], now: last + 30 * 86400000 }); // a month away, through layers
     saves.push(...playing(last + 30 * 86400000, 2, (at) => [{ type: 'dig', planet: 'earth', count: 6, at }]));
     write('deep', { start, saves });
+    write('bounceDig', { start: { ...start, seed: 55556, bounces: 13, bounceStarted: T0 - 86400000 }, saves }); // phase 2's dig speed (see the Big Bounce below)
 }
 
 // The drills' skill trees: unlocking, buying up to the cap, every node, every ability (Night Shift across time away)
@@ -584,10 +585,10 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     write('levelsPay', { give: true, start, saves });
 }
 
-// Strange Matter's softcap (14 Dec 2026): a save far past CONFIG.strangeSoftcap mining, buying and catching comets, a
-// night away, then a Big Rip's worth of Strange Matter added in a second save at the cap itself. The ore every second
-// is worked out from the multiplier, so any difference between the two sides' strangeMultiplier() shows up here;
-// parity.mjs also checks the numbers it gives around the cap.
+// Strange Matter's multiplier with a lot of it (the softcap of 14-16 Dec 2026 is gone): a save with the top save's
+// 19,652 mining, buying and catching comets, a night away, and a second one at 5,000 (where the cap was). The ore
+// every second is worked out from the multiplier, so any difference between the two sides' strangeMultiplier() shows
+// up here; parity.mjs also checks the numbers it gives, overflow included.
 {
     const save = (strangeEarned, seedNumber) => ({
         seed: seedNumber, tick: T0, started: T0 - 60 * 86400000, runStarted: T0 - 86400000,
@@ -595,7 +596,7 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
         buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 300])),
         dark: 50, darkEarned: 5000, strangeEarned, strange: 100,
     });
-    for (const [name, strangeEarned, seedNumber] of [['softcap', 19652, 9101], ['softcapAt', CONFIG.strangeSoftcap, 9102]]) {
+    for (const [name, strangeEarned, seedNumber] of [['softcap', 19652, 9101], ['softcapAt', 5000, 9102]]) {
         const saves = playing(T0, 4, (at, second) => [{ type: 'click', count: 4, at },
             ...(second % 6 === 0 ? [{ type: 'buy', building: BUILDINGS[second % BUILDINGS.length], amount: 1, at: at + 40 }] : []),
             ...(second % 11 === 0 ? [{ type: 'comet', at: at + 60 }] : [])]);
@@ -621,4 +622,147 @@ const BUILDINGS = Object.keys(CONFIG.buildings);
     const last = saves[saves.length - 1].now;
     saves.push({ actions: [], now: last + 8 * 3600000 }); // a night away
     write('overflow', { start, saves });
+}
+
+// The Big Bounce (December 2026, reworked 16 Dec 2026, HBHUB_MINER_BOUNCE_*). parity.mjs checks the numbers each ends with.
+// - bounce: the first bounce, from a save past the goal (1.2e308 mined): the first milestones, 10 % of the Strange Matter
+//   kept, an old 'bounceBuy' turned away, a second bounce that can't be done (nothing mined since), then a night away.
+// - bounceLater: bounce 6, 10 days after the fifth: Dark Memory keeps the Dark Matter upgrades (Anti Memory isn't until
+//   7), the softcap doesn't move, x1000^6, the knowledge lumps 1 + ... + 6.
+// - bounceKeep: Dark Memory and Anti Memory (7 bounces) through a Big Crunch and a Big Rip.
+// - bounceCap: 13 bounces: the production bonus stopped at 10, the knowledge lumps too, phase 2's dig speed for 3.
+// - bounceDig: the same 13 bounces digging deep in the Earth, so that dig speed is played on both sides.
+// - bounceMinTime: the goal mined 60 s after the last bounce: turned away at once, done once 120 s have passed.
+// - bounceShort: 9.9e307 mined, just under the goal: no bounce.
+// - bounceOld: a dev save from before the rework (points, a bought tree, Deep Memory levels): its tree and levels count
+//   for nothing, so a bounce keeps 10 % and no Dark Matter upgrades.
+// - bounceAnomaly: an Anomaly started with 7 bounces, where none of them count, and a bounce can't be done.
+{
+    const skills = Object.keys(CONFIG.skills).slice(0, 6);
+    const dark = Object.keys(CONFIG.darkUpgrades).slice(0, 4);
+    const anti = Object.keys(CONFIG.antiUpgrades).slice(0, 3);
+    const base = (seedNumber, extra) => ({
+        seed: seedNumber, tick: T0, started: T0 - 90 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e129, runOre: 2e130, universeOre: 3e130, allOre: 1e200,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 300])),
+        dark: 40, darkEarned: 5000, darkUpgrades: dark, antimatter: 10, antimatterEarned: 1e6, antiUpgrades: anti,
+        strangeEarned: 7000, strange: 50, skills, rips: 30, crunches: 400, warps: 900, flights: 500,
+        milkyWay: { planets: {}, electrons: {} }, ...extra,
+    });
+    const tick = (events) => (at, second) => [{ type: 'click', count: 3, at },
+        ...(events[second] ?? []).map((action, i) => ({ ...action, at: at + 100 + i * 10 })),
+        ...(second % 13 === 7 ? [{ type: 'comet', at: at + 300 }] : [])];
+    {
+        const saves = playing(T0, 4, tick({
+            3: [{ type: 'bounce' }],
+            5: [{ type: 'bounceBuy', id: 'cometSeason' }, { type: 'bounceBuy', id: 'deepMemory' }],
+            8: [{ type: 'bounce' }, { type: 'buy', building: BUILDINGS[0], amount: 1 }],
+            40: [{ type: 'warp' }],
+        }));
+        const last = saves[saves.length - 1].now;
+        saves.push({ actions: [], now: last + 8 * 3600000 }); // a night away
+        write('bounce', { start: base(9301, { ore: 1e300, runOre: 1.2e308, universeOre: 1.3e308 }), saves });
+    }
+    {
+        const saves = playing(T0, 3, tick({ 2: [{ type: 'bounce' }] }));
+        const last = saves[saves.length - 1].now;
+        saves.push({ actions: [], now: last + 6 * 3600000 });
+        write('bounceLater', { start: base(9302, {
+            bounces: 5, bounceStarted: T0 - 10 * 86400000, bounceBest: 12 * 86400000, strangeEarned: 9000, runOre: 1.2e308,
+        }), saves });
+    }
+    {
+        // A crunch and a rip each have enough to be done at once: Dark Matter in this universe, Antimatter in this multiverse
+        const saves = playing(T0, 2, tick({ 2: [{ type: 'crunch' }], 6: [{ type: 'rip' }] }));
+        write('bounceKeep', { start: base(9303, {
+            bounces: 7, bounceStarted: T0 - 3 * 86400000,
+            runOre: 1e60, universeOre: 1e80, darkEarned: 1e40, antimatterEarned: 1e300, strangeEarned: 2000,
+        }), saves });
+    }
+    {
+        const saves = playing(T0, 2, tick({}));
+        write('bounceCap', { start: base(9304, { bounces: 13, bounceStarted: T0 - 86400000, runOre: 1e100 }), saves });
+    }
+    {
+        const saves = playing(T0, 4, tick({ 1: [{ type: 'bounce' }], 70: [{ type: 'bounce' }] }));
+        write('bounceMinTime', { start: base(9315, { bounces: 3, bounceStarted: T0 - 60000, runOre: 1.5e308 }), saves });
+        const once = playing(T0, 2, tick({ 1: [{ type: 'bounce' }] }));
+        write('bounceShort', { start: base(9316, { bounces: 2, bounceStarted: T0 - 9 * 86400000, runOre: 9.9e307 }), saves: once });
+        write('bounceOld', { start: base(9317, { bounces: 2, bounceStarted: T0 - 9 * 86400000, runOre: 1.2e308, strangeEarned: 9000,
+            bouncePoints: 300, bounceDeep: 12, bounceTree: ['strangeMemory', 'muscleMemory', 'darkMemory', 'quickLearner', 'widerCap'] }), saves: once });
+    }
+    {
+        // The Bounced skin: worn after a bounce, turned away before one (its 'bounces' unlock)
+        const saves = playing(T0, 2, tick({ 1: [{ type: 'skin', id: 'bounced' }] }));
+        write('bounceSkin', { start: base(9310, { bounces: 1, bounceStarted: T0 - 86400000, runOre: 1e60 }), saves });
+        write('bounceSkinLocked', { start: base(9311, { runOre: 1e60 }), saves });
+    }
+    {
+        const saves = playing(T0, 2, tick({ 1: [{ type: 'anomalyStart', mods: ['deadHands'] }], 3: [{ type: 'bounce' }, { type: 'bounceBuy', id: 'autoRip' }] }));
+        write('bounceAnomaly', { start: base(9305, { bounces: 7, bounceStarted: T0 - 86400000, runOre: 1.2e308 }), saves });
+    }
+}
+
+// Auto Buyer (a Bounce milestone, at 3 bounces): Auto Buy's 10s and 100s ('auto': true) without the Auto Buy upgrade or Bulk Buying.
+// The same buys without the node, in the second save of its own start, aren't allowed (parity.mjs counts them).
+{
+    const first = BUILDINGS[0];
+    const start = (bounces, seedNumber) => ({
+        seed: seedNumber, tick: T0, started: T0 - 30 * 86400000, runStarted: T0 - 3600000,
+        ore: 1e40, runOre: 1e40, universeOre: 1e40, allOre: 1e40,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 0])), strangeEarned: 300, strange: 0, rips: 1,
+        bounces, bounceStarted: T0 - 86400000,
+    });
+    const saves = () => playing(T0, 1, (at, second) => (second < 3 ? [{ type: 'buy', building: first, amount: second === 2 ? 100 : 10, auto: true, at }] : []));
+    write('bounceAutoBuyer', { start: start(3, 9306), saves: saves() });
+    write('bounceNoAutoBuyer', { start: start(2, 9307), saves: saves() });
+}
+
+// Echoes (Tier IV, the Bounce milestone at 10 bounces). echoSilence: in Echo of Silence with plenty of Dark Matter and
+// Antimatter, buying an upgrade of each is turned away. echoFinish: Echo of Silence reached (Echo of Hands finished
+// before): both in 'cleared', the softcap +250 each, then Echo of Ages started (the
+// milestone opens the tier); echoLocked: the same start at 9 bounces can't.
+{
+    const darkId = Object.keys(CONFIG.darkUpgrades)[0];
+    const antiId = Object.keys(CONFIG.antiUpgrades)[0];
+    const record = { done: 1, best: 3600000, engine: 1, level: 1, bests: [3600000] };
+    const game = (extra) => ({ tick: T0, started: T0 - 3600000, runStarted: T0 - 3600000, ore: 1e10, runOre: 1e12,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 20])), ...extra });
+    const player = (seedNumber, bounces, anomaly) => ({
+        seed: seedNumber, tick: T0, started: T0 - 100 * 86400000, runStarted: T0 - 86400000,
+        ore: 1e60, runOre: 1e61, universeOre: 1e62, allOre: 1e63,
+        buildings: Object.fromEntries(BUILDINGS.map((id) => [id, 150])),
+        dark: 10, darkEarned: 5000, strange: 10, strangeEarned: 8000, skills: ['theory'], rips: 5,
+        bounces, bounceStarted: T0 - 86400000,
+        anomalies: { echoHands: record }, anomaly,
+    });
+    const tick = (events) => (at, second) => [{ type: 'click', count: 3, at },
+        ...(events[second] ?? []).map((action, i) => ({ ...action, at: at + 100 + i * 10 }))];
+    const tree = 10; // bounces: the Echoes milestone
+    const silence = (antimatterEarned) => ({ mods: ['echoSilence'], started: T0 - 3600000, level: 1, goal: 1e5,
+        state: game({ dark: 1e12, darkEarned: 1e12, antimatter: 1e12, antimatterEarned }) });
+    const tryBuys = playing(T0, 2, tick({ 1: [{ type: 'dark', id: darkId }, { type: 'anti', id: antiId }] }));
+    write('echoSilence', { start: player(9320, tree, silence(10)), saves: tryBuys });
+    const thenAges = playing(T0, 2, tick({}));
+    thenAges[1].actions.unshift({ type: 'anomalyStart', mods: ['echoAges'], at: thenAges[0].now + 100 });
+    write('echoFinish', { start: player(9321, tree, silence(2e5)), saves: thenAges });
+    write('echoLocked', { start: player(9322, 9, null), saves: thenAges });
+    // Echo of Ages 30 hours in (production at (1 + 99 x 30 / 168) / 100 and growing an hour at a time), played, then a
+    // night away that crosses 8 more hours, and one 200 hours in (all of it)
+    const ages = (hours) => ({ mods: ['echoAges'], started: T0 - hours * 3600000, level: 1, goal: 1e5,
+        state: game({ started: T0 - hours * 3600000, runStarted: T0 - 3600000, ore: 1e6, runOre: 1e8 }) });
+    const night = playing(T0, 2, tick({}));
+    night.push({ actions: [], now: night[night.length - 1].now + 8 * 3600000 });
+    write('echoAges', { start: player(9323, tree, ages(30)), saves: night });
+    write('echoAgesLate', { start: player(9324, tree, ages(200)), saves: night });
+    // Echo of Hands with 3 Warp Jumps behind it (buildings x1.05^3): buys, a Warp Jump (x1.05^4), more buys, then a Big
+    // Crunch that starts Recoil over
+    const hands = { mods: ['echoHands'], started: T0 - 86400000, level: 1, goal: 1e5,
+        state: game({ echoWarps: 3, ore: 1e12, runOre: 1e15, universeOre: 1e40, dark: 50, darkEarned: 1e6, warps: 3 }) };
+    const recoil = playing(T0, 2, tick({
+        1: [{ type: 'buy', building: 'drone', amount: 10 }, { type: 'buy', building: 'laser', amount: 5 }],
+        3: [{ type: 'warp' }], 4: [{ type: 'buy', building: 'pickaxe', amount: 10 }, { type: 'buy', building: 'drone', amount: 3 }],
+        6: [{ type: 'crunch' }], 7: [{ type: 'buy', building: 'pickaxe', amount: 5 }],
+    }));
+    write('echoHands', { start: player(9325, tree, hands), saves: recoil });
 }

@@ -1,0 +1,735 @@
+{
+ "start": {
+  "seed": 9315,
+  "tick": 1796634000000,
+  "started": 1788858000000,
+  "runStarted": 1796547600000,
+  "ore": 1e+129,
+  "runOre": 1.5e+308,
+  "universeOre": 3e+130,
+  "allOre": 1e+200,
+  "buildings": {
+   "pickaxe": 300,
+   "drone": 300,
+   "laser": 300,
+   "rig": 300,
+   "base": 300,
+   "freighter": 300,
+   "station": 300,
+   "excavator": 300,
+   "cracker": 300,
+   "siphon": 300,
+   "forge": 300,
+   "nebula": 300,
+   "dyson": 300,
+   "wormhole": 300,
+   "multiverse": 300,
+   "timeQuarry": 300,
+   "stringLoom": 300,
+   "bigBangReactor": 300,
+   "realityPrinter": 300,
+   "infinityMine": 300
+  },
+  "dark": 40,
+  "darkEarned": 5000,
+  "darkUpgrades": [
+   "headStart",
+   "memory",
+   "darkEngines",
+   "timeDilation"
+  ],
+  "antimatter": 10,
+  "antimatterEarned": 1000000,
+  "antiUpgrades": [
+   "echo",
+   "converter",
+   "leftovers"
+  ],
+  "strangeEarned": 7000,
+  "strange": 50,
+  "skills": [
+   "strangelet",
+   "strangeCore",
+   "skillSynergy",
+   "strangeHeart",
+   "frequentFlyer",
+   "strangeStar"
+  ],
+  "rips": 30,
+  "crunches": 400,
+  "warps": 900,
+  "flights": 500,
+  "milkyWay": {
+   "planets": {},
+   "electrons": {}
+  },
+  "bounces": 3,
+  "bounceStarted": 1796633940000
+ },
+ "saves": [
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634000781
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634001782
+    },
+    {
+     "type": "bounce",
+     "at": 1796634001882
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634002459
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634003214
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634004793
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634005354
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634006715
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634007425
+    },
+    {
+     "type": "comet",
+     "at": 1796634007725
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634008593
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634009381
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634010309
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634011367
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634012114
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634013752
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634014586
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634015565
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634016499
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634017436
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634018735
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634019237
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634020783
+    },
+    {
+     "type": "comet",
+     "at": 1796634021083
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634021103
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634022757
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634023565
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634024186
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634025139
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634026409
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634027619
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634028586
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634029590
+    }
+   ],
+   "now": 1796634030000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634030740
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634031687
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634032276
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634033784
+    },
+    {
+     "type": "comet",
+     "at": 1796634034084
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634034133
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634035329
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634036187
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634037177
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634038618
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634039323
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634040817
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634041746
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634042336
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634043551
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634044381
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634045578
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634046105
+    },
+    {
+     "type": "comet",
+     "at": 1796634046405
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634047772
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634048689
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634049487
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634050457
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634051212
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634052825
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634053202
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634054894
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634055661
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634056782
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634057416
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634058860
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634059596
+    },
+    {
+     "type": "comet",
+     "at": 1796634059896
+    }
+   ],
+   "now": 1796634060000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634060739
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634061274
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634062170
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634063316
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634064882
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634065064
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634066242
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634067081
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634068862
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634069027
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634070680
+    },
+    {
+     "type": "bounce",
+     "at": 1796634070780
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634071825
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634072160
+    },
+    {
+     "type": "comet",
+     "at": 1796634072460
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634073120
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634074587
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634075129
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634076614
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634077641
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634078306
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634079774
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634080519
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634081292
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634082573
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634083682
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634084551
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634085871
+    },
+    {
+     "type": "comet",
+     "at": 1796634086171
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634086061
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634087537
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634088453
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634089554
+    }
+   ],
+   "now": 1796634090000
+  },
+  {
+   "actions": [
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634090691
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634091555
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634092747
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634093427
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634094580
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634095353
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634096040
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634097755
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634098437
+    },
+    {
+     "type": "comet",
+     "at": 1796634098737
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634099681
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634100859
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634101105
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634102239
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634103288
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634104502
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634105501
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634106057
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634107461
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634108407
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634109848
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634110862
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634111603
+    },
+    {
+     "type": "comet",
+     "at": 1796634111903
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634112647
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634113626
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634114781
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634115882
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634116206
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634117857
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634118833
+    },
+    {
+     "type": "click",
+     "count": 3,
+     "at": 1796634119887
+    }
+   ],
+   "now": 1796634120000
+  }
+ ]
+}

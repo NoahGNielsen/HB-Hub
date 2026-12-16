@@ -4,12 +4,14 @@
 // comets), Dark Matter earned in this universe, Antimatter earned in this multiverse, Strange Matter ever earned, Warp
 // Jumps, clicks and achievements. Sorted by any column with ?sort=column&dir=asc|desc, which the headings link to.
 // The other tabs (?board=, LEADERBOARD_BOARDS): rising is the same list for the players who haven't learned the whole
-// skill tree yet (saveSkills), so the ones still on their way have a board of their own. starbound and starboundAll list who
+// skill tree yet (saveSkills), so the ones still on their way have a board of their own. bounces lists who has made the
+// most Big Bounces (saveBounces), then the fastest one (saveBounceBest); it and the first two show the count by the
+// name (x3). starbound and starboundAll list who
 // has given the most Engine Parts to the Cosmic Engine, from HBHub-MinerContributions
 // (assets/php/games/spaceOreMiner/engine.php): to the one being built, and to every Engine ever, with how many came from
 // Strange Matter, ore, Engine Shifts and Anomalies. They're always by parts. anomalies has the fastest times for one
-// Anomaly or stack (?anomaly=key) and weekly the fastest this week (or ?week=n) for the weekly Anomaly, both from
-// HBHub-MinerAnomalyTimes. Players' titles (hbHubMinerTitles()) are under their names on every tab.
+// Anomaly or stack (?anomaly=key) of Tiers I-III, echoes the same for the Tier IV ones (the Echoes), and weekly the
+// fastest this week (or ?week=n) for the weekly Anomaly, all from HBHub-MinerAnomalyTimes. Players' titles (hbHubMinerTitles()) are under their names on every tab.
 // The game is one save that never ends, so a player who has turned leaderboards off in their settings is left off every
 // tab for as long as it's off (hbHubLeaderboardsOn() in assets/php/userSettings.php), rather than only their new games.
 // On the dev site the first tabs are the dev site's own copies of the saves (hbHubMinerSavesTable()), so testing there
@@ -37,9 +39,11 @@ const LEADERBOARD_COLUMNS = [ // sort => [heading, which way it sorts first, the
 const LEADERBOARD_BOARDS = [ // ?board= => the tab's text
     'players' => 'Players',
     'rising' => 'Rising',
+    // 'bounces' => 'Big Bounces', // hidden for now (16 Dec 2026), while the Big Bounce is still being tested on dev: ?board=bounces shows Players
     'starbound' => 'Starbound contributors',
     'starboundAll' => 'Starbound contributors, all time',
     'anomalies' => 'Anomaly times',
+    'echoes' => 'Echoes',
     'weekly' => 'Weekly Anomaly',
 ];
 const LEADERBOARD_SORTED_BOARDS = ['players', 'rising']; // the ones LEADERBOARD_COLUMNS sorts
@@ -100,6 +104,16 @@ function leaderboardClock(int $ms): string
 }
 
 /**
+ * A long time, like a Big Bounce's: 3 d 4 h, or 5 h 12 min under a day.
+ */
+function leaderboardDuration(int $ms): string
+{
+    $minutes = intdiv($ms, 60000);
+    $hours = intdiv($minutes, 60);
+    return $hours >= 24 ? intdiv($hours, 24) . ' d ' . ($hours % 24) . ' h' : $hours . ' h ' . ($minutes % 60) . ' min';
+}
+
+/**
  * An Anomaly's (or a stack's) name, from its key: the names joined with +.
  */
 function leaderboardAnomalyName(string $key): string
@@ -119,9 +133,12 @@ function leaderboardPlayer(array $row, array $titles): string
         . '<noscript><img src="' . htmlspecialchars($avatarSrc) . '" alt="" loading="lazy"></noscript>'
         : htmlspecialchars(mb_strtoupper(mb_substr($row['userName'], 0, 1)));
     $title = isset($titles[$rowUserId]) ? '<span class="casino-table-unit miner-board-title">' . htmlspecialchars($titles[$rowUserId]) . '</span>' : '';
+    // How many Big Bounces they've made, by the name, on the tabs that have it (saveBounces)
+    $bounces = (int) ($row['saveBounces'] ?? 0);
+    $bounceMark = $bounces > 0 ? ' <span class="miner-board-bounces" title="' . $bounces . ' Big Bounce' . ($bounces === 1 ? '' : 's') . '">&times;' . $bounces . '</span>' : '';
     return '<a class="casino-player" href="' . htmlspecialchars(hbHubProfileUrl($rowUserId, $_SERVER['REQUEST_URI'])) . '">'
         . '<span class="casino-avatar" aria-hidden="true">' . $avatar . '</span>'
-        . '<span class="casino-player-name">' . htmlspecialchars($row['userName']) . $title . '</span></a>';
+        . '<span class="casino-player-name">' . htmlspecialchars($row['userName']) . $bounceMark . $title . '</span></a>';
 }
 
 $db = hbHubDatabase();
@@ -167,11 +184,15 @@ $anomalyKey = '';
 $anomalyKeys = [];
 $week = hbHubMinerWeek(hbHubMinerNow());
 $thisWeek = $week;
-if ($board === 'anomalies' || $board === 'weekly') {
-    if ($board === 'anomalies') {
-        $anomalyKeys = array_keys(HBHUB_MINER_ANOMALIES);
+if ($board === 'anomalies' || $board === 'echoes' || $board === 'weekly') {
+    if ($board === 'echoes') { // the Tier IV ones, a tab of their own
+        $anomalyKeys = array_keys(array_filter(HBHUB_MINER_ANOMALIES, static fn (array $anomaly): bool => $anomaly['tier'] === 4));
+        $anomalyKey = is_string($_GET['anomaly'] ?? null) && in_array($_GET['anomaly'], $anomalyKeys, true) ? $_GET['anomaly'] : $anomalyKeys[0];
+        $timeWeek = 0;
+    } elseif ($board === 'anomalies') {
+        $anomalyKeys = array_keys(array_filter(HBHUB_MINER_ANOMALIES, static fn (array $anomaly): bool => $anomaly['tier'] < 4));
         foreach ($db->query('SELECT DISTINCT timeAnomaly FROM `HBHub-MinerAnomalyTimes` WHERE timeWeek = 0 ORDER BY timeAnomaly')->fetchAll(PDO::FETCH_COLUMN) as $key) {
-            if (!in_array($key, $anomalyKeys, true) && hbHubMinerAnomalyMods($key) !== null) {
+            if (!in_array($key, $anomalyKeys, true) && count(hbHubMinerAnomalyMods($key) ?? []) > 1) { // the stacks (Echoes have their own tab)
                 $anomalyKeys[] = $key;
             }
         }
@@ -205,7 +226,7 @@ $podium = $sort !== 'player' && $dir === LEADERBOARD_COLUMNS[$sort][1];
 $rows = [];
 if (in_array($board, LEADERBOARD_SORTED_BOARDS, true)) {
     $statement = $db->prepare('SELECT s.userId, u.userName, u.userAvatarAttachmentId, s.saveOreAllTime, s.saveOrePerSecond,
-            s.saveDarkMatter, s.saveAntimatter, s.saveStrangeMatter, s.saveWarps, s.saveClicks, s.saveAchievements
+            s.saveDarkMatter, s.saveAntimatter, s.saveStrangeMatter, s.saveWarps, s.saveClicks, s.saveAchievements, s.saveBounces
         FROM ' . hbHubMinerSavesTable() . ' s
         JOIN `HBHub-Users` u ON u.userId = s.userId
         WHERE s.saveOreAllTime > 0 AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . ($board === 'rising' ? ' AND s.saveSkills < ?' : '') . '
@@ -215,7 +236,21 @@ if (in_array($board, LEADERBOARD_SORTED_BOARDS, true)) {
     $rows = $statement->fetchAll();
 }
 
-$titles = hbHubMinerTitles($db, array_map(static fn (array $row): int => (int) $row['userId'], [...$rows, ...$engineRows, ...$anomalyRows]));
+// The Big Bounces tab: everyone who has made one, the most first, then the fastest bounce (one who has only made the
+// first has no time yet, so comes after the ones who have), then the most Strange Matter
+$bounceRows = [];
+if ($board === 'bounces') {
+    $statement = $db->prepare('SELECT s.userId, u.userName, u.userAvatarAttachmentId, s.saveBounces, s.saveBounceBest, s.saveStrangeMatter
+        FROM ' . hbHubMinerSavesTable() . ' s
+        JOIN `HBHub-Users` u ON u.userId = s.userId
+        WHERE s.saveBounces > 0 AND u.userStatus IS NOT NULL AND u.userStatus <> ? AND ' . hbHubLeaderboardsOnSql('u.userSettings') . '
+        ORDER BY s.saveBounces DESC, s.saveBounceBest = 0, s.saveBounceBest, s.saveStrangeMatter DESC, u.userName
+        LIMIT ' . LEADERBOARD_ROWS);
+    $statement->execute([LEADERBOARD_STATUS_BANNED]);
+    $bounceRows = $statement->fetchAll();
+}
+
+$titles = hbHubMinerTitles($db, array_map(static fn (array $row): int => (int) $row['userId'], [...$rows, ...$engineRows, ...$anomalyRows, ...$bounceRows]));
 
 /**
  * The heading's link: the other way round when it's already sorted by it, otherwise the way it sorts first. On the
@@ -294,9 +329,48 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
                 </div>
             <?php endif; ?>
         </section>
-        <?php elseif ($board === 'anomalies' || $board === 'weekly'): ?>
+        <?php elseif ($board === 'bounces'): ?>
         <p class="casino-intro">
-            <?php if ($board === 'anomalies'): ?>
+            Who has made the most Big Bounces, then who made one the fastest (from one bounce to the next, so the first
+            doesn't count). It's updated every time their game saves.
+        </p>
+
+        <section class="casino-card casino-board" aria-label="Big Bounces">
+            <?php if ($bounceRows === []): ?>
+                <p class="casino-hint">Nobody has made a Big Bounce yet. <a href="/games/ore-mining-inc/?view=bigBounce">Be the first!</a></p>
+            <?php else: ?>
+                <div class="casino-table-wrap">
+                    <table class="casino-table">
+                        <thead>
+                            <tr>
+                                <th scope="col"><span class="casino-rank">#</span></th>
+                                <th scope="col">Player</th>
+                                <th scope="col" aria-sort="descending">Big Bounces</th>
+                                <th scope="col">Fastest bounce</th>
+                                <th scope="col">Strange Matter</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($bounceRows as $index => $row): ?>
+                                <tr<?= (int) $row['userId'] === $userId ? ' class="is-you"' : '' ?>>
+                                    <td class="casino-rank"<?= $index < 3 ? ' data-podium="' . ($index + 1) . '"' : '' ?>><?= $index + 1 ?></td>
+                                    <td><?= leaderboardPlayer($row, $titles) ?></td>
+                                    <td><?= number_format((int) $row['saveBounces']) ?></td>
+                                    <td><?= (int) $row['saveBounceBest'] > 0 ? leaderboardDuration((int) $row['saveBounceBest']) : '&ndash;' ?></td>
+                                    <td><?= number_format((int) $row['saveStrangeMatter']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </section>
+        <?php elseif ($board === 'anomalies' || $board === 'echoes' || $board === 'weekly'): ?>
+        <p class="casino-intro">
+            <?php if ($board === 'echoes'): ?>
+                The Echoes are the Tier IV Anomalies, opened with the Echoes milestone of the Big Bounce: who has finished each, and their
+                fastest time, from going in to reaching its goal, time away included. Pick one:
+            <?php elseif ($board === 'anomalies'): ?>
                 The highest level each player has finished of an Anomaly (or a stack of them), and their fastest time at that
                 level, from going in to reaching its goal, time away included. Tier III has no levels. Pick one:
             <?php else: ?>
@@ -306,10 +380,10 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
                 comes first, then the fastest time at it:
             <?php endif; ?>
         </p>
-        <?php if ($board === 'anomalies'): ?>
-            <nav class="miner-board-picks" aria-label="Anomalies">
+        <?php if ($board === 'anomalies' || $board === 'echoes'): ?>
+            <nav class="miner-board-picks" aria-label="<?= $board === 'echoes' ? 'Echoes' : 'Anomalies' ?>">
                 <?php foreach ($anomalyKeys as $key): ?>
-                    <a class="casino-btn<?= $key === $anomalyKey ? ' casino-btn-primary' : '' ?>" href="?<?= htmlspecialchars(http_build_query(['board' => 'anomalies', 'anomaly' => $key])) ?>"<?= $key === $anomalyKey ? ' aria-current="page"' : '' ?>><?= htmlspecialchars(leaderboardAnomalyName($key)) ?></a>
+                    <a class="casino-btn<?= $key === $anomalyKey ? ' casino-btn-primary' : '' ?>" href="?<?= htmlspecialchars(http_build_query(['board' => $board, 'anomaly' => $key])) ?>"<?= $key === $anomalyKey ? ' aria-current="page"' : '' ?>><?= htmlspecialchars(leaderboardAnomalyName($key)) ?></a>
                 <?php endforeach; ?>
             </nav>
         <?php else: ?>

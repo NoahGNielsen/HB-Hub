@@ -84,24 +84,140 @@ const EXPECT = {
         if (empty.some(([, value]) => value !== 0)) problems.push('a building owned 0 times mines something');
         return problems;
     }),
-    softcap: [ // Strange Matter's softcap (makeFixtures.mjs): the multiplier around the cap, and the save stays finite
+    softcap: [ // Strange Matter's multiplier with no softcap (makeFixtures.mjs): base^Strange Matter all the way, never past
+        // the biggest float, and the save stays finite
         (end, rules) => {
-            const cap = rules.CONFIG.strangeSoftcap;
             const at = (strangeEarned, cleared = []) => rules.strangeMultiplier({ strangeEarned, cleared });
-            const top = rules.powInt(rules.CONFIG.strangeBase, cap);
+            const base = rules.CONFIG.strangeBase;
             const problems = [];
-            if (at(cap - 1000) !== rules.powInt(rules.CONFIG.strangeBase, cap - 1000)) problems.push('below the cap it is not base^Strange Matter');
-            if (at(cap) !== top) problems.push(`at the cap ${at(cap)}, not ${top}`);
-            if (at(2 * cap) !== top * 2) problems.push(`at twice the cap ${at(2 * cap)}, not ${top * 2}`);
-            if (at(4 * cap) !== top * 4) problems.push(`at four times the cap ${at(4 * cap)}, not ${top * 4}`);
-            if (!(at(cap + 1) > top && at(cap + 1) < at(cap + 2))) problems.push('it does not keep growing past the cap');
-            if (at(2 * cap, ['ironUniverse', 'tier3']) !== rules.powInt(rules.strangeBase({ cleared: ['ironUniverse', 'tier3'] }), cap) * 2) problems.push('the cleared bases are not used past the cap');
+            for (const n of [4000, 5000, 5001, 10000, 23743]) if (at(n) !== rules.powInt(base, n)) problems.push(`${n} gives ${at(n)}, not base^${n}`);
+            if (!(at(10000) > at(5000) * 1e10)) problems.push('it does not keep growing exponentially past 5,000 (a softcap is back)');
+            if (at(30000, ['ironUniverse', 'tier3']) !== rules.powInt(rules.strangeBase({ cleared: ['ironUniverse', 'tier3'] }), 30000)) problems.push('the cleared bases are not used');
+            if (at(1e6) !== Number.MAX_VALUE || at(1e6, ['ironUniverse', 'tier3']) !== Number.MAX_VALUE) problems.push(`a million gives ${at(1e6)}, not the biggest float`);
             if (at(3) !== 4) problems.push(`3 Strange Matter gives ${at(3)}, not 1 + 3`);
             for (const key of ['ore', 'runOre', 'universeOre', 'allOre']) {
                 if (!Number.isFinite(end[key]) || end[key] >= Number.MAX_VALUE) problems.push(`${key} is ${end[key]}`);
             }
             return problems;
         },
+    ],
+    bounce: [ // the first Big Bounce (makeFixtures.mjs)
+        (end, rules) => {
+            const problems = [];
+            const want = { bounces: 1, bounceBest: 0, strangeEarned: 700, strange: 700, darkEarned: 0 };
+            for (const [key, value] of Object.entries(want)) if (end[key] !== value) problems.push(`${key} is ${end[key]}, not ${value}`);
+            if (!rules.bounceNode(end, 'strangeMemory') || !rules.bounceNode(end, 'muscleMemory') || rules.bounceNode(end, 'autoRip')) problems.push('the milestones are wrong at 1 bounce');
+            if ((end.bouncePoints ?? 0) !== 0 || (end.bounceDeep ?? 0) !== 0) problems.push('an old bounceBuy was taken');
+            if (end.skills.length !== 6) problems.push('the skills were not kept (Muscle Memory)');
+            if (end.darkUpgrades.length || end.antiUpgrades.length) problems.push('Dark Matter or Antimatter upgrades were kept without the milestones');
+            if (end.runOre >= 1e130) problems.push('the run did not start over');
+            if (rules.bounceBonus(end) !== rules.CONFIG.bounceBonusFirst) problems.push(`the bonus is ${rules.bounceBonus(end)}`);
+            return problems;
+        },
+    ],
+    bounceLater: [ // bounce 6, 10 days after the fifth
+        (end, rules) => {
+            const problems = [];
+            const want = { bounces: 6, strangeEarned: 900, strange: 900 };
+            for (const [key, value] of Object.entries(want)) if (end[key] !== value) problems.push(`${key} is ${end[key]}, not ${value}`);
+            if (!(end.bounceBest > 10 * 86400000 && end.bounceBest < 10 * 86400000 + 60000)) problems.push(`the best time is ${end.bounceBest}`);
+            if (end.darkUpgrades.length !== 4 || end.antiUpgrades.length !== 0) problems.push('Dark Memory (6) or Anti Memory (7) did the wrong thing');
+            if (rules.bounceBonus(end) !== rules.CONFIG.bounceBonusFirst * rules.powInt(rules.CONFIG.bounceBonus, 5)) problems.push(`the bonus is ${rules.bounceBonus(end)}`);
+            if (rules.bounceKnowledge(end) !== 21 * rules.CONFIG.bounceKnowledge) problems.push(`the knowledge is ${rules.bounceKnowledge(end)}`);
+            if (!(rules.milkyStat(end, 'knowledge') >= rules.bounceKnowledge(end))) problems.push('the lumps are not in Human Knowledge');
+            if (rules.bounceMilkyDig(end) !== 0) problems.push('phase 2 started before N');
+            return problems;
+        },
+    ],
+    bounceKeep: [ // Dark Memory and Anti Memory through a Big Crunch and a Big Rip
+        (end) => {
+            const problems = [];
+            if (!(end.crunches > 400) || !(end.rips > 30)) problems.push(`no crunch or rip was made (${end.crunches}, ${end.rips})`);
+            if (end.darkUpgrades.length !== 4 || end.antiUpgrades.length !== 3) problems.push('the upgrades were not kept');
+            return problems;
+        },
+    ],
+    bounceCap: [ // 13 bounces: production and the knowledge lumps stopped at 10, phase 2's dig speed for 3
+        (end, rules) => {
+            const problems = [];
+            if (rules.bounceBonus(end) !== rules.CONFIG.bounceBonusFirst * rules.powInt(rules.CONFIG.bounceBonus, rules.CONFIG.bounceBonusMax - 1)) problems.push(`the bonus is ${rules.bounceBonus(end)}`);
+            if (rules.bounceKnowledge(end) !== 2 * 55 * rules.CONFIG.bounceKnowledge) problems.push(`the knowledge is ${rules.bounceKnowledge(end)} (Archivist, 1 + ... + 10)`);
+            if (rules.bounceMilkyDig(end) !== 0.436) problems.push(`phase 2's dig is ${rules.bounceMilkyDig(end)}, not 0.436 (5 x (1 - 0.97^3))`);
+            if (!rules.bounceNode(end, 'autoBounce') || !rules.bounceNode(end, 'echoes')) problems.push('the milestones at 10 are missing');
+            return problems;
+        },
+    ],
+    bounceDig: [ // phase 2's dig speed is in the digging
+        (end, rules) => (rules.milkyEffects(end).dig >= 0.436 ? [] : [`dig is ${rules.milkyEffects(end).dig}`]),
+    ],
+    bounceMinTime: [ // turned away 61 s after the last (save 1), done at 130 s (save 3)
+        (end) => (end.bounces === 3 ? [] : [`bounces is ${end.bounces} 61 s after the last`]),
+        () => [],
+        (end) => (end.bounces === 4 && end.bounceBest >= 120000 && end.bounceBest < 135000 ? [] : [`bounces ${end.bounces}, best ${end.bounceBest}`]),
+    ],
+    bounceShort: [ // 9.9e307 isn't the goal
+        (end) => (end.bounces === 2 ? [] : [`bounces is ${end.bounces}, not 2`]),
+    ],
+    bounceOld: [ // the old tree and Deep Memory count for nothing
+        (end) => (end.bounces === 3 && end.strangeEarned === 900 && end.darkUpgrades.length === 0 ? []
+            : [`bounces ${end.bounces}, Strange Matter ${end.strangeEarned}, Dark Matter upgrades ${end.darkUpgrades.length}`]),
+    ],
+    bounceAnomaly: [ // an Anomaly with bounces in the save: none of it counts in there
+        (end, rules) => {
+            const problems = [];
+            const game = end.anomaly?.state;
+            if (!game) return ['the Anomaly did not start'];
+            if (rules.bounces(game) !== 0 || rules.bounceBonus(game) !== 1 || rules.bounceNode(game, 'darkMemory') || rules.bounceMilkyDig(game) !== 0) problems.push('the bounces count in the Anomaly');
+            if (game.darkUpgrades.length || game.antiUpgrades.length) problems.push('Dark Memory or Anti Memory kept upgrades in the Anomaly');
+            if (end.bounces !== 7) problems.push('a bounce was made in the Anomaly');
+            return problems;
+        },
+    ],
+    echoSilence: [ // no Dark Matter or Antimatter upgrades in Echo of Silence
+        (end) => {
+            const game = end.anomaly?.state;
+            if (!game) return ['not in Echo of Silence any more'];
+            return game.darkUpgrades.length || game.antiUpgrades.length ? ['an upgrade was bought in Echo of Silence'] : [];
+        },
+    ],
+    echoFinish: [ // finished: cleared, then Echo of Ages
+        (end, rules) => {
+            const problems = [];
+            for (const id of ['echoHands', 'echoSilence']) if (!end.cleared.includes(id)) problems.push(`${id} not in cleared`);
+            return problems;
+        },
+        (end) => (end.anomaly?.mods?.[0] === 'echoAges' ? [] : ['Echo of Ages did not start']), // the second save
+    ],
+    echoAges: [ // 30 hours into Echo of Ages: production at (1 + 99 x 30 / 168) / 100
+        (end, rules) => (rules.slowEcho(end.anomaly.state) === (1 + 99 * 30 / 168) / 100 ? [] : [`Slow Echo gives ${rules.slowEcho(end.anomaly.state)}`]),
+    ],
+    echoAgesLate: [ // past 7 days: all of it
+        (end, rules) => (rules.slowEcho(end.anomaly.state) === 1 ? [] : [`Slow Echo gives ${rules.slowEcho(end.anomaly.state)}`]),
+    ],
+    echoHands: [ // a Warp Jump (4) and a Big Crunch (back to 0), with buildings bought on the way
+        (end) => {
+            const game = end.anomaly?.state;
+            if (!game) return ['not in Echo of Hands any more'];
+            const problems = [];
+            if (game.echoWarps !== 0) problems.push(`echoWarps is ${game.echoWarps}, not 0 after the Big Crunch`);
+            if (game.crunches < 1) problems.push('the Big Crunch was not made');
+            return problems;
+        },
+    ],
+    echoLocked: [ // without the Echoes milestone (9 bounces) it can't start
+        (end) => (end.anomaly === null ? [] : ['an Echo started without the node']),
+    ],
+    bounceSkin: [ // the Bounced skin, after a bounce
+        (end) => (end.skin === 'bounced' ? [] : [`the skin is ${end.skin}, not bounced`]),
+    ],
+    bounceSkinLocked: [ // and not before one
+        (end) => (end.skin === null ? [] : [`the skin is ${end.skin} without a bounce`]),
+    ],
+    bounceAutoBuyer: [ // Auto Buyer: Auto Buy's 10, 10 and 100 without the upgrade or Bulk Buying
+        (end) => (end.buildings[Object.keys(end.buildings)[0]] === 120 ? [] : [`bought ${end.buildings[Object.keys(end.buildings)[0]]}, not 120`]),
+    ],
+    bounceNoAutoBuyer: [ // and without the milestone (2 bounces), none of them
+        (end) => (end.buildings[Object.keys(end.buildings)[0]] === 0 ? [] : [`bought ${end.buildings[Object.keys(end.buildings)[0]]} without Auto Buyer`]),
     ],
     levelsPay: [ // the parts each finish gives (makeFixtures.mjs): source 4 rows only, in order
         (end, rules, given) => {

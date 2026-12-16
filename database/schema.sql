@@ -1039,6 +1039,8 @@ CREATE TABLE `HBHub-MinerSaves` (
   `saveClicks` bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT 'For the leaderboard: clicks on the asteroid ever',
   `saveAchievements` smallint UNSIGNED NOT NULL DEFAULT 0 COMMENT 'For the leaderboard: achievements done',
   `saveSkills` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT 'For the leaderboard''s Rising tab: skills learned in the skill tree',
+  `saveBounces` smallint UNSIGNED NOT NULL DEFAULT 0 COMMENT 'For the leaderboard''s Big Bounces tab and the x by the name: Big Bounces made',
+  `saveBounceBest` bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT 'For the Big Bounces tab: the fastest bounce after the first, in ms (0 = none yet)',
   `saveStartTimestamp` datetime NOT NULL COMMENT 'UTC, the first save',
   `saveUpdatedTimestamp` datetime NOT NULL COMMENT 'UTC, the last save',
   `saveRateCount` smallint UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Saves since saveRateTimestamp, so no more than HBHUB_MINER_SAVES_MAX are made in HBHUB_MINER_SAVES_SECONDS',
@@ -1064,6 +1066,8 @@ CREATE TABLE `HBHub-MinerDevSaves` (
   `saveClicks` bigint UNSIGNED NOT NULL DEFAULT 0,
   `saveAchievements` smallint UNSIGNED NOT NULL DEFAULT 0,
   `saveSkills` tinyint UNSIGNED NOT NULL DEFAULT 0,
+  `saveBounces` smallint UNSIGNED NOT NULL DEFAULT 0,
+  `saveBounceBest` bigint UNSIGNED NOT NULL DEFAULT 0,
   `saveStartTimestamp` datetime NOT NULL COMMENT 'UTC, when it was copied (or the first save, for a new game)',
   `saveUpdatedTimestamp` datetime NOT NULL COMMENT 'UTC, the last save',
   `saveRateCount` smallint UNSIGNED NOT NULL DEFAULT 0,
@@ -2663,6 +2667,36 @@ ALTER TABLE `HBHub-Users`
 --
 ALTER TABLE `HBHub-Watchdog`
   ADD CONSTRAINT `fk_watchdog_user` FOREIGN KEY (`watchdogUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+CREATE TABLE `HBHub-BattleshipsRooms` (
+  roomId INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  roomCode CHAR(6) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+  roomType TINYINT UNSIGNED NOT NULL COMMENT '1 Public, 2 Code, 3 AI',
+  roomPhase TINYINT UNSIGNED NOT NULL COMMENT '1 Waiting, 2 Placement or play, 3 Finished',
+  roomView CHAR(2) NOT NULL,
+  roomState JSON NOT NULL,
+  updatedAt DATETIME NOT NULL,
+  INDEX (updatedAt)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `HBHub-BattleshipsSeats` (
+  userId INT UNSIGNED NOT NULL PRIMARY KEY,
+  roomId INT UNSIGNED NOT NULL,
+  seatNumber TINYINT UNSIGNED NOT NULL,
+  seatLastSeenTimestamp DATETIME NOT NULL,
+  UNIQUE (roomId, seatNumber),
+  FOREIGN KEY (roomId) REFERENCES `HBHub-BattleshipsRooms` (roomId) ON DELETE CASCADE,
+  FOREIGN KEY (userId) REFERENCES `HBHub-Users` (userId) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `HBHub-BattleshipsResults` (
+    roomId INT UNSIGNED NOT NULL,
+    userId INT UNSIGNED NOT NULL,
+    roomView CHAR(2) NOT NULL,
+    playerWon TINYINT UNSIGNED NOT NULL,
+    shots SMALLINT UNSIGNED DEFAULT NULL,
+    PRIMARY KEY (roomId, userId),
+    FOREIGN KEY (userId) REFERENCES `HBHub-Users` (userId) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

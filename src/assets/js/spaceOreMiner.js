@@ -312,12 +312,71 @@
         if (hasCleared(s, 'tier3')) base += CONFIG.clearedStrangeTier3;
         return base;
     }
-    // Up to the softcap the base to the power of Strange Matter, past it only linearly, never less than 1 + Strange
-    // Matter (hbHubMinerStrangeMultiplier(), the same steps in the same order)
+    // ----- The Big Bounce (hbHubMinerBounce*() in miner.php): the player's own game's only, never an Anomaly's
+
+    // PHP's intdiv() for whole numbers from 0 up (a / b in doubles can round up to the next whole number)
+    function intdiv(a, b) {
+        let q = Math.floor(a / b);
+        while (q * b > a) q--;
+        while ((q + 1) * b <= a) q++;
+        return q;
+    }
+    const bounces = (s) => ((s.mods ?? []).length === 0 ? s.bounces ?? 0 : 0); // hbHubMinerBounces()
+    // A Bounce milestone: had from its 'at' bounces on, never in an Anomaly's game (hbHubMinerBounceNode())
+    const bounceNode = (s, id) => CONFIG.bounceNodes[id] !== undefined && bounces(s) >= CONFIG.bounceNodes[id].at;
+    const canAutoBuy = (s) => hasDark(s, 'autoBuy') || bounceNode(s, 'autoBuyer'); // the upgrade, or Auto Buyer
+    // What the bounces do to production: bounceBonusFirst x bounceBonus for each after the first, up to bounceBonusMax
+    // (hbHubMinerBounceBonus())
+    function bounceBonus(s) {
+        const n = Math.min(bounces(s), CONFIG.bounceBonusMax);
+        return n < 1 ? 1 : CONFIG.bounceBonusFirst * powInt(CONFIG.bounceBonus, n - 1);
+    }
+    // Phase 2's Milky Way dig speed: bounceMilkyCap x (1 - bounceMilkyFade^k) for k bounces past bounceBonusMax, k at
+    // most bounceMilkyCountMax, rounded down to thousandths (hbHubMinerBounceMilkyDig())
+    function bounceMilkyDig(s) {
+        const past = Math.min(bounces(s) - CONFIG.bounceBonusMax, CONFIG.bounceMilkyCountMax);
+        if (past < 1) return 0;
+        return Math.floor(CONFIG.bounceMilkyCap * (1 - powInt(CONFIG.bounceMilkyFade, past)) * 1000) / 1000;
+    }
+    // The Human Knowledge the bounces have added: bounceKnowledge times n for bounce n, the first bounceBonusMax only,
+    // twice with Archivist
+    function bounceKnowledge(s) {
+        const n = Math.min(bounces(s), CONFIG.bounceBonusMax);
+        const total = intdiv(n * (n + 1), 2) * CONFIG.bounceKnowledge;
+        return bounceNode(s, 'archivist') ? total * 2 : total;
+    }
+    // The ore the next Big Bounce needs mined in one run, the same every time (hbHubMinerBounceGoal())
+    const bounceGoal = () => CONFIG.bounceGoal;
+    // 1 when a Big Bounce can be done now: the goal mined, rebirthMinSeconds since the last, not in an Anomaly
+    // (hbHubMinerBounceGain())
+    function bounceGain(s) {
+        if ((s.mods ?? []).length > 0 || s.anomaly || s.runOre < bounceGoal(s)
+            || s.tick - (s.bounceStarted ?? 0) < CONFIG.rebirthMinSeconds * 1000) return 0;
+        return 1;
+    }
+    // Big Bounce: everything a Big Rip starts over, and the Strange Matter and skills too, but what the milestones keep
+    // (hbHubMinerBounce()). Returns 1, or false.
+    function bounce(s) {
+        if (bounceGain(s) < 1) return false;
+        if ((s.bounces ?? 0) > 0) {
+            const ms = s.tick - s.bounceStarted;
+            s.bounceBest = s.bounceBest > 0 ? Math.min(s.bounceBest, ms) : ms;
+        }
+        s.bounces = (s.bounces ?? 0) + 1; // (a save the sims read straight from the database has none of these yet)
+        s.bounceStarted = s.tick;
+        const kept = bounceNode(s, 'strangeMemory') ? intdiv(s.strangeEarned * CONFIG.bounceKeep, 100) : 0;
+        s.strange = kept;
+        s.strangeEarned = kept;
+        if (!bounceNode(s, 'muscleMemory')) s.skills = [];
+        if (!bounceNode(s, 'antiMemory')) s.antiUpgrades = [];
+        if (!bounceNode(s, 'darkMemory')) s.darkUpgrades = [];
+        newMultiverse(s);
+        return 1;
+    }
+    // The base to the power of Strange Matter, never less than 1 + Strange Matter and never past the biggest float
+    // (hbHubMinerStrangeMultiplier(), the same steps in the same order)
     function strangeMultiplier(s) {
-        const cap = CONFIG.strangeSoftcap;
-        let bonus = powInt(strangeBase(s), Math.min(s.strangeEarned, cap));
-        if (s.strangeEarned > cap) bonus *= 1 + (s.strangeEarned - cap) / cap;
+        const bonus = powInt(strangeBase(s), s.strangeEarned);
         return Math.min(Math.max(1 + s.strangeEarned, bonus), Number.MAX_VALUE);
     }
     const cometPower = (s) => (hasAnti(s, 'antiComets') ? 2 : 1) * skillEffects(s).cometPower;
@@ -341,6 +400,14 @@
     const entropySteps = (s) => (mod(s, 'gauntlet') ? CONFIG.gauntletEntropySteps : CONFIG.entropySteps); // the most halvings
 
     // What Entropy leaves of production: halved for every whole entropyMs() of the run (hbHubMinerEntropy())
+    // What Echo of Ages leaves of production: 1 / echoSlowFloor when it starts, growing evenly a whole hour at a time to
+    // all of it after echoSlowHours (hbHubMinerSlowEcho())
+    function slowEcho(s) {
+        if (!mod(s, 'echoAges')) return 1;
+        const hours = Math.min(CONFIG.echoSlowHours, intdiv(Math.max(0, s.tick - s.started), 3600000));
+        return (1 + (CONFIG.echoSlowFloor - 1) * hours / CONFIG.echoSlowHours) / CONFIG.echoSlowFloor;
+    }
+
     function entropy(s) {
         if (!mod(s, 'entropy')) return 1;
         return 0.5 ** Math.min(entropySteps(s), Math.floor(Math.max(0, s.tick - s.runStarted) / entropyMs(s)));
@@ -348,7 +415,7 @@
 
     function buildingCost(s, id, amount) {
         const growth = costGrowth(s, id);
-        return Math.ceil(BUILDINGS[id].cost * skillEffects(s).cost * engineEffects(s).cost
+        return Math.ceil(powInt(CONFIG.echoRecoil, s.echoWarps ?? 0) * BUILDINGS[id].cost * skillEffects(s).cost * engineEffects(s).cost
             * (hasAnti(s, 'negativePrices') ? CONFIG.negativePrices : 1) * growth ** s.buildings[id] * (growth ** amount - 1) / (growth - 1));
     }
 
@@ -369,6 +436,8 @@
         global = finite(global * product(effects.production, 1 + effects.perSkill * s.skills.length, 1 + effects.perWarp * s.flights,
             1 + effects.perCrunch * s.crunches, engineEffects(s).production, ignition(s), afterglow(s)));
         global = product(global, entropy(s));
+        global = product(global, slowEcho(s));
+        if (bounces(s) > 0) global = finite(global * bounceBonus(s));
         const parts = {
             multipliers: Object.fromEntries(BUILDING_IDS.map((id) => [id, 1])),
             crew: Object.fromEntries(BUILDING_IDS.map((id) => [id, 0])),
@@ -525,8 +594,9 @@
 
     function cometWait(s, n) {
         const [min, max] = CONFIG.cometWaitMs;
-        const wait = min + random(s.seed, n, SALT_COMET_WAIT) * (max - min);
-        return Math.floor((has(s, 'radar') ? wait / 2 : wait) * skillEffects(s).cometWait * engineEffects(s).cometWait);
+        let wait = min + random(s.seed, n, SALT_COMET_WAIT) * (max - min);
+        wait = (has(s, 'radar') ? wait / 2 : wait) * skillEffects(s).cometWait * engineEffects(s).cometWait;
+        return Math.floor(bounceNode(s, 'cometSeason') ? wait * CONFIG.bounceCometWait : wait); // Comet Season
     }
 
     const cometStay = (s) => Math.floor((has(s, 'magnet') ? CONFIG.cometStayMs * 2 : CONFIG.cometStayMs) * skillEffects(s).cometStay)
@@ -820,6 +890,9 @@
         if (mod(s, 'minimalist') || mod(s, 'oneTrack')) return Object.fromEntries(BUILDING_IDS.map((id) => [id, 0]));
         const start = Object.fromEntries(BUILDING_IDS.map((id) => [id, skillEffects(s).start[id] ?? 0]));
         if (hasDark(s, 'headStart')) start.drone = Math.max(start.drone, CONFIG.headStart);
+        if (bounceNode(s, 'headStartPlus')) { // Head Start Plus: some of each of the first few
+            for (const id of BUILDING_IDS.slice(0, CONFIG.bounceHeadStartKinds)) start[id] = Math.max(start[id], CONFIG.bounceHeadStart);
+        }
         for (const id of s.destroyed) start[id] = 0;
         if (mod(s, 'gauntlet')) { // clicks mine nothing there
             for (const [id, count] of Object.entries(CONFIG.gauntletStart)) start[id] = Math.max(start[id], count);
@@ -854,6 +927,7 @@
         if (gain >= s.darkEarned) s.flights++; // only these count for Frequent Flyer Miles (hbHubMinerWarp())
         s.dark += gain;
         s.darkEarned += gain;
+        if (mod(s, 'echoHands')) s.echoWarps = (s.echoWarps ?? 0) + 1; // Recoil (hbHubMinerWarp())
         s.warps++;
         return gain;
     }
@@ -864,10 +938,11 @@
 
         s.dark = 0;
         s.darkEarned = 0;
-        if (!hasAnti(s, 'echo')) s.darkUpgrades = [];
+        if (!hasAnti(s, 'echo') && !bounceNode(s, 'darkMemory')) s.darkUpgrades = [];
         s.universeOre = 0;
         s.antimatter += gain;
         s.antimatterEarned += gain;
+        s.echoWarps = 0; // Recoil starts over
         s.crunches++;
         newRun(s);
         return gain;
@@ -886,10 +961,10 @@
 
     // What a Big Rip starts over, and an Anomaly starts with (hbHubMinerNewMultiverse())
     function newMultiverse(s) {
-        if (!skillEffects(s).keepAnti) s.antiUpgrades = [];
+        if (!skillEffects(s).keepAnti && !bounceNode(s, 'antiMemory')) s.antiUpgrades = [];
         s.antimatter = 0;
         s.antimatterEarned = 0;
-        if (!hasAnti(s, 'echo')) s.darkUpgrades = [];
+        if (!hasAnti(s, 'echo') && !bounceNode(s, 'darkMemory')) s.darkUpgrades = [];
         s.dark = 0;
         s.darkEarned = 0;
         s.universeOre = 0;
@@ -974,6 +1049,7 @@
         // the main game's Big Crunches and Warp Jumps (all-time), on a log scale
         effects.currency += prestigeBonus(s.crunches, CONFIG.milkyCrunchStep, CONFIG.milkyCrunchCapAt);
         effects.dig += prestigeBonus(s.warps, CONFIG.milkyWarpStep, CONFIG.milkyWarpCapAt);
+        effects.dig += bounceMilkyDig(s); // the Big Bounces past the production bonus's (phase 2)
         // every Master node on any planet, then the boreholes finished (each planet's up to its cap, and the optional
         // extra from the ones past the caps)
         for (const planet of Object.values(s.milkyWay.planets)) {
@@ -1330,6 +1406,7 @@
             case 'knowledge': { // each planet's currency weighed, plus the layer perks' lumps (hbHubMinerMilkyStat())
                 let total = sum(Object.entries(s.milkyWay.planets).map(([planetId, planet]) => planet.earned * (PLANETS[planetId].knowledgeWeight ?? 1)));
                 for (const perkId of layerPerks(s)) total += LAYER_PERKS[perkId].knowledge ?? 0;
+                if (bounces(s) > 0) total += bounceKnowledge(s); // and the Big Bounces' lumps
                 return total * (1 + milkyEffects(s).knowledge); // all of it more with the electrons
             }
             case 'electrons': return levels.length;
@@ -1416,7 +1493,8 @@
     // Whether the player's own game has opened Anomaly tier tier
     function anomalyTierOpen(s, tier) {
         const unlock = ANOMALY_TIERS[tier].unlock;
-        return unlock === 'strange' ? s.strangeEarned >= CONFIG.anomalyStrange : unlock === 'theory' ? hasSkill(s, 'theory') : false;
+        return unlock === 'strange' ? s.strangeEarned >= CONFIG.anomalyStrange : unlock === 'theory' ? hasSkill(s, 'theory')
+            : unlock === 'echoes' ? bounceNode(s, 'echoes') : false;
     }
 
     // The game being played: the Anomaly's while the player is in one (hbHubMinerGame())
@@ -1574,7 +1652,7 @@
         const milky = milkyApply(s, action); // the Milky Way's, never played in an Anomaly
         if (milky !== undefined) return milky;
         if (s.anomaly && action.type !== 'anomalyStart' && action.type !== 'anomalyQuit') {
-            if (['skill', 'rip', 'donate'].includes(action.type)) return false;
+            if (['skill', 'rip', 'donate', 'bounce'].includes(action.type)) return false;
             const result = apply(s.anomaly.state, action, null);
             if (!result) return false;
             anomalyCheck(s, given);
@@ -1592,7 +1670,7 @@
             }
             case 'buy': {
                 const { building, amount } = action;
-                const isAutoBuy = action.auto === true && hasDark(s, 'autoBuy'); // Auto Buy's 10s and 100s don't need Bulk Buying
+                const isAutoBuy = action.auto === true && (hasDark(s, 'autoBuy') || bounceNode(s, 'autoBuyer')); // Auto Buy's 10s and 100s don't need Bulk Buying (Auto Buyer: nor the upgrade)
                 if (!BUILDINGS[building] || !Number.isInteger(amount) || amount < 1 || (amount > 1 && !has(s, 'bulk') && !isAutoBuy)
                     || (![1, 10, 100].includes(amount) && !has(s, 'bulkMax')) || !canBuild(s, building, amount)) return false;
                 const cost = buildingCost(s, building, amount);
@@ -1613,7 +1691,7 @@
             }
             case 'dark': {
                 const upgrade = DARK_UPGRADES[action.id];
-                if (!upgrade || hasDark(s, action.id) || s.dark < upgrade.cost) return false;
+                if (mod(s, 'echoSilence') || !upgrade || hasDark(s, action.id) || s.dark < upgrade.cost) return false;
                 s.dark -= upgrade.cost;
                 s.darkUpgrades.push(action.id);
                 if (action.id === 'headStart') s.buildings.drone = Math.max(s.buildings.drone, startBuildings(s).drone);
@@ -1621,7 +1699,7 @@
             }
             case 'anti': {
                 const upgrade = ANTI_UPGRADES[action.id];
-                if (!upgrade || hasAnti(s, action.id) || s.antimatter < upgrade.cost) return false;
+                if (mod(s, 'echoSilence') || !upgrade || hasAnti(s, action.id) || s.antimatter < upgrade.cost) return false;
                 s.antimatter -= upgrade.cost;
                 s.antiUpgrades.push(action.id);
                 return true;
@@ -1686,6 +1764,8 @@
                 if (result) shift(s, 'rips', 1, given);
                 return result;
             }
+            case 'bounce':
+                return bounce(s);
             case 'anomalyStart':
                 return anomalyStart(s, action.mods, action.level);
             case 'anomalyQuit':
@@ -1706,6 +1786,7 @@
         if (unlock.crew) return (s.crews ?? []).includes(unlock.crew);
         if (unlock.shop) return (s.bought ?? []).includes(id);
         if (unlock.planet) return planetReached(s, unlock.planet);
+        if (unlock.bounces) return (s.bounces ?? 0) >= unlock.bounces;
         return false;
     }
 
@@ -1886,6 +1967,21 @@
     const ripHint = root.querySelector('[data-miner-rip-hint]');
     const ripDialog = root.querySelector('[data-miner-rip-dialog]');
     const ripDialogText = root.querySelector('[data-miner-rip-dialog-text]');
+    const autoRipSwitch = root.querySelector('[data-miner-auto-rip]');
+    const autoRipShareBox = root.querySelector('[data-miner-auto-rip-share]');
+    const bounceView = root.querySelector('[data-miner-bounce-view]');
+    const bounceSections = root.querySelectorAll('[data-miner-bounce-section]');
+    const bounceLocked = root.querySelector('[data-miner-bounce-locked]');
+    const bouncePointsText = root.querySelector('[data-miner-bounce-points]');
+    const bounceNumbers = Object.fromEntries([...root.querySelectorAll('[data-miner-bounce]')].map((node) => [node.dataset.minerBounce, node]));
+    const bounceProgress = root.querySelector('[data-miner-bounce-progress]');
+    const bounceButton = root.querySelector('[data-miner-bounce-button]');
+    const autoBounceSwitch = root.querySelector('[data-miner-auto-bounce]');
+    const bounceHint = root.querySelector('[data-miner-bounce-hint]');
+    const bounceOwned = root.querySelector('[data-miner-bounce-owned]');
+    const bounceTreeList = root.querySelector('[data-miner-bounce-tree]');
+    const bounceDialog = root.querySelector('[data-miner-bounce-dialog]');
+    const bounceDialogText = root.querySelector('[data-miner-bounce-dialog-text]');
     const skillsOwned = root.querySelector('[data-miner-skills-owned]');
     const tree = root.querySelector('[data-miner-tree]');
     const skillInfo = Object.fromEntries(['icon', 'name', 'branch', 'text', 'needs', 'cost', 'learn']
@@ -2065,6 +2161,33 @@
         autoCrunchTimes = readTimes(localStorage.getItem(AUTO_CRUNCH_TIMES_KEY)) ?? AUTO_PRESTIGE_TIMES;
     } catch {
         // no storage: 4 each
+    }
+
+    // The Auto Rip switch (a Bounce milestone), kept the same way, and its box: the share of the Strange Matter earned a
+    // rip has to add before it makes it, in percent, 10 until it's changed, at least 1
+    const AUTO_RIP_KEY = 'hbHubMinerAutoRip';
+    const AUTO_RIP_SHARE_KEY = 'hbHubMinerAutoRipShare';
+    const AUTO_RIP_SHARE = 10;
+    const readShare = (text) => {
+        const share = Number(text);
+        return text !== null && text !== '' && Number.isFinite(share) && share >= 1 ? share : null;
+    };
+    let isAutoRipping = false;
+    let autoRipShare = AUTO_RIP_SHARE;
+    try {
+        isAutoRipping = localStorage.getItem(AUTO_RIP_KEY) === 'on';
+        autoRipShare = readShare(localStorage.getItem(AUTO_RIP_SHARE_KEY)) ?? AUTO_RIP_SHARE;
+    } catch {
+        // no storage: off, at 10%
+    }
+
+    // The Auto Bounce switch (the Bounce milestone at 10), kept the same way: 'on' or 'off', off to start with
+    const AUTO_BOUNCE_KEY = 'hbHubMinerAutoBounce';
+    let isAutoBouncing = false;
+    try {
+        isAutoBouncing = localStorage.getItem(AUTO_BOUNCE_KEY) === 'on';
+    } catch {
+        // no storage: off
     }
 
     // Whether the popup about the hot keys has been shown in this browser (see showKeysHelp())
@@ -2452,6 +2575,8 @@
                 announceKnowledge();
                 renderMilkyWay();
             }
+            drawRock3d(at); // the 3D asteroid, while the Effects choice has it (see "The 3D asteroid")
+            drawSwatches(at);
         }
         requestAnimationFrame(frame);
         step(null);
@@ -2486,6 +2611,8 @@
         renderCrunch();
         step('tick: Big Rip and skill tree');
         renderRip();
+        step('tick: Big Bounce');
+        renderBounce();
         if (root.dataset.view === 'starbound') {
             step('tick: Engine');
             renderEngine();
@@ -2538,6 +2665,7 @@
         renderWarp();
         renderCrunch();
         renderRip();
+        renderBounce();
         renderEngine();
         renderAnomalyBanner();
         renderAnomalies();
@@ -2559,9 +2687,11 @@
         menuCounts.darkMatter.textContent = state.warps > 0 ? format(state.dark) : '';
         menuCounts.antimatter.textContent = state.crunches > 0 ? format(state.antimatter) : '';
         menuCounts.strangeMatter.textContent = saveState.rips > 0 ? format(saveState.strange) : '';
+        menuCounts.bigBounce.textContent = (saveState.bounces ?? 0) > 0 ? format(saveState.bounces) : '';
+        menuNews.bigBounce.hidden = saveState.anomaly !== null || bounceGain(saveState) < 1;
         const canUnlockMilkyWay = !saveState.milkyWay && saveState.anomaly === null && saveState.dark >= CONFIG.milkyWayCost;
         menuNews.darkMatter.hidden = warpGain(state) < 1 && !canUnlockMilkyWay
-            && !Object.entries(DARK_UPGRADES).some(([id, upgrade]) => !hasDark(state, id) && state.dark >= upgrade.cost);
+            && !Object.entries(DARK_UPGRADES).some(([id, upgrade]) => !mod(state, 'echoSilence') && !hasDark(state, id) && state.dark >= upgrade.cost);
         // The Milky Way: an electron to learn or excite (not the drills, which are like the buildings)
         const milkyWay = saveState.milkyWay ?? null;
         menuNews.milkyWay.hidden = milkyWay === null || saveState.anomaly !== null || !Object.entries(ELECTRONS).some(([id, electron]) => {
@@ -2571,7 +2701,7 @@
             return electron.excite && level < exciteMax(saveState) && canPay(saveState, { [electron.planet]: exciteCost(id, level) });
         });
         menuNews.antimatter.hidden = crunchGain(state) < 1
-            && !Object.entries(ANTI_UPGRADES).some(([id, upgrade]) => !hasAnti(state, id) && state.antimatter >= upgrade.cost);
+            && !Object.entries(ANTI_UPGRADES).some(([id, upgrade]) => !mod(state, 'echoSilence') && !hasAnti(state, id) && state.antimatter >= upgrade.cost);
         menuNews.strangeMatter.hidden = saveState.anomaly !== null || (ripGain(state) < 1
             && !Object.entries(SKILLS).some(([id, skill]) => skillOpen(state, id) && state.strange >= skill.cost));
         const finished = Object.keys(saveState.anomalies).length;
@@ -2650,12 +2780,12 @@
         const offset = keyOffset(shown.length);
         const hasKeys = has(state, 'quickKeys');
         const key = [shown.join(), mystery, upgrades.join(), buyAmount, has(state, 'bulk'), has(state, 'bulkMax'), hasKeys, hasDark(state, 'lateKeys'), lateKeys, offset,
-            hasDark(state, 'autoBuy'), isAutoBuying, skillEffects(state).upgradeCost].join('|');
+            canAutoBuy(state), isAutoBuying, skillEffects(state).upgradeCost].join('|');
 
         if (key !== storeKey) { // something new to show: build the lists again
             storeKey = key;
             amounts.hidden = !has(state, 'bulk');
-            autoSwitch.hidden = !hasDark(state, 'autoBuy');
+            autoSwitch.hidden = !canAutoBuy(state);
             autoSwitch.classList.toggle('is-active', isAutoBuying);
             autoSwitch.setAttribute('aria-pressed', String(isAutoBuying));
             keySwitch.hidden = !hasDark(state, 'lateKeys') || !hasKeys; // it only moves the 1-9 and 0 keys
@@ -2773,7 +2903,8 @@
         }
         const stage = String(STAGES.findLastIndex((at) => state.runOre >= at));
         if (asteroid.dataset.stage === stage) return;
-        if (asteroid.dataset.stage !== undefined) {
+        // (Not on the 3D asteroid, which breaks into the next one instead, see "The 3D asteroid")
+        if (asteroid.dataset.stage !== undefined && rockCanvas === null) {
             asteroid.classList.remove('is-changing');
             void asteroid.offsetWidth; // so the flash starts over if it's still going
             asteroid.classList.add('is-changing');
@@ -2781,6 +2912,405 @@
             stageTimer = setTimeout(() => asteroid.classList.remove('is-changing'), 1700); // once the colours are done
         }
         asteroid.dataset.stage = stage;
+    }
+
+    // ----- The 3D asteroid
+    // With the settings' Effects on Auto, Normal or Quality (effects.js) and a graphics card to draw with, the asteroid
+    // is a turning 3D rock drawn on a canvas in the button (spaceOreMinerRock.js draws it; is-3d on the button hides the
+    // classic look under it). With Performance, Maximum performance or no graphics card (drawLess()) it's the classic CSS
+    // asteroid with its ten stages, as it always was; it switches there and then if Auto turns the effects down.
+    // On the 3D one, only for the eye (nothing in the game changes):
+    // - its colour goes in steps with the run's ore, every 3 powers of ten up to 1e27 and every 10 up to 1e300, each with
+    //   a name (ROCK.STEPS), shown under it. A skin goes over the steps: its colours are read from the button's CSS (the
+    //   --rock colours of its data-skin), so the moving ones move, and a picture skin (ROCK_PICTURES) fills it.
+    // - cracks grow over it as the run's ore goes from one power of ten to the next, and glow at the end. At the next
+    //   power it breaks into pieces and the next asteroid swells out from inside, at most once every ROCK_BREAK_GAP_MS
+    //   (until then it waits, cracked all over and trembling). Not when the page opens or a new run starts (a Warp Jump,
+    //   an Anomaly...), when there's just a new rock.
+    // - a click digs a hole where it hit (ROCK.dig()), deepens the cracks a little for a moment (ROCK_CLICK_CRACK) and
+    //   knocks off cartoon chips and dust (rockDig() and rockBits(), the latter in place of burst()'s usual bits).
+    // With less motion it holds still, and the break is a quiet fade into the next one.
+    const ROCK = window.hbHubMinerRock ?? null; // null if spaceOreMinerRock.js didn't load: the classic asteroid
+    const ROCK_BREAK_GAP_MS = 8000;
+    const ROCK_SETTLE_MS = 3000; // after the save loads, powers passed (the time away) only change the rock, no break
+    const ROCK_CLICK_CRACK = 0.005; // per click
+    const ROCK_CLICK_CRACK_MAX = 0.15;
+    const ROCK_QUIET_MS = 250; // with less motion, drawn at most this often
+    const ROCK_PICTURES = { noah: '/assets/images/spaceOreMiner/skinNoah.png' }; // skins that are a picture
+    const rockName = root.querySelector('[data-miner-rock-name]');
+    let rockCanvas = null; // the 3D asteroid's canvas while it's on, null for the classic one
+    let rock = null; // the rock drawn (ROCK.makeRock()): its shape, craters, cracks and the holes dug
+    let rockSeed = Math.floor(Math.random() * 100000);
+    let rockSize = 0; // the canvas's size in CSS px, kept up to date by rockSizer
+    let rockRatio = 1;
+    let rockAngle = Math.random() * 6;
+    let rockSpin = 0; // extra turning from clicks and breaks, slowing down
+    let rockM = null;
+    let rockPal = null; // the colours drawn, easing towards rockTarget()'s
+    let rockGlint = 0;
+    let rockClickCrack = 0;
+    let rockPower = null; // the power of ten whose rock is shown (null until the page has one)
+    let rockStep = 0;
+    let rockReadyAt = null; // performance.now() when the asteroid could first be clicked
+    let rockBreakAt = -Infinity;
+    let rockSnapUntil = 0; // the break's snap, while every crack blazes
+    let rockLastAt = 0;
+    let rockDrawnAt = 0;
+    let rockLook = ''; // the colours and name last put on the page
+    let skinPaint = null; // {skin, pal, at}: a skin's colours, read from the CSS
+    let swatchesAt = 0;
+    const rockPictures = {}; // skin => its Image, loaded the first time it's needed
+    const swatchRock = ROCK?.makeRock(4242) ?? null;
+
+    const rockSizer = new ResizeObserver(() => {
+        if (rockCanvas === null) return;
+        rockSize = asteroid.offsetWidth * ROCK.SPACE;
+        rockRatio = ROCK.ratio();
+        const px = Math.max(1, Math.round(rockSize * rockRatio));
+        if (rockCanvas.width !== px) rockCanvas.width = rockCanvas.height = px;
+        rockRatio = px / Math.max(1, rockSize);
+    });
+
+    /** Whether the asteroid should be the 3D one (see above) */
+    const wantsRock3d = () => ROCK !== null && !isDrawnInSoftware && (hbHubEffects.level === 'normal' || hbHubEffects.level === 'quality');
+
+    /** Switches between the 3D asteroid and the classic one */
+    function setRock3d(isOn) {
+        if (isOn) {
+            rockCanvas = element('canvas', 'miner-rock');
+            rockCanvas.setAttribute('aria-hidden', 'true');
+            asteroid.prepend(rockCanvas);
+            asteroid.classList.add('is-3d');
+            asteroid.classList.remove('is-changing');
+            rock = ROCK.makeRock(7919 * ++rockSeed);
+            rockPower = null;
+            rockLook = '';
+            rockPal = null;
+            rockSizer.observe(asteroid);
+        } else {
+            rockSizer.disconnect();
+            rockCanvas?.remove();
+            rockCanvas = null;
+            asteroid.classList.remove('is-3d');
+            asteroid.style.removeProperty('--rock-aura');
+            rockName.hidden = true;
+            for (const swatch of root.querySelectorAll('.miner-shop-swatch.is-3d')) {
+                swatch.classList.remove('is-3d');
+                swatch.replaceChildren();
+            }
+        }
+    }
+
+    /** A picture skin's Image (null until it has loaded, and for the skins that are colours) */
+    function rockPicture(skin) {
+        const url = ROCK_PICTURES[skin];
+        if (url === undefined) return null;
+        if (rockPictures[skin] === undefined) {
+            rockPictures[skin] = new Image();
+            rockPictures[skin].src = url;
+        }
+        return rockPictures[skin].complete && rockPictures[skin].naturalWidth > 0 ? rockPictures[skin] : null;
+    }
+
+    /** An element's --rock colours (a skin's, from spaceOreMiner.css), as a palette with the light colour for the ore */
+    function cssPalette(node) {
+        const style = getComputedStyle(node);
+        const get = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+        const light = get('--rock-light', '#9a9a9a');
+        return ROCK.palette(light, get('--rock', '#6c6c6c'), get('--rock-dark', '#3a3a3a'), get('--rock-glow', 'rgba(0,0,0,0)'), light);
+    }
+
+    /** The colours the 3D asteroid should have now: the skin's, or the step's with the next step's colour as the ore */
+    function rockTarget(skin, step, at) {
+        if (skin !== '') {
+            // Read again every frame or so for the moving skins (their CSS fades the colours round), once for the rest
+            if (skinPaint?.skin !== skin || (SKINS[skin]?.moving && at - skinPaint.at > 50)) skinPaint = { skin, pal: cssPalette(asteroid), at };
+            return skinPaint.pal;
+        }
+        const [, , light, mid, dark, glow] = ROCK.STEPS[step];
+        return ROCK.palette(light, mid, dark, glow, ROCK.STEPS[Math.min(ROCK.STEPS.length - 1, step + 1)][3]);
+    }
+
+    /** Draws the 3D asteroid for this frame (frame() calls it), and breaks it at a new power of ten */
+    function drawRock3d(at) {
+        const isWanted = wantsRock3d();
+        if (isWanted !== (rockCanvas !== null)) setRock3d(isWanted);
+        if (rockCanvas === null) return;
+        const dt = Math.min(0.05, Math.max(0, (at - rockLastAt) / 1000));
+        rockLastAt = at;
+        const quiet = isMotionReduced();
+        const skin = saveState.skin ?? '';
+        const power = ROCK.powerOf(state.runOre);
+        const step = ROCK.stepAt(state.runOre);
+
+        // A new rock without a break: when the page opens, while the save loads and settles, and for a new run
+        if (asteroid.disabled) rockReadyAt = null;
+        else rockReadyAt ??= at;
+        if (rockPower === null || rockReadyAt === null || at - rockReadyAt < ROCK_SETTLE_MS || power < rockPower) {
+            if (rockPower !== null && power !== rockPower) {
+                rock = ROCK.makeRock(7919 * ++rockSeed);
+                rockClickCrack = 0;
+            }
+            rockPower = power;
+            rockStep = step;
+        } else if (power > rockPower && at - rockBreakAt >= ROCK_BREAK_GAP_MS && !views.ore.hidden) {
+            rockPower = power;
+            if (step > rockStep && skin === '') rockBanner(step);
+            rockStep = step;
+            breakRock(at, quiet);
+        }
+
+        if (!quiet) rockAngle += (0.16 + rockSpin) * dt;
+        rockSpin *= Math.pow(0.12, dt);
+        rockClickCrack = Math.max(0, rockClickCrack - dt * 0.05);
+        if (views.ore.hidden || rockSize === 0) return;
+        if (quiet && at - rockDrawnAt < ROCK_QUIET_MS) return;
+        rockDrawnAt = at;
+
+        // The colours, eased into new ones (at once the first time)
+        const target = rockTarget(skin, step, at);
+        if (rockPal === null || quiet) rockPal = target;
+        else {
+            const k = Math.min(1, dt * 2.2);
+            rockPal = Object.fromEntries(Object.entries(rockPal).map(([key, c]) => [key, c.map((v, i) => v + (target[key][i] - v) * k)]));
+        }
+        rockGlint += ((skin !== '' ? 0.6 : ROCK.glintOf(step)) - rockGlint) * Math.min(1, dt * 2.2);
+        // The aura behind it, the chips' colours (CSS variables on the field) and the name under it, when they change
+        const look = skin + '|' + step + '|' + (skin !== '' && SKINS[skin]?.moving ? '' : target.glow.join());
+        if (look !== rockLook) {
+            rockLook = look;
+            asteroid.style.setProperty('--rock-aura', ROCK.css(target.glow));
+            field.style.setProperty('--rock-chip', ROCK.css(target.mid));
+            field.style.setProperty('--rock-chip-dark', ROCK.css(ROCK.mix(target.dark, [8, 6, 20], 0.5)));
+            field.style.setProperty('--rock-chip-light', ROCK.css(target.light));
+            field.style.setProperty('--rock-chip-ore', ROCK.css(target.ore));
+            rockName.textContent = skin !== '' ? (SKINS[skin]?.name ?? 'A') + ' skin' : ROCK.STEPS[step][1] + ' Asteroid';
+            rockName.hidden = false;
+        }
+
+        const isSnapping = at < rockSnapUntil;
+        const isWaiting = power > rockPower; // a new power, but the last break was too recent
+        const crack = isSnapping || isWaiting ? 1 : Math.min(1, ROCK.crackOf(state.runOre) + rockClickCrack);
+        rockCanvas.classList.toggle('is-trembling', !quiet && !isSnapping && crack > 0.9);
+        rockM = ROCK.rotation(rockAngle);
+        ROCK.drawRock(rockCanvas, rock, {
+            M: rockM, pal: rockPal, crack, heat: isSnapping ? 1 : ROCK.heatOf(crack), glint: rockGlint, time: at / 1000, still: quiet,
+            picture: rockPicture(skin), ratio: rockRatio, shadows: hbHubEffects.shadows,
+        });
+    }
+
+    /**
+     * The little rocks in the Skins view and the Shard Shop (.miner-shop-swatch), drawn as the 3D asteroid too while it's
+     * on: each gets a canvas the first time it's seen, and the moving skins' are drawn again a few times a second.
+     */
+    function drawSwatches(at) {
+        if (rockCanvas === null || at - swatchesAt < 150) return;
+        swatchesAt = at;
+        const M = ROCK.rotation(0.4);
+        for (const view of [views.skins, views.shop]) {
+            if (!view || view.hidden) continue;
+            for (const swatch of view.querySelectorAll('.miner-shop-swatch')) {
+                const skin = swatch.dataset.skin ?? '';
+                const isNew = !swatch.classList.contains('is-3d');
+                let canvas = swatch.firstElementChild;
+                // Drawn again for a moving skin, a picture that has loaded since, and a new skin (the Skins view's
+                // preview of the one worn)
+                if (!isNew && canvas.dataset.skin === skin && !SKINS[skin]?.moving && !(ROCK_PICTURES[skin] && !canvas.dataset.pictured)) continue;
+                if (isNew) {
+                    swatch.classList.add('is-3d');
+                    canvas = element('canvas', 'miner-swatch-rock');
+                    swatch.replaceChildren(canvas);
+                    const size = swatch.offsetWidth * ROCK.SPACE;
+                    canvas.width = canvas.height = Math.max(1, Math.round(size * ROCK.ratio()));
+                    canvas.dataset.ratio = String(canvas.width / Math.max(1, size));
+                }
+                const picture = rockPicture(skin);
+                canvas.dataset.skin = skin;
+                if (picture !== null) canvas.dataset.pictured = '1';
+                else delete canvas.dataset.pictured;
+                ROCK.drawRock(canvas, swatchRock, {
+                    M, pal: cssPalette(swatch), crack: 0, heat: 0, glint: 0.6, time: 1, still: true, picture, ratio: Number(canvas.dataset.ratio),
+                    shadows: hbHubEffects.shadows,
+                });
+            }
+        }
+    }
+
+    // ----- The 3D asteroid's effects: loose bits in the field (data-miner-field), each removed when its animation ends
+
+    /** A span (or an svg) in the field at x, y (px in the field), with CSS variables, gone when its animation ends */
+    function rockBit(className, x, y, vars = {}, tag = 'span') {
+        const bit = tag === 'svg' ? document.createElementNS(SVG_NS, 'svg') : element(tag);
+        bit.setAttribute('class', className);
+        bit.style.setProperty('--x', x + 'px');
+        bit.style.setProperty('--y', y + 'px');
+        for (const [name, value] of Object.entries(vars)) bit.style.setProperty(name, value);
+        bit.addEventListener('animationend', () => bit.remove());
+        field.append(bit);
+        return bit;
+    }
+
+    // Six stone shapes for the chips (made once): a rough outline and a little shine, coloured by the field's
+    // --rock-chip variables in spaceOreMiner.css
+    const CHIP_SHAPES = Array.from({ length: 6 }, () => {
+        const n = 5 + Math.round(Math.random());
+        const points = Array.from({ length: n }, (_, i) => {
+            const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, r = 3 + Math.random() * 2;
+            return (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1);
+        });
+        return 'M' + points.join(' L') + ' Z';
+    });
+
+    /** A cartoon chip of rock, flying off in an arc and falling */
+    function rockChip(x, y, vars) {
+        const chip = rockBit('miner-rock-chip', x, y, vars, 'svg');
+        chip.setAttribute('viewBox', '-6 -6 12 12');
+        const stone = document.createElementNS(SVG_NS, 'path');
+        stone.setAttribute('class', 'miner-rock-chip-stone');
+        stone.setAttribute('d', CHIP_SHAPES[Math.floor(Math.random() * CHIP_SHAPES.length)]);
+        const shine = document.createElementNS(SVG_NS, 'path');
+        shine.setAttribute('class', 'miner-rock-chip-shine');
+        shine.setAttribute('d', 'M-2.5 -1.5 L-0.5 -3');
+        chip.append(stone, shine);
+    }
+
+    /**
+     * A click on the 3D asteroid at x, y (px in the field; the middle for Space): a hole where it hit (the asteroid and
+     * so the canvas are in the middle of the field), the cracks a little deeper for a moment, and a push to its turning
+     */
+    function rockDig(x, y) {
+        const box = fieldBox();
+        const point = ROCK.pick(rock, rockM ?? ROCK.rotation(rockAngle), x - box.width / 2, y - box.height / 2, rockSize);
+        if (point !== null) ROCK.dig(rock, point, performance.now() / 1000);
+        rockClickCrack = Math.min(ROCK_CLICK_CRACK_MAX, rockClickCrack + ROCK_CLICK_CRACK);
+        if (!isMotionReduced()) rockSpin += 0.3;
+    }
+
+    /** What flies off a click on the 3D asteroid (burst() calls it): chips, dust and impact lines. times: 2 for Supernova. */
+    function rockBits(x, y, isCrit, times) {
+        const box = fieldBox();
+        const nx = (x - box.width / 2) / Math.max(1, rockSize), ny = (y - box.height / 2) / Math.max(1, rockSize);
+        const lines = isCrit ? 6 : 4;
+        for (let i = 0; i < lines; i++) rockBit('miner-rock-pow', x, y, { '--a': (i / lines) * 360 + Math.random() * 20 + 'deg' });
+        for (let i = 0; i < (isCrit ? 3 : 2); i++) {
+            const a = Math.atan2(ny, nx) + (Math.random() - 0.5) * 2;
+            rockBit('miner-rock-puff', x, y, { '--s': 16 + Math.random() * 14 + 'px', '--dx': Math.cos(a) * 26 + 'px', '--dy': Math.sin(a) * 26 - 8 + 'px', '--dur': '0.55s' });
+        }
+        for (let i = 0; i < (isCrit ? 8 : 4) * times; i++) {
+            rockChip(x, y, {
+                '--s': 8 + Math.random() * 6 + 'px', '--dx': nx * 160 + (Math.random() * 70 - 35) + 'px', '--up': -(25 + Math.random() * 35) + 'px',
+                '--fall': 60 + Math.random() * 50 + 'px', '--rot': Math.random() * 500 - 250 + 'deg', '--dur': 0.6 + Math.random() * 0.25 + 's',
+            });
+        }
+    }
+
+    /** "New asteroid: Gold Asteroid" over the field for a moment, for a new colour step */
+    function rockBanner(step) {
+        field.querySelector('.miner-rock-banner')?.remove();
+        const banner = element('div', 'miner-rock-banner');
+        banner.append(element('small', '', 'New asteroid'), element('b', '', ROCK.STEPS[step][1] + ' Asteroid'));
+        banner.style.setProperty('--rock-banner-glow', ROCK.STEPS[step][5]);
+        banner.addEventListener('animationend', () => banner.remove());
+        field.append(banner);
+    }
+
+    /**
+     * The break, at a new power of ten. A snap (a hard shake while every crack blazes), then the rock comes apart in
+     * tumbling pieces cut from its picture, dust and sparks blow out, nuggets fly into the ore count, and the next
+     * asteroid swells out from inside. With less motion: the old one just fades away over the new one.
+     */
+    function breakRock(at, quiet) {
+        rockBreakAt = at;
+        sound('break');
+        const fieldRect = field.getBoundingClientRect();
+        if (quiet) {
+            const box = rockCanvas.getBoundingClientRect();
+            const ghost = element('canvas', 'miner-rock-ghost');
+            ghost.width = rockCanvas.width;
+            ghost.height = rockCanvas.height;
+            ghost.getContext('2d').drawImage(rockCanvas, 0, 0);
+            positionIn(ghost, box, fieldRect, 0, 0, box.width / rockCanvas.width, rockCanvas.width, rockCanvas.height);
+            ghost.addEventListener('animationend', () => ghost.remove());
+            field.append(ghost);
+            rock = ROCK.makeRock(7919 * ++rockSeed);
+            rockClickCrack = 0;
+            return;
+        }
+        rockSnapUntil = at + 200;
+        rockSpin += 2;
+        rockCanvas.animate([{ transform: 'none' }, { transform: 'translate(-4px, 2px) scale(1.02)' }, { transform: 'translate(4px, -2px) scale(1.03)' },
+            { transform: 'translate(-3px, -2px) scale(1.04)' }, { transform: 'scale(1.04)' }], { duration: 200 });
+        setTimeout(() => {
+            if (rockCanvas === null) return;
+            const box = rockCanvas.getBoundingClientRect(), k = box.width / rockCanvas.width;
+            const cx = box.left - fieldRect.left + box.width / 2, cy = box.top - fieldRect.top + box.height / 2;
+            let towardUs = 0;
+            for (const piece of ROCK.shatter(rockCanvas, rockPal, rockRatio)) {
+                const { el } = piece;
+                el.className = 'miner-rock-chunk';
+                positionIn(el, box, fieldRect, piece.x, piece.y, k, piece.w, piece.h);
+                const a = Math.atan2(piece.my, piece.mx) + (Math.random() - 0.5) * 0.3;
+                const distance = piece.inner ? box.width * (0.25 + Math.random() * 0.3) : box.width * (0.6 + Math.random() * 0.45);
+                const isAtUs = piece.inner && towardUs++ < 2; // two inner pieces fly out at the player
+                el.style.setProperty('--dx', Math.cos(a) * distance + 'px');
+                el.style.setProperty('--dy', Math.sin(a) * distance * 0.85 + 'px');
+                el.style.setProperty('--dz', (isAtUs ? 380 + Math.random() * 100 : (Math.random() - 0.4) * 300) + 'px');
+                el.style.setProperty('--fall', 60 + Math.random() * 90 + 'px');
+                el.style.setProperty('--ax', (Math.random() - 0.5).toFixed(2));
+                el.style.setProperty('--ay', (Math.random() - 0.5).toFixed(2));
+                el.style.setProperty('--az', (Math.random() * 0.6).toFixed(2));
+                el.style.setProperty('--rot', (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 300) + 'deg');
+                el.style.setProperty('--dur', (isAtUs ? 0.7 : 1 + Math.random() * 0.45) + 's');
+                el.addEventListener('animationend', () => el.remove());
+                field.append(el);
+            }
+            // The next asteroid, already there under the shell: it swells to full size with a glow
+            rock = ROCK.makeRock(7919 * ++rockSeed);
+            rockClickCrack = 0;
+            rockCanvas.animate([{ transform: 'scale(0.6)', filter: 'brightness(2)' }, { transform: 'scale(1.05)', filter: 'brightness(1.2)', offset: 0.6 },
+                { transform: 'none', filter: 'none' }], { duration: 750, easing: 'cubic-bezier(0.2, 0.9, 0.4, 1)' });
+            rockBit('miner-rock-flash', cx, cy);
+            rockBit('miner-rock-shock', cx, cy);
+            for (let i = 0; i < 12; i++) {
+                const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 110;
+                rockBit('miner-rock-puff', cx + Math.cos(a) * 50, cy + Math.sin(a) * 50, {
+                    '--s': 34 + Math.random() * 40 + 'px', '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d + 'px', '--dur': 0.8 + Math.random() * 0.5 + 's',
+                });
+            }
+            for (let i = 0; i < 18; i++) {
+                const a = Math.random() * Math.PI * 2, d = 80 + Math.random() * 170;
+                rockBit('miner-rock-spark' + (Math.random() < 0.5 ? ' is-ore' : ''), cx, cy, {
+                    '--s': 3 + Math.random() * 4 + 'px', '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d + 'px', '--dur': 0.45 + Math.random() * 0.5 + 's',
+                });
+            }
+            for (let i = 0; i < 10; i++) {
+                const a = Math.random() * Math.PI * 2;
+                rockChip(cx, cy, {
+                    '--s': 12 + Math.random() * 10 + 'px', '--dx': Math.cos(a) * (70 + Math.random() * 130) + 'px', '--up': Math.sin(a) * 70 - 50 + 'px',
+                    '--fall': 110 + Math.random() * 90 + 'px', '--rot': Math.random() * 720 - 360 + 'deg', '--dur': 0.9 + Math.random() * 0.4 + 's',
+                });
+            }
+            // Nuggets into the ore count, which gives a little bump as each lands
+            const count = oreText.getBoundingClientRect();
+            const tx = count.left - fieldRect.left + count.width / 2, ty = count.top - fieldRect.top + count.height / 2;
+            for (let i = 0; i < 12; i++) {
+                const a = Math.random() * Math.PI * 2, d = 120 * (0.4 + Math.random() * 0.6);
+                rockBit('miner-rock-nugget', cx, cy, {
+                    '--s': 7 + Math.random() * 6 + 'px', '--bx': Math.cos(a) * d + 'px', '--by': Math.sin(a) * d - 36 + 'px',
+                    '--tx': tx - cx + 'px', '--ty': ty - cy + 'px', '--dur': 0.9 + Math.random() * 0.5 + 's',
+                }).addEventListener('animationend', () => oreText.animate([{ transform: 'scale(1.2)' }, { transform: 'none' }], 260));
+            }
+            field.animate([{ transform: 'none' }, { transform: 'translate(-6px, 4px)' }, { transform: 'translate(5px, -3px)' },
+                { transform: 'translate(-3px, -2px)' }, { transform: 'translate(2px, 1px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+        }, 200);
+    }
+
+    /** Puts a canvas cut from the rock's (at x, y, w, h in its pixels, k CSS px each) where that part is in the field */
+    function positionIn(node, box, fieldRect, x, y, k, w, h) {
+        node.style.left = box.left - fieldRect.left + x * k + 'px';
+        node.style.top = box.top - fieldRect.top + y * k + 'px';
+        node.style.width = w * k + 'px';
+        node.style.height = h * k + 'px';
     }
 
     // The buildings in the picture (SCENE). Only what changed is added or taken away, so the rest keep moving instead of
@@ -2928,7 +3458,7 @@
             : gain < 1 ? 'Mine a bit more first: a jump now wouldn\'t give you any Dark Matter.' : '';
         renderAutoSwitch(autoWarpSwitch, autoWarpTimesBox, skillEffects(state).autoWarp && !isNoAuto(), isAutoWarping);
 
-        const key = state.dark + '|' + state.darkUpgrades.join();
+        const key = state.dark + '|' + state.darkUpgrades.join() + '|' + state.mods.join();
         if (key === darkKey) return;
         darkKey = key;
         darkOwned.textContent = state.darkUpgrades.length + ' of ' + Object.keys(DARK_UPGRADES).length + ' bought';
@@ -2953,14 +3483,15 @@
             button.type = 'button';
             button.dataset[kind] = id;
             const isOwned = owned.includes(id);
+            const isSilenced = !isOwned && mod(state, 'echoSilence'); // none bought in Echo of Silence
             button.classList.toggle('is-owned', isOwned);
-            button.classList.toggle('is-affordable', !isOwned && toSpend >= upgrade.cost);
-            button.disabled = isOwned;
+            button.classList.toggle('is-affordable', !isOwned && !isSilenced && toSpend >= upgrade.cost);
+            button.disabled = isOwned || isSilenced;
             button.append(
                 iconBox('miner-perk-icon', upgrade.icon),
                 element('span', 'miner-perk-name', upgrade.name),
                 element('span', 'miner-perk-text', upgrade.text),
-                element('span', 'miner-perk-cost', isOwned ? 'Bought' : format(upgrade.cost) + ' ' + currency),
+                element('span', 'miner-perk-cost', isOwned ? 'Bought' : isSilenced ? 'Not in Echo of Silence' : format(upgrade.cost) + ' ' + currency),
             );
             item.append(button);
             return item;
@@ -2991,7 +3522,7 @@
             ? 'Earn ' + format(target - state.darkEarned) + ' more Dark Matter in this universe to unlock the Big Crunch.' : '';
         renderAutoSwitch(autoCrunchSwitch, autoCrunchTimesBox, skillEffects(state).autoCrunch && !isNoAuto(), isAutoCrunching);
 
-        const key = state.antimatter + '|' + state.antiUpgrades.join();
+        const key = state.antimatter + '|' + state.antiUpgrades.join() + '|' + state.mods.join();
         if (key === antiKey) return;
         antiKey = key;
         antiOwned.textContent = state.antiUpgrades.length + ' of ' + Object.keys(ANTI_UPGRADES).length + ' bought';
@@ -3041,7 +3572,74 @@
             ripHint.textContent = 'A Big Rip has to beat your best multiverse: it gives ' + format(next.gain) + ' Strange Matter at '
                 + format(next.at) + ' Antimatter.';
         }
+        renderAutoSwitch(autoRipSwitch, autoRipShareBox, bounceNode(saveState, 'autoRip') && saveState.anomaly === null, isAutoRipping);
         renderTree();
+    }
+
+    // The Big Bounce view (the player's own game, also while in an Anomaly): locked until the first Big Rip, then the
+    // ore of this run towards the goal, the button, and the milestones
+    let bounceTreeKey = null;
+    function renderBounce() {
+        const s = saveState;
+        const isLocked = (s.rips ?? 0) === 0 && (s.bounces ?? 0) === 0;
+        bounceView.classList.toggle('is-locked', isLocked);
+        bounceSections.forEach((section) => { section.hidden = isLocked; });
+        bounceLocked.hidden = !isLocked;
+        bouncePointsText.textContent = format(s.bounces ?? 0);
+        if (isLocked) {
+            bounceView.classList.remove('is-ready');
+            return;
+        }
+        const gain = bounceGain(s);
+        bounceNumbers.ore.textContent = format(s.runOre);
+        bounceNumbers.target.textContent = format(bounceGoal(s));
+        bounceNumbers.gain.textContent = format((s.bounces ?? 0) + 1);
+        bounceNumbers.count.textContent = format(s.bounces ?? 0) + ((s.bounces ?? 0) === 1 ? ' Big Bounce' : ' Big Bounces');
+        bounceNumbers.bonus.textContent = '×' + format(bounceBonus(s));
+        // The bar fills by orders of magnitude: 1e154 is halfway to 1e308, not nothing
+        setProgress(bounceProgress, s.runOre > 1 ? Math.log10(s.runOre) / Math.log10(bounceGoal(s)) : 0);
+        bounceView.classList.toggle('is-ready', gain >= 1);
+        bounceButton.disabled = gain < 1;
+        const wait = CONFIG.rebirthMinSeconds * 1000 - (s.tick - (s.bounceStarted ?? 0));
+        if (s.anomaly) {
+            bounceHint.textContent = 'There are no Big Bounces in an Anomaly.';
+        } else if (gain >= 1) {
+            bounceHint.textContent = (s.bounces ?? 0) === 0 ? 'Your first bounce also gives you Strange Memory and Muscle Memory.'
+                : (s.bounces ?? 0) < CONFIG.bounceBonusMax ? 'This bounce makes everything mine ' + format(CONFIG.bounceBonus) + ' times faster.'
+                    : 'This bounce makes digging in the Milky Way a little faster.';
+        } else if (s.runOre >= bounceGoal(s) && wait > 0) {
+            bounceHint.textContent = 'Mined. The next bounce can be done in ' + Math.ceil(wait / 1000) + ' seconds'
+                + (isAutoBouncing && bounceNode(s, 'autoBounce') ? ', and Auto Bounce will do it.' : '.');
+        } else {
+            bounceHint.textContent = 'Mine ' + format(bounceGoal(s) - s.runOre) + ' more ore in this run to bounce.';
+        }
+        autoBounceSwitch.hidden = !bounceNode(s, 'autoBounce') || s.anomaly !== null;
+        autoBounceSwitch.classList.toggle('is-active', isAutoBouncing);
+        autoBounceSwitch.setAttribute('aria-pressed', String(isAutoBouncing));
+        renderBounceTree();
+    }
+
+    // The milestones: a card each, had from its number of bounces on, built again only when the count changes
+    function renderBounceTree() {
+        const s = saveState;
+        const count = s.bounces ?? 0;
+        const key = [count, s.anomaly !== null].join('|');
+        if (key === bounceTreeKey) return;
+        bounceTreeKey = key;
+        const ids = Object.keys(CONFIG.bounceNodes);
+        bounceOwned.textContent = ids.filter((id) => CONFIG.bounceNodes[id].at <= count).length + ' of ' + ids.length + ' milestones';
+        bounceTreeList.replaceChildren(...ids.map((id) => {
+            const node = CONFIG.bounceNodes[id];
+            const isOwned = count >= node.at;
+            const row = element('li', 'miner-shop-item is-bounce' + (isOwned ? ' is-owned' : ''));
+            row.append(iconBox('miner-shop-icon', node.icon));
+            const info = element('div', 'miner-shop-info');
+            info.append(element('span', 'miner-shop-name', node.name), element('span', 'miner-shop-text', node.text));
+            const status = element('span', 'casino-btn miner-shop-btn', isOwned ? 'Had' : 'At bounce ' + node.at);
+            status.setAttribute('aria-disabled', 'true');
+            row.append(info, status);
+            return row;
+        }));
     }
 
     // ----- The skill tree. Built once from where the skills are ('at': [column, row]): a grid of buttons, one per
@@ -3267,10 +3865,12 @@
     // Where a skin comes from: how to get it (not had yet), or where it came from (had). The Shard Shop's say what they
     // look like instead, with their price while they're still in the shop.
     const SKIN_UNLOCK_TEXT = (unlock) => (unlock.anomaly ? 'Finish ' + ANOMALIES[unlock.anomaly].name + '.'
+        : unlock.bounces ? 'Make your first Big Bounce.'
         : unlock.planet ? 'Dig to the centre of ' + PLANETS[unlock.planet].called + ' in the Milky Way.'
         : unlock.stage ? 'Comes with the ' + engineNameOf(Math.ceil(unlock.stage / CONFIG.engineStageTotal)) + '\'s ' + ENGINE_STAGES[unlock.stage - 1].name + '.'
             : 'For everyone who gives parts to the ' + engineNameOf(unlock.crew) + '\'s last stage, ' + ENGINE_STAGES[unlock.crew * CONFIG.engineStageTotal - 1].name + '.');
     const SKIN_FROM_TEXT = (unlock) => (unlock.anomaly ? 'For finishing ' + ANOMALIES[unlock.anomaly].name + '.'
+        : unlock.bounces ? 'For your first Big Bounce.'
         : unlock.planet ? 'For digging to the centre of ' + PLANETS[unlock.planet].called + '.'
         : unlock.stage ? 'From the ' + engineNameOf(Math.ceil(unlock.stage / CONFIG.engineStageTotal)) + '\'s ' + ENGINE_STAGES[unlock.stage - 1].name + '.'
             : 'For giving parts to the ' + engineNameOf(unlock.crew) + '\'s last stage.');
@@ -5320,6 +5920,10 @@
         forge: [[1760, 0, 0.3, 'triangle', 0.09, 1700], [2637, 0, 0.45, 'sine', 0.05, 2600], [880, 0.01, 0.12, 'square', 0.03, 600]],
         forgeStage: [[110, 0, 0.5, 'square', 0.12, 55], [1319, 0.05, 1.6, 'sine', 0.1, 1300], [1976, 0.1, 1.4, 'triangle', 0.06, 1960], [2637, 0.6, 1.0, 'sine', 0.05]],
         bell: [[2093, 0, 0.8, 'sine', 0.08], [2637, 0.05, 0.7, 'sine', 0.05], [3136, 0.1, 0.6, 'sine', 0.03]],
+        // The 3D asteroid breaking (breakRock()): a crackle, a deep crunch, then the nuggets landing
+        break: [[2400, 0, 0.04, 'square', 0.025, 1800], [3100, 0.07, 0.04, 'square', 0.02, 2200], [2000, 0.14, 0.04, 'square', 0.02, 1400],
+            [180, 0.2, 0.5, 'sawtooth', 0.13, 30], [90, 0.22, 0.7, 'square', 0.08, 25], [55, 0.2, 0.9, 'sine', 0.2, 28],
+            [1568, 0.9, 0.12, 'triangle', 0.04], [2093, 1.0, 0.12, 'triangle', 0.035], [2637, 1.1, 0.18, 'triangle', 0.03]],
         // A Star Shard: a glittery shimmer when one shows up, and a run up the scale when it's caught
         shard: [[1568, 0, 0.25, 'sine', 0.05], [2349, 0.08, 0.25, 'sine', 0.04], [3136, 0.16, 0.4, 'sine', 0.03]],
         shardCatch: [[1047, 0, 0.12, 'triangle', 0.15], [1319, 0.06, 0.12, 'triangle', 0.15], [1568, 0.12, 0.12, 'triangle', 0.15],
@@ -5406,7 +6010,10 @@
             }
         }
         const look = BIT_LOOKS[effect] ?? null;
-        for (let i = 0; i < (effect === 'darts' ? 0 : (isCrit ? 10 : 5) * (effect === 'supernova' ? 2 : 1)); i++) {
+        // The 3D asteroid's cartoon chips and dust instead of the usual bits (a Shard Shop look still has its own)
+        const isRockBits = rockCanvas !== null && look === null && effect !== 'darts';
+        if (isRockBits) rockBits(x, y, isCrit, effect === 'supernova' ? 2 : 1);
+        for (let i = 0; i < (effect === 'darts' || isRockBits ? 0 : (isCrit ? 10 : 5) * (effect === 'supernova' ? 2 : 1)); i++) {
             const bit = element('span', 'miner-bit' + (look !== null ? ' is-' + look : ''));
             if (look === 'confetti' || look === 'pixels') bit.style.setProperty('--hue', String(Math.floor(Math.random() * 360)));
             // Embers float up and snow drifts down; the rest fly off every way
@@ -5514,6 +6121,7 @@
         const box = fieldBox();
         const x = fromKeyboard ? box.width / 2 : event.clientX - box.left;
         const y = fromKeyboard ? box.height / 2 : event.clientY - box.top;
+        if (rockCanvas !== null) rockDig(x, y); // a hole where it hit the 3D asteroid
         burst(x, y, result.mined, result.crits > 0);
         sound(result.crits > 0 ? 'crit' : 'click');
         // The shake, started over: switching to its other name does that (see .is-hit-again in the CSS)
@@ -5674,7 +6282,7 @@
     let autoBuyToastCount = 0;
 
     function autoBuy() {
-        if (!isAutoBuying || !hasDark(state, 'autoBuy')) return;
+        if (!isAutoBuying || !canAutoBuy(state)) return;
         catchUp();
         const bought = []; // the upgrades bought this time, for the message
         const until = performance.now() + AUTO_BUY_MS;
@@ -6063,6 +6671,26 @@
     // Auto Buy.
     function autoPrestige() {
         if (isNoAuto()) return; // off in Tier II Anomalies
+        // Auto Bounce (a Bounce milestone, the player's own game only): as soon as a bounce can be done, so once the run
+        // has mined the goal and HBHUB_MINER_REBIRTH_MIN_SECONDS have passed (the server checks that too). Before Auto
+        // Rip, so a rip doesn't keep taking the run's turn.
+        if (isAutoBouncing && saveState.anomaly === null && bounceNode(saveState, 'autoBounce')) {
+            catchUp();
+            if (bounceGain(saveState) >= 1) {
+                doBounce(true);
+                return;
+            }
+        }
+        // Auto Rip (a Bounce milestone, the player's own game only): once a rip adds at least autoRipShare% of the
+        // Strange Matter earned
+        if (isAutoRipping && saveState.anomaly === null && bounceNode(saveState, 'autoRip')) {
+            catchUp();
+            const gain = ripGain(state);
+            if (gain >= 1 && gain >= state.strangeEarned * autoRipShare / 100) {
+                doRip(true);
+                return;
+            }
+        }
         const effects = skillEffects(state);
         if (isAutoCrunching && effects.autoCrunch) {
             catchUp();
@@ -6159,14 +6787,89 @@
         doRip();
     });
 
-    function doRip() {
+    // quiet: Auto Rip made it, so the screen doesn't shake
+    function doRip(quiet = false) {
         const gain = act({ type: 'rip' });
         if (!gain) return;
         sound('rip');
-        shake('is-ripping');
-        toast('bigRip', 'The multiverse tore apart and started over. You got ' + format(gain) + ' Strange Matter.', 'is-comet', 7000);
+        if (!quiet) shake('is-ripping');
+        toast('bigRip', (quiet ? 'Auto Rip: the' : 'The') + ' multiverse tore apart and started over. You got ' + format(gain) + ' Strange Matter.', 'is-comet', 7000);
         renderAll();
         saveSoon();
+    }
+
+    // The Big Bounce: always asked first, as it takes the Strange Matter too
+    bounceButton.addEventListener('click', () => {
+        const gain = bounceGain(saveState);
+        if (gain < 1) return;
+        const isFirst = (saveState.bounces ?? 0) === 0;
+        const count = saveState.bounces ?? 0;
+        bounceDialogText.textContent = (count < CONFIG.bounceBonusMax
+            ? 'Everything will mine ' + format(isFirst ? CONFIG.bounceBonusFirst : CONFIG.bounceBonus) + ' times faster for good'
+            : 'Digging in the Milky Way gets a little faster')
+            + '. Your ore, buildings, upgrades, Dark Matter, Antimatter and Strange Matter start over'
+            + ', apart from ' + CONFIG.bounceKeep + '% of the Strange Matter you\'ve earned'
+            + (isFirst || bounceNode(saveState, 'muscleMemory') ? '. You keep your skills.' : ', and so do your skills.');
+        bounceDialog.showModal();
+    });
+    root.querySelector('[data-miner-bounce-cancel]').addEventListener('click', () => bounceDialog.close());
+    root.querySelector('[data-miner-bounce-confirm]').addEventListener('click', () => {
+        bounceDialog.close();
+        doBounce(false);
+    });
+
+    // A Big Bounce, from the dialog or Auto Bounce (quieter, like doRip())
+    function doBounce(isAuto) {
+        if (!act({ type: 'bounce' })) return;
+        sound('rip');
+        if (!isAuto) shake('is-ripping');
+        const reached = Object.values(CONFIG.bounceNodes).filter((node) => node.at === saveState.bounces).map((node) => node.name);
+        toast('bigBang', (isAuto ? 'Auto Bounce: the' : 'The') + ' multiverse bounced. That\'s Big Bounce number ' + format(saveState.bounces) + '.'
+            + (reached.length ? ' New: ' + reached.join(' and ') + '.' : ''), 'is-comet', isAuto ? 4000 : 7000);
+        if (bounceDialog.open) bounceDialog.close(); // asked about the bounce Auto Bounce just did
+        renderAll(!isAuto);
+        saveSoon();
+    }
+
+    // Auto Bounce's switch, kept in this browser
+    autoBounceSwitch.addEventListener('click', () => {
+        isAutoBouncing = !isAutoBouncing;
+        note('Auto Bounce ' + (isAutoBouncing ? 'on' : 'off'));
+        try {
+            localStorage.setItem(AUTO_BOUNCE_KEY, isAutoBouncing ? 'on' : 'off');
+        } catch {
+            // only kept until the page is closed
+        }
+        renderBounce();
+    });
+
+    // Auto Rip's switch and its % box, kept in this browser
+    autoRipSwitch.addEventListener('click', () => {
+        isAutoRipping = !isAutoRipping;
+        note('Auto Rip ' + (isAutoRipping ? 'on' : 'off'));
+        try {
+            localStorage.setItem(AUTO_RIP_KEY, isAutoRipping ? 'on' : 'off');
+        } catch {
+            // only kept until the page is closed
+        }
+        renderRip();
+    });
+    {
+        const input = autoRipShareBox.querySelector('input');
+        input.value = String(autoRipShare);
+        input.addEventListener('change', () => {
+            const share = readShare(input.value.trim());
+            if (share !== null) {
+                autoRipShare = share;
+                note('Auto Rip at +' + share + '%');
+                try {
+                    localStorage.setItem(AUTO_RIP_SHARE_KEY, String(share));
+                } catch {
+                    // only kept until the page is closed
+                }
+            }
+            input.value = String(autoRipShare);
+        });
     }
 
     // A skill opens its panel (or closes it, if it's the one already open). The panel closes again with its ×, Escape
@@ -6838,8 +7541,9 @@
     const stackInfo = root.querySelector('[data-miner-stack-text]');
     const stackStats = root.querySelector('[data-miner-stack-stats]');
     const stackStart = root.querySelector('[data-miner-stack-start]');
-    const TIER_NUMERALS = { 1: 'I', 2: 'II', 3: 'III' };
-    const TIER_UNLOCK_TEXT = { strange: 'Opens once you\'ve earned ' + CONFIG.anomalyStrange + ' Strange Matter.', theory: 'Opens once you\'ve learned the Theory of Everything.' };
+    const TIER_NUMERALS = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
+    const TIER_UNLOCK_TEXT = { strange: 'Opens once you\'ve earned ' + CONFIG.anomalyStrange + ' Strange Matter.', theory: 'Opens once you\'ve learned the Theory of Everything.',
+        echoes: 'Opens with Echoes, the milestone at Big Bounce ' + CONFIG.bounceNodes.echoes.at + '.' };
 
     let anomaliesKey = '';
     let anomalyBannerKey = '';
@@ -7737,7 +8441,7 @@
     // watchdog adds hang.
     function crashReport() {
         const switches = [
-            [isAutoBuying && state && hasDark(state, 'autoBuy'), 'Auto Buy'],
+            [isAutoBuying && state && canAutoBuy(state), 'Auto Buy'],
             [isAutoWarping && state && skillEffects(state).autoWarp, 'Autopilot'],
             [isAutoCrunching && state && skillEffects(state).autoCrunch, 'Auto Crunch'],
             [state && hasAnti(state, 'cometCatcher'), 'Comet Catcher'],

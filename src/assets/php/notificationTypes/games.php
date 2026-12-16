@@ -8,6 +8,10 @@
 return [
     'icon' => '/assets/images/icons/controler.png',
     'kinds' => [
+        'battleshipsInvite' => [
+            'text' => static fn (array $data): string => 'invited you to play Battleships',
+            'link' => static fn (array $data): string => '/games/battleships/#invites',
+        ],
         // The host of a Matador game invited the user before it started (assets/php/games/matador/room.php).
         // Data: roomId, roomName.
         'matadorInvite' => [

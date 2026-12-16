@@ -22,6 +22,14 @@ $rulesNumber = static function (float $number): string {
 <ul class="casino-rule-list" lang="da">
     <li>Klik på asteroiden for at mine malm. Brug den i butikken på bygninger, som miner for dig hvert sekund, og på opgraderinger, der gør klik og bygninger bedre.</li>
     <li>
+        Med <b>Effects</b> på Auto, Normal eller Quality i indstillingerne er asteroiden en 3D-sten, der drejer rundt. Den
+        skifter farve og navn, jo mere malm du har minet i runden (hver 3. tierpotens op til 10<sup>27</sup>, derefter hver
+        10. op til 10<sup>300</sup>, fra Grey Rock til Infinity). Revner vokser hen over den frem mod næste tierpotens, og
+        når du når den, springer den i stykker, og den næste asteroide kommer frem indefra (højst én gang hvert 8. sekund).
+        Dine klik graver huller med malm i. Det er kun til pynt og ændrer intet i spillet. Med Performance eller Maximum
+        performance er det den klassiske asteroide.
+    </li>
+    <li>
         Hver bygning koster <?= round((HBHUB_MINER_COST_GROWTH - 1) * 100) ?> % mere end den før
         (Space Pickaxe Guys kun <?= round((HBHUB_MINER_BUILDINGS['pickaxe']['growth'] - 1) * 100) ?> %). Hver af dem
         får <?= count(HBHUB_MINER_BUILDING_UPGRADE_AT) ?> opgraderinger, ved
@@ -51,10 +59,36 @@ $rulesNumber = static function (float $number): string {
         <?php $rulesStrangeFrom = 1; while (HBHUB_MINER_STRANGE_BASE ** $rulesStrangeFrom <= 1 + $rulesStrangeFrom) { $rulesStrangeFrom++; } ?>
         <?= number_format(round($rulesStrangeFrom, -1), 0, ',', '.') ?> Strange Matter; 3.000 giver
         &times;<?= number_format(HBHUB_MINER_STRANGE_BASE ** 3000, 0, ',', '.') ?>. Grundtallet bliver større med Iron Universe
-        og alle Tier III-Anomalies, så det tager over tidligere. Fra
-        <?= number_format(HBHUB_MINER_STRANGE_SOFTCAP, 0, ',', '.') ?> Strange Matter vokser bonussen ikke længere
-        eksponentielt, men kun lineært: dobbelt så meget Strange Matter giver det dobbelte af bonussen ved
-        <?= number_format(HBHUB_MINER_STRANGE_SOFTCAP, 0, ',', '.') ?>, tre gange så meget det tredobbelte, og så videre.
+        og alle Tier III-Anomalies, så det tager over tidligere. Der er intet loft over bonussen, ud over det største tal, spillet
+        kan regne med (omkring 1,8 &times; 10<sup>308</sup>).
+    </li>
+    <li>
+        Efter dit første Big Rip åbner Big Bounce-visningen. Når du har minet
+        10<sup><?= (int) round(log10(HBHUB_MINER_BOUNCE_GOAL)) ?></sup> malm i én runde (det samme mål hver gang), kan du
+        lave en Big Bounce: alt det, et Big Rip starter forfra, starter forfra, og din Strange Matter og dine færdigheder
+        med. Der skal gå mindst <?= intdiv(HBHUB_MINER_REBIRTH_MIN_SECONDS, 60) ?> minutter mellem to Big Bounces. Din
+        første Big Bounce gør al minedrift 10<sup><?= (int) round(log10(HBHUB_MINER_BOUNCE_BONUS_FIRST)) ?></sup> gange
+        hurtigere for altid, og hver af de næste op til din <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?>. gør den
+        <?= number_format(HBHUB_MINER_BOUNCE_BONUS, 0, ',', '.') ?> gange hurtigere igen, så hver runde går hurtigere. Efter
+        din <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?>. gør hver Big Bounce i stedet gravningen i Milky Way lidt hurtigere, lidt mindre
+        for hver, men aldrig helt +<?= number_format(HBHUB_MINER_BOUNCE_MILKY_CAP * 100, 0, ',', '.') ?> %. Dine første
+        <?= HBHUB_MINER_BOUNCE_BONUS_MAX ?> giver også Milky Way <?= number_format(HBHUB_MINER_BOUNCE_KNOWLEDGE, 0, ',', '.') ?>
+        Human Knowledge gange deres nummer. Undervejs får du milepæle, som du beholder for altid: Strange Memory (behold
+        <?= HBHUB_MINER_BOUNCE_KEEP ?> % af den Strange Matter, du har tjent) og Muscle Memory (behold dine færdigheder) ved
+        den første, Auto Rip (en knap, der laver et Big Rip af sig selv, når det giver mindst den andel af din Strange
+        Matter, du vælger) ved den <?= HBHUB_MINER_BOUNCE_NODES['autoRip']['at'] ?>., Auto Buyer (Auto Buy uden Dark
+        Matter-opgraderingen) ved den <?= HBHUB_MINER_BOUNCE_NODES['autoBuyer']['at'] ?>., Comet Season (25 % flere kometer)
+        ved den <?= HBHUB_MINER_BOUNCE_NODES['cometSeason']['at'] ?>., Head Start Plus (hver runde starter med
+        <?= HBHUB_MINER_BOUNCE_HEAD_START ?> af hver af de første <?= HBHUB_MINER_BOUNCE_HEAD_START_KINDS ?> bygninger) ved
+        den <?= HBHUB_MINER_BOUNCE_NODES['headStartPlus']['at'] ?>., Dark Memory og Anti Memory (behold Dark Matter- og
+        Antimatter-opgraderingerne) ved den <?= HBHUB_MINER_BOUNCE_NODES['darkMemory']['at'] ?>. og
+        <?= HBHUB_MINER_BOUNCE_NODES['antiMemory']['at'] ?>., Archivist (dobbelt så meget Human Knowledge) ved den
+        <?= HBHUB_MINER_BOUNCE_NODES['archivist']['at'] ?>., og Echoes og Auto Bounce (en knap, der laver en Big Bounce af sig
+        selv, så snart den kan) ved den <?= HBHUB_MINER_BOUNCE_NODES['autoBounce']['at'] ?>.
+        Intet af det virker i en Anomaly, og dine præstationer,
+        Project Starbound, Anomalies, Milky Way og Star Shards bliver, hvor de er. Din første Big Bounce giver
+        asteroideskinnet Bounced, og ranglisten viser, hvor mange du har lavet, ved dit navn. Fra <?= HBHUB_MINER_TITLES['bouncer']['bounces'] ?> Big Bounces får du titlen
+        <?= HBHUB_MINER_TITLES['bouncer']['name'] ?> på ranglisten.
     </li>
     <li>
         Strange Matter bruges i færdighedstræet, på <?= count(HBHUB_MINER_SKILLS) ?> færdigheder, du beholder for altid. Det
@@ -132,7 +166,11 @@ $rulesNumber = static function (float $number): string {
         dobbelt så lange klik på planeterne og Naked Singularity <?= HBHUB_MINER_CLEARED_EXCITE ?> energiniveauer mere til
         elektronerne. Alle Tier I giver +<?= HBHUB_MINER_CLEARED_CURRENCY * 100 ?> % Geology, alle Tier II
         Diamond Comet-chancen op til <?= HBHUB_MINER_CLEARED_PITY_MAX * 100 ?> %, og alle Tier III grundtallet
-        +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> mere og titlen Tamer of Rifts på ranglisten. En Anomaly, du var i gang med,
+        +<?= number_format(HBHUB_MINER_CLEARED_STRANGE_TIER3, 3, ',', '.') ?> mere og titlen Tamer of Rifts på ranglisten. Tier IV, Echoes, åbner med milepælen Echoes ved din <?= HBHUB_MINER_BOUNCE_NODES['echoes']['at'] ?>. Big Bounce og starter også fra nul med hver sin regel: i Echo of
+        Hands koster bygningerne <?= round((HBHUB_MINER_ECHO_RECOIL - 1) * 100) ?> % mere for hvert Warp Jump siden sidste
+        Big Crunch, i Echo of Ages er der Inflation, og produktionen starter på 1 % og stiger jævnt til det hele over
+        <?= intdiv(HBHUB_MINER_ECHO_SLOW_HOURS, 24) ?> dage, og i Echo of Silence kan du ikke købe Dark Matter- eller
+        Antimatter-opgraderinger. En Echo giver ingen bonus, kun din tid på ranglisten. En Anomaly, du var i gang med,
         får det lavere mål med det samme.
     </li>
     <?php
