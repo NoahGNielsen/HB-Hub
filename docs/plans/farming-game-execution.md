@@ -214,7 +214,7 @@ the game is built like it. Counted on 16 Dec 2026 over the 11 finished single-pl
 - [ ] **Back link:** `<a class="casino-back" href="/games/">&larr; Games</a>` (11 of 11)
 - [ ] **Title:** `casino-title-row` with the `<h1>` first and the buttons after it (11 of 11)
 - [ ] **Title buttons:** `casino-btn`, with `aria-haspopup="dialog"` on Stats, Settings and How to play (the reference)
-- [ ] **Test site line:** shown when `hbHubIsDevSite()`, saying this game won't move to the real site (the reference)
+- **No test site line**, unlike the reference: the owner had it removed (16 Dec 2026)
 - [ ] **Scene:** a canvas with `role="img"` and an `aria-label`, sized with `hbHubEffects.canvasRatio()` (Snake, Tetris)
 - [ ] **Coins, silo, goal and shop:** normal HTML in `casino-card`s, beside the scene on a PC and under it on a phone, never drawn on the canvas (the reference's store)
 - [ ] **Saving and errors:** one `role="status"` line, empty when all is well (the reference, and 7 of 11 have a status line)

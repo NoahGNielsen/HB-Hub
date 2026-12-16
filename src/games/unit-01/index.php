@@ -3,8 +3,8 @@
 // crops, and buy tools and sprinklers that take over the work. The plan is docs/plans/farming-game-execution.md.
 //
 // This is still the rough version from its step 1.2, but it's saved (step 1.6): farm.js gets the game from save.php, and
-// nothing on the page can be used before it's there (data-farm-waits). On the test sites the game has its own save, which
-// the line over it says. Its tile on the Games home is still empty (assets/php/games/home.php).
+// nothing on the page can be used before it's there (data-farm-waits). On the test sites the game has its own save
+// (hbHubFarmSavesTable()). Its tile on the Games home is still empty (assets/php/games/home.php).
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php), farmRules.js the rules, farmScene.js draws the farm on data-farm-canvas, and farm.js
@@ -38,10 +38,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <button type="button" class="casino-btn" data-farm-open="help" aria-haspopup="dialog">How to play</button>
             </div>
         </div>
-        <?php if (hbHubIsDevSite()): ?>
-            <!-- The test sites have their own saves (HBHub-FarmDevSaves, see hbHubFarmSavesTable()) -->
-            <p class="farm-test-banner">Test site: your farm is saved here, but it won't move to the real site.</p>
-        <?php endif; ?>
 
         <div class="farm-layout">
             <section class="casino-card farm-field" aria-labelledby="farm-field-title">

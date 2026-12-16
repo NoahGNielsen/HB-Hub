@@ -28,16 +28,6 @@
   gap: 8px;
 }
 
-.farm-test-banner {
-  margin: 0 0 var(--farm-gap);
-  padding: 8px 12px;
-  border: 1px dashed var(--casino-gold);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--casino-gold) 12%, var(--background));
-  font-weight: 700;
-  text-align: center;
-}
-
 .farm-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
