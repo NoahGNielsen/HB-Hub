@@ -219,7 +219,8 @@ function termsNumber(int $number): string
                                 <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>. Bevidst udnyttelse af fejl
                                 regnes som snyd.
                             </li>
-                            <li>Spil har tidsgrænser. Forlader du et spil eller trækker du ikke i tide, fortsætter spillet uden dig.</li>
+                            <li>Nogle spil har tidsgrænser. Forlader du et af disse spil eller trækker du ikke i tide, fortsætter spillet uden dig.</li>
+                            <li>I Battleships vinder din modstander, hvis du vælger at forlade et igangværende onlinespil. Lukker du blot fanen, kan du genoptage spillet, indtil det ryddes op efter et døgn uden ændringer i spillet.</li>
                             <li>
                                 Forlader du et igangværende spil skak, Matador eller UNO (eller er du væk så længe, at du regnes som
                                 udgået), tæller det som et nederlag på ranglisten, medmindre værten har sat spillet på pause, eller du

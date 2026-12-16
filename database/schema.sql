@@ -2667,6 +2667,26 @@ ALTER TABLE `HBHub-Users`
 --
 ALTER TABLE `HBHub-Watchdog`
   ADD CONSTRAINT `fk_watchdog_user` FOREIGN KEY (`watchdogUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+CREATE TABLE `HBHub-BattleshipsRooms` (
+  roomId INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  roomCode CHAR(6) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+  roomType TINYINT UNSIGNED NOT NULL COMMENT '1 Public, 2 Code, 3 AI',
+  roomPhase TINYINT UNSIGNED NOT NULL COMMENT '1 Waiting, 2 Placement or play, 3 Finished',
+  roomView CHAR(2) NOT NULL,
+  roomState JSON NOT NULL,
+  updatedAt DATETIME NOT NULL,
+  INDEX (updatedAt)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `HBHub-BattleshipsSeats` (
+  userId INT UNSIGNED NOT NULL PRIMARY KEY,
+  roomId INT UNSIGNED NOT NULL,
+  seatNumber TINYINT UNSIGNED NOT NULL,
+  seatLastSeenTimestamp DATETIME NOT NULL,
+  UNIQUE (roomId, seatNumber),
+  FOREIGN KEY (roomId) REFERENCES `HBHub-BattleshipsRooms` (roomId) ON DELETE CASCADE,
+  FOREIGN KEY (userId) REFERENCES `HBHub-Users` (userId) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

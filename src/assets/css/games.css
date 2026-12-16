@@ -594,6 +594,12 @@
   --game-mark: #c4421a;
 }
 
+.games-skin-battleships {
+  --game-from: #087c91;
+  --game-to: #102849;
+  --game-mark: #102849;
+}
+
 .games-skin-chess {
   --game-from: #50586a;
   --game-to: #1c2029;

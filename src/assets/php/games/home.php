@@ -7,7 +7,7 @@
 // - hbHubGamesHomeTable(): the Continue row at the top, the games the user has going: the multiplayer game they sit
 //   at in Matador, Chess, UNO and Doodle Chain (and whether it's their turn), a saved Matador game, today's Wordle
 //   while it isn't done, and an unfinished Sudoku or Color Connect puzzle.
-// - hbHubGamesHomeLive(): for the four multiplayer games, how many public games are waiting for players and how many
+// - hbHubGamesHomeLive(): for the multiplayer games, how many public games are waiting for players and how many
 //   people sit at a game right now. Only numbers, never who.
 // - hbHubGamesHomeBests(): the user's own best in each game played alone, whether or not it's on a leaderboard, and
 //   their Ore Mining Inc. ore a second.
@@ -47,6 +47,11 @@ const HBHUB_GAMES_HOME_GAMES = [
     'matador' => [
         'name' => 'Matador', 'href' => '/games/matador/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 4 players',
         'short' => 'The Danish board game. Buy streets, build hotels and don\'t go bankrupt.',
+    ],
+    'battleships' => [
+        'name' => 'Battleships', 'href' => '/games/battleships/', 'group' => HBHUB_GAMES_HOME_TOGETHER,
+        'players' => '1 or 2 players',
+        'short' => 'Read the sonar and find the hidden fleet in 2D or 3D.',
     ],
     'chess' => [
         'name' => 'Chess', 'href' => '/games/chess/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 players',
@@ -119,6 +124,12 @@ const HBHUB_GAMES_HOME_ART = [
         <circle class="games-art-mark" cx="41" cy="33" r="2.6"/>
         <circle class="games-art-mark" cx="47" cy="39" r="2.6"/>
         <circle class="games-art-mark" cx="52" cy="45" r="2.6"/>
+        SVG,
+    'battleships' => <<<'SVG'
+        <path d="M7 33h50L46 46H17zM19 30V20h10V10h5v10h8l5 10z"/>
+        <path d="M8 51q6 6 12 0t12 0t12 0t12 0" fill="none" stroke="currentColor" stroke-width="4"/>
+        <circle class="games-art-mark" cx="26" cy="25" r="2"/>
+        <circle class="games-art-mark" cx="35" cy="25" r="2"/>
         SVG,
     'chess' => <<<'SVG'
         <!-- A queen with a jewel in her crown, and a pawn beside her -->
@@ -330,6 +341,7 @@ function hbHubGamesHomeTable(PDO $db, int $userId): array
     $pieces = array_merge(
         hbHubGamesHomeMatador($db, $userId),
         hbHubGamesHomeChess($db, $userId),
+        hbHubGamesHomeFleet($db, $userId),
         hbHubGamesHomeUno($db, $userId),
         hbHubGamesHomeDoodle($db, $userId),
         hbHubGamesHomeWordle($db, $userId),
@@ -519,17 +531,25 @@ function hbHubGamesHomeBigNumber(float $number): string
     return number_format(floor($number));
 }
 
+function hbHubGamesHomeFleet(PDO $db, int $userId): array
+{
+    $query = $db->prepare('SELECT roomView, roomPhase FROM `HBHub-BattleshipsSeats`
+        JOIN `HBHub-BattleshipsRooms` USING (roomId) WHERE userId = ?');
+    $query->execute([$userId]);
+    $room = $query->fetch();
+    return $room ? [hbHubGamesHomePiece('battleships', '/games/battleships/', $room['roomView'] . ' Battleships',
+        [1 => 'Waiting for a player', 2 => 'Resume game', 3 => 'View result'][$room['roomPhase']])] : [];
+}
+
 /**
- * For each multiplayer game: how many public games are waiting for players ('tables') and how many people have the
- * game open at a table right now ('players', anyone whose game checked in within the game's grace period, as the
- * rest have left but haven't been tidied away yet). Counts only, never who.
- *
+ * Counts of open tables and recently active players per multiplayer game.
  * @return array<string, array{tables: int, players: int}>
  */
 function hbHubGamesHomeLive(PDO $db): array
 {
     $games = [ // key => [the start of its tables' names, its public roomType, its waiting roomPhase, grace seconds]
         'matador' => ['Matador', HBHUB_MATADOR_ROOM_PUBLIC, HBHUB_MATADOR_PHASES['lobby'], HBHUB_MATADOR_GRACE_SECONDS],
+        'battleships' => ['Battleships', 1, 1, 90],
         'chess' => ['Chess', HBHUB_CHESS_ROOM_PUBLIC, HBHUB_CHESS_PHASES['lobby'], HBHUB_CHESS_GRACE_SECONDS],
         'uno' => ['Uno', HBHUB_UNO_ROOM_PUBLIC, HBHUB_UNO_PHASES['lobby'], HBHUB_UNO_GRACE_SECONDS],
         'doodle' => ['Doodle', HBHUB_DOODLE_ROOM_PUBLIC, HBHUB_DOODLE_PHASES['lobby'], HBHUB_DOODLE_GRACE_SECONDS],
