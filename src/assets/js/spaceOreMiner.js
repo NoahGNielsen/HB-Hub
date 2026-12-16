@@ -1930,12 +1930,11 @@
     const milkyUnlock = root.querySelector('[data-miner-milky-unlock]');
     const milkyBuy = root.querySelector('[data-miner-milky-buy]');
     const reduceMotion =hbHubEffects.reducedMotion; // the computer's prefers-reduced-motion, or the settings' Effects choice (effects.js)
-    let isDrawnInSoftware = false; // no graphics card to draw with, so the animations are stopped too (see drawLess())
 
     // Whether to keep things still: the player asked for less motion (on the computer, or with the settings' Effects),
-    // or the computer can't keep up with it
+    // or Effects is on Auto and the page couldn't keep up (effects.js, so it can turn true while the game is open)
     function isMotionReduced() {
-        return reduceMotion.matches || isDrawnInSoftware;
+        return reduceMotion.matches;
     }
 
     // The asteroid changes as more is mined in a run, at this much ore mined this run: plain grey rock, iron, gold,
@@ -7679,35 +7678,6 @@
         }
     }
 
-    // The "graphics cards" that are really the processor drawing everything itself: Windows without a driver for the
-    // real card (Microsoft Basic Render Driver), and Chrome's and Linux's own software ones. Crash report #39 came from
-    // one: every frame took ~40 ms to draw, 4 fps, and then a 4.3 s freeze while drawing.
-    const SOFTWARE_GPU = /Basic Render Driver|SwiftShader|llvmpipe|softpipe|Software Adapter/i;
-
-    // On such a computer, plays it the way prefers-reduced-motion does (no endless animations, bits or swoops): the
-    // stylesheet's @media (prefers-reduced-motion: reduce) blocks are switched to always apply, and isMotionReduced()
-    // says yes. Only once, for the rest of the page's life. Not when the player picked Quality in the settings' Effects
-    // (effects.js), which asks for every effect whatever the computer.
-    function drawLess() {
-        if (isDrawnInSoftware || gpu === null || !SOFTWARE_GPU.test(gpu) || hbHubEffects.chosen === 'quality') return;
-        isDrawnInSoftware = true;
-        const loosen = (rules) => {
-            for (const rule of rules) {
-                if (rule instanceof CSSMediaRule && rule.conditionText.includes('prefers-reduced-motion')) rule.media.mediaText = 'all';
-                else if (rule.cssRules) loosen(rule.cssRules);
-            }
-        };
-        for (const sheet of document.styleSheets) {
-            if (!sheet.href?.includes('/spaceOreMiner.css')) continue;
-            try {
-                loosen(sheet.cssRules);
-            } catch {
-                // can't be read (shouldn't happen, it's our own): it just stays as it was
-            }
-        }
-        note('No graphics card to draw with (' + gpu + '), so the animations are off');
-    }
-
     // Effects: Auto (effects.js) turning the effects down because the frame rate stayed very low
     document.addEventListener('effects:lowered', (event) => {
         note('The frame rate stayed very low (' + event.detail.fps + ' fps), so Effects: Auto turned the effects down');
@@ -7734,10 +7704,7 @@
         framesSinceBeat = 0;
         lastBeatAt = now;
         wasVisible = isVisible;
-        if (gpu === undefined) {
-            gpu = graphicsCard();
-            drawLess();
-        }
+        if (gpu === undefined) gpu = graphicsCard();
         noteSlowFrames();
         if (now - lastSampleAt >= SAMPLE_MS) {
             lastSampleAt = now;
@@ -7779,7 +7746,6 @@
             [reduceMotion.matches, 'Reduced motion'],
             [hbHubEffects.chosen !== 'auto', 'Effects: ' + hbHubEffects.chosen],
             [hbHubEffects.chosen === 'auto' && hbHubEffects.level === 'performance', 'Effects: auto, turned down for a low frame rate'],
-            [isDrawnInSoftware, 'Drawn without a graphics card'],
         ];
         return {
             kind: 'closed',

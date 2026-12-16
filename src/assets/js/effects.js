@@ -7,8 +7,9 @@
 // - performance: the games' "less motion" versions, the ones they already have for prefers-reduced-motion (Ore Mining
 //   Inc.'s drones and buildings hold still, no confetti or sparks, the roulette wheel and slot reels stop at once...)
 // - auto: the default. As the site always was (so the "less motion" versions only when the computer asks for less
-//   motion), unless the page really can't keep up with the effects: when the frame rate stays very low for several
-//   seconds, it turns into performance there and then, and stays that way in the tab. See watchFrameRate().
+//   motion), unless the page really can't keep up with the effects: when it almost stands still for LOW_SECONDS
+//   seconds in a row, it turns into performance there and then, and that page stays that way in the tab. See
+//   watchFrameRate().
 // - quality: every effect on, even when the computer asks for less motion or looks weak, and the canvas games drawn at
 //   least twice as sharp as the screen (smoother edges)
 // - normal: what header.php puts on the pages that aren't games or casino (the chat, the settings...), so nothing changes
@@ -27,23 +28,27 @@
 //   hbHubEffects.shadows       whether a canvas game draws its shadows (shadowBlur is slow without a graphics card)
 // The level is also on <html data-effects="...">, for CSS.
 //
-// When auto has turned the effects down, that's kept in session storage (hbHubEffectsAuto: "lowFps"), so the next pages
-// in the tab start with them down instead of being slow for a few seconds first. Nothing is sent anywhere.
+// When auto has turned the effects down, that's kept in session storage (hbHubEffectsAuto: "lowFps:" and the page's
+// path), so the same page starts with them down the next time in the tab, instead of being slow for a while first. Only
+// that page: one game being too heavy (like Doom) says nothing about the others, so they're measured for themselves.
+// Nothing is sent anywhere.
 //
 // auto used to guess from the computer instead (2 cores or fewer, 2 GB of memory or less, or no graphics card meant
 // performance), which turned the effects down on lots of school computers that ran them fine. Tabs from then can still
-// have "performance" or "normal" saved: those are ignored, so they're measured like any other.
+// have "performance" or "normal" saved, and ones from when it counted for the whole tab just "lowFps": those are
+// ignored, so they're measured like any other.
 (() => {
     const AUTO_KEY = 'hbHubEffectsAuto';
-    const AUTO_LOW = 'lowFps';
+    const AUTO_LOW = 'lowFps:' + location.pathname;
     const CHOICES = ['maxPerformance', 'performance', 'auto', 'quality', 'normal'];
     // auto turns the effects down when the page draws fewer than LOW_FPS frames a second for LOW_SECONDS seconds in a
     // row. Kept low on purpose: a game that's a bit choppy is still better with its effects than without them, so it's
-    // only for computers where the page is close to unusable. The first WARM_UP_MS after the page opens (or comes back
-    // into view) don't count, because loading the page always makes a few slow frames, however fast the computer.
-    const LOW_FPS = 10;
-    const LOW_SECONDS = 5;
-    const WARM_UP_MS = 3000;
+    // only for computers where the page almost stands still. The first WARM_UP_MS after the page opens (or comes back
+    // into view) don't count, because loading a game makes slow frames however fast the computer, and a big one takes a
+    // while.
+    const LOW_FPS = 5;
+    const LOW_SECONDS = 10;
+    const WARM_UP_MS = 10000;
     // A media feature that's always true, and one that's always false (a browser without "not (...)" reads the whole
     // query as not all, which is false too)
     const ALWAYS = '(min-width: 0px)';
@@ -54,7 +59,7 @@
     const osReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     /**
-     * What auto starts as: performance when an earlier page in this tab already turned the effects down, normal
+     * What auto starts as: performance when this page already turned the effects down earlier in the tab, normal
      * otherwise (and then watchFrameRate() keeps an eye on it).
      */
     const autoLevel = () => {
@@ -138,7 +143,7 @@
 
     /**
      * auto's switch from normal to performance, there and then: the stylesheets' "less motion" blocks switched on, the
-     * level on <html>, reducedMotion.matches true, and saved for the tab's next pages. Tells the games with an
+     * level on <html>, reducedMotion.matches true, and saved for this page's next time in the tab. Tells the games with an
      * effects:lowered event on document ({detail: {fps}}), for Ore Mining Inc.'s crash reports.
      */
     const lowerEffects = (fps) => {
@@ -149,7 +154,7 @@
         try {
             sessionStorage.setItem(AUTO_KEY, AUTO_LOW);
         } catch {
-            // no session storage: the next page measures again
+            // no session storage: it's measured again the next time
         }
         document.dispatchEvent(new CustomEvent('effects:lowered', { detail: { fps } }));
     };
@@ -157,7 +162,9 @@
     /**
      * For auto: counts the frames the page draws, a second at a time, while it's in view, and calls lowerEffects() once
      * LOW_SECONDS seconds in a row came out under LOW_FPS. A hidden tab draws nothing, so the count starts over (warm-up
-     * included) when it comes back. Stops for good once it has turned the effects down.
+     * included) when it comes back. A second where the window isn't the one being used counts as fine, since the
+     * browser or the computer can slow those down by itself (a game in a frame on the page, like Doom, does count as
+     * being used). Stops for good once it has turned the effects down.
      */
     const watchFrameRate = () => {
         let countFrom = 0; // when the second being counted started (performance.now() ms)
@@ -180,7 +187,7 @@
                 const elapsed = now - countFrom;
                 if (elapsed >= 1000) {
                     const fps = (frames - 1) * 1000 / elapsed; // the first frame only marks the start
-                    lowSeconds = fps < LOW_FPS ? lowSeconds + 1 : 0;
+                    lowSeconds = fps < LOW_FPS && document.hasFocus() ? lowSeconds + 1 : 0;
                     if (lowSeconds >= LOW_SECONDS) {
                         lowerEffects(Math.round(fps));
                         return;
