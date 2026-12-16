@@ -1,33 +1,10 @@
 /* Help docs (src/docs/, built by assets/php/docs/top.php and bottom.php). Each page is a legal page (legal.css, on top
-   of homepage.css) with a few changes: breadcrumbs in the hero, the side menu with every docs page (.docs-nav) instead
+   of homepage.css) with a few changes: the side menu with every docs page (.docs-nav) instead
    of the numbered contents, and Previous / Next links (.docs-pager) under the text. The rest are the bits the pages
    use in their text: the front page's cards (.docs-sections), quick facts (.docs-facts), steps (.docs-steps), tables
    (.docs-table), keys (kbd), and the formatting examples (.docs-format), which show messages the way the chat does. */
 .docs-page {
   --legal-toc-width: 240px;
-}
-
-/* ---------- Hero ---------- */
-.docs-crumbs {
-  margin: 0 0 18px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.docs-crumbs span {
-  opacity: 0.55;
-}
-
-.legal-hero .docs-crumbs a {
-  text-decoration: none;
-}
-
-.legal-hero .docs-crumbs a:hover {
-  text-decoration: underline;
 }
 
 /* ---------- Side menu ---------- */

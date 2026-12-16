@@ -45,7 +45,8 @@
 
 /* The top is kept small so the views get as much of the screen as they can: a smaller back link and title, and short
    buttons */
-.miner > .casino-back {
+.miner > .casino-back,
+.miner > .home-crumbs {
   margin-bottom: 2px;
   font-size: 0.9rem;
 }

@@ -113,7 +113,7 @@ function rouletteWheelPockets(): string
     <main class="rl" data-roulette data-chips="<?= $navCasinoChips ?>" data-bet-step="<?= HBHUB_ROULETTE_BET_STEP ?>"
           data-api="<?= $guestGame !== null ? '/play/roulette/spin' : '/casino/roulette/table' ?>"<?= $guestGame !== null ? ' data-guest' : '' ?>>
         <?php if ($guestGame !== null): ?>
-            <a class="casino-back" href="/">&larr; HB Hub</a>
+            <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
             <a class="casino-back" href="/casino/">&larr; Casino</a>
         <?php endif; ?>

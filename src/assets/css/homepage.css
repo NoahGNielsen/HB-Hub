@@ -147,6 +147,41 @@ html.home {
   outline-offset: 3px;
 }
 
+/* ---------- Breadcrumbs (breadcrumbs.php): above the title on the docs, the legal pages and the free games ---------- */
+.home-crumbs {
+  margin: 0 0 18px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.home-crumbs ol {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  list-style: none;
+}
+
+.home-crumbs li {
+  display: flex;
+  gap: 8px;
+}
+
+.home-crumbs span {
+  opacity: 0.55;
+}
+
+.home-crumbs a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-crumbs a:hover {
+  text-decoration: underline;
+}
+
 /* ---------- Buttons ---------- */
 .home-btn {
   display: inline-flex;
@@ -597,7 +632,7 @@ html.home {
 }
 
 /* On the frontpage the section names (the same words as the top bar's links) are plain orange words with their icon,
-   not pills in capitals; the legal pages and docs keep the pill */
+   not pills in capitals; the credits page keeps the pill */
 .home-feature .home-kicker {
   padding: 0;
   background: none;

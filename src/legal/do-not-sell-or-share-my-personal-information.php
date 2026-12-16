@@ -10,6 +10,7 @@
 // HBHUB_DO_NOT_SELL_UPDATED gets the date of the change.
 $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/legalUpdated.php'; // only for hbHubLegalDanishDate()
 
 const HBHUB_DO_NOT_SELL_UPDATED = '18 November 2026';
@@ -33,7 +34,7 @@ $doNotSellHasGpc = trim($_SERVER['HTTP_SEC_GPC'] ?? '') === '1';
         <article class="legal-page" aria-labelledby="do-not-sell-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
-                    <p class="home-kicker legal-kicker">Juridisk</p>
+                    <?= hbHubBreadcrumbs([['Juridisk', null], ['Sælg eller del ikke mine personoplysninger', '/legal/do-not-sell-or-share-my-personal-information']], $hbHubUser !== null) ?>
                     <h1 id="do-not-sell-title">Sælg eller del ikke mine personoplysninger</h1>
                     <p class="legal-intro">
                         HB Hub sælger og deler ikke dine personoplysninger og har aldrig gjort det. Siden har ingen reklamer,

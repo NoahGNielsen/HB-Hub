@@ -65,7 +65,7 @@ $blockfallPad = [
           data-blockfall-best-score="<?= $blockfallBest ?>">
     <?php endif; ?>
         <?php if ($guestGame !== null): ?>
-            <a class="casino-back" href="/">&larr; HB Hub</a>
+            <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
             <a class="casino-back" href="/games/">&larr; Games</a>
         <?php endif; ?>

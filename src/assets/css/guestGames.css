@@ -12,6 +12,11 @@
   white-space: nowrap;
 }
 
+/* The breadcrumbs (homepage.css) in a game's page, as close to its title as the members' back link (.casino-back) */
+main > .home-crumbs {
+  margin-bottom: 12px;
+}
+
 /* ---------- The bar at the top of a game ---------- */
 .guest-bar {
   margin: 0 0 20px;

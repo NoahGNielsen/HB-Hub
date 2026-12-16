@@ -8,9 +8,20 @@
 // - $docsPath: its path in HBHUB_DOCS_SECTIONS, like '/docs/casino/blackjack'
 // - $docsIntro: the text under the title, as HTML (written by hand in the page, so it isn't escaped)
 require_once __DIR__ . '/pages.php';
+require_once __DIR__ . '/../breadcrumbs.php';
 
 $docsPage = hbHubDocsPage($docsPath);
 $docsIsFront = $docsPath === '/docs/';
+
+// Where the page is: the docs, then its section (when the section has a page of its own, so not "Kom i gang"), then itself
+$docsSectionHome = array_key_first($docsPage['section']['pages']);
+$docsTrail = [['Hjælp', '/docs/']];
+if ($docsSectionHome !== '/docs/') {
+    $docsTrail[] = [$docsPage['section']['title'], $docsSectionHome];
+}
+if ($docsPath !== $docsSectionHome) {
+    $docsTrail[] = [$docsPage['title'], $docsPath];
+}
 ?>
 <!DOCTYPE html>
 <html lang="da" class="home">
@@ -35,21 +46,7 @@ $docsIsFront = $docsPath === '/docs/';
         <article class="legal-page docs-page" aria-labelledby="docs-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
-                    <?php if ($docsIsFront): ?>
-                        <p class="home-kicker legal-kicker">Hjælp</p>
-                    <?php else: ?>
-                        <!-- Where the page is: the docs, then its section (a link when the section has a page of its own) -->
-                        <nav class="docs-crumbs" aria-label="Brødkrummer">
-                            <a href="/docs/">Hjælp</a>
-                            <span aria-hidden="true">/</span>
-                            <?php $docsSectionHome = array_key_first($docsPage['section']['pages']); ?>
-                            <?php if ($docsSectionHome !== '/docs/' && $docsSectionHome !== $docsPath): ?>
-                                <a href="<?= htmlspecialchars($docsSectionHome) ?>"><?= htmlspecialchars($docsPage['section']['title']) ?></a>
-                            <?php else: ?>
-                                <span><?= htmlspecialchars($docsPage['section']['title']) ?></span>
-                            <?php endif; ?>
-                        </nav>
-                    <?php endif; ?>
+                    <?= hbHubBreadcrumbs($docsTrail, $hbHubUser !== null) ?>
                     <h1 id="docs-title"><?= htmlspecialchars($docsPage['title']) ?></h1>
                     <p class="legal-intro"><?= $docsIntro ?></p>
                 </div>

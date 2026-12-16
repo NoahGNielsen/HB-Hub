@@ -5,6 +5,7 @@
 // 'title') stay word for word as Flaticon gives them.
 $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
 
 $creditsUser = $hbHubUser ?? null;
 
@@ -49,6 +50,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
             <div class="home-hero-glow" aria-hidden="true"></div>
             <div class="home-hero-inner">
                 <div class="home-hero-text">
+                    <?= hbHubBreadcrumbs([['Juridisk', null], ['Krediteringer', '/legal/credits']], $hbHubUser !== null) ?>
                     <h1 id="credits-title">Lavet på skolen,<br><span class="home-hero-accent">med lidt hjælp.</span></h1>
                     <p class="home-lead">
                         HB Hub bruger ikoner, kodebiblioteker, lister, ordbøger og skrifttyper, som andre har lavet

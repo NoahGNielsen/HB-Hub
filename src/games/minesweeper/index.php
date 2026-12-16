@@ -47,7 +47,7 @@ if ($guestGame === null) {
     <?php endif; ?>
     <main class="casino games minesweeper"<?= $guestGame !== null ? ' data-minesweeper-guest="' . htmlspecialchars(hbHubGuestAccountLinks($guestGame)['signup']) . '"' : '' ?>>
         <?php if ($guestGame !== null): ?>
-            <a class="casino-back" href="/">&larr; HB Hub</a>
+            <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
             <a class="casino-back" href="/games/">&larr; Games</a>
         <?php endif; ?>

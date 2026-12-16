@@ -60,7 +60,7 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
     <main class="bj" data-blackjack data-room="<?= $room['roomId'] ?>" data-min-bet="<?= $room['roomMinBet'] ?>"
           data-api="<?= $guestGame !== null ? '/play/blackjack/play' : '/casino/blackjack/play' ?>"<?= $guestGame !== null ? ' data-guest' : '' ?>>
         <?php if ($guestGame !== null): ?>
-            <a class="casino-back" href="/">&larr; HB Hub</a>
+            <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php endif; ?>
         <div class="bj-header">
             <div class="bj-heading">

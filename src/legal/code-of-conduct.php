@@ -8,6 +8,7 @@
 // When an expectation changes, HBHUB_CONDUCT_UPDATED gets the date of the change.
 $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/legalUpdated.php'; // only for hbHubLegalDanishDate()
 
 const HBHUB_CONDUCT_UPDATED = '15 December 2026';
@@ -28,7 +29,7 @@ const HBHUB_CONDUCT_UPDATED = '15 December 2026';
         <article class="legal-page" aria-labelledby="conduct-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
-                    <p class="home-kicker legal-kicker">Juridisk</p>
+                    <?= hbHubBreadcrumbs([['Juridisk', null], ['Adfærdskodeks', '/legal/code-of-conduct']], $hbHubUser !== null) ?>
                     <h1 id="conduct-title">Adfærdskodeks</h1>
                     <p class="legal-intro">
                         Alle på HB Hub går på den samme skole, og du forventes at behandle andre her, som du ville gøre på

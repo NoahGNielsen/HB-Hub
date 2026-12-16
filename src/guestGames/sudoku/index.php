@@ -27,7 +27,7 @@ const SUDOKU_GUEST_LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => '
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
     <main class="casino games sudoku" data-sudoku>
-        <a class="casino-back" href="/">&larr; HB Hub</a>
+        <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <div class="casino-title-row">
             <h1>Sudoku</h1>
         </div>

@@ -97,7 +97,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
           data-watchdog="/assets/js/spaceOreMinerWatchdog.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/spaceOreMinerWatchdog.js') ?>"
           data-config="<?= htmlspecialchars(json_encode(hbHubMinerConfig())) ?>">
         <?php if ($guestGame !== null): ?>
-            <a class="casino-back" href="/">&larr; HB Hub</a>
+            <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
             <a class="casino-back" href="/games/">&larr; Games</a>
         <?php endif; ?>

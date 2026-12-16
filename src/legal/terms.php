@@ -9,6 +9,7 @@
 // the footer needs it too: changing it there shows everyone who agreed to the old terms the "terms updated" box.
 $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php'; // only for the start and daily chip amounts
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasks.php'; // only for the tasks' bonus
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/legalUpdated.php';
@@ -37,7 +38,7 @@ function termsNumber(int $number): string
         <article class="legal-page" aria-labelledby="terms-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
-                    <p class="home-kicker legal-kicker">Juridisk</p>
+                    <?= hbHubBreadcrumbs([['Juridisk', null], ['Vilkår', '/legal/terms']], $hbHubUser !== null) ?>
                     <h1 id="terms-title">Vilkår</h1>
                     <p class="legal-intro">
                         HB Hub er et ikke-kommercielt elevprojekt med chat, casino og spil for skolens elever. Disse vilkår

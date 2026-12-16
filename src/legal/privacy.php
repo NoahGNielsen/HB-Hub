@@ -10,6 +10,7 @@
 // Written in a formal "we" voice and kept short: it says what's kept and why, not every detail of how.
 $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/legalUpdated.php';
 
 // The cookies the site sets: name => [what it's for, how long it's kept]. All of them are needed for the site to work
@@ -82,7 +83,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
         <article class="legal-page" aria-labelledby="privacy-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
-                    <p class="home-kicker legal-kicker">Juridisk</p>
+                    <?= hbHubBreadcrumbs([['Juridisk', null], ['Privatlivspolitik', '/legal/privacy']], $hbHubUser !== null) ?>
                     <h1 id="privacy-title">Privatlivspolitik</h1>
                     <p class="legal-intro">
                         HB Hub er et ikke-kommercielt elevprojekt. Vi behandler kun de oplysninger, der er nødvendige for at

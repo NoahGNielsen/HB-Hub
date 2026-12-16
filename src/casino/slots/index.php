@@ -94,7 +94,7 @@ function slotsHistoryLabel(array $spin): string
           data-lines="<?= htmlspecialchars(json_encode(HBHUB_SLOTS_LINES)) ?>"
           data-stops="<?= implode(' ', $slotsHistory[0]['stops'] ?? [0, 0, 0]) ?>">
         <?php if ($guestGame !== null): ?>
-            <a class="casino-back" href="/">&larr; HB Hub</a>
+            <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
             <a class="casino-back" href="/casino/">&larr; Casino</a>
         <?php endif; ?>

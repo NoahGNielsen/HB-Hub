@@ -38,6 +38,7 @@
 }
 
 .sl > .casino-back { grid-area: back; justify-self: start; margin-bottom: 6px; }
+.sl > .home-crumbs { grid-area: back; margin-bottom: 6px; } /* the guest Slots' breadcrumbs, in the back link's place */
 .sl-header { grid-area: header; }
 .sl-machine { grid-area: machine; }
 .sl-side { grid-area: side; }

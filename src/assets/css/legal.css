@@ -1,5 +1,5 @@
 /* Legal pages: terms, privacy, code of conduct and do-not-sell. They sit under the frontpage's top bar (homeNav.php)
-   and load homepage.css first, so they share its colours and kicker. Each one is a single .legal-page article:
+   and load homepage.css first, so they share its colours and breadcrumbs. Each one is a single .legal-page article:
    a dark hero (.legal-hero) with the title, intro and date, then .legal-layout with the contents (.legal-toc) as a
    sticky column next to the text (.legal-body). On small screens the contents sit on top instead.
    Credits (credits.php) is built like the frontpage, and only adds its own bits further down (.credits-*). */
@@ -39,10 +39,6 @@
   position: relative;
   max-width: var(--legal-width);
   margin: 0 auto;
-}
-
-.legal-kicker {
-  padding-left: 14px; /* no icon in front, so even padding */
 }
 
 .legal-hero h1 {

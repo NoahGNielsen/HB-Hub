@@ -47,7 +47,7 @@ $playStructuredData = json_encode([
     <main>
         <header class="legal-hero">
             <div class="legal-hero-inner">
-                <p class="home-kicker legal-kicker">Spil gratis</p>
+                <?= hbHubBreadcrumbs([['Gratis spil', '/play']], $hbHubUser !== null) ?>
                 <h1>Gratis onlinespil, uden login</h1>
                 <p class="legal-intro">
                     Prøv HB Hubs spil direkte i din browser, på en telefon, tablet eller computer. Ingen konto, ingen download,

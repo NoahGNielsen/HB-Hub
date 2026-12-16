@@ -33,6 +33,7 @@
 //   they never come over to an account. A guest who runs out gets a new stack (hbHubGuestCasinoRefill()).
 require_once __DIR__ . '/../games/access.php';
 require_once __DIR__ . '/../casino/access.php';
+require_once __DIR__ . '/../breadcrumbs.php';
 require_once __DIR__ . '/../loginLimit.php'; // hbHubDeviceToken(), for browsers that have logged in before
 
 const HBHUB_GUEST_TOKEN_MAX = 300000; // characters. An Ore Mining Inc. save late in the game is the biggest, at well under 100 KB
@@ -363,6 +364,15 @@ function hbHubGuestAccountLinks(array $game): array
 {
     $return = '?return=' . rawurlencode($game['game']);
     return ['login' => '/login' . $return, 'signup' => '/onboarding' . $return];
+}
+
+/**
+ * The breadcrumb trail at the top of a guest game, where the members' page has its back link (breadcrumbs.php). A
+ * logged in user never sees it, as they're sent to the members' page.
+ */
+function hbHubGuestBreadcrumbs(array $game): string
+{
+    return hbHubBreadcrumbs([['Gratis spil', '/play'], [$game['name'], $game['path']]]);
 }
 
 /**
