@@ -27,10 +27,10 @@ SHIFT = 2, 4, 6  # hours everyone goes on working after the player leaves: at fi
 
 # (name, price, era it belongs to, needs). Bought in this order within an era, the next era's first thing opens it
 SHOP = [
-    ('expansion 1', 100, 1), ('better hoe', 150, 1), ('sprinkler 1', 250, 2), ('expansion 2', 250, 2), ('big can', 400, 2),
-    ('gloves', 600, 2), ('expansion 3', 625, 2), ('seed bag', 1500, 2), ('sprinkler 2', 290, 2), ('silo 250', 1000, 2),
-    ('expansion 4', 1560, 2), ('wheelbarrow', 3000, 2), ('sprinkler 3', 330, 2), ('expansion 5', 3900, 2),
-    ('compost bin', 4000, 2), ('sprinkler 4', 380, 2), ('expansion 6', 9750, 2), ('hand tiller', 8000, 2),
+    ('expansion 1', 100, 1), ('better hoe', 150, 1), ('sprinkler 1', 300, 2), ('expansion 2', 300, 2), ('big can', 400, 2),
+    ('gloves', 600, 2), ('expansion 3', 900, 2), ('seed bag', 2000, 2), ('sprinkler 2', 345, 2), ('silo 250', 1500, 2),
+    ('expansion 4', 2700, 2), ('wheelbarrow', 4000, 2), ('sprinkler 3', 397, 2), ('expansion 5', 8100, 2),
+    ('compost bin', 4000, 2), ('sprinkler 4', 456, 2), ('expansion 6', 20000, 2), ('hand tiller', 15000, 2),
     ('bunkhouse', 10000, 3), ('farmhand 1', 5000, 3), ('farmhand 2', 7500, 3), ('farmhand 3', 11000, 3),
     ('field 2', 25000, 3), ('silo 1000', 15000, 3), ('farmhand 4', 17000, 3), ('farmhand 5', 25000, 3), ('farmhand 6', 38000, 3),
     ('tractor', 100000, 4), ('pivot', 120000, 4), ('combine', 200000, 4), ('field 3', 200000, 4), ('grain silo', 200000, 4),

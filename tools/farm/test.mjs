@@ -3,7 +3,7 @@
 // The first one is a whole scripted 10 minutes, with every coin worked out by hand in the comments. When a price or a
 // rule is changed on purpose, its sums have to be done again: that's the point of it. The rest are one rule at a time,
 // and random games that check that moving the time forward in one go or in small steps gives the same game.
-// Step 1.5 adds the same games played by the server's rules.
+// parity.mjs checks that the server's rules give the same games.
 import assert from 'node:assert/strict';
 import { loadRules, readConfig } from './rules.mjs';
 
@@ -95,7 +95,7 @@ const tests = {
             must(s, ['v', 'carrot', 9], at);
             coins(340, '9 carrots sold');
 
-            // The first sprinkler, 250, in the middle, and 8 wheat around it for 24: 66 left, and nothing to water.
+            // The first sprinkler, 300, in the middle, and 8 wheat around it for 24: 16 left, and nothing to water.
             // Combo: 0-35% = 140% of 8 = 11.20 and 0.90: 12.10, so 12. Sold: 7.944 x 8 x 2 = 127.1, so 127
             must(s, ['b', 'sprinkler'], at);
             must(s, ['s', 11], at);
@@ -103,28 +103,29 @@ const tests = {
             to(180);
             each(EIGHT, (i) => ['t', i]);
             each(EIGHT, (i) => ['p', i, 'wheat']);
-            coins(66, 'the sprinkler and 8 wheat');
+            coins(16, 'the sprinkler and 8 wheat');
             to(215);
             if (s.golden || s.goldenAt < start + 320000) return null;
             each(EIGHT, (i) => ['h', i]);
             must(s, ['v', 'wheat', 8], at);
-            coins(205, '8 wheat sold');
+            coins(155, '8 wheat sold');
 
-            // More land for 100: a 4th column the sprinkler doesn't reach. 11 carrots for 55: 50 left. The dry ones take
+            // More land for 100: a 4th column the sprinkler doesn't reach. 11 carrots for 55: 0 left. The dry ones take
             // 90 s. Combo: 0-50% = 275% of 14 = 38.50 and 0.10: 38.60, so 38. Sold: 10.890 x 14 = 152.5, so 152
             must(s, ['b', 'land'], at);
             const ELEVEN = [...EIGHT, 3, 13, 23];
             to(218);
             each(ELEVEN, (i) => ['t', i]);
             each(ELEVEN, (i) => ['p', i, 'carrot']);
+            coins(0, 'the land and 11 carrots');
             to(300);
             assert.ok(R.isRipe(s, 0, at) && !R.isRipe(s, 3, at), 'the dry carrots take longer');
             to(316);
             each(ELEVEN, (i) => ['h', i]);
             must(s, ['v', 'carrot', 11], at);
             to(600);
-            coins(240, 'at the end');
-            assert.equal(s.earned, 732, 'earned in all: the 240 and the 492 spent (18 + 45 + 250 + 24 + 100 + 55)');
+            coins(190, 'at the end');
+            assert.equal(s.earned, 732, 'earned in all: the 190 and the 542 spent (18 + 45 + 300 + 24 + 100 + 55)');
             return s;
         };
         let seed = 1;
@@ -260,6 +261,50 @@ const tests = {
         assert.ok(s.goldenAt >= missed + 90000 && s.goldenAt <= missed + 180000);
     },
 
+    'golden crops stop while the player is away, and start again after the first move': () => {
+        const s = game();
+        must(s, ['t', 0], s.time);
+        must(s, ['p', 0, 'radish'], s.time);
+        s.goldenAt = s.time + 60000;
+        const left = s.time;
+        R.advance(s, left + 365 * DAY);
+        assert.ok(s.goldens >= 3 && s.goldens <= 7, `only those in the first 10 minutes (${s.goldens})`);
+        assert.equal(s.golden, null);
+        assert.equal(R.apply(s, ['t', 0], s.time).no, 'cantTill');
+        assert.ok(s.goldenAt < s.time, 'a move that fails starts nothing');
+        must(s, ['t', 1], s.time);
+        assert.ok(s.goldenAt >= s.time + 90000 && s.goldenAt <= s.time + 180000);
+        R.advance(s, s.goldenAt);
+        assert.equal(s.golden.tile, 0);
+    },
+
+    'moves are packed and played again the same, and never twice': () => {
+        const start = game({ coins: 200 });
+        const s = structuredClone(start);
+        const done = [];
+        const act = (move, at) => { must(s, move, at); done.push({ move, at }); };
+        const now = start.time + 60000;
+        act(['t', 0], start.time + 5);
+        act(['p', 0, 'radish'], start.time + 6);
+        act(['b', 'land'], start.time + 2000);
+        const packed = R.pack(done);
+        assert.deepEqual(packed, [start.time + 5, [['t', 0, 0], ['p', 0, 'radish', 1], ['b', 'land', 1994]]]);
+        const saved = structuredClone(start);
+        R.replay(saved, ...packed, now);
+        assert.deepEqual(saved, s);
+        R.replay(saved, ...packed, now);
+        assert.deepEqual(saved, s, 'the same save sent twice buys one piece of land');
+        assert.deepEqual(R.pack([]), [0, []]);
+
+        const early = structuredClone(start);
+        R.replay(early, start.time + DAY, [['t', 0, 0]], now);
+        assert.equal(early.time, now, 'a move from the future is done now');
+        const odd = structuredClone(start);
+        R.replay(odd, start.time + 1, [null, 5, 'tt', {}, [], ['t'], ['t', 0], ['t', 0, -1], ['t', 0, 0.5], ['t', 0, '5'], [['t'], 0, 1], ['p', 0, ['radish'], 1], ['b', ['land'], 1]], now);
+        assert.equal(odd.tiles[0].tilled, false);
+        assert.equal(odd.coins, 200);
+    },
+
     'tools and sprinklers': () => {
         const s = game({ bought: { hoe: 1, can: 1, sprinkler: 1 } });
         const at = s.time;
@@ -299,8 +344,8 @@ const tests = {
                 const kinds = ['t', 'p', 'p', 'w', 'h', 'h', 'h', 'h', 'd', 's', 'v', 'b'];
                 const kind = kinds[luck(3, kinds.length)];
                 const move = { p: [kind, i, crop], v: [kind, crop, 1 + luck(4, 9)], b: [kind, Object.keys(CONFIG.shop)[luck(4, 9)]] }[kind] ?? [kind, i];
-                const at = one.time + luck(5, luck(5, 40) ? 4000 : 600000);
-                while (steps.time + 777 < at) R.advance(steps, steps.time + 777);
+                const at = one.time + luck(5, luck(7, 40) ? 4000 : luck(8, 4) ? 600000 : 10000000);
+                while (steps.time + 7777 < at) R.advance(steps, steps.time + 777 + luck(9, 7000));
                 const result = R.apply(one, move, at);
                 assert.deepEqual(R.apply(steps, move, at), result);
                 if (result.golden) caught++;

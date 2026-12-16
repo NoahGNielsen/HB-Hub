@@ -1,8 +1,8 @@
 # 🌱 Farming game: draft plan
 
-A draft from 15 Dec 2026, with the prices and rules reworked on 16 Dec. Nothing here is built yet. The prices come from a
-rough model of the economy (`tools/farm/draftEconomy.py`), and a sim on the real rules tunes them later. How it gets built
-is in [farming-game-execution.md](farming-game-execution.md).
+A draft from 15 Dec 2026, with the prices and rules reworked on 16 Dec. Era 1 and 2 are being built now. Their prices are
+checked by a sim on the real rules (`tools/farm/sim.mjs`), and the later ones come from a rough model of the economy
+(`tools/farm/draftEconomy.py`). How it gets built, and how far it is, is in [farming-game-execution.md](farming-game-execution.md).
 
 **Working title: Unit 01**. It's an incremental/idle farming
 game in **2.5D** for HB Hub, where you play a **farm android**. It's built like Ore Mining Inc.: the game runs in the browser, the save lives on the server, and the
@@ -60,14 +60,14 @@ Every era is unlocked by the previous one and keeps its things working. The time
 
 | Era | Rough time | What you get | What it automates |
 |---|---|---|---|
-| **1. By hand** | 0-3 min | 3×3 patch, hoe, watering can, the first 3 crops | Nothing, you do everything |
-| **2. Small machines** | 3 min-1 h | Sprinklers, seed bag, wheelbarrow, compost bin, patch up to 6×6 | Watering, then planting a row at once |
-| **3. Workers** | 1-2.5 h played | Farmhands (each one a job: plant, water or pick), a bunkhouse, a second field | The clicking, one worker per job |
-| **4. Big machines** | 2.5-6 h played (day 1-3) | Tractor, combine, irrigation pivot, crop sprayer; fields of 10×10 | Whole fields in one pass, **if** a worker drives |
-| **5. Better workers** | 6-7.5 h played (day 3) | Operators, foremen, specialists, farm managers, worker levels and traits | Running a field without you: replant, fertilise, sell |
-| **6. Automation** | 7.5-10.5 h played (day 3-4) | Greenhouses, drone fleet, robot harvesters, hydroponics, the county map | Machines without drivers, crops without seasons |
-| **7. Agri-empire** | 10.5-12 h played (day 4-5) | Vertical farms, a weather station, a research lab, exports | Whole farms; you set the plan, it runs |
-| **Prestige: Sell the Farm** | Day 4-5 the first time | Heirloom Seeds, a new region | Everything resets except prestige stuff |
+| **1. By hand** | 0-5 min | 3×3 patch, hoe, watering can, the first 3 crops | Nothing, you do everything |
+| **2. Small machines** | 5 min-1.5 h | Sprinklers, seed bag, wheelbarrow, compost bin, patch up to 6×6 | Watering, then planting a row at once |
+| **3. Workers** | 1.5-3 h played (day 1) | Farmhands (each one a job: plant, water or pick), a bunkhouse, a second field | The clicking, one worker per job |
+| **4. Big machines** | 3-7.5 h played (day 2-3) | Tractor, combine, irrigation pivot, crop sprayer; fields of 10×10 | Whole fields in one pass, **if** a worker drives |
+| **5. Better workers** | 7.5-9 h played (day 3) | Operators, foremen, specialists, farm managers, worker levels and traits | Running a field without you: replant, fertilise, sell |
+| **6. Automation** | 9-11 h played (day 3-4) | Greenhouses, drone fleet, robot harvesters, hydroponics, the county map | Machines without drivers, crops without seasons |
+| **7. Agri-empire** | 11-12 h played (day 4-5) | Vertical farms, a weather station, a research lab, exports | Whole farms; you set the plan, it runs |
+| **Prestige: Sell the Farm** | Day 5 the first time | Heirloom Seeds, a new region | Everything resets except prestige stuff |
 
 ### The android and the two views
 
@@ -91,19 +91,19 @@ The game is drawn in 2.5D. You can scroll between the two views at any time, fro
 - **You can't get stuck:** radish seeds are free, so there's always something to plant with 0 coins.
 - Tool upgrades: **Better Hoe** (150, tills 2 tiles), **Big Watering Can** (400, waters a row of 3), **Gloves** (600,
   harvest combo grows faster).
-- Goal on screen: "Earn 250 coins to buy your first Sprinkler".
+- Goal on screen: "Earn 300 coins to buy your first Sprinkler".
 
 ### Era 2: Small machines
 
 | Machine | Cost (first) | Does |
 |---|---|---|
-| Sprinkler | 250 | Keeps the 3×3 around it wet all the time. Takes a tile |
-| Seed Bag | 1,500 | Click-and-drag to plant a whole row |
-| Wheelbarrow | 3,000 | Harvest a whole row by dragging |
+| Sprinkler | 300 | Keeps the 3×3 around it wet all the time. Takes a tile |
+| Seed Bag | 2,000 | Click-and-drag to plant a whole row |
+| Wheelbarrow | 4,000 | Harvest a whole row by dragging |
 | Compost Bin | 4,000 | Turns crop scraps (free, from every harvest) into Compost (see §6) |
-| Hand Tiller | 8,000 | Tiles re-till themselves after a harvest |
-| Patch expansion | 100 → ×2.5 each | +1 row or column, 6 times, up to 6×6 |
-| Bigger silo | 1,000 | Holds 250 crops instead of 100 |
+| Hand Tiller | 15,000 | Tiles re-till themselves after a harvest |
+| Patch expansion | 100 → ×3 each, the last one 20,000 | +1 row or column, 6 times, up to 6×6 |
+| Bigger silo | 1,500 | Holds 250 crops instead of 100 |
 
 Sprinklers can be bought several times, costing 15% more each (like Ore Mining Inc.'s buildings). The rest are bought once.
 
@@ -210,7 +210,8 @@ Extra crop mechanics:
   a bonus, never a ban, so nobody is ever stuck. Greenhouses ignore seasons.
 - **Golden crops**: now and then a ripe tile turns golden. Click it within 10 s for what the farm earns in 45
   seconds (so it's worth catching at every size), or a short buff (×7 growth for
-  30 s, ×2 sell price for a minute). The Ore Mining Inc. Golden Comet idea, in a field.
+  30 s, ×2 sell price for a minute). The Ore Mining Inc. Golden Comet idea, in a field. They stop after 10 minutes without
+  a move, and the next one comes a few minutes after you're back.
 - **Crop collection book**: every crop at every quality is a sticker to collect, with small permanent bonuses for a
   full row.
 

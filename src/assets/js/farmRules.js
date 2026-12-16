@@ -10,14 +10,15 @@
 //   {tilled, sprinkler, wetUntil, crop, grown, at, left}. crop is an id or null, left how many times it can still grow
 //   back, and grown how far it was at the time at (see "Growing")
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
-//   harvests: how many so far, which the luck is worked out from
+//   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught
 // - growthUntil, priceUntil: the golden crops' two boosts
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
-// when it's allowed. Everything is a whole number and rounded down at each step, because the server will have to get
-// exactly the same game (steps 1.5 and 1.6 in docs/plans/farming-game-execution.md). Speed bonuses are added together,
-// never multiplied. Moving the time forward in one go or in many small steps has to give the same game.
+// when it's allowed. The same rules are in farm.php, function for function, where the server plays the moves again when
+// the game is saved: a change here goes there too, and tools/farm/parity.mjs checks that both end with exactly the same
+// game. So everything is a whole number and rounded down at each step. Speed bonuses are added together, never
+// multiplied. Moving the time forward in one go or in many small steps has to give the same game.
 (() => {
     const DAY_MS = 86400000;
     const SALT_HOT = 1; // what each bit of luck is for, so they don't follow each other
@@ -143,8 +144,12 @@
             s.goldenAt = from + least + roll(s.seed, s.goldens, SALT_GOLDEN_WAIT, most - least + 1);
         }
 
-        /** Turns a ripe tile golden when one is due by that time. Nothing ripe then means the first one to get ripe. */
-        function goldenBy(s, to) {
+        /**
+         * Turns a ripe tile golden when one is due by that time. Nothing ripe then means the first one to get ripe. None
+         * come once the player has been away for goldenAwayMs (apply() starts them again).
+         */
+        function goldenBy(s, time) {
+            const to = Math.min(time, s.lastAction + CONFIG.goldenAwayMs);
             if (s.goldenAt > to) return false;
             const ripe = [];
             let at = Infinity;
@@ -182,6 +187,7 @@
         function catchGolden(s) {
             const { kind } = s.golden;
             let coins = 0;
+            s.caught++;
             if (kind === 'coins') {
                 coins = goldenCoins(s);
                 earn(s, coins);
@@ -233,6 +239,7 @@
         // ----- The moves. Each gives back what happened, for the page to show, or why it can't be done: {no: 'why'}
 
         const no = (why) => ({ no: why });
+        const isKey = (list, id) => typeof id === 'string' && Object.hasOwn(list, id); // ["wheat"] would pass for "wheat"
 
         const MOVES = {
             // ["t", tile]: till it, and with the Better Hoe also the first one next to it that needs it
@@ -252,7 +259,7 @@
             // ["p", tile, crop]: plant it
             p(s, i, id) {
                 const tile = s.tiles[i];
-                const crop = Object.hasOwn(CROPS, id) ? CROPS[id] : null;
+                const crop = isKey(CROPS, id) ? CROPS[id] : null;
                 if (!tile || !tile.tilled || tile.crop !== null || !crop || !isUnlocked(s, id)) return no('cantPlant');
                 if (s.coins < crop.seed) return no('coins');
                 s.coins -= crop.seed;
@@ -332,7 +339,7 @@
 
             // ["v", crop, how many]: sell them from the silo
             v(s, id, count) {
-                if (!Object.hasOwn(CROPS, id) || !Number.isInteger(count) || count < 1 || count > (s.silo[id] ?? 0)) return no('cantSell');
+                if (!isKey(CROPS, id) || !Number.isInteger(count) || count < 1 || count > (s.silo[id] ?? 0)) return no('cantSell');
                 const coins = saleValue(s, id, count, s.time);
                 s.market[id] = [Math.min(CONFIG.priceMaxDrop, priceDrop(s, id, s.time) + count * CROPS[id].drop), s.time];
                 s.silo[id] -= count;
@@ -342,7 +349,7 @@
 
             // ["b", id]: buy the next one of it in the shop
             b(s, id) {
-                const price = Object.hasOwn(CONFIG.shop, id) ? cost(s, id) : null;
+                const price = isKey(CONFIG.shop, id) ? cost(s, id) : null;
                 if (price === null) return no('soldOut');
                 if (s.coins < price) return no('coins');
                 s.coins -= price;
@@ -365,7 +372,7 @@
                 bought: {}, silo: {}, market: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
-                golden: null, goldenAt: 0, goldens: 0, harvests: 0,
+                golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0,
                 growthUntil: 0, priceUntil: 0,
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
@@ -385,7 +392,7 @@
         /** Does a move at that time, and gives back what happened or {no: why it can't be done}. */
         function apply(s, [kind, ...args], at) {
             advance(s, at);
-            if (!Object.hasOwn(MOVES, kind)) return no('unknown');
+            if (!isKey(MOVES, kind)) return no('unknown');
             const isTap = kind !== 'v' && kind !== 'b'; // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
@@ -401,13 +408,38 @@
                 s.played = before;
                 return result;
             }
+            if (s.time - s.lastAction > CONFIG.goldenAwayMs && !s.golden && s.goldenAt <= s.time) nextGolden(s, s.time); // back again
             s.lastAction = s.time;
             if (isTap) s.tapTime = tapTime;
             return result;
         }
 
+        // ----- Saving: the moves as they're sent, and playing them again
+
+        /** [{move, at}, ...] as [when the first one was, the moves with the ms since the one before at their end]. */
+        function pack(done) {
+            return [done[0]?.at ?? 0, done.map(({ move, at }, n) => [...move, n ? at - done[n - 1].at : 0])];
+        }
+
+        /**
+         * Does moves from pack() on a game, no later than now. A move that isn't newer than the game was already saved, so
+         * it's left out: each one has to be at least 1 ms after the one before. The time isn't moved on to now, since
+         * advance() gives the same game whenever that happens, and then moves still on their way aren't too old.
+         */
+        function replay(s, from, moves, now) {
+            let at = from;
+            for (const packed of moves.slice(0, CONFIG.maxMoves)) {
+                if (!Array.isArray(packed)) continue;
+                const move = [...packed];
+                const ms = move.pop();
+                if (!Number.isSafeInteger(ms) || ms < 0) continue;
+                at = Math.min(at + ms, now);
+                if (at > s.time) apply(s, move, at);
+            }
+        }
+
         return {
-            newState, advance, apply, random,
+            newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe,
             siloCap, siloCount, isUnlocked, hotCrop, priceDrop, priceBonus, saleValue, cost, comboPercent, goldenCoins,
