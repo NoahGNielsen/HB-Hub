@@ -5,6 +5,8 @@
 // casino page it also pops up the 3-hour bonus that follows the daily chips (navPanel.php's box in the bottom-right
 // corner) as soon as it can be collected, counting down to that without showing it, and collects it from there.
 // Its x hides it on this page until the next bonus.
+// Collecting the daily chips sends chips flying from the button to the chip count, like the 3-hour tasks do
+// (window.hbHubCollectChips in tasks.js), and the count goes up when they land.
 // The chips come along with navUpdates.js's request (every 15 seconds while the page is in view: wallet=1 on nav:poll,
 // the answer's "wallet" on nav:update). /casino/chips is only asked when the daily chips' or the 3-hour bonus's
 // countdown runs out and to collect them. A game that gets a new balance in its own answers passes it on straight away with
@@ -224,7 +226,14 @@
             return;
         }
 
-        show(wallet);
+        if (wallet.claimed && window.hbHubCollectChips) {
+            // The day is ticked off now, but the chip count waits for the flying chips to land
+            const { chips: newChips, ...rest } = wallet;
+            show(rest);
+            window.hbHubCollectChips(claimButton.getBoundingClientRect(), wallet.claimedAmount, () => show({ chips: newChips }));
+        } else {
+            show(wallet);
+        }
         showMessage(wallet.claimed
             ? 'You collected ' + formatChips(wallet.claimedAmount) + ' chips! Come back tomorrow for day ' + wallet.daily.day + '.'
             : 'You already collected your chips today.');

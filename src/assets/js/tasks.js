@@ -9,7 +9,8 @@
 // - Collect posts action=collect&task=<key> to /casino/task-chips. The row pops and chips fly from the button to the
 //   chip count in the top bar (or to Tasks, on pages without it), more of them when the round's bonus comes with it,
 //   and the new chips are passed on as casino:wallet when they land, for the chip count (casino.js). None of that moves
-//   with less motion (window.hbHubEffects, effects.js).
+//   with less motion (window.hbHubEffects, effects.js). The daily chips on the casino home collect with the same flying
+//   chips: casino.js calls window.hbHubCollectChips(from, amount, landed).
 // The tasks come along with navUpdates.js's request every 15 seconds, so this never polls on its own: tasks=1 on
 // nav:poll asks for what Tasks in the top bar needs ({ ready, progress, complete }, hbHubTasksSummary()), and
 // tasks=full, while a view is showing (the card, or the panel while it's open), for all of it, the same as
@@ -299,6 +300,18 @@
         ], { duration: isBig ? 1500 : 1100, easing: 'ease-out' }).onfinish = () => label.remove();
     }
 
+    // Chips being collected: "+400" rises from `from` (a rect) and `count` chips fly to the chip count. Calls landed()
+    // when it's time for the count to go up, straight away with less motion. casino.js uses it for the daily chips.
+    function collectChips(from, amount, landed, count = 4) {
+        if (lessMotion()) {
+            landed();
+            return;
+        }
+        floatText(from, '+' + formatChips(amount));
+        flyChips(from, count, landed);
+    }
+    window.hbHubCollectChips = collectChips;
+
     // Restarts a one-off CSS animation class (the row's pop, the meter's burst)
     function replay(element, className) {
         element.classList.remove(className);
@@ -309,16 +322,12 @@
 
     function celebrate(view, key, from, answer) {
         const passOnChips = () => document.dispatchEvent(new CustomEvent('casino:wallet', { detail: { chips: answer.chips } }));
-        if (lessMotion()) {
-            passOnChips();
-            return;
-        }
+        collectChips(from, answer.claimedAmount, passOnChips, answer.bonusAmount > 0 ? 6 : 4);
+        if (lessMotion()) return;
         views.forEach((each) => {
             const row = each.list.querySelector(`[data-task="${CSS.escape(key)}"]`);
             if (row) replay(row, 'is-popping');
         });
-        floatText(from, '+' + formatChips(answer.claimedAmount));
-        flyChips(from, answer.bonusAmount > 0 ? 6 : 4, passOnChips);
 
         if (answer.bonusAmount > 0) {
             // The bonus: the meter lights up gold, and its chip sends a second, bigger shower
