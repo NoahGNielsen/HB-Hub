@@ -30,7 +30,7 @@ function request(int $user, string $action, array $params = [], bool $reject = f
 
 $id = 0;
 // Rooms created before the 10x10 update have no width in their saved state.
-$legacy = ['names' => ['One', 'Two'], 'ships' => [fleetBot(8), fleetBot(8)],
+$legacy = ['names' => ['One', 'Two'], 'ships' => [fleetBot(8, 1, FLEET_LEGACY), fleetBot(8, 1, FLEET_LEGACY)],
     'shots' => [[], []], 'winner' => null, 'turn' => 0];
 assert(fleetView($legacy, 0)['width'] === 8);
 fleetMove($legacy, 0, 63);
@@ -40,29 +40,31 @@ assert(fleetChoose(array_fill(0, 99, 0), 10) === 99);
 assert(fleetChoose(array_fill(0, 999, 0), 10, 10) === 999);
 assert(fleetNear(444, 555, 10) && !fleetNear(99, 100, 10) && !fleetNear(0, 200, 10));
 $volume = ['width' => 10, 'depth' => 10, 'turn' => 0, 'winner' => null, 'shots' => [[], []],
-    'ships' => [fleetBot(10, 10), fleetPlace([[333, 1], [555, 100], [999, -1]], 10, 10)]];
+    'ships' => [fleetBot(10, 10, FLEET_LEGACY), fleetPlace([[333, 1], [555, 100], [999, -1]], 10, 10, FLEET_LEGACY)]];
 fleetMove($volume, 0, 444);
 assert($volume['shots'][0][444] === 4); // Three sections above, one below.
 foreach (['2D', '3D'] as $view) {
     $w = 10;
     $depth = $view === '3D' ? 10 : 1;
-    $a = ['lines' => [[0, 1], [$w, 1], [2 * $w, 1]]];
+    $a = ['lines' => [[0, 1], [$w, 1], [2 * $w, 1], [30, 1], [40, 1]]];
     $last = $w ** 2 * $depth - 1;
-    $b = ['lines' => [[$last, $depth > 1 ? -100 : -$w], [$last - 1, -1], [5, $w]]];
+    $b = ['lines' => [[$last, $depth > 1 ? -100 : -$w], [$last - 1, -1], [5, $w], [30, 1], [40, 1]]];
     foreach (['code', 'public'] as $type) {
         $host = request(1, 'create', compact('type'));
         $id = $host['id'];
         assert($host['width'] === $w && $host['depth'] === $depth);
-        request(1, 'place', ['lines' => [[0, 100], [100, 1], [5, $w]]], true);
-        request(1, 'place', ['lines' => [[0, -100], [10, 1], [5, $w]]], true);
-        request(1, 'place', ['lines' => [[800, 100], [0, 1], [5, $w]]], true);
-        request(1, 'place', ['lines' => [[90, 10], [0, 1], [5, $w]]], true);
-        request(1, 'place', ['lines' => [[$w, -1], [0, 1], [5, $w]]], true);
-        request(1, 'place', ['lines' => [[0, -$w], [4, 1], [5, $w]]], true);
+        request(1, 'place', ['lines' => [[0, 100], [100, 1], [5, $w], [30, 1], [40, 1]]], true);
+        request(1, 'place', ['lines' => [[0, -100], [10, 1], [5, $w], [30, 1], [40, 1]]], true);
+        request(1, 'place', ['lines' => [[800, 100], [0, 1], [5, $w], [30, 1], [40, 1]]], true);
+        request(1, 'place', ['lines' => [[90, 10], [0, 1], [5, $w], [30, 1], [40, 1]]], true);
+        request(1, 'place', ['lines' => [[$w, -1], [0, 1], [5, $w], [30, 1], [40, 1]]], true);
+        request(1, 'place', ['lines' => [[0, -$w], [4, 1], [5, $w], [30, 1], [40, 1]]], true);
+        assert($host['sizes'] === [5, 4, 3, 3, 2]);
+        request(1, 'place', ['lines' => array_slice($a['lines'], 0, 3)], true);
         $rooms = request(2, 'poll')['rooms'];
         assert(count($rooms) === (int) ($type === 'public'));
-        request(1, 'place', ['lines' => [[7, 1], [0, $w], [1, $w]]], true);
-        request(1, 'place', ['lines' => [[0, 1], [0, $w], [1, $w]]], true);
+        request(1, 'place', ['lines' => [[7, 1], [0, $w], [1, $w], [33, 1], [43, 1]]], true);
+        request(1, 'place', ['lines' => [[0, 1], [0, $w], [1, $w], [33, 1], [43, 1]]], true);
         request(1, 'place', $a);
         request(1, 'move', ['cell' => 7], true);
         if ($type === 'code') request(2, 'join', [], true);
@@ -77,7 +79,9 @@ foreach (['2D', '3D'] as $view) {
         foreach ($targets as $i => $cell) {
             $reply = request(1, 'move', compact('cell'));
             assert($reply['ships'] === fleetPlace($a['lines'], $w, $depth));
-            if ($i < 8) request(2, 'move', ['cell' => 56 + $i]);
+            assert($reply['lastShot']['outcome'] === (in_array($i, [4, 8, 11, 14, 16]) ? 'Sunk!' : 'Hit'));
+            assert(($reply['result'] !== null) === ($i === 16));
+            if ($i < 16) request(2, 'move', ['cell' => 56 + $i]);
         }
         assert($reply['result'] === 'You won!');
         assert(request(2, 'poll')['result'] === 'You lost');

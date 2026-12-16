@@ -40,7 +40,7 @@ function fleetRequest(PDO $db, int $user, string $name, array $data): array
         }
         $width = 10;
         $depth = $view === '3D' ? 10 : 1;
-        $state = ['width' => $width, 'depth' => $depth, 'names' => [$name, $type === 3 ? 'AI' : null], 'ships' => [[], $type === 3 ? fleetBot($width, $depth) : []],
+        $state = ['sizes' => FLEET_STANDARD, 'width' => $width, 'depth' => $depth, 'names' => [$name, $type === 3 ? 'AI' : null], 'ships' => [[], $type === 3 ? fleetBot($width, $depth) : []],
             'shots' => [[], []], 'winner' => null, 'turn' => 0];
         $query('INSERT INTO `HBHub-BattleshipsRooms` (roomCode, roomType, roomPhase, roomView, roomState, updatedAt)
             VALUES (?, ?, ?, ?, ?, ?)', [$code, $type, $type === 3 ? 2 : 1, $view, json_encode($state, JSON_THROW_ON_ERROR), $now]);
@@ -80,7 +80,8 @@ function fleetRequest(PDO $db, int $user, string $name, array $data): array
         if ($state['ships'][$me] || $state['winner'] !== null) {
             throw new DomainException('Placement is closed.');
         }
-        $state['ships'][$me] = fleetPlace($data['lines'] ?? null, $state['width'] ?? 8, $state['depth'] ?? 1);
+        $state['ships'][$me] = fleetPlace($data['lines'] ?? null, $state['width'] ?? 8,
+            $state['depth'] ?? 1, $state['sizes'] ?? FLEET_LEGACY);
     } elseif ($action === 'move') {
         fleetMove($state, $me, $data['cell'] ?? null);
         if ($ai && $state['winner'] === null) {

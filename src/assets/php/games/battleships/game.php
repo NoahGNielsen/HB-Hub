@@ -1,12 +1,15 @@
 <?php
+const FLEET_STANDARD = [5, 4, 3, 3, 2];
+const FLEET_LEGACY = [4, 3, 2];
+
 // The client submits only the bow and direction for each ship, longest first.
-function fleetPlace(mixed $lines, int $width, int $depth = 1): array
+function fleetPlace(mixed $lines, int $width, int $depth = 1, array $sizes = FLEET_STANDARD): array
 {
-    if (!is_array($lines) || !array_is_list($lines) || count($lines) !== 3) {
-        throw new DomainException('Place all three ships.');
+    if (!is_array($lines) || !array_is_list($lines) || count($lines) !== count($sizes)) {
+        throw new DomainException('Place all ships.');
     }
     $cells = [];
-    foreach ([4, 3, 2] as $k => $length) {
+    foreach ($sizes as $k => $length) {
         $start = $lines[$k][0] ?? null;
         $step = $lines[$k][1] ?? null;
         if (!is_int($start) || $start < 0 || $start >= $width ** 2 * $depth
@@ -23,17 +26,17 @@ function fleetPlace(mixed $lines, int $width, int $depth = 1): array
             $cells[] = $start + $step * $j;
         }
     }
-    if (count(array_unique($cells)) !== 9) {
+    if (count(array_unique($cells)) !== array_sum($sizes)) {
         throw new DomainException('Ships cannot overlap.');
     }
     return $cells;
 }
 
-function fleetBot(int $width, int $depth = 1): array
+function fleetBot(int $width, int $depth = 1, array $sizes = FLEET_STANDARD): array
 {
     while (true) {
         $lines = [];
-        foreach ([4, 3, 2] as $size) {
+        foreach ($sizes as $size) {
             $a = random_int(0, $width - $size);
             $b = random_int(0, $width - 1);
             if ($depth > 1 && random_int(0, 2) === 2) {
@@ -44,7 +47,7 @@ function fleetBot(int $width, int $depth = 1): array
             $lines[] = random_int(0, 1) ? [$base + $a + $width * $b, 1] : [$base + $b + $width * $a, $width];
         }
         try {
-            return fleetPlace($lines, $width, $depth);
+            return fleetPlace($lines, $width, $depth, $sizes);
         } catch (DomainException) {
             // Draw another layout on overlap.
         }
@@ -98,9 +101,26 @@ function fleetMove(array &$state, int $seat, mixed $cell): void
     $target = $state['ships'][1 - $seat];
     $state['shots'][$seat][$cell] = in_array($cell, $target, true)
         ? 'hit' : count(array_filter($target, fn ($j) => fleetNear($cell, $j, $width)));
-    if (count(array_intersect($target, array_keys($state['shots'][$seat]))) === 9) {
-        $state['winner'] = $seat;
+    $outcome = 'Miss';
+    if ($state['shots'][$seat][$cell] === 'hit') {
+        $outcome = 'Hit';
+        $offset = 0;
+        $sunk = 0;
+        foreach ($state['sizes'] ?? FLEET_LEGACY as $length) {
+            $ship = array_slice($target, $offset, $length);
+            $offset += $length;
+            if (!array_diff($ship, array_keys($state['shots'][$seat]))) {
+                $sunk++;
+                if (in_array($cell, $ship, true)) {
+                    $outcome = 'Sunk!';
+                }
+            }
+        }
+        if ($sunk === count($state['sizes'] ?? FLEET_LEGACY)) {
+            $state['winner'] = $seat;
+        }
     }
+    $state['lastShot'][$seat] = ['cell' => $cell, 'outcome' => $outcome];
     $state['turn'] = 1 - $seat;
 }
 
@@ -108,6 +128,9 @@ function fleetView(array $state, int $seat): array
 {
     $other = 1 - $seat;
     return [
+        'sizes' => $state['sizes'] ?? FLEET_LEGACY,
+        'lastShot' => $state['lastShot'][$seat] ?? null,
+        'lastIncoming' => $state['lastShot'][$other] ?? null,
         'depth' => $state['depth'] ?? 1,
         'width' => $state['width'] ?? 8,
         'opponent' => $state['names'][$other],

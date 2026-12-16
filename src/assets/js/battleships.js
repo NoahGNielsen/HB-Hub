@@ -4,7 +4,8 @@
     const lobby = get('lobby');
     const game = get('game');
     let error = get('error');
-    const sizes = [4, 3, 2];
+    let sizes = [];
+    const shipNames = ['Carrier', 'Battleship', 'Destroyer', 'Submarine', 'Patrol boat'];
     let room = null;
     let view = '2D';
     let lines = [];
@@ -44,6 +45,7 @@
                         layers.own = layers.enemy = 0;
                     }
                     room = data;
+                    sizes = data.sizes;
                     view = data.view;
                     menu.hidden = lobby.hidden = true;
                     game.hidden = false;
@@ -88,14 +90,41 @@
         return Math.abs(direction) === 1 ? direction * room.width : -Math.sign(direction);
     }
 
-    function fits(line, index) {
-        const [cell, direction] = line;
+    function coordinate(i) {
         const w = room.width;
-        const vertical = Math.abs(direction) === w * w;
-        const offset = Math.floor(cell / Math.abs(direction)) % w;
-        const end = offset + Math.sign(direction) * (sizes[index] - 1);
-        const used = lines.flatMap((other, k) => k === index ? [] : parts(other, k));
-        return end >= 0 && end < (vertical ? room.depth : w) && parts(line, index).every(i => !used.includes(i));
+        const square = 'ABCDEFGHIJ'[i % w] + (Math.floor(i / w) % w + 1);
+        return room.depth > 1 ? square + ' · Depth ' + (1 + Math.floor(i / (w * w))) : square;
+    }
+
+    // Minimise squared distance from the requested starting cell. Keep the
+    // requested axis and direction, preferring the current layer in a tie.
+    function nearest(cell, direction, index) {
+        const w = room.width;
+        const plane = w * w;
+        const used = new Set(lines.flatMap((line, k) => k === index ? [] : parts(line, k)));
+        const stride = Math.abs(direction);
+        const limit = stride === plane ? room.depth : w;
+        const delta = Math.sign(direction) * (sizes[index] - 1);
+        const z = Math.floor(cell / plane);
+        let best = null;
+        let distance = Infinity;
+        let layerChange = Infinity;
+        for (let start = 0; start < plane * room.depth; start++) {
+            const end = Math.floor(start / stride) % limit + delta;
+            if (end < 0 || end >= limit || used.has(start)) continue;
+            const dz = Math.abs(Math.floor(start / plane) - z);
+            const dx = start % w - cell % w;
+            const dy = Math.floor(start / w) % w - Math.floor(cell / w) % w;
+            const score = dx * dx + dy * dy + dz * dz;
+            if (score > distance || (score === distance && dz >= layerChange)) continue;
+            const candidate = [start, direction];
+            if (parts(candidate, index).some(i => used.has(i))) continue;
+            if (!score) return candidate;
+            best = candidate;
+            distance = score;
+            layerChange = dz;
+        }
+        return best;
     }
 
     // Anchor each control inside an occupied square, so the adjacent water
@@ -120,20 +149,12 @@
 
     function place(cell, index) {
         if (pending) return;
-        let line = [cell, step];
-        if (index >= 0) {
-            const [origin, direction] = lines[index];
-            line = [origin, rotate(direction)];
-            // Near an edge try the opposite end of the new axis first.
-            if (!fits(line, index) && fits([origin, -line[1]], index)) line[1] *= -1;
-        }
         const slot = index < 0 ? lines.length : index;
-        if (!fits(line, slot)) {
-            error.textContent = 'Not enough space. Try another direction or undo the placement.';
-            return;
-        }
+        const line = index < 0 ? nearest(cell, step, slot) : nearest(lines[index][0], rotate(lines[index][1]), index);
+        if (!line) return;
         error.textContent = '';
         lines[slot] = line;
+        layers.own = Math.floor(line[0] / (room.width ** 2));
         render();
     }
 
@@ -241,7 +262,7 @@
         const heading = document.createElement('h3');
         const shots = own ? room.incoming : room.outgoing;
         const hits = Object.values(shots).filter(value => value === 'hit').length;
-        heading.textContent = setup ? 'Your fleet' : (own ? 'Your fleet' : 'Enemy waters') + ' · ' + hits + '/9 hits';
+        heading.textContent = setup ? 'Your fleet' : (own ? 'Your fleet' : 'Enemy waters') + ' · ' + hits + '/' + sizes.reduce((sum, size) => sum + size, 0) + ' hits';
         const ships = setup ? lines.flatMap(parts) : room.ships;
         const grid = document.createElement('div');
         grid.className = 'sea';
@@ -250,7 +271,12 @@
         const flat = view === '2D' || cube;
         const side = own ? 'own' : 'enemy';
         const base = layers[side] * w * w;
-        const groups = [ships.slice(0, 4), ships.slice(4, 7), ships.slice(7, 9)];
+        let offset = 0;
+        const groups = sizes.map(length => {
+            const group = ships.slice(offset, offset + length);
+            offset += length;
+            return group;
+        });
         if (flat) {
             grid.classList.add('chart');
             grid.style.gridTemplateColumns = 'repeat(' + w + ', 1fr)';
@@ -258,7 +284,7 @@
         for (let i = base; i < base + w * w; i++) {
             const result = shots[i];
             const occupied = own && ships.includes(i);
-            const active = setup ? (occupied ? flat : lines.length < 3) :
+            const active = setup ? (occupied || lines.length < sizes.length) :
                 !own && !room.result && room.turn && room.ready && result === undefined;
             const tile = document.createElement(active ? 'button' : 'span');
             if (setup) {
@@ -267,27 +293,33 @@
             }
             tile.className = result === 'hit' ? 'hit' : occupied ? 'ship' : result !== undefined ? 'miss' : '';
             tile.textContent = result === 'hit' ? '×' : result ?? '';
-            tile.title = 'ABCDEFGHIJ'[i % w] + (Math.floor(i / w) % w + 1);
-            if (cube) tile.title += ' · Depth ' + (layers[side] + 1);
+            tile.title = coordinate(i);
             if (flat && i < base + w) tile.dataset.col = tile.title[0];
             if (flat && i % w === 0) tile.dataset.row = String(1 + (i - base) / w);
             tile.setAttribute('aria-label', tile.title + ' ' + (tile.className || 'unknown') + ' ' + tile.textContent);
             if (active && setup) {
-                tile.onclick = () => place(i, groups.findIndex(group => group.includes(i)));
-                if (flat && !occupied) {
-                    const line = [i, step];
+                const adding = lines.length < sizes.length;
+                tile.onclick = () => place(i, adding ? -1 : Number(tile.dataset.ship));
+                if (adding) {
+                    const clear = () => {
+                        grid.querySelector('.preview')?.remove();
+                        grid.querySelectorAll('.snap-cell').forEach(node => node.classList.remove('snap-cell'));
+                        get('snap').textContent = '';
+                    };
                     tile.onmouseenter = tile.onfocus = () => {
-                        grid.querySelector('.preview')?.remove();
-                        if (fits(line, lines.length)) {
-                            if (Math.abs(step) === w * w) tile.classList.add('shaft');
-                            else grid.append(vessel(parts(line, lines.length), true));
+                        clear();
+                        const line = nearest(i, step, lines.length);
+                        if (!line) return;
+                        const cells = parts(line, lines.length);
+                        get('snap').textContent = coordinate(line[0]) + ' → ' + coordinate(cells.at(-1));
+                        if (flat && Math.abs(step) !== w * w) {
+                            grid.append(vessel(cells, true));
+                        } else {
+                            for (const cell of cells) grid.children[cell - base]?.classList.add('snap-cell');
+                            if (!grid.querySelector('.snap-cell')) grid.children[line[0] % (w * w)].classList.add('snap-cell');
                         }
-                        else tile.classList.add('blocked');
                     };
-                    tile.onmouseleave = tile.onblur = () => {
-                        grid.querySelector('.preview')?.remove();
-                        tile.classList.remove('blocked', 'shaft');
-                    };
+                    tile.onmouseleave = tile.onblur = clear;
                 }
             } else if (active) tile.onclick = () => send('move', {cell: i});
             if (occupied && cube) {
@@ -320,19 +352,28 @@
         get('log').textContent = [room.code && 'Code ' + room.code, room.opponent && 'Against ' + room.opponent,
             setup && room.ready && 'Opponent ready'].filter(Boolean).join(' · ');
         get('setup').hidden = !setup;
+        get('shots').textContent = [['You', room.lastShot], ['Opponent', room.lastIncoming]]
+            .filter(([, shot]) => shot)
+            .map(([who, shot]) => who + ' · ' + coordinate(shot.cell) + ' · ' + shot.outcome).join('\n');
+        get('rules').textContent = 'Place ' + sizes.length + ' ships of lengths ' + sizes.join(', ') +
+            '. Take one shot per turn. Sink the entire opposing fleet to win.';
         get('maps').replaceChildren();
         get('defense').replaceChildren();
         if (setup) {
-            const complete = lines.length === 3;
+            const complete = lines.length === sizes.length;
+            get('snap').textContent = '';
+            const names = sizes.length === 5 ? shipNames : sizes.map(n => n + '-square ship');
+            get('roster').replaceChildren(...sizes.map((size, k) => {
+                const item = document.createElement('li');
+                item.textContent = (lines[k] ? '✓ ' : '') + names[k] + ' · ' + size;
+                if (k === lines.length) item.setAttribute('aria-current', 'step');
+                return item;
+            }));
             const w = room.width;
             const direction = ['right →', 'down ↓', 'left ←', 'up ↑', 'deeper (+Z)', 'shallower (−Z)']
                 [[1, w, -1, -w, w * w, -w * w].indexOf(step)];
             get('guide').textContent = complete ? 'Check your layout, then confirm.' :
-                'Select the first square of your ' + sizes[lines.length] + '-square ship. It extends ' + direction;
-            if (room.depth > 1 && !complete && Math.abs(step) === w * w) {
-                const end = layers.own + 1 + Math.sign(step) * (sizes[lines.length] - 1);
-                get('guide').textContent += end > 0 && end <= room.depth ? ' to depth ' + end + '.' : ' — choose another depth.';
-            }
+                'Place ' + names[lines.length] + ' · ' + direction + '. Snaps to the nearest free position.';
             showNextShip();
             get('ready').disabled = !complete;
             get('undo').disabled = !lines.length;

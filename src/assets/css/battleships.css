@@ -120,7 +120,19 @@
 }
 #fleet .chart > .preview { opacity: .7; }
 #fleet .chart > .hit { z-index: 1; background: radial-gradient(circle, #ffa36d 49%, #ab4025 51%, transparent 57%); }
-#fleet .chart > button.blocked { background: #913f40; }
+#fleet .sea > .snap-cell { box-shadow: inset 0 0 0 3px #70ffe4; background: #70ffe455; }
+#fleet-shots { white-space: pre-line; font-size: .9rem; }
+#fleet-roster {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    gap: 6px;
+    padding: 0;
+    margin: 0 0 14px;
+}
+#fleet-roster li { font-size: .82rem; padding: 5px 8px; border-radius: 6px; background: #0e2739; color: #d3ebf7; }
+#fleet-roster [aria-current] { background: #70ffe4; color: #0e2739; }
+#fleet-snap { min-height: 1.4em; font-size: .85rem; font-weight: bold; }
 #fleet .depth-picker {
     display: flex;
     align-items: center;
