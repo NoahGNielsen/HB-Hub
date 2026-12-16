@@ -6,7 +6,7 @@ gets built in which order, where it goes, and how we know a step is done.
 **Today (16 Dec 2026):** phase 0 and steps 1.1, 1.4 and 1.5 are done. 1.2 is on dev2: `/games/unit-01/`, still the version
 that saves nothing. **Gate A (1.3) is still open:** nobody has playtested yet, and the owner chose to build part B anyway, so
 what the playtest finds now has to be changed in both PHP and JS. 1.6 (saving) is built and tested, but waits for the owner to
-run the migration, and then for the push. Work happens on the `farming-game` branch and is tested on dev2.
+run the migration. 1.7-1.9 (part C) are built, see §5 for what still has to be tried. Work happens on the `farming-game` branch and is tested on dev2.
 
 **The short version:**
 
@@ -182,9 +182,19 @@ most of all. No separate rules are needed for that yet.
 
 | # | Step | Done when |
 |---|---|---|
-| 1.7 | The finished page, from the checklist in §6 | It passes the check in §6 |
-| 1.8 | The finished scene: each crop in four stages, the android, simpler drawings in drone view, and the site's Effects setting | A 10×10 test field runs at 30+ frames a second on a school PC, and taps hit the right tile at every zoom |
-| 1.9 | Guidance: the next goal with its progress, a first-time hint for each tool, and a welcome back message | Someone new buys a sprinkler without opening the help |
+| 1.7 (built, second check not back yet) | The finished page, from the checklist in §6 | It passes the check in §6 |
+| 1.8 (built, not tried on a school PC) | The finished scene: each crop in four stages, the android, simpler drawings in drone view, and the site's Effects setting | A 10×10 test field runs at 30+ frames a second on a school PC, and taps hit the right tile at every zoom |
+| 1.9 (built, not tried by a new player) | Guidance: the next goal with its progress, a first-time hint for each tool, and a welcome back message | Someone new buys a sprinkler without opening the help |
+
+**Part C so far (16 Dec 2026):** 1.7-1.9 are built, but none of them is marked done yet:
+
+- **1.7:** the first page check had 12 findings. They are fixed, except the game's own colour names, which stay. The second
+  check isn't back, so the boxes in §6 aren't ticked.
+- **1.8:** a test checks that taps hit the right tile at every zoom. A 10×10 field in headless Brave without a graphics card
+  ran at 59-60 fps (53 while zooming), at 49-51 with the processor slowed 4 times (12 while zooming), and at 22-37 slowed 6
+  times (8 while zooming). Still to do: a real school PC and a real phone.
+- **1.9:** a bot that only follows the hints bought More Land, but hadn't reached the sprinkler after 5 minutes. Still to do:
+  someone who hasn't seen the game.
 
 ### Part D: the rest of the site
 

@@ -2,14 +2,15 @@
 // Unit 01: the farming game. You're a farm android with a small patch: till, plant, water and harvest by hand, sell the
 // crops, and buy tools and sprinklers that take over the work. The plan is docs/plans/farming-game-execution.md.
 //
-// This is still the rough version from its step 1.2, but it's saved (step 1.6): farm.js gets the game from save.php, and
-// nothing on the page can be used before it's there (data-farm-waits). On the test sites the game has its own save
-// (hbHubFarmSavesTable()). Its tile on the Games home is still empty (assets/php/games/home.php).
+// The game is saved: farm.js gets it from save.php, and nothing on the page can be used before it's there
+// (data-farm-waits). On the test sites it has its own save (hbHubFarmSavesTable()). Its tile on the Games home is still
+// empty (assets/php/games/home.php), as it's only on the test sites so far.
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
-// assets/php/games/farm/farm.php), farmRules.js the rules, farmScene.js draws the farm on data-farm-canvas, and farm.js
-// does the rest: the tools (data-farm-tool), the seeds, the silo, the shop, the saving and the popups (Stats, How to play
-// and Playing somewhere else).
+// assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
+// farm on data-farm-canvas, and farm.js does the rest: the tools (data-farm-tool), the seeds, the silo, the shop, the goal,
+// the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Stats, Settings, How
+// to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -29,12 +30,13 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games farm" data-farm data-tab="<?= bin2hex(random_bytes(16)) ?>" data-user="<?= (int) $hbHubUser['userId'] ?>"
-          data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>">
+          data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>">
         <a class="casino-back" href="/games/">&larr; Games</a>
         <div class="casino-title-row">
             <h1>Unit 01</h1>
             <div class="farm-title-actions">
                 <button type="button" class="casino-btn" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert>Stats</button>
+                <button type="button" class="casino-btn" data-farm-open="settings" aria-haspopup="dialog">Settings</button>
                 <button type="button" class="casino-btn" data-farm-open="help" aria-haspopup="dialog">How to play</button>
             </div>
         </div>
@@ -43,38 +45,57 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <section class="casino-card farm-field" aria-labelledby="farm-field-title">
                 <h2 id="farm-field-title" class="games-visually-hidden">Your farm</h2>
                 <div class="farm-top">
-                    <p class="farm-coins"><span data-farm-coins>0</span> <span class="farm-coins-unit">coins</span></p>
-                    <div class="farm-goal">
-                        <p class="farm-goal-text" data-farm-goal-text></p>
-                        <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-goal-fill></div></div>
+                    <p class="farm-coins"><span data-farm-coins>0</span> <span class="farm-coins-unit" data-farm-coins-unit>coins</span></p>
+                    <button type="button" class="casino-btn farm-quick-sell" data-farm-quick-sell data-farm-hint="sell" disabled>Sell all</button>
+                    <div class="farm-goal" data-farm-waits inert>
+                        <div class="farm-goal-main">
+                            <p class="farm-goal-text" id="farm-goal-text" data-farm-goal-text></p>
+                            <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-goal-fill></div></div>
+                        </div>
+                        <button type="button" class="casino-btn casino-btn-primary farm-goal-buy" aria-describedby="farm-goal-text" data-farm-goal-buy data-farm-hint="goal" disabled>Buy</button>
                     </div>
                 </div>
-                <div class="farm-picture" data-farm-waits inert>
-                    <canvas class="farm-canvas" role="img" aria-label="Your farm, seen from above at an angle" data-farm-canvas></canvas>
-                    <p class="farm-buffs" data-farm-buffs></p>
-                    <!-- Looks like the board games' zoom buttons (games/boardZoom.php), but zooms the canvas -->
-                    <div class="games-zoom farm-zoom" role="group" aria-label="Zoom the farm">
-                        <button type="button" class="casino-btn games-zoom-btn" aria-label="Zoom out" title="Zoom out" data-farm-zoom-out>
-                            <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
-                        </button>
-                        <span class="games-zoom-level" aria-live="polite" data-farm-view>Android view</span>
-                        <button type="button" class="casino-btn games-zoom-btn" aria-label="Zoom in" title="Zoom in" data-farm-zoom-in>
-                            <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                        </button>
+                <div class="farm-picture">
+                    <div data-farm-waits inert>
+                        <!-- The canvas can't be tabbed through, so this takes the keys for it: see "The keyboard" in farm.js -->
+                        <div class="farm-view" tabindex="0" role="application" aria-label="Your farm. The arrow keys pick a tile, and Enter uses the chosen tool on it." data-farm-keys>
+                            <canvas class="farm-canvas" role="img" aria-label="Your farm, seen from above at an angle" data-farm-canvas></canvas>
+                        </div>
+                        <p class="farm-buffs" data-farm-buffs></p>
+                        <!-- Looks like the board games' zoom buttons (games/boardZoom.php), but zooms the canvas -->
+                        <div class="games-zoom farm-zoom" role="group" aria-label="Zoom the farm">
+                            <button type="button" class="casino-btn games-zoom-btn" aria-label="Zoom out" title="Zoom out" data-farm-zoom-out>
+                                <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                            </button>
+                            <span class="games-zoom-level" aria-live="polite" data-farm-view>Android view</span>
+                            <button type="button" class="casino-btn games-zoom-btn" aria-label="Zoom in" title="Zoom in" data-farm-zoom-in>
+                                <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            </button>
+                        </div>
                     </div>
+                    <!-- Only about loading and saving, and empty when all is well -->
+                    <p class="farm-status" role="status" data-farm-status>Loading your farm…</p>
                 </div>
-                <p class="farm-status" role="status" data-farm-status>Loading your farm…</p>
-                <div class="farm-tools" role="group" aria-label="Tools" data-farm-waits inert>
-                    <button type="button" class="farm-tool" aria-pressed="true" aria-keyshortcuts="1" title="Till, plant and harvest (1)" data-farm-tool="hand">Hand</button>
-                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can">Watering can</button>
-                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop or a sprinkler (3)" data-farm-tool="shovel">Shovel</button>
-                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Put down a sprinkler (4)" data-farm-tool="sprinkler" hidden>Sprinkler (<span data-farm-spare>0</span>)</button>
+                <div class="farm-controls">
+                    <div class="farm-tools" role="group" aria-label="Tools" data-farm-waits inert>
+                        <button type="button" class="farm-tool" aria-pressed="true" aria-keyshortcuts="1" title="Till, plant and harvest (1)" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> Hand</button>
+                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
+                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop or a sprinkler (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
+                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Put down a sprinkler (4)" data-farm-tool="sprinkler" data-farm-hint="sprinkler" hidden><?= hbHubFarmIcon('sprinkler') ?> <span>Sprinkler (<span data-farm-spare>0</span>)</span></button>
+                    </div>
+                    <!-- What just happened, what's on the tile, or what to do next -->
+                    <p class="farm-note" aria-live="polite" data-farm-note></p>
                 </div>
                 <h3 class="games-visually-hidden">Seeds</h3>
-                <ul class="farm-seeds" data-farm-seeds></ul>
+                <ul class="farm-seeds" data-farm-seeds data-farm-waits inert></ul>
             </section>
 
             <div class="farm-side" data-farm-waits inert>
+                <section class="casino-card farm-card farm-shop" aria-labelledby="farm-shop-title">
+                    <h2 id="farm-shop-title">Shop</h2>
+                    <ul class="farm-list" data-farm-shop></ul>
+                    <p class="casino-hint" data-farm-shop-empty hidden>You have bought everything there is so far. Thanks for playing!</p>
+                </section>
                 <section class="casino-card farm-card" aria-labelledby="farm-silo-title">
                     <div class="farm-card-head">
                         <h2 id="farm-silo-title">Silo</h2>
@@ -83,12 +104,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-silo-fill></div></div>
                     <ul class="farm-list" data-farm-silo></ul>
                     <p class="casino-hint" data-farm-silo-empty>Empty. What you harvest ends up here.</p>
-                    <button type="button" class="casino-btn casino-btn-primary farm-sell-all" data-farm-sell-all disabled>Sell all</button>
-                </section>
-                <section class="casino-card farm-card farm-shop" aria-labelledby="farm-shop-title">
-                    <h2 id="farm-shop-title">Shop</h2>
-                    <ul class="farm-list" data-farm-shop></ul>
-                    <p class="casino-hint" data-farm-shop-empty hidden>You have bought everything there is so far. Thanks for playing!</p>
+                    <button type="button" class="casino-btn casino-btn-primary farm-sell-all" data-farm-sell-all data-farm-hint="sell" disabled>Sell all</button>
                 </section>
             </div>
         </div>
@@ -100,6 +116,22 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
                 </div>
                 <dl class="farm-stats" data-farm-stats></dl>
+            </div>
+        </dialog>
+
+        <!-- Settings: kept in this browser only (localStorage, see "Settings" in farm.js) -->
+        <dialog class="games-dialog farm-popup" data-farm-popup="settings" aria-labelledby="farm-settings-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-settings-title">Settings</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <label class="farm-setting"><input type="checkbox" data-farm-setting="tips"> Show tips on what to do next</label>
+                <label class="farm-setting"><input type="checkbox" data-farm-setting="bars"> Show how far the crops are with a bar</label>
+                <p class="casino-hint">
+                    These are saved in this browser. How much the farm moves is the <strong>Effects</strong> choice under
+                    <a href="/settings#block">Gambling and Games</a> in your settings.
+                </p>
             </div>
         </dialog>
 

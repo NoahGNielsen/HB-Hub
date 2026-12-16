@@ -2,18 +2,30 @@
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
-//   draw(s, now, {hover, still})   draws the game s as it is at that time. still: nothing moves by itself
-//   tileAt(s, x, y)                the number of the tile at a point on the canvas (CSS pixels), or -1
-//   fit(s)                         the whole patch in the middle, in android view
-//   zoom(factor, x, y), pan(x, y)  moves the camera, zooming around that point
-//   lookAt(tile)                   android view, over that tile
+//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars}
+//     hover, area: a tile with an outline, and the tiles the tool would also work on. point: a tile with an arrow over it
+//     tool: what the android holds (hand, can, shovel or sprinkler). still: nothing moves by itself
+//     bars: whether growing crops have their bar
+//   resize()                       the canvas has another size on the page
+//   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
+//   fit(s, glide)                  the whole patch in the middle, in android view. glide: moves there instead of jumping
+//   zoom(factor, x, y, glide), pan(x, y)      moves the camera, zooming around that point
+//   lookAt(tile), keepInView(tile) android view over that tile, and only as far as it takes to see it
 //   isDrone()                      whether it's zoomed out to drone view
-//   walkTo(tile), float(tile, text, colour)   the android's next stop, and a text flying up from a tile
+//   walkTo(tile), work(tool)       the android's next stop, and a swing with that tool when it's there
+//   float(tile, text, isGolden)    a text flying up from a tile
+//   burst(tile, kind, crop)        bits flying: soil, water, leaf, gold, or fruit (of that crop)
+//   picture(crop, size)            a <canvas> of its own with that crop ripe, for the page's buttons
 //
 // The world is in its own pixels: a tile is a diamond TILE_W wide and TILE_H high, and tile 0 is at 0, 0 with the columns
 // going down to the right and the rows down to the left. The camera is the world point in the middle and how many CSS
-// pixels a world pixel is. These are phase 1's simple drawings: the finished ones come in step 1.8 of
-// docs/plans/farming-game-execution.md.
+// pixels a world pixel is.
+//
+// So it runs on a slow school PC: what hardly changes (the meadow, the buildings and the soil) is one picture, a bit bigger
+// than the canvas, that's moved and stretched along with the camera and only drawn again now and then (see "The ground").
+// Each crop at each stage, and each kind of soil, is drawn once and then copied to every tile (see "Small pictures"). Drone
+// view has simpler drawings. The site's Effects setting comes in as still (no movement and no bits flying),
+// hbHubEffects.canvasRatio() (how sharp) and hbHubEffects.level: maxPerformance has a plain meadow.
 (() => {
     const TILE_W = 96;
     const TILE_H = 48;
@@ -22,77 +34,359 @@
     const SCALE_DRONE = 0.6; // zoomed out further than this is drone view: a tile is too small to work on by hand
     const SCALE_FIT = 1.6; // how close fit() goes
     const SCALE_MAX = 2;
+    const GLIDE_MS = 90; // the camera is two thirds of the way there after this long
     const FLOAT_MS = 1000;
+    const WORK_MS = 320; // one swing with a tool
     const WALK = 0.5; // world pixels a ms
+    const BITS_MAX = 140;
+    const MARGIN = 0.2; // how much of the canvas' size the ground's picture has extra on each side, to pan over
+    const REDRAWS = 6; // how many small pictures are drawn again in one frame after a zoom
+    const SETTLE_MS = 120; // the camera hasn't zoomed for this long: time to draw what was stretched again
 
     const COLOURS = {
-        ground: '#25402c', grass: '#4c8a45', grassEdge: '#3c7138', dry: '#9a6a43', dryRow: '#85592f', wet: '#5d3d29', wetRow: '#4b301f',
-        side: '#4a3222', sideDark: '#38261a', leaf: '#5fbf4a', leafDark: '#3e8f38', golden: '#ffd84a', sparkle: '#fffbe0',
-        water: '#8fd3ff', metal: '#b9c3cf', metalDark: '#6e7a88', android: '#e9edf2', androidDark: '#9aa5b3', eye: '#f0701f',
-        bar: 'rgba(0, 0, 0, 0.35)', barFill: '#c8f08f', outline: 'rgba(255, 255, 255, 0.85)', shadow: 'rgba(0, 0, 0, 0.22)',
+        meadow: '#2c5733', meadowLight: '#34643a', meadowDark: '#274d2e', blade: '#4c8a45',
+        grass: '#57984c', grassOther: '#4f8e46', grassBlade: '#79b863',
+        dry: '#a5754b', dryRow: '#85592f', dryLight: '#bd8c5e', wet: '#63412b', wetRow: '#452c1d', wetLight: '#7d583d',
+        side: '#5b3d28', sideDark: '#432c1d', sideGrass: '#447f3d', sideGrassDark: '#366a33',
+        leaf: '#63c04e', leafDark: '#3f9138', leafLight: '#8fdc6e', stem: '#4f9a3f', old: '#b9b04a',
+        golden: '#ffd84a', goldenDark: '#e0a81f', goldenLeaf: '#f3e08a', sparkle: '#fffbe0',
+        unripe: '#9cc75c', unripeDark: '#6e993d', petal: '#f3eefc', squashFlower: '#ffc93c', shine: 'rgba(255, 255, 255, 0.55)',
+        water: '#8fd3ff', waterDark: '#5fa8d6', waterLight: '#c9ebff', metal: '#c3ccd6', metalDark: '#6e7a88',
+        android: '#f1f4f8', androidShade: '#c5cdd8', androidDark: '#8794a4', visor: '#1b2530', eye: '#ff9445', light: '#f0701f',
+        straw: '#e9c46a', strawDark: '#c79b3f', band: '#d9542b', wood: '#9b6a3e', woodDark: '#70492a', woodLight: '#b98451',
+        barn: '#b5402f', barnDark: '#8f2f23', barnTrim: '#f0e4d4', roof: '#5b6472', roofLight: '#717b8a',
+        trunk: '#6b4a2f', tree: '#3f7f3a', treeLight: '#58a04d', treeDark: '#2f662f', stone: '#8b929a',
+        bar: 'rgba(0, 0, 0, 0.45)', barFill: '#c8f08f', outline: 'rgba(255, 255, 255, 0.9)', area: 'rgba(143, 211, 255, 0.35)',
+        arrow: '#f0701f', arrowEdge: '#ffffff', shadow: 'rgba(0, 0, 0, 0.22)', frame: 'rgba(255, 255, 255, 0.55)',
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
     };
-    // Each crop's ripe colour, how tall it gets in world pixels, and whether it's stalks or one big one instead of four
-    const LOOKS = {
-        radish: { fruit: '#e2486d', tall: 11 }, wheat: { fruit: '#ecc04c', tall: 24, stalks: true }, carrot: { fruit: '#f58a2c', tall: 13 },
-        potato: { fruit: '#c9a06a', tall: 12 }, squash: { fruit: '#e0892f', tall: 16, big: true },
-        corn: { fruit: '#ffe05c', tall: 28, stalks: true }, tomato: { fruit: '#e33b2e', tall: 20 },
+    const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
+    const FRUIT = { // each crop's ripe colour and its shaded side
+        radish: ['#ee4f77', '#bb2f55'], wheat: ['#f0c552', '#c8962f'], carrot: ['#ff9436', '#d96f1c'], potato: ['#d9b27c', '#ab8250'],
+        squash: ['#f0953a', '#c26a1d'], corn: ['#ffe066', '#dcae2c'], tomato: ['#ee4534', '#b92a20'],
     };
-    const ROOT_CROP = 18; // shorter ones than this have their fruit on the ground, taller ones on the plant
-    const SPOTS = [[0, -11], [-20, 0], [20, 0], [0, 11]]; // where the four plants on a tile stand, back to front
+    const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
+    const STAGES = 3; // while it grows, and the ripe one after them
+    const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
+
+    /** The small shapes everything is made of, on that canvas. */
+    function pen(ctx) {
+        const fill = (colour) => { ctx.fillStyle = colour; ctx.fill(); };
+        return {
+            blob(x, y, width, height, colour, turn = 0) {
+                ctx.beginPath();
+                ctx.ellipse(x, y, width, height, turn, 0, Math.PI * 2);
+                fill(colour);
+            },
+            line(colour, width, ...points) {
+                ctx.strokeStyle = colour;
+                ctx.lineWidth = width;
+                ctx.beginPath();
+                points.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+                ctx.stroke();
+            },
+            /** A line from one point to another that bends towards a third. */
+            bend(colour, width, [fromX, fromY], [byX, byY], [toX, toY]) {
+                ctx.strokeStyle = colour;
+                ctx.lineWidth = width;
+                ctx.beginPath();
+                ctx.moveTo(fromX, fromY);
+                ctx.quadraticCurveTo(byX, byY, toX, toY);
+                ctx.stroke();
+            },
+            shape(colour, ...points) {
+                ctx.beginPath();
+                points.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+                ctx.closePath();
+                fill(colour);
+            },
+            box(colour, x, y, width, height, round) {
+                ctx.beginPath();
+                ctx.roundRect(x, y, width, height, round);
+                fill(colour);
+            },
+            /** A pointed leaf from a point, that long and wide, turned (0 is straight up). */
+            leaf(x, y, long, wide, turn, colour) {
+                const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+                const at = (side, up) => [x + up * sin + side * cos, y - up * cos + side * sin];
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.quadraticCurveTo(...at(-wide, long * 0.45), ...at(0, long));
+                ctx.quadraticCurveTo(...at(wide, long * 0.45), x, y);
+                fill(colour);
+            },
+        };
+    }
+
+    // ----- The crops: PLANTS[crop](pen, stage, colours) draws one plant standing at 0, 0. stage: 0, 1 and 2 while it
+    // grows, 3 ripe. colours: {fruit, fruitDark, leaf, leafDark, leafLight}
+
+    function sprout(p, c, size = 1) {
+        p.line(c.leafDark, 1.6, [0, 0], [0, -4 * size]);
+        p.leaf(0, -3.5 * size, 6.5 * size, 3 * size, -0.95, c.leaf);
+        p.leaf(0, -3.5 * size, 6.5 * size, 3 * size, 0.95, c.leafLight);
+    }
+
+    const PLANTS = {
+        radish(p, stage, c) {
+            if (stage === 0) return sprout(p, c);
+            const up = stage === 3 ? -8 : stage === 2 ? -2.5 : 0;
+            const long = [0, 9, 13, 15][stage];
+            if (stage >= 2) {
+                p.blob(0, stage === 3 ? -4 : -0.5, stage === 3 ? 7 : 4.5, stage === 3 ? 6.5 : 3, c.fruitDark);
+                p.blob(-0.8, stage === 3 ? -4.8 : -1, stage === 3 ? 5.8 : 3.4, stage === 3 ? 5.3 : 2.2, c.fruit);
+                if (stage === 3) p.blob(-2.8, -6.8, 1.7, 1.2, COLOURS.shine, -0.5);
+            }
+            for (const [turn, colour] of [[-0.95, c.leafDark], [0.95, c.leafDark], [-0.4, c.leaf], [0.45, c.leaf], [0, c.leafLight]]) {
+                p.leaf(0, up, long * (Math.abs(turn) > 0.9 ? 0.8 : 1), 4.6, turn, colour);
+            }
+        },
+        wheat(p, stage, c) {
+            const ripe = stage === 3;
+            const tall = [7, 15, 23, 27][stage];
+            const stalk = ripe ? c.fruitDark : c.leafDark;
+            for (const [side, part] of [[-6, 0.86], [-3, 1], [0.5, 0.92], [3.5, 1.04], [6.5, 0.84]]) {
+                const top = [side * 1.5, -tall * part];
+                p.bend(stalk, 1.7, [side * 0.5, 0], [side * 0.7, -tall * 0.6], top);
+                if (stage < 2) {
+                    p.leaf(side * 0.6, -tall * 0.3, tall * 0.6, 1.8, side * 0.1, c.leaf);
+                    continue;
+                }
+                const ear = ripe ? c.fruit : c.leafLight;
+                for (let n = 0; n < 4; n++) p.blob(top[0] + (n % 2 ? 1.5 : -1.5) + side * 0.05 * n, top[1] + 4 - n * 2.6, 1.7, 2.5, n % 2 ? ear : stalk);
+                p.blob(top[0] + side * 0.2, top[1] - 5.5, 1.3, 2.6, ear);
+            }
+        },
+        carrot(p, stage, c) {
+            if (stage === 0) return sprout(p, c, 0.9);
+            const up = stage === 3 ? -7 : stage === 2 ? -2 : 0;
+            const tall = [0, 9, 14, 16][stage];
+            if (stage >= 2) {
+                const wide = stage === 3 ? 5.6 : 3.8;
+                p.shape(c.fruitDark, [-wide, up + 1], [wide, up + 1], [wide * 0.55, 2], [-wide * 0.55, 2]);
+                p.blob(0, up + 1, wide, stage === 3 ? 3.6 : 2, c.fruit);
+                if (stage === 3) {
+                    p.line(c.fruitDark, 1, [-3.4, -3.6], [0.4, -3.2]);
+                    p.line(c.fruitDark, 1, [0.6, -1], [3, -1.2]);
+                }
+            }
+            for (const turn of [-0.85, -0.42, 0, 0.42, 0.85]) { // feathers: a stem with short ones out from it
+                const [x, y] = [Math.sin(turn) * tall, up - Math.cos(turn) * tall];
+                const colour = turn === 0 ? c.leafLight : Math.abs(turn) > 0.6 ? c.leafDark : c.leaf;
+                p.line(colour, 1.5, [0, up], [x, y]);
+                for (const part of [0.5, 0.75, 1]) {
+                    p.line(colour, 1.4, [x * part - 2.6, up + (y - up) * part - 1.4], [x * part, up + (y - up) * part + 0.6], [x * part + 2.6, up + (y - up) * part - 1.4]);
+                }
+            }
+        },
+        potato(p, stage, c) {
+            if (stage === 0) return sprout(p, c, 1.1);
+            const size = [0, 0.62, 1, 0.94][stage];
+            const ripe = stage === 3;
+            const leaves = ripe ? [c.leafDark, c.old, c.leaf] : [c.leafDark, c.leaf, c.leafLight];
+            for (const [x, y, n] of [[-6, -6, 0], [6, -6, 0], [0, -11, 0], [-4, -9, 1], [5, -10, 1], [0, -6, 1], [-1.5, -12.5, 2], [3.5, -7, 2], [-5.5, -5.5, 2]]) {
+                p.blob(x * size, y * size, 5.2 * size, 3.9 * size, leaves[n], x * 0.06);
+            }
+            if (stage === 2) {
+                for (const [x, y] of [[-4, -14], [5, -12.5], [0.5, -16]]) {
+                    p.blob(x, y, 2.2, 1.9, COLOURS.petal);
+                    p.blob(x, y, 0.9, 0.8, COLOURS.golden);
+                }
+            }
+            if (ripe) {
+                for (const [x, y, wide] of [[-6.5, 0.5, 5], [6, 1.5, 4.6], [0, 3.2, 4.8]]) {
+                    p.blob(x, y, wide, 3.6, c.fruitDark, x * 0.03);
+                    p.blob(x - 0.6, y - 0.7, wide - 1, 2.7, c.fruit, x * 0.03);
+                    p.blob(x + 1, y - 0.6, 0.6, 0.5, c.fruitDark);
+                }
+            }
+        },
+        squash(p, stage, c) { // one big one on the tile, with its vine around it
+            if (stage === 0) return sprout(p, c, 1.8);
+            const wide = [0, 0.6, 1, 1][stage];
+            p.bend(c.stem, 2.4, [-30 * wide, 4], [-12, -12 * wide], [2, 0]);
+            p.bend(c.stem, 2.4, [30 * wide, 3], [14, 12 * wide], [-2, 0]);
+            const leaf = (x, y, size, colour) => {
+                p.blob(x * wide, y, 8 * size, 5.6 * size, c.leafDark);
+                p.blob(x * wide, y - 1.3, 7 * size, 4.6 * size, colour);
+                p.line(c.leafDark, 1, [x * wide - 4 * size, y - 1], [x * wide + 4 * size, y - 1.4]);
+            };
+            leaf(-27, 2, 1, c.leaf);
+            leaf(-14, -9, 1.05, c.leafLight);
+            leaf(13, -10, 1, c.leaf);
+            leaf(28, 1, 0.95, c.leafLight);
+            if (stage === 1) {
+                for (const turn of [-1.2, -0.6, 0, 0.6, 1.2]) p.leaf(0, -1, 9, 4, turn, COLOURS.squashFlower);
+                p.blob(0, -3, 2.2, 1.8, COLOURS.goldenDark);
+                return;
+            }
+            const size = stage === 3 ? 1 : 0.55;
+            const [fruit, dark] = stage === 3 ? [c.fruit, c.fruitDark] : [COLOURS.unripe, COLOURS.unripeDark];
+            p.blob(0, -9 * size + 1, 19 * size, 13.5 * size, dark);
+            for (const [x, half] of [[-11, 7.5], [11, 7.5], [-5, 7.5], [5.5, 7.5], [0, 6]]) p.blob(x * size, -10 * size, half * size, 12 * size, fruit);
+            for (const x of [-8.5, -3, 3, 8.5]) p.bend(dark, 1.3, [x * 0.6 * size, -21 * size], [x * 1.5 * size, -10 * size], [x * 0.8 * size, 1 * size]);
+            p.blob(-7 * size, -15 * size, 3 * size, 2 * size, COLOURS.shine, -0.6);
+            p.bend(c.stem, 4 * size, [0, -20 * size], [0, -26 * size], [5 * size, -27 * size]);
+            leaf(-16, 8, 0.85, c.leaf);
+            leaf(17, 8, 0.8, c.leafLight);
+        },
+        corn(p, stage, c) {
+            const ripe = stage === 3;
+            const tall = [8, 17, 29, 33][stage];
+            p.line(c.stem, stage ? 2.8 : 2, [0, 0], [0, -tall]);
+            for (const [part, side] of [[0.12, -1], [0.22, 1], [0.42, -1], [0.55, 1], [0.75, -1], [0.82, 1]].slice(0, stage ? 6 : 2)) {
+                const long = tall * (0.42 - part * 0.16);
+                const y = -tall * part;
+                p.bend(side < 0 ? c.leafDark : c.leaf, 3, [0, y], [side * long * 0.6, y - long * 0.75], [side * long, y - long * 0.12]);
+            }
+            if (!stage) return;
+            p.leaf(0, -tall, 6, 2.6, -0.3, c.leafLight);
+            p.leaf(0, -tall, 6, 2.6, 0.3, c.leafLight);
+            if (stage < 2) return;
+            for (const turn of [-0.6, -0.2, 0.2, 0.6]) p.line(ripe ? c.fruitDark : c.old, 1.2, [0, -tall], [Math.sin(turn) * 7, -tall - 6]);
+            for (const [side, up] of ripe ? [[-4.6, 13], [4.6, 19]] : [[4, 16]]) {
+                if (ripe) {
+                    p.blob(side, -up, 3.4, 6.6, c.fruitDark, side * 0.05);
+                    p.blob(side - 0.5, -up - 0.8, 2.5, 5.6, c.fruit, side * 0.05);
+                }
+                p.leaf(side * 0.8, -up + 7, ripe ? 9 : 12, 3.6, side * 0.09, c.leafLight);
+            }
+        },
+        tomato(p, stage, c) {
+            if (stage === 0) return sprout(p, c, 1.1);
+            const tall = [0, 12, 22, 24][stage];
+            p.line(COLOURS.woodLight, 2, [1.5, 1], [1.5, -tall - 4]);
+            p.bend(c.stem, 2, [0, 0], [-3, -tall / 2], [1, -tall]);
+            for (const [x, part, n] of [[-6, 0.3, 0], [6.5, 0.36, 0], [-5.5, 0.62, 0], [6, 0.7, 0], [-3, 0.48, 1], [4, 0.54, 1], [0, 0.9, 1], [-2.5, 0.8, 2], [3, 0.28, 2]]) {
+                const size = stage === 1 ? 0.7 : 1;
+                p.blob(x * size, -tall * part, 4.9 * size, 3.7 * size, [c.leafDark, c.leaf, c.leafLight][n], x * 0.07);
+            }
+            if (stage < 2) return;
+            const [fruit, dark] = stage === 3 ? [c.fruit, c.fruitDark] : [COLOURS.unripe, COLOURS.unripeDark];
+            for (const [x, y] of [[-5.5, -8], [5.5, -10], [0, -14.5], [-4.5, -18], [4.5, -19.5]].slice(0, stage === 3 ? 5 : 3)) {
+                p.blob(x, y, 3.8, 3.6, dark);
+                p.blob(x - 0.4, y - 0.5, 3, 2.8, fruit);
+                p.blob(x - 1.4, y - 1.6, 0.9, 0.7, COLOURS.shine);
+            }
+        },
+    };
+
+    /** Draws a tile's worth of that crop around 0, 0. variant 0 or 1: the plants stand a bit differently. */
+    function paintCrop(ctx, crop, stage, golden, variant) {
+        const p = pen(ctx);
+        const [fruit, fruitDark] = golden ? [COLOURS.golden, COLOURS.goldenDark] : FRUIT[crop];
+        const { leaf, leafDark, leafLight, stem, old, goldenLeaf } = COLOURS;
+        const colours = golden
+            ? { fruit, fruitDark, leaf: goldenLeaf, leafDark: fruitDark, leafLight: COLOURS.sparkle, stem: fruitDark, old: goldenLeaf }
+            : { fruit, fruitDark, leaf, leafDark, leafLight, stem, old };
+        const spots = crop === 'squash' ? [[0, 3]] : SPOTS;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        spots.forEach(([x, y], n) => {
+            const flip = (n + variant) % 2 ? -1 : 1;
+            const wide = crop === 'squash' ? 20 : 5 + stage * 1.6;
+            p.blob(x, y + 4, wide, wide * 0.42, COLOURS.shadow);
+            ctx.save();
+            ctx.translate(x + flip * 1.5, y + 4);
+            ctx.scale(flip * (0.96 + ((n * 2 + variant) % 3) * 0.05), 0.96 + ((n + variant) % 3) * 0.05);
+            PLANTS[crop](p, stage, colours);
+            ctx.restore();
+        });
+    }
 
     globalThis.hbHubFarmScene = (canvas, R, CONFIG) => {
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const p = pen(ctx);
         const STRIDE = CONFIG.stride;
+        const view = { width: 0, height: 0 }; // the canvas in CSS pixels, kept so it isn't asked for (and laid out) each frame
         const camera = { x: 0, y: 0, scale: 1 };
-        const android = { x: 0, y: 0, toX: 0, toY: 0, left: false };
+        let target = null; // where the camera is gliding to, {x, y, scale}
+        const android = { x: 0, y: 0, toX: 0, toY: 0, left: false, tool: null, workAt: -Infinity };
         let floats = []; // {x, y, text, colour, born}, born null until it's drawn the first time
+        let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same
         let drawn = 0;
+        let zoomed = { scale: 0, at: 0 }; // when the scale last changed
 
         const place = (col, row) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2];
         const placeOf = (tile) => place(tile % STRIDE, Math.floor(tile / STRIDE));
-        const toWorld = (x, y) => [(x - canvas.clientWidth / 2) / camera.scale + camera.x, (y - canvas.clientHeight / 2) / camera.scale + camera.y];
+        const toWorld = (x, y, from = camera) => [(x - view.width / 2) / from.scale + from.x, (y - view.height / 2) / from.scale + from.y];
         const isDrone = () => camera.scale < SCALE_DRONE;
+        const isPlain = () => hbHubEffects.level === 'maxPerformance';
 
         // ----- The camera
 
         let edge = [0, 0, 0, 0]; // the patch's left, top, right and bottom, which the camera's middle stays inside
+        let whole = 1; // the scale that shows the whole patch
+
+        function resize() {
+            view.width = canvas.clientWidth;
+            view.height = canvas.clientHeight;
+        }
+
         function measure(s) {
             const [cols, rows] = R.size(s);
             edge = [-rows * TILE_W / 2, -TILE_H / 2, cols * TILE_W / 2, (cols + rows - 1) * TILE_H / 2];
+            whole = Math.min(view.width / (edge[2] - edge[0] + TILE_W / 2), view.height / (edge[3] - edge[1] + TILE_H * 2));
         }
 
-        function keepInside() {
-            camera.x = Math.min(edge[2], Math.max(edge[0], camera.x));
-            camera.y = Math.min(edge[3], Math.max(edge[1], camera.y));
+        function keepInside(at) {
+            at.x = Math.min(edge[2], Math.max(edge[0], at.x));
+            at.y = Math.min(edge[3], Math.max(edge[1], at.y));
+            return at;
         }
 
-        function fit(s) {
+        /** Sends the camera there: at once, or gliding. */
+        function goTo(at, glide) {
+            target = glide ? at : null;
+            if (!glide) Object.assign(camera, at);
+        }
+
+        function glide(now, still) {
+            if (!target) return;
+            const part = still ? 1 : 1 - Math.exp(-Math.min(100, now - drawn) / GLIDE_MS);
+            for (const key of ['x', 'y', 'scale']) camera[key] += (target[key] - camera[key]) * part;
+            if (Math.abs(target.scale - camera.scale) > 0.002 || Math.hypot(target.x - camera.x, target.y - camera.y) * camera.scale > 0.3) return;
+            Object.assign(camera, target);
+            target = null;
+        }
+
+        function fit(s, isGliding = false) {
+            resize();
             measure(s);
-            const whole = Math.min(canvas.clientWidth / (edge[2] - edge[0] + TILE_W / 2), canvas.clientHeight / (edge[3] - edge[1] + TILE_H * 2));
-            camera.scale = Math.min(SCALE_FIT, Math.max(SCALE_DRONE, whole));
-            camera.x = (edge[0] + edge[2]) / 2;
-            camera.y = (edge[1] + edge[3]) / 2 - TILE_H / 4;
+            goTo({
+                x: (edge[0] + edge[2]) / 2,
+                y: (edge[1] + edge[3]) / 2 - TILE_H / 4,
+                scale: Math.min(SCALE_FIT, Math.max(SCALE_DRONE, whole)),
+            }, isGliding);
         }
 
-        function zoom(factor, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
-            const before = toWorld(x, y);
-            camera.scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, camera.scale * factor));
-            const after = toWorld(x, y);
-            camera.x += before[0] - after[0];
-            camera.y += before[1] - after[1];
-            keepInside();
+        function zoom(factor, x = view.width / 2, y = view.height / 2, isGliding = false) {
+            const from = { ...(target ?? camera) };
+            // A small patch is in drone view before it gets tiny
+            const least = Math.max(SCALE_MIN, Math.min(SCALE_DRONE * 0.8, whole * 0.5));
+            const scale = Math.min(SCALE_MAX, Math.max(least, from.scale * factor));
+            const before = toWorld(x, y, from);
+            const after = toWorld(x, y, { ...from, scale });
+            goTo(keepInside({ x: from.x + before[0] - after[0], y: from.y + before[1] - after[1], scale }), isGliding);
         }
 
         function pan(x, y) {
-            camera.x -= x / camera.scale;
-            camera.y -= y / camera.scale;
-            keepInside();
+            goTo(keepInside({ x: camera.x - x / camera.scale, y: camera.y - y / camera.scale, scale: camera.scale }), false);
         }
 
         function lookAt(tile) {
-            [camera.x, camera.y] = placeOf(tile);
-            camera.scale = Math.max(camera.scale, 1);
+            const [x, y] = placeOf(tile);
+            goTo({ x, y, scale: Math.max(camera.scale, 1) }, true);
+        }
+
+        /** Moves the camera just enough for the tile to be well inside the picture. */
+        function keepInView(tile) {
+            const { x, y, scale } = target ?? camera;
+            const [tileX, tileY] = placeOf(tile);
+            const aside = Math.max(0, view.width / 2 / scale - TILE_W * 0.7);
+            const up = Math.max(0, view.height / 2 / scale - TILE_H * 1.2);
+            const at = { x: Math.min(tileX + aside, Math.max(tileX - aside, x)), y: Math.min(tileY + up, Math.max(tileY - up, y)), scale };
+            if (at.x !== x || at.y !== y) goTo(at, true);
         }
 
         function tileAt(s, x, y) {
@@ -103,9 +397,276 @@
             return s.tiles[row * STRIDE + col] ? row * STRIDE + col : -1;
         }
 
-        // ----- Drawing
+        function pointOf(tile) {
+            const [x, y] = placeOf(tile);
+            return [(x - camera.x) * camera.scale + view.width / 2, (y - camera.y) * camera.scale + view.height / 2];
+        }
 
-        function diamond(x, y, size = 1) {
+        // ----- Small pictures, drawn once and copied to every tile that needs them. They're drawn at the size they're shown,
+        // as copying one without stretching it is a lot faster. While zooming the ones there are get stretched, and when the
+        // zoom is over they're drawn again, a few in each frame
+
+        const pictures = new Map(); // a name => {canvas, scale}
+        let pictureScale = 0; // device pixels for a world pixel, the size they should have
+        let lens = [1, 0, 0]; // the canvas' own, in this frame
+        let redraws = 0; // how many can still be drawn again in this frame
+
+        /** The picture with that name, which covers box (in world pixels around the tile's middle). paint(brush) draws it. */
+        function pictureOf(name, box, paint) {
+            const kept = pictures.get(name);
+            if (kept && (kept.scale === pictureScale || redraws-- <= 0)) return kept;
+            const picture = { canvas: document.createElement('canvas'), scale: pictureScale };
+            picture.canvas.width = Math.ceil(box.width * pictureScale);
+            picture.canvas.height = Math.ceil(box.height * pictureScale);
+            const brush = picture.canvas.getContext('2d');
+            brush.scale(pictureScale, pictureScale);
+            brush.translate(-box.left, -box.top);
+            brush.lineCap = 'round';
+            paint(brush);
+            pictures.set(name, picture);
+            return picture;
+        }
+
+        /** From the world to the pixels of a canvas that size, with that camera in the middle: [scale, right, down]. */
+        const lensOf = ({ x, y, scale }, ratio, { width, height }) => [scale * ratio, width / 2 - x * scale * ratio, height / 2 - y * scale * ratio];
+
+        function lookThrough(brush, [scale, right, down]) {
+            brush.setTransform(scale, 0, 0, scale, right, down);
+        }
+
+        /** Copies a picture to that point in the world: pixel for pixel when it has the right size. */
+        function copyPicture(brush, lens, { canvas: picture, scale }, box, x, y) {
+            const [now, right, down] = lens;
+            if (scale !== now) {
+                brush.drawImage(picture, x + box.left, y + box.top, picture.width / scale, picture.height / scale);
+                return;
+            }
+            brush.setTransform(1, 0, 0, 1, 0, 0);
+            brush.drawImage(picture, Math.round((x + box.left) * now + right), Math.round((y + box.top) * now + down));
+            lookThrough(brush, lens);
+        }
+
+        // ----- The ground: the meadow, what stands on it, and the patch with its soil, on a canvas of its own (under) that
+        // every frame starts with. Where the camera has moved since, it's moved and stretched the same way. It's drawn again
+        // when the canvas would show past its edges, when the patch grows, and when a zoom is over. Soil that changes is
+        // only drawn over
+
+        const under = document.createElement('canvas');
+        const ground = under.getContext('2d', { alpha: false });
+        const g = pen(ground);
+        let groundAt = null; // {x, y, scale, lens, key, soil}: the camera it was drawn for, what it depends on, and each tile's soil
+
+        /** A whole number from 0 to 999 that's always the same for that spot, so the meadow looks the same every time. */
+        const spotLuck = (x, y, salt) => Math.floor(R.random(x * 7919 + y, salt, 77) * 1000);
+
+        function drawMeadow(cols, rows) {
+            const [left, top] = toWorld(-view.width * MARGIN, -view.height * MARGIN);
+            const [right, bottom] = toWorld(view.width * (1 + MARGIN), view.height * (1 + MARGIN));
+            const drone = isDrone();
+            // Big soft patches of light and dark grass, and up close tufts, flowers and stones
+            for (const [step, least] of drone ? [[240, 300]] : [[240, 300], [58, 450]]) {
+                for (let row = Math.floor(top * 2 / step) - 1; row * step / 2 < bottom + step / 2; row++) {
+                    for (let col = Math.floor(left / step) - 1; col * step < right + step; col++) {
+                        const luck = spotLuck(col, row, step);
+                        if (luck < least) continue;
+                        const x = (col + spotLuck(col, row, 1) / 1000) * step;
+                        const y = (row + spotLuck(col, row, 2) / 1000) * step / 2;
+                        if (step > 100) {
+                            g.blob(x, y, 90 + luck / 12, 34 + luck / 30, luck % 2 ? COLOURS.meadowLight : COLOURS.meadowDark);
+                            continue;
+                        }
+                        const [tileCol, tileRow] = [x / TILE_W + y / TILE_H, y / TILE_H - x / TILE_W];
+                        if (tileCol > -0.8 && tileRow > -0.8 && tileCol < cols && tileRow < rows) continue; // under the patch
+                        if (luck > 955) {
+                            g.blob(x, y + 1, 6, 3.4, COLOURS.meadowDark);
+                            g.blob(x, y, 5, 3.4, COLOURS.stone);
+                        } else if (luck > 840) {
+                            const colour = FLOWERS[luck % FLOWERS.length];
+                            for (const [dx, dy] of [[0, 0], [7, 3], [-5, 4]]) {
+                                g.line(COLOURS.blade, 1.2, [x + dx, y + dy], [x + dx, y + dy - 5]);
+                                g.blob(x + dx, y + dy - 6, 1.9, 1.6, colour);
+                            }
+                        } else {
+                            for (const side of [-1, 0, 1]) g.line(COLOURS.blade, 1.6, [x + side * 2, y], [x + side * 4.5, y - 7 + Math.abs(side) * 2]);
+                        }
+                    }
+                }
+            }
+        }
+
+        /** A point at that column, row and height, for things with corners. */
+        const corner = (col, row, up = 0) => {
+            const [x, y] = place(col, row);
+            return [x, y - up];
+        };
+
+        function drawTree(col, row, size) {
+            const [x, y] = place(col, row);
+            g.blob(x, y, 24 * size, 10 * size, COLOURS.shadow);
+            g.box(COLOURS.trunk, x - 4 * size, y - 24 * size, 8 * size, 25 * size, 3 * size);
+            g.blob(x, y - 38 * size, 25 * size, 21 * size, COLOURS.treeDark);
+            g.blob(x - 3 * size, y - 43 * size, 21 * size, 18 * size, COLOURS.tree);
+            g.blob(x - 8 * size, y - 50 * size, 11 * size, 8.5 * size, COLOURS.treeLight);
+        }
+
+        /** The barn, with its door to the left and that corner at the back. */
+        function drawBarn(col, row) {
+            const [wide, long, high, roof] = [1.15, 1.2, 34, 26];
+            const at = (c, r, up) => corner(col + c * wide, row + r * long, up);
+            const [middleX, middleY] = at(0.55, 0.6);
+            g.blob(middleX, middleY + 6, 74, 32, COLOURS.shadow);
+            g.shape(COLOURS.barnDark, at(1, 0), at(1, 1), at(1, 1, high), at(1, 0, high));
+            g.shape(COLOURS.barn, at(0, 1), at(1, 1), at(1, 1, high), at(0.5, 1, high + roof), at(0, 1, high));
+            g.shape(COLOURS.roof, at(-0.08, -0.05, high - 3), at(-0.08, 1.08, high - 3), at(0.5, 1.08, high + roof + 2), at(0.5, -0.05, high + roof + 2));
+            g.shape(COLOURS.barn, at(0.04, 1, high - 1), at(0.96, 1, high - 1), at(0.5, 1, high + roof - 3));
+            g.shape(COLOURS.roofLight, at(1.08, -0.05, high - 3), at(1.08, 1.08, high - 3), at(0.5, 1.08, high + roof + 2), at(0.5, -0.05, high + roof + 2));
+            const trim = [COLOURS.barnTrim, 2.2];
+            g.shape(COLOURS.barnDark, at(0.3, 1), at(0.7, 1), at(0.7, 1, 24), at(0.3, 1, 24));
+            g.line(...trim, at(0.3, 1), at(0.3, 1, 24), at(0.7, 1, 24), at(0.7, 1), at(0.3, 1, 24));
+            g.line(...trim, at(0.3, 1), at(0.7, 1, 24));
+            g.shape(COLOURS.visor, at(0.42, 1, 34), at(0.58, 1, 34), at(0.58, 1, 43), at(0.42, 1, 43));
+            g.shape(COLOURS.golden, at(1, 0.35, 12), at(1, 0.65, 12), at(1, 0.65, 23), at(1, 0.35, 23));
+        }
+
+        const siloPlace = (cols) => place(cols - 1.2, -1.75);
+
+        function drawSilo([x, y]) {
+            g.blob(x + 4, y + 3, 36, 16, COLOURS.shadow);
+            const metal = ground.createLinearGradient(x - 24, 0, x + 24, 0);
+            metal.addColorStop(0, COLOURS.metalDark);
+            metal.addColorStop(0.35, COLOURS.metal);
+            metal.addColorStop(1, COLOURS.metalDark);
+            g.blob(x, y, 24, 11, metal);
+            g.shape(metal, [x - 24, y], [x + 24, y], [x + 24, y - 70], [x - 24, y - 70]);
+            g.blob(x, y - 70, 24, 17, COLOURS.roofLight);
+            g.blob(x - 5, y - 74, 14, 10, COLOURS.metal);
+            for (const up of [22, 46]) g.bend(COLOURS.metalDark, 1.4, [x - 24, y - up], [x, y - up + 20], [x + 24, y - up]);
+            g.box(COLOURS.visor, x - 5, y - 60, 10, 56, 4);
+        }
+
+        /** How full the silo is, 0 to 1, in the window up its side. */
+        function drawSiloLevel([x, y], part) {
+            if (part > 0) p.box(part === 1 ? COLOURS.arrow : COLOURS.golden, x - 3, y - 6 - 52 * part, 6, 52 * part, 2);
+        }
+
+        function drawFence(cols, rows) {
+            const far = -0.86;
+            for (const at of [(n) => [n, far], (n) => [far, n]]) {
+                const end = (at(0)[0] === far ? rows : cols) - 0.5;
+                for (const up of [9, 16]) {
+                    g.line(COLOURS.woodDark, 4, corner(...at(far), up - 1), corner(...at(end), up - 1));
+                    g.line(COLOURS.woodLight, 2.4, corner(...at(far), up), corner(...at(end), up));
+                }
+                const posts = Math.ceil((end - far) / 0.7);
+                for (let n = 0; n <= posts; n++) {
+                    const [x, y] = corner(...at(far + (end - far) * n / posts));
+                    g.box(COLOURS.woodDark, x - 2.8, y - 21, 5.6, 23, 2);
+                    g.box(COLOURS.wood, x - 2.8, y - 21, 3.8, 22, 2);
+                }
+            }
+        }
+
+        /** The patch's two front sides, under its edges. */
+        function drawSides(cols, rows) {
+            const [left, front, right] = [corner(-0.5, rows - 0.5), corner(cols - 0.5, rows - 0.5), corner(cols - 0.5, -0.5)];
+            const down = ([x, y], by) => [x, y + by];
+            for (const [from, to, colour, grass] of [[left, front, COLOURS.side, COLOURS.sideGrass], [front, right, COLOURS.sideDark, COLOURS.sideGrassDark]]) {
+                g.shape(COLOURS.shadow, down(from, DEPTH), down(to, DEPTH), down(to, DEPTH + 7), down(from, DEPTH + 7));
+                g.shape(colour, from, to, down(to, DEPTH), down(from, DEPTH));
+                g.shape(grass, from, to, down(to, 5), down(from, 5));
+            }
+        }
+
+        /** A tile around 0, 0. kind: grass, dry or wet. other: every second tile is a bit darker. variant: where its tufts are. */
+        function paintSoil(brush, kind, other, variant, isSimple) {
+            const b = pen(brush);
+            const tile = (y, size, colour) => b.shape(colour, [0, y - TILE_H / 2 * size], [TILE_W / 2 * size, y], [0, y + TILE_H / 2 * size], [-TILE_W / 2 * size, y]);
+            tile(0, 1.01, other ? COLOURS.grass : COLOURS.grassOther);
+            if (kind === 'grass') {
+                if (isSimple) return;
+                for (const [n, [x, y]] of [[-20, 1], [4, -11], [17, 5], [-4, 10]].entries()) {
+                    if (n === variant) continue;
+                    for (const side of [-1, 0, 1]) b.line(COLOURS.grassBlade, 1.5, [x + side * 1.5, y], [x + side * 3.5, y - 5]);
+                }
+                return;
+            }
+            const [soil, row, light] = kind === 'wet' ? [COLOURS.wet, COLOURS.wetRow, COLOURS.wetLight] : [COLOURS.dry, COLOURS.dryRow, COLOURS.dryLight];
+            tile(0, 0.97, row);
+            tile(1, 0.91, soil);
+            if (isSimple) return;
+            for (const n of [-1.5, -0.5, 0.5, 1.5]) { // the furrows, along the rows
+                b.line(row, 3.4, corner(n * 0.22, -0.37, -1), corner(n * 0.22, 0.37, -1));
+                b.line(light, 1.5, corner(n * 0.22, -0.37, 2), corner(n * 0.22, 0.37, 2));
+            }
+        }
+
+        const SOIL_BOX = { left: -TILE_W / 2 - 1, top: -TILE_H / 2 - 1, width: TILE_W + 2, height: TILE_H + 2 };
+
+        function drawSoil(i, kind) {
+            const [col, row] = [i % STRIDE, Math.floor(i / STRIDE)];
+            const [x, y] = place(col, row);
+            const other = (row + col) % 2 === 1;
+            const variant = kind === 'grass' ? spotLuck(col, row, 3) % 5 : 0;
+            const picture = pictureOf(`${kind} ${other} ${variant} ${isDrone()}`, SOIL_BOX, (brush) => paintSoil(brush, kind, other, variant, isDrone()));
+            copyPicture(ground, groundAt.lens, picture, SOIL_BOX, x, y);
+        }
+
+        /** Whether the ground's picture still does for where the camera is now. */
+        function isGroundGood(key, isSettled) {
+            if (groundAt?.key !== key) return false;
+            const stretch = camera.scale / groundAt.scale;
+            if (stretch !== 1 && (isSettled || stretch > 1.4 || stretch < 0.7)) return false;
+            const room = (size) => size * (0.5 + MARGIN) / groundAt.scale - size * 0.5 / camera.scale;
+            return Math.abs(camera.x - groundAt.x) <= room(view.width) && Math.abs(camera.y - groundAt.y) <= room(view.height);
+        }
+
+        function drawGround(s, now, ratio, isSettled) {
+            const [cols, rows] = R.size(s);
+            const soil = s.tiles.map((tile, i) => (!tile ? null : !tile.tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
+            const key = [view.width, view.height, ratio, cols, rows, isDrone(), isPlain()].join();
+            if (isGroundGood(key, isSettled)) {
+                soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
+                groundAt.soil = soil;
+                return;
+            }
+            const width = Math.ceil(view.width * (1 + 2 * MARGIN) * ratio);
+            const height = Math.ceil(view.height * (1 + 2 * MARGIN) * ratio);
+            if (under.width !== width || under.height !== height) Object.assign(under, { width, height });
+            groundAt = { ...camera, lens: lensOf(camera, ratio, under), key, soil };
+
+            ground.setTransform(1, 0, 0, 1, 0, 0);
+            ground.fillStyle = COLOURS.meadow;
+            ground.fillRect(0, 0, width, height);
+            lookThrough(ground, groundAt.lens);
+            ground.lineCap = 'round';
+            ground.lineJoin = 'round';
+            if (!isPlain()) drawMeadow(cols, rows);
+            drawTree(-2.9, 0.1, 1.05);
+            drawTree(0.3, -3, 1.15);
+            drawTree(-1.9, -1.8, 0.9);
+            drawTree(cols + 1.4, -2.4, 1);
+            drawTree(-2.5, rows + 1.6, 1.1);
+            drawBarn(-2.6, rows - 2.1);
+            drawSilo(siloPlace(cols));
+            drawFence(cols, rows);
+            drawSides(cols, rows);
+            soil.forEach((kind, i) => { if (kind) drawSoil(i, kind); });
+        }
+
+        /** Puts the ground's picture on the canvas, where it belongs for the camera now. */
+        function copyGround(ratio) {
+            const stretch = camera.scale / groundAt.scale;
+            const [x, y] = ['x', 'y'].map((way, n) => [canvas.width, canvas.height][n] / 2
+                + (groundAt[way] - camera[way]) * camera.scale * ratio - [under.width, under.height][n] / 2 * stretch);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            // On whole pixels when it isn't stretched, which is faster and as sharp as it was drawn
+            if (stretch === 1) ctx.drawImage(under, Math.round(x), Math.round(y));
+            else ctx.drawImage(under, x, y, under.width * stretch, under.height * stretch);
+        }
+
+        // ----- What's on the tiles
+
+        function diamond(x, y, size) {
             ctx.beginPath();
             ctx.moveTo(x, y - TILE_H / 2 * size);
             ctx.lineTo(x + TILE_W / 2 * size, y);
@@ -114,140 +675,182 @@
             ctx.closePath();
         }
 
-        function blob(x, y, width, height, colour) {
+        function fillDiamond(x, y, size, colour, see = 1) {
+            diamond(x, y, size);
+            ctx.globalAlpha = see;
             ctx.fillStyle = colour;
-            ctx.beginPath();
-            ctx.ellipse(x, y, width, height, 0, 0, Math.PI * 2);
             ctx.fill();
+            ctx.globalAlpha = 1;
         }
 
-        function line(colour, width, ...points) {
-            ctx.strokeStyle = colour;
-            ctx.lineWidth = width;
+        function drawBar(x, y, part, colour) {
+            ctx.fillStyle = COLOURS.bar;
+            ctx.fillRect(x - 18, y, 36, 5);
+            ctx.fillStyle = colour;
+            ctx.fillRect(x - 17, y + 1, 34 * Math.min(1, Math.max(0, part)), 3);
+        }
+
+        let stars = []; // [x, y, size] of the ripe crops' sparkles, all drawn at once on top of the crops
+
+        function drawStars() {
             ctx.beginPath();
-            points.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-            ctx.stroke();
-        }
-
-        /** The patch seen from the side, under its two front edges. */
-        function drawSides(s) {
-            const [cols, rows] = R.size(s);
-            const left = place(-0.5, rows - 0.5);
-            const front = place(cols - 0.5, rows - 0.5);
-            const right = place(cols - 0.5, -0.5);
-            for (const [from, to, colour] of [[left, front, COLOURS.side], [front, right, COLOURS.sideDark]]) {
-                ctx.fillStyle = colour;
-                ctx.beginPath();
-                ctx.moveTo(from[0], from[1]);
-                ctx.lineTo(to[0], to[1]);
-                ctx.lineTo(to[0], to[1] + DEPTH);
-                ctx.lineTo(from[0], from[1] + DEPTH);
-                ctx.fill();
+            for (const [x, y, size] of stars) {
+                const thin = size * 0.24;
+                ctx.moveTo(x, y - size);
+                for (const [dx, dy] of [[thin, -thin], [size, 0], [thin, thin], [0, size], [-thin, thin], [-size, 0], [-thin, -thin]]) ctx.lineTo(x + dx, y + dy);
+                ctx.closePath();
             }
-        }
-
-        function drawSoil(x, y, tile, wet) {
-            diamond(x, y);
-            ctx.fillStyle = !tile.tilled ? COLOURS.grass : wet ? COLOURS.wet : COLOURS.dry;
+            ctx.fillStyle = COLOURS.sparkle;
             ctx.fill();
-            ctx.strokeStyle = COLOURS.grassEdge;
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            if (!tile.tilled || isDrone()) return;
-            for (const n of [-1, 0, 1]) { // the furrows, along the rows
-                const [left, top] = place(n * 0.27, -0.36);
-                const [right, bottom] = place(n * 0.27, 0.36);
-                line(wet ? COLOURS.wetRow : COLOURS.dryRow, 4, [x + left, y + top], [x + right, y + bottom]);
-            }
+            stars = [];
         }
 
-        /** One plant standing at that point. stage: 0 to 1, 1 is ripe. */
-        function drawPlant(x, y, look, stage, golden) {
-            const size = look.big ? 2.2 : 1;
-            const tall = look.tall * (0.25 + 0.75 * stage);
-            const wide = (3 + 4 * stage) * size;
-            const ripe = stage === 1;
-            const fruit = golden ? COLOURS.golden : look.fruit;
-            if (look.stalks) {
-                for (const side of [-1, 0, 1]) line(ripe ? COLOURS.leafDark : COLOURS.leaf, 2.5, [x, y], [x + side * wide * 0.7, y - tall]);
-                if (ripe) for (const side of [-1, 0, 1]) blob(x + side * wide * 0.7, y - tall, 3, 6, fruit);
-                return;
-            }
-            const onGround = ripe && look.tall < ROOT_CROP;
-            if (onGround) blob(x, y - 3 * size, 7 * size, 5.5 * size, fruit);
-            const top = onGround ? y - 7 * size : y;
-            blob(x - wide * 0.6, top - tall * 0.4, wide * 0.75, tall * 0.4, COLOURS.leafDark);
-            blob(x + wide * 0.6, top - tall * 0.45, wide * 0.75, tall * 0.42, COLOURS.leaf);
-            if (ripe && !onGround) for (const [side, up] of [[-5, 5], [5, 8], [0, 14]]) blob(x + side, y - up, 3.6, 3.6, fruit);
-        }
-
-        function drawCrop(s, i, x, y, now, still) {
+        function drawCrop(s, i, x, y, now, { still, bars }) {
             const tile = s.tiles[i];
-            const look = LOOKS[tile.crop];
             const golden = s.golden?.tile === i;
             const grown = R.grownAt(s, i, now) / R.needs(tile);
             const ripe = grown >= 1;
+            const pulse = still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120);
             if (isDrone()) {
-                diamond(x, y, golden ? 0.9 : 0.35 + 0.35 * grown);
-                ctx.fillStyle = golden ? COLOURS.golden : ripe ? look.fruit : COLOURS.leafDark;
-                ctx.fill();
+                if (golden) {
+                    fillDiamond(x, y, 1.05 + (still ? 0 : 0.2 * Math.sin(now / 120)), COLOURS.golden, 0.5);
+                    fillDiamond(x, y, 0.85, COLOURS.golden);
+                    return;
+                }
+                fillDiamond(x, y, 0.4 + 0.4 * grown, ripe ? COLOURS.leafLight : COLOURS.leafDark);
+                if (ripe) fillDiamond(x, y, 0.56, FRUIT[tile.crop][0]);
                 return;
             }
             if (golden) {
-                diamond(x, y, 0.95);
-                ctx.globalAlpha = still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120);
-                ctx.fillStyle = COLOURS.golden;
-                ctx.fill();
-                ctx.globalAlpha = 1;
+                fillDiamond(x, y, 0.97, COLOURS.golden, pulse);
+                if (!still) {
+                    for (let n = 0; n < 6; n++) { // light streaming up from it
+                        const part = (now / 900 + n / 6) % 1;
+                        p.blob(x + Math.sin(n * 2.4) * 34, y + Math.cos(n * 2.4) * 12 - part * 46, 2.4 * (1 - part), 2.4 * (1 - part), COLOURS.sparkle);
+                    }
+                }
             }
-            const bob = ripe && !still ? Math.abs(Math.sin(now / 260 + i)) * 2.5 : 0;
-            const stage = ripe ? 1 : 0.2 + Math.floor(grown * 3) * 0.28; // three stages while it grows, and ripe
-            for (const [dx, dy] of look.big ? [[0, 4]] : SPOTS) drawPlant(x + dx, y + dy + 4 - bob, look, stage, golden);
-            if (ripe) {
-                const size = still ? 6 : 5 + 2 * Math.sin(now / 180 + i * 2);
-                const [starX, starY] = [x + 22, y - 20];
-                line(COLOURS.sparkle, 2, [starX - size, starY], [starX + size, starY]);
-                line(COLOURS.sparkle, 2, [starX, starY - size], [starX, starY + size]);
-            } else {
-                ctx.fillStyle = COLOURS.bar;
-                ctx.fillRect(x - 18, y + 14, 36, 4);
-                ctx.fillStyle = COLOURS.barFill;
-                ctx.fillRect(x - 18, y + 14, 36 * grown, 4);
+            const bob = ripe && !still ? Math.abs(Math.sin(now / 320 + i)) * 2 : 0;
+            const stage = ripe ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES));
+            const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}`, BOX, (brush) => paintCrop(brush, tile.crop, stage, golden, i % 2));
+            copyPicture(ctx, lens, picture, BOX, x, y - bob);
+            if (golden) {
+                drawBar(x, y + 15, (s.golden.until - now) / CONFIG.goldenMs, COLOURS.golden);
+            } else if (ripe) {
+                stars.push([x + 25, y - 22, still ? 6 : 4.5 + 3 * Math.sin(now / 240 + i * 2)], [x - 23, y - 12, still ? 4 : 3 + 2 * Math.sin(now / 240 + i * 2 + 2)]);
+            } else if (bars) {
+                drawBar(x, y + 15, grown, COLOURS.barFill);
             }
         }
 
         function drawSprinkler(x, y, now, still) {
-            blob(x, y + 2, 13, 6, COLOURS.metalDark);
-            line(COLOURS.metal, 6, [x, y], [x, y - 22]);
-            line(COLOURS.metal, 5, [x - 11, y - 22], [x + 11, y - 22]);
-            if (isDrone()) return;
-            const turn = still ? 0.6 : now / 500 % (Math.PI * 2);
-            for (let n = 0; n < 6; n++) {
-                const angle = turn + n * Math.PI / 3;
-                for (const far of [18, 32]) blob(x + Math.cos(angle) * far, y - 22 + Math.sin(angle) * far / 2 + far * far / 60, 2.4, 2.4, COLOURS.water);
+            if (isDrone()) {
+                fillDiamond(x, y, 0.5, COLOURS.metal);
+                p.blob(x, y, 8, 8, COLOURS.water);
+                return;
+            }
+            p.blob(x, y + 2, 17, 8, COLOURS.shadow);
+            for (const side of [-1, 1]) p.line(COLOURS.metalDark, 3, [x, y - 14], [x + side * 11, y + 3]);
+            p.line(COLOURS.metalDark, 3, [x, y - 14], [x, y + 6]);
+            p.line(COLOURS.metalDark, 6, [x, y - 8], [x, y - 25]);
+            p.line(COLOURS.metal, 3, [x - 1, y - 8], [x - 1, y - 25]);
+            const turn = still ? 0.6 : now / 450 % (Math.PI * 2);
+            const [armX, armY] = [Math.cos(turn) * 12, Math.sin(turn) * 5];
+            p.line(COLOURS.metal, 4, [x - armX, y - 27 - armY], [x + armX, y - 27 + armY]);
+            p.blob(x, y - 28, 4, 3.4, COLOURS.light);
+            ctx.globalAlpha = 0.85;
+            for (const end of [0, Math.PI]) {
+                for (let n = 1; n <= 6; n++) { // two arcs of drops, trailing behind the arms
+                    const angle = turn + end - n * 0.13;
+                    const far = 12 + n * 8;
+                    p.blob(x + Math.cos(angle) * far, y - 28 + Math.sin(angle) * far * 0.45 + n * n * 0.8 - n, 2.4 - n * 0.18, 2.4 - n * 0.18, COLOURS.water);
+                }
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // ----- The android
+
+        /** What it holds, with the hand at 0, 0 and the tool hanging or pointing down from there. */
+        function drawTool(tool) {
+            if (tool === 'can') {
+                p.line(COLOURS.metalDark, 3.4, [6, 10], [17, 3]);
+                p.blob(17, 3, 3, 2.2, COLOURS.metal);
+                p.box(COLOURS.water, -6, 4, 13, 12, 3);
+                p.box(COLOURS.waterDark, -6, 11, 13, 5, 3);
+                p.line(COLOURS.metalDark, 2, [-4, 4], [0, -1], [5, 4]);
+            } else if (tool === 'shovel') {
+                p.line(COLOURS.woodLight, 3, [0, -12], [0, 12]);
+                p.line(COLOURS.woodDark, 3, [-4, -13], [4, -13]);
+                p.shape(COLOURS.metal, [-5, 11], [5, 11], [4, 20], [0, 24], [-4, 20]);
+            } else if (tool === 'hoe') {
+                p.line(COLOURS.woodLight, 3, [0, -10], [0, 20]);
+                p.shape(COLOURS.metal, [-1.5, 17], [10, 20], [10, 24], [-1.5, 22]);
+            } else if (tool === 'sprinkler') {
+                p.line(COLOURS.metalDark, 5, [0, 2], [0, 14]);
+                p.line(COLOURS.metal, 4, [-7, 2], [7, 2]);
+                p.blob(0, 1, 3, 2.6, COLOURS.light);
             }
         }
 
-        function drawAndroid(now, still) {
+        function drawAndroid(now, { still, tool }) {
             const { x, y } = android;
-            const moving = !still && Math.hypot(android.toX - x, android.toY - y) > 1;
-            const step = moving ? Math.sin(now / 60) * 4 : 0;
-            const face = android.left ? -1 : 1;
-            blob(x, y + 2, 14, 6, COLOURS.shadow);
-            line(COLOURS.androidDark, 5, [x - 5, y - 12], [x - 5, y - Math.max(0, step)]);
-            line(COLOURS.androidDark, 5, [x + 5, y - 12], [x + 5, y - Math.max(0, -step)]);
-            ctx.fillStyle = COLOURS.android;
-            ctx.beginPath();
-            ctx.roundRect(x - 11, y - 32, 22, 21, 6);
-            ctx.roundRect(x - 9, y - 49, 18, 15, 6);
-            ctx.fill();
-            line(COLOURS.androidDark, 4, [x - 13, y - 28], [x - 14, y - 17 + step]);
-            line(COLOURS.androidDark, 4, [x + 13, y - 28], [x + 14, y - 17 - step]);
-            line(COLOURS.androidDark, 2, [x, y - 49], [x, y - 55]);
-            blob(x, y - 56, 2.5, 2.5, COLOURS.eye);
-            ctx.fillStyle = COLOURS.eye;
-            ctx.fillRect(x + face * 2 - 5, y - 44, 4, 4);
-            ctx.fillRect(x + face * 2 + 1, y - 44, 4, 4);
+            if (isDrone()) { // seen from above: the hat, at a size that can be found
+                const size = Math.max(1, 0.45 / camera.scale);
+                p.blob(x, y, 19 * size, 12 * size, COLOURS.shadow);
+                p.blob(x, y - 5, 16 * size, 10 * size, COLOURS.straw);
+                p.blob(x, y - 8, 8 * size, 5.5 * size, COLOURS.band);
+                p.blob(x, y - 10, 7.4 * size, 5 * size, COLOURS.strawDark);
+                return;
+            }
+            const isWalking = !still && Math.hypot(android.toX - x, android.toY - y) > 1;
+            const step = isWalking ? Math.sin(now / 60) * 5 : 0;
+            const bob = isWalking ? Math.abs(Math.sin(now / 60)) * 1.6 : still ? 0 : Math.sin(now / 700) * 0.8;
+            const working = still ? 1 : Math.min(1, (now - android.workAt) / WORK_MS);
+            const held = working < 1 ? android.tool : tool === 'hand' ? null : tool;
+            const swing = working < 1 ? Math.sin(working * Math.PI) : 0;
+
+            p.blob(x, y + 2, 16, 7, COLOURS.shadow);
+            ctx.save();
+            ctx.translate(x, y);
+            if (android.left) ctx.scale(-1, 1);
+            // The legs and the arm behind, then the body, the head and the arm in front with the tool
+            p.line(COLOURS.androidDark, 5, [-5, -13 - bob], [-5 - step * 0.6, -Math.max(0, step) - 1]);
+            p.line(COLOURS.androidDark, 5, [5, -13 - bob], [5 + step * 0.6, -Math.max(0, -step) - 1]);
+            p.line(COLOURS.visor, 4, [-7 - step * 0.6, -Math.max(0, step)], [-3 - step * 0.6, -Math.max(0, step)]);
+            p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [8 + step * 0.6, -Math.max(0, -step)]);
+            ctx.translate(0, -bob);
+            p.line(COLOURS.androidDark, 4.5, [-11, -29], [-14 - step * 0.4, -18 + step * 0.4]);
+            p.box(COLOURS.androidShade, -12, -33, 24, 22, 7);
+            p.box(COLOURS.android, -9, -33, 21, 20, 7);
+            p.box(COLOURS.visor, -3.5, -28, 11, 8, 2.5);
+            const lit = still || now % 1600 < 1100;
+            p.blob(0, -24, 1.7, 1.7, lit ? COLOURS.leafLight : COLOURS.leafDark);
+            p.blob(4.4, -24, 1.7, 1.7, COLOURS.eye);
+            p.line(COLOURS.androidDark, 4, [0, -33], [0, -36]);
+            p.box(COLOURS.androidShade, -11, -52, 22, 17, 7);
+            p.box(COLOURS.android, -8, -52, 19, 15.5, 7);
+            p.box(COLOURS.visor, -4, -48, 14, 8.5, 4);
+            const isBlinking = !still && now % 3700 < 130;
+            for (const eye of [0, 6.4]) p.box(COLOURS.eye, eye - 1.4, isBlinking ? -44.4 : -46.4, 3, isBlinking ? 1 : 5, 1.4);
+            // The straw hat, with the antenna through it
+            p.blob(0.5, -51.5, 18, 5.4, COLOURS.strawDark);
+            p.blob(0.5, -52.5, 18, 5, COLOURS.straw);
+            p.box(COLOURS.straw, -9, -62, 19, 10, [8, 8, 2, 2]);
+            p.box(COLOURS.band, -9, -56, 19, 3.4, 1);
+            p.line(COLOURS.androidDark, 1.8, [5, -61], [8, -68]);
+            p.blob(8.4, -69, 2.6, 2.6, lit ? COLOURS.light : COLOURS.band);
+
+            ctx.translate(11.5, -29);
+            ctx.rotate(swing * -1.5 + (held ? -0.35 : 0) + step * 0.05);
+            p.line(COLOURS.androidShade, 4.5, [0, 0], [1.5, 11]);
+            ctx.translate(1.5, 12);
+            if (held) {
+                ctx.rotate(0.35 + swing * 0.5);
+                drawTool(held);
+            }
+            p.blob(0, 0, 3, 3, COLOURS.androidDark);
+            ctx.restore();
         }
 
         function walk(now, still) {
@@ -256,27 +859,34 @@
             const part = still || far < 1 ? 1 : Math.min(1, WALK * Math.max(1, far / 60) * Math.min(100, now - drawn) / far);
             android.x += (android.toX - android.x) * part;
             android.y += (android.toY - android.y) * part;
-            drawn = now;
         }
 
-        /** Walks to the side of the tile, so the crop on it can still be seen. */
+        /** Walks to the side of the tile and faces it, so the crop on it can still be seen. */
         function walkTo(tile) {
             const [x, y] = placeOf(tile);
-            android.left = x < android.x;
-            android.toX = x + (android.left ? 1 : -1) * TILE_W * 0.3;
-            android.toY = y - TILE_H * 0.12;
+            const isFromLeft = x >= android.x;
+            android.left = !isFromLeft;
+            android.toX = x + (isFromLeft ? -1 : 1) * TILE_W * 0.34;
+            android.toY = y - TILE_H * 0.1;
         }
 
-        function float(tile, text, colour = COLOURS.text) {
+        function work(tool) {
+            android.tool = tool;
+            android.workAt = drawn;
+        }
+
+        // ----- What flies up from the tiles
+
+        function float(tile, text, isGolden = false) {
             const [x, y] = placeOf(tile);
-            floats.push({ x, y: y - 30, text, colour, born: null });
+            floats.push({ x, y: y - 30, text, colour: isGolden ? COLOURS.golden : COLOURS.text, born: null });
             if (floats.length > 40) floats.shift();
         }
 
         function drawFloats(now, still) {
             floats = floats.filter((one) => one.born === null || now - one.born < FLOAT_MS);
+            if (!floats.length) return;
             ctx.textAlign = 'center';
-            ctx.lineJoin = 'round';
             const size = 17 / camera.scale; // the same size on the screen at every zoom
             ctx.font = `800 ${size}px Raleway, sans-serif`;
             for (const one of floats) {
@@ -293,54 +903,131 @@
             ctx.globalAlpha = 1;
         }
 
-        function draw(s, now, { hover = -1, still = false } = {}) {
+        function burst(tile, kind, crop) {
+            const colours = {
+                soil: [COLOURS.dry, COLOURS.dryRow, COLOURS.grassBlade], water: [COLOURS.water, COLOURS.waterLight], leaf: [COLOURS.leaf, COLOURS.leafDark],
+                gold: [COLOURS.golden, COLOURS.sparkle], fruit: [...(FRUIT[crop] ?? []), COLOURS.leafLight],
+            }[kind];
+            const [x, y] = placeOf(tile);
+            const count = kind === 'gold' ? 26 : 11;
+            for (let n = 0; n < count; n++) {
+                bits.push({
+                    x: x + (Math.random() - 0.5) * TILE_W * 0.5, y: y + (Math.random() - 0.5) * TILE_H * 0.5 - (kind === 'water' ? 18 : 4),
+                    aside: (Math.random() - 0.5) * (kind === 'gold' ? 110 : 60), up: (kind === 'water' ? 10 : 50) + Math.random() * 50,
+                    size: 1.6 + Math.random() * 2.2, colour: colours[n % colours.length], born: null, lasts: 380 + Math.random() * 260,
+                });
+            }
+            if (bits.length > BITS_MAX) bits = bits.slice(-BITS_MAX);
+        }
+
+        function drawBits(now, still) {
+            if (still || isDrone()) bits = [];
+            bits = bits.filter((one) => one.born === null || now - one.born < one.lasts);
+            for (const one of bits) {
+                one.born ??= now;
+                const seconds = (now - one.born) / 1000;
+                const size = one.size * (1 - (now - one.born) / one.lasts * 0.6);
+                p.blob(one.x + one.aside * seconds, one.y - one.up * seconds + 190 * seconds * seconds, size, size, one.colour);
+            }
+        }
+
+        /** An arrow over the tile to tap next. */
+        function drawArrow(s, tile, now, still) {
+            const [x, tileY] = placeOf(tile);
+            const isTall = s.tiles[tile]?.crop || s.tiles[tile]?.sprinkler;
+            const size = Math.max(1, 0.9 / camera.scale);
+            const y = tileY - (isTall ? 40 : 16) - (still ? 4 : 4 + 5 * Math.sin(now / 200)) * size;
+            ctx.lineJoin = 'round';
+            const points = [[0, 0], [-11, -13], [-4.5, -13], [-4.5, -27], [4.5, -27], [4.5, -13], [11, -13]].map(([dx, dy]) => [x + dx * size, y + dy * size]);
+            p.line(COLOURS.arrowEdge, 4 * size, ...points, points[0]);
+            p.shape(COLOURS.arrow, ...points);
+        }
+
+        /** Drone view's frame: the corners of a camera picture. */
+        function drawFrame(ratio) {
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            const { width, height } = view;
+            const [gap, long] = [14, 22];
+            for (const [x, aside] of [[gap, 1], [width - gap, -1]]) {
+                for (const [y, down] of [[gap, 1], [height - gap, -1]]) p.line(COLOURS.frame, 2.5, [x + aside * long, y], [x, y], [x, y + down * long]);
+            }
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                p.line(COLOURS.frame, 1.5, [width / 2 + dx * 5, height / 2 + dy * 5], [width / 2 + dx * 11, height / 2 + dy * 11]);
+            }
+        }
+
+        function draw(s, now, { hover = -1, area = [], point = -1, tool = 'hand', still = false, bars = true } = {}) {
             const ratio = hbHubEffects.canvasRatio();
-            const width = Math.round(canvas.clientWidth * ratio);
-            const height = Math.round(canvas.clientHeight * ratio);
+            const width = Math.round(view.width * ratio);
+            const height = Math.round(view.height * ratio);
+            if (!width || !height) return;
             if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
             measure(s);
+            glide(now, still);
             walk(now, still);
+            drawn = now;
+            if (camera.scale !== zoomed.scale) zoomed = { scale: camera.scale, at: now };
+            const isSettled = still || now - zoomed.at > SETTLE_MS;
 
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.fillStyle = COLOURS.ground;
-            ctx.fillRect(0, 0, width, height);
-            const scale = camera.scale * ratio;
-            ctx.setTransform(scale, 0, 0, scale, width / 2 - camera.x * scale, height / 2 - camera.y * scale);
+            lens = lensOf(camera, ratio, canvas);
+            if (isSettled || !pictureScale) pictureScale = lens[0];
+            redraws = REDRAWS;
+            drawGround(s, now, ratio, isSettled);
+            copyGround(ratio);
+            lookThrough(ctx, lens);
             ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
 
-            drawSides(s);
             const [cols, rows] = R.size(s);
-            for (let row = 0; row < rows; row++) {
-                for (let col = 0; col < cols; col++) {
-                    const i = row * STRIDE + col;
-                    drawSoil(...place(col, row), s.tiles[i], R.isWet(s, i, now));
-                }
-            }
+            drawSiloLevel(siloPlace(cols), Math.min(1, R.siloCount(s) / R.siloCap(s)));
+            for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
             if (hover !== -1) {
+                if (area.includes(hover)) fillDiamond(...placeOf(hover), 0.94, COLOURS.area);
                 diamond(...placeOf(hover), 0.96);
                 ctx.strokeStyle = COLOURS.outline;
-                ctx.lineWidth = 3;
+                ctx.lineWidth = Math.max(3, 2 / camera.scale);
                 ctx.stroke();
             }
 
             // What stands on the soil, from the back to the front, with the android in between
+            const how = { still, bars, tool };
             let androidDrawn = false;
             for (let depth = 0; depth <= cols + rows - 2; depth++) {
                 if (!androidDrawn && android.y < depth * TILE_H / 2) {
-                    drawAndroid(now, still);
+                    drawAndroid(now, how);
                     androidDrawn = true;
                 }
                 for (let col = Math.max(0, depth - rows + 1); col <= Math.min(cols - 1, depth); col++) {
                     const i = (depth - col) * STRIDE + col;
                     const [x, y] = place(col, depth - col);
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
-                    else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, still);
+                    else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, how);
                 }
             }
-            if (!androidDrawn) drawAndroid(now, still);
+            if (!androidDrawn) drawAndroid(now, how);
+            drawStars();
+            drawBits(now, still);
+            if (point !== -1) drawArrow(s, point, now, still);
             drawFloats(now, still);
+            if (isDrone()) drawFrame(ratio);
         }
 
-        return { draw, tileAt, fit, zoom, pan, lookAt, isDrone, walkTo, float };
+        /** The crop ripe on a canvas of its own, size CSS pixels wide and high: one plant, as big as there's room for. */
+        function picture(crop, size) {
+            const own = document.createElement('canvas');
+            const ratio = Math.max(2, window.devicePixelRatio || 1);
+            own.width = own.height = size * ratio;
+            const brush = own.getContext('2d');
+            const tall = { radish: 26, carrot: 27, potato: 24, squash: 48, wheat: 40, corn: 44, tomato: 34 }[crop] ?? 40; // world pixels across the picture
+            const scale = size * ratio / tall;
+            brush.setTransform(scale, 0, 0, scale, size * ratio / 2, size * ratio * 0.86);
+            brush.lineCap = brush.lineJoin = 'round';
+            const [fruit, fruitDark] = FRUIT[crop];
+            const { leaf, leafDark, leafLight, stem, old } = COLOURS;
+            PLANTS[crop](pen(brush), STAGES, { fruit, fruitDark, leaf, leafDark, leafLight, stem, old });
+            return own;
+        }
+
+        return { draw, resize, tileAt, pointOf, fit, zoom, pan, lookAt, keepInView, isDrone, walkTo, work, float, burst, picture };
     };
 })();

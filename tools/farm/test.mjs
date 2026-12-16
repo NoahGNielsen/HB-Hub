@@ -5,7 +5,7 @@
 // and random games that check that moving the time forward in one go or in small steps gives the same game.
 // parity.mjs checks that the server's rules give the same games.
 import assert from 'node:assert/strict';
-import { loadRules, readConfig } from './rules.mjs';
+import { loadRules, loadScene, readConfig } from './rules.mjs';
 
 const CONFIG = readConfig();
 const R = loadRules(CONFIG);
@@ -359,6 +359,40 @@ const tests = {
             }
         }
         assert.ok(caught > 60, `golden crops were caught (${caught})`);
+    },
+
+    'a tap hits the tile it is on at every zoom, also while the camera moves': () => {
+        for (const [width, height] of [[760, 440], [346, 287], [300, 240]]) {
+            const scene = loadScene(R, CONFIG, width, height);
+            for (let land = 0; land < CONFIG.sizes.length; land++) {
+                const s = game({ bought: { land }, seed: land + 1 });
+                s.tiles.forEach((tile, i) => tile && Object.assign(tile, i % 5 ? { tilled: true, crop: Object.keys(CONFIG.crops)[i % 7], at: s.time, left: 5 } : { sprinkler: true }));
+                scene.fit(s);
+                const scales = new Set();
+                let now = s.time;
+                for (let n = 0; n < 60; n++) {
+                    const luck = (salt) => R.random(land + 1, n, 200 + salt);
+                    if (n % 4 === 0) scene.zoom(n % 8 ? 0.3 : 0.5 + luck(0) * 2, luck(1) * width, luck(2) * height, n % 8 === 0);
+                    if (n % 4 === 1) scene.pan((luck(3) - 0.5) * 300, (luck(4) - 0.5) * 300);
+                    if (n % 4 === 2) scene.keepInView(0);
+                    if (n % 4 === 3) scene.lookAt(0);
+                    scene.draw(s, now += 40, { hover: 0, area: [0], point: 0 });
+                    // The tile's own size on the screen, from two that are next to each other
+                    const [ax, ay] = scene.pointOf(0);
+                    const [bx, by] = scene.pointOf(1);
+                    scales.add(scene.isDrone());
+                    s.tiles.forEach((tile, i) => {
+                        const [x, y] = scene.pointOf(i);
+                        // The middle, and just inside each corner and side of the diamond
+                        for (const [u, v] of [[0, 0], [0.48, 0], [-0.48, 0], [0, 0.48], [0, -0.48], [0.48, 0.48], [-0.48, -0.48], [0.48, -0.48], [-0.48, 0.48]]) {
+                            const point = [x + (u - v) * (bx - ax), y + (u + v) * (by - ay)];
+                            assert.equal(scene.tileAt(s, ...point), tile ? i : -1, `tile ${i} at ${u}, ${v}`);
+                        }
+                    });
+                }
+                assert.equal(scales.size, 2, 'both views were tried');
+            }
+        }
     },
 };
 

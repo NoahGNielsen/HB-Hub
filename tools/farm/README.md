@@ -5,7 +5,7 @@ with `apt install php-cli php-mbstring nodejs`), and `run.sh` runs a command the
 it has them. From the repo's folder, in Git Bash:
 
 - `tools/farm/run.sh node tools/farm/test.mjs`: the rules' tests, on the real `farmRules.js` with the real numbers from
-  `farm.php`. The first is a scripted 10-minute game with every coin worked out by hand in the comments: when a price or a
+  `farm.php`, and one on `farmScene.js` that a tap hits the right tile at every zoom. The first is a scripted 10-minute game with every coin worked out by hand in the comments: when a price or a
   rule changes on purpose, work its sums out again.
 - `tools/farm/run.sh node tools/farm/parity.mjs`: plays the same games with `farmRules.js` and with the server's rules in
   `farm.php` (through `parity.php`), and fails when one ends differently. A rule change goes in both.
@@ -17,5 +17,5 @@ it has them. From the repo's folder, in Git Bash:
 - `tools/farm/run.sh bash tools/farm/preview/preview.sh`: the page at http://localhost:8098/games/unit-01/, with no login and
   no database. The game is saved in `preview/save.json` (delete it to start over). It copies `src/`, so start it again after a
   change.
-- `rules.mjs` loads the rules into Node for new tests and sims, and `dumpConfig.php` prints the numbers.
+- `rules.mjs` loads the rules (and the scene, on a canvas that draws nothing) into Node for new tests and sims, and `dumpConfig.php` prints the numbers.
 - `python tools/farm/draftEconomy.py`: the draft's rough economy model, all the way to prestige. For Era 1 and 2, trust `sim.mjs`.

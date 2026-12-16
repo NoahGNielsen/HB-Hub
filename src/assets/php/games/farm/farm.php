@@ -40,12 +40,12 @@ const HBHUB_FARM_CROPS = [
 // What the shop sells, in the order the player is guided through it. costs: the price of the 1st, 2nd, 3rd... one, and
 // there are no more after the last. The sprinkler's go up 15% each. tools/farm/sim.mjs says how long it takes to buy it all.
 const HBHUB_FARM_SHOP = [
-    'land' => ['name' => 'More land', 'text' => 'One more row or column for your patch', 'costs' => [100, 300, 900, 2700, 8100, 20000]],
+    'land' => ['name' => 'More Land', 'text' => 'One more row or column for your farm', 'costs' => [100, 300, 900, 2700, 8100, 20000]],
     'hoe' => ['name' => 'Better Hoe', 'text' => 'Tills two tiles at a time', 'costs' => [150]],
     'sprinkler' => ['name' => 'Sprinkler', 'text' => 'Keeps the 8 tiles around it wet. Takes up a tile', 'costs' => [300, 345, 397, 456, 525, 603, 694, 798]],
     'can' => ['name' => 'Big Watering Can', 'text' => 'Waters three tiles in a row', 'costs' => [400]],
     'gloves' => ['name' => 'Gloves', 'text' => 'Your harvest combo grows twice as fast', 'costs' => [600]],
-    'silo' => ['name' => 'Bigger silo', 'text' => 'Holds 250 crops instead of 100', 'costs' => [1500]],
+    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100', 'costs' => [1500]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant by dragging over the tiles', 'costs' => [2000]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
@@ -115,6 +115,25 @@ const HBHUB_FARM_SALT_GOLDEN_WAIT = 2;
 const HBHUB_FARM_SALT_GOLDEN_TILE = 3;
 const HBHUB_FARM_SALT_GOLDEN_KIND = 4;
 const HBHUB_FARM_SALT_COUNT = 5;
+
+/**
+ * Where the game's icons are (one <symbol> per icon, see the file), with its last change on the end so a new icon isn't
+ * hidden by the 90-day cache. Same-site and without the domain, as <use> only takes icons from the page's own site.
+ */
+function hbHubFarmIconsUrl(): string
+{
+    $path = '/assets/images/farm/icons.svg';
+    return $path . '?v=' . filemtime($_SERVER['DOCUMENT_ROOT'] . $path);
+}
+
+/**
+ * One of the game's icons as HTML, for the page (farm.js has its own icon() for the ones it draws). Only decoration: the
+ * text next to it says what it is.
+ */
+function hbHubFarmIcon(string $name): string
+{
+    return '<svg class="farm-icon" aria-hidden="true"><use href="' . htmlspecialchars(hbHubFarmIconsUrl() . '#' . $name) . '"></use></svg>';
+}
 
 /**
  * Everything above, for the page's data-config and the tools: what farmRules.js calls CONFIG.

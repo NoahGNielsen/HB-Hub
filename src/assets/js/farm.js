@@ -1,7 +1,7 @@
 // Unit 01 (games/unit-01/): the farming game's page. What the player does on the canvas, the tools, the seeds, the silo
 // and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
-// the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), this tab's random id in
-// data-tab and the player's number in data-user.
+// the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
+// data-icons, this tab's random id in data-tab and the player's number in data-user.
 //
 // The game comes from games/unit-01/save with the page's first save, which also claims it for this tab: a game open in
 // another tab then stops. Every move is done here at once and kept in a list with its time. The list is sent every 30
@@ -12,7 +12,12 @@
 // button always waters. On a touch screen it counts when the finger goes up again, since it may turn into a drag (which
 // moves the picture) or a pinch (which zooms). With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
 // planted or harvested does the same to every tile on the way. In drone view the hands can't reach: only golden crops
-// and sprinklers work there, and a tap on anything else goes down to it.
+// and sprinklers work there, and a tap on anything else goes down to it. With the keyboard, the arrow keys pick a tile and
+// Enter uses the tool on it (see "The keyboard").
+//
+// What the player is told goes in three places: the line by the tools (data-farm-note) says what just happened, what's on
+// a tile and what to do next (see "Tips"), the site's .toast in the corner what's worth more than that (a golden crop, a
+// new crop, welcome back), and the line on the picture (data-farm-status) only that the loading or saving has trouble.
 (() => {
     const root = document.querySelector('[data-farm]');
     if (!root) return;
@@ -27,10 +32,11 @@
 
     const MOVED = 8; // CSS pixels a finger can slide and still be a tap
     const ZOOM_STEP = 1.3; // one press on the zoom buttons
-    const MESSAGE_MS = 4000;
+    const MESSAGE_MS = 4000; // how long say() stays
+    const TOAST_MS = 6000; // the same as --toast-duration in farm.css
+    const STILL_MS = 200; // how often the picture is drawn when nothing moves by itself (the Effects setting)
+    const AWAY_MS = 600000; // gone for longer than this gets a welcome back
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
-    const WATER_COLOUR = '#8fd3ff';
-    const GOLD_COLOUR = '#ffd84a';
 
     const SAVE_URL = '/games/unit-01/save';
     const TAB = root.dataset.tab;
@@ -54,8 +60,32 @@
 
     let tool = 'hand'; // hand, can, shovel or sprinkler
     let seed = 'radish';
-    let hover = -1;
+    let hover = -1; // the tile the mouse is over
+    let picked = -1; // the tile the arrow keys are on
+    let isDirty = true; // something changed that the picture has to show now
     let message = { text: '', until: 0 };
+
+    // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
+    // player's number in the key, so the next one on a school computer gets the tips too. seen: the tips that are done
+    // (see "Tips")
+
+    const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
+    const settings = { tips: true, bars: true, seen: [] };
+    try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) ?? {};
+        for (const key of ['tips', 'bars']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
+        if (Array.isArray(saved.seen)) settings.seen = saved.seen;
+    } catch {
+        // no storage, or it's broken: as if it was the first time
+    }
+
+    function saveSettings() {
+        try {
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch {
+            // no storage: they're back to the start the next time
+        }
+    }
 
     const number = (value) => value.toLocaleString('en-US');
     const plural = (count, one) => `${number(count)} ${one}${count === 1 ? '' : 's'}`;
@@ -79,8 +109,41 @@
         cantDig: 'There is nothing to dig up here.',
     };
 
+    /** Says it on the line by the tools, for a few seconds. */
     function say(text) {
         message = { text, until: clock() + MESSAGE_MS };
+    }
+
+    const toasts = []; // the messages for the corner, the first one being shown
+
+    /** Shows it in the corner like the site's other messages (assets/php/toast.php), one at a time. */
+    function toast(text) {
+        toasts.push(text);
+        if (toasts.length === 1) showToast();
+    }
+
+    function showToast() {
+        // With every effect off the toast's animations are over at once, so then a timer takes it away (farm.css keeps it
+        // in view until then)
+        const hasTimer = hbHubEffects.level === 'maxPerformance';
+        const box = document.createElement('div');
+        box.className = 'toast toast-success';
+        box.setAttribute('role', 'status');
+        box.innerHTML = '<svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+            + '<p class="toast-message"></p><div class="toast-timer"></div>';
+        const done = () => {
+            if (!box.isConnected) return;
+            box.remove();
+            toasts.shift();
+            if (toasts.length) showToast();
+        };
+        box.addEventListener('animationend', (event) => {
+            if (event.animationName === 'toast-out' && !hasTimer) done();
+        });
+        box.addEventListener('click', () => (hasTimer ? done() : box.classList.add('is-dismissed')));
+        if (hasTimer) setTimeout(done, TOAST_MS);
+        root.append(box);
+        box.querySelector('.toast-message').textContent = toasts[0]; // once it's on the page, so it's read out
     }
 
     /** Does a move now and keeps it for the next save. Gives back what happened, or null when it couldn't be done (and says why). */
@@ -94,11 +157,13 @@
         }
         pending.push({ move, at });
         lastAt = at;
+        tipDone(move[0]);
+        if (move[0] === 'w') see('watered');
         if (pending.length >= CONFIG.maxMoves / 2) save();
         return result;
     }
 
-    const GOLDEN = { // kind => [the text flying up, the line under the canvas]
+    const GOLDEN = { // kind => [the text flying up, the message in the corner]
         coins: (coins) => [`+${number(coins)}`, `A golden crop! You got ${plural(coins, 'coin')}.`],
         growth: () => [`Growth ×${CONFIG.goldenGrowth}`, `A golden crop! Everything grows ${CONFIG.goldenGrowth} times as fast for ${duration(CONFIG.goldenGrowthMs)}.`],
         price: () => ['Prices ×2', `A golden crop! Everything sells for twice as much for ${duration(CONFIG.goldenPriceMs)}.`],
@@ -109,10 +174,12 @@
         if (!result) return;
         if (result.golden) {
             const [short, long] = GOLDEN[result.golden.kind](result.golden.coins);
-            scene.float(tile, short, GOLD_COLOUR);
-            say(long);
+            scene.float(tile, short, true);
+            scene.burst(tile, 'gold');
+            toast(long);
         } else {
             scene.float(tile, `+${result.count}`);
+            scene.burst(tile, 'fruit', result.crop);
         }
     }
 
@@ -124,17 +191,22 @@
         return tilled ? ['p', seed] : ['t'];
     }
 
-    /** What the hand says about a tile it can't do anything to. */
+    /** What's on a tile, for a tap the hand can't do anything with and for the arrow keys. */
     function describe(tile) {
-        const { crop, sprinkler } = state.tiles[tile];
+        const { crop, sprinkler, tilled } = state.tiles[tile];
         if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet. The shovel picks it up again.';
         const now = clock();
-        const isThirsty = !CROPS[crop].noWater && !R.isWet(state, tile, now);
+        const isWet = R.isWet(state, tile, now);
+        if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.` : 'Grass. It can be tilled.';
+        if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
+        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.`;
+        const isThirsty = !CROPS[crop].noWater && !isWet;
         return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It grows twice as fast when it is wet.' : ''}`;
     }
 
     function use(tile, withTool = tool) {
         R.advance(state, clock()); // so a golden crop is there or gone when it's asked about
+        isDirty = true;
         const isGolden = state.golden?.tile === tile;
         if (scene.isDrone() && !isGolden && withTool !== 'sprinkler' && !state.tiles[tile].sprinkler) {
             scene.lookAt(tile);
@@ -143,20 +215,58 @@
         }
         scene.walkTo(tile);
         if (isGolden && withTool !== 'shovel') {
+            scene.work('hand');
             harvest(tile);
         } else if (withTool === 'can') {
-            act('w', tile)?.tiles.forEach((n) => scene.float(n, 'Wet', WATER_COLOUR));
+            const result = act('w', tile);
+            if (result) scene.work('can');
+            result?.tiles.forEach((n) => scene.burst(n, 'water'));
         } else if (withTool === 'shovel') {
-            if (act('d', tile)?.sprinkler) say('Choose the sprinkler to put it somewhere else.');
+            const result = act('d', tile);
+            if (result) {
+                scene.work('shovel');
+                scene.burst(tile, result.sprinkler ? 'water' : 'leaf');
+            }
+            if (result?.sprinkler) say('Choose the sprinkler to put it somewhere else.');
         } else if (withTool === 'sprinkler') {
-            if (act('s', tile) && R.sprinklersSpare(state) === 0) tool = 'hand';
+            if (act('s', tile)) {
+                scene.work('sprinkler');
+                scene.burst(tile, 'water');
+                if (R.sprinklersSpare(state) === 0) tool = 'hand';
+            }
         } else {
-            const move = handMove(tile);
-            if (!move) say(describe(tile));
-            else if (move[0] === 'h') harvest(tile);
-            else act(move[0], tile, ...move.slice(1));
+            useHand(tile);
         }
         render();
+    }
+
+    function useHand(tile) {
+        const move = handMove(tile);
+        if (!move) {
+            say(describe(tile));
+            return;
+        }
+        if (move[0] === 'h') {
+            scene.work('hand');
+            harvest(tile);
+            return;
+        }
+        const result = act(move[0], tile, ...move.slice(1));
+        if (move[0] === 'p' && state.coins < CROPS[seed].seed && !result) say(`You need ${plural(CROPS[seed].seed, 'coin')} to plant ${CROPS[seed].name.toLowerCase()}. Radish seeds are free.`);
+        if (!result) return;
+        scene.work(move[0] === 't' ? 'hoe' : 'hand');
+        if (move[0] === 't') result.tiles.forEach((n) => scene.burst(n, 'soil'));
+        else scene.burst(tile, 'leaf');
+    }
+
+    /** The tiles the tool would water from that one: all around a sprinkler, or the big can's three in a row. */
+    function areaOf(tile) {
+        if (tile === -1) return [];
+        const around = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => [cols, rows]));
+        let reach = [];
+        if (tool === 'sprinkler' || state.tiles[tile].sprinkler) reach = around;
+        else if (tool === 'can' && R.has(state, 'can') && !scene.isDrone()) reach = [[-1, 0], [0, 0], [1, 0]];
+        return reach.map(([cols, rows]) => R.beside(state, tile, cols, rows)).filter((n) => n !== -1);
     }
 
     // ----- The canvas
@@ -180,6 +290,8 @@
     canvas.addEventListener('pointerdown', (event) => {
         const [x, y] = spot(event);
         const tile = scene.tileAt(state, x, y);
+        picked = -1;
+        isDirty = true;
         const isMouse = event.pointerType === 'mouse';
         if (isMouse && event.button === 2 && tile !== -1) use(tile, 'can');
         if (isMouse && event.button !== 0) return;
@@ -192,6 +304,7 @@
 
     canvas.addEventListener('pointermove', (event) => {
         const [x, y] = spot(event);
+        isDirty = true;
         hover = event.pointerType === 'mouse' ? scene.tileAt(state, x, y) : -1;
         const finger = fingers.get(event.pointerId);
         if (!finger) return;
@@ -203,7 +316,9 @@
             const steps = Math.ceil(Math.hypot(x - lastX, y - lastY) / 10);
             for (let n = 1; n <= steps; n++) {
                 const tile = scene.tileAt(state, lastX + (x - lastX) * n / steps, lastY + (y - lastY) * n / steps);
-                if (tile !== -1 && handMove(tile)?.[0] === finger.does) use(tile);
+                if (tile === -1 || handMove(tile)?.[0] !== finger.does) continue;
+                use(tile);
+                tipDone(finger.does === 'h' ? 'dragHarvest' : 'dragPlant');
             }
             return;
         }
@@ -230,7 +345,10 @@
         if (tile !== -1) use(tile);
     });
     canvas.addEventListener('pointercancel', (event) => fingers.delete(event.pointerId));
-    canvas.addEventListener('pointerleave', () => { hover = -1; });
+    canvas.addEventListener('pointerleave', () => {
+        hover = -1;
+        isDirty = true;
+    });
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
     canvas.addEventListener('wheel', (event) => {
         event.preventDefault();
@@ -240,15 +358,59 @@
 
     for (const [name, factor] of [['zoom-in', ZOOM_STEP], ['zoom-out', 1 / ZOOM_STEP]]) {
         find(name).addEventListener('click', () => {
-            scene.zoom(factor);
+            scene.zoom(factor, undefined, undefined, true);
             renderView();
         });
     }
 
-    function renderView() {
-        const text = scene.isDrone() ? 'Drone view' : 'Android view';
-        if (find('view').textContent !== text) find('view').textContent = text;
+    /** Writes the text in that part of the page, when it's new. */
+    function put(name, text) {
+        const part = find(name);
+        if (part.textContent !== text) part.textContent = text;
     }
+
+    function renderView() {
+        isDirty = true;
+        put('view', scene.isDrone() ? 'Drone view' : 'Android view');
+    }
+
+    // ----- The keyboard: the arrow keys go from tile to tile, the way the picture is drawn (right is down to the right), and
+    // say what's on each one. Enter and Space use the tool, + and - zoom. The arrow keys also work right away on the page,
+    // and from the tools and the seeds, so those can be changed without finding the way back
+
+    const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+    const keys = find('keys');
+
+    function pick(tile) {
+        picked = tile;
+        scene.keepInView(tile);
+        say(`Row ${Math.floor(tile / CONFIG.stride) + 1}, column ${tile % CONFIG.stride + 1}. ${describe(tile)}`);
+        render();
+    }
+
+    document.addEventListener('keydown', (event) => {
+        if (!isPlaying || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+        const isHere = event.target === keys;
+        const arrow = ARROWS[event.key];
+        if (arrow && (isHere || event.target === document.body || event.target.closest('[data-farm-tool], [data-farm-seeds]'))) {
+            event.preventDefault(); // the page stays where it is
+            if (!isHere) keys.focus({ preventScroll: true });
+            R.advance(state, clock());
+            const next = picked === -1 ? 0 : R.beside(state, picked, ...arrow);
+            if (next !== -1) pick(next);
+        } else if (isHere && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            if (event.repeat) return;
+            if (picked === -1) pick(0);
+            else use(picked);
+        } else if (isHere && (event.key === '+' || event.key === '-')) {
+            find(event.key === '+' ? 'zoom-in' : 'zoom-out').click();
+        }
+    });
+    keys.addEventListener('blur', () => {
+        picked = -1;
+        isDirty = true;
+    });
 
     // ----- The tools
 
@@ -256,13 +418,14 @@
 
     function setTool(name) {
         tool = name;
+        if (name === 'can' || name === 'shovel') openTip(name);
         render();
     }
 
     for (const button of toolButtons) button.addEventListener('click', () => setTool(button.dataset.farmTool));
 
     document.addEventListener('keydown', (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea, dialog')) return;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
         const button = toolButtons[Number(event.key) - 1];
         if (isPlaying && button && !button.hidden) setTool(button.dataset.farmTool);
     });
@@ -273,7 +436,7 @@
             button.setAttribute('aria-pressed', String(button.dataset.farmTool === tool));
             if (button.dataset.farmTool === 'sprinkler') button.hidden = spare === 0;
         }
-        find('spare').textContent = String(spare);
+        put('spare', String(spare));
     }
 
     // ----- Lists of buttons: the seeds, the silo and the shop. The buttons stay the same ones while the list changes, so
@@ -296,11 +459,30 @@
         for (const item of items.values()) item.remove();
     }
 
-    /** A <button> with a <span> for each of the classes, which write() fills in. */
-    function makeButton(className, parts, onClick) {
+    /** One of the drawn icons in icons.svg. Only decoration, like the crops' pictures: the text next to it says what it is. */
+    function icon(name) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'farm-icon');
+        svg.setAttribute('aria-hidden', 'true');
+        const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        use.setAttribute('href', `${root.dataset.icons}#${name}`);
+        svg.append(use);
+        return svg;
+    }
+
+    function cropPicture(crop) {
+        const picture = scene.picture(crop, 32);
+        picture.className = 'farm-icon';
+        picture.setAttribute('aria-hidden', 'true');
+        return picture;
+    }
+
+    /** A <button> with a picture and a <span> for each of the classes, which write() fills in. */
+    function makeButton(className, picture, parts, onClick) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = className;
+        button.append(picture);
         for (const part of parts) {
             const span = document.createElement('span');
             span.className = part;
@@ -312,37 +494,49 @@
 
     /** {class: text}. A part with no text is hidden. */
     function write(button, texts) {
-        for (const span of button.children) {
+        for (const span of button.querySelectorAll('span')) {
             const text = texts[span.className];
             if (span.textContent !== text) span.textContent = text;
             span.hidden = text === '';
         }
     }
 
-    function seedText({ seed: price, grow, count, sells, times }) {
+    const sellsFor = ({ count, sells }) => `${count[1] > 1 ? `${count.join('-')} × ` : ''}${sells}`;
+
+    /** Everything about a crop in one line, for when its seed is chosen. */
+    function seedText(id) {
+        const { name, seed: cost, grow, times, regrow, noWater } = CROPS[id];
         return [
-            price ? plural(price, 'coin') : 'Free',
-            duration(grow),
-            `sells for ${count[1] > 1 ? `${count.join('-')} × ` : ''}${sells}`,
-            times ? `regrows ${times} times` : '',
-        ].filter(Boolean).join(' · ');
+            `${name}: ${cost ? plural(cost, 'coin') : 'free'}, ripe in ${duration(grow)}${noWater ? '' : ' when it is wet'}`,
+            `sells for ${sellsFor(CROPS[id])}`,
+            times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
+            noWater ? 'needs no water, so plant it before you leave' : '',
+        ].filter(Boolean).join(', ') + '.';
     }
+
+    let openCrops = null; // the ones that could be planted the last time it was drawn, to tell about a new one
 
     function renderSeeds() {
         const ids = Object.keys(CROPS);
         const open = ids.filter((id) => R.isUnlocked(state, id));
         const next = ids.slice(open.length, open.length + 1); // they open in the order they're listed
         const hot = R.hotCrop(clock());
-        fillList(find('seeds'), [...open, ...next], (id) => makeButton('farm-seed', ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text'], () => {
+        for (const id of open) if (openCrops && !openCrops.includes(id)) toast(`New crop: ${CROPS[id].name}! Its seeds are under your farm.`);
+        openCrops = open;
+        const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells'];
+        fillList(find('seeds'), [...open, ...next], (id) => makeButton('farm-seed', cropPicture(id), parts, () => {
             seed = id;
+            say(seedText(id));
             setTool('hand');
         }), (button, id) => {
             button.disabled = !open.includes(id);
+            button.dataset.farmHint = `seed-${id}`;
             button.setAttribute('aria-pressed', String(seed === id));
             write(button, {
                 'farm-seed-name': CROPS[id].name,
-                'farm-seed-hot': hot === id ? 'Hot today ×2' : '',
-                'farm-seed-text': button.disabled ? `Opens at ${number(CROPS[id].unlock)} coins earned` : seedText(CROPS[id]),
+                'farm-seed-hot': hot === id ? 'Hot ×2' : '',
+                'farm-seed-text': button.disabled ? 'Opens at' : `${CROPS[id].seed ? plural(CROPS[id].seed, 'coin') : 'Free'} · ${duration(CROPS[id].grow)}`,
+                'farm-seed-sells': button.disabled ? `${number(CROPS[id].unlock)} earned` : `Sells for ${sellsFor(CROPS[id])}`,
             });
         });
     }
@@ -353,7 +547,7 @@
         const now = clock();
         const cap = R.siloCap(state);
         const count = R.siloCount(state);
-        find('silo-count').textContent = `${number(count)} / ${number(cap)}`;
+        put('silo-count', `${number(count)} / ${number(cap)}`);
         find('silo-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
         find('silo-fill').classList.toggle('is-full', count >= cap);
 
@@ -361,8 +555,11 @@
         const worth = (id) => R.saleValue(state, id, state.silo[id], now);
         find('silo-empty').hidden = inSilo.length > 0;
         find('sell-all').disabled = inSilo.length === 0;
-        find('sell-all').textContent = inSilo.length ? `Sell all for ${number(inSilo.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
-        fillList(find('silo'), inSilo, (id) => makeButton('farm-sale', ['farm-sale-name', 'farm-sale-price', 'farm-sale-total'], () => {
+        find('quick-sell').disabled = inSilo.length === 0;
+        const sellAll = inSilo.length ? `Sell all for ${number(inSilo.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
+        put('sell-all', sellAll);
+        put('quick-sell', sellAll);
+        fillList(find('silo'), inSilo, (id) => makeButton('farm-sale', cropPicture(id), ['farm-sale-name', 'farm-sale-price', 'farm-sale-total'], () => {
             sell(id);
             render();
         }), (button, id) => {
@@ -375,7 +572,8 @@
         });
     }
 
-    find('sell-all').addEventListener('click', () => {
+    // The silo's button, and the one by the coins that small screens have, where the silo is further down
+    for (const name of ['sell-all', 'quick-sell']) find(name).addEventListener('click', () => {
         const coins = Object.keys(CROPS).filter((id) => state.silo[id] > 0).reduce((total, id) => total + (sell(id)?.coins ?? 0), 0);
         say(`Sold for ${plural(coins, 'coin')}.`);
         render();
@@ -383,82 +581,212 @@
 
     function buy(id) {
         if (act('b', id)) {
-            say(id === 'sprinkler' ? 'You got a sprinkler. Tap the tile to put it on.' : `You got: ${SHOP[id].name}.`);
-            if (id === 'sprinkler') tool = 'sprinkler';
-            if (id === 'land') scene.fit(state);
+            message.until = 0; // what it's for is more use than what was said before
+            if (!openTip(id === 'can' ? 'bigCan' : id) && id !== 'sprinkler') say(`You got: ${SHOP[id].name}.`);
+            if (id === 'sprinkler') setTool('sprinkler');
+            if (id === 'land') scene.fit(state, true);
+            if (!goal()) toast('That was the last goal so far. Well done!');
         }
         render();
     }
 
     function renderShop() {
         const left = Object.keys(SHOP).filter((id) => R.cost(state, id) !== null);
+        const next = goal();
         find('shop-empty').hidden = left.length > 0;
-        fillList(find('shop'), left, (id) => makeButton('farm-item', ['farm-item-name', 'farm-item-cost', 'farm-item-text'], () => buy(id)), (button, id) => {
+        fillList(find('shop'), left, (id) => makeButton('farm-item', icon(id), ['farm-item-name', 'farm-item-cost', 'farm-item-text'], () => buy(id)), (button, id) => {
             const price = R.cost(state, id);
             const owned = R.has(state, id);
             button.classList.toggle('is-affordable', state.coins >= price);
             write(button, {
-                'farm-item-name': SHOP[id].name + (owned ? ` (${owned} bought)` : ''),
+                'farm-item-name': SHOP[id].name,
                 'farm-item-cost': plural(price, 'coin'),
-                'farm-item-text': SHOP[id].text,
+                'farm-item-text': `${SHOP[id].text}${owned ? `. You have bought ${owned}` : ''}`,
             });
         });
 
-        const goal = CONFIG.goals.find(([id, count]) => R.has(state, id) < count)?.[0];
-        if (!goal) { // the line stays, so the farm under it doesn't jump
-            find('goal-text').textContent = 'You have everything on the list';
+        find('goal-buy').disabled = !next || state.coins < R.cost(state, next);
+        if (!next) { // the line stays, so the farm under it doesn't jump
+            put('goal-text', 'You have reached every goal so far');
             find('goal-fill').style.width = '100%';
             return;
         }
-        const price = R.cost(state, goal);
+        const price = R.cost(state, next);
         const percent = Math.min(100, Math.floor(state.coins / price * 100));
-        find('goal-text').textContent = percent === 100 ? `You can buy: ${SHOP[goal].name}` : `Next: ${SHOP[goal].name}, ${percent}% of ${plural(price, 'coin')}`;
+        put('goal-text', percent === 100 ? `You can buy: ${SHOP[next].name}` : `Next: ${SHOP[next].name}, ${percent}% of ${plural(price, 'coin')}`);
         find('goal-fill').style.width = `${percent}%`;
     }
 
-    // ----- The line under the canvas: what just happened, or what to do next for someone new
-
-    function hint() {
-        const now = clock();
-        const some = (isRight) => state.tiles.some((tile, i) => tile && isRight(tile, i));
-        if (tool === 'sprinkler') return 'Tap the tile to put the sprinkler on. It waters the 8 tiles around it.';
-        if (R.siloCount(state) >= R.siloCap(state)) return REFUSED.siloFull;
-        if (R.siloCount(state) > 0 && state.earned < 20) return 'Your crops are in the silo. Sell them for coins.';
-        if (state.harvests > 0) return '';
-        if (some((tile, i) => R.isRipe(state, i, now))) return 'Ripe crops sparkle. Harvest them quickly one after another for a combo.';
-        if (some((tile, i) => tile.crop !== null && !R.isWet(state, i, now))) return 'Pick the watering can and water them: wet crops grow twice as fast.';
-        if (some((tile) => tile.crop !== null)) return 'Now they grow. Plant the rest while you wait.';
-        if (some((tile) => tile.tilled)) return 'Tap a tilled tile to plant a radish. The seeds are free.';
-        return 'Tap a tile to till the soil.';
+    /** The next thing to save up for: its id in the shop, or undefined when it's all bought. */
+    function goal() {
+        return CONFIG.goals.find(([id, count]) => R.has(state, id) < count)?.[0];
     }
 
-    /** The line under the canvas. Only written when it's new, since it's read out. */
+    find('goal-buy').addEventListener('click', () => buy(goal()));
+
+    // ----- Tips, on the line by the tools when nothing else is said there. Someone new is taken through the game one step at
+    // a time until their first sprinkler is in the ground, with an arrow over the tile to tap or a ring around the button to
+    // press (data-farm-hint). After that, each tool and each thing from the shop has a tip the first time, which stays until
+    // it has been used. They can be turned off under Settings, apart from what to do with a full silo and a sprinkler
+
+    const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, or a drag]
+        can: ['Tap tilled soil to water it. It stays wet for a minute, and wet crops grow twice as fast.', 'w'],
+        shovel: ['Tap a crop to dig it up, or a sprinkler to pick it up again.', 'd'],
+        land: ['Your farm got bigger. Till the new tiles to plant on them.', 't'],
+        hoe: ['Better Hoe: tilling a tile now also tills one next to it.', 't'],
+        bigCan: ['Big Watering Can: it now also waters the tile on each side.', 'w'],
+        gloves: ['Gloves: your combo grows twice as fast now. Harvest quickly one after another.', 'h'],
+        silo: ['Your silo holds more now, so you can wait for better prices.', 'v'],
+        seedBag: ['Seed Bag: hold down on tilled soil and drag to plant a whole row.', 'dragPlant'],
+        wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest a whole row.', 'dragHarvest'],
+        tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
+    };
+    let openTips = []; // the ones to show, the newest first
+
+    /** Remembers that this one is done, so it isn't shown again. */
+    function see(what) {
+        if (settings.seen.includes(what)) return;
+        settings.seen.push(what);
+        saveSettings();
+    }
+
+    /** Shows that tip until it has been done. Gives back whether there was one to show. */
+    function openTip(what) {
+        if (!settings.tips || !TIPS[what] || settings.seen.includes(what)) return false;
+        openTips = [what, ...openTips.filter((other) => other !== what)];
+        return true;
+    }
+
+    function tipDone(did) {
+        for (const what of openTips) if (TIPS[what][1] === did) see(what);
+        openTips = openTips.filter((what) => TIPS[what][1] !== did);
+    }
+
+    const firstTile = (isRight) => state.tiles.findIndex((tile, i) => tile && isRight(tile, i));
+
+    const firstDry = (now) => firstTile((tile, i) => tile.crop !== null && !CROPS[tile.crop].noWater && !R.isWet(state, i, now));
+
+    /** What to do next: {text, tile: the one to tap, press: the data-farm-hint of the button to press}. */
+    function nextStep() {
+        const isNew = settings.tips && !Object.hasOwn(state.milestones, 'sprinkler2') && firstTile((tile) => tile.sprinkler) === -1;
+        if (tool === 'sprinkler') {
+            return { text: 'Tap the tile to put the sprinkler on. It keeps the 8 tiles around it wet.', tile: isNew ? bestForSprinkler() : -1 };
+        }
+        if (R.siloCount(state) >= R.siloCap(state)) return { text: REFUSED.siloFull, press: 'sell' };
+        if (!settings.tips) return { text: '' };
+        if (state.golden && state.caught === 0) return { text: 'A golden crop! Tap it before it fades.', tile: state.golden.tile };
+        if (isNew && state.harvests === 0) return firstStep();
+        if (openTips.length) return { text: TIPS[openTips[0]][0] };
+        return isNew ? newStep() : { text: '' };
+    }
+
+    /** Something to do on a tile with that tool, or to choose the tool first. */
+    const withTool = (name, tile, text, choose) => (tool === name ? { text, tile } : { text: choose, press: name });
+
+    /** Up to the first harvest. */
+    function firstStep() {
+        const now = clock();
+        const bare = firstTile((tile) => tile.tilled && tile.crop === null);
+        const grass = firstTile((tile) => !tile.tilled);
+        const ripe = firstTile((tile, i) => R.isRipe(state, i, now));
+        const dry = firstDry(now);
+        if (firstTile((tile) => tile.crop !== null) === -1) {
+            return bare === -1 ? withTool('hand', grass, 'Tap a tile to till the soil.', 'Choose the hand to till the soil.')
+                : withTool('hand', bare, 'Tap the tilled soil to plant a radish. The seeds are free.', 'Choose the hand to plant.');
+        }
+        if (ripe !== -1) return withTool('hand', ripe, 'Ripe crops sparkle. Tap it to harvest it.', 'Ripe crops sparkle. Choose the hand to harvest.');
+        if (dry !== -1 && !settings.seen.includes('watered')) {
+            return withTool('can', dry, 'Tap your crop to water it.', 'Choose the watering can: wet crops grow twice as fast.');
+        }
+        if (bare !== -1) return withTool('hand', bare, 'Plant this one too while you wait.', 'Choose the hand again to plant some more.');
+        if (grass !== -1) return withTool('hand', grass, 'Till and plant the rest while you wait.', 'Choose the hand again to plant some more.');
+        if (dry !== -1) return withTool('can', dry, 'Water the rest too.', 'Choose the watering can again and water the rest.');
+        return { text: 'Now they grow. They sparkle when they are ripe.' };
+    }
+
+    /** From the first harvest to the first sprinkler. */
+    function newStep() {
+        const now = clock();
+        if (R.sprinklersSpare(state) > 0) return { text: 'You have a sprinkler. Choose it to put it down.', press: 'sprinkler' };
+        const next = goal();
+        const missing = R.cost(state, next) - state.coins;
+        if (missing <= 0) return { text: `You can buy: ${SHOP[next].name}. ${SHOP[next].text}.`, press: 'goal' };
+        const worth = Object.keys(CROPS).reduce((total, id) => total + (state.silo[id] ? R.saleValue(state, id, state.silo[id], now) : 0), 0);
+        if (worth >= missing) return { text: `Sell your crops, and you can buy: ${SHOP[next].name}.`, press: 'sell' };
+        const wheatCoins = CROPS.wheat.seed * 3; // enough to be worth choosing it for
+        if (state.coins < wheatCoins && worth >= wheatCoins) return { text: 'Your crops are in the silo. Sell them, so you can buy better seeds.', press: 'sell' };
+        if (firstTile((tile, i) => R.isRipe(state, i, now)) !== -1) {
+            if (tool !== 'hand') return { text: 'Ripe crops sparkle. Choose the hand to harvest.', press: 'hand' };
+            if (state.harvests < 12) return { text: 'Harvest quickly one after another for a combo: it pays extra.' };
+        } else if (state.harvests < 12) {
+            const dry = firstDry(now);
+            if (dry !== -1) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: wet crops grow twice as fast.');
+        }
+        if (seed === 'radish' && state.coins >= wheatCoins) {
+            return { text: `You can afford wheat now. It sells for ${CROPS.wheat.sells} coins, a radish for ${CROPS.radish.sells}.`, press: 'seed-wheat' };
+        }
+        if (firstTile((tile) => tile.tilled && tile.crop === null) !== -1 && state.coins < CROPS[seed].seed) {
+            return { text: `You can't afford more ${CROPS[seed].name.toLowerCase()} right now. Radish seeds are free.`, press: 'seed-radish' };
+        }
+        if (firstTile((tile) => tile.crop !== null) === -1) {
+            const bare = firstTile((tile) => tile.tilled);
+            return bare !== -1 ? withTool('hand', bare, 'Plant something again.', 'Choose the hand to plant something again.')
+                : withTool('hand', firstTile(() => true), 'The soil has to be tilled again after a harvest.', 'Choose the hand to till the soil again.');
+        }
+        return { text: '' };
+    }
+
+    /** The empty tile where a sprinkler waters the most others, or -1 when something grows everywhere. */
+    function bestForSprinkler() {
+        const reach = (i) => [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => R.beside(state, i, cols, rows))).filter((n) => n !== -1).length;
+        return state.tiles.reduce((best, tile, i) => {
+            if (!tile || tile.crop !== null || tile.sprinkler) return best;
+            return best === -1 || reach(i) > reach(best) ? i : best;
+        }, -1);
+    }
+
+    let step = { text: '' }; // what nextStep() gave the last time
+
+    function renderNote() {
+        step = nextStep();
+        put('note', message.until > clock() ? message.text : step.text);
+        for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === step.press);
+    }
+
+    /** The line on the picture, about loading and saving. */
     function setStatus(text, isError = false) {
-        if (find('status').textContent !== text) find('status').textContent = text;
+        put('status', text);
         find('status').classList.toggle('is-error', isError);
     }
 
     function render() {
         const now = clock();
-        find('coins').textContent = number(state.coins);
+        put('coins', number(state.coins));
+        put('coins-unit', state.coins === 1 ? 'coin' : 'coins');
         const combo = state.combo.until > now ? R.comboPercent(state) : 0;
-        find('buffs').textContent = [
+        put('buffs', [
             combo ? `Combo +${combo}%` : '',
             state.growthUntil > now ? `Growth ×${CONFIG.goldenGrowth} for ${duration(state.growthUntil - now)}` : '',
             state.priceUntil > now ? `Prices ×2 for ${duration(state.priceUntil - now)}` : '',
-        ].filter(Boolean).join(' · ');
+        ].filter(Boolean).join(' · '));
         if (saveFailures) setStatus(needsReload ? 'Couldn\'t save. Reload the page to carry on.' : 'Couldn\'t save, trying again soon. Don\'t close the tab yet.', true);
-        else setStatus(message.until > now ? message.text : hint());
+        else setStatus('');
         renderTools();
         renderSeeds();
         renderSilo();
         renderShop();
         renderView();
+        renderNote();
     }
 
     // ----- The popups
 
-    const playingTime = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+    /** 4:07, or 1:04:07 from an hour up */
+    function playingTime(ms) {
+        const [hours, minutes, seconds] = [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60];
+        const two = (value) => String(value).padStart(2, '0');
+        return hours ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
+    }
 
     function renderStats() {
         // Sorted, as the server gives them back in any order
@@ -486,6 +814,17 @@
     for (const popup of root.querySelectorAll('[data-farm-popup]')) {
         popup.addEventListener('click', (event) => {
             if (event.target === popup || event.target.closest('[data-farm-close]')) popup.close();
+        });
+    }
+
+    for (const box of root.querySelectorAll('[data-farm-setting]')) {
+        const name = box.dataset.farmSetting;
+        box.checked = settings[name];
+        box.addEventListener('change', () => {
+            settings[name] = box.checked;
+            if (name === 'tips' && box.checked) settings.seen = []; // turned on again: all of them, from the start
+            saveSettings();
+            if (isPlaying) render();
         });
     }
 
@@ -655,11 +994,19 @@
     // ----- Running
 
     let rendered = 0;
+    let painted = 0;
+    let isInView = true; // on a phone the farm can be scrolled out of view, and then it isn't drawn
     function frame(time) {
         if (!isPlaying) return;
         const now = clock();
         R.advance(state, now);
-        scene.draw(state, now, { hover, still: hbHubEffects.reducedMotion.matches });
+        const still = hbHubEffects.reducedMotion.matches;
+        if (isInView && (!still || isDirty || time - painted > STILL_MS)) {
+            painted = time;
+            isDirty = false;
+            const tile = picked !== -1 ? picked : hover;
+            scene.draw(state, now, { hover: tile, area: areaOf(tile), point: step.tile ?? -1, tool, still, bars: settings.bars });
+        }
         if (time - rendered > RENDER_MS) {
             rendered = time;
             render();
@@ -674,15 +1021,32 @@
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
         let fitted = 0;
         new ResizeObserver(() => {
+            scene.resize();
+            isDirty = true;
             if (canvas.clientWidth === fitted) return;
             fitted = canvas.clientWidth;
             scene.fit(state);
             renderView();
         }).observe(canvas);
+        new IntersectionObserver((entries) => { isInView = entries.at(-1).isIntersecting; }).observe(canvas);
         scene.fit(state);
         scene.walkTo(0);
+        welcomeBack();
         render();
         requestAnimationFrame(frame);
+    }
+
+    /** For someone who was away for a while: how long, and what's waiting. */
+    function welcomeBack() {
+        const now = clock();
+        const away = now - state.lastAction;
+        if (state.harvests === 0 || away < AWAY_MS) return;
+        const ripe = state.tiles.filter((tile, i) => tile && R.isRipe(state, i, now)).length;
+        const growing = state.tiles.filter((tile) => tile && tile.crop !== null).length - ripe;
+        let waiting = 'Your soil is ready for something new.';
+        if (ripe) waiting = `${plural(ripe, 'crop')} got ripe while you were away.`;
+        else if (growing) waiting = `${plural(growing, 'crop')} ${growing === 1 ? 'is' : 'are'} still growing.`;
+        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}! ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
     }
 
     const [leftKeys, left] = readRuns();
