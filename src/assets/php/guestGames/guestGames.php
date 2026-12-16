@@ -395,6 +395,7 @@ function hbHubGuestStructuredData(array $game): string
         'operatingSystem' => 'Any',
         'isAccessibleForFree' => true,
         'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'DKK'],
-        'publisher' => ['@type' => 'Organization', 'name' => 'HB Hub', 'url' => HBHUB_GUEST_SITE . '/'],
+        // The "@id" is the Organization on the frontpage (index.php), so search engines know it's the same one
+        'publisher' => ['@type' => 'Organization', '@id' => HBHUB_GUEST_SITE . '/#organization', 'name' => 'HB Hub', 'url' => HBHUB_GUEST_SITE . '/'],
     ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
 }
