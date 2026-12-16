@@ -99,15 +99,24 @@
     z-index: 1;
     background: radial-gradient(circle, #ff932c80, #ea3d222e 60%, transparent 74%);
 }
-#fleet .chart > .hit.sunk { background: #73291933; }
-#fleet .chart > .vessel.wreck { filter: grayscale(.7) brightness(.8) drop-shadow(0 2px 2px #081723); }
+#fleet .sea > .hit.sunk { background: #02182b40; box-shadow: none; }
+#fleet .chart .wreck {
+    opacity: .53;
+    filter: grayscale(1) brightness(.84) contrast(1.15);
+}
+@media (prefers-reduced-motion: no-preference) {
+    #fleet .chart .sinking { animation: fleet-sink .85s ease-out; }
+}
+@keyframes fleet-sink {
+    from { opacity: 1; filter: brightness(1.4) drop-shadow(0 0 6px #ff8e38); }
+    to { opacity: .53; filter: grayscale(1) brightness(.84) contrast(1.15); }
+}
 .fleet-fire {
     font: 1.15em/1 "Segoe UI Emoji", sans-serif;
     filter: drop-shadow(0 0 4px #ff5515);
     transform-origin: bottom;
     animation: fleet-flare .65s ease-in-out infinite alternate;
 }
-.sunk .fleet-fire { font-size: .73em; align-self: end; }
 @keyframes fleet-flare {
     from { transform: scale(.88, .85) rotate(-5deg); }
     to { transform: scale(1.05, 1.1) rotate(5deg); }

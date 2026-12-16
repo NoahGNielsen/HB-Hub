@@ -91,6 +91,7 @@
                         error.textContent = 'Invitation sent.';
                         get('invite').reset();
                     }
+                    const previous = room?.id === data.id ? room : null;
                     room = data;
                     sizes = data.sizes;
                     view = data.view;
@@ -98,7 +99,7 @@
                     game.hidden = false;
                     error = get('notice');
                     document.getElementById('fleet').classList.toggle('depth', view === '3D' && !(data.depth > 1));
-                    render();
+                    render(previous);
                 } else {
                     if (room) showLobby();
                     for (const key of ['rooms', 'watch', 'invites']) listGames(key, data[key]);
@@ -322,7 +323,7 @@
         return panel;
     }
 
-    function draw(own, setup) {
+    function draw(own, setup, previousShots) {
         const panel = document.createElement('section');
         const heading = document.createElement('h3');
         const shots = own ? room.incoming : room.outgoing;
@@ -344,6 +345,15 @@
             offset += length;
             return group;
         });
+        const sunk = groups.map(group => group.length > 0 && group.every(i => shots[i] === 'hit'));
+        function markWreck(svg, index) {
+            if (!sunk[index]) return;
+            svg.classList.add('wreck');
+            // Animate the final hit only, never a redraw or a depth change.
+            if (previousShots && groups[index].some(i => previousShots[i] !== 'hit')) {
+                svg.classList.add('sinking');
+            }
+        }
         if (flat) {
             grid.classList.add('chart');
             grid.style.gridTemplateColumns = 'repeat(' + w + ', 1fr)';
@@ -360,7 +370,9 @@
                 if (occupied) tile.dataset.ship = groups.findIndex(group => group.includes(i));
             }
             tile.className = result === 'hit' ? 'hit' : occupied ? 'ship' : result !== undefined ? 'miss' : '';
-            if (result === 'hit') {
+            if (sunk[revealed]) {
+                tile.classList.add('sunk');
+            } else if (result === 'hit') {
                 const fire = document.createElement('span');
                 fire.className = 'fleet-fire';
                 fire.setAttribute('aria-hidden', 'true');
@@ -370,7 +382,7 @@
             tile.title = coordinate(i);
             if (occupied && !setup) {
                 tile.title += ' · ' + modelName(revealed);
-                if (groups[revealed].every(cell => shots[cell] === 'hit')) tile.classList.add('sunk');
+                if (sunk[revealed]) tile.title += ' · Sunk';
             }
             if (flat && i < base + w) tile.dataset.col = tile.title[0];
             if (flat && i % w === 0) tile.dataset.row = String(1 + (i - base) / w);
@@ -413,7 +425,7 @@
             groups.forEach((group, index) => {
                 if (group.length && group.every(i => i >= base && i < base + w * w)) {
                     const ship = vessel(group, false, index);
-                    if (group.every(i => shots[i] === 'hit')) ship.classList.add('wreck');
+                    markWreck(ship, index);
                     grid.append(ship);
                 } else if (cube && group.some(i => i >= base && i < base + w * w)) {
                     // A vessel crossing layers occupies only one cell in this slice.
@@ -421,6 +433,7 @@
                     const icon = vessel(Array.from({length: group.length}, (_, i) => i), false, index);
                     icon.setAttribute('viewBox', '0 0 ' + group.length * 100 + ' 100');
                     icon.setAttribute('class', 'fleet-cross-section');
+                    markWreck(icon, index);
                     grid.children[cell - base].append(icon);
                 }
             });
@@ -433,7 +446,7 @@
         get(secondary ? 'defense' : 'maps').append(panel);
     }
 
-    function render() {
+    function render(previous = null) {
         get('host').hidden = !room.host || !!room.result;
         get('invite').hidden = !!room.opponent;
         get('spectators').checked = !!room.spectators;
@@ -492,9 +505,9 @@
             get('rotate').disabled = complete;
             get('vertical').hidden = !(room.depth > 1) || complete;
         } else if (room.ready && room.ships.length) {
-            draw(false, false);
+            draw(false, false, previous?.outgoing);
         }
-        if (setup || room.ships.length) draw(true, setup);
+        if (setup || room.ships.length) draw(true, setup, previous?.incoming);
     }
 
     lobby.querySelectorAll('[data-ai]').forEach(button => {
