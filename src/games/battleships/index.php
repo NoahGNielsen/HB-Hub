@@ -34,7 +34,10 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                     <ul class="lobby-facts"><li>1–2 players</li><li>2D or 3D</li><li>One shot per turn</li></ul>
                 </div>
                 <?php if ($fleetAvailable): ?>
-                    <div class="lobby-hero-actions"><a class="lobby-hero-btn" href="#rules">Rules</a></div>
+                    <div class="lobby-hero-actions">
+                        <a class="lobby-hero-btn" href="/games/battleships/leaderboard">Leaderboard</a>
+                        <a class="lobby-hero-btn" href="#rules">Rules</a>
+                    </div>
                 <?php endif; ?>
             </header>
             <?php if (!$fleetAvailable): ?>
@@ -51,6 +54,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                                 <input id="fleet-code" class="casino-input" name="code" maxlength="6" minlength="6" required
                                     autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M">
                                 <button class="casino-btn casino-btn-primary">Join</button>
+                                <button class="casino-btn" value="watch">Watch</button>
                             </div>
                         </form>
                         <p class="lobby-hint lobby-form-note">The code works for both 2D and 3D games.</p>
@@ -82,6 +86,10 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                                     <span class="lobby-option-text"><strong>With the code</strong><span class="lobby-hint">Only people with your code can join.</span></span>
                                 </label>
                             </fieldset>
+                            <label class="lobby-option">
+                                <input type="checkbox" name="spectators" checked>
+                                <span class="lobby-option-text"><strong>Allow spectators</strong><span class="lobby-hint">Only hits and misses are visible.</span></span>
+                            </label>
                             <button class="casino-btn casino-btn-primary lobby-submit">Open game</button>
                         </form>
                     </section>
@@ -95,6 +103,16 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                         </div>
                         <ul class="lobby-rooms" id="fleet-rooms"></ul>
                         <p class="lobby-empty" id="fleet-empty">Loading…</p>
+                    </section>
+                    <section class="lobby-panel lobby-list">
+                        <div class="lobby-panel-head"><h2>Games to watch</h2><span class="lobby-count" id="fleet-watch-count"></span></div>
+                        <ul class="lobby-rooms" id="fleet-watch"></ul>
+                        <p class="lobby-empty" id="fleet-watch-empty">No public games to watch right now.</p>
+                    </section>
+                    <section class="lobby-panel lobby-list" id="invites">
+                        <div class="lobby-panel-head"><h2>Your invites</h2><span class="lobby-count" id="fleet-invites-count"></span></div>
+                        <ul class="lobby-rooms" id="fleet-invites"></ul>
+                        <p class="lobby-empty" id="fleet-invites-empty">Invitations from other players will appear here.</p>
                     </section>
                     <section class="lobby-panel">
                         <div class="lobby-panel-head"><h2>Play against AI</h2></div>
@@ -134,6 +152,13 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                     <p id="fleet-log"></p>
                     <p id="fleet-shots" aria-live="polite"></p>
                     <p id="fleet-notice" role="alert"></p>
+                    <div id="fleet-host" hidden>
+                        <label><input id="fleet-spectators" type="checkbox"> Allow spectators</label>
+                        <form id="fleet-invite">
+                            <input class="casino-input" aria-label="Player username" placeholder="Username" maxlength="35" autocomplete="off" required>
+                            <button>Invite</button>
+                        </form>
+                    </div>
                 </div>
                 <div id="fleet-maps"></div>
                 <div class="fleet-side">
@@ -160,6 +185,14 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                     <button id="fleet-exit">Leave game</button>
                 </div>
             </div>
+            <dialog class="games-dialog" id="fleet-victory" aria-labelledby="fleet-victory-title">
+                <h2 id="fleet-victory-title">Victory!</h2>
+                <p id="fleet-summary"></p>
+                <form method="dialog" class="games-dialog-actions">
+                    <button>View board</button>
+                    <button id="fleet-return">Back to lobby</button>
+                </form>
+            </dialog>
         </section>
     </main>
     <?php $hbHubShowSiteFooter = false; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>

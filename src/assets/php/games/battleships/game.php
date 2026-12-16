@@ -127,7 +127,17 @@ function fleetMove(array &$state, int $seat, mixed $cell): void
 function fleetView(array $state, int $seat): array
 {
     $other = 1 - $seat;
+    $sunk = [];
+    $offset = 0;
+    foreach ($state['sizes'] ?? FLEET_LEGACY as $index => $length) {
+        $cells = array_slice($state['ships'][$other], $offset, $length);
+        $offset += $length;
+        if (count($cells) === $length && !array_diff($cells, array_keys($state['shots'][$seat]))) {
+            $sunk[$index] = $cells;
+        }
+    }
     return [
+        'sunk' => (object) $sunk,
         'sizes' => $state['sizes'] ?? FLEET_LEGACY,
         'lastShot' => $state['lastShot'][$seat] ?? null,
         'lastIncoming' => $state['lastShot'][$other] ?? null,
@@ -140,5 +150,24 @@ function fleetView(array $state, int $seat): array
         'incoming' => (object) $state['shots'][$other],
         'turn' => $state['turn'] === $seat,
         'result' => $state['winner'] === null ? null : ($state['winner'] === $seat ? 'You won!' : 'You lost'),
+    ];
+}
+
+// A separate allowlist for spectators. No fleet, sonar, code or ship identities.
+function fleetSpectatorView(array $state): array
+{
+    $visible = static fn (array $shots) => (object) array_map(
+        static fn ($value) => $value === 'hit' ? 'hit' : 'miss', $shots
+    );
+    return [
+        'watching' => true,
+        'players' => $state['names'],
+        'turn' => $state['turn'],
+        'sizes' => $state['sizes'] ?? FLEET_LEGACY,
+        'depth' => $state['depth'] ?? 1,
+        'width' => $state['width'] ?? 8,
+        'outgoing' => $visible($state['shots'][0]),
+        'incoming' => $visible($state['shots'][1]),
+        'result' => $state['winner'] === null ? null : $state['names'][$state['winner']] . ' won!',
     ];
 }

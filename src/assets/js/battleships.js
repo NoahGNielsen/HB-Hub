@@ -6,6 +6,47 @@
     let sizes = [];
     const shipNames = ['Carrier', 'Battleship', 'Destroyer', 'Submarine', 'Patrol boat'];
     let room = null;
+    let watching = null;
+    let announced = null;
+
+    function listGames(key, entries = []) {
+        const list = get(key);
+        const prefix = key === 'rooms' ? '' : key + '-';
+        list.replaceChildren();
+        get(prefix + 'count').textContent = entries.length || '';
+        get(prefix + 'empty').hidden = entries.length > 0;
+        if (key === 'rooms') get('empty').textContent = 'No public games waiting for players right now.';
+        for (const entry of entries) {
+            const row = document.createElement('li');
+            row.className = 'lobby-room';
+            const info = document.createElement('div');
+            info.className = 'lobby-room-text';
+            const name = document.createElement('strong');
+            name.className = 'lobby-room-name';
+            name.textContent = key === 'watch' ? entry.userName + ' vs ' + entry.opponent : entry.userName;
+            const label = document.createElement('span');
+            label.className = 'lobby-hint';
+            label.textContent = entry.roomView + (key === 'watch' ? ' · In progress' : ' · 1/2 players');
+            info.append(name, label);
+            const join = document.createElement('button');
+            join.className = 'casino-btn casino-btn-primary';
+            join.textContent = key === 'watch' ? 'Watch' : 'Join';
+            join.onclick = () => send(key === 'watch' ? 'watch' : 'join', {id: Number(entry.roomId), view: entry.roomView});
+            row.append(info, join);
+            list.append(row);
+        }
+    }
+
+    function showLobby() {
+        watching = room = null;
+        last = '';
+        game.hidden = true;
+        error = get('error');
+        lobby.hidden = false;
+        get('join').reset();
+        get('invite').reset();
+        get('victory').close();
+    }
     let view = '2D';
     let lines = [];
     let step = 1;
@@ -29,19 +70,26 @@
                 });
                 const data = await response.json();
                 if (data.error) {
+                    if (action === 'watch' && watching) showLobby();
+                    if (action === 'spectators') get('spectators').checked = room.spectators;
                     error.textContent = data.error;
                     return;
                 }
                 if (action !== 'poll' || error.dataset.network) error.textContent = '';
                 delete error.dataset.network;
                 const key = JSON.stringify(data);
-                if (action === 'poll' && key === last) return;
+                if ((action === 'poll' || action === 'watch') && key === last) return;
                 last = key;
                 if (data.id) {
                     if (room?.id !== data.id) {
                         lines = [];
                         step = 1;
                         layers.own = layers.enemy = 0;
+                    }
+                    if (data.watching) watching = extra;
+                    if (action === 'invite') {
+                        error.textContent = 'Invitation sent.';
+                        get('invite').reset();
                     }
                     room = data;
                     sizes = data.sizes;
@@ -52,37 +100,8 @@
                     document.getElementById('fleet').classList.toggle('depth', view === '3D' && !(data.depth > 1));
                     render();
                 } else {
-                    if (room) {
-                        room = null;
-                        game.hidden = true;
-                        error = get('error');
-                        lobby.hidden = false;
-                        get('join').reset();
-                    }
-                    const list = get('rooms');
-                    list.replaceChildren();
-                    get('count').textContent = data.rooms.length || '';
-                    get('empty').hidden = data.rooms.length > 0;
-                    get('empty').textContent = 'No public games waiting for players right now. Open a public game to appear here.';
-                    for (const entry of data.rooms) {
-                        const row = document.createElement('li');
-                        row.className = 'lobby-room';
-                        const info = document.createElement('div');
-                        info.className = 'lobby-room-text';
-                        const name = document.createElement('strong');
-                        name.className = 'lobby-room-name';
-                        name.textContent = entry.userName;
-                        const label = document.createElement('span');
-                        label.className = 'lobby-hint';
-                        label.textContent = entry.roomView + ' · 1/2 players';
-                        info.append(name, label);
-                        const join = document.createElement('button');
-                        join.className = 'casino-btn casino-btn-primary';
-                        join.textContent = 'Join';
-                        join.onclick = () => send('join', {id: Number(entry.roomId), view: entry.roomView});
-                        row.append(info, join);
-                        list.append(row);
-                    }
+                    if (room) showLobby();
+                    for (const key of ['rooms', 'watch', 'invites']) listGames(key, data[key]);
                 }
             } catch {
                 error.dataset.network = 'true';
@@ -174,36 +193,66 @@
         render();
     }
 
-    // One transparent SVG per vessel. The ordered cells preserve orientation even
-    // when two ships touch. Only the player's own cells are available here.
-    function vessel(cells, preview = false) {
+    function modelName(index) {
+        return sizes.length === 5 ? shipNames[index] : ({4: 'Battleship', 3: 'Destroyer', 2: 'Patrol boat'})[sizes[index]];
+    }
+
+    // Top-down silhouettes in units of 100 per square. All artwork faces right.
+    function hull(model) {
+        if (model === 'Carrier') {
+            return `<path d="M8 16H178L215 6H417L490 24V76L457 89H22L8 76Z" fill="#8095aa" stroke="#132f46" stroke-width="6"/>
+                <path d="M21 27L464 21V72L21 79Z" fill="#344c66"/>
+                <path d="M29 33H470M29 72L463 66" stroke="#f9faf3" stroke-width="3"/>
+                <path d="M33 53L460 47" stroke="#ffce55" stroke-width="4" stroke-dasharray="17 10"/>
+                <path d="M42 37V68M51 37V68M60 37V68M442 32V62M451 32V62" stroke="white" stroke-width="4"/>
+                <rect x="232" y="7" width="93" height="23" rx="6" fill="#dbeaf2" stroke="#203b50" stroke-width="4"/>
+                <path d="M250 19H305" stroke="#287392" stroke-width="8"/>
+                ${[100,160,346,401].map(x => `<path transform="translate(${x} 60) rotate(-24)" d="M-21 -4H-4L-9 -21H-1L9 -4L24 0L9 4L-1 21H-9L-4 4H-21Z" fill="#f3f6f9" stroke="#213848" stroke-width="2"/>`).join('')}`;
+        }
+        if (model === 'Submarine') {
+            return `<path d="M34 50L14 12H39L65 40L80 50L65 60L39 88H14Z" fill="#728596" stroke="#0c2536" stroke-width="4"/>
+                <path d="M7 50Q101 5 248 19C305 24 305 76 248 81Q101 95 7 50Z" fill="#16293a" stroke="#9fb4c5" stroke-width="4"/>
+                <path d="M46 47Q145 16 251 27Q280 30 284 47Z" fill="#42586c"/>
+                <rect x="132" y="34" width="71" height="32" rx="15" fill="#8599aa" stroke="#0d1f2c" stroke-width="4"/>
+                <rect x="143" y="41" width="48" height="18" rx="8" fill="#23374a"/>
+                <circle cx="181" cy="50" r="5" fill="#ffbc51"/>
+                <path d="M237 22Q249 50 237 78" stroke="#ffb751" stroke-width="6" fill="none"/>`;
+        }
+        if (model === 'Patrol boat') {
+            return `<path d="M16 17H115Q160 20 195 50Q160 80 115 83H16Z" fill="#f6eee0" stroke="#10334a" stroke-width="6"/>
+                <path d="M128 23L151 31L126 79H101Z" fill="#f35627"/>
+                <path d="M10 26V43M10 57V74" stroke="#172733" stroke-width="15"/>
+                <rect x="45" y="26" width="63" height="48" rx="9" fill="#ff9a32" stroke="#753d24" stroke-width="4"/>
+                <path d="M86 30H101V70H86Z" fill="#164361"/>
+                <circle cx="157" cy="50" r="7" fill="#385163"/>`;
+        }
+        const heavy = model === 'Battleship';
+        const length = heavy ? 400 : 300;
+        const mid = length / 2;
+        return `<g transform="translate(0 ${heavy ? 0 : 11}) scale(1 ${heavy ? 1 : .78})">
+            <path d="M12 25L75 11H${length-115}Q${length-40} 15 ${length-5} 50Q${length-40} 85 ${length-115} 89H75L12 75Z"
+                fill="${heavy ? '#93a3b2' : '#79c5cc'}" stroke="#102b41" stroke-width="6"/>
+            <path d="M21 32L75 19H${length-103}L${length-26} 50H21Z" fill="#dbe4e9"/>
+            <rect x="${mid-47}" y="22" width="90" height="56" rx="10" fill="#3c536c"/>
+            <rect x="${mid+7}" y="18" width="29" height="64" rx="7" fill="#f4f4ed"/>
+            <path d="M${mid+26} 27V73" stroke="#177d94" stroke-width="9"/>
+            <circle cx="${mid-20}" cy="50" r="17" fill="#152b3c" stroke="#76899c" stroke-width="6"/>
+            ${(heavy ? [57,118,282,341] : [59,236]).map(x => `<g transform="translate(${x} 50) rotate(${x < mid ? 180 : 0})">
+                <path d="M0 -7H38M0 7H38" stroke="#283b4c" stroke-width="5"/>
+                <rect x="-20" y="-19" width="38" height="38" rx="12" fill="#65798c" stroke="#273d52" stroke-width="4"/>
+                <path d="M-11 -9H10" stroke="#bccddc" stroke-width="5"/></g>`).join('')}</g>`;
+    }
+
+    function vessel(cells, preview = false, index = lines.length) {
         const w = room.width;
-        const d = cells[1] - cells[0];
-        const angle = [1, w, -1, -w].indexOf(d) * 90;
-        const length = cells.length * 100;
+        const angle = [1, w, -1, -w].indexOf(cells[1] - cells[0]) * 90;
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 ' + w * 100 + ' ' + w * 100);
         svg.setAttribute('aria-hidden', 'true');
         svg.setAttribute('class', preview ? 'vessel preview' : 'vessel');
         const x = (cells[0] % w) * 100 + 50;
-        const y = Math.floor(cells[0] / w) * 100 + 50;
-        const deck = length - 60;
-        svg.innerHTML = `
-            <g transform="translate(${x} ${y}) rotate(${angle}) translate(-50 -50)">
-                <path d="M12 19 Q4 50 12 81 H${deck} Q${length-19} 74 ${length-5} 50 Q${length-19} 26 ${deck} 19Z"
-                      fill="#7293ab" stroke="#09283c" stroke-width="6"/>
-                <path d="M19 26 H${deck} L${length-16} 50 H16Z" fill="#c6dae4"/>
-                <path d="M21 32 H${deck} M21 68 H${deck}" stroke="#e5f6ff" stroke-width="3"/>
-                <rect x="28" y="37" width="38" height="26" rx="5" fill="#24435b"/>
-                <path d="M34 42H60 M34 50H60 M34 58H60" stroke="#9ebed2" stroke-width="3"/>
-                ${cells.slice(2).map((_, i) => `<rect x="${90+i*100}" y="34" width="62" height="32" rx="7"
-                    fill="#456579" stroke="#d4e6ed" stroke-width="4"/>`).join('')}
-                <g transform="translate(${length-100} 50)">
-                    <rect x="-24" y="-23" width="45" height="46" rx="9" fill="#ecf7f9" stroke="#426277" stroke-width="4"/>
-                    <path d="M10 -16V16" stroke="#14607a" stroke-width="9"/>
-                    <circle cx="-8" r="8" fill="#f3a347"/>
-                </g>
-            </g>`;
+        const y = (Math.floor(cells[0] / w) % w) * 100 + 50;
+        svg.innerHTML = `<g transform="translate(${x} ${y}) rotate(${angle}) translate(-50 -50)">${hull(modelName(index))}</g>`;
         return svg;
     }
 
@@ -278,8 +327,9 @@
         const heading = document.createElement('h3');
         const shots = own ? room.incoming : room.outgoing;
         const hits = Object.values(shots).filter(value => value === 'hit').length;
-        heading.textContent = setup ? 'Your fleet' : (own ? 'Your fleet' : 'Enemy waters') + ' · ' + hits + '/' + sizes.reduce((sum, size) => sum + size, 0) + ' hits';
-        const ships = setup ? lines.flatMap(parts) : room.ships;
+        const title = room.watching ? room.players[own ? 0 : 1] : own ? 'Your fleet' : 'Enemy waters';
+        heading.textContent = setup ? 'Your fleet' : title + ' · ' + hits + '/' + sizes.reduce((sum, size) => sum + size, 0) + ' hits';
+        const ships = setup ? lines.flatMap(parts) : own ? room.ships ?? [] : [];
         const grid = document.createElement('div');
         grid.className = 'sea';
         const w = room.width;
@@ -288,7 +338,8 @@
         const side = own ? 'own' : 'enemy';
         const base = layers[side] * w * w;
         let offset = 0;
-        const groups = sizes.map(length => {
+        const groups = sizes.map((length, index) => {
+            if (!own) return room.sunk?.[index] ?? [];
             const group = ships.slice(offset, offset + length);
             offset += length;
             return group;
@@ -299,17 +350,28 @@
         }
         for (let i = base; i < base + w * w; i++) {
             const result = shots[i];
-            const occupied = own && ships.includes(i);
+            const revealed = groups.findIndex(group => group.includes(i));
+            const occupied = revealed >= 0;
             const active = setup ? (occupied || lines.length < sizes.length) :
-                !own && !room.result && room.turn && room.ready && result === undefined;
+                !room.watching && !own && !room.result && room.turn && room.ready && result === undefined;
             const tile = document.createElement(active ? 'button' : 'span');
             if (setup) {
                 tile.dataset.cell = i;
                 if (occupied) tile.dataset.ship = groups.findIndex(group => group.includes(i));
             }
             tile.className = result === 'hit' ? 'hit' : occupied ? 'ship' : result !== undefined ? 'miss' : '';
-            tile.textContent = result === 'hit' ? '×' : result ?? '';
+            if (result === 'hit') {
+                const fire = document.createElement('span');
+                fire.className = 'fleet-fire';
+                fire.setAttribute('aria-hidden', 'true');
+                fire.textContent = '🔥';
+                tile.append(fire);
+            } else tile.textContent = result === 'miss' ? '•' : result ?? '';
             tile.title = coordinate(i);
+            if (occupied && !setup) {
+                tile.title += ' · ' + modelName(revealed);
+                if (groups[revealed].every(cell => shots[cell] === 'hit')) tile.classList.add('sunk');
+            }
             if (flat && i < base + w) tile.dataset.col = tile.title[0];
             if (flat && i % w === 0) tile.dataset.row = String(1 + (i - base) / w);
             tile.setAttribute('aria-label', tile.title + ' ' + (tile.className || 'unknown') + ' ' + tile.textContent);
@@ -347,20 +409,54 @@
             }
             grid.append(tile);
         }
-        if (flat && own) {
-            for (const group of groups) {
-                if (group.length && group.every(i => i >= base && i < base + w * w)) grid.append(vessel(group));
-            }
+        if (flat) {
+            groups.forEach((group, index) => {
+                if (group.length && group.every(i => i >= base && i < base + w * w)) {
+                    const ship = vessel(group, false, index);
+                    if (group.every(i => shots[i] === 'hit')) ship.classList.add('wreck');
+                    grid.append(ship);
+                } else if (cube && group.some(i => i >= base && i < base + w * w)) {
+                    // A vessel crossing layers occupies only one cell in this slice.
+                    const cell = group.find(i => i >= base && i < base + w * w);
+                    const icon = vessel(Array.from({length: group.length}, (_, i) => i), false, index);
+                    icon.setAttribute('viewBox', '0 0 ' + group.length * 100 + ' 100');
+                    icon.setAttribute('class', 'fleet-cross-section');
+                    grid.children[cell - base].append(icon);
+                }
+            });
         }
         if (setup) groups.forEach((group, index) => attachArrow(grid, group, index, base));
         panel.append(heading);
         if (cube) panel.append(depthPicker(side, own ? ships : [], shots));
         panel.append(grid);
-        const secondary = own && !setup && room.ready && room.ships.length;
+        const secondary = own && (room.watching || (!setup && room.ready && room.ships.length));
         get(secondary ? 'defense' : 'maps').append(panel);
     }
 
     function render() {
+        get('host').hidden = !room.host || !!room.result;
+        get('invite').hidden = !!room.opponent;
+        get('spectators').checked = !!room.spectators;
+        get('exit').textContent = room.watching ? 'Stop watching' : room.result ? 'Back to lobby' : 'Leave game';
+        get('setup').hidden = true;
+        get('maps').replaceChildren();
+        get('defense').replaceChildren();
+        if (room.watching) {
+            game.querySelector('h2').textContent = 'Watching · ' + view;
+            get('log').textContent = room.result || room.players[room.turn] + ' to play';
+            get('shots').textContent = 'Hits and misses only. Both fleets are hidden.';
+            get('rules').textContent = 'Each player takes one shot per turn. The first to sink the opposing fleet wins.';
+            draw(false, false);
+            draw(true, false);
+            return;
+        }
+        if (room.result === 'You won!' && announced !== room.id) {
+            announced = room.id;
+            get('summary').textContent = Object.keys(room.sunk).length === sizes.length
+                ? 'You sank the entire fleet in ' + Object.keys(room.outgoing).length + ' shots!'
+                : room.opponent + ' left the game.';
+            get('victory').showModal();
+        }
         const setup = !room.ships.length && !room.result;
         const status = room.result || (setup ? 'Place your fleet' : !room.opponent ? 'Waiting for a player'
             : !room.ready ? 'Waiting for the other fleet' : room.turn ? 'Your turn' : 'Opponent’s turn');
@@ -368,13 +464,13 @@
         get('log').textContent = [room.code && 'Code ' + room.code, room.opponent && 'Against ' + room.opponent,
             setup && room.ready && 'Opponent ready'].filter(Boolean).join(' · ');
         get('setup').hidden = !setup;
+        const wrecks = Object.keys(room.sunk ?? {}).map(i => modelName(Number(i)));
+        if (wrecks.length) get('log').textContent += ' · Sunk: ' + wrecks.join(', ');
         get('shots').textContent = [['You', room.lastShot], ['Opponent', room.lastIncoming]]
             .filter(([, shot]) => shot)
             .map(([who, shot]) => who + ' · ' + coordinate(shot.cell) + ' · ' + shot.outcome).join('\n');
         get('rules').textContent = 'Place ' + sizes.length + ' ships of lengths ' + sizes.join(', ') +
             '. Take one shot per turn. Sink the entire opposing fleet to win.';
-        get('maps').replaceChildren();
-        get('defense').replaceChildren();
         if (setup) {
             const complete = lines.length === sizes.length;
             get('snap').textContent = '';
@@ -407,11 +503,11 @@
     get('create').onsubmit = event => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
-        send('create', {type: fields.get('type'), view: fields.get('view')});
+        send('create', {type: fields.get('type'), view: fields.get('view'), spectators: fields.has('spectators')});
     };
     get('join').onsubmit = event => {
         event.preventDefault();
-        send('join', {code: get('code').value.trim()});
+        send(event.submitter?.value === 'watch' ? 'watch' : 'join', {code: get('code').value.trim()});
     };
     document.addEventListener('keydown', event => {
         if (game.hidden || get('setup').hidden || pending || event.defaultPrevented ||
@@ -446,11 +542,26 @@
     };
     get('undo').onclick = () => { lines.pop(); error.textContent = ''; render(); };
     get('ready').onclick = () => send('place', {lines});
+    get('invite').onsubmit = event => {
+        event.preventDefault();
+        send('invite', {name: get('invite').querySelector('input').value.trim()});
+    };
+    get('spectators').onchange = event => send('spectators', {on: event.target.checked ? 'on' : 'off'});
+    get('return').onclick = () => send('leave');
     get('exit').onclick = () => {
+        if (watching) {
+            if (!pending) {
+                showLobby();
+                send('poll');
+            }
+            return;
+        }
         if (room.result || !room.opponent || confirm('Leave this game and concede?')) send('leave');
     };
     send('poll');
     setInterval(() => {
-        if (!document.hidden && (!lobby.hidden || (room && !room.result && room.code))) send('poll');
+        if (document.hidden) return;
+        if (watching && !room.result) send('watch', watching);
+        else if (!lobby.hidden || (room && !room.result && room.code)) send('poll');
     }, 2500);
 })();

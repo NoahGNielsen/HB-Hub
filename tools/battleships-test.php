@@ -4,11 +4,16 @@ require_once __DIR__ . '/../src/assets/php/games/battleships/room.php';
 if (ini_get('zend.assertions') != 1) {
     throw new RuntimeException('Enable assertions with -d zend.assertions=1');
 }
+function hbHubNotify(PDO $db, int $userId, string $type, int $from, array $data): void
+{
+    assert($type === 'games.battleshipsInvite' && $userId === 2 && $from === 1);
+}
 $db = new PDO('sqlite::memory:');
-$db->exec('CREATE TABLE `HBHub-Users` (userId INTEGER PRIMARY KEY, userName TEXT);
-    INSERT INTO `HBHub-Users` VALUES (1,"One"), (2,"Two"), (3,"Three");
-    CREATE TABLE `HBHub-BattleshipsRooms` (roomId INTEGER PRIMARY KEY, roomType INTEGER, roomPhase INTEGER,
+$db->exec('CREATE TABLE `HBHub-Users` (userId INTEGER PRIMARY KEY, userName TEXT, userStatus INTEGER DEFAULT 1, userSettings TEXT);
+    INSERT INTO `HBHub-Users` (userId,userName) VALUES (1,"One"), (2,"Two"), (3,"Three");
+    CREATE TABLE `HBHub-BattleshipsRooms` (roomId INTEGER PRIMARY KEY AUTOINCREMENT, roomType INTEGER, roomPhase INTEGER,
         roomView TEXT, roomCode TEXT UNIQUE, roomState TEXT, updatedAt TEXT);
+    CREATE TABLE `HBHub-BattleshipsResults` (roomId INTEGER, userId INTEGER, roomView TEXT, playerWon INTEGER, shots INTEGER, PRIMARY KEY(roomId,userId));
     CREATE TABLE `HBHub-BattleshipsSeats` (userId INTEGER PRIMARY KEY, roomId INTEGER, seatNumber INTEGER,
         seatLastSeenTimestamp TEXT, UNIQUE(roomId, seatNumber))');
 
@@ -67,13 +72,27 @@ foreach (['2D', '3D'] as $view) {
         assert(count($rooms) === (int) ($type === 'public'));
         request(1, 'place', ['lines' => [[7, 1], [0, $w], [1, $w], [33, 1], [43, 1]]], true);
         request(1, 'place', ['lines' => [[0, 1], [0, $w], [1, $w], [33, 1], [43, 1]]], true);
+        request(1, 'invite', ['name' => 'Two']);
+        request(1, 'invite', ['name' => 'Two'], true);
+        assert(count(request(2, 'poll')['invites']) === 1);
+        assert(request(3, 'poll')['invites'] === []);
         request(1, 'place', $a);
         request(1, 'move', ['cell' => 7], true);
-        if ($type === 'code') request(2, 'join', [], true);
+        if ($type === 'code') request(3, 'join', [], true);
         $join = request(2, 'join', $type === 'code' ? ['code' => strtolower($host['code']), 'view' => $otherView] : []);
         assert($join['view'] === $view && $join['ready'] && $join['ships'] === [] && count((array) $join['incoming']) === 0);
         request(3, 'join', ['code' => $host['code']], true);
+        $watch = ['code' => $host['code']];
+        request(3, 'watch', $watch, true);
         request(2, 'place', $b);
+        request(2, 'watch', $watch, true);
+        request(2, 'spectators', ['on' => 'off'], true);
+        request(1, 'spectators', ['on' => 'off']);
+        request(3, 'watch', $watch, true);
+        request(1, 'spectators', ['on' => 'on']);
+        assert(count(request(3, 'poll')['watch']) === (int) ($type === 'public'));
+        if ($type === 'code') request(3, 'watch', [], true);
+        request(3, 'move', ['cell' => 44], true);
         request(2, 'place', $a, true);
         request(2, 'move', ['cell' => 0], true);
         request(1, 'move', ['cell' => $last + 1], true);
@@ -83,6 +102,10 @@ foreach (['2D', '3D'] as $view) {
             assert($reply['ships'] === fleetPlace($a['lines'], $w, $depth));
             assert($reply['lastShot']['outcome'] === (in_array($i, [4, 8, 11, 14, 16]) ? 'Sunk!' : 'Hit'));
             assert(($reply['result'] !== null) === ($i === 16));
+            $public = request(3, 'watch', $watch);
+            assert(!isset($public['ships']) && !isset($public['sunk']) && !isset($public['code']));
+            assert(count((array) $reply['sunk']) === count(array_filter([4,8,11,14,16], fn ($end) => $i >= $end)));
+            if ($i > 0) assert(((array) $public['incoming'])[56] === 'miss');
             if ($i < 16) request(2, 'move', ['cell' => 56 + $i]);
         }
         assert($reply['result'] === 'You won!');
@@ -99,4 +122,15 @@ foreach (['2D', '3D'] as $view) {
     assert($reply['result'] !== null);
     request(1, 'leave');
 }
+assert((int) $db->query('SELECT COUNT(*) FROM `HBHub-BattleshipsResults`')->fetchColumn() === 8);
+$id = request(1, 'create', ['type' => 'code'])['id'];
+request(1, 'invite', ['name' => 'Two']);
+request(2, 'join');
+request(1, 'place', $a);
+request(2, 'place', $b);
+request(1, 'move', ['cell' => 33]);
+request(2, 'move', ['cell' => 43]);
+request(1, 'leave');
+request(2, 'leave');
+assert((int) $db->query('SELECT COUNT(*) FROM `HBHub-BattleshipsResults` WHERE shots IS NULL')->fetchColumn() === 2);
 echo "Lobby, placement, turns and AI passed in both views.\n";

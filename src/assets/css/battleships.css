@@ -95,7 +95,33 @@
     filter: drop-shadow(0 3px 2px #03172780);
 }
 #fleet .chart > .preview { opacity: .7; }
-#fleet .chart > .hit { z-index: 1; background: radial-gradient(circle, #ffa36d 49%, #ab4025 51%, transparent 57%); }
+#fleet .chart > .hit {
+    z-index: 1;
+    background: radial-gradient(circle, #ff932c80, #ea3d222e 60%, transparent 74%);
+}
+#fleet .chart > .hit.sunk { background: #73291933; }
+#fleet .chart > .vessel.wreck { filter: grayscale(.7) brightness(.8) drop-shadow(0 2px 2px #081723); }
+.fleet-fire {
+    font: 1.15em/1 "Segoe UI Emoji", sans-serif;
+    filter: drop-shadow(0 0 4px #ff5515);
+    transform-origin: bottom;
+    animation: fleet-flare .65s ease-in-out infinite alternate;
+}
+.sunk .fleet-fire { font-size: .73em; align-self: end; }
+@keyframes fleet-flare {
+    from { transform: scale(.88, .85) rotate(-5deg); }
+    to { transform: scale(1.05, 1.1) rotate(5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fleet-fire { animation: none; }
+}
+#fleet-host { margin-top: 12px; }
+#fleet-host label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#fleet-invite { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+#fleet-invite input { min-width: 0; flex: 1; }
+#fleet-victory { text-align: center; background: linear-gradient(145deg,#136775,#102440); color: white; }
+#fleet-victory h2 { font-size: 2rem; color: #ffda81; }
+#fleet #fleet-return { background: #ff922f; color: #171d29; }
 #fleet .sea > .snap-cell { box-shadow: inset 0 0 0 3px #70ffe4; background: #70ffe455; }
 #fleet-shots { white-space: pre-line; font-size: .9rem; }
 #fleet-roster {
@@ -137,8 +163,10 @@
 #fleet .depth-picker .damaged { box-shadow: inset 0 -3px #ff935a; }
 #fleet .depth-picker button[aria-pressed=true] { border-color: #70ffe4; background: #17606c; }
 #fleet .chart .shaft:not(.hit) {
-    background: radial-gradient(circle, #f8b258 10%, #35556a 12% 25%, #d2e8ef 27% 37%, #70ffe4 39% 45%, transparent 47%);
+    background: radial-gradient(circle, #35556a 45%, #70ffe4 47% 52%, transparent 54%);
 }
+.fleet-cross-section { position: absolute; width: 95%; top: 34%; pointer-events: none; }
+.shaft .fleet-fire { z-index: 1; }
 
 /* Match the Matador board and side column while a room is open. */
 #fleet.casino.games {
