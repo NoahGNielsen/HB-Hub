@@ -10,9 +10,10 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
 <head>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
     <title>Battleships - HB Hub</title>
-    <?php foreach (['casino', 'games', 'battleships'] as $style): ?>
+    <?php foreach (['casino', 'games'] as $style): ?>
         <link rel="stylesheet" href="/assets/css/<?= $style ?>.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . "/assets/css/$style.css") ?>">
     <?php endforeach; ?>
+    <link rel="stylesheet" href="/assets/css/battleships.css?v=<?= hash_file('sha256', $_SERVER['DOCUMENT_ROOT'] . '/assets/css/battleships.css') ?>">
 </head>
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
