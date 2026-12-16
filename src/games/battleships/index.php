@@ -26,7 +26,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
             <div id="fleet-menu">
                 <?php foreach (['2D', '3D'] as $view): ?>
                     <fieldset>
-                        <legend><?= $view ?> Battleships</legend>
+                        <legend><?= $view ?> Battleships · <?= $view === '3D' ? '10×10×10' : '10×10' ?></legend>
                         <button data-view="<?= $view ?>" data-ai="yes">Player vs AI</button>
                         <button data-view="<?= $view ?>" data-ai="no">Player vs Player <small>Online lobby</small></button>
                     </fieldset>
@@ -51,6 +51,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                 <div id="fleet-setup">
                     <p id="fleet-guide"></p>
                     <button id="fleet-rotate">Rotate</button>
+                    <button id="fleet-vertical" hidden>Through layers</button>
                     <button id="fleet-undo">Undo</button>
                     <button id="fleet-ready">Confirm fleet</button>
                 </div>
@@ -58,7 +59,8 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                 <button id="fleet-exit">Leave game</button>
             </div>
             <p>Place ships of lengths 4, 3 and 2. Once both fleets are confirmed, take turns picking a square in enemy waters. Find all nine sections first to win.</p>
-            <p>Orange marks a hit. On a miss, sonar counts ship sections in the eight surrounding squares, including previous hits.</p>
+            <p>In 3D, select a depth from 1 to 10 on each map. Use “Through layers” to place a vertical ship. Teal dots mark your ships, orange marks hits and blue marks misses.</p>
+            <p>On a miss, sonar counts nearby ship sections, including previous hits. It checks up to 8 neighbours in 2D and 26 in 3D, including diagonals one layer above and below.</p>
             <?php endif; ?>
         </section>
     </main>

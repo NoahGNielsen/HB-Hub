@@ -9,6 +9,7 @@
     let view = '2D';
     let lines = [];
     let step = 1;
+    const layers = {own: 0, enemy: 0};
     let pending = false;
     let polling = false;
     let last = '';
@@ -40,12 +41,13 @@
                     if (room?.id !== data.id) {
                         lines = [];
                         step = 1;
+                        layers.own = layers.enemy = 0;
                     }
                     room = data;
                     view = data.view;
                     menu.hidden = lobby.hidden = true;
                     game.hidden = false;
-                    document.getElementById('fleet').classList.toggle('depth', view === '3D');
+                    document.getElementById('fleet').classList.toggle('depth', view === '3D' && !(data.depth > 1));
                     render();
                 } else {
                     if (room) {
@@ -77,16 +79,21 @@
     }
 
     function rotate(direction) {
+        if (room.depth > 1) {
+            const axes = [1, room.width, room.width ** 2, -1, -room.width, -(room.width ** 2)];
+            return axes[(axes.indexOf(direction) + 1) % axes.length];
+        }
         return Math.abs(direction) === 1 ? direction * room.width : -Math.sign(direction);
     }
 
     function fits(line, index) {
         const [cell, direction] = line;
         const w = room.width;
-        const offset = Math.abs(direction) === 1 ? cell % w : Math.floor(cell / w);
+        const vertical = Math.abs(direction) === w * w;
+        const offset = Math.floor(cell / Math.abs(direction)) % w;
         const end = offset + Math.sign(direction) * (sizes[index] - 1);
         const used = lines.flatMap((other, k) => k === index ? [] : parts(other, k));
-        return end >= 0 && end < w && parts(line, index).every(i => !used.includes(i));
+        return end >= 0 && end < (vertical ? room.depth : w) && parts(line, index).every(i => !used.includes(i));
     }
 
     function place(cell, index) {
@@ -135,6 +142,58 @@
         return svg;
     }
 
+    // Project the whole volume beside the depth controls. The selected slice
+    // below it is the only board that accepts placements and shots.
+    function depthPicker(side, ships, shots) {
+        const panel = document.createElement('div');
+        panel.className = 'depth-picker';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 160 178');
+        svg.setAttribute('aria-hidden', 'true');
+        const choices = document.createElement('div');
+        const w = room.width;
+        const plane = w * w;
+        const marks = Object.keys(shots).map(Number);
+        const points = new Set([...ships, ...marks]);
+        const polygons = [];
+        for (let z = 0; z < room.depth; z++) {
+            const selected = z === layers[side];
+            const onLayer = i => Math.floor(i / plane) === z;
+            const count = marks.filter(onLayer).length;
+            const button = document.createElement('button');
+            button.textContent = z + 1;
+            button.setAttribute('aria-pressed', String(selected));
+            button.title = 'Depth ' + (z + 1) + ' · ' + count + ' explored';
+            button.className = marks.some(i => onLayer(i) && shots[i] === 'hit') ? 'damaged' :
+                ships.some(onLayer) ? 'occupied' : count ? 'explored' : '';
+            button.onclick = () => {
+                layers[side] = z;
+                error.textContent = '';
+                render();
+            };
+            choices.append(button);
+            const y = 33 + z * 12;
+            const colour = selected ? '#65f5df' : '#5187a5';
+            let slice = `<path d="M5 ${y}l75 -30 75 30 -75 30Z" fill="${colour}" fill-opacity="${selected ? .24 : .04}" stroke="${colour}" stroke-width="${selected ? 2 : .7}"/>`;
+            for (const i of points) {
+                if (!onLayer(i)) continue;
+                const x = i % w;
+                const row = Math.floor(i / w) % w;
+                const hit = shots[i] === 'hit';
+                const ship = ships.includes(i);
+                slice += `<circle cx="${80 + 7.5 * (x - row)}" cy="${y - 27 + 3 * (x + row)}" r="${hit || ship ? 3 : 1.4}" fill="${hit ? '#ff935a' : ship ? '#70ffe4' : '#99bad9'}"/>`;
+            }
+            polygons.unshift(slice);
+        }
+        svg.innerHTML = polygons.join('');
+        const controls = document.createElement('div');
+        const label = document.createElement('strong');
+        label.textContent = 'Depth ' + (layers[side] + 1) + ' / ' + room.depth;
+        controls.append(label, choices);
+        panel.append(svg, controls);
+        return panel;
+    }
+
     function draw(own, setup) {
         const panel = document.createElement('section');
         const heading = document.createElement('h3');
@@ -145,13 +204,16 @@
         const grid = document.createElement('div');
         grid.className = 'sea';
         const w = room.width;
-        const flat = view === '2D';
+        const cube = room.depth > 1;
+        const flat = view === '2D' || cube;
+        const side = own ? 'own' : 'enemy';
+        const base = layers[side] * w * w;
         const groups = [ships.slice(0, 4), ships.slice(4, 7), ships.slice(7, 9)];
         if (flat) {
             grid.classList.add('chart');
             grid.style.gridTemplateColumns = 'repeat(' + w + ', 1fr)';
         }
-        for (let i = 0; i < w * w; i++) {
+        for (let i = base; i < base + w * w; i++) {
             const result = shots[i];
             const occupied = own && ships.includes(i);
             const active = setup ? (occupied ? flat : lines.length < 3) :
@@ -159,9 +221,10 @@
             const tile = document.createElement(active ? 'button' : 'span');
             tile.className = result === 'hit' ? 'hit' : occupied ? 'ship' : result !== undefined ? 'miss' : '';
             tile.textContent = result === 'hit' ? '×' : result ?? '';
-            tile.title = 'ABCDEFGHIJ'[i % w] + (Math.floor(i / w) + 1);
-            if (flat && i < w) tile.dataset.col = tile.title[0];
-            if (flat && i % w === 0) tile.dataset.row = String(1 + i / w);
+            tile.title = 'ABCDEFGHIJ'[i % w] + (Math.floor(i / w) % w + 1);
+            if (cube) tile.title += ' · Depth ' + (layers[side] + 1);
+            if (flat && i < base + w) tile.dataset.col = tile.title[0];
+            if (flat && i % w === 0) tile.dataset.row = String(1 + (i - base) / w);
             tile.setAttribute('aria-label', tile.title + ' ' + (tile.className || 'unknown') + ' ' + tile.textContent);
             if (active && setup) {
                 tile.onclick = () => place(i, groups.findIndex(group => group.includes(i)));
@@ -169,21 +232,35 @@
                     const line = [i, step];
                     tile.onmouseenter = tile.onfocus = () => {
                         grid.querySelector('.preview')?.remove();
-                        if (fits(line, lines.length)) grid.append(vessel(parts(line, lines.length), true));
+                        if (fits(line, lines.length)) {
+                            if (Math.abs(step) === w * w) tile.classList.add('shaft');
+                            else grid.append(vessel(parts(line, lines.length), true));
+                        }
                         else tile.classList.add('blocked');
                     };
                     tile.onmouseleave = tile.onblur = () => {
                         grid.querySelector('.preview')?.remove();
-                        tile.classList.remove('blocked');
+                        tile.classList.remove('blocked', 'shaft');
                     };
                 }
             } else if (active) tile.onclick = () => send('move', {cell: i});
+            if (occupied && cube) {
+                const group = groups.find(cells => cells.includes(i));
+                if (Math.abs(group[1] - group[0]) === w * w) {
+                    tile.classList.add('shaft');
+                    tile.title += ' · Vertical ship';
+                }
+            }
             grid.append(tile);
         }
         if (flat && own) {
-            for (const group of groups) if (group.length) grid.append(vessel(group));
+            for (const group of groups) {
+                if (group.length && group.every(i => i >= base && i < base + w * w)) grid.append(vessel(group));
+            }
         }
-        panel.append(heading, grid);
+        panel.append(heading);
+        if (cube) panel.append(depthPicker(side, own ? ships : [], shots));
+        panel.append(grid);
         get('maps').append(panel);
     }
 
@@ -198,13 +275,20 @@
         get('maps').replaceChildren();
         if (setup) {
             const complete = lines.length === 3;
-            const direction = ['right →', 'down ↓', 'left ←', 'up ↑'][[1, room.width, -1, -room.width].indexOf(step)];
+            const w = room.width;
+            const direction = ['right →', 'down ↓', 'left ←', 'up ↑', 'deeper (+Z)', 'shallower (−Z)']
+                [[1, w, -1, -w, w * w, -w * w].indexOf(step)];
             get('guide').textContent = complete ? 'Check your layout, then confirm.' :
                 'Select the first square of your ' + sizes[lines.length] + '-square ship. It extends ' + direction;
-            if (view === '2D') get('guide').textContent += ' Tap a placed ship to rotate it.';
+            if (room.depth > 1 && !complete && Math.abs(step) === w * w) {
+                const end = layers.own + 1 + Math.sign(step) * (sizes[lines.length] - 1);
+                get('guide').textContent += end > 0 && end <= room.depth ? ' to depth ' + end + '.' : ' — choose another depth.';
+            }
+            if (view === '2D' || room.depth > 1) get('guide').textContent += ' Tap a placed ship to rotate it.';
             get('ready').disabled = !complete;
             get('undo').disabled = !lines.length;
             get('rotate').disabled = complete;
+            get('vertical').hidden = !(room.depth > 1) || complete;
         } else if (room.ready && room.ships.length) {
             draw(false, false);
         }
@@ -237,7 +321,18 @@
         menu.hidden = false;
         error.textContent = '';
     };
-    get('rotate').onclick = () => { step = view === '2D' ? rotate(step) : (step === 1 ? 8 : 1); error.textContent = ''; render(); };
+    get('rotate').onclick = () => {
+        step = view === '2D' || room.depth > 1 ? rotate(step) : (step === 1 ? 8 : 1);
+        error.textContent = '';
+        render();
+    };
+    get('vertical').onclick = () => {
+        const plane = room.width ** 2;
+        const sign = layers.own + sizes[lines.length] <= room.depth ? 1 : -1;
+        step = Math.abs(step) === plane ? -step : sign * plane;
+        error.textContent = '';
+        render();
+    };
     get('undo').onclick = () => { lines.pop(); error.textContent = ''; render(); };
     get('ready').onclick = () => send('place', {lines});
     get('exit').onclick = () => {

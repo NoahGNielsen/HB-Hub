@@ -37,15 +37,26 @@ fleetMove($legacy, 0, 63);
 assert(isset($legacy['shots'][0][63]));
 assert(!fleetNear(9, 10, 10) && fleetNear(88, 99, 10));
 assert(fleetChoose(array_fill(0, 99, 0), 10) === 99);
+assert(fleetChoose(array_fill(0, 999, 0), 10, 10) === 999);
+assert(fleetNear(444, 555, 10) && !fleetNear(99, 100, 10) && !fleetNear(0, 200, 10));
+$volume = ['width' => 10, 'depth' => 10, 'turn' => 0, 'winner' => null, 'shots' => [[], []],
+    'ships' => [fleetBot(10, 10), fleetPlace([[333, 1], [555, 100], [999, -1]], 10, 10)]];
+fleetMove($volume, 0, 444);
+assert($volume['shots'][0][444] === 4); // Three sections above, one below.
 foreach (['2D', '3D'] as $view) {
-    $w = $view === '2D' ? 10 : 8;
+    $w = 10;
+    $depth = $view === '3D' ? 10 : 1;
     $a = ['lines' => [[0, 1], [$w, 1], [2 * $w, 1]]];
-    $last = $w ** 2 - 1;
-    $b = ['lines' => [[$last, -$w], [$last - 1, -1], [5, $w]]];
+    $last = $w ** 2 * $depth - 1;
+    $b = ['lines' => [[$last, $depth > 1 ? -100 : -$w], [$last - 1, -1], [5, $w]]];
     foreach (['code', 'public'] as $type) {
         $host = request(1, 'create', compact('type'));
         $id = $host['id'];
-        assert($host['width'] === $w);
+        assert($host['width'] === $w && $host['depth'] === $depth);
+        request(1, 'place', ['lines' => [[0, 100], [100, 1], [5, $w]]], true);
+        request(1, 'place', ['lines' => [[0, -100], [10, 1], [5, $w]]], true);
+        request(1, 'place', ['lines' => [[800, 100], [0, 1], [5, $w]]], true);
+        request(1, 'place', ['lines' => [[90, 10], [0, 1], [5, $w]]], true);
         request(1, 'place', ['lines' => [[$w, -1], [0, 1], [5, $w]]], true);
         request(1, 'place', ['lines' => [[0, -$w], [4, 1], [5, $w]]], true);
         $rooms = request(2, 'poll')['rooms'];
@@ -62,10 +73,10 @@ foreach (['2D', '3D'] as $view) {
         request(2, 'place', $a, true);
         request(2, 'move', ['cell' => 0], true);
         request(1, 'move', ['cell' => $last + 1], true);
-        $targets = fleetPlace($b['lines'], $w);
+        $targets = fleetPlace($b['lines'], $w, $depth);
         foreach ($targets as $i => $cell) {
             $reply = request(1, 'move', compact('cell'));
-            assert($reply['ships'] === fleetPlace($a['lines'], $w));
+            assert($reply['ships'] === fleetPlace($a['lines'], $w, $depth));
             if ($i < 8) request(2, 'move', ['cell' => 56 + $i]);
         }
         assert($reply['result'] === 'You won!');
@@ -75,9 +86,9 @@ foreach (['2D', '3D'] as $view) {
     }
     $id = request(1, 'create', ['type' => 'ai'])['id'];
     $reply = request(1, 'place', $a);
-    for ($i = 0; !$reply['result'] && $i < $w ** 2; $i++) {
+    for ($i = 0; !$reply['result'] && $i < $w ** 2 * $depth; $i++) {
         $reply = request(1, 'move', ['cell' => $i]);
-        assert($reply['ships'] === fleetPlace($a['lines'], $w));
+        assert($reply['ships'] === fleetPlace($a['lines'], $w, $depth));
     }
     assert($reply['result'] !== null);
     request(1, 'leave');
