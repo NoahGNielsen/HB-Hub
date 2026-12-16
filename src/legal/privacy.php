@@ -45,6 +45,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubMinerSkipWarpConfirm, hbHubMinerSkipCrunchConfirm, hbHubMinerSkipRipConfirm' => 'Om Ore Mining Inc. skal springe spørgsmålet "er du sikker?" over ved Warp Jump, Big Crunch og Big Rip (Settings i spillet).',
     'hbHubMinerNotation' => 'Om Ore Mining Inc. skal skrive store tal med navne (1,23 million) eller videnskabeligt (1,23 × 10⁶), i spillet og på dets rangliste (Settings i spillet).',
     'hbHubMinerRun:<tab id>' => 'Mens Ore Mining Inc. er åbent: dine handlinger, der endnu ikke er gemt, og en løbende nedbrudslog, opdateret hvert sekund. Lukker eller går spillet ned før en gemning, sendes handlingerne med den første gemning, næste gang du åbner det, og slettes derefter. Nedbrudsloggen bliver liggende, til du har svaret på, om en nedbrudsrapport må sendes, og sendes kun, hvis du siger ja.',
+    'hbHubFarmRun:<dit bruger-id>:<tab id>' => 'Mens Unit 01 er åbent: de handlinger i spillet, der endnu ikke er gemt, opdateret hvert sekund. Når de er gemt, slettes de. Lukker siden før en gemning, sendes de med den første gemning, næste gang du åbner spillet i samme browser, og slettes derefter.',
     'hbHubMiner (IndexedDB)' => 'En nedbrudsrapport, som spillet skriver, hvis det fryser. Den sendes kun, hvis du siger ja, næste gang du åbner spillet, og slettes under alle omstændigheder. Spiller du uden en konto, sendes den aldrig.',
     '/idbfs, UnityCache (IndexedDB)' => 'Kun i Slope: spillets gemte data (/idbfs, bl.a. din bedste score og scoren i dit seneste spil) og en kopi af spillets filer, så det starter hurtigere næste gang (UnityCache). Begge skrives af spillet selv. Når et spil slutter, læser siden scoren i det spil fra /idbfs og sender den til HB Hub til ranglisten (se Casino og spil); resten forlader aldrig din browser.',
     'doom:defaults, doom:save:<plads>' => 'Kun i Doom: dine indstillinger i spillet (fx lydstyrke, musens følsomhed og skærmstørrelse) og dine gemte spil med de navne, du giver dem. Begge skrives af spillet selv, og intet af det sendes til HB Hub.',
@@ -269,6 +270,16 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 spillere, der ikke har lært hele færdighedstræet. Har du lavet Big Bounces, vises antallet ved dit navn
                                 på ranglisten, og fanen Big Bounces viser antallet, din hurtigste Big Bounce og din Strange Matter; fra
                                 5 får du titlen Perpetual Bouncer på ranglisten.
+                            </li>
+                            <li>
+                                Unit 01: dit gemte spil, dvs. dine mønter, din mark og det, der gror på den, din silo og priserne, hvad
+                                du har købt, antal høstede planter og guldplanter, hvor længe du har spillet, og hvor lang spilletid der
+                                var gået ved hvert køb (så vi kan se, om spillet har den rette fart), hvornår du startede og sidst gemte,
+                                antallet af nylige gemninger (for at forhindre overbelastning) og et tilfældigt id for fanen. Mens du
+                                spiller, sendes dine handlinger og deres tidspunkter hvert 30. sekund, og når siden skjules eller lukkes,
+                                så serveren kan kontrollere dem; kun resultatet gemmes. Der er ingen rangliste, og andre brugere ser ikke
+                                dit spil. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk) har du et spil for sig,
+                                som de deler, og som aldrig ændrer dit rigtige spil. Begge slettes sammen med din konto.
                             </li>
                             <li><strong>Synligt for alle med en konto:</strong> det højeste niveau, du har gennemført, din bedste tid på det og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil, og fra niveau 2 viser din profil dit højeste Anomaly-niveau.</li>
                             <li><strong>Synligt for alle med en konto:</strong> de Starbound Parts, du bidrager med til Project Starbound: antal, kilde (malm, Strange Matter, et Shift eller en Anomaly og din tid), hvilket byggeri og trin, og hvornår. Dit navn og dine bidrag vises i listen over seneste bidrag, top 10, ranglistens Project Starbound-faner og, når Starforges Alloy Bins er bygget, i Hall of Engines (top 3 pr. færdigt byggeri). Bidrag kan give mærker på din profil. Byggeriernes låse tæller antallet af forskellige spillere uden at vise, hvem de er. Når et trin bliver færdigt, får alle, der har lavet et Warp Jump, en notifikation, der ikke nævner, hvem der hjalp.</li>
@@ -519,7 +530,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
                             Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
-                            browserfingeraftryk, dit Ore Mining Inc.-spil og dine nedbrudsrapporter, dine fejlrapporter, dine
+                            browserfingeraftryk, dine spil i Ore Mining Inc. og Unit 01, dine nedbrudsrapporter, dine fejlrapporter, dine
                             Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
                             med "Deleted User". Udskifter eller fjerner du dit profilbillede, eller udskiftes eller fjernes en
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.

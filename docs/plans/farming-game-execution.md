@@ -3,8 +3,10 @@
 The build plan for [farming-game.md](farming-game.md), written 16 Dec 2026. The draft says what the game is. This says what
 gets built in which order, where it goes, and how we know a step is done.
 
-**Today (16 Dec 2026):** phase 0 and step 1.1 are done, and 1.2 is built but not on dev2 yet: `/games/unit-01/` is a rough
-version that saves nothing. After the push comes **gate A** (1.3), the playtest. Work happens on the `farming-game` branch and is tested on dev2.
+**Today (16 Dec 2026):** phase 0 and steps 1.1, 1.4 and 1.5 are done. 1.2 is on dev2: `/games/unit-01/`, still the version
+that saves nothing. **Gate A (1.3) is still open:** nobody has playtested yet, and the owner chose to build part B anyway, so
+what the playtest finds now has to be changed in both PHP and JS. 1.6 (saving) is built and tested, but waits for the owner to
+run the migration, and then for the push. Work happens on the `farming-game` branch and is tested on dev2.
 
 **The short version:**
 
@@ -38,8 +40,8 @@ Checking the draft against its own numbers and against how Ore Mining Inc. works
 
 | Problem | Fix |
 |---|---|
-| Everything in Era 1-2 was bought after 10-20 minutes | Higher prices. The last Era 2 machine now comes after about an hour |
-| Prestige was out of reach: it needed about 139,000 coins a minute, and a full field of pumpkins made 4,200 | Later crops sell for more, and fields, farms and Era 6-7 have prices. Prestige is still 1 billion and comes on day 4-5 |
+| Everything in Era 1-2 was bought after 10-20 minutes | Higher prices, and higher again after step 1.4's sim. The last Era 2 machine now comes after about an hour |
+| Prestige was out of reach: it needed about 139,000 coins a minute, and a full field of pumpkins made 4,200 | Later crops sell for more, and fields, farms and Era 6-7 have prices. Prestige is still 1 billion and comes on day 5 |
 | Coffee and cacao lost money | They sell for 3,600 and 9,000. Every crop earns more than its seed costs |
 | With 0 coins and nothing planted, a player was stuck | Radish seeds are free |
 | Nothing to come back for before there are workers | Winter Squash, which grows in 8 hours, and the hot crop of the day, both in phase 1 |
@@ -54,12 +56,13 @@ prestige. Run it with `python tools/farm/draftEconomy.py`, and add `buys` to see
 
 | Player | Last Era 2 machine | Tractor | Foreman | Prestige |
 |---|---|---|---|---|
-| 3 hours a day, 1.5-3 taps a second | 1 hour played | Day 1 | Day 3 | Day 4-5 |
-| 1 hour a day, 1 tap a second | 1 hour played | Day 3 | Day 5 | Day 7 |
+| 3 hours a day, 1.5-3 taps a second | 1.5 hours played | Day 2 | Day 3 | Day 5 |
+| 1 hour a day, 1 tap a second | 1.5 hours played | Day 3 | Day 5 | Day 7 |
 
 It works with averages, not single tiles, and leaves out orders, weather and the hot crop. If crops end up selling for
-about 30% more or less, prestige moves to day 3 or day 6 for the 3-hour player. So trust the order of things, not the exact times. Step 1.4
-checks Era 1-2 with the real rules, and phase 3 starts by checking the rest.
+about 30% more or less, prestige moves to day 4 or day 7 for the 3-hour player. So trust the order of things, not the exact times.
+For Era 1-2, step 1.4's sim on the real rules is the one to trust: it's done after about an hour, where this model says 1.5.
+Phase 3 starts by checking the rest the same way.
 
 ## 3. How it's put together
 
@@ -73,8 +76,8 @@ checks Era 1-2 with the real rules, and phase 3 starts by checking the rest.
 | `src/assets/js/farmScene.js` | The canvas: tiles, crops, android and camera. It only draws |
 | `src/assets/js/farm.js` | Input, shop, popups and saving |
 | `src/assets/css/farm.css` | The page's styles (`farm-*`) |
-| `src/games/unit-01/index.php`, `save.php` | The page (exists, empty) and the address it saves to |
-| `tools/farm/` | Parity test, sim and local preview, modelled on `tools/miner/`. `draftEconomy.py` is there already |
+| `src/games/unit-01/index.php`, `save.php` | The page and the address it saves to |
+| `tools/farm/` | The rules' tests, the parity test, the sim, the local preview and the draft's economy model |
 
 Numbers are only written in `farm.php`. The page gets them as `data-config`, like Ore Mining Inc.
 
@@ -128,12 +131,11 @@ moving market, the hot crop of the day, the silo, golden crops, android view and
 | # | Step | Done when |
 |---|---|---|
 | 1.1 ✅ | The data in `farm.php` and the rules in `farmRules.js`: till, plant, water, grow, harvest, combo, sell, buy, golden crops | A scripted 10-minute game in Node ends with the coins worked out by hand |
-| 1.2 (built, not pushed) | A plain version of the page and the canvas: coloured tiles, zoom, taps and a simple shop. Nothing is saved, and the page says so | It can be played on dev2 on a PC and a phone |
+| 1.2 (on dev2, not tried on a real phone) | A plain version of the page and the canvas: coloured tiles, zoom, taps and a simple shop. Nothing is saved, and the page says so | It can be played on dev2 on a PC and a phone |
 | 1.3 | The owner and 2-3 others play it for 15 minutes | **Gate A:** they want to keep going after the first sprinkler. If not, change the rules here, where it's cheap |
 
 For the playtest: **Stats** on the page shows the playing time and when each thing was bought, so ask the testers for a picture
-of it. A quick bot got the first sprinkler after 3-4.3 minutes, and the last Era 2 purchase after 33-40, which is earlier
-than step 1.4 wants (45-75).
+of it, and compare it with the sim's times under part B.
 
 **What the draft left open, and how it's built.** Change any of it at gate A:
 
@@ -142,7 +144,7 @@ than step 1.4 wants (45-75).
 | Tools | The hand tills, plants and harvests, whichever the tile needs next. The can waters (so does a right click), and a shovel digs up a crop or a sprinkler, so 8-hour squash everywhere isn't a trap |
 | Combo | +5% for each harvest (+10% with the gloves), up to +100%, of the crop's usual price |
 | Market | Each one sold takes 0.1-0.2% off, at most half, and 0.1% comes back every second. The hot crop changes at midnight UTC |
-| Golden crops | 1.5-3 minutes apart. 60% give coins, 20% faster growth and 20% better prices |
+| Golden crops | 1.5-3 minutes apart. 60% give coins, 20% faster growth and 20% better prices. After 10 minutes without a move they stop, and the next one comes 1.5-3 minutes after the first move back (added in 1.5, or months away would be slow to replay) |
 | Silo | The last harvest always fits, also when it's a potato too many |
 | Drone view | A tap on a tile goes down to it. Only golden crops and sprinklers work from up there |
 | Tap limit | 20 a second, and up to 100 when dragging with the Seed Bag or the Wheelbarrow |
@@ -151,9 +153,27 @@ than step 1.4 wants (45-75).
 
 | # | Step | Done when |
 |---|---|---|
-| 1.4 | A sim with a slow and a fast player, logging line by line. Tune the draft's prices with it | First sprinkler after 3-8 minutes and the last Era 2 machine after 45-75, for both players |
-| 1.5 | The same rules in PHP, and the parity test. Cases: every crop, dry and wet, combo, full silo, market recovery, golden crop caught and missed, sprinkler edges, 8 hours away | Every case ends the same in PHP and JS |
-| 1.6 | Both tables in `schema.sql` and a migration, then `hbHubFarmSync()` and `save.php` | The owner has run the migration. A second tab stops the first. Made-up actions change nothing |
+| 1.4 ✅ | A sim with a slow and a fast player, logging line by line. Tune the draft's prices with it | First sprinkler after 3-8 minutes and the last Era 2 machine after 45-75, for both players |
+| 1.5 ✅ | The same rules in PHP, and the parity test. Cases: every crop, dry and wet, combo, full silo, market recovery, golden crop caught and missed, sprinkler edges, 8 hours away | Every case ends the same in PHP and JS |
+| 1.6 (built, waits for the migration) | Both tables in `schema.sql` and a migration, then `hbHubFarmSync()` and `save.php` | The owner has run the migration. A second tab stops the first. Made-up actions change nothing |
+
+**1.4, the sim** (`tools/farm/sim.mjs`, 150 games for each player, the middle one is the one that counts):
+
+| Player | First sprinkler | Last Era 2 purchase | Before the new prices |
+|---|---|---|---|
+| Slow, about 1 tap a second | 5.1 min (3.5-7.1) | 64.8 min (50-84) | 47.6 min |
+| Fast, about 3 taps a second | 3.3 min (2.0-4.2) | 48.2 min (32-68) | 36.0 min |
+
+The middle game is inside for both, but about 1 game in 4 isn't. Most of that is luck with the hot crop, so no price fixes it. The
+fast player is close to the lower edge of both. Changed: land (the last one is now 20,000), sprinkler 300, bigger silo 1,500, Seed Bag
+2,000, Wheelbarrow 4,000 and Hand Tiller 15,000. The players in it are guesses until real ones have played (gate A).
+
+**1.5, the parity test** (`tools/farm/parity.mjs`, part of the check before the deploy): 115 games in 1,759 saves end the same
+in PHP and JS. Ten rules were broken on purpose in a copy of the PHP, and it found all ten. A save with the most moves allowed
+(2,000) replays in under 10 ms, and a year away in under 1.
+
+**1.6, saving:** tried on a local MySQL 8.4 and in a browser, also with lost answers, a slow server, no connection and two
+tabs. What's missing is the migration on the real database, and a look at it on dev2 afterwards.
 
 Nothing in phase 1 harvests by itself, so being away only means that the crops in the ground get ripe, the Winter Squash
 most of all. No separate rules are needed for that yet.
@@ -170,9 +190,9 @@ most of all. No separate rules are needed for that yet.
 
 | # | Step | Where |
 |---|---|---|
-| 1.10 | Delete the saves with the account | `assets/php/account.php` |
+| 1.10 | Delete the saves with the account (done with 1.6) | `assets/php/account.php`, `docs/account.php` |
 | | The save in the data export, and the player count | `admin/user.php`, `admin/overview.php` |
-| | What's stored, for how long, and each new `localStorage` key. One tab at a time and the tap limit | `legal/privacy.php`, `legal/terms.php`, `legalUpdated.php` |
+| | What's stored, for how long, and each new `localStorage` key. One tab at a time and the tap limit (done with 1.6, look at them again before going live) | `legal/privacy.php`, `legal/terms.php`, `legalUpdated.php` |
 | | The tile's words, drawing and colours | `assets/php/games/home.php`, `games.css` |
 | | The Danish help page | `docs/games/unit-01.php`, `docs/games/index.php`, `assets/php/docs/pages.php`, `sitemap.xml`, `llms.txt` |
 | | Our own docs | `docs/features/games.md`, `CLAUDE.md` |

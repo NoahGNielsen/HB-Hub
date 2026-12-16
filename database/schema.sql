@@ -570,6 +570,42 @@ CREATE TABLE `HBHub-DoodleSeats` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-FarmSaves`
+--
+
+CREATE TABLE `HBHub-FarmSaves` (
+  `userId` int UNSIGNED NOT NULL,
+  `saveState` json NOT NULL COMMENT 'The whole Unit 01 game: coins, tiles and crops, silo, what was bought, golden crops, playing time and when each thing was bought (hbHubFarmNewState() in src/assets/php/games/farm/farm.php)',
+  `saveTab` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'The random id of the browser tab playing it; saves from any other tab are turned away',
+  `saveCoinsAllTime` bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT 'For the leaderboard: coins earned in all',
+  `saveHeirlooms` int UNSIGNED NOT NULL DEFAULT 0 COMMENT 'For the leaderboard: Heirloom Seeds earned (0 until there is prestige)',
+  `saveStartTimestamp` datetime NOT NULL COMMENT 'UTC, the first save',
+  `saveUpdatedTimestamp` datetime NOT NULL COMMENT 'UTC, the last save',
+  `saveRateCount` smallint UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Saves since saveRateTimestamp, so no more than HBHUB_FARM_SAVES_MAX are made in HBHUB_FARM_SAVES_SECONDS',
+  `saveRateTimestamp` datetime DEFAULT NULL COMMENT 'UTC, the first save counted in saveRateCount'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Unit 01, the farming game: one save per user (src/assets/php/games/farm/farm.php)';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `HBHub-FarmDevSaves`
+--
+
+CREATE TABLE `HBHub-FarmDevSaves` (
+  `userId` int UNSIGNED NOT NULL,
+  `saveState` json NOT NULL COMMENT 'As in HBHub-FarmSaves, and so are the rest',
+  `saveTab` char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `saveCoinsAllTime` bigint UNSIGNED NOT NULL DEFAULT 0,
+  `saveHeirlooms` int UNSIGNED NOT NULL DEFAULT 0,
+  `saveStartTimestamp` datetime NOT NULL COMMENT 'UTC, the first save',
+  `saveUpdatedTimestamp` datetime NOT NULL COMMENT 'UTC, the last save',
+  `saveRateCount` smallint UNSIGNED NOT NULL DEFAULT 0,
+  `saveRateTimestamp` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Unit 01 on the test sites only (dev and dev2, which share it), so test games never reach HBHub-FarmSaves (hbHubFarmSavesTable() in src/assets/php/games/farm/farm.php)';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-Feedback`
 --
 
@@ -1619,6 +1655,20 @@ ALTER TABLE `HBHub-DoodleSeats`
   ADD KEY `seatLastSeen` (`seatLastSeenTimestamp`);
 
 --
+-- Indexes for table `HBHub-FarmSaves`
+--
+ALTER TABLE `HBHub-FarmSaves`
+  ADD PRIMARY KEY (`userId`) COMMENT 'One save per user',
+  ADD KEY `coinsAllTime` (`saveCoinsAllTime`);
+
+--
+-- Indexes for table `HBHub-FarmDevSaves`
+--
+ALTER TABLE `HBHub-FarmDevSaves`
+  ADD PRIMARY KEY (`userId`) COMMENT 'One save per user',
+  ADD KEY `coinsAllTime` (`saveCoinsAllTime`);
+
+--
 -- Indexes for table `HBHub-Feedback`
 --
 ALTER TABLE `HBHub-Feedback`
@@ -2430,6 +2480,18 @@ ALTER TABLE `HBHub-DoodleRooms`
 ALTER TABLE `HBHub-DoodleSeats`
   ADD CONSTRAINT `fk_doodleseats_room` FOREIGN KEY (`roomId`) REFERENCES `HBHub-DoodleRooms` (`roomId`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_doodleseats_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-FarmSaves`
+--
+ALTER TABLE `HBHub-FarmSaves`
+  ADD CONSTRAINT `fk_farmsaves_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-FarmDevSaves`
+--
+ALTER TABLE `HBHub-FarmDevSaves`
+  ADD CONSTRAINT `fk_farmdevsaves_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-Feedback`

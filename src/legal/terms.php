@@ -302,6 +302,15 @@ function termsNumber(int $number): string
                                 fremskridt, titler og dele opnået ved snyd kan fjernes. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk)
                                 spiller du en kopi af dit spil: intet, du gør dér, overføres til dit rigtige spil.
                             </li>
+                            <li>
+                                <strong>Unit 01:</strong> Spillet kører i én fane ad gangen: åbner du det et nyt sted, stopper det det
+                                gamle. Højst 20 tryk i sekundet tæller, og højst 100 felter i sekundet, når du trækker hen over dem.
+                                Serveren spiller dine handlinger igennem igen, og det, der ikke kunne være sket, tæller ikke. Fremskridt,
+                                der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet
+                                har ingen værdi uden for det og kan ikke veksles til chips. Priser og regler kan ændres, efterhånden som
+                                spillet balanceres, og fremskridt opnået ved snyd kan fjernes. På vores testsider har du et spil for sig,
+                                som ikke overføres til dit rigtige spil og kan blive nulstillet.
+                            </li>
                         </ul>
                         <h3>Gratis spil uden konto</h3>
                         <p>

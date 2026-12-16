@@ -175,6 +175,10 @@
   font-weight: 600;
 }
 
+.farm-status.is-error {
+  color: var(--casino-down);
+}
+
 /* The tools and the seeds: the chosen one has the accent's border */
 .farm-tools {
   margin-bottom: 8px;

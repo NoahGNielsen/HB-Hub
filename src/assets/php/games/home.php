@@ -112,7 +112,7 @@ const HBHUB_GAMES_HOME_GAMES = [
         'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Click the asteroid for ore and build a mining empire.',
     ],
-    'unit01' => [ // being built: a rough version that saves nothing, and a tile with only the name on it
+    'unit01' => [ // being built: a rough version, and a tile with only the name on it
         'name' => 'Unit 01', 'href' => '/games/unit-01/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => '', 'foot' => '',
     ],
