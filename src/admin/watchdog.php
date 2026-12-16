@@ -166,8 +166,8 @@ function adminWatchdogErrorHtml(array $error): string
                                 Every error people's browsers had on the site: answers of 400 or more (508 is &ldquo;Resource Limit
                                 Is Reached&rdquo;, too many PHP requests at once), requests that got no answer, files that didn't
                                 load, uncaught JavaScript errors and promises, and what the Content-Security-Policy blocked.
-                                Each page reports them 3 seconds after the first one, trying again every 3 seconds until the
-                                report gets through. Kept for <?= HBHUB_WATCHDOG_KEEP_DAYS ?> days.
+                                Each page reports them 3 seconds after the first one, trying again less and less often (up to 2
+                                minutes apart) until the report gets through. Kept for <?= HBHUB_WATCHDOG_KEEP_DAYS ?> days.
                             </p>
                         </div>
                     </div>

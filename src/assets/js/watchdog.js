@@ -37,8 +37,9 @@
 // action=report, count, page (the path of this page), errors (JSON list of {kind, path, status, message, line, count},
 // at most MAX_ERRORS different ones, the same error again only adds to its count), firstAgo and lastAgo (milliseconds
 // ago, so the computer's clock doesn't matter). The report is a PHP request too, so while the server is busy it often
-// gets a 508 itself: then it's tried again every WAIT_MS until it goes through, with any new errors from the meantime
-// added to it. Only a 400 (the report itself is wrong) makes it give up.
+// gets a 508 itself: then it's tried again until it goes through, with any new errors from the meantime added to it. Each
+// try that fails doubles the wait, from WAIT_MS up to MAX_WAIT_MS (retryWait()), so every open page doesn't keep a server
+// that's down busy, or get the hosting to turn everyone away (429). Only a 400 (the report itself is wrong) makes it give up.
 //
 // What hasn't gone through yet is kept in sessionStorage (STORE_KEY, {pending, sending}), so reloading or going to
 // another page in the same tab carries on with it instead of losing it. A report that was on its way when the page
@@ -46,6 +47,7 @@
 (() => {
     const REPORT_URL = '/watchdog';
     const WAIT_MS = 3000;
+    const MAX_WAIT_MS = 120000; // the longest it waits between tries
     const LOAD_WAIT_MS = 1000; // a 'load' error waits this long for the browser to say it was an 'http' one
     const MAX_ERRORS = 20; // different errors in one report, the same as HBHUB_WATCHDOG_MAX_ERRORS
     const MAX_MESSAGE = 300; // characters of a message, the same as HBHUB_WATCHDOG_MAX_MESSAGE
@@ -66,6 +68,7 @@
     let pending = null; // not sent yet
     let sending = null; // on its way
     let timer = 0;
+    let failures = 0; // tries in a row that didn't go through
     let isLeaving = false; // the page is being left: requests it had going break off, which isn't an error
     let hiddenAt = 0; // the last time the tab was hidden or frozen (Date.now()), see noteNetwork()
     const recentHttp = new Map(); // address => Date.now(), the 'http' ones, so a 'load' for the same one isn't counted too
@@ -117,9 +120,14 @@
         save();
     };
 
+    // How long until the next try: WAIT_MS, doubled for each one in a row that failed, and then up to a quarter more at
+    // random, so the pages don't all come back at the same moment
+    const retryWait = () => (failures === 0 ? WAIT_MS
+        : Math.min(WAIT_MS * 2 ** failures, MAX_WAIT_MS) * (1 + Math.random() / 4));
+
     const schedule = () => {
         if (timer || sending || !pending) return;
-        timer = setTimeout(send, WAIT_MS);
+        timer = setTimeout(send, retryWait());
     };
 
     const send = async () => {
@@ -150,6 +158,7 @@
         } catch {
             // Offline, or the connection broke: tried again below
         }
+        failures = isDone ? 0 : failures + 1;
         if (!isDone) pending = merge(sending, pending);
         sending = null;
         save();

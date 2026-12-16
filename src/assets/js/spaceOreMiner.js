@@ -2094,6 +2094,9 @@
     let lastSentAt = 0;
     let lastSavedAt = 0;
     let saveFailed = false;
+    let saveFailures = 0; // in a row, for how long the next save waits (pauseSaves())
+    let saveRetryAt = 0; // no save before this (performance.now()), after one that failed
+    let needsReload = false; // the last save was turned away by the hosting's bot protection (see save())
     let buyAmount = 1;
     let clickTokens = CONFIG.clicksPerSecond; // clicks that would still count right now (the server's limit)
     let clickTokensAt = performance.now();
@@ -2347,8 +2350,27 @@
         }
     }
 
-    async function save({ claim = false, keepalive = false } = {}) {
+    // After a save that failed, none is sent for SAVE_RETRY_MS, then twice as long for every one after it that fails too,
+    // up to SAVE_RETRY_MAX_MS. Up to a quarter is added at random, so everyone playing doesn't come back at the same
+    // moment when the server does. Returns the wait in ms.
+    // It's save() that waits, whatever asked for it: with half of CONFIG.maxActions waiting, every action asks for one
+    // (act()), and on 16 Dec 2026 a few tabs sent 8 to 14 a second after the server went down for half a minute, which
+    // got the whole school turned away by the hosting (429) for ten minutes.
+    const SAVE_RETRY_MS = 10000;
+    const SAVE_RETRY_MAX_MS = 120000;
+
+    function pauseSaves() {
+        const wait = Math.min(SAVE_RETRY_MS * 2 ** saveFailures, SAVE_RETRY_MAX_MS) * (1 + Math.random() / 4);
+        saveFailures++;
+        saveRetryAt = performance.now() + wait;
+        return wait;
+    }
+
+    // closing: the page is going away, so this is its last chance and it doesn't wait (pauseSaves()). A claim is only
+    // tried again once the wait is over.
+    async function save({ claim = false, keepalive = false, closing = false } = {}) {
         if (isSending || (!isPlaying && !claim)) return;
+        if (!claim && !closing && performance.now() < saveRetryAt) return;
         // A guest's game opened in another tab since: like the members' 409 "otherTab", but found here, as the
         // browser is the only place that knows
         if (IS_GUEST && !claim && guestSave()?.tab !== TAB) {
@@ -2390,6 +2412,7 @@
             + (keepalive ? ' (hidden or closing)' : ''));
         step(was);
 
+        let turnedAway = false;
         try {
             const response = await fetch(SAVE_URL, {
                 method: 'POST', headers: { Accept: 'application/json' }, body, keepalive,
@@ -2407,6 +2430,10 @@
                 location.reload();
                 return;
             }
+            // A 429 that isn't save.php's own (tooFast) is the hosting's bot protection: a page with a check of the
+            // browser, which only opening a page gets through, never a fetch(). So the player is asked to reload
+            // (what isn't saved is recovered by the next page, see readRuns()).
+            turnedAway = response.status === 429 && data.error !== 'tooFast';
             if (!response.ok || !data.state) throw new Error(data.error || 'HTTP ' + response.status);
 
             clockOffset = Math.round(data.now - (sentAt + Date.now()) / 2);
@@ -2423,6 +2450,8 @@
             if (data.engine) adoptEngine(data.engine);
             lastSavedAt = Date.now();
             saveFailed = false;
+            saveFailures = 0;
+            saveRetryAt = 0;
             note('Saved in ' + (lastSavedAt - sentAt) + ' ms');
             if (moreRecovered) { // the next part, once this one's finished (isSending)
                 recoveredCount += data.recovered ?? 0;
@@ -2440,10 +2469,13 @@
         } catch (error) {
             pending = batch.concat(pending); // they go with the next save
             saveFailed = true;
-            note('Save failed: ' + (error?.message ?? error));
+            needsReload = turnedAway;
+            const wait = pauseSaves();
+            note('Save failed: ' + (error?.message ?? error) + ', next try in ' + Math.round(wait / 1000) + ' s');
             if (claim) {
-                setSaveText('Couldn\'t load your save. Trying again…', true);
-                setTimeout(() => save({ claim: true }), 5000);
+                setSaveText(needsReload ? 'Couldn\'t load your save. Reload the page to carry on.'
+                    : 'Couldn\'t load your save. Trying again…', true);
+                setTimeout(() => save({ claim: true }), wait);
             }
         } finally {
             isSending = false;
@@ -2468,7 +2500,8 @@
     function renderSave() {
         if (!isPlaying) return;
         if (saveFailed) {
-            setSaveText('Couldn\'t save, trying again soon. Don\'t close the tab yet.', true);
+            setSaveText(needsReload ? 'Couldn\'t save. Reload the page to carry on.'
+                : 'Couldn\'t save, trying again soon. Don\'t close the tab yet.', true);
         } else if (lastSavedAt > 0) {
             setSaveText('');
         }
@@ -2521,10 +2554,11 @@
         }
     }
 
-    // Saves every so often while the page is visible, and when it's hidden or closed
+    // Saves every so often while the page is visible, and when it's hidden or closed. After one that failed, as soon as
+    // save() lets it (pauseSaves())
     every(1000, () => {
         step('save timer');
-        if (isPlaying && !document.hidden && Date.now() - lastSentAt >= (saveFailed ? 10 : CONFIG.saveSeconds) * 1000) save();
+        if (isPlaying && !document.hidden && (saveFailed || Date.now() - lastSentAt >= CONFIG.saveSeconds * 1000)) save();
         renderSave();
         step(null);
     });
@@ -2535,7 +2569,7 @@
         save({ keepalive: document.hidden });
     });
     window.addEventListener('pagehide', () => {
-        if (isPlaying && pending.length > 0) save({ keepalive: true });
+        if (isPlaying && pending.length > 0) save({ keepalive: true, closing: true });
         isClosed = true;
         note('Closed');
         writeRun();

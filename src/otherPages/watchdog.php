@@ -11,7 +11,7 @@
 // - 405 {"error": "methodNotAllowed"}: not a POST.
 // - 400 {"error": "badRequest"}: no action=report, or count isn't a whole number above 0. watchdog.js gives up on
 //   that report instead of trying again, since it would never go through.
-// Anything else (a 508 for this request too, mostly) makes watchdog.js try again 3 seconds later.
+// Anything else (a 508 for this request too, mostly) makes watchdog.js try again, waiting longer each time (retryWait()).
 // A logged-in user who has turned "Error reports" off (hbHubErrorReportsOn()) doesn't get watchdog.js at all, but a
 // report from before they did can still be waiting in their tab: it's answered {"ok": true} too, so the tab lets go of
 // it, but never saved.
