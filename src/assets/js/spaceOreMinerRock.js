@@ -1,7 +1,7 @@
 // Ore Mining Inc.'s 3D asteroid: draws the rock as cartoon vector shapes on a canvas, at the screen's full sharpness.
 // Only how it looks: nothing here is part of the game's rules, saved or sent anywhere. spaceOreMiner.js uses it (see
-// "The 3D asteroid" there) when the settings' Effects choice is Auto, Normal or Quality (effects.js); with Performance,
-// Maximum performance or no graphics card the page keeps the classic CSS asteroid instead.
+// "The 3D asteroid" there) when the settings' Effects choice is Auto, Normal or Quality (effects.js); with Performance
+// or Maximum performance the page keeps the classic CSS asteroid instead.
 //
 // window.hbHubMinerRock has:
 //   STEPS                the usual asteroid's colour steps: [power of ten of the run's ore, name, light, mid, dark, glow]

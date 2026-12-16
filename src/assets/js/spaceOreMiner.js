@@ -2949,10 +2949,10 @@
     }
 
     // ----- The 3D asteroid
-    // With the settings' Effects on Auto, Normal or Quality (effects.js) and a graphics card to draw with, the asteroid
-    // is a turning 3D rock drawn on a canvas in the button (spaceOreMinerRock.js draws it; is-3d on the button hides the
-    // classic look under it). With Performance, Maximum performance or no graphics card (drawLess()) it's the classic CSS
-    // asteroid with its ten stages, as it always was; it switches there and then if Auto turns the effects down.
+    // With the settings' Effects on Auto, Normal or Quality (effects.js), the asteroid is a turning 3D rock drawn on a
+    // canvas in the button (spaceOreMinerRock.js draws it; is-3d on the button hides the classic look under it). With
+    // Performance or Maximum performance it's the classic CSS asteroid with its ten stages, as it always was; it switches
+    // there and then if Auto turns the effects down.
     // On the 3D one, only for the eye (nothing in the game changes):
     // - its colour goes in steps with the run's ore, every 3 powers of ten up to 1e27 and every 10 up to 1e300, each with
     //   a name (ROCK.STEPS), shown under it. A skin goes over the steps: its colours are read from the button's CSS (the
@@ -3006,7 +3006,7 @@
     });
 
     /** Whether the asteroid should be the 3D one (see above) */
-    const wantsRock3d = () => ROCK !== null && !isDrawnInSoftware && (hbHubEffects.level === 'normal' || hbHubEffects.level === 'quality');
+    const wantsRock3d = () => ROCK !== null && (hbHubEffects.level === 'normal' || hbHubEffects.level === 'quality');
 
     /** Switches between the 3D asteroid and the classic one */
     function setRock3d(isOn) {
