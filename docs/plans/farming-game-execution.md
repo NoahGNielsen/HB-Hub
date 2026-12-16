@@ -115,7 +115,7 @@ PHP and JS have to end with exactly the same game, so:
 | # | Step | Done when |
 |---|---|---|
 | 0.1 ✅ | Install PHP and Node in the Ubuntu that's already in WSL (`apt`). Docker isn't on this PC, so `tools/miner/`'s scripts can't be reused as they are | `php -v` and `node -v` answer in WSL |
-| 0.2 ✅ | A check before the deploy in `ftp-upload-farming-game.yml`: `php -l` on the farm files in `php:8.4-cli`, and the parity test from step 1.5. Ubuntu's own PHP is 8.5 and the site runs 8.4, so this is the one that counts | A PHP file with an error in it stops the deploy |
+| 0.2 ✅ | A check before the deploy in `ftp-upload-farming-game.yml`: `php -l` on the farm files in `php:8.4-cli`, and the parity test from step 1.5. Ubuntu's own PHP is 8.5 and the site runs 8.4, so this is the one that counts (taken out again on 17 December 2026, so the deploy checks nothing now) | A PHP file with an error in it stops the deploy |
 | 0.3 ✅ | Merge `main` into `farming-game`. Do it again at the start of every phase, because `main` changes daily | No conflicts left |
 
 ## 5. Phase 1: by hand and small machines
@@ -168,7 +168,7 @@ The middle game is inside for both, but about 1 game in 4 isn't. Most of that is
 fast player is close to the lower edge of both. Changed: land (the last one is now 20,000), sprinkler 300, bigger silo 1,500, Seed Bag
 2,000, Wheelbarrow 4,000 and Hand Tiller 15,000. The players in it are guesses until real ones have played (gate A).
 
-**1.5, the parity test** (`tools/farm/parity.mjs`, part of the check before the deploy): 115 games in 1,759 saves end the same
+**1.5, the parity test** (`tools/farm/parity.mjs`): 115 games in 1,759 saves end the same
 in PHP and JS. Ten rules were broken on purpose in a copy of the PHP, and it found all ten. A save with the most moves allowed
 (2,000) replays in under 10 ms, and a year away in under 1.
 

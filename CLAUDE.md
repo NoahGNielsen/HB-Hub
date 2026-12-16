@@ -118,8 +118,8 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Unit 01** (the farming game, `farm` in the code): being built on the `farming-game` branch, the plan is
   `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
   file and `assets/js/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
-  change goes in both. Run `tools/farm/run.sh bash tools/farm/check.sh` afterwards (it has the parity test, and so does the
-  deploy), and `tools/farm/sim.mjs` after a price change.
+  change goes in both. Run `tools/farm/run.sh bash tools/farm/check.sh` afterwards (it has the parity test; the
+  deploy checks nothing), and `tools/farm/sim.mjs` after a price change.
 - **`userSettings` JSON**: always read with a default - older accounts lack newer keys. `defaultUserSettings.json` /
   `defaultChatSettings.json` document the shape; update them when adding a setting.
 - **Notifications**: types are `"section.kind"`; add a section with a file in `assets/php/notificationTypes/` and call

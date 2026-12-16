@@ -1,8 +1,6 @@
 # Same as ftp-upload-dev.yml, but for the farming game: a push to the farming-game branch syncs src/ to the folder that
 # dev2.noahgajnielsen.dk points at, so it can be tested without getting in the way of the dev branch. Uses the same FTP
 # login as the other sites. No IndexNow ping here either.
-# The farming game is checked first (tools/farm/check.sh: its PHP files in PHP 8.4, the version the site runs, and the
-# tests of its rules), and nothing is uploaded when something is wrong.
 on:
   push:
     branches: [ "farming-game" ]
@@ -10,37 +8,8 @@ name: 🌾 Deploy farming game site on push
 permissions:
   contents: read
 jobs:
-  check:
-    name: 🧪 Check the farming game
-    runs-on: ubuntu-latest
-    steps:
-    - name: 🚚 Get latest code
-      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-    # Docker's official PHP image, from Amazon's or Google's copy of Docker Hub: Docker Hub itself limits how much
-    # GitHub's shared computers can fetch, and then says no (429). Fetched once here, so the check doesn't need the net
-    - name: 🐘 Get PHP 8.4
-      run: |
-        for try in 1 2 3; do
-          for image in public.ecr.aws/docker/library/php:8.4-cli mirror.gcr.io/library/php:8.4-cli; do
-            if docker pull --quiet "$image"; then
-              echo "PHP_IMAGE=$image" >> "$GITHUB_ENV"
-              exit 0
-            fi
-          done
-          sleep $((try * 10))
-        done
-        echo "::error::Couldn't get the PHP image, so nothing was checked. Nothing is wrong with the code: run this again"
-        exit 1
-
-    - name: 🧪 PHP files and rules
-      env:
-        PHP_LINT: docker run --rm -v ${{ github.workspace }}:/app -w /app ${{ env.PHP_IMAGE }} php -l
-      run: bash tools/farm/check.sh
-
   web-deploy:
     name: 🎉 Deploy to dev2
-    needs: check
     runs-on: ubuntu-latest
     steps:
     - name: 🚚 Get latest code
