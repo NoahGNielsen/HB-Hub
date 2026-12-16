@@ -172,11 +172,11 @@
 | **Crash recovery and reports** | What isn't saved yet is also kept in the browser, so after a crash or freeze it's saved the next time the game is opened (the server only counts what's newer than the save, so nothing counts twice). A watchdog worker notices when the page freezes, and the game notes down what it was doing (saves, errors, slow frames, memory, frame rate, animations, how long each part of the game takes, the last steps before a freeze, and the graphics card). The next time it's opened after a crash, it asks whether it may send a crash report, which site admins read under Crash reports in the admin panel. Logged-in players' Chromium browsers also send their own short note (unless they turned off **Error reports** in the settings, which also adds a warning to the crash report question) when the tab runs out of memory or stops responding, with only the reason, time and user agent, on purpose not tied to anyone. Kept 90 days |
 | **Slow computers** | The game doesn't guess from the graphics card: on a computer that draws in software (Windows without a driver for the real card, "Microsoft Basic Render Driver", or SwiftShader/llvmpipe) it has its usual effects too, until Effects: Auto measures that the page can't keep up and turns them down (Effects in [account.md](account.md)). That's noted in the crash report trail and switches, and so is an Effects choice other than Auto; the graphics card's name is in the report |
 
-## Farming Drone Sim
+## Unit 01
 
 | | |
 |---|---|
-| **Farming Drone Sim** | Not built yet. `/games/farming-drone-sim/` is an empty page with only its title, and its tile under **Arcade** has only the name: no drawing, words or best |
+| **Unit 01** | Not built yet. `/games/farming-drone-sim/` is an empty page with only its title, and its tile under **Arcade** has only the name: no drawing, words or best |
 
 ## Free games without an account
 

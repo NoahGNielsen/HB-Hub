@@ -113,7 +113,7 @@ const HBHUB_GAMES_HOME_GAMES = [
         'short' => 'Click the asteroid for ore and build a mining empire.',
     ],
     'farmingdronesim' => [ // not built yet: an empty page and an empty tile with only the name on it
-        'name' => 'Farming Drone Sim', 'href' => '/games/farming-drone-sim/', 'group' => HBHUB_GAMES_HOME_ARCADE,
+        'name' => 'Unit 01', 'href' => '/games/farming-drone-sim/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => '', 'foot' => '',
     ],
 ];
