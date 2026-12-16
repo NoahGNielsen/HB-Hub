@@ -176,7 +176,7 @@
 
 | | |
 |---|---|
-| **Unit 01** | Not built yet. `/games/unit-01/` is an empty page with only its title, and its tile under **Arcade** has only the name: no drawing, words or best |
+| **Unit 01** | A farming game, being built ([the plan](../plans/farming-game-execution.md)). `/games/unit-01/` is a rough version to find out if it's fun: you're a farm android with a 3×3 patch, and you till, plant, water and harvest by hand, sell from the silo and buy land, tools and sprinklers. 7 crops, harvest combos, prices that drop as you sell, a hot crop of the day, golden crops, and android and drone view on a canvas. It runs only in the browser and **saves nothing**: reloading starts over, which the page says. The rules are in `assets/js/farmRules.js` with the numbers from `assets/php/games/farm/farm.php`. Its tile under **Arcade** still has only the name |
 
 ## Free games without an account
 

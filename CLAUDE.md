@@ -1,4 +1,4 @@
-Last updated 13/12-26
+Last updated 16/12-26
 # CLAUDE.md
 
 ## Rules (from the project owner)
@@ -55,7 +55,8 @@ HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's sch
 - **Plain HTML/CSS/JS** frontend. No bundler, no npm. Each page loads its own `assets/js/*.js` and `assets/css/*.css`.
 - **Shared hosting (Apache, Simply.com)**, so no WebSockets, cron or long-running processes. Real-time is HTTP
   polling, and game timers/cleanup move forward lazily on the next request.
-- **No tests and no linter.** PHP and Node aren't installed on the owner's PC, so `php -l` doesn't work here
+- **No linter, and no tests except the games' tools** (`tools/miner/`, `tools/farm/`). PHP and Node aren't installed in Windows on
+  the owner's PC, but they are in WSL's Ubuntu: `tools/farm/run.sh php -l src/...` in Git Bash. That PHP is 8.5, the site's 8.4
 
 ## Deploy
 
@@ -114,6 +115,10 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Tetris** (the falling-block puzzle; its pages are at `games/tetris/`, but its JS, CSS, PHP library and `HBHub-BlockfallGames` table still carry its old name, Blockfall) is built the same way: the rules are in both `assets/js/blockfall.js` and
   `assets/php/games/blockfall/blockfall.php` ("Rules" part, function by function, whole numbers only, 10 ms ticks), and
   the server replays every input. A rule change goes in both.
+- **Unit 01** (the farming game, `farm` in the code): being built on the `farming-game` branch, the plan is
+  `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in
+  `assets/js/farmRules.js` (whole numbers only, they'll be copied to PHP for the replay). Run
+  `tools/farm/run.sh node tools/farm/test.mjs` after a rule change.
 - **`userSettings` JSON**: always read with a default - older accounts lack newer keys. `defaultUserSettings.json` /
   `defaultChatSettings.json` document the shape; update them when adding a setting.
 - **Notifications**: types are `"section.kind"`; add a section with a file in `assets/php/notificationTypes/` and call

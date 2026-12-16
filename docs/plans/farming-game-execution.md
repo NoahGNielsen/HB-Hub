@@ -3,8 +3,8 @@
 The build plan for [farming-game.md](farming-game.md), written 16 Dec 2026. The draft says what the game is. This says what
 gets built in which order, where it goes, and how we know a step is done.
 
-**Today:** `/games/unit-01/` is an empty page with an empty tile. Work happens on the `farming-game` branch and is tested on
-dev2.
+**Today (16 Dec 2026):** phase 0 and step 1.1 are done, and 1.2 is built but not on dev2 yet: `/games/unit-01/` is a rough
+version that saves nothing. After the push comes **gate A** (1.3), the playtest. Work happens on the `farming-game` branch and is tested on dev2.
 
 **The short version:**
 
@@ -111,9 +111,9 @@ PHP and JS have to end with exactly the same game, so:
 
 | # | Step | Done when |
 |---|---|---|
-| 0.1 | Install PHP and Node in the Ubuntu that's already in WSL (`apt`). Docker isn't on this PC, so `tools/miner/`'s scripts can't be reused as they are | `php -v` and `node -v` answer in WSL |
-| 0.2 | A check before the deploy in `ftp-upload-farming-game.yml`: `php -l` on the farm files in `php:8.4-cli`, and the parity test from step 1.5. Ubuntu's own PHP is 8.5 and the site runs 8.4, so this is the one that counts | A PHP file with an error in it stops the deploy |
-| 0.3 | Merge `main` into `farming-game`. Do it again at the start of every phase, because `main` changes daily | No conflicts left |
+| 0.1 ✅ | Install PHP and Node in the Ubuntu that's already in WSL (`apt`). Docker isn't on this PC, so `tools/miner/`'s scripts can't be reused as they are | `php -v` and `node -v` answer in WSL |
+| 0.2 ✅ | A check before the deploy in `ftp-upload-farming-game.yml`: `php -l` on the farm files in `php:8.4-cli`, and the parity test from step 1.5. Ubuntu's own PHP is 8.5 and the site runs 8.4, so this is the one that counts | A PHP file with an error in it stops the deploy |
+| 0.3 ✅ | Merge `main` into `farming-game`. Do it again at the start of every phase, because `main` changes daily | No conflicts left |
 
 ## 5. Phase 1: by hand and small machines
 
@@ -127,9 +127,25 @@ moving market, the hot crop of the day, the silo, golden crops, android view and
 
 | # | Step | Done when |
 |---|---|---|
-| 1.1 | The data in `farm.php` and the rules in `farmRules.js`: till, plant, water, grow, harvest, combo, sell, buy, golden crops | A scripted 10-minute game in Node ends with the coins worked out by hand |
-| 1.2 | A plain version of the page and the canvas: coloured tiles, zoom, taps and a simple shop. Nothing is saved, and the page says so | It can be played on dev2 on a PC and a phone |
+| 1.1 ✅ | The data in `farm.php` and the rules in `farmRules.js`: till, plant, water, grow, harvest, combo, sell, buy, golden crops | A scripted 10-minute game in Node ends with the coins worked out by hand |
+| 1.2 (built, not pushed) | A plain version of the page and the canvas: coloured tiles, zoom, taps and a simple shop. Nothing is saved, and the page says so | It can be played on dev2 on a PC and a phone |
 | 1.3 | The owner and 2-3 others play it for 15 minutes | **Gate A:** they want to keep going after the first sprinkler. If not, change the rules here, where it's cheap |
+
+For the playtest: **Stats** on the page shows the playing time and when each thing was bought, so ask the testers for a picture
+of it. A quick bot got the first sprinkler after 3-4.3 minutes, and the last Era 2 purchase after 33-40, which is earlier
+than step 1.4 wants (45-75).
+
+**What the draft left open, and how it's built.** Change any of it at gate A:
+
+| Rule | As built |
+|---|---|
+| Tools | The hand tills, plants and harvests, whichever the tile needs next. The can waters (so does a right click), and a shovel digs up a crop or a sprinkler, so 8-hour squash everywhere isn't a trap |
+| Combo | +5% for each harvest (+10% with the gloves), up to +100%, of the crop's usual price |
+| Market | Each one sold takes 0.1-0.2% off, at most half, and 0.1% comes back every second. The hot crop changes at midnight UTC |
+| Golden crops | 1.5-3 minutes apart. 60% give coins, 20% faster growth and 20% better prices |
+| Silo | The last harvest always fits, also when it's a potato too many |
+| Drone view | A tap on a tile goes down to it. Only golden crops and sprinklers work from up there |
+| Tap limit | 20 a second, and up to 100 when dragging with the Seed Bag or the Wheelbarrow |
 
 ### Part B: make it real
 

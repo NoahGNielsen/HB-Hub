@@ -1,0 +1,14 @@
+<?php
+// The rules of Unit 01, shown in the game's How to play popup (games/unit-01/) and later in its help docs. In Danish, like
+// the docs (a public page), also in the game. The numbers are from farm.php (HBHUB_FARM_*), so change them together.
+// Phase 1 only: by hand and the small machines (docs/plans/farming-game.md, Era 1 and 2).
+?>
+<ul class="casino-rule-list" lang="da">
+    <li>Du er en landbrugs-android med en lille mark. Med <strong>Hand</strong> pløjer, sår og høster du: tryk på et felt, og den gør det næste, feltet har brug for. Vælg først et frø under marken. Radiser er gratis, så du kan altid så noget.</li>
+    <li>Vand jorden med <strong>Watering can</strong> (eller højreklik). Våd jord holder i 60 sekunder, og planterne vokser dobbelt så hurtigt i den. <strong>Shovel</strong> graver en plante op og tager en sprinkler tilbage.</li>
+    <li>Modne planter glimter. Høster du flere inden for 1,5 sekund af hinanden, får du en <strong>combo</strong>: ekstra mønter med det samme, op til det dobbelte.</li>
+    <li>Høsten ryger i siloen. Er den fuld, skal du sælge, før du kan høste igen. Prisen falder lidt, hver gang du sælger, og stiger langsomt igen, så dyrk flere slags. Hver dag er der en afgrøde, der sælger for det dobbelte (<strong>Hot today</strong>).</li>
+    <li>En gang imellem bliver en moden plante til guld i 10 sekunder. Tryk på den, før den forsvinder: den giver mønter, hurtigere vækst eller bedre priser.</li>
+    <li>En <strong>Sprinkler</strong> holder de 8 felter omkring sig våde hele tiden. Med <strong>Seed Bag</strong> og <strong>Wheelbarrow</strong> kan du så og høste ved at trække hen over felterne.</li>
+    <li>Zoom med musehjulet, to fingre eller knapperne, og træk for at flytte billedet. Helt ude ser du marken fra dronen: der kan du fange guldplanter og sætte sprinklere, men ikke arbejde med hænderne. <kbd>1</kbd>-<kbd>4</kbd> skifter værktøj.</li>
+</ul>

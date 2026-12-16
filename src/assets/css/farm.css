@@ -1,0 +1,445 @@
+/* Unit 01 (games/unit-01/), the farming game: the farm on its canvas with the tools and seeds under it, the silo and the
+   shop beside it, and the popups. Loaded after casino.css and games.css; farm.js fills it all in. The farm's own colours
+   are in farmScene.js. */
+.casino.farm {
+  --farm-growth: #8fce5a; /* the bars, and what can be bought */
+  --farm-gap: 16px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-block: var(--farm-gap);
+}
+
+.farm [hidden] {
+  display: none !important;
+}
+
+.farm .casino-title-row h1 {
+  font-size: 1.6rem;
+}
+
+.farm > .casino-back {
+  margin-bottom: 2px;
+  font-size: 0.9rem;
+}
+
+.farm-title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.farm-test-banner {
+  margin: 0 0 var(--farm-gap);
+  padding: 8px 12px;
+  border: 1px dashed var(--casino-gold);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--casino-gold) 12%, var(--background));
+  font-weight: 700;
+  text-align: center;
+}
+
+.farm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--farm-gap);
+}
+
+.farm-field,
+.farm-card {
+  padding: 16px;
+}
+
+/* As high as the farm beside it, with the shop taking what the silo leaves and scrolling. The silo is at the bottom, so
+   the shop's buttons stay where they are when the silo's list grows. */
+.farm-side {
+  height: 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--farm-gap);
+}
+
+.farm-shop {
+  flex: 1 1 0;
+  min-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent;
+}
+
+/* The coins, and the next goal beside them */
+.farm-top {
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.farm-coins {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-coins-unit {
+  color: var(--accent);
+}
+
+.farm-goal {
+  flex: 0 1 320px;
+}
+
+.farm-goal-text {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--background);
+}
+
+.farm-bar-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--farm-growth);
+}
+
+.farm-bar-fill.is-full {
+  background: var(--casino-down);
+}
+
+/* The farm. touch-action: none, so a finger on it moves the farm and not the page */
+.farm-picture {
+  position: relative;
+}
+
+.farm-canvas {
+  width: 100%;
+  height: clamp(300px, calc(100dvh - var(--nav-top-h, 0px) - 420px), 620px);
+  display: block;
+  border-radius: 12px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+
+.farm-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--secondary) 80%, transparent);
+}
+
+.farm-zoom .games-zoom-level {
+  min-width: 12ch;
+}
+
+.farm-buffs {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--secondary) 85%, transparent);
+  color: var(--casino-gold);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.farm-buffs:empty {
+  display: none;
+}
+
+/* Always as high as a line, so the tools under it don't jump */
+.farm-status {
+  min-height: 1.4em;
+  margin: 10px 0;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+/* The tools and the seeds: the chosen one has the accent's border */
+.farm-tools {
+  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.farm-tool,
+.farm-seed,
+.farm-sale,
+.farm-item {
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.farm-tool {
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.farm-tool:hover,
+.farm-seed:hover:enabled,
+.farm-sale:hover,
+.farm-item.is-affordable:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--background));
+}
+
+.farm-tool[aria-pressed="true"],
+.farm-seed[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.farm-tool:focus-visible,
+.farm-seed:focus-visible,
+.farm-sale:focus-visible,
+.farm-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.farm-seeds,
+.farm-list {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.farm-seeds {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+
+.farm-seed {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+.farm-seed:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.farm-seed-name,
+.farm-item-name,
+.farm-sale-name {
+  font-weight: 700;
+}
+
+.farm-seed-hot {
+  color: var(--casino-gold);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.farm-seed-text,
+.farm-item-text {
+  flex: 1 1 100%;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+
+/* The silo and the shop */
+.farm-card h2 {
+  margin-bottom: 8px;
+  font-size: 1.05rem;
+}
+
+.farm-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.farm-silo-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-card .farm-bar + .farm-list {
+  margin: 12px 0 8px;
+}
+
+.farm-sale,
+.farm-item {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-sale-price {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  opacity: 0.8;
+}
+
+.farm-sale-total {
+  flex: 1 1 100%;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.farm-sell-all {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.farm-item {
+  opacity: 0.6;
+}
+
+.farm-item.is-affordable {
+  border-color: color-mix(in srgb, var(--farm-growth) 70%, transparent);
+  opacity: 1;
+}
+
+.farm-item-cost {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* The popups. The padding is on the inside, so a click on the dialog itself is always outside it, which closes it. */
+.games-dialog.farm-popup {
+  width: min(640px, calc(100vw - 32px));
+  padding: 0;
+}
+
+.farm-popup-body {
+  padding: 24px;
+}
+
+.farm-popup-head {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.farm-popup-head h2 {
+  margin: 0;
+}
+
+.farm-popup-close {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.farm-popup-close:hover {
+  background: color-mix(in srgb, var(--text) 10%, var(--background));
+}
+
+.farm-popup-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.farm-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-stats dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* Under each other on small screens: the farm with its tools and seeds, then the silo and the shop */
+@media (max-width: 860px) {
+  .farm-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-side {
+    height: auto;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .farm-shop {
+    flex: none;
+    min-height: 0;
+  }
+
+  .farm-canvas {
+    height: clamp(280px, 46dvh, 480px);
+  }
+}
+
+@media (max-width: 600px) {
+  .casino.farm {
+    --farm-gap: 10px;
+    padding-inline: 10px;
+  }
+
+  .farm-field,
+  .farm-card {
+    padding: 12px;
+  }
+
+  /* Only the buttons, which fit in the corner beside the farm */
+  .farm-zoom .games-zoom-level {
+    display: none;
+  }
+
+  /* One row that scrolls sideways, so the silo isn't pushed far down */
+  .farm-seeds {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 170px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+}
