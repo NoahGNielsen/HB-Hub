@@ -146,9 +146,9 @@ $gamesStatus = match (true) {
                                         <span class="games-tile-best-label"><?= htmlspecialchars($best['label']) ?></span>
                                         <span class="games-tile-best-value"><?= htmlspecialchars($best['value']) ?></span>
                                     </span>
-                                <?php elseif (isset($game['foot'])): ?>
+                                <?php elseif (($game['foot'] ?? '') !== ''): ?>
                                     <span class="games-tile-foot is-empty"><?= htmlspecialchars($game['foot']) ?></span>
-                                <?php else: ?>
+                                <?php elseif (!isset($game['foot'])): ?>
                                     <span class="games-tile-foot is-empty">No best yet</span>
                                 <?php endif; ?>
                             </span>

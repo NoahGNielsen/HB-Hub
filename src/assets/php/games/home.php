@@ -41,9 +41,9 @@ const HBHUB_GAMES_HOME_GROUPS = [
 // Every game in the library, in the order they're shown. The key is the game's skin in games.css (games-skin-<key>)
 // and its drawing in HBHUB_GAMES_HOME_ART. players: the tag on a multiplayer game's tile. short: what it is in a few
 // words, under its name. beta: shows the Beta badge. foot: what the bottom of the tile says instead of "No best yet",
-// for a game that never has a best (Doom and Pengeby keep no scores). cover: a picture (under the web root) that fills
-// the tile's cover instead of its drawing, for a game with real art of its own (Doom's box, Pengeby's front page); the
-// Continue row still uses the drawing.
+// for a game that never has a best (Doom and Pengeby keep no scores), or '' for no bottom at all. cover: a picture
+// (under the web root) that fills the tile's cover instead of its drawing, for a game with real art of its own (Doom's
+// box, Pengeby's front page); the Continue row still uses the drawing.
 const HBHUB_GAMES_HOME_GAMES = [
     'matador' => [
         'name' => 'Matador', 'href' => '/games/matador/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 4 players',
@@ -111,6 +111,10 @@ const HBHUB_GAMES_HOME_GAMES = [
     'miner' => [
         'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Click the asteroid for ore and build a mining empire.',
+    ],
+    'farmingdronesim' => [ // not built yet: an empty page and an empty tile with only the name on it
+        'name' => 'Farming Drone Sim', 'href' => '/games/farming-drone-sim/', 'group' => HBHUB_GAMES_HOME_ARCADE,
+        'short' => '', 'foot' => '',
     ],
 ];
 
@@ -320,6 +324,7 @@ const HBHUB_GAMES_HOME_ART = [
             <path class="games-art-metal" d="M-13 6Q0 -8 13 6L11 7Q0 -2 -11 7Z"/>
         </g>
         SVG,
+    'farmingdronesim' => '', // no drawing yet
 ];
 
 /**
