@@ -31,40 +31,35 @@ before phase 1 is done.
 | Chips | Only the casino's 3-hour tasks. Coins never become chips | Phase 6 |
 | Animals | Not in this plan | After phase 6 |
 
-## 2. What changes from the draft
+## 2. What was fixed in the draft
 
-Checking the draft against its own numbers and against how Ore Mining Inc. works turned up these.
+Checking the draft against its own numbers and against how Ore Mining Inc. works turned up the problems below. They're fixed in
+[farming-game.md](farming-game.md), so it and this plan now say the same.
 
-### The order
-
-| In the draft | Problem | Instead |
-|---|---|---|
-| Server replay is hardened in phase 5 | It decides the shape of the save and of every rule, so adding it late means rewriting phases 1-4 | In from phase 1 |
-| A balance sim before phase 5 | Every phase adds prices | In from phase 1, extended each time |
-| Compost Bin and clover in phase 1 | Both only do something once there's soil health, which is phase 2 | Both move to phase 2, and tomato joins phase 1 |
-| Golden crops in phase 3 | They're the surprise in the first ten minutes | Phase 1 |
-
-### Rules that were missing or didn't fit together
-
-All numbers are first guesses for the sim.
-
-| Gap | Rule |
+| Problem | Fix |
 |---|---|
-| With 0 coins and nothing planted, a player is stuck | Radish seeds are free and radishes sell for 2 instead of 3, so they earn the same as before |
-| How long does water last? A sprinkler "every 20 s" does little for a 15 s radish | Watering by hand lasts 60 s. Tiles in reach of a sprinkler are always wet |
-| The combo gives ×2 coins, but crops go to the silo and aren't sold yet | The combo's extra is paid in coins at once. The crop itself still goes to the silo. Golden crops work the same way |
-| Growth runs at 50% while away, but also in real time | Crops always grow at full speed. Only workers and machines are slower while away |
-| Whole seconds are too coarse for a 1.5 s combo | Time is Unix milliseconds, like Ore Mining Inc. |
-| Weather, soil and season change while a crop grows | A crop's speed is set when it's planted. Only water changes it afterwards |
+| Everything in Era 1-2 was bought after 10-20 minutes | Higher prices. The last Era 2 machine now comes after about an hour |
+| Prestige was out of reach: it needed about 139,000 coins a minute, and a full field of pumpkins made 4,200 | Later crops sell for more, and fields, farms and Era 6-7 have prices. Prestige is still 1 billion and comes on day 4-5 |
+| Coffee and cacao lost money | They sell for 3,600 and 9,000. Every crop earns more than its seed costs |
+| With 0 coins and nothing planted, a player was stuck | Radish seeds are free |
+| Nothing to come back for before there are workers | Winter Squash, which grows in 8 hours, and the hot crop of the day, both in phase 1 |
+| A night away with a Farm Manager earned almost 20 times as much as an evening of playing | Shifts: workers stop after 2 hours, later 4 and 6 |
+| Era 4's machines needed an operator, who first came in Era 5 | Any farmhand can drive. An operator is faster |
+| Watering, the combo and growth while away had gaps or didn't fit together | Water lasts 60 s, the combo is paid in coins at once, and crops always grow at full speed |
+| The server replay and the sim came last, though they shape the save and every price | Both are in from phase 1 |
+| The Compost Bin and clover came before soil health | They're built in phase 2 |
 
-### Prices that don't add up yet
+**Where the prices come from:** `tools/farm/draftEconomy.py`, a rough model that plays from the first radish to the first
+prestige. Run it with `python tools/farm/draftEconomy.py`, and add `buys` to see every purchase.
 
-- **Era 2 is too short.** With the draft's prices, everything in Era 1-2 is bought after about 10-20 minutes, not 45. (A
-  rough calculation for 1-4 taps a second, without market drops, hand tools or golden crops.) Step 1.4 fixes this.
-- **Coffee and cacao lose money.** Coffee costs 2,000 and sells for 1,800, cacao costs 5,000 and sells for 4,500.
-  They only pay once they're processed, so the game has to say that or the prices have to change.
-- **Prestige is far out of reach.** A billion coins in 5 days is about 139,000 a minute, day and night. A full 10×10 field of
-  pumpkins makes about 4,200. Either income grows much faster from Era 4, or the goal comes down. Phase 3 starts with this.
+| Player | Last Era 2 machine | Tractor | Foreman | Prestige |
+|---|---|---|---|---|
+| 3 hours a day, 1.5-3 taps a second | 1 hour played | Day 1 | Day 3 | Day 4-5 |
+| 1 hour a day, 1 tap a second | 1 hour played | Day 3 | Day 5 | Day 7 |
+
+It works with averages, not single tiles, and leaves out orders, weather and the hot crop. If crops end up selling for
+about 30% more or less, prestige moves to day 3 or day 6 for the 3-hour player. So trust the order of things, not the exact times. Step 1.4
+checks Era 1-2 with the real rules, and phase 3 starts by checking the rest.
 
 ## 3. How it's put together
 
@@ -79,7 +74,7 @@ All numbers are first guesses for the sim.
 | `src/assets/js/farm.js` | Input, shop, popups and saving |
 | `src/assets/css/farm.css` | The page's styles (`farm-*`) |
 | `src/games/unit-01/index.php`, `save.php` | The page (exists, empty) and the address it saves to |
-| `tools/farm/` | Parity test, sim and local preview, modelled on `tools/miner/` |
+| `tools/farm/` | Parity test, sim and local preview, modelled on `tools/miner/`. `draftEconomy.py` is there already |
 
 Numbers are only written in `farm.php`. The page gets them as `data-config`, like Ore Mining Inc.
 
@@ -124,8 +119,8 @@ PHP and JS have to end with exactly the same game, so:
 
 **The question:** is it fun to go from your own hands to the first sprinkler?
 
-**In it:** Era 1 and 2 without the Compost Bin, six crops (radish, wheat, carrot, potato, corn, tomato), the moving market,
-the silo, golden crops, android view and drone view.
+**In it:** Era 1 and 2 without the Compost Bin, seven crops (radish, wheat, carrot, potato, corn, tomato and Winter Squash), the
+moving market, the hot crop of the day, the silo, golden crops, android view and drone view.
 **Not in it:** workers, soil, fertiliser, quality, orders, weather, crows, sound, leaderboard.
 
 ### Part A: find out if it's fun
@@ -140,12 +135,12 @@ the silo, golden crops, android view and drone view.
 
 | # | Step | Done when |
 |---|---|---|
-| 1.4 | A sim with a slow and a fast player, logging line by line. Tune the prices with it | First sprinkler after 3-8 minutes and the last Era 2 machine after 30-60, for both players |
+| 1.4 | A sim with a slow and a fast player, logging line by line. Tune the draft's prices with it | First sprinkler after 3-8 minutes and the last Era 2 machine after 45-75, for both players |
 | 1.5 | The same rules in PHP, and the parity test. Cases: every crop, dry and wet, combo, full silo, market recovery, golden crop caught and missed, sprinkler edges, 8 hours away | Every case ends the same in PHP and JS |
 | 1.6 | Both tables in `schema.sql` and a migration, then `hbHubFarmSync()` and `save.php` | The owner has run the migration. A second tab stops the first. Made-up actions change nothing |
 
-Nothing in phase 1 harvests by itself, so being away only means that the crops in the ground get ripe. No separate rules are
-needed for that yet.
+Nothing in phase 1 harvests by itself, so being away only means that the crops in the ground get ripe, the Winter Squash
+most of all. No separate rules are needed for that yet.
 
 ### Part C: make it good
 
@@ -169,9 +164,9 @@ needed for that yet.
 
 The account and privacy lines go in **the same push as 1.6**, because that's when the game starts storing something.
 
-**Gate to phase 2** (proposed): at least 5 people have played, at least 4 of them got the sprinkler, and at least 3 got every Era 2
-machine. Coming back the next day isn't measured yet. Until there are workers, nothing happens while you're away, so there's
-little to come back for.
+**Gate to phase 2** (proposed): at least 5 people have played, at least 4 of them got the sprinkler, at least 3 got every Era 2
+machine, and at least 3 came back the next day. If they don't come back, the overnight crop isn't enough, and that has to be
+solved before workers.
 
 ## 6. The page (step 1.7)
 
@@ -213,19 +208,18 @@ until the parity test passes and saves from the release before still load.
 | Release | Contents |
 |---|---|
 | 2a | Farmhands, the Bunkhouse, wages, the second field, strawberry and pumpkin |
-| 2b | Soil health, clover, compost and the first fertilisers, quality, the orders board, crates and the hot crop of the day |
+| 2b | Soil health, clover, compost and the first fertilisers, quality, the orders board and crates |
 
 - A worker is "one action every N ms on field X, lowest tile first". The walking is only drawn.
-- Wages are paid per action, so a worker with nothing to do costs nothing and nobody comes back to an empty wallet.
-- **Time away uses the same rules, only slower.** It stays cheap because everything stops when the silo is full. Measure it: 30
-  days away has to replay in under 100 ms, since the hosting only runs about 10 PHP requests at once.
+- **Time away uses the same rules, only slower.** It stays cheap because everyone stops when their shift ends or the silo is
+  full. Measure it: 30 days away has to replay in under 100 ms, since the hosting only runs about 10 PHP requests at once.
 - **Gate:** hiring the first worker feels like a big moment, and at least half the testers come back the next day.
 
 ### Phase 3: machines
 
 | Release | Contents |
 |---|---|
-| 3a | New prices all the way to prestige (§2), then tractor, combine, pivot, sprayer, the big silo, the operator rule and 10×10 fields |
+| 3a | A check of the prices all the way to prestige with the real rules, then tractor, combine, pivot, sprayer, the big silo, the driver rule, Bunk Beds and 10×10 fields |
 | 3b | Processing, weather, crows, pests and storms |
 
 - A field sown by a tractor is saved as one batch, not as 100 tiles. That keeps the save small and the replay fast.
@@ -238,8 +232,9 @@ until the parity test passes and saves from the release before still load.
 | 4a | Worker levels and traits, operators, specialists, foremen, farm managers and agronomists |
 | 4b | Greenhouses, drones, robot harvesters, hydroponics, seasons, the county map and achievements |
 
-- **The hardest part:** a manager sells by itself, so the silo no longer stops the farm while the player is away. From here, time away
-  needs a formula per field. The sim plays the same 8 hours both ways, and they have to end within 10% of each other.
+- **The hardest part:** a manager sells by itself, so a full silo no longer stops the farm, and a 6-hour shift on up to three farms is
+  a lot to replay. Every field then has to count as one batch, also the ones run by people. If that isn't under 100 ms, time away gets
+  a formula per field.
 - A late save stays under 100 KB, and 30 s of play replays in under 100 ms. If it doesn't, use fewer and bigger fields.
 - **Gate:** it's satisfying to leave the farm for a night and come back.
 
@@ -270,7 +265,7 @@ After phase 5, or after phase 3 with a Beta badge on the tile if the owner wants
 
 | When | What |
 |---|---|
-| Now | Say yes to the plan, or change something in §1 or §2 |
+| Now | Say yes to the plan, or change something in §1 or in the draft's new rules (§2) |
 | 0.1 | Say yes to installing PHP and Node in WSL |
 | 1.3 | Play the rough version and decide gate A |
 | Before 1.6 is pushed | Run the migration. It only adds tables, so the main site isn't affected |
