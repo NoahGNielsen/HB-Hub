@@ -83,7 +83,8 @@ $rulesNumber = static function (float $number): string {
         den <?= HBHUB_MINER_BOUNCE_NODES['headStartPlus']['at'] ?>., Dark Memory og Anti Memory (behold Dark Matter- og
         Antimatter-opgraderingerne) ved den <?= HBHUB_MINER_BOUNCE_NODES['darkMemory']['at'] ?>. og
         <?= HBHUB_MINER_BOUNCE_NODES['antiMemory']['at'] ?>., Archivist (dobbelt så meget Human Knowledge) ved den
-        <?= HBHUB_MINER_BOUNCE_NODES['archivist']['at'] ?>. og Echoes ved den <?= HBHUB_MINER_BOUNCE_NODES['echoes']['at'] ?>.
+        <?= HBHUB_MINER_BOUNCE_NODES['archivist']['at'] ?>., og Echoes og Auto Bounce (en knap, der laver en Big Bounce af sig
+        selv, så snart den kan) ved den <?= HBHUB_MINER_BOUNCE_NODES['autoBounce']['at'] ?>.
         Intet af det virker i en Anomaly, og dine præstationer,
         Project Starbound, Anomalies, Milky Way og Star Shards bliver, hvor de er. Din første Big Bounce giver
         asteroideskinnet Bounced, og ranglisten viser, hvor mange du har lavet, ved dit navn og på fanen Big Bounces (flest

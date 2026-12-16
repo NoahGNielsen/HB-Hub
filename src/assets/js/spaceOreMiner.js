@@ -1976,6 +1976,7 @@
     const bounceNumbers = Object.fromEntries([...root.querySelectorAll('[data-miner-bounce]')].map((node) => [node.dataset.minerBounce, node]));
     const bounceProgress = root.querySelector('[data-miner-bounce-progress]');
     const bounceButton = root.querySelector('[data-miner-bounce-button]');
+    const autoBounceSwitch = root.querySelector('[data-miner-auto-bounce]');
     const bounceHint = root.querySelector('[data-miner-bounce-hint]');
     const bounceOwned = root.querySelector('[data-miner-bounce-owned]');
     const bounceTreeList = root.querySelector('[data-miner-bounce-tree]');
@@ -2179,6 +2180,15 @@
         autoRipShare = readShare(localStorage.getItem(AUTO_RIP_SHARE_KEY)) ?? AUTO_RIP_SHARE;
     } catch {
         // no storage: off, at 10%
+    }
+
+    // The Auto Bounce switch (the Bounce milestone at 10), kept the same way: 'on' or 'off', off to start with
+    const AUTO_BOUNCE_KEY = 'hbHubMinerAutoBounce';
+    let isAutoBouncing = false;
+    try {
+        isAutoBouncing = localStorage.getItem(AUTO_BOUNCE_KEY) === 'on';
+    } catch {
+        // no storage: off
     }
 
     // Whether the popup about the hot keys has been shown in this browser (see showKeysHelp())
@@ -3599,10 +3609,14 @@
                 : (s.bounces ?? 0) < CONFIG.bounceBonusMax ? 'This bounce makes everything mine ' + format(CONFIG.bounceBonus) + ' times faster.'
                     : 'This bounce makes digging in the Milky Way a little faster.';
         } else if (s.runOre >= bounceGoal(s) && wait > 0) {
-            bounceHint.textContent = 'Mined. The next bounce can be done in ' + Math.ceil(wait / 1000) + ' seconds.';
+            bounceHint.textContent = 'Mined. The next bounce can be done in ' + Math.ceil(wait / 1000) + ' seconds'
+                + (isAutoBouncing && bounceNode(s, 'autoBounce') ? ', and Auto Bounce will do it.' : '.');
         } else {
             bounceHint.textContent = 'Mine ' + format(bounceGoal(s) - s.runOre) + ' more ore in this run to bounce.';
         }
+        autoBounceSwitch.hidden = !bounceNode(s, 'autoBounce') || s.anomaly !== null;
+        autoBounceSwitch.classList.toggle('is-active', isAutoBouncing);
+        autoBounceSwitch.setAttribute('aria-pressed', String(isAutoBouncing));
         renderBounceTree();
     }
 
@@ -6658,6 +6672,16 @@
     // Auto Buy.
     function autoPrestige() {
         if (isNoAuto()) return; // off in Tier II Anomalies
+        // Auto Bounce (a Bounce milestone, the player's own game only): as soon as a bounce can be done, so once the run
+        // has mined the goal and HBHUB_MINER_REBIRTH_MIN_SECONDS have passed (the server checks that too). Before Auto
+        // Rip, so a rip doesn't keep taking the run's turn.
+        if (isAutoBouncing && saveState.anomaly === null && bounceNode(saveState, 'autoBounce')) {
+            catchUp();
+            if (bounceGain(saveState) >= 1) {
+                doBounce(true);
+                return;
+            }
+        }
         // Auto Rip (a Bounce milestone, the player's own game only): once a rip adds at least autoRipShare% of the
         // Strange Matter earned
         if (isAutoRipping && saveState.anomaly === null && bounceNode(saveState, 'autoRip')) {
@@ -6792,14 +6816,32 @@
     root.querySelector('[data-miner-bounce-cancel]').addEventListener('click', () => bounceDialog.close());
     root.querySelector('[data-miner-bounce-confirm]').addEventListener('click', () => {
         bounceDialog.close();
+        doBounce(false);
+    });
+
+    // A Big Bounce, from the dialog or Auto Bounce (quieter, like doRip())
+    function doBounce(isAuto) {
         if (!act({ type: 'bounce' })) return;
         sound('rip');
-        shake('is-ripping');
+        if (!isAuto) shake('is-ripping');
         const reached = Object.values(CONFIG.bounceNodes).filter((node) => node.at === saveState.bounces).map((node) => node.name);
-        toast('bigBang', 'The multiverse bounced. That\'s Big Bounce number ' + format(saveState.bounces) + '.'
-            + (reached.length ? ' New: ' + reached.join(' and ') + '.' : ''), 'is-comet', 7000);
-        renderAll();
+        toast('bigBang', (isAuto ? 'Auto Bounce: the' : 'The') + ' multiverse bounced. That\'s Big Bounce number ' + format(saveState.bounces) + '.'
+            + (reached.length ? ' New: ' + reached.join(' and ') + '.' : ''), 'is-comet', isAuto ? 4000 : 7000);
+        if (bounceDialog.open) bounceDialog.close(); // asked about the bounce Auto Bounce just did
+        renderAll(!isAuto);
         saveSoon();
+    }
+
+    // Auto Bounce's switch, kept in this browser
+    autoBounceSwitch.addEventListener('click', () => {
+        isAutoBouncing = !isAutoBouncing;
+        note('Auto Bounce ' + (isAutoBouncing ? 'on' : 'off'));
+        try {
+            localStorage.setItem(AUTO_BOUNCE_KEY, isAutoBouncing ? 'on' : 'off');
+        } catch {
+            // only kept until the page is closed
+        }
+        renderBounce();
     });
 
     // Auto Rip's switch and its % box, kept in this browser

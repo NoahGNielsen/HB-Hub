@@ -572,10 +572,17 @@ if ($guestGame === null && $minerErrorReportsOn) {
                                 <span data-miner-bounce="ore">0</span> of <span data-miner-bounce="target"><?= htmlspecialchars(sprintf('%.0e', HBHUB_MINER_BOUNCE_GOAL)) ?></span> ore mined this run
                             </p>
                         </div>
-                        <button type="button" class="miner-prestige-btn" data-miner-bounce-button disabled>
-                            <span class="miner-prestige-btn-text">Big Bounce</span>
-                            <span class="miner-prestige-btn-gain">Bounce number <span data-miner-bounce="gain">1</span></span>
-                        </button>
+                        <div class="miner-prestige-actions">
+                            <button type="button" class="miner-prestige-btn" data-miner-bounce-button disabled>
+                                <span class="miner-prestige-btn-text">Big Bounce</span>
+                                <span class="miner-prestige-btn-gain">Bounce number <span data-miner-bounce="gain">1</span></span>
+                            </button>
+                            <!-- With Auto Bounce (the milestone at <?= HBHUB_MINER_BOUNCE_NODES['autoBounce']['at'] ?> bounces): Big Bounces by itself while it's on (autoPrestige() in spaceOreMiner.js) -->
+                            <button type="button" class="miner-amount miner-auto-prestige" aria-pressed="false"
+                                    title="Big Bounce by itself as soon as one can be done, at most every <?= intdiv(HBHUB_MINER_REBIRTH_MIN_SECONDS, 60) ?> minutes" data-miner-auto-bounce hidden>
+                                Auto Bounce
+                            </button>
+                        </div>
                         <p class="miner-prestige-hint" data-miner-bounce-hint></p>
                     </div>
                 </div>

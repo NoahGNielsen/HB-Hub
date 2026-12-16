@@ -39,6 +39,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubMinerKeysHelp' => 'Om Ore Mining Inc. har vist dig vejledningen til genvejstasterne.',
     'hbHubMinerAutoWarp, hbHubMinerAutoCrunch' => 'Om Ore Mining Inc.s Autopilot og Auto Crunch er slået til eller fra.',
     'hbHubMinerAutoWarpTimes, hbHubMinerAutoCrunchTimes' => 'Den grænse, du har angivet for, hvornår Autopilot og Auto Crunch udfører et Warp Jump eller Big Crunch.',
+    'hbHubMinerAutoBounce' => 'Om Ore Mining Inc.s Auto Bounce er slået til eller fra.',
     'hbHubMinerAutoRip, hbHubMinerAutoRipShare' => 'Om Ore Mining Inc.s Auto Rip er slået til eller fra, og hvor stor en del af din Strange Matter et Big Rip skal give, før den laver det.',
     'hbHubMinerSkipWarpConfirm, hbHubMinerSkipCrunchConfirm, hbHubMinerSkipRipConfirm' => 'Om Ore Mining Inc. skal springe spørgsmålet "er du sikker?" over ved Warp Jump, Big Crunch og Big Rip (Settings i spillet).',
     'hbHubMinerNotation' => 'Om Ore Mining Inc. skal skrive store tal med navne (1,23 million) eller videnskabeligt (1,23 × 10⁶), i spillet og på dets rangliste (Settings i spillet).',
