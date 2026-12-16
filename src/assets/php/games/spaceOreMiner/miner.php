@@ -39,10 +39,11 @@
 // drills (which dig in hbHubMinerAdvance(), in the player's own game only), the layers' perks and the atom's electrons.
 // None of it multiplies production.
 //
-// The test site (dev.noahgajnielsen.dk) shares the live database, so there the game plays a copy of each save in
-// HBHub-MinerDevSaves (hbHubMinerSavesTable()), and gives no parts to the Engine.
+// The test sites (dev and dev2, hbHubIsDevSite()) share the live database, so there the game plays a copy of each save
+// in HBHub-MinerDevSaves (hbHubMinerSavesTable(), the same copy on both), and gives no parts to the Engine.
 // Used by games/spaceOreMiner/ (the page), games/spaceOreMiner/save (the JSON the page saves to) and its leaderboard.
 require_once __DIR__ . '/../../database.php';
+require_once __DIR__ . '/../../devSite.php';
 require_once __DIR__ . '/engine.php';
 require_once __DIR__ . '/starbound.php';
 
@@ -5633,24 +5634,13 @@ function hbHubMinerCheckAchievements(array &$state): void
 // ----- Saving
 
 /**
- * Whether this is the dev site (dev.noahgajnielsen.dk, deployed from the dev branch), which shares the real database
- * with the main site. It shares the site config file too (both sites' folders are side by side, and the config is one
- * level above them), so it goes by the host, like header.php's noindex. The host routes the request to the dev site's
- * folder in the first place, so a request to the main site can't pass for one.
- */
-function hbHubMinerIsDevSite(): bool
-{
-    return strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]) === 'dev.noahgajnielsen.dk';
-}
-
-/**
- * The table the saves are in, quoted: HBHub-MinerSaves, or on the dev site HBHub-MinerDevSaves, its own copies of them
+ * The table the saves are in, quoted: HBHub-MinerSaves, or on the dev sites HBHub-MinerDevSaves, their own copies of them
  * (made by hbHubMinerSync() the first time a player opens the game there), so testing new rules on the dev site never
  * changes anyone's real game or the main site's leaderboard. Nothing given to the Engine counts there either.
  */
 function hbHubMinerSavesTable(): string
 {
-    return hbHubMinerIsDevSite() ? '`HBHub-MinerDevSaves`' : '`HBHub-MinerSaves`';
+    return hbHubIsDevSite() ? '`HBHub-MinerDevSaves`' : '`HBHub-MinerSaves`';
 }
 
 /**
@@ -5678,7 +5668,7 @@ function hbHubMinerSync(PDO $db, int $userId, string $tab, bool $claim, array $a
     bool $engineDetails = false, bool $moreRecovered = false): array|string
 {
     $table = hbHubMinerSavesTable();
-    $isDev = hbHubMinerIsDevSite();
+    $isDev = hbHubIsDevSite();
     $db->beginTransaction();
     try {
         $now = hbHubMinerNow();

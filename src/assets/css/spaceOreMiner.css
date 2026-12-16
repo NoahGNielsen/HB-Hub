@@ -6700,7 +6700,7 @@ body:has(.miner[data-backdrop="aurora"]),
   --view-2: #5fd068;
 }
 
-/* The test site's banner (hbHubMinerIsDevSite()): a copy of the game, so nobody thinks it's their real one */
+/* The test sites' banner (hbHubIsDevSite()): a copy of the game, so nobody thinks it's their real one */
 .miner-dev-banner {
   margin: 0 0 var(--miner-gap);
   padding: 8px 12px;

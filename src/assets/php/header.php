@@ -36,8 +36,9 @@
 // logged in) in <meta name="hbhub-effects">, for effects.js, which every page loads. Every other page gets "normal",
 // so nothing changes there.
 //
-// On the test site (dev.noahgajnielsen.dk) every page also gets <meta name="robots" content="noindex, nofollow">.
+// On the test sites (dev and dev2, see devSite.php) every page also gets <meta name="robots" content="noindex, nofollow">.
 require_once __DIR__ . '/maintenance.php';
+require_once __DIR__ . '/devSite.php';
 require_once __DIR__ . '/userSettings.php';
 
 // The two "Help improve HB Hub" switches (always on for visitors who aren't logged in): one for the page view, one for the Watchdog
@@ -75,8 +76,8 @@ $headerKeywords = array_unique([
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- Dark before mainStyle.css has loaded, so a slow page load doesn't flash white first -->
 <meta name="color-scheme" content="dark">
-<?php if (strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]) === 'dev.noahgajnielsen.dk'): ?>
-<!-- The test site (dev branch) stays out of search engines; .htaccess sends the same as an X-Robots-Tag header -->
+<?php if (hbHubIsDevSite()): ?>
+<!-- The test sites stay out of search engines; .htaccess sends the same as an X-Robots-Tag header -->
 <meta name="robots" content="noindex, nofollow">
 <?php endif; ?>
 <link rel="icon" type="image/svg+xml" href="/assets/images/favicon.svg?v=<?= filemtime(__DIR__ . '/../images/favicon.svg') ?>">

@@ -299,7 +299,7 @@ function termsNumber(int $number): string
                                 før den er færdig, mister du forsøget, og et byggeris sidste trin mister en del af indholdet, hvis det
                                 ikke fyldes i tide. Butikken, byggerierne, Anomalies, Milky Way, bonusserne fra Dark Matter,
                                 Antimatter og Strange Matter og deres fordele kan ændres, efterhånden som spillet balanceres, og
-                                fremskridt, titler og dele opnået ved snyd kan fjernes. På vores testside (dev.noahgajnielsen.dk)
+                                fremskridt, titler og dele opnået ved snyd kan fjernes. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk)
                                 spiller du en kopi af dit spil: intet, du gør dér, overføres til dit rigtige spil.
                             </li>
                         </ul>

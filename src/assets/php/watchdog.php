@@ -28,7 +28,7 @@
 // still counted but can't fill the table.
 // hbHubWatchdogSave() needs session.php (hbHubClientIp()), which every page and endpoint has loaded first anyway.
 require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/feedback.php'; // hbHubFeedbackIsDev()
+require_once __DIR__ . '/devSite.php';
 
 const HBHUB_WATCHDOG_KEEP_DAYS = 30;
 const HBHUB_WATCHDOG_MAX_COUNT = 100000; // errors in one report, far more than a page can get in the time it waits
@@ -222,7 +222,7 @@ function hbHubWatchdogSave(PDO $db, ?int $userId, int $count, ?string $page, arr
         $db->prepare('INSERT INTO `HBHub-Watchdog` (watchdogUserId, watchdogCount, watchdogPage, watchdogErrors, watchdogIpv4,
                 watchdogIpv6, watchdogUserAgent, watchdogFromDev, watchdogFirstTimestamp, watchdogLastTimestamp)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW() - INTERVAL ? SECOND, NOW() - INTERVAL ? SECOND)')
-            ->execute([$userId, $count, $page, json_encode($errors, $jsonFlags), $ipv4, $ipv6, $userAgent, hbHubFeedbackIsDev() ? 1 : 0,
+            ->execute([$userId, $count, $page, json_encode($errors, $jsonFlags), $ipv4, $ipv6, $userAgent, hbHubIsDevSite() ? 1 : 0,
                 $firstAgo, $lastAgo]);
         $db->commit();
     } catch (Throwable $e) {

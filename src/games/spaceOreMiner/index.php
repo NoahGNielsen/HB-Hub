@@ -20,7 +20,7 @@
 // loading it again (changing the address, so Back works), so the game keeps running; ?view= only picks the one shown
 // first. Stats, achievements, settings (the switches that skip the Warp Jump, Big Crunch and Big Rip's "are you sure?"
 // boxes, kept in this browser) and how to play are popups.
-// On the test site (hbHubMinerIsDevSite()) the game is a copy of the player's real one, and a banner over the views says so.
+// On the test sites (hbHubIsDevSite()) the game is a copy of the player's real one, and a banner over the views says so.
 // data-watchdog is the worker that notices when the page freezes (spaceOreMinerWatchdog.js). After a crash, the next
 // time the game is opened, the script asks in data-miner-crash-dialog whether it may send a crash report (with a
 // warning in it when the player has turned "Error reports" off in the settings).
@@ -155,7 +155,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
         </nav>
 
         <div class="miner-stage">
-        <?php if ($guestGame === null && hbHubMinerIsDevSite()): ?>
+        <?php if ($guestGame === null && hbHubIsDevSite()): ?>
             <!-- The test site plays a copy of the player's game (HBHub-MinerDevSaves, see hbHubMinerSavesTable()) -->
             <p class="miner-dev-banner">Test site: this is a copy of your game. Nothing here changes your real one.</p>
         <?php endif; ?>

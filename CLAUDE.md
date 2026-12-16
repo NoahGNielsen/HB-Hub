@@ -28,10 +28,12 @@ Last updated 13/12-26
 - **Automatically make a commit after making changes**, with an appropriate commit message. Existing history uses
   short, lowercase, plain-English messages (`added leaderboard`, `QOL update to matador`).
 - `database/migrations/*` is in `.gitignore`, so migrations are never part of a commit.
-- **The dev site shares the live database with the main site**, except Ore Mining Inc. saves: the dev site plays its
-  own copy of each in `HBHub-MinerDevSaves` (made from the real save the first time a player opens the game there), and
-  main never reads that table, so new fields in an Ore Mining Inc. save need no care for main's code. Code on `dev` must
-  never break the main site: a
+- **The dev sites (dev and dev2) share the live database with the main site**, except Ore Mining Inc. saves: the dev
+  sites play their own copy of each in `HBHub-MinerDevSaves` (made from the real save the first time a player opens the
+  game there, and the same copy on both), and main never reads that table, so new fields in an Ore Mining Inc. save need
+  no care for main's code. Anything that should act differently on them asks `hbHubIsDevSite()`
+  (`src/assets/php/devSite.php`, which has the list of hosts; `src/.htaccess` repeats it for the noindex header), never
+  the host itself. Code on `dev` and `farming-game` must never break the main site: a
   migration run for dev hits the live data too, so schema changes have to stay backwards compatible with the code on
   `main` (add nullable/defaulted columns and new tables; don't rename, drop or change the meaning of columns, tables,
   JSON keys or stored values that `main` still uses until that code is live). Anything dev writes (game state,
@@ -59,10 +61,12 @@ HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's sch
 
 Pushing to `main` deploys: [.github/workflows/ftp-upload.yml](.github/workflows/ftp-upload.yml) syncs `src/` to
 `hbhub/` over FTPS. Pushing to `dev` deploys the test site, dev.noahgajnielsen.dk, the same way
-([.github/workflows/ftp-upload-dev.yml](.github/workflows/ftp-upload-dev.yml), to `dev_public/`). Pushing to `farming-game` deploys dev2.noahgajnielsen.dk
-([.github/workflows/ftp-upload-farming-game.yml](.github/workflows/ftp-upload-farming-game.yml), to `dev2/`), on the same database too. The dev site uses
-the **same database** as the main site, except Ore Mining Inc. saves, which have their own copy (see Rules). **The database is not migrated automatically**: the owner runs the `database/migrations/` files by
-hand, so tell them when a push needs one run first.
+([.github/workflows/ftp-upload-dev.yml](.github/workflows/ftp-upload-dev.yml), to `dev_public/`), and pushing to
+`farming-game` deploys the second one, dev2.noahgajnielsen.dk
+([.github/workflows/ftp-upload-farming-game.yml](.github/workflows/ftp-upload-farming-game.yml), to `dev2/`). Both use
+the **same database** as the main site, except Ore Mining Inc. saves, which have their own copy (see Rules). **The
+database is not migrated automatically**: the owner runs the `database/migrations/` files by hand, so tell them when a
+push needs one run first.
 
 ## Layout
 

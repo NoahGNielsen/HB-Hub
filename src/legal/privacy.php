@@ -261,9 +261,9 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 startede og sidst gemte, antallet af
                                 nylige gemninger (for at forhindre overbelastning), og et tilfældigt id for fanen. Hvert 30. sekund sender
                                 spillet dine handlinger siden sidste gemning, så serveren kan kontrollere dem; kun resultatet gemmes.
-                                Åbner du spillet på vores testside (dev.noahgajnielsen.dk), gemmes en kopi af dit spil for sig, kopieret
-                                fra dit rigtige spil første gang, så testsiden aldrig ændrer dit rigtige spil. Kopien er med på
-                                testsidens rangliste og slettes sammen med din konto.
+                                Åbner du spillet på en af vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk), gemmes en kopi af dit spil for sig, kopieret
+                                fra dit rigtige spil første gang, så testsiderne aldrig ændrer dit rigtige spil. Testsiderne deler kopien, som er med på
+                                deres rangliste og slettes sammen med din konto.
                                 Spillet registrerer i din browser, hvordan du klikker, for at opdage autoklikkere, men sender kun, om et
                                 klik lignede en autoklikker, og det gemmes ikke. Ranglisten viser kun totaler, og fanen Rising viser kun
                                 spillere, der ikke har lært hele færdighedstræet. Har du lavet Big Bounces, vises antallet ved dit navn
