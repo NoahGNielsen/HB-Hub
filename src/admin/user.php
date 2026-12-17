@@ -400,6 +400,11 @@ if (($_GET['export'] ?? null) === '1') {
         'crashReports' => adminExportRows($db, 'SELECT crashReportKind, crashReportData, crashReportUserAgent, crashReportCreatedTimestamp
             FROM `HBHub-MinerCrashReports` WHERE crashReportUserId = ? ORDER BY crashReportId DESC', $one, ['crashReportData']),
     ];
+    // Both their saves, whichever site the admin is on: the real one, and the one dev and dev2 share
+    $farmSave = static fn(string $table): ?array => adminExportRows($db, 'SELECT saveState, saveCoinsAllTime, saveHeirlooms,
+            saveStartTimestamp, saveUpdatedTimestamp
+        FROM `HBHub-' . $table . '` WHERE userId = ?', $one, ['saveState'])[0] ?? null;
+    $games['growthOutOfHand'] = ['save' => $farmSave('FarmSaves'), 'testSiteSave' => $farmSave('FarmDevSaves')];
 
     $exportWithLog = ($_GET['adminLog'] ?? null) === '1';
     $exportLog = $exportWithLog ? ['adminLog' => adminExportLog($db, $targetId)] : [];

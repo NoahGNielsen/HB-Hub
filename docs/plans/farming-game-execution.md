@@ -227,7 +227,7 @@ most of all. No separate rules are needed for that yet.
 | # | Step | Where |
 |---|---|---|
 | 1.10 | Delete the saves with the account (done with 1.6) | `assets/php/account.php`, `docs/account.php` |
-| | The save in the data export, and the player count | `admin/user.php`, `admin/overview.php` |
+| | The save in the data export, and the player count (done 17 Dec 2026. On dev2 the count is the test players, so it can be used for the gate below) | `admin/user.php`, `admin/overview.php` |
 | | What's stored, for how long, and each new `localStorage` key. One tab at a time and the tap limit (done with 1.6, look at them again before going live) | `legal/privacy.php`, `legal/terms.php`, `legalUpdated.php` |
 | | The tile's words, drawing and colours | `assets/php/games/home.php`, `games.css` |
 | | The Danish help page | `docs/games/growth-out-of-hand.php`, `docs/games/index.php`, `assets/php/docs/pages.php`, `sitemap.xml`, `llms.txt` |

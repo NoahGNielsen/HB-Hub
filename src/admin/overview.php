@@ -42,6 +42,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/pageViews.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/watchdog.php'; // HBHUB_WATCHDOG_KEEP_DAYS
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasks.php'; // HBHUB_TASKS_BONUS_KEY
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php'; // hbHubFarmSavesTable()
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/giphy.php';
 
@@ -188,6 +189,9 @@ function adminOverviewCasino(PDO $db, int $weeksAgo = 0): array
  * Mining Inc.'s players are null then, as a save only keeps when it was last saved; its saves a week ago go by when
  * each game was started ("started" in saveState, Unix ms; one without it counts as older).
  *
+ * Growth out of hand has only saves too, so it's counted the same way (its saves a week ago by saveStartTimestamp). The
+ * test sites have their own saves (hbHubFarmSavesTable()), so there it's the test players, and on the live site the real ones.
+ *
  * Solitaire, Doom and Pengeby run in the browser only and keep nothing on the server, so all that's known about them
  * is how many times their page was opened (HBHub-PageViews, adminOverviewGameViews()): that's their "views", and their
  * games, players and ever are null.
@@ -240,14 +244,19 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
             $games['Pengeby'] = $viewsOnly('/games/pengeby/');
         }
     }
+    $farmSaves = hbHubFarmSavesTable();
     if ($weeksAgo > 0) {
         $ever = $db->query('SELECT COUNT(*) FROM `HBHub-MinerSaves`
             WHERE COALESCE(CAST(saveState->>\'$.started\' AS UNSIGNED), 0) < (UNIX_TIMESTAMP() - ' . (7 * $weeksAgo * 86400) . ') * 1000')->fetchColumn();
         $games['Ore Mining Inc.'] = ['week' => null, 'players' => null, 'ever' => (int) $ever];
+        $ever = $db->query('SELECT COUNT(*) FROM ' . $farmSaves . ' WHERE saveStartTimestamp < ' . $to)->fetchColumn();
+        $games['Growth out of hand'] = ['week' => null, 'players' => null, 'ever' => (int) $ever];
         return $games;
     }
     [$players, $ever] = $db->query('SELECT COALESCE(SUM(saveUpdatedTimestamp >= ' . $from . '), 0), COUNT(*) FROM `HBHub-MinerSaves`')->fetch(PDO::FETCH_NUM);
     $games['Ore Mining Inc.'] = ['week' => null, 'players' => (int) $players, 'ever' => (int) $ever];
+    [$players, $ever] = $db->query('SELECT COALESCE(SUM(saveUpdatedTimestamp >= ' . $from . '), 0), COUNT(*) FROM ' . $farmSaves)->fetch(PDO::FETCH_NUM);
+    $games['Growth out of hand'] = ['week' => null, 'players' => (int) $players, 'ever' => (int) $ever];
     return $games;
 }
 
