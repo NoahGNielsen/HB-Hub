@@ -686,6 +686,12 @@
   list-style: none;
 }
 
+.farm-market-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Under each other on small screens: the farm with its tools and seeds, then the silo and the shop */
 @media (max-width: 860px) {
   .farm-layout {
@@ -773,7 +779,7 @@
     font-size: 0.75rem;
   }
 
-  .farm-market .farm-icon {
+  :is(.farm-market, .farm-market-list) .farm-icon {
     width: 24px;
     height: 24px;
   }

@@ -733,13 +733,15 @@
             row.append(crop, pays, make('td', number(needs)), make('td', number(farms)));
             return row;
         });
-        const line = ([name, does]) => {
-            const item = make('li', ` ${does}`);
-            item.prepend(make('strong', name));
+        const line = ([name, picture, does]) => {
+            const item = make('li', '');
+            const text = make('span', ` ${does}`);
+            text.prepend(make('strong', name));
+            item.append(icon(picture), text);
             return item;
         };
-        fillRows('factories', CONFIG.factories.map(({ name }, n) => [name, `needs ${named(state.factories[n]).toLowerCase()}`]), line);
-        fillRows('farms', CONFIG.farms.map((name, n) => [name, `sells ${named([state.farms[n]]).toLowerCase()}`]), line);
+        fillRows('factories', CONFIG.factories.map(({ name, icon: picture }, n) => [name, picture, `needs ${named(state.factories[n]).toLowerCase()}`]), line);
+        fillRows('farms', CONFIG.farms.map(({ name, icon: picture }, n) => [name, picture, `sells ${named([state.farms[n]]).toLowerCase()}`]), line);
     }
 
     function buy(id) {

@@ -266,7 +266,7 @@
         function openMarket(s) {
             s.prices = Object.fromEntries(CROP_IDS.map((id) => [id, 1000]));
             const first = roll(s.seed, 0, SALT_MARKET_START, CROP_IDS.length);
-            s.farms = CONFIG.farms.map((name, n) => CROP_IDS[(first + n) % CROP_IDS.length]);
+            s.farms = CONFIG.farms.map((farm, n) => CROP_IDS[(first + n) % CROP_IDS.length]);
             s.factories = CONFIG.factories.map(({ uses }, n) => {
                 const start = roll(s.seed, n + 1, SALT_MARKET_START, uses.length);
                 return Array.from({ length: CONFIG.factoryNeeds }, (_, need) => uses[(start + need) % uses.length]);
@@ -286,7 +286,7 @@
 
             const chances = CROP_IDS.map((id) => Math.max(1, marketPrice(s, id, s.roundAt) - CONFIG.farmLeast) ** 2);
             const total = chances.reduce((sum, chance) => sum + chance, 0);
-            CONFIG.farms.forEach((name, n) => {
+            CONFIG.farms.forEach((farm, n) => {
                 if (roll(s.seed, counter + n, SALT_FARM, CONFIG.farmRounds) !== 0) return;
                 let left = roll(s.seed, counter + n, SALT_FARM_CROP, total);
                 s.farms[n] = CROP_IDS[chances.findIndex((chance) => (left -= chance) < 0)];

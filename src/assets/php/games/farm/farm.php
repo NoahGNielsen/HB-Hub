@@ -84,15 +84,16 @@ const HBHUB_FARM_PRICE_STEP = 4;
 
 // The factories. Each one always needs FACTORY_NEEDS of the crops it can use, and changes one of them about once every
 // FACTORY_ROUNDS rounds. Every crop is in as many factories as the others (4), so none of them pays better in the long run:
-// keep it that way with a new crop. Their number is what the save knows them by, so new ones go at the end.
+// keep it that way with a new crop. Their number is what the save knows them by, so new ones go at the end. icon: its name
+// in icons.svg, like the farms' below.
 const HBHUB_FARM_FACTORIES = [
-    ['name' => 'Bakery', 'uses' => ['wheat', 'corn', 'carrot', 'squash']],
-    ['name' => 'Soup Factory', 'uses' => ['carrot', 'potato', 'tomato', 'squash']],
-    ['name' => 'Pizza Factory', 'uses' => ['wheat', 'tomato', 'corn', 'potato']],
-    ['name' => 'Crisp Factory', 'uses' => ['potato', 'radish', 'carrot', 'corn']],
-    ['name' => 'Salad Bar', 'uses' => ['radish', 'tomato', 'carrot', 'wheat']],
-    ['name' => 'Animal Feed', 'uses' => ['corn', 'potato', 'radish', 'squash']],
-    ['name' => 'Ready Meals', 'uses' => ['wheat', 'squash', 'tomato', 'radish']],
+    ['name' => 'Bakery', 'icon' => 'bakery', 'uses' => ['wheat', 'corn', 'carrot', 'squash']],
+    ['name' => 'Soup Factory', 'icon' => 'soupFactory', 'uses' => ['carrot', 'potato', 'tomato', 'squash']],
+    ['name' => 'Pizza Factory', 'icon' => 'pizzaFactory', 'uses' => ['wheat', 'tomato', 'corn', 'potato']],
+    ['name' => 'Crisp Factory', 'icon' => 'crispFactory', 'uses' => ['potato', 'radish', 'carrot', 'corn']],
+    ['name' => 'Salad Bar', 'icon' => 'saladBar', 'uses' => ['radish', 'tomato', 'carrot', 'wheat']],
+    ['name' => 'Animal Feed', 'icon' => 'animalFeed', 'uses' => ['corn', 'potato', 'radish', 'squash']],
+    ['name' => 'Ready Meals', 'icon' => 'readyMeals', 'uses' => ['wheat', 'squash', 'tomato', 'radish']],
 ];
 const HBHUB_FARM_FACTORY_NEEDS = 2;
 const HBHUB_FARM_FACTORY_ROUNDS = 8;
@@ -102,8 +103,21 @@ const HBHUB_FARM_FACTORY_ROUNDS = 8;
 // after a good price until it's gone, and leave a crop the player sells a lot of, but never all at once. Only the market's
 // price counts for them, not the hot crop or the golden crops: those are the player's. New ones go at the end, as above.
 const HBHUB_FARM_FARMS = [
-    'Green Acres', 'Sunny Side', 'Old Mill', 'Windy Hill', 'Red Barn', 'Maple Farm', 'Riverside', 'Stony Field', 'Oak Hollow',
-    'Fox Run', 'Long Meadow', 'Clover Farm', 'North Field', 'Crow Creek', 'Unit 02',
+    ['name' => 'Green Acres', 'icon' => 'greenAcres'],
+    ['name' => 'Sunny Side', 'icon' => 'sunnySide'],
+    ['name' => 'Old Mill', 'icon' => 'oldMill'],
+    ['name' => 'Windy Hill', 'icon' => 'windyHill'],
+    ['name' => 'Red Barn', 'icon' => 'redBarn'],
+    ['name' => 'Maple Farm', 'icon' => 'mapleFarm'],
+    ['name' => 'Riverside', 'icon' => 'riverside'],
+    ['name' => 'Stony Field', 'icon' => 'stonyField'],
+    ['name' => 'Oak Hollow', 'icon' => 'oakHollow'],
+    ['name' => 'Fox Run', 'icon' => 'foxRun'],
+    ['name' => 'Long Meadow', 'icon' => 'longMeadow'],
+    ['name' => 'Clover Farm', 'icon' => 'cloverFarm'],
+    ['name' => 'North Field', 'icon' => 'northField'],
+    ['name' => 'Crow Creek', 'icon' => 'crowCreek'],
+    ['name' => 'Unit 02', 'icon' => 'unit02'],
 ];
 const HBHUB_FARM_FARM_ROUNDS = 5;
 const HBHUB_FARM_FARM_LEAST = 400;
@@ -621,7 +635,7 @@ function hbHubFarmOpenMarket(array &$state): void
     $ids = array_keys(HBHUB_FARM_CROPS);
     $state['prices'] = array_fill_keys($ids, 1000);
     $first = hbHubFarmRoll($state['seed'], 0, HBHUB_FARM_SALT_MARKET_START, count($ids));
-    foreach (HBHUB_FARM_FARMS as $n => $name) {
+    foreach (HBHUB_FARM_FARMS as $n => $farm) {
         $state['farms'][$n] = $ids[($first + $n) % count($ids)];
     }
     foreach (HBHUB_FARM_FACTORIES as $n => ['uses' => $uses]) {
@@ -653,7 +667,7 @@ function hbHubFarmMarketRound(array &$state): void
     foreach (HBHUB_FARM_CROPS as $id => $crop) {
         $chances[$id] = max(1, hbHubFarmMarketPrice($state, $id, $state['roundAt']) - HBHUB_FARM_FARM_LEAST) ** 2;
     }
-    foreach (HBHUB_FARM_FARMS as $n => $name) {
+    foreach (HBHUB_FARM_FARMS as $n => $farm) {
         if (hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FARM, HBHUB_FARM_FARM_ROUNDS) !== 0) {
             continue;
         }
