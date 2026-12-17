@@ -182,17 +182,46 @@
   cursor: pointer;
 }
 
+/* + over -, with a thin line between them */
 .farm-zoom {
   position: absolute;
   right: 8px;
   bottom: 8px;
-  padding: 4px;
-  border-radius: 14px;
+  overflow: hidden;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--secondary) 80%, transparent);
 }
 
-.farm-zoom .games-zoom-level {
-  min-width: 12ch;
+.farm-zoom-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.farm-zoom-btn + .farm-zoom-btn {
+  border-top: 1px solid color-mix(in srgb, var(--text) 15%, transparent);
+}
+
+.farm-zoom-btn:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.farm-zoom-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px; /* inside, as the bar cuts off what's outside it */
+  border-radius: 10px;
+}
+
+.farm-zoom .games-zoom-icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
 }
 
 /* The stick that walks the android, in the other corner. Only on a touch screen (a computer has the keys) */
@@ -243,7 +272,7 @@
 
 /* Loading and saving, on the picture so nothing moves when it comes and goes */
 .farm-status {
-  max-width: calc(100% - 260px); /* beside the zoom buttons */
+  max-width: calc(100% - 68px); /* beside the zoom buttons */
   position: absolute;
   bottom: 8px;
   left: 8px;
@@ -268,6 +297,11 @@
 
   .farm-status {
     bottom: 112px; /* over the stick */
+  }
+
+  .farm-zoom-btn {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -864,18 +898,6 @@
     flex: 1 1 100%;
   }
 
-  /* Only the buttons, which fit in the corner beside the farm. The view's name is still read out, and drone view has a
-     frame in the picture */
-  .farm-zoom .games-zoom-level {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    min-width: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   .farm-popup-body {
     padding: 18px 16px;
   }
@@ -902,10 +924,6 @@
   :is(.farm-market, .farm-market-list) .farm-icon {
     width: 24px;
     height: 24px;
-  }
-
-  .farm-status {
-    max-width: calc(100% - 132px);
   }
 
   /* The tools in one row, with the name under each picture */

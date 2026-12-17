@@ -65,16 +65,16 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <p class="farm-buffs" data-farm-buffs></p>
                         <!-- Walks the android. Only on touch screens (farm.css), as a computer has the keys -->
                         <div class="farm-stick" aria-hidden="true" data-farm-stick><div class="farm-stick-knob" data-farm-stick-knob></div></div>
-                        <!-- Looks like the board games' zoom buttons (games/boardZoom.php), but zooms the canvas -->
-                        <div class="games-zoom farm-zoom" role="group" aria-label="Zoom the farm">
-                            <button type="button" class="casino-btn games-zoom-btn" aria-label="Zoom out" title="Zoom out" data-farm-zoom-out>
-                                <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
-                            </button>
-                            <span class="games-zoom-level" aria-live="polite" data-farm-view>Android view</span>
-                            <button type="button" class="casino-btn games-zoom-btn" aria-label="Zoom in" title="Zoom in" data-farm-zoom-in>
+                        <div class="farm-zoom" role="group" aria-label="Zoom the farm">
+                            <button type="button" class="farm-zoom-btn" aria-label="Zoom in" title="Zoom in" data-farm-zoom-in>
                                 <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                             </button>
+                            <button type="button" class="farm-zoom-btn" aria-label="Zoom out" title="Zoom out" data-farm-zoom-out>
+                                <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                            </button>
                         </div>
+                        <!-- Only for screen readers: the picture itself shows which view it is, as drone view has a frame -->
+                        <span class="games-visually-hidden" aria-live="polite" data-farm-view>Android view</span>
                     </div>
                     <!-- Only about loading and saving, and empty when all is well -->
                     <p class="farm-status" role="status" data-farm-status>Loading your farm…</p>
