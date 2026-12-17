@@ -60,7 +60,7 @@ Every era is unlocked by the previous one and keeps its things working. The time
 
 | Era | Rough time | What you get | What it automates |
 |---|---|---|---|
-| **1. By hand** | 0-5 min | 3×3 patch, hoe, watering can, radishes, then wheat and carrots | Nothing, you do everything |
+| **1. By hand** | 0-5 min | 3×3 patch, hoe, watering can, wheat, then radishes and carrots | Nothing, you do everything |
 | **2. Small machines** | 5 min-1.5 h | Sprinklers, seed bag, wheelbarrow, compost bin, patch up to 6×6 | Watering, then planting a row at once |
 | **3. Workers** | 1.5-3 h played (day 1) | Farmhands (each one a job: plant, water or pick), a bunkhouse, a second field | The clicking, one worker per job |
 | **4. Big machines** | 3-7.5 h played (day 2-3) | Tractor, combine, irrigation pivot, crop sprayer; fields of 10×10 | Whole fields in one pass, **if** a worker drives |
@@ -89,7 +89,7 @@ The game is drawn in 2.5D. You can scroll between the two views at any time, fro
 
 - Click a tile to **till**, again to **plant** (your chosen seed), click with the can to **water** (it lasts 60 s, and
   dry crops grow at half speed), click to **harvest** when it sparkles.
-- **You can't get stuck:** radish seeds are free, so there's always something to plant with 0 coins.
+- **You can't get stuck:** wheat seeds are free, so there's always something to plant with 0 coins.
 - Tool upgrades: **Better Hoe** (150, tills 2 tiles), **Big Watering Can** (400, waters a row of 3), **Gloves** (600,
   harvest combo grows faster).
 - Goal on screen: "Earn 300 coins to buy your first Sprinkler".
@@ -183,8 +183,8 @@ its seed costs when it's sold raw, so nobody loses money by planting the wrong t
 
 | Crop | Unlock | Seed | Grows | Sells | Special |
 |---|---|---|---|---|---|
-| Radish | Start | Free | 15 s | 2 | Fastest crop, great for combos |
-| Wheat | 20 earned | 3 | 30 s | 8 | Grain (combine); millable into flour |
+| Wheat | Start | Free | 15 s | 2 | Fastest crop, great for combos. Grain (combine); millable into flour |
+| Radish | 20 earned | 3 | 30 s | 8 | |
 | Carrot | 100 earned | 5 | 45 s | 14 | |
 | Potato | 1,500 earned | 10 | 1 min | 9 ×(2-4) | Several per tile |
 | Clover | 1,000 earned | 2 | 40 s | 3 | Restores soil health (+20) |

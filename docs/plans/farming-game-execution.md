@@ -43,7 +43,7 @@ Checking the draft against its own numbers and against how Ore Mining Inc. works
 | Everything in Era 1-2 was bought after 10-20 minutes | Higher prices, and higher again after step 1.4's sim. The last Era 2 machine now comes after about an hour |
 | Prestige was out of reach: it needed about 139,000 coins a minute, and a full field of pumpkins made 4,200 | Later crops sell for more, and fields, farms and Era 6-7 have prices. Prestige is still 1 billion and comes on day 5 |
 | Coffee and cacao lost money | They sell for 3,600 and 9,000. Every crop earns more than its seed costs |
-| With 0 coins and nothing planted, a player was stuck | Radish seeds are free |
+| With 0 coins and nothing planted, a player was stuck | The first crop's seeds are free (wheat, radishes until 17 Dec 2026) |
 | Nothing to come back for before there are workers | Winter Squash, which grows in 8 hours, and the hot crop of the day, both in phase 1 |
 | A night away with a Farm Manager earned almost 20 times as much as an evening of playing | Shifts: workers stop after 2 hours, later 4 and 6 |
 | Era 4's machines needed an operator, who first came in Era 5 | Any farmhand can drive. An operator is faster |
@@ -51,7 +51,7 @@ Checking the draft against its own numbers and against how Ore Mining Inc. works
 | The server replay and the sim came last, though they shape the save and every price | Both are in from phase 1 |
 | The Compost Bin and clover came before soil health | They're built in phase 2 |
 
-**Where the prices come from:** `tools/farm/draftEconomy.py`, a rough model that plays from the first radish to the first
+**Where the prices come from:** `tools/farm/draftEconomy.py`, a rough model that plays from the first crop to the first
 prestige. Run it with `python tools/farm/draftEconomy.py`, and add `buys` to see every purchase.
 
 | Player | Last Era 2 machine | Tractor | Foreman | Prestige |
@@ -122,7 +122,7 @@ PHP and JS have to end with exactly the same game, so:
 
 **The question:** is it fun to go from your own hands to the first sprinkler?
 
-**In it:** Era 1 and 2 without the Compost Bin, seven crops (radish, wheat, carrot, potato, corn, tomato and Winter Squash), the
+**In it:** Era 1 and 2 without the Compost Bin, seven crops (wheat, radish, carrot, potato, corn, tomato and Winter Squash), the
 moving market, the hot crop of the day, the silo, golden crops, android view and drone view.
 **Not in it:** workers, soil, fertiliser, quality, orders, weather, crows, sound, leaderboard.
 
@@ -171,6 +171,8 @@ fast player is close to the lower edge of both. Changed: land (the last one is n
 
 **17 Dec 2026:** you now start with radishes only. Wheat opens at 20 coins earned and carrots at 100. The sim (60 games each) still
 fits: first sprinkler after 5.1 min (slow) and 3.4 (fast), last Era 2 purchase after 66.0 and 48.2.
+Later the same day wheat and radishes swapped places, with everything that goes with them (price, seed, time to grow and when they
+open): you start with wheat, and radishes open at 20. The sim gives the same times.
 
 **1.5, the parity test** (`tools/farm/parity.mjs`): 115 games in 1,759 saves end the same
 in PHP and JS. Ten rules were broken on purpose in a copy of the PHP, and it found all ten. A save with the most moves allowed

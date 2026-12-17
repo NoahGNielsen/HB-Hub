@@ -62,7 +62,7 @@
     }
 
     let tool = 'hand'; // hand, can, shovel or sprinkler
-    let seed = 'radish';
+    let seed = 'wheat';
     let hover = -1; // the tile the mouse is over
     let picked = -1; // the tile the arrow keys are on
     let isDirty = true; // something changed that the picture has to show now
@@ -267,7 +267,7 @@
             return;
         }
         const result = act(move[0], tile, ...move.slice(1));
-        if (move[0] === 'p' && state.coins < CROPS[seed].seed && !result) say(`You need ${plural(CROPS[seed].seed, 'coin')} to plant ${CROPS[seed].name.toLowerCase()}. Radish seeds are free.`);
+        if (move[0] === 'p' && state.coins < CROPS[seed].seed && !result) say(`You need ${plural(CROPS[seed].seed, 'coin')} to plant ${CROPS[seed].name.toLowerCase()}. Wheat seeds are free.`);
         if (!result) return;
         scene.work(move[0] === 't' ? 'hoe' : 'hand');
         if (move[0] === 't') result.tiles.forEach((n) => scene.burst(n, 'soil'));
@@ -769,7 +769,7 @@
         const dry = closestDry(now);
         if (closestTile((tile) => tile.crop !== null) === -1) {
             return bare === -1 ? withTool('hand', grass, 'Tap a tile to till the soil.', 'Choose the hand to till the soil.')
-                : withTool('hand', bare, 'Tap the tilled soil to plant a radish. The seeds are free.', 'Choose the hand to plant.');
+                : withTool('hand', bare, 'Tap the tilled soil to plant wheat. The seeds are free.', 'Choose the hand to plant.');
         }
         if (ripe !== -1) return withTool('hand', ripe, 'Ripe crops sparkle. Tap it to harvest it.', 'Ripe crops sparkle. Choose the hand to harvest.');
         if (dry !== -1 && !settings.seen.includes('watered')) {
@@ -790,10 +790,10 @@
         if (missing <= 0) return { text: `You can buy: ${SHOP[next].name}. ${SHOP[next].text}.`, press: 'goal' };
         const worth = Object.keys(CROPS).reduce((total, id) => total + (state.silo[id] ? R.saleValue(state, id, state.silo[id], now) : 0), 0);
         if (worth >= missing) return { text: `Sell your crops, and you can buy: ${SHOP[next].name}.`, press: 'sell' };
-        const wheatCoins = CROPS.wheat.seed * 3; // enough to be worth choosing it for
-        const hasWheat = R.isUnlocked(state, 'wheat');
-        if (state.coins < wheatCoins && worth >= wheatCoins) {
-            return { text: `Your crops are in the silo. Sell them, ${hasWheat ? 'so you can buy better seeds' : 'and the coins you earn open new crops'}.`, press: 'sell' };
+        const radishCoins = CROPS.radish.seed * 3; // enough to be worth choosing it for
+        const hasRadish = R.isUnlocked(state, 'radish');
+        if (state.coins < radishCoins && worth >= radishCoins) {
+            return { text: `Your crops are in the silo. Sell them, ${hasRadish ? 'so you can buy better seeds' : 'and the coins you earn open new crops'}.`, press: 'sell' };
         }
         if (closestTile((tile, i) => R.isRipe(state, i, now)) !== -1) {
             if (tool !== 'hand') return { text: 'Ripe crops sparkle. Choose the hand to harvest.', press: 'hand' };
@@ -802,11 +802,11 @@
             const dry = closestDry(now);
             if (dry !== -1) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: wet crops grow twice as fast.');
         }
-        if (seed === 'radish' && hasWheat && state.coins >= wheatCoins) {
-            return { text: `You can afford wheat now. It sells for ${CROPS.wheat.sells} coins, a radish for ${CROPS.radish.sells}.`, press: 'seed-wheat' };
+        if (seed === 'wheat' && hasRadish && state.coins >= radishCoins) {
+            return { text: `You can afford radishes now. They sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}.`, press: 'seed-radish' };
         }
         if (closestTile((tile) => tile.tilled && tile.crop === null) !== -1 && state.coins < CROPS[seed].seed) {
-            return { text: `You can't afford more ${CROPS[seed].name.toLowerCase()} right now. Radish seeds are free.`, press: 'seed-radish' };
+            return { text: `You can't afford more ${CROPS[seed].name.toLowerCase()} right now. Wheat seeds are free.`, press: 'seed-wheat' };
         }
         if (closestTile((tile) => tile.crop !== null) === -1) {
             const bare = closestTile((tile) => tile.tilled);
