@@ -714,7 +714,10 @@
         const worth = Object.keys(CROPS).reduce((total, id) => total + (state.silo[id] ? R.saleValue(state, id, state.silo[id], now) : 0), 0);
         if (worth >= missing) return { text: `Sell your crops, and you can buy: ${SHOP[next].name}.`, press: 'sell' };
         const wheatCoins = CROPS.wheat.seed * 3; // enough to be worth choosing it for
-        if (state.coins < wheatCoins && worth >= wheatCoins) return { text: 'Your crops are in the silo. Sell them, so you can buy better seeds.', press: 'sell' };
+        const hasWheat = R.isUnlocked(state, 'wheat');
+        if (state.coins < wheatCoins && worth >= wheatCoins) {
+            return { text: `Your crops are in the silo. Sell them, ${hasWheat ? 'so you can buy better seeds' : 'and the coins you earn open new crops'}.`, press: 'sell' };
+        }
         if (firstTile((tile, i) => R.isRipe(state, i, now)) !== -1) {
             if (tool !== 'hand') return { text: 'Ripe crops sparkle. Choose the hand to harvest.', press: 'hand' };
             if (state.harvests < 12) return { text: 'Harvest quickly one after another for a combo: it pays extra.' };
@@ -722,7 +725,7 @@
             const dry = firstDry(now);
             if (dry !== -1) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: wet crops grow twice as fast.');
         }
-        if (seed === 'radish' && state.coins >= wheatCoins) {
+        if (seed === 'radish' && hasWheat && state.coins >= wheatCoins) {
             return { text: `You can afford wheat now. It sells for ${CROPS.wheat.sells} coins, a radish for ${CROPS.radish.sells}.`, press: 'seed-wheat' };
         }
         if (firstTile((tile) => tile.tilled && tile.crop === null) !== -1 && state.coins < CROPS[seed].seed) {

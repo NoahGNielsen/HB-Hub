@@ -29,8 +29,8 @@ const HBHUB_FARM_SIZES = [[3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5], [6, 6]
 // changes which one is hot.
 const HBHUB_FARM_CROPS = [
     'radish' => ['name' => 'Radish', 'unlock' => 0, 'seed' => 0, 'grow' => 15000, 'sells' => 2, 'count' => [1, 1], 'drop' => 1],
-    'wheat' => ['name' => 'Wheat', 'unlock' => 0, 'seed' => 3, 'grow' => 30000, 'sells' => 8, 'count' => [1, 1], 'drop' => 2],
-    'carrot' => ['name' => 'Carrot', 'unlock' => 0, 'seed' => 5, 'grow' => 45000, 'sells' => 14, 'count' => [1, 1], 'drop' => 2],
+    'wheat' => ['name' => 'Wheat', 'unlock' => 20, 'seed' => 3, 'grow' => 30000, 'sells' => 8, 'count' => [1, 1], 'drop' => 2],
+    'carrot' => ['name' => 'Carrot', 'unlock' => 100, 'seed' => 5, 'grow' => 45000, 'sells' => 14, 'count' => [1, 1], 'drop' => 2],
     'potato' => ['name' => 'Potato', 'unlock' => 1500, 'seed' => 10, 'grow' => 60000, 'sells' => 9, 'count' => [2, 4], 'drop' => 1],
     'squash' => ['name' => 'Winter Squash', 'unlock' => 2500, 'seed' => 50, 'grow' => 28800000, 'sells' => 400, 'count' => [1, 1], 'drop' => 2, 'noWater' => true],
     'corn' => ['name' => 'Corn', 'unlock' => 6000, 'seed' => 25, 'grow' => 120000, 'sells' => 60, 'count' => [1, 1], 'drop' => 2],

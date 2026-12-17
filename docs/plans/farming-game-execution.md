@@ -168,6 +168,9 @@ The middle game is inside for both, but about 1 game in 4 isn't. Most of that is
 fast player is close to the lower edge of both. Changed: land (the last one is now 20,000), sprinkler 300, bigger silo 1,500, Seed Bag
 2,000, Wheelbarrow 4,000 and Hand Tiller 15,000. The players in it are guesses until real ones have played (gate A).
 
+**17 Dec 2026:** you now start with radishes only. Wheat opens at 20 coins earned and carrots at 100. The sim (60 games each) still
+fits: first sprinkler after 5.1 min (slow) and 3.4 (fast), last Era 2 purchase after 66.0 and 48.2.
+
 **1.5, the parity test** (`tools/farm/parity.mjs`): 115 games in 1,759 saves end the same
 in PHP and JS. Ten rules were broken on purpose in a copy of the PHP, and it found all ten. A save with the most moves allowed
 (2,000) replays in under 10 ms, and a year away in under 1.

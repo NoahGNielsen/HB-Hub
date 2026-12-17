@@ -4,7 +4,7 @@
 // Phase 1 only: by hand and the small machines (docs/plans/farming-game.md, Era 1 and 2).
 ?>
 <ul class="casino-rule-list" lang="da">
-    <li>Du er en landbrugs-android med en lille mark. Med <strong>Hand</strong> pløjer, sår og høster du: tryk på et felt, og den gør det næste, feltet har brug for. Vælg først et frø under marken. Radiser er gratis, så du kan altid så noget.</li>
+    <li>Du er en landbrugs-android med en lille mark. Med <strong>Hand</strong> pløjer, sår og høster du: tryk på et felt, og den gør det næste, feltet har brug for. Du starter med radiser. De er gratis, så du kan altid så noget. Nye afgrøder åbner, når du har tjent nok mønter i alt: hvede ved 20 og gulerødder ved 100. Vælg, hvad du vil så, under marken.</li>
     <li>Vand jorden med <strong>Watering can</strong> (eller højreklik). Våd jord holder i 60 sekunder, og planterne vokser dobbelt så hurtigt i den. <strong>Shovel</strong> graver en plante op og tager en sprinkler tilbage.</li>
     <li>Modne planter glimter. Høster du flere inden for 1,5 sekund af hinanden, får du en <strong>combo</strong>: ekstra mønter med det samme, op til det dobbelte.</li>
     <li>Høsten ryger i siloen. Er den fuld, skal du sælge, før du kan høste igen. Prisen falder lidt, hver gang du sælger, og stiger langsomt igen, så dyrk flere slags. Hver dag er der en afgrøde, der sælger for det dobbelte (<strong>Hot ×2</strong>).</li>

@@ -60,7 +60,7 @@ Every era is unlocked by the previous one and keeps its things working. The time
 
 | Era | Rough time | What you get | What it automates |
 |---|---|---|---|
-| **1. By hand** | 0-5 min | 3×3 patch, hoe, watering can, the first 3 crops | Nothing, you do everything |
+| **1. By hand** | 0-5 min | 3×3 patch, hoe, watering can, radishes, then wheat and carrots | Nothing, you do everything |
 | **2. Small machines** | 5 min-1.5 h | Sprinklers, seed bag, wheelbarrow, compost bin, patch up to 6×6 | Watering, then planting a row at once |
 | **3. Workers** | 1.5-3 h played (day 1) | Farmhands (each one a job: plant, water or pick), a bunkhouse, a second field | The clicking, one worker per job |
 | **4. Big machines** | 3-7.5 h played (day 2-3) | Tractor, combine, irrigation pivot, crop sprayer; fields of 10×10 | Whole fields in one pass, **if** a worker drives |
@@ -183,8 +183,8 @@ its seed costs when it's sold raw, so nobody loses money by planting the wrong t
 | Crop | Unlock | Seed | Grows | Sells | Special |
 |---|---|---|---|---|---|
 | Radish | Start | Free | 15 s | 2 | Fastest crop, great for combos |
-| Wheat | Start | 3 | 30 s | 8 | Grain (combine); millable into flour |
-| Carrot | Start | 5 | 45 s | 14 | |
+| Wheat | 20 earned | 3 | 30 s | 8 | Grain (combine); millable into flour |
+| Carrot | 100 earned | 5 | 45 s | 14 | |
 | Potato | 1,500 earned | 10 | 1 min | 9 ×(2-4) | Several per tile |
 | Clover | 1,000 earned | 2 | 40 s | 3 | Restores soil health (+20) |
 | Winter Squash | 2,500 earned | 50 | 8 h | 400 | The **overnight crop**: needs no water, so plant it before you leave |
