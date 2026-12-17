@@ -98,10 +98,11 @@
                     gameId = answer.next.game;
                     say(answer.result === 2 ? `That score (${score}) didn't count for the leaderboard, but the game counts as played.` : '');
                 } else if (answer.status === 404 || answer.status === 409) {
-                    // Slope was opened in another tab, which cleared this one's game: get a new one for the next game
+                    // Slope was opened in another tab, which cleared this one's game, or a site admin reset the player's
+                    // games: get a new one for the next game
                     const fresh = await post({ action: 'new' });
                     gameId = fresh.game ?? null;
-                    say('That score wasn\'t saved, as Slope was opened in another tab. The next one will be.');
+                    say('That score wasn\'t saved, as Slope was opened in another tab or your games were reset. The next one will be.');
                 }
             } catch {
                 say('That score couldn\'t be saved (no connection?). The next one will be tried again.');
