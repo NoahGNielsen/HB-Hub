@@ -8,8 +8,10 @@
 // grid of panels (.admin-dash: 12 columns on a wide screen, one on a phone):
 // - Needs a look: a strip at the top with new feedback, browser errors, crash reports, and locked, ghost banned and
 //   banned accounts, each linking to where it's dealt with. The first three light up when there are any.
-// - four headline numbers: online now, active in the last 24 hours, messages in the last 24 hours (up or down on the
-//   24 hours before) and accounts (with how many are new this week, up or down on the week before)
+// - four headline numbers: online now (with how many were active in the last 24 hours and 7 days under it), messages
+//   and 3-hour tasks completed in the last 24 hours (up or down on the 24 hours before) and accounts (with how many are
+//   new this week, up or down on the week before). A task counts once it's collected, as only that is stored
+//   (HBHub-TaskClaims, assets/php/casino/tasks.php)
 // - two bar charts of the last ADMIN_OVERVIEW_DAYS days: messages sent and new accounts each day (inline SVG, a
 //   tooltip on each day, and the same numbers as a table under "Show as a table")
 // - Chat: chats, messages, reactions and attachments, and the busiest chats and people of the last 7 days, each with
@@ -39,6 +41,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/admin.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/pageViews.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/watchdog.php'; // HBHUB_WATCHDOG_KEEP_DAYS
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasks.php'; // HBHUB_TASKS_BONUS_KEY
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/giphy.php';
 
@@ -66,8 +69,8 @@ $db = hbHubDatabase();
  * numbers were a week ago (chips: today's minus every change since; daily chips: the same 24 hours a week back), for
  * the + or - under them. Deleted accounts (userStatus
  * NULL) and the HB Hub System account (userId 0) don't count as accounts; messages are only real ones, not the notices
- * about changes in a chat (messageEvent 1). An account counts as locked the same way as in the lists (index.php):
- * locked less than $lockoutMinutes ago.
+ * about changes in a chat (messageEvent 1), and tasks not the bonus for a whole round. An
+ * account counts as locked the same way as in the lists (index.php): locked less than $lockoutMinutes ago.
  *
  * @return array<string, int|string|null>
  */
@@ -99,6 +102,9 @@ function adminOverviewTotals(PDO $db, int $lockoutMinutes): array
         (SELECT COUNT(*) FROM `HBHub-CasinoTransactions` WHERE transactionReason = \'dailyBonus\' AND transactionTimestamp >= UTC_TIMESTAMP() - INTERVAL 1 DAY) AS dailyBonuses,
         (SELECT COUNT(*) FROM `HBHub-CasinoTransactions` WHERE transactionReason = \'dailyBonus\' AND transactionTimestamp >= UTC_TIMESTAMP() - INTERVAL 8 DAY
             AND transactionTimestamp < UTC_TIMESTAMP() - INTERVAL 7 DAY) AS dailyBonusesWeekAgo,
+        (SELECT COUNT(*) FROM `HBHub-TaskClaims` WHERE claimTask <> \'' . HBHUB_TASKS_BONUS_KEY . '\' AND claimTimestamp >= UTC_TIMESTAMP() - INTERVAL 1 DAY) AS tasksDay,
+        (SELECT COUNT(*) FROM `HBHub-TaskClaims` WHERE claimTask <> \'' . HBHUB_TASKS_BONUS_KEY . '\' AND claimTimestamp >= UTC_TIMESTAMP() - INTERVAL 2 DAY
+            AND claimTimestamp < UTC_TIMESTAMP() - INTERVAL 1 DAY) AS tasksPrevDay,
         (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL) AS feedback,
         (SELECT COALESCE(SUM(watchdogCount), 0) FROM `HBHub-Watchdog` WHERE watchdogLastTimestamp > NOW() - INTERVAL 1 DAY) AS browserErrors,
         (SELECT COUNT(*) FROM `HBHub-MinerCrashReports`) AS crashReports,
@@ -733,9 +739,9 @@ $adminActivePercent = $adminTotals['accounts'] > 0 ? round($adminTotals['seenDay
                 <div class="admin-dash">
                     <section class="admin-span-12" aria-label="The main numbers">
                         <ul class="admin-kpis">
-                            <?= adminOverviewKpiHtml('Online now', $adminTotals['online'], 'seen in the last ' . intdiv(HBHUB_SESSION_ONLINE_SECONDS, 60) . ' minutes', '', true) ?>
-                            <?= adminOverviewKpiHtml('Active today', $adminTotals['seenDay'], $adminActivePercent . '% of accounts · ' . number_format($adminTotals['seenWeek']) . ' this week') ?>
+                            <?= adminOverviewKpiHtml('Online now', $adminTotals['online'], number_format($adminTotals['seenDay']) . ' active today (' . $adminActivePercent . '% of accounts) · ' . number_format($adminTotals['seenWeek']) . ' this week', '', true) ?>
                             <?= adminOverviewKpiHtml('Messages today', $adminTotals['messagesDay'], 'on the 24 hours before', adminOverviewTrendHtml($adminTotals['messagesDay'], $adminTotals['messagesPrevDay'])) ?>
+                            <?= adminOverviewKpiHtml('Tasks completed', $adminTotals['tasksDay'], 'on the 24 hours before', adminOverviewTrendHtml($adminTotals['tasksDay'], $adminTotals['tasksPrevDay'])) ?>
                             <?= adminOverviewKpiHtml('Accounts', $adminTotals['accounts'], '+' . number_format($adminTotals['newWeek']) . ' new this week', adminOverviewTrendHtml($adminTotals['newWeek'], $adminTotals['newPrevWeek'])) ?>
                         </ul>
                     </section>
