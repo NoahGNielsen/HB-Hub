@@ -21,7 +21,7 @@
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden)    a text flying up from a tile
-//   burst(tile, kind, crop)        bits flying: soil, water, leaf, gold, or fruit (of that crop)
+//   burst(tile, kind, id)          bits flying: soil, water, leaf, gold, fruit (of that crop) or fertiliser (of that kind)
 //
 // The world is in its own pixels: a tile is a diamond TILE_W wide and TILE_H high, and tile 0 is at 0, 0 with the columns
 // going down to the right and the rows down to the left. The camera is the world point in the middle and how many CSS
@@ -76,6 +76,10 @@
         squash: ['#f0953a', '#c26a1d'], corn: ['#ffe066', '#dcae2c'], tomato: ['#ee4534', '#b92a20'],
         lettuce: ['#a6e06a', '#6fae3f'], onion: ['#f2e3c2', '#c9a56a'], cabbage: ['#9fd8c0', '#62a58a'], peanut: ['#d8a866', '#a3743a'], chili: ['#ff5a2a', '#c23410'],
     };
+    const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
+        waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6',
+    };
+    const GRAINS = [[-37, 0], [-30, -4], [-29, 5], [37, 0], [30, -4], [29, 5], [-7, -17], [7, -17], [0, -20]]; // where they lie on a tile, out by its corners
     const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
@@ -724,6 +728,18 @@
             ctx.globalAlpha = 1;
         }
 
+        /** The grains of the fertiliser on a tile. */
+        function drawFertiliser(id, x, y) {
+            const picture = pictureOf(`fertiliser ${id}`, SOIL_BOX, (brush) => {
+                const b = pen(brush);
+                for (const [dx, dy] of GRAINS) {
+                    b.blob(dx, dy + 1, 3, 2.2, COLOURS.shadow);
+                    b.blob(dx, dy, 2.6, 2, FERTILISER[id]);
+                }
+            });
+            copyPicture(ctx, lens, picture, SOIL_BOX, x, y);
+        }
+
         function drawBar(x, y, part, colour) {
             ctx.fillStyle = COLOURS.bar;
             ctx.fillRect(x - 18, y, 36, 5);
@@ -831,6 +847,9 @@
                 p.line(COLOURS.metalDark, 5, [0, 2], [0, 14]);
                 p.line(COLOURS.metal, 4, [-7, 2], [7, 2]);
                 p.blob(0, 1, 3, 2.6, COLOURS.light);
+            } else if (tool === 'fertiliser') { // a small sack
+                p.box(COLOURS.metal, -6, 1, 12, 15, 3);
+                p.box(COLOURS.leaf, -6, 6, 12, 5, 0);
             }
         }
 
@@ -1044,10 +1063,11 @@
             ctx.globalAlpha = 1;
         }
 
-        function burst(tile, kind, crop) {
+        function burst(tile, kind, id) {
             const colours = {
                 soil: [COLOURS.dry, COLOURS.dryRow, COLOURS.grassBlade], water: [COLOURS.water, COLOURS.waterLight], leaf: [COLOURS.leaf, COLOURS.leafDark],
-                gold: [COLOURS.golden, COLOURS.sparkle], fruit: [...(FRUIT[crop] ?? []), COLOURS.leafLight],
+                gold: [COLOURS.golden, COLOURS.sparkle], fruit: [...(FRUIT[id] ?? []), COLOURS.leafLight],
+                fertiliser: [FERTILISER[id]],
             }[kind];
             const [x, y] = placeOf(tile);
             const count = kind === 'gold' ? 26 : 11;
@@ -1122,6 +1142,7 @@
 
             const [cols, rows] = R.size(s);
             drawSiloLevels(s);
+            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.fed) drawFertiliser(tile.fed, ...placeOf(i)); });
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
             if (hover !== -1) {

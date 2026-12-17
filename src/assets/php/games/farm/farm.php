@@ -43,6 +43,23 @@ const HBHUB_FARM_CROPS = [
     'chili' => ['name' => 'Chili', 'icon' => 'seedBag', 'unlock' => 40000, 'seed' => 120, 'grow' => 240000, 'sells' => 36, 'count' => [1, 1], 'fills' => 10, 'regrow' => 45000, 'times' => 10],
 ];
 
+// What the Fertiliser shop sells, in the order they open in. id => unlock: coins earned in all before it can be bought. price:
+// what one costs. One goes on a tile, in tilled soil or on a crop that isn't ripe yet, and works until that tile's next
+// harvest, also for a crop that ripens again. Then there's room for a new one. The rest is what it does:
+// speed: how much more the crop grows each ms, where a wet crop grows by 2 and a dry one by 1 (so 1 is 50% faster when wet).
+// wet: the tile stays wet. more: how many more crops the harvest gives. tasty: they sell for TASTY_BONUS more.
+// again: after the crop's last harvest it grows back once, so this one waits for the last harvest. The id is also the name
+// of its icon in icons.svg, and its colour on the farm is in farmScene.js (FERTILISER).
+// The prices are fixed, so each one only pays on some crops: a fast, cheap crop isn't worth much of any of them.
+const HBHUB_FARM_FERTILISERS = [
+    'waterGel' => ['name' => 'Water Gel', 'text' => 'Keeps the tile wet until the harvest', 'unlock' => 300, 'price' => 6, 'wet' => true],
+    'quickGrow' => ['name' => 'Quick Grow', 'text' => 'The crop grows 50% faster', 'unlock' => 1500, 'price' => 10, 'speed' => 1],
+    'flavourFeed' => ['name' => 'Flavour Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'unlock' => 4000, 'price' => 20, 'tasty' => true],
+    'boneMeal' => ['name' => 'Bone Meal', 'text' => 'One more crop from the harvest', 'unlock' => 10000, 'price' => 50, 'more' => 1],
+    'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'unlock' => 25000, 'price' => 30, 'again' => true],
+];
+const HBHUB_FARM_TASTY_BONUS = 500; // thousandths on top of what the factory pays for each tasty crop
+
 // What the shop sells, in the order the player is guided through it. costs: the price of the 1st, 2nd, 3rd... one, and
 // there are no more after the last. The sprinkler's go up 15% each. tools/farm/sim.mjs says how long it takes to buy it all.
 const HBHUB_FARM_SHOP = [
@@ -52,7 +69,7 @@ const HBHUB_FARM_SHOP = [
     'can' => ['name' => 'Big Watering Can', 'text' => 'Waters three tiles in a row', 'costs' => [400]],
     'gloves' => ['name' => 'Gloves', 'text' => 'Your harvest combo grows twice as fast', 'costs' => [600]],
     'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100', 'costs' => [1500]],
-    'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant by dragging over the tiles', 'costs' => [2000]],
+    'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
 ];
@@ -243,6 +260,8 @@ function hbHubFarmConfig(): array
         'stride' => HBHUB_FARM_STRIDE,
         'sizes' => HBHUB_FARM_SIZES,
         'crops' => HBHUB_FARM_CROPS,
+        'fertilisers' => HBHUB_FARM_FERTILISERS,
+        'tastyBonus' => HBHUB_FARM_TASTY_BONUS,
         'shop' => HBHUB_FARM_SHOP,
         'goals' => HBHUB_FARM_GOALS,
         'seedsAtOnce' => HBHUB_FARM_SEEDS_AT_ONCE,
@@ -346,7 +365,7 @@ function hbHubFarmRoll(int $seed, int $counter, int $salt, int $below): int
 
 function hbHubFarmNewTile(): array
 {
-    return ['tilled' => false, 'sprinkler' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0];
+    return ['tilled' => false, 'sprinkler' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null];
 }
 
 /**
@@ -411,6 +430,14 @@ function hbHubFarmSprinklersSpare(array $state): int
 // ----- Growing (see "Growing" in farmRules.js)
 
 /**
+ * What the fertiliser on that tile does of that kind (speed, wet, more...): 0 without one, or when it does something else.
+ */
+function hbHubFarmFed(array $tile, string $does): int
+{
+    return $tile['fed'] === null ? 0 : (int) (HBHUB_FARM_FERTILISERS[$tile['fed']][$does] ?? 0);
+}
+
+/**
  * How far the crop on that tile has to grow to be ripe.
  */
 function hbHubFarmNeeds(array $tile): int
@@ -425,7 +452,7 @@ function hbHubFarmNeeds(array $tile): int
 function hbHubFarmWetEnd(array $state, int $i): int
 {
     $tile = $state['tiles'][$i];
-    return isset(HBHUB_FARM_CROPS[$tile['crop']]['noWater']) || hbHubFarmSprinkled($state, $i) ? HBHUB_FARM_NEVER : $tile['wetUntil'];
+    return isset(HBHUB_FARM_CROPS[$tile['crop']]['noWater']) || hbHubFarmFed($tile, 'wet') || hbHubFarmSprinkled($state, $i) ? HBHUB_FARM_NEVER : $tile['wetUntil'];
 }
 
 /**
@@ -435,7 +462,7 @@ function hbHubFarmGrownAt(array $state, int $i, int $at): int
 {
     $tile = $state['tiles'][$i];
     $during = static fn (int $until): int => max(0, min($at, $until) - $tile['at']); // how much of the time since tile.at was before $until
-    $grown = $tile['grown'] + ($at - $tile['at']) + $during(hbHubFarmWetEnd($state, $i)) + HBHUB_FARM_GROWTH_EXTRA * $during($state['growthUntil']);
+    $grown = $tile['grown'] + (1 + hbHubFarmFed($tile, 'speed')) * ($at - $tile['at']) + $during(hbHubFarmWetEnd($state, $i)) + HBHUB_FARM_GROWTH_EXTRA * $during($state['growthUntil']);
     return min(hbHubFarmNeeds($tile), $grown);
 }
 
@@ -450,7 +477,7 @@ function hbHubFarmRipeAt(array $state, int $i): int
     $left = hbHubFarmNeeds($tile) - $tile['grown'];
     $at = $tile['at'];
     while ($left > 0) {
-        $speed = 1 + ($at < $wet ? 1 : 0) + ($at < $boost ? HBHUB_FARM_GROWTH_EXTRA : 0);
+        $speed = 1 + hbHubFarmFed($tile, 'speed') + ($at < $wet ? 1 : 0) + ($at < $boost ? HBHUB_FARM_GROWTH_EXTRA : 0);
         $next = min($at < $wet ? $wet : HBHUB_FARM_NEVER, $at < $boost ? $boost : HBHUB_FARM_NEVER);
         if ($left <= $speed * ($next - $at)) {
             return $at + intdiv($left + $speed - 1, $speed);
@@ -607,6 +634,14 @@ function hbHubFarmHasSeed(array $state, string $crop): bool
 }
 
 /**
+ * How many of the crop in the silo are tasty (Flavour Feed).
+ */
+function hbHubFarmTasty(array $state, string $crop): int
+{
+    return $state['tasty'][$crop] ?? 0;
+}
+
+/**
  * The crop that sells for more that day, the same for everyone.
  */
 function hbHubFarmHotCrop(int $at): string
@@ -658,7 +693,8 @@ function hbHubFarmPriceBonus(array $state, string $crop, int $at): int
 
 /**
  * Sells $count of them at that time, each one to the factory that pays the most by then, and gives back the coins. The
- * player doesn't get them here: that's hbHubFarmMoveSell().
+ * tasty ones go first, while the price is best. The player doesn't get the coins here, and nothing leaves the silo: that's
+ * hbHubFarmMoveSell().
  */
 function hbHubFarmSale(array &$state, string $crop, int $count, int $at): int
 {
@@ -666,7 +702,8 @@ function hbHubFarmSale(array &$state, string $crop, int $count, int $at): int
     $thousandths = 0;
     for ($sold = 0; $sold < $count; $sold++) {
         $n = hbHubFarmBestFactory($state, $crop);
-        $thousandths += hbHubFarmFactoryPrice($state, $n, $crop);
+        $price = hbHubFarmFactoryPrice($state, $n, $crop);
+        $thousandths += $price + ($sold < hbHubFarmTasty($state, $crop) ? intdiv($price * HBHUB_FARM_TASTY_BONUS, 1000) : 0);
         hbHubFarmDeliver($state, $n, $crop, $fills);
     }
     return intdiv($sells * $thousandths * hbHubFarmPriceBonus($state, $crop, $at), 1000000);
@@ -940,9 +977,12 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
 
     ['crop' => $id, 'left' => $left] = $state['tiles'][$i];
     ['sells' => $sells, 'count' => [$least, $most]] = HBHUB_FARM_CROPS[$id];
-    $count = $least + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_COUNT, $most - $least + 1);
+    $count = $least + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_COUNT, $most - $least + 1) + hbHubFarmFed($state['tiles'][$i], 'more');
     $state['harvests']++;
     $state['silo'][$id] = ($state['silo'][$id] ?? 0) + $count; // the last harvest always fits, also when it's a bit more than there's room for
+    if (hbHubFarmFed($state['tiles'][$i], 'tasty')) {
+        $state['tasty'][$id] = hbHubFarmTasty($state, $id) + $count;
+    }
 
     $state['combo']['count'] = $state['time'] < $state['combo']['until'] ? $state['combo']['count'] + 1 : 0;
     $state['combo']['until'] = $state['time'] + HBHUB_FARM_COMBO_MS;
@@ -950,8 +990,12 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
     $state['rest'] = $owed % 100;
     hbHubFarmEarn($state, intdiv($owed, 100));
 
-    if ($left > 0) {
-        hbHubFarmSetCrop($state, $i, $id, $left - 1);
+    $again = hbHubFarmFed($state['tiles'][$i], 'again') > 0;
+    if ($left === 0 || !$again) {
+        $state['tiles'][$i]['fed'] = null; // used up, but the one that makes it grow back waits for the last harvest
+    }
+    if ($left > 0 || $again) {
+        hbHubFarmSetCrop($state, $i, $id, max(0, $left - 1));
     } else {
         hbHubFarmSetCrop($state, $i, null, 0);
         $state['tiles'][$i]['tilled'] = hbHubFarmHas($state, 'tiller') > 0;
@@ -960,7 +1004,7 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
 }
 
 /**
- * ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else.
+ * ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else. Fertiliser stays in the soil.
  */
 function hbHubFarmMoveDig(array &$state, int $i): ?string
 {
@@ -981,7 +1025,7 @@ function hbHubFarmMoveDig(array &$state, int $i): ?string
 }
 
 /**
- * ["s", tile]: put a sprinkler there.
+ * ["s", tile]: put a sprinkler there. Fertiliser in the soil is lost.
  */
 function hbHubFarmMoveSprinkler(array &$state, int $i): ?string
 {
@@ -992,6 +1036,31 @@ function hbHubFarmMoveSprinkler(array &$state, int $i): ?string
     hbHubFarmSettleAll($state);
     $state['tiles'][$i]['sprinkler'] = true;
     $state['tiles'][$i]['tilled'] = false;
+    $state['tiles'][$i]['fed'] = null;
+    return null;
+}
+
+/**
+ * ["f", tile, fertiliser]: put one on it.
+ */
+function hbHubFarmMoveFertilise(array &$state, int $i, mixed $id): ?string
+{
+    $tile = $state['tiles'][$i] ?? null;
+    if ($tile === null || !$tile['tilled'] || !is_string($id) || !isset(HBHUB_FARM_FERTILISERS[$id])) {
+        return 'cantFertilise';
+    }
+    if ($tile['fed'] !== null) {
+        return 'isFed';
+    }
+    if (hbHubFarmIsRipe($state, $i, $state['time'])) {
+        return 'isRipe';
+    }
+    if (($state['fertilisers'][$id] ?? 0) < 1) {
+        return 'fertilisers';
+    }
+    hbHubFarmSettle($state, $i);
+    $state['fertilisers'][$id]--;
+    $state['tiles'][$i]['fed'] = $id;
     return null;
 }
 
@@ -1005,6 +1074,9 @@ function hbHubFarmMoveSell(array &$state, mixed $id, mixed $count): ?string
     }
     $coins = hbHubFarmSale($state, $id, $count, $state['time']);
     $state['silo'][$id] -= $count;
+    if (hbHubFarmTasty($state, $id) > 0) {
+        $state['tasty'][$id] = max(0, $state['tasty'][$id] - $count);
+    }
     hbHubFarmEarn($state, $coins);
     return null;
 }
@@ -1023,6 +1095,23 @@ function hbHubFarmMoveGetSeeds(array &$state, mixed $id, mixed $count): ?string
     }
     $state['coins'] -= $price * $count;
     $state['seeds'][$id] = ($state['seeds'][$id] ?? 0) + $count;
+    return null;
+}
+
+/**
+ * ["c", fertiliser, how many]: get that many of it in the Fertiliser shop.
+ */
+function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?string
+{
+    $one = is_string($id) ? HBHUB_FARM_FERTILISERS[$id] ?? null : null;
+    if ($one === null || $state['earned'] < $one['unlock'] || !is_int($count) || $count < 1) {
+        return 'cantBuy';
+    }
+    if ($state['coins'] < $one['price'] * $count) {
+        return 'coins';
+    }
+    $state['coins'] -= $one['price'] * $count;
+    $state['fertilisers'][$id] = ($state['fertilisers'][$id] ?? 0) + $count;
     return null;
 }
 
@@ -1057,7 +1146,7 @@ function hbHubFarmNewState(int $seed, int $now): array
     $state = [
         'version' => HBHUB_FARM_VERSION, 'seed' => $seed, 'time' => $now,
         'coins' => 0, 'earned' => 0, 'rest' => 0,
-        'bought' => [], 'seeds' => [], 'silo' => [],
+        'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0,
@@ -1095,17 +1184,17 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'd', 's', 'v', 'g', 'b'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'd', 's', 'f', 'v', 'g', 'c', 'b'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'b'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'b'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
     }
 
     // The tap limit: tapTime is when all the taps so far have been worked off
-    $isDrag = ($kind === 'p' && hbHubFarmHas($state, 'seedBag') > 0) || ($kind === 'h' && hbHubFarmHas($state, 'wheelbarrow') > 0);
+    $isDrag = (($kind === 'p' || $kind === 'f') && hbHubFarmHas($state, 'seedBag') > 0) || ($kind === 'h' && hbHubFarmHas($state, 'wheelbarrow') > 0);
     $tapTime = max($state['tapTime'], $state['time']) + ($isDrag ? HBHUB_FARM_DRAG_MS : HBHUB_FARM_TAP_MS);
     if ($isTap && $tapTime - $state['time'] > HBHUB_FARM_TAP_BURST_MS) {
         return 'tooFast';
@@ -1120,8 +1209,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'h' => hbHubFarmMoveHarvest($state, $first),
         'd' => hbHubFarmMoveDig($state, $first),
         's' => hbHubFarmMoveSprinkler($state, $first),
+        'f' => hbHubFarmMoveFertilise($state, $first, $move[2] ?? null),
         'v' => hbHubFarmMoveSell($state, $first, $move[2] ?? null),
         'g' => hbHubFarmMoveGetSeeds($state, $first, $move[2] ?? null),
+        'c' => hbHubFarmMoveGetFertiliser($state, $first, $move[2] ?? null),
         'b' => hbHubFarmMoveBuy($state, $first),
     };
     if ($why !== null) {
@@ -1207,7 +1298,7 @@ function hbHubFarmNormalize(array $saved): array
  */
 function hbHubFarmView(array $state): array
 {
-    foreach (['bought', 'seeds', 'silo', 'milestones'] as $key) {
+    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'milestones'] as $key) {
         $state[$key] = (object) $state[$key];
     }
     return $state;

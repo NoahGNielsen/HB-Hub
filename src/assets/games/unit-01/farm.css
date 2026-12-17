@@ -1,5 +1,5 @@
 /* Growth out of hand (games/growth-out-of-hand/), the farming game: the farm on its canvas with the tools and seeds under it, the silo and the
-   shop beside it, the messages in the corner and the popups (the Seed shop is one). Loaded after casino.css and games.css; farm.js fills it all
+   shop beside it, the messages in the corner and the popups (the Seed shop and the Fertiliser shop are two of them). Loaded after casino.css and games.css; farm.js fills it all
    in. The farm's own colours are in farmScene.js, and the icons' in assets/games/unit-01/icons.svg. */
 .casino.farm {
   --farm-growth: #8fce5a; /* the bars, and what can be bought */
@@ -337,7 +337,7 @@
   display: block;
 }
 
-/* The tools and the seeds: the chosen one has the accent's border */
+/* The tools, the seeds and the fertiliser: the chosen one has the accent's border */
 .farm-tools {
   display: flex;
   flex-wrap: wrap;
@@ -346,6 +346,7 @@
 
 .farm-tool,
 .farm-seed,
+.farm-fertiliser,
 .farm-sale,
 .farm-item {
   padding: 8px 12px;
@@ -375,18 +376,21 @@
 
 .farm-tool:hover,
 .farm-seed:hover,
+.farm-fertiliser:hover,
 .farm-sale:hover,
 .farm-item.is-affordable:hover {
   background: color-mix(in srgb, var(--text) 8%, var(--background));
 }
 
 .farm-tool[aria-pressed="true"],
-.farm-seed[aria-pressed="true"] {
+.farm-seed[aria-pressed="true"],
+.farm-fertiliser[aria-pressed="true"] {
   border-color: var(--accent);
 }
 
 .farm-tool:focus-visible,
 .farm-seed:focus-visible,
+.farm-fertiliser:focus-visible,
 .farm-sale:focus-visible,
 .farm-item:focus-visible {
   outline: 2px solid var(--accent);
@@ -402,7 +406,7 @@
   list-style: none;
 }
 
-/* The Seed shop's button stays where it is while the seeds beside it scroll */
+/* The two shops' buttons stay where they are while the seeds beside them scroll */
 .farm-seed-row {
   min-height: 114px; /* a seed's card, so nothing moves when the first seeds are bought or the last one is used */
   display: flex;
@@ -413,15 +417,59 @@
   align-self: center;
 }
 
-.farm-seed-shop-btn {
+.farm-shop-btns {
   flex: none;
-  padding: 6px 10px;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.farm-shop-btn {
+  min-height: 44px;
+  flex: 1 1 0;
+  padding: 4px 10px;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
+  gap: 8px;
   font-size: 0.8rem;
+}
+
+.farm-shop-btn .farm-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* What the player has of each fertiliser, one line high. They wrap (small screens scroll them), as there are only a few */
+.farm-fertilisers {
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.farm-fertiliser {
+  min-height: 44px;
+  padding: 4px 12px 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-fertiliser .farm-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.farm-fertiliser-name {
+  font-weight: 700;
+}
+
+.farm-fertiliser-count {
+  opacity: 0.8;
 }
 
 .farm-seeds {
@@ -588,17 +636,17 @@
   font-weight: 700;
 }
 
-/* The Seed shop: a row for each crop, with its buttons beside the text (under it on small screens) */
-.farm-seed-shop-coins {
+/* The Seed shop and the Fertiliser shop: a row for each thing, with its buttons beside the text (under it on small screens) */
+.farm-popup-coins {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.farm-seed-shop-coins span {
+.farm-popup-coins span {
   color: var(--accent);
 }
 
-.farm-seed-sale {
+.farm-pack-row {
   padding: 8px 12px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -609,35 +657,35 @@
   font-variant-numeric: tabular-nums;
 }
 
-.farm-seed-sale .farm-icon {
+.farm-pack-row .farm-icon {
   grid-row: 1 / 3;
 }
 
-.farm-seed-sale-own {
+.farm-pack-own {
   font-weight: 700;
 }
 
-.farm-seed-sale .farm-item-text {
+.farm-pack-row .farm-item-text {
   grid-column: 2 / 4;
 }
 
-.farm-seed-packs {
+.farm-packs {
   grid-area: 1 / 4 / 3 / 5;
   display: flex;
   gap: 8px;
 }
 
-.farm-seed-packs .casino-btn {
+.farm-packs .casino-btn {
   padding: 6px 12px;
   background: color-mix(in srgb, var(--text) 10%, var(--background)); /* the row has the usual one */
   font-size: 0.9rem;
 }
 
-.farm-seed-packs .casino-btn:hover:enabled {
+.farm-packs .casino-btn:hover:enabled {
   background: color-mix(in srgb, var(--text) 18%, var(--background));
 }
 
-.farm-seed-sale.is-locked {
+.farm-pack-row.is-locked {
   opacity: 0.6;
 }
 
@@ -902,15 +950,20 @@
     padding: 18px 16px;
   }
 
-  .farm-seed-sale {
+  .farm-pack-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
-  .farm-seed-packs {
+  .farm-packs {
     margin-top: 6px;
     display: grid;
     grid-area: auto / 1 / auto / -1;
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .farm-packs .casino-btn {
+    padding-inline: 4px;
+    white-space: nowrap;
   }
 
   .farm-market :is(th, td) {
@@ -944,5 +997,17 @@
 
   .farm-seeds {
     grid-auto-columns: 116px;
+  }
+
+  /* In one row that scrolls, like the seeds over them */
+  .farm-fertilisers {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .farm-fertiliser {
+    white-space: nowrap;
   }
 }

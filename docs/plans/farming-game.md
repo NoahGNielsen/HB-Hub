@@ -233,13 +233,17 @@ Extra crop mechanics:
 - Planting the **same crop again and again** takes more. **Crop rotation** (a different crop than last time) takes
   less and gives +10% yield. Clover and beans give soil back. A field left empty recovers slowly.
 
-**Fertilisers** (one per tile per planting, put on by hand, then by the Crop Sprayer, then by the Agronomist):
+**Built 17 Dec 2026, before soil health:** Water Gel, Quick Grow, Flavour Feed, Bone Meal and Root Booster, from a Fertiliser shop
+in Era 2. Each one works for one harvest. Their numbers are in `farm.php` (`HBHUB_FARM_FERTILISERS`). Quick Grow took Basic
+Fertiliser's place in the table below, and the other rows but Bone Meal are still to come.
+
+**Fertilisers** (one per tile per harvest, put on by hand, then by the Crop Sprayer, then by the Agronomist):
 
 | Fertiliser | Unlock | How you get it | Effect |
 |---|---|---|---|
 | Compost | Compost Bin | Free from crop scraps, slow | +15 soil health |
-| Basic Fertiliser | Era 2 | Shop | −20% grow time |
-| Bone Meal | Era 3 | Shop | +1 crop per harvest |
+| Quick Grow | Era 2 | Shop | Grows 50% faster |
+| Bone Meal | Era 2 | Shop | +1 crop per harvest |
 | Quality Feed | Era 4 | Shop | Double the chance of Gold and Prize |
 | Growth Serum | Era 5 | Research Lab | −50% grow time |
 | Pest Guard | Era 4 | Shop | No pest events on that tile |

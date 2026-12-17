@@ -273,7 +273,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 5 får du titlen Perpetual Bouncer på ranglisten.
                             </li>
                             <li>
-                                Growth out of hand: dit gemte spil, dvs. dine mønter, dine frø, din mark og det, der gror på den, din silo og dit
+                                Growth out of hand: dit gemte spil, dvs. dine mønter, dine frø, din gødning, din mark og det, der gror på den, din silo og dit
                                 marked (hvad spillets computerstyrede gårde sælger, og hvad fabrikkerne har på lager, mangler og betaler), hvad
                                 du har købt, antal høstede planter og guldplanter, hvor længe du har spillet, og hvor lang spilletid der
                                 var gået ved hvert køb (så vi kan se, om spillet har den rette fart), hvornår du startede og sidst gemte,

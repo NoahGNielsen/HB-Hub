@@ -6,10 +6,10 @@
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all, which unlocks crops. rest: hundredths of a coin the combo still owes
 // - bought: {shop id: how many}. seeds: {crop: how many are left to plant}.
-//   silo: {crop: how many}
+//   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, wetUntil, crop, grown, at, left}. crop is an id or null, left how many times it can still grow
-//   back, and grown how far it was at the time at (see "Growing")
+//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed}. crop is an id or null, left how many times it can still grow
+//   back, grown how far it was at the time at (see "Growing"), and fed the fertiliser on it or null
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught
 // - growthUntil, priceUntil: the golden crops' two boosts
@@ -44,6 +44,7 @@
     globalThis.hbHubFarmRules = (CONFIG) => {
         const CROPS = CONFIG.crops;
         const CROP_IDS = Object.keys(CROPS);
+        const FERTILISERS = CONFIG.fertilisers;
         const STRIDE = CONFIG.stride;
 
         // ----- Luck
@@ -64,7 +65,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0 });
+        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -95,12 +96,15 @@
             return false;
         }
 
-        const isWet = (s, i, at) => s.tiles[i].wetUntil > at || sprinkled(s, i);
+        /** What the fertiliser on that tile does of that kind (speed, wet, more...): 0 without one, or when it does something else. */
+        const fed = (tile, does) => (tile.fed === null ? 0 : Number(FERTILISERS[tile.fed][does] ?? 0));
+
+        const isWet = (s, i, at) => s.tiles[i].wetUntil > at || fed(s.tiles[i], 'wet') > 0 || sprinkled(s, i);
         const sprinklersPlaced = (s) => s.tiles.filter((tile) => tile?.sprinkler).length;
         const sprinklersSpare = (s) => has(s, 'sprinkler') - sprinklersPlaced(s);
 
-        // ----- Growing. A crop grows by 1 each ms, by 1 more while it's wet and by GROWTH_EXTRA more during a growth
-        // boost, and is ripe at twice its growing time (so in that time when it's wet). A tile only keeps how far it was
+        // ----- Growing. A crop grows by 1 each ms, by 1 more while it's wet, by GROWTH_EXTRA more during a growth boost and
+        // by what a fertiliser for it gives, and is ripe at twice its growing time (so in that time when it's wet). A tile only keeps how far it was
         // at one moment, and the rest is worked out from there, so anything that changes the speed settles it first.
 
         const GROWTH_EXTRA = (CONFIG.goldenGrowth - 1) * 2;
@@ -108,13 +112,13 @@
             const crop = CROPS[tile.crop];
             return 2 * (crop.regrow && tile.left < crop.times ? crop.regrow : crop.grow);
         };
-        const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil);
+        const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || fed(s.tiles[i], 'wet') || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil);
 
         /** How far the crop on tile i is at that time, up to needs(). */
         function grownAt(s, i, at) {
             const tile = s.tiles[i];
             const during = (until) => Math.max(0, Math.min(at, until) - tile.at); // how much of the time since tile.at was before until
-            const grown = tile.grown + (at - tile.at) + during(wetEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil);
+            const grown = tile.grown + (1 + fed(tile, 'speed')) * (at - tile.at) + during(wetEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil);
             return Math.min(needs(tile), grown);
         }
 
@@ -125,7 +129,7 @@
             let left = needs(tile) - tile.grown;
             let at = tile.at;
             while (left > 0) {
-                const speed = 1 + (at < wet ? 1 : 0) + (at < s.growthUntil ? GROWTH_EXTRA : 0);
+                const speed = 1 + fed(tile, 'speed') + (at < wet ? 1 : 0) + (at < s.growthUntil ? GROWTH_EXTRA : 0);
                 const next = Math.min(at < wet ? wet : Infinity, at < s.growthUntil ? s.growthUntil : Infinity);
                 if (left <= speed * (next - at)) return at + Math.ceil(left / speed);
                 left -= speed * (next - at);
@@ -226,6 +230,8 @@
         const siloCount = (s) => Object.values(s.silo).reduce((total, count) => total + count, 0);
         const isUnlocked = (s, crop) => s.earned >= CROPS[crop].unlock;
         const hasSeed = (s, crop) => (s.seeds[crop] ?? 0) > 0;
+        const isOnSale = (s, fertiliser) => s.earned >= FERTILISERS[fertiliser].unlock;
+        const tasty = (s, crop) => s.tasty[crop] ?? 0; // how many of them in the silo are (Flavour Feed)
 
         /** The crop that sells for more that day, the same for everyone. */
         const hotCrop = (at) => CROP_IDS[roll(CONFIG.hotSeed, Math.floor(at / DAY_MS), SALT_HOT, CROP_IDS.length)];
@@ -252,14 +258,16 @@
 
         /**
          * Sells count of them at that time, each one to the factory that pays the most by then, and gives back the coins.
-         * The player doesn't get them here: that's the move.
+         * The tasty ones go first, while the price is best. The player doesn't get the coins here, and nothing leaves the
+         * silo: that's the move.
          */
         function sale(s, crop, count, at) {
             const { sells, fills } = CROPS[crop];
             let thousandths = 0;
             for (let sold = 0; sold < count; sold++) {
                 const n = bestFactory(s, crop);
-                thousandths += factoryPrice(s, n, crop);
+                const price = factoryPrice(s, n, crop);
+                thousandths += price + (sold < tasty(s, crop) ? Math.floor(price * CONFIG.tastyBonus / 1000) : 0);
                 deliver(s, n, crop, fills);
             }
             return Math.floor(sells * thousandths * priceBonus(s, crop, at) / 1000000);
@@ -392,6 +400,14 @@
         const no = (why) => ({ no: why });
         const isKey = (list, id) => typeof id === 'string' && Object.hasOwn(list, id); // ["wheat"] would pass for "wheat"
 
+        /** Why no fertiliser can be put on tile i now, or null when it can. */
+        function cantFertilise(s, i) {
+            const tile = s.tiles[i];
+            if (!tile?.tilled) return 'cantFertilise';
+            if (tile.fed !== null) return 'isFed';
+            return isRipe(s, i, s.time) ? 'isRipe' : null;
+        }
+
         const MOVES = {
             // ["t", tile]: till it, and with the Better Hoe also the first one next to it that needs it
             t(s, i) {
@@ -442,10 +458,11 @@
                 if (siloCount(s) >= siloCap(s)) return golden ? { golden } : no('siloFull');
 
                 const id = tile.crop;
-                const { sells, count: [least, most], regrow } = CROPS[id];
-                const count = least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1);
+                const { sells, count: [least, most] } = CROPS[id];
+                const count = least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more');
                 s.harvests++;
                 s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
+                if (fed(tile, 'tasty')) s.tasty[id] = tasty(s, id) + count;
 
                 s.combo.count = s.time < s.combo.until ? s.combo.count + 1 : 0;
                 s.combo.until = s.time + CONFIG.comboMs;
@@ -455,16 +472,18 @@
                 s.rest = owed % 100;
                 earn(s, coins);
 
-                if (tile.left > 0) {
-                    setCrop(s, i, id, tile.left - 1);
+                const growsBack = fed(tile, 'again') > 0;
+                if (tile.left === 0 || !growsBack) tile.fed = null; // used up, but the one that makes it grow back waits for the last harvest
+                if (tile.left > 0 || growsBack) {
+                    setCrop(s, i, id, Math.max(0, tile.left - 1));
                 } else {
                     setCrop(s, i, null, 0);
                     tile.tilled = has(s, 'tiller') > 0;
                 }
-                return { crop: id, count, percent, coins, golden, again: Boolean(regrow) && tile.crop !== null };
+                return { crop: id, count, percent, coins, golden, again: tile.crop !== null };
             },
 
-            // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else
+            // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else. Fertiliser stays in the soil
             d(s, i) {
                 const tile = s.tiles[i];
                 if (tile?.sprinkler) {
@@ -478,13 +497,25 @@
                 return {};
             },
 
-            // ["s", tile]: put a sprinkler there
+            // ["s", tile]: put a sprinkler there. Fertiliser in the soil is lost
             s(s, i) {
                 const tile = s.tiles[i];
                 if (!tile || tile.sprinkler || tile.crop !== null || sprinklersSpare(s) < 1) return no('cantPlace');
                 settleAll(s);
                 tile.sprinkler = true;
                 tile.tilled = false;
+                tile.fed = null;
+                return {};
+            },
+
+            // ["f", tile, fertiliser]: put one on it
+            f(s, i, id) {
+                const why = isKey(FERTILISERS, id) ? cantFertilise(s, i) : 'cantFertilise';
+                if (why) return no(why);
+                if (!(s.fertilisers[id] > 0)) return no('fertilisers');
+                settle(s, i);
+                s.fertilisers[id]--;
+                s.tiles[i].fed = id;
                 return {};
             },
 
@@ -493,6 +524,7 @@
                 if (!isKey(CROPS, id) || !Number.isInteger(count) || count < 1 || count > (s.silo[id] ?? 0)) return no('cantSell');
                 const coins = sale(s, id, count, s.time);
                 s.silo[id] -= count;
+                if (tasty(s, id) > 0) s.tasty[id] = Math.max(0, s.tasty[id] - count);
                 earn(s, coins);
                 return { coins };
             },
@@ -504,6 +536,16 @@
                 if (s.coins < price * count) return no('coins');
                 s.coins -= price * count;
                 s.seeds[id] = (s.seeds[id] ?? 0) + count;
+                return { coins: -price * count };
+            },
+
+            // ["c", fertiliser, how many]: get that many of it in the Fertiliser shop
+            c(s, id, count) {
+                if (!isKey(FERTILISERS, id) || !isOnSale(s, id) || !Number.isInteger(count) || count < 1) return no('cantBuy');
+                const { price } = FERTILISERS[id];
+                if (s.coins < price * count) return no('coins');
+                s.coins -= price * count;
+                s.fertilisers[id] = (s.fertilisers[id] ?? 0) + count;
                 return { coins: -price * count };
             },
 
@@ -529,7 +571,7 @@
             const s = {
                 version: CONFIG.version, seed, time: now,
                 coins: 0, earned: 0, rest: 0,
-                bought: {}, seeds: {}, silo: {},
+                bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0,
@@ -559,11 +601,11 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'b'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'b'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
-            const isDrag = (kind === 'p' && has(s, 'seedBag')) || (kind === 'h' && has(s, 'wheelbarrow'));
+            const isDrag = ((kind === 'p' || kind === 'f') && has(s, 'seedBag')) || (kind === 'h' && has(s, 'wheelbarrow'));
             const tapTime = Math.max(s.tapTime, s.time) + (isDrag ? CONFIG.dragMs : CONFIG.tapMs);
             if (isTap && tapTime - s.time > CONFIG.tapBurstMs) return no('tooFast');
 
@@ -609,7 +651,7 @@
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe,
-            siloCap, siloCount, isUnlocked, hasSeed, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
+            siloCap, siloCount, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };
 })();

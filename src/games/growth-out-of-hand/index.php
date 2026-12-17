@@ -8,8 +8,8 @@
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
-// farm on data-farm-canvas, and farm.js does the rest: the tools (data-farm-tool), the seeds, the Seed shop, the silo, the shop, the goal,
-// the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop, Market,
+// farm on data-farm-canvas, and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo, the shop, the goal,
+// the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop, Fertiliser shop, Market,
 // Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
@@ -91,9 +91,16 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <h3 class="games-visually-hidden">Seeds</h3>
                 <div class="farm-seed-row" data-farm-waits inert>
-                    <button type="button" class="casino-btn farm-seed-shop-btn" data-farm-open="seedShop" data-farm-hint="seedShop" aria-haspopup="dialog"><?= hbHubFarmIcon('seedBag') ?> Seed shop</button>
+                    <div class="farm-shop-btns">
+                        <button type="button" class="casino-btn farm-shop-btn" data-farm-open="seedShop" data-farm-hint="seedShop" aria-haspopup="dialog"><?= hbHubFarmIcon('seedBag') ?> Seed shop</button>
+                        <button type="button" class="casino-btn farm-shop-btn" data-farm-open="fertiliserShop" aria-haspopup="dialog"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser shop</button>
+                    </div>
                     <p class="casino-hint" data-farm-seeds-empty hidden>You have no seeds. Get some in the Seed shop.</p>
                     <ul class="farm-seeds" data-farm-seeds></ul>
+                </div>
+                <div data-farm-fertiliser-row hidden>
+                    <h3 class="games-visually-hidden">Fertiliser</h3>
+                    <ul class="farm-fertilisers" data-farm-fertilisers></ul>
                 </div>
             </section>
 
@@ -123,8 +130,20 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
                 </div>
                 <p>Planting uses up one seed for each tile. Wheat seeds are free.</p>
-                <p class="farm-seed-shop-coins">You have <span data-farm-seed-shop-coins></span></p>
+                <p class="farm-popup-coins">You have <span data-farm-seed-shop-coins></span></p>
                 <ul class="farm-list" data-farm-seed-shop></ul>
+            </div>
+        </dialog>
+
+        <dialog class="games-dialog farm-popup" data-farm-popup="fertiliserShop" aria-labelledby="farm-fertiliser-shop-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-fertiliser-shop-title">Fertiliser shop</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p>Put it on tilled soil or a growing crop. There's room for one on each tile, and it works until the harvest.</p>
+                <p class="farm-popup-coins">You have <span data-farm-fertiliser-shop-coins></span></p>
+                <ul class="farm-list" data-farm-fertiliser-shop></ul>
             </div>
         </dialog>
 
