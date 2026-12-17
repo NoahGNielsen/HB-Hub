@@ -8,9 +8,9 @@
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
-// farm on data-farm-canvas, and farm.js does the rest: the tools (data-farm-tool), the seeds, the silo, the shop, the goal,
-// the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Market, Stats,
-// Settings, How to play and Playing somewhere else).
+// farm on data-farm-canvas, and farm.js does the rest: the tools (data-farm-tool), the seeds, the Seed shop, the silo, the shop, the goal,
+// the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop, Market,
+// Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -90,7 +90,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <p class="farm-note" aria-live="polite" data-farm-note></p>
                 </div>
                 <h3 class="games-visually-hidden">Seeds</h3>
-                <ul class="farm-seeds" data-farm-seeds data-farm-waits inert></ul>
+                <div class="farm-seed-row" data-farm-waits inert>
+                    <button type="button" class="casino-btn farm-seed-shop-btn" data-farm-open="seedShop" data-farm-hint="seedShop" aria-haspopup="dialog"><?= hbHubFarmIcon('seedBag') ?> Seed shop</button>
+                    <ul class="farm-seeds" data-farm-seeds></ul>
+                </div>
             </section>
 
             <div class="farm-side" data-farm-waits inert>
@@ -111,6 +114,18 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </section>
             </div>
         </div>
+
+        <dialog class="games-dialog farm-popup" data-farm-popup="seedShop" aria-labelledby="farm-seed-shop-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-seed-shop-title">Seed shop</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p>Planting uses up one seed for each tile. Wheat seeds are free and never run out.</p>
+                <p class="farm-seed-shop-coins">You have <span data-farm-seed-shop-coins></span></p>
+                <ul class="farm-list" data-farm-seed-shop></ul>
+            </div>
+        </dialog>
 
         <dialog class="games-dialog farm-popup" data-farm-popup="market" aria-labelledby="farm-market-title">
             <div class="farm-popup-body">

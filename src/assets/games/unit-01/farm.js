@@ -1,5 +1,5 @@
-// Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds, the silo
-// and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and their
+// shop, the silo and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -42,6 +42,7 @@
     const AWAY_MS = 600000; // gone for longer than this gets a welcome back
     const LIST = new Intl.ListFormat('en-GB'); // "wheat, corn and onion"
     const STEADY = 20; // thousandths a price can have moved since the last round and still be called steady
+    const SEED_PACKS = [1, 10, 100]; // how many seeds each button in the Seed shop buys
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
 
     const SAVE_URL = '/games/growth-out-of-hand/save';
@@ -109,6 +110,7 @@
 
     const REFUSED = { // why a move couldn't be done (farmRules.js), for the ones worth telling
         coins: 'You need more coins for that.',
+        seeds: 'You have no seeds left for that. Buy some in the Seed shop.',
         siloFull: 'The silo is full. Sell some crops first.',
         cantWater: 'Only tilled soil can be watered.',
         cantPlace: 'A sprinkler needs a tile with nothing growing on it.',
@@ -289,11 +291,17 @@
             return;
         }
         const result = act(move[0], tile, ...move.slice(1));
-        if (move[0] === 'p' && state.coins < CROPS[seed].seed && !result) say(`You need ${plural(CROPS[seed].seed, 'coin')} to plant ${CROPS[seed].name.toLowerCase()}. Wheat seeds are free.`);
+        if (move[0] === 'p' && !result && !R.hasSeed(state, seed)) say(outOfSeeds());
         if (!result) return;
         scene.work(move[0] === 't' ? 'hoe' : 'hand');
         if (move[0] === 't') result.tiles.forEach((n) => scene.burst(n, 'soil'));
         else scene.burst(tile, 'leaf');
+    }
+
+    /** What to do without seeds for the chosen crop. */
+    function outOfSeeds() {
+        const { name, seed: cost } = CROPS[seed];
+        return `You have no ${name.toLowerCase()} seeds. ${state.coins >= cost ? 'Buy some in the Seed shop.' : `One costs ${plural(cost, 'coin')} in the Seed shop. Wheat seeds are free.`}`;
     }
 
     /** The tiles the tool would water from that one: all around a sprinkler, or the big can's three in a row. */
@@ -444,7 +452,7 @@
         if (!isPlaying || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
         const isHere = event.target === keys;
         const isOnPage = event.target === document.body;
-        if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-tool], [data-farm-seeds]'))) {
+        if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-tool], [data-farm-seeds], [data-farm-open="seedShop"]'))) {
             event.preventDefault(); // the page stays where it is
             if (!isHere && !isOnPage) keys.focus({ preventScroll: true }); // so Space doesn't press that button again
             held.add(event.code);
@@ -534,7 +542,7 @@
         put('spare', String(spare));
     }
 
-    // ----- Lists of buttons: the seeds, the silo and the shop. The buttons stay the same ones while the list changes, so
+    // ----- Lists of buttons: the seeds, the Seed shop, the silo and the shop. The buttons stay the same ones while the list changes, so
     // a click is never lost because the button was swapped under it
 
     /** Makes the list have one button for each key, in that order. make(key) makes one, update(button, key) fills it in. */
@@ -583,7 +591,7 @@
         return button;
     }
 
-    /** {class: text}. A part with no text is hidden. */
+    /** Fills in the <span>s of a button or a row: {class: text}. A part with no text is hidden. */
     function write(button, texts) {
         for (const span of button.querySelectorAll('span')) {
             const text = texts[span.className];
@@ -622,7 +630,7 @@
     function seedText(id) {
         const { name, seed: cost, grow, times, regrow, noWater } = CROPS[id];
         return [
-            `${name}: ${cost ? plural(cost, 'coin') : 'free'}, ripe in ${duration(grow)}${noWater ? '' : ' (slower when it is dry)'}`,
+            `${name}: ${cost ? `${plural(cost, 'coin')} a seed` : 'free seeds'}, ripe in ${duration(grow)}${noWater ? '' : ' (slower when it is dry)'}`,
             `sells for ${sellsFor(id, clock())} right now`,
             times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
             noWater ? 'needs no water' : '',
@@ -638,7 +646,7 @@
         const next = ids.slice(open.length, open.length + 1); // they open in the order they're listed
         const now = clock();
         const hot = R.hotCrop(now);
-        for (const id of open) if (openCrops && !openCrops.includes(id)) toast(`New crop: ${CROPS[id].name}! Its seeds are under your farm.`);
+        for (const id of open) if (openCrops && !openCrops.includes(id)) toast(`New crop: ${CROPS[id].name}! Buy its seeds in the Seed shop.`);
         openCrops = open;
         const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells', 'farm-seed-price'];
         fillList(find('seeds'), [...open, ...next], (id) => makeButton('farm-seed', cropIcon(id), parts, () => {
@@ -652,9 +660,58 @@
             write(button, {
                 'farm-seed-name': CROPS[id].name,
                 'farm-seed-hot': hot === id ? 'Hot ×2' : '',
-                'farm-seed-text': button.disabled ? 'Opens at' : `${CROPS[id].seed ? plural(CROPS[id].seed, 'coin') : 'Free'} · ${duration(CROPS[id].grow)}`,
+                'farm-seed-text': button.disabled ? 'Opens at' : `${CROPS[id].seed ? plural(state.seeds[id] ?? 0, 'seed') : 'Free'} · ${duration(CROPS[id].grow)}`,
                 'farm-seed-sells': button.disabled ? `${number(CROPS[id].unlock)} earned` : `Sells for ${sellsFor(id, now)}`,
                 'farm-seed-price': button.disabled ? '' : priceText(id, now),
+            });
+        });
+    }
+
+    // The Seed shop: a row for each open crop whose seeds cost something, and the next one to open. Only written while its
+    // popup is open
+
+    function buySeeds(id, count) {
+        if (act('g', id, count)) {
+            seed = id; // what was just bought is what's planted next
+            say(`You got ${plural(count, `${CROPS[id].name.toLowerCase()} seed`)}.`);
+        }
+        render();
+    }
+
+    function makeSeedRow(id) {
+        const row = make('div', '', 'farm-seed-sale');
+        row.append(cropIcon(id), ...['farm-item-name', 'farm-seed-sale-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        const packs = make('div', '', 'farm-seed-packs');
+        for (const count of SEED_PACKS) {
+            const button = make('button', `Buy ${count}`, 'casino-btn');
+            button.type = 'button';
+            button.dataset.count = count;
+            const price = plural(count * CROPS[id].seed, 'coin');
+            button.title = price;
+            button.setAttribute('aria-label', `Buy ${plural(count, `${CROPS[id].name.toLowerCase()} seed`)} for ${price}`);
+            button.addEventListener('click', () => buySeeds(id, count));
+            packs.append(button);
+        }
+        row.append(packs);
+        return row;
+    }
+
+    function renderSeedShop() {
+        if (!find('seed-shop').closest('dialog').open) return;
+        const now = clock();
+        const sold = Object.keys(CROPS).filter((id) => CROPS[id].seed > 0);
+        const open = sold.filter((id) => R.isUnlocked(state, id));
+        put('seed-shop-coins', plural(state.coins, 'coin'));
+        fillList(find('seed-shop'), sold.slice(0, open.length + 1), makeSeedRow, (row, id) => {
+            const { name, seed: cost, grow, unlock } = CROPS[id];
+            const isOpen = open.includes(id);
+            row.classList.toggle('is-locked', !isOpen);
+            row.querySelector('.farm-seed-packs').hidden = !isOpen;
+            for (const button of row.querySelectorAll('button')) button.disabled = state.coins < cost * button.dataset.count;
+            write(row, {
+                'farm-item-name': name,
+                'farm-seed-sale-own': isOpen ? `You have ${number(state.seeds[id] ?? 0)}` : '',
+                'farm-item-text': isOpen ? `${plural(cost, 'coin')} each · ripe in ${duration(grow)} · sells for ${sellsFor(id, now)}` : `Opens when you have earned ${plural(unlock, 'coin')} in all`,
             });
         });
     }
@@ -928,11 +985,12 @@
             const dry = closestDry(now);
             if (dry !== -1) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: dry crops only grow at half speed.');
         }
+        if (seed === 'wheat' && hasRadish && R.hasSeed(state, 'radish')) return { text: 'You have radish seeds. Choose them to plant them.', press: 'seed-radish' };
         if (seed === 'wheat' && hasRadish && state.coins >= radishCoins) {
-            return { text: `You can afford radishes now. They usually sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}.`, press: 'seed-radish' };
+            return { text: `You can afford radish seeds now. Radishes usually sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}. Open the Seed shop.`, press: 'seedShop' };
         }
-        if (closestTile((tile) => tile.tilled && tile.crop === null) !== -1 && state.coins < CROPS[seed].seed) {
-            return { text: `You can't afford more ${CROPS[seed].name.toLowerCase()} right now. Wheat seeds are free.`, press: 'seed-wheat' };
+        if (closestTile((tile) => tile.tilled && tile.crop === null) !== -1 && !R.hasSeed(state, seed)) {
+            return { text: outOfSeeds(), press: state.coins >= CROPS[seed].seed ? 'seedShop' : 'seed-wheat' };
         }
         if (closestTile((tile) => tile.crop !== null) === -1) {
             const bare = closestTile((tile) => tile.tilled);
@@ -980,6 +1038,7 @@
         else setStatus('');
         renderTools();
         renderSeeds();
+        renderSeedShop();
         renderSilo();
         renderShop();
         renderMarket();
@@ -1017,10 +1076,8 @@
         button.addEventListener('click', () => {
             if (button.dataset.farmOpen === 'stats') renderStats();
             root.querySelector(`[data-farm-popup="${button.dataset.farmOpen}"]`).showModal();
-            if (button.dataset.farmOpen === 'market') {
-                tipDone('market');
-                render();
-            }
+            if (button.dataset.farmOpen === 'market') tipDone('market');
+            if (isPlaying) render(); // the Market and the Seed shop are only written while they're open
         });
     }
     for (const popup of root.querySelectorAll('[data-farm-popup]')) {

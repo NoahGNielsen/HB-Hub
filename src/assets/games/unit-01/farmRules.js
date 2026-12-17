@@ -5,7 +5,8 @@
 // the functions at the bottom. The game is one plain object, s, made by newState():
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all, which unlocks crops. rest: hundredths of a coin the combo still owes
-// - bought: {shop id: how many}. silo: {crop: how many}
+// - bought: {shop id: how many}. seeds: {crop: how many are left to plant}, without the free ones, which never run out.
+//   silo: {crop: how many}
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
 //   {tilled, sprinkler, wetUntil, crop, grown, at, left}. crop is an id or null, left how many times it can still grow
 //   back, and grown how far it was at the time at (see "Growing")
@@ -224,6 +225,7 @@
         const siloCap = (s) => CONFIG.silo[has(s, 'silo')];
         const siloCount = (s) => Object.values(s.silo).reduce((total, count) => total + count, 0);
         const isUnlocked = (s, crop) => s.earned >= CROPS[crop].unlock;
+        const hasSeed = (s, crop) => CROPS[crop].seed === 0 || (s.seeds[crop] ?? 0) > 0; // the free ones never run out
 
         /** The crop that sells for more that day, the same for everyone. */
         const hotCrop = (at) => CROP_IDS[roll(CONFIG.hotSeed, Math.floor(at / DAY_MS), SALT_HOT, CROP_IDS.length)];
@@ -405,15 +407,15 @@
                 return { tiles };
             },
 
-            // ["p", tile, crop]: plant it
+            // ["p", tile, crop]: plant one of its seeds
             p(s, i, id) {
                 const tile = s.tiles[i];
                 const crop = isKey(CROPS, id) ? CROPS[id] : null;
                 if (!tile || !tile.tilled || tile.crop !== null || !crop || !isUnlocked(s, id)) return no('cantPlant');
-                if (s.coins < crop.seed) return no('coins');
-                s.coins -= crop.seed;
+                if (!hasSeed(s, id)) return no('seeds');
+                if (crop.seed > 0) s.seeds[id]--;
                 setCrop(s, i, id, crop.times ?? 0);
-                return { coins: -crop.seed };
+                return {};
             },
 
             // ["w", tile]: water it, and with the big can also the ones left and right of it
@@ -495,6 +497,16 @@
                 return { coins };
             },
 
+            // ["g", crop, how many]: get that many of its seeds in the Seed shop. The free ones aren't sold
+            g(s, id, count) {
+                const price = isKey(CROPS, id) ? CROPS[id].seed : 0;
+                if (price === 0 || !isUnlocked(s, id) || !Number.isInteger(count) || count < 1) return no('cantBuy');
+                if (s.coins < price * count) return no('coins');
+                s.coins -= price * count;
+                s.seeds[id] = (s.seeds[id] ?? 0) + count;
+                return { coins: -price * count };
+            },
+
             // ["b", id]: buy the next one of it in the shop
             b(s, id) {
                 const price = isKey(CONFIG.shop, id) ? cost(s, id) : null;
@@ -517,7 +529,7 @@
             const s = {
                 version: CONFIG.version, seed, time: now,
                 coins: 0, earned: 0, rest: 0,
-                bought: {}, silo: {},
+                bought: {}, seeds: {}, silo: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0,
@@ -547,7 +559,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = kind !== 'v' && kind !== 'b'; // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'b'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -597,7 +609,7 @@
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe,
-            siloCap, siloCount, isUnlocked, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
+            siloCap, siloCount, isUnlocked, hasSeed, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };
 })();

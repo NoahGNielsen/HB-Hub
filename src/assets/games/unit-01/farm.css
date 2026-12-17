@@ -1,5 +1,5 @@
 /* Growth out of hand (games/growth-out-of-hand/), the farming game: the farm on its canvas with the tools and seeds under it, the silo and the
-   shop beside it, the messages in the corner and the popups. Loaded after casino.css and games.css; farm.js fills it all
+   shop beside it, the messages in the corner and the popups (the Seed shop is one). Loaded after casino.css and games.css; farm.js fills it all
    in. The farm's own colours are in farmScene.js, and the icons' in assets/games/unit-01/icons.svg. */
 .casino.farm {
   --farm-growth: #8fce5a; /* the bars, and what can be bought */
@@ -368,9 +368,28 @@
   list-style: none;
 }
 
+/* The Seed shop's button stays where it is while the seeds beside it scroll */
+.farm-seed-row {
+  display: flex;
+  gap: 8px;
+}
+
+.farm-seed-shop-btn {
+  flex: none;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
 .farm-seeds {
+  min-width: 0;
+  flex: 1 1 0;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(100px, 1fr);
+  grid-auto-columns: minmax(116px, 1fr);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
@@ -533,6 +552,59 @@
 .farm-item-cost {
   color: var(--accent);
   font-weight: 700;
+}
+
+/* The Seed shop: a row for each crop, with its buttons beside the text (under it on small screens) */
+.farm-seed-shop-coins {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-seed-shop-coins span {
+  color: var(--accent);
+}
+
+.farm-seed-sale {
+  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 2px 12px;
+  border-radius: 12px;
+  background: var(--background);
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-seed-sale .farm-icon {
+  grid-row: 1 / 3;
+}
+
+.farm-seed-sale-own {
+  font-weight: 700;
+}
+
+.farm-seed-sale .farm-item-text {
+  grid-column: 2 / 4;
+}
+
+.farm-seed-packs {
+  grid-area: 1 / 4 / 3 / 5;
+  display: flex;
+  gap: 8px;
+}
+
+.farm-seed-packs .casino-btn {
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--text) 10%, var(--background)); /* the row has the usual one */
+  font-size: 0.9rem;
+}
+
+.farm-seed-packs .casino-btn:hover:enabled {
+  background: color-mix(in srgb, var(--text) 18%, var(--background));
+}
+
+.farm-seed-sale.is-locked {
+  opacity: 0.6;
 }
 
 /* The messages in the corner: the site's (mainStyle.css), a bit longer, as they can hold two sentences */
@@ -808,6 +880,17 @@
     padding: 18px 16px;
   }
 
+  .farm-seed-sale {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .farm-seed-packs {
+    margin-top: 6px;
+    display: grid;
+    grid-area: auto / 1 / auto / -1;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .farm-market :is(th, td) {
     padding-inline: 4px;
   }
@@ -842,6 +925,6 @@
   }
 
   .farm-seeds {
-    grid-auto-columns: 108px;
+    grid-auto-columns: 116px;
   }
 }

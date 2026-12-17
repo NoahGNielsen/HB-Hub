@@ -22,8 +22,8 @@ const HBHUB_FARM_VERSION = 1; // of the save's shape (version in it)
 const HBHUB_FARM_STRIDE = 10;
 const HBHUB_FARM_SIZES = [[3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5], [6, 6]]; // [columns, rows] after 0, 1, 2... expansions
 
-// id => unlock: coins earned in all before it can be planted. seed: what one costs. grow: ms to ripe while wet (dry
-// crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
+// id => unlock: coins earned in all before it can be planted. seed: what one seed costs in the Seed shop
+// (0 is free and never runs out). grow: ms to ripe while wet (dry crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
 // thousandths of a factory's storage one of them takes up. regrow and times: ripe again after that long, that many times.
 // noWater: always grows at full speed. The order is the one they're shown in, and the hot crop is picked from it, so a new
 // crop changes which one is hot. They're listed in the order they open in, which the page counts on. The id is also the name
@@ -597,6 +597,14 @@ function hbHubFarmIsUnlocked(array $state, string $crop): bool
 }
 
 /**
+ * Whether the player has a seed of the crop to plant. The free ones never run out.
+ */
+function hbHubFarmHasSeed(array $state, string $crop): bool
+{
+    return HBHUB_FARM_CROPS[$crop]['seed'] === 0 || ($state['seeds'][$crop] ?? 0) > 0;
+}
+
+/**
  * The crop that sells for more that day, the same for everyone.
  */
 function hbHubFarmHotCrop(int $at): string
@@ -872,7 +880,7 @@ function hbHubFarmMoveTill(array &$state, int $i): ?string
 }
 
 /**
- * ["p", tile, crop]: plant it.
+ * ["p", tile, crop]: plant one of its seeds.
  */
 function hbHubFarmMovePlant(array &$state, int $i, mixed $id): ?string
 {
@@ -881,10 +889,12 @@ function hbHubFarmMovePlant(array &$state, int $i, mixed $id): ?string
     if ($tile === null || !$tile['tilled'] || $tile['crop'] !== null || $crop === null || !hbHubFarmIsUnlocked($state, $id)) {
         return 'cantPlant';
     }
-    if ($state['coins'] < $crop['seed']) {
-        return 'coins';
+    if (!hbHubFarmHasSeed($state, $id)) {
+        return 'seeds';
     }
-    $state['coins'] -= $crop['seed'];
+    if ($crop['seed'] > 0) {
+        $state['seeds'][$id]--;
+    }
     hbHubFarmSetCrop($state, $i, $id, $crop['times'] ?? 0);
     return null;
 }
@@ -1000,6 +1010,23 @@ function hbHubFarmMoveSell(array &$state, mixed $id, mixed $count): ?string
 }
 
 /**
+ * ["g", crop, how many]: get that many of its seeds in the Seed shop. The free ones aren't sold.
+ */
+function hbHubFarmMoveGetSeeds(array &$state, mixed $id, mixed $count): ?string
+{
+    $price = is_string($id) ? HBHUB_FARM_CROPS[$id]['seed'] ?? 0 : 0;
+    if ($price === 0 || !hbHubFarmIsUnlocked($state, $id) || !is_int($count) || $count < 1) {
+        return 'cantBuy';
+    }
+    if ($state['coins'] < $price * $count) {
+        return 'coins';
+    }
+    $state['coins'] -= $price * $count;
+    $state['seeds'][$id] = ($state['seeds'][$id] ?? 0) + $count;
+    return null;
+}
+
+/**
  * ["b", id]: buy the next one of it in the shop.
  */
 function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
@@ -1030,7 +1057,7 @@ function hbHubFarmNewState(int $seed, int $now): array
     $state = [
         'version' => HBHUB_FARM_VERSION, 'seed' => $seed, 'time' => $now,
         'coins' => 0, 'earned' => 0, 'rest' => 0,
-        'bought' => [], 'silo' => [],
+        'bought' => [], 'seeds' => [], 'silo' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0,
@@ -1068,10 +1095,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'd', 's', 'v', 'b'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'd', 's', 'v', 'g', 'b'], true)) {
         return 'unknown';
     }
-    $isTap = $kind !== 'v' && $kind !== 'b'; // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'b'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -1094,6 +1121,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'd' => hbHubFarmMoveDig($state, $first),
         's' => hbHubFarmMoveSprinkler($state, $first),
         'v' => hbHubFarmMoveSell($state, $first, $move[2] ?? null),
+        'g' => hbHubFarmMoveGetSeeds($state, $first, $move[2] ?? null),
         'b' => hbHubFarmMoveBuy($state, $first),
     };
     if ($why !== null) {
@@ -1179,7 +1207,7 @@ function hbHubFarmNormalize(array $saved): array
  */
 function hbHubFarmView(array $state): array
 {
-    foreach (['bought', 'silo', 'milestones'] as $key) {
+    foreach (['bought', 'seeds', 'silo', 'milestones'] as $key) {
         $state[$key] = (object) $state[$key];
     }
     return $state;
