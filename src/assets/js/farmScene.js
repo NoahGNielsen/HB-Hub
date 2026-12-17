@@ -44,7 +44,7 @@
     const FLOAT_MS = 1000;
     const WORK_MS = 320; // one swing with a tool
     const WALK = 0.26; // world pixels a ms to the side, and half of it up and down, as the ground is seen at an angle: 4 tiles a second
-    const REACH = 1.25; // tiles: the one it stands on and the four beside it, or four when it stands where they meet
+    const REACH = 1.75; // tiles: the one it stands on and all eight around it, less a far corner or two when it stands near the edge of its tile
     const SMALL = 600; // CSS pixels: a canvas that isn't as wide as this keeps the android in the middle
     const PATCH_EDGE = 0.2; // how far past the middle of the outer tiles it can walk, so it also reaches the ones beside a corner
     const BITS_MAX = 140;
