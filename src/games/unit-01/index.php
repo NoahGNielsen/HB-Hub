@@ -30,7 +30,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games farm" data-farm data-tab="<?= bin2hex(random_bytes(16)) ?>" data-user="<?= (int) $hbHubUser['userId'] ?>"
-          data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>">
+          data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>" data-rules="<?= hbHubFarmRulesId() ?>">
         <a class="casino-back" href="/games/">&larr; Games</a>
         <div class="casino-title-row">
             <h1>Unit 01</h1>

@@ -270,6 +270,16 @@ function hbHubFarmConfig(): array
     ];
 }
 
+/**
+ * Which rules the game has right now: another text whenever its numbers or farmRules.js change. The page has the one from
+ * when it was opened, and save.php answers with the one now, so a page that's still open from before an update finds out
+ * and loads again (farm.js) instead of going on with a game its old rules can't read.
+ */
+function hbHubFarmRulesId(): string
+{
+    return md5(json_encode(hbHubFarmConfig()) . filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmRules.js'));
+}
+
 // ----- Luck
 
 /**

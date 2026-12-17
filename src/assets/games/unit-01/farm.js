@@ -1,7 +1,7 @@
 // Unit 01 (games/unit-01/): the farming game's page. What the player does on the canvas, the tools, the seeds, the silo
 // and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
-// data-icons, this tab's random id in data-tab and the player's number in data-user.
+// data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
 // The game comes from games/unit-01/save with the page's first save, which also claims it for this tab: a game open in
 // another tab then stops. Every move is done here at once and kept in a list with its time. The list is sent every 30
@@ -1162,6 +1162,14 @@
             // isn't saved is sent by the page after the reload.
             turnedAway = response.status === 429 && data.error !== 'tooFast';
             if (!response.ok || !data.state) throw new Error(data.error || 'HTTP ' + response.status);
+
+            // The game was updated while this page was open, so its rules may not fit the game it just got. These moves are
+            // saved, and the ones done since are sent by the page after the reload.
+            if (data.rules && data.rules !== root.dataset.rules) {
+                inflight = [];
+                location.reload();
+                return;
+            }
 
             setClock(data.now, sentAt);
             inflight = [];

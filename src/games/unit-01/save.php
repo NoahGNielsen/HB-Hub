@@ -5,7 +5,8 @@
 //   ms) and moves (a JSON list of what the player did since the last save, each as a short list with the ms since the one
 //   before at its end, like ["h", 12, 1234]; see pack() in farmRules.js and hbHubFarmReplay() in
 //   assets/php/games/farm/farm.php).
-// Plays the moves on the saved game and answers with {"state": the game, "now": the server's time in Unix ms}. Moves that
+// Plays the moves on the saved game and answers with {"state": the game, "now": the server's time in Unix ms, "rules":
+// hbHubFarmRulesId(), so a page from before an update knows it has to load again}. Moves that
 // couldn't have happened, or are already saved, just don't count: the page carries on from the game it gets back. Errors:
 // - 409 {"error": "otherTab"}: the game has been opened in another tab since. Nothing is saved.
 // - 429 {"error": "tooFast"}: more saves than HBHUB_FARM_SAVES_MAX in HBHUB_FARM_SAVES_SECONDS, far more than the page ever
@@ -46,4 +47,4 @@ if ($result === 'tooFast') {
     exit;
 }
 
-echo json_encode($result);
+echo json_encode($result + ['rules' => hbHubFarmRulesId()]);
