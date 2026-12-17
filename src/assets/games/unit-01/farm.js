@@ -204,7 +204,7 @@
         if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
         if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.`;
         const isThirsty = !CROPS[crop].noWater && !isWet;
-        return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It grows twice as fast when it is wet.' : ''}`;
+        return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It only grows at half speed while it is dry.' : ''}`;
     }
 
     const HOW_TO_WALK = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'the stick on the farm' : 'WASD or the arrow keys'; // as in farm.css
@@ -599,7 +599,7 @@
     function seedText(id) {
         const { name, seed: cost, grow, times, regrow, noWater } = CROPS[id];
         return [
-            `${name}: ${cost ? plural(cost, 'coin') : 'free'}, ripe in ${duration(grow)}${noWater ? '' : ' when it is wet'}`,
+            `${name}: ${cost ? plural(cost, 'coin') : 'free'}, ripe in ${duration(grow)}${noWater ? '' : ' (slower when it is dry)'}`,
             `sells for ${sellsFor(CROPS[id])}`,
             times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
             noWater ? 'needs no water, so plant it before you leave' : '',
@@ -722,7 +722,7 @@
     // it has been used. They can be turned off under Settings, apart from what to do with a full silo and a sprinkler
 
     const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, or a drag]
-        can: ['Tap tilled soil to water it. It stays wet for a minute, and wet crops grow twice as fast.', 'w'],
+        can: ['Tap tilled soil to water it. It stays wet for a minute, and dry crops only grow at half speed.', 'w'],
         shovel: ['Tap a crop to dig it up, or a sprinkler to pick it up again.', 'd'],
         land: ['Your farm got bigger. Till the new tiles to plant on them.', 't'],
         hoe: ['Better Hoe: tilling a tile now also tills one next to it.', 't'],
@@ -792,7 +792,7 @@
         }
         if (ripe !== -1) return withTool('hand', ripe, 'Ripe crops sparkle. Tap it to harvest it.', 'Ripe crops sparkle. Choose the hand to harvest.');
         if (dry !== -1 && !settings.seen.includes('watered')) {
-            return withTool('can', dry, 'Tap your crop to water it.', 'Choose the watering can: wet crops grow twice as fast.');
+            return withTool('can', dry, 'Tap your crop to water it.', 'Choose the watering can: dry crops only grow at half speed.');
         }
         if (bare !== -1) return withTool('hand', bare, 'Plant this one too while you wait.', 'Choose the hand again to plant some more.');
         if (grass !== -1) return withTool('hand', grass, 'Till and plant the rest while you wait.', 'Choose the hand again to plant some more.');
@@ -819,7 +819,7 @@
             if (state.harvests < 12) return { text: 'Harvest quickly one after another for a combo: it pays extra.' };
         } else if (state.harvests < 12) {
             const dry = closestDry(now);
-            if (dry !== -1) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: wet crops grow twice as fast.');
+            if (dry !== -1) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: dry crops only grow at half speed.');
         }
         if (seed === 'wheat' && hasRadish && state.coins >= radishCoins) {
             return { text: `You can afford radishes now. They sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}.`, press: 'seed-radish' };
