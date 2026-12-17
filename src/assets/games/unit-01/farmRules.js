@@ -13,8 +13,9 @@
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught
 // - growthUntil, priceUntil: the golden crops' two boosts
 // - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
-//   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise]}: how full
-//   its storage is, how much it wants on top since it has waited, and what it pays over its own price to outbid the others.
+//   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift]}:
+//   how full its storage is, how much it wants on top since it has waited, what it pays over its own price to outbid the
+//   others, and how much more or less (under 0) it wants just now.
 //   pricesBefore: {crop: the best price right before the last round}. rounds: how many the market has had. roundAt: when
 //   the next one is (see "The market")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
@@ -36,6 +37,8 @@
     const SALT_FACTORY_CROP = 8;
     const SALT_FARM = 9;
     const SALT_FARM_CROP = 10;
+    const SALT_DRIFT = 11;
+    const SALT_RUSH = 12;
 
     globalThis.hbHubFarmRules = (CONFIG) => {
         const CROPS = CONFIG.crops;
@@ -269,19 +272,27 @@
         // ----- The market: the factories, the other farms and the prices. The numbers are explained at HBHUB_FARM_MARKET_MS
         // in farm.php
 
-        /** How much factory n wants of the crop, in thousandths: what's missing in its storage, and more when it has waited long. */
+        /**
+         * How much factory n wants of the crop, in thousandths: what's missing in its storage, more when it has waited long,
+         * and more or less as its demand drifts.
+         */
         function demand(s, n, crop) {
-            const [stock, waited] = s.stores[n][crop];
-            return Math.min(CONFIG.stockFull, CONFIG.stockFull - stock + waited);
+            const [stock, waited, , drift] = s.stores[n][crop];
+            return Math.max(0, Math.min(CONFIG.stockFull, CONFIG.stockFull - stock + waited + drift));
         }
 
         /** What factory n would pay for the crop if it was the only one: as little as its demand lets it. */
         const ownPrice = (s, n, crop) => CONFIG.priceLeast + Math.floor(CONFIG.priceDemand * demand(s, n, crop) / CONFIG.stockFull);
 
-        /** Puts that many thousandths of the crop in factory n's storage. What there's no room for is gone. */
+        /**
+         * Puts that many thousandths of the crop in factory n's storage. What there's no room for goes to its big order, and
+         * is gone when it has none.
+         */
         function deliver(s, n, crop, amount) {
             const store = s.stores[n][crop];
-            store[0] = Math.min(CONFIG.stockFull, store[0] + amount);
+            const over = Math.max(0, store[0] + amount - CONFIG.stockFull);
+            store[0] += amount - over;
+            if (store[3] > 0) store[3] = Math.max(0, store[3] - over);
         }
 
         /** How many of the other farms sell the crop. */
@@ -295,8 +306,24 @@
                 const start = roll(s.seed, n + 1, SALT_MARKET_START, uses.length);
                 return Array.from({ length: CONFIG.factoryNeeds }, (_, need) => uses[(start + need) % uses.length]);
             });
-            s.stores = CONFIG.factories.map(({ uses }) => Object.fromEntries(uses.map((id) => [id, [CONFIG.stockStart, 0, 0]])));
+            s.stores = CONFIG.factories.map(({ uses }) => Object.fromEntries(uses.map((id) => [id, [CONFIG.stockStart, 0, 0, 0]])));
             s.pricesBefore = Object.fromEntries(CROP_IDS.map((id) => [id, marketPrice(s, id)]));
+        }
+
+        /** Moves every factory's demand for each of its crops a bit away from what's missing in its storage, or back towards it. */
+        function drift(s, counter) {
+            let luck = counter; // one number for each storage, in the order of CONFIG.factories: a save's own order can be another
+            CONFIG.factories.forEach(({ uses }, n) => {
+                for (const id of uses) {
+                    const store = s.stores[n][id];
+                    const back = Math.floor(Math.abs(store[3]) * CONFIG.driftBack / 1000);
+                    let moved = store[3] + (store[3] > 0 ? -back : back);
+                    moved += roll(s.seed, luck, SALT_DRIFT, 2 * CONFIG.driftStep + 1) - CONFIG.driftStep;
+                    moved += [CONFIG.rush, -CONFIG.rush][roll(s.seed, luck, SALT_RUSH, 2 * CONFIG.rushRounds)] ?? 0;
+                    store[3] = Math.max(-CONFIG.rush, Math.min(CONFIG.rush, moved));
+                    luck++;
+                }
+            });
         }
 
         /**
@@ -341,6 +368,8 @@
                     store[0] -= Math.floor(store[0] * CONFIG.factoryUses[s.factories[n].includes(id) ? 1 : 0] / 1000);
                 }
             });
+
+            drift(s, counter);
 
             CONFIG.farms.forEach((farm, n) => {
                 if (roll(s.seed, counter + n, SALT_FARM, CONFIG.farmRounds) !== 0) return;

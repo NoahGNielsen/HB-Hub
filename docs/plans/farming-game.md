@@ -245,7 +245,8 @@ make it for you once you've set their rules.
   climbs back over a few minutes. That pushes players to grow several crops instead of spamming the best one.
 - **Supply and demand** (built 17 Dec 2026): 7 factories need crops and 15 other farms, played by the game, sell them.
   Each factory has its own supply, demand and price for each crop it uses: the less it has, the more it pays, and when it
-  needs a crop badly it outbids the others. A delivery takes the price down again. The farms go after what pays well. A
+  needs a crop badly it outbids the others. Demand also drifts by itself, so a factory can want a lot for a few minutes
+  with a full storage (a big order), or little with an empty one. A delivery takes the price down again. The farms go after what pays well. A
   new crop has to go into some of the factories too (`HBHUB_FARM_FACTORIES`).
 - **Hot crop of the day**: one crop sells at ×2 today (same for everyone on the site, from the date).
 - **Orders board** (Era 2+): 3 orders at a time, e.g. "40 carrots and 20 potatoes in 10 min → 1.8× + 50 coins".

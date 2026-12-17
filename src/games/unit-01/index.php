@@ -121,8 +121,9 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <p>
                     Each factory has its own prices: the less it has of a crop, the more it wants it and the more it pays. When it
                     needs a crop badly, it outbids the others, and when it has had too little for a long time, it goes on wanting a
-                    lot. What you sell goes to the factory that pays the most, and fills it up like the other farms' crops do, so
-                    its price falls. The market moves once a minute.
+                    lot. Demand also drifts by itself: with a big order, a factory wants a lot for a few minutes even when it has
+                    plenty, and in a quiet time it wants little. What you sell goes to the factory that pays the most, and fills it
+                    up like the other farms' crops do, so its price falls. The market moves once a minute.
                 </p>
                 <table class="farm-market">
                     <thead><tr><th scope="col">Crop</th><th scope="col">Sells for</th><th scope="col">Best buyer</th><th scope="col">Farms</th></tr></thead>

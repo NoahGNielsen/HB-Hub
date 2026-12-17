@@ -70,9 +70,15 @@ const HBHUB_FARM_COMBO_MAX = 100;
 // demand and price for each crop it uses, and they move in a round every MARKET_MS (hbHubFarmMarketRound()): the factories
 // use some of what they have, the farms with a harvest each bring it to the factory that pays the most for it, and then
 // the factories look at each other's prices. Storage is in thousandths of a full one (STOCK_FULL), and so is demand:
-// - Demand is what's missing in the storage. Each round the storage is under STOCK_LOW, WAIT_STEP is added on top (up to
-//   WAIT_MAX), and each round it isn't, the same comes off. So a factory that has had too little for a long time still wants
-//   a lot after the first loads.
+// - Demand is what's missing in the storage, plus or minus the two below, so the two follow each other but don't add up to
+//   a full one.
+// - Waiting: each round the storage is under STOCK_LOW, WAIT_STEP is added (up to WAIT_MAX), and each round it isn't, the
+//   same comes off. So a factory that has had too little for a long time still wants a lot after the first loads.
+// - Drift: how much more or less than that the factory wants just now. Each round it moves up to DRIFT_STEP up or down, and
+//   about once every RUSH_ROUNDS rounds it jumps by RUSH: up for a big order, when a factory with a lot in storage still
+//   wants a lot, or just as often down for a quiet time, when one with little doesn't care. DRIFT_BACK thousandths of it
+//   comes off each round, so half a jump is gone after 7. What there's no room for in the storage goes to the big order
+//   and takes the drift down, so a crop can't be sold at a high price for as long as the order lasts.
 // - A price is in thousandths of the crop's usual one (sells). A factory pays as little as it can: PRICE_LEAST, plus up to
 //   PRICE_DEMAND the higher its demand is. Only when its demand is at least DEMAND_HIGH and another factory pays more does
 //   it go PRICE_OUTBID over that one, so two that both need a crop badly go on outbidding each other, up to PRICE_MOST.
@@ -87,6 +93,10 @@ const HBHUB_FARM_STOCK_START = 375; // in a new game, where every price is 1000
 const HBHUB_FARM_STOCK_LOW = 300;
 const HBHUB_FARM_WAIT_STEP = 30;
 const HBHUB_FARM_WAIT_MAX = 300;
+const HBHUB_FARM_DRIFT_STEP = 120;
+const HBHUB_FARM_DRIFT_BACK = 100;
+const HBHUB_FARM_RUSH = 800;
+const HBHUB_FARM_RUSH_ROUNDS = 40;
 const HBHUB_FARM_DEMAND_HIGH = 750;
 const HBHUB_FARM_PRICE_LEAST = 500;
 const HBHUB_FARM_PRICE_DEMAND = 800;
@@ -189,7 +199,9 @@ const HBHUB_FARM_SALT_FACTORY = 7;
 const HBHUB_FARM_SALT_FACTORY_CROP = 8;
 const HBHUB_FARM_SALT_FARM = 9;
 const HBHUB_FARM_SALT_FARM_CROP = 10;
-const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory or farm n is number r * this + n, so there can be this many of each
+const HBHUB_FARM_SALT_DRIFT = 11;
+const HBHUB_FARM_SALT_RUSH = 12;
+const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
 
 /**
  * Where the game's icons are (one <symbol> per icon, see the file), with its last change on the end so a new icon isn't
@@ -235,6 +247,10 @@ function hbHubFarmConfig(): array
         'stockLow' => HBHUB_FARM_STOCK_LOW,
         'waitStep' => HBHUB_FARM_WAIT_STEP,
         'waitMax' => HBHUB_FARM_WAIT_MAX,
+        'driftStep' => HBHUB_FARM_DRIFT_STEP,
+        'driftBack' => HBHUB_FARM_DRIFT_BACK,
+        'rush' => HBHUB_FARM_RUSH,
+        'rushRounds' => HBHUB_FARM_RUSH_ROUNDS,
         'demandHigh' => HBHUB_FARM_DEMAND_HIGH,
         'priceLeast' => HBHUB_FARM_PRICE_LEAST,
         'priceDemand' => HBHUB_FARM_PRICE_DEMAND,
@@ -655,12 +671,13 @@ function hbHubFarmComboPercent(array $state): int
 // ----- The market: the factories, the other farms and the prices (the numbers are explained at HBHUB_FARM_MARKET_MS)
 
 /**
- * How much factory $n wants of the crop, in thousandths: what's missing in its storage, and more when it has waited long.
+ * How much factory $n wants of the crop, in thousandths: what's missing in its storage, more when it has waited long, and
+ * more or less as its demand drifts.
  */
 function hbHubFarmDemand(array $state, int $n, string $crop): int
 {
-    [$stock, $waited] = $state['stores'][$n][$crop];
-    return min(HBHUB_FARM_STOCK_FULL, HBHUB_FARM_STOCK_FULL - $stock + $waited);
+    [$stock, $waited, , $drift] = $state['stores'][$n][$crop];
+    return max(0, min(HBHUB_FARM_STOCK_FULL, HBHUB_FARM_STOCK_FULL - $stock + $waited + $drift));
 }
 
 /**
@@ -672,11 +689,15 @@ function hbHubFarmOwnPrice(array $state, int $n, string $crop): int
 }
 
 /**
- * Puts that many thousandths of the crop in factory $n's storage. What there's no room for is gone.
+ * Puts that many thousandths of the crop in factory $n's storage. What there's no room for goes to its big order, and is
+ * gone when it has none.
  */
 function hbHubFarmDeliver(array &$state, int $n, string $crop, int $amount): void
 {
-    $state['stores'][$n][$crop][0] = min(HBHUB_FARM_STOCK_FULL, $state['stores'][$n][$crop][0] + $amount);
+    [$stock, , , $drift] = $state['stores'][$n][$crop];
+    $over = max(0, $stock + $amount - HBHUB_FARM_STOCK_FULL);
+    $state['stores'][$n][$crop][0] = $stock + $amount - $over;
+    $state['stores'][$n][$crop][3] = $drift > 0 ? max(0, $drift - $over) : $drift;
 }
 
 /**
@@ -703,10 +724,30 @@ function hbHubFarmOpenMarket(array &$state): void
         for ($need = 0; $need < HBHUB_FARM_FACTORY_NEEDS; $need++) {
             $state['factories'][$n][] = $uses[($first + $need) % count($uses)];
         }
-        $state['stores'][$n] = array_fill_keys($uses, [HBHUB_FARM_STOCK_START, 0, 0]);
+        $state['stores'][$n] = array_fill_keys($uses, [HBHUB_FARM_STOCK_START, 0, 0, 0]);
     }
     foreach ($ids as $id) {
         $state['pricesBefore'][$id] = hbHubFarmMarketPrice($state, $id);
+    }
+}
+
+/**
+ * Moves every factory's demand for each of its crops a bit away from what's missing in its storage, or back towards it.
+ */
+function hbHubFarmDrift(array &$state, int $counter): void
+{
+    $luck = $counter; // one number for each storage, in the order of HBHUB_FARM_FACTORIES: a save's own order can be another
+    foreach (HBHUB_FARM_FACTORIES as $n => ['uses' => $uses]) {
+        foreach ($uses as $id) {
+            $drift = $state['stores'][$n][$id][3];
+            $back = intdiv(abs($drift) * HBHUB_FARM_DRIFT_BACK, 1000);
+            $drift += $drift > 0 ? -$back : $back;
+            $drift += hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_DRIFT, 2 * HBHUB_FARM_DRIFT_STEP + 1) - HBHUB_FARM_DRIFT_STEP;
+            $rush = hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_RUSH, 2 * HBHUB_FARM_RUSH_ROUNDS);
+            $drift += [HBHUB_FARM_RUSH, -HBHUB_FARM_RUSH][$rush] ?? 0;
+            $state['stores'][$n][$id][3] = max(-HBHUB_FARM_RUSH, min(HBHUB_FARM_RUSH, $drift));
+            $luck++;
+        }
     }
 }
 
@@ -767,6 +808,8 @@ function hbHubFarmMarketRound(array &$state): void
             $state['stores'][$n][$id][0] = $stock - intdiv($stock * $uses, 1000);
         }
     }
+
+    hbHubFarmDrift($state, $counter);
 
     foreach (HBHUB_FARM_FARMS as $n => $farm) {
         if (hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FARM, HBHUB_FARM_FARM_ROUNDS) !== 0) {
@@ -1106,6 +1149,9 @@ function hbHubFarmNormalize(array $saved): array
     }
     foreach ($new['stores'] as $n => $store) { // and the crops each factory uses now
         $state['stores'][$n] = array_intersect_key($state['stores'][$n], $store) + $store;
+        foreach ($store as $id => $one) { // and what's new about each
+            $state['stores'][$n][$id] += $one;
+        }
     }
     $tile = hbHubFarmNewTile();
     $state['tiles'] = array_map(static fn (?array $one): ?array => $one === null ? null : array_intersect_key($one, $tile) + $tile, $state['tiles']);

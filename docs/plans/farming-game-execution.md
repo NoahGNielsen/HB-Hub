@@ -145,7 +145,7 @@ of it, and compare it with the sim's times under part B.
 | Walking (17 Dec 2026) | The player walks the android, 4 tiles a second, and hand work reaches 1.75 tiles (1.25 at first, which was annoying to play with): the one it stands on and the eight around it. Only `farm.js` and `farmScene.js` know about it. The save and the server don't, so a changed page could reach further. The sim's times below are from before this, so real players are slower |
 | Combo | +5% for each harvest (+10% with the gloves), up to +100%, of the crop's usual price |
 | Market | Each one sold takes up 0.5-1% of a factory's storage, so the price falls until the factories have used it again. The hot crop changes at midnight UTC |
-| Supply and demand (17 Dec 2026) | Each game has 7 factories and 15 other farms that each sell one crop. Each factory has its own supply, demand and price for each of its 4 crops. It pays 50% plus up to 80% for its demand, and bids 2% over the others when its demand is 75% or more (180% at most). Once a minute it uses 20% of the 2 crops it makes something with and 5% of the others, and 3 of the farms bring half a storage each to whoever pays the most. All of it is explained at `HBHUB_FARM_MARKET_MS` in `farm.php`. It stands still after an hour without a move |
+| Supply and demand (17 Dec 2026) | Each game has 7 factories and 15 other farms that each sell one crop. Each factory has its own supply, demand and price for each of its 4 crops. It pays 50% plus up to 80% for its demand, and bids 2% over the others when its demand is 75% or more (180% at most). Once a minute it uses 20% of the 2 crops it makes something with and 5% of the others, and 3 of the farms bring half a storage each to whoever pays the most. Demand is what's missing in the storage plus a drift of its own: up to 12% up or down a minute, and about every 40 minutes a jump of 80% up (a big order) or down (a quiet time), with 10% of the drift gone each minute. All of it is explained at `HBHUB_FARM_MARKET_MS` in `farm.php`. It stands still after an hour without a move |
 | Golden crops | 1.5-3 minutes apart. 60% give coins, 20% faster growth and 20% better prices. After 10 minutes without a move they stop, and the next one comes 1.5-3 minutes after the first move back (added in 1.5, or months away would be slow to replay) |
 | Silo | The last harvest always fits, also when it's a potato too many |
 | Drone view | A tap on a tile goes down to it. Only golden crops and sprinklers work from up there |
@@ -181,6 +181,11 @@ Then each factory got its own supply, demand and prices. Over time a factory pay
 between 66% and 143%, and the best of the four that buy a crop pays 115% (86-150%). A factory bids over the others for about 1 in 3
 of its crops. When the player sells 60 corn a minute, they get 58%, and the farms that sell corn go from 2.2 to 0.1. The sim (60
 games each): first sprinkler after 5.1 min (slow) and 3.3 (fast), last Era 2 purchase after 66.6 and 50.5.
+Then demand got a drift of its own, since supply and demand always added up to about 100%. Now they add up to between 62% and 140%
+nine times in ten, and still follow each other (correlation -0.64, it was -0.97). At any moment 0.6 of the 28 storages are at 65%
+or more in both, for 2 minutes on average and 9 at most, and as many are at 35% or less in both. A factory pays 103% over time
+(58-160%) and the best of the four 122% (85-168%). 60 corn a minute gets 60%. The sim (60 games each): first sprinkler after 4.8
+min (slow) and 3.3 (fast), last Era 2 purchase after 60.9 and 48.3.
 
 **1.5, the parity test** (`tools/farm/parity.mjs`): 115 games in 1,759 saves end the same
 in PHP and JS. Ten rules were broken on purpose in a copy of the PHP, and it found all ten. A save with the most moves allowed
