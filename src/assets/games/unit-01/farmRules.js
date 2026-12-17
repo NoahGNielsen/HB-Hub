@@ -5,16 +5,18 @@
 // the functions at the bottom. The game is one plain object, s, made by newState():
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all, which unlocks crops. rest: hundredths of a coin the combo still owes
-// - bought: {shop id: how many}. silo: {crop: how many}. market: {crop: [thousandths off its price, when]}
+// - bought: {shop id: how many}. silo: {crop: how many}
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
 //   {tilled, sprinkler, wetUntil, crop, grown, at, left}. crop is an id or null, left how many times it can still grow
 //   back, and grown how far it was at the time at (see "Growing")
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught
 // - growthUntil, priceUntil: the golden crops' two boosts
-// - prices: {crop: thousandths of its usual price}. farms: the crop each of the other farms sells. factories: the crops
-//   each factory needs, the one it has needed the longest first. rounds: how many the market has had. roundAt: when the next
-//   one is (see "The market"). What the player's own sales take off is in market
+// - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
+//   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise]}: how full
+//   its storage is, how much it wants on top since it has waited, and what it pays over its own price to outbid the others.
+//   pricesBefore: {crop: the best price right before the last round}. rounds: how many the market has had. roundAt: when
+//   the next one is (see "The market")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
@@ -223,27 +225,43 @@
         /** The crop that sells for more that day, the same for everyone. */
         const hotCrop = (at) => CROP_IDS[roll(CONFIG.hotSeed, Math.floor(at / DAY_MS), SALT_HOT, CROP_IDS.length)];
 
-        /** How many thousandths of the crop's price the player's own sales have taken off at that time. */
-        function priceDrop(s, crop, at) {
-            const [drop, since] = s.market[crop] ?? [0, 0];
-            return Math.max(0, drop - Math.floor((at - since) / CONFIG.priceBackMs));
+        /** What factory n pays for the crop, in thousandths of its usual price. */
+        const factoryPrice = (s, n, crop) => Math.min(CONFIG.priceMost, ownPrice(s, n, crop) + s.stores[n][crop][2]);
+
+        /** The factory that pays the most for the crop, which is the one that gets it. */
+        function bestFactory(s, crop) {
+            let best = -1;
+            let most = -1;
+            CONFIG.factories.forEach(({ uses }, n) => {
+                const price = uses.includes(crop) ? factoryPrice(s, n, crop) : -1;
+                if (price > most) [best, most] = [n, price];
+            });
+            return best;
         }
 
-        /** What the crop pays on the market at that time, in thousandths of its usual price: what the other farms look at. */
-        const marketPrice = (s, crop, at) => Math.floor(s.prices[crop] * (1000 - priceDrop(s, crop, at)) / 1000);
+        /** The best price for the crop on the market, in thousandths of its usual one: what the other farms look at. */
+        const marketPrice = (s, crop) => factoryPrice(s, bestFactory(s, crop), crop);
 
         /** What the player gets in thousandths of the market's price: 1000, or more when the crop is hot or boosted. */
         const priceBonus = (s, crop, at) => 1000 + (hotCrop(at) === crop ? CONFIG.hotBonus : 0) + (s.priceUntil > at ? CONFIG.goldenPriceBonus : 0);
 
-        /** What count of them sell for at that time, the price dropping a bit with each one. */
-        function saleValue(s, crop, count, at) {
-            const { sells, drop } = CROPS[crop];
-            const down = priceDrop(s, crop, at);
-            const falling = Math.min(count, Math.ceil((CONFIG.priceMaxDrop - down) / drop)); // the ones sold before it's as low as it goes
-            const thousandths = falling * (1000 - down) - drop * (falling * (falling - 1) / 2) + (count - falling) * (1000 - CONFIG.priceMaxDrop);
-            const price = Math.floor(s.prices[crop] * priceBonus(s, crop, at) / 1000);
-            return Math.floor(sells * thousandths * price / 1000000);
+        /**
+         * Sells count of them at that time, each one to the factory that pays the most by then, and gives back the coins.
+         * The player doesn't get them here: that's the move.
+         */
+        function sale(s, crop, count, at) {
+            const { sells, fills } = CROPS[crop];
+            let thousandths = 0;
+            for (let sold = 0; sold < count; sold++) {
+                const n = bestFactory(s, crop);
+                thousandths += factoryPrice(s, n, crop);
+                deliver(s, n, crop, fills);
+            }
+            return Math.floor(sells * thousandths * priceBonus(s, crop, at) / 1000000);
         }
+
+        /** What count of them would sell for at that time, without selling them (only here: the server doesn't need it). */
+        const saleValue = (s, crop, count, at) => sale({ ...s, stores: structuredClone(s.stores) }, crop, count, at);
 
         /** The price of the next one of that thing in the shop, or null when there are no more. */
         const cost = (s, id) => CONFIG.shop[id].costs[has(s, id)] ?? null;
@@ -251,31 +269,66 @@
         // ----- The market: the factories, the other farms and the prices. The numbers are explained at HBHUB_FARM_MARKET_MS
         // in farm.php
 
-        /** [how many factories need the crop, how many of the other farms sell it]. */
-        const demand = (s, crop) => [s.factories.flat(), s.farms].map((list) => list.filter((id) => id === crop).length);
-
-        /** The price the crop is on its way to. */
-        function priceGoal(s, crop) {
-            const [needs, farms] = demand(s, crop);
-            const [least, most] = CONFIG.priceRange;
-            const goal = 1000 + CONFIG.priceNeed * (needs - CONFIG.priceUsualNeeds) - CONFIG.priceFarm * (farms - CONFIG.priceUsualFarms);
-            return Math.min(most, Math.max(least, goal));
+        /** How much factory n wants of the crop, in thousandths: what's missing in its storage, and more when it has waited long. */
+        function demand(s, n, crop) {
+            const [stock, waited] = s.stores[n][crop];
+            return Math.min(CONFIG.stockFull, CONFIG.stockFull - stock + waited);
         }
 
-        /** The market of a new game: the farms spread evenly, and every price the usual one. */
+        /** What factory n would pay for the crop if it was the only one: as little as its demand lets it. */
+        const ownPrice = (s, n, crop) => CONFIG.priceLeast + Math.floor(CONFIG.priceDemand * demand(s, n, crop) / CONFIG.stockFull);
+
+        /** Puts that many thousandths of the crop in factory n's storage. What there's no room for is gone. */
+        function deliver(s, n, crop, amount) {
+            const store = s.stores[n][crop];
+            store[0] = Math.min(CONFIG.stockFull, store[0] + amount);
+        }
+
+        /** How many of the other farms sell the crop. */
+        const sellers = (s, crop) => s.farms.filter((id) => id === crop).length;
+
+        /** The market of a new game: the farms spread evenly, and every storage as full as the others, so every price is the usual one. */
         function openMarket(s) {
-            s.prices = Object.fromEntries(CROP_IDS.map((id) => [id, 1000]));
             const first = roll(s.seed, 0, SALT_MARKET_START, CROP_IDS.length);
             s.farms = CONFIG.farms.map((farm, n) => CROP_IDS[(first + n) % CROP_IDS.length]);
             s.factories = CONFIG.factories.map(({ uses }, n) => {
                 const start = roll(s.seed, n + 1, SALT_MARKET_START, uses.length);
                 return Array.from({ length: CONFIG.factoryNeeds }, (_, need) => uses[(start + need) % uses.length]);
             });
+            s.stores = CONFIG.factories.map(({ uses }) => Object.fromEntries(uses.map((id) => [id, [CONFIG.stockStart, 0, 0]])));
+            s.pricesBefore = Object.fromEntries(CROP_IDS.map((id) => [id, marketPrice(s, id)]));
         }
 
-        /** One round, at s.roundAt. The farms all look at the prices from before it. */
+        /**
+         * The end of a round: how long each factory has waited for its crops, and what it pays over its own price to get
+         * them before the others do. They all look at the prices from before any of them changes.
+         */
+        function outbid(s) {
+            const prices = s.stores.map((store, n) => Object.fromEntries(Object.keys(store).map((id) => [id, factoryPrice(s, n, id)])));
+            s.stores.forEach((list, n) => {
+                for (const [id, store] of Object.entries(list)) {
+                    store[1] = Math.min(CONFIG.waitMax, Math.max(0, store[1] + (store[0] < CONFIG.stockLow ? CONFIG.waitStep : -CONFIG.waitStep)));
+                    if (demand(s, n, id) < CONFIG.demandHigh) {
+                        store[2] = Math.floor(store[2] / 2);
+                        continue;
+                    }
+                    const own = ownPrice(s, n, id);
+                    const others = Math.max(0, ...prices.map((one, other) => (other === n ? 0 : one[id] ?? 0)));
+                    store[2] = others > own ? others + CONFIG.priceOutbid - own : 0;
+                }
+            });
+        }
+
+        /**
+         * One round, at s.roundAt. The farms pick a crop by the prices from before it, and the ones with a harvest bring it
+         * one at a time, so each one sees what the last one did to the prices.
+         */
         function marketRound(s) {
             const counter = s.rounds * CONFIG.marketStride;
+            s.pricesBefore = Object.fromEntries(CROP_IDS.map((id) => [id, marketPrice(s, id)]));
+            const chances = CROP_IDS.map((id) => Math.max(1, s.pricesBefore[id] - CONFIG.farmLeast) ** 2);
+            const total = chances.reduce((sum, chance) => sum + chance, 0);
+
             CONFIG.factories.forEach(({ uses }, n) => {
                 if (roll(s.seed, counter + n, SALT_FACTORY, CONFIG.factoryRounds) !== 0) return;
                 const needs = s.factories[n];
@@ -283,16 +336,22 @@
                 const next = others[roll(s.seed, counter + n, SALT_FACTORY_CROP, others.length)];
                 s.factories[n] = [...needs.slice(1), next]; // it has what it needed of the one it has needed the longest
             });
+            s.stores.forEach((list, n) => {
+                for (const [id, store] of Object.entries(list)) {
+                    store[0] -= Math.floor(store[0] * CONFIG.factoryUses[s.factories[n].includes(id) ? 1 : 0] / 1000);
+                }
+            });
 
-            const chances = CROP_IDS.map((id) => Math.max(1, marketPrice(s, id, s.roundAt) - CONFIG.farmLeast) ** 2);
-            const total = chances.reduce((sum, chance) => sum + chance, 0);
             CONFIG.farms.forEach((farm, n) => {
                 if (roll(s.seed, counter + n, SALT_FARM, CONFIG.farmRounds) !== 0) return;
                 let left = roll(s.seed, counter + n, SALT_FARM_CROP, total);
                 s.farms[n] = CROP_IDS[chances.findIndex((chance) => (left -= chance) < 0)];
             });
+            s.farms.forEach((id, n) => {
+                if ((s.rounds + n) % CONFIG.farmHarvest === 0) deliver(s, bestFactory(s, id), id, CONFIG.farmLoad);
+            });
 
-            for (const id of CROP_IDS) s.prices[id] += Math.trunc((priceGoal(s, id) - s.prices[id]) / CONFIG.priceStep);
+            outbid(s);
             s.rounds++;
             s.roundAt += CONFIG.marketMs;
         }
@@ -401,8 +460,7 @@
             // ["v", crop, how many]: sell them from the silo
             v(s, id, count) {
                 if (!isKey(CROPS, id) || !Number.isInteger(count) || count < 1 || count > (s.silo[id] ?? 0)) return no('cantSell');
-                const coins = saleValue(s, id, count, s.time);
-                s.market[id] = [Math.min(CONFIG.priceMaxDrop, priceDrop(s, id, s.time) + count * CROPS[id].drop), s.time];
+                const coins = sale(s, id, count, s.time);
                 s.silo[id] -= count;
                 earn(s, coins);
                 return { coins };
@@ -430,12 +488,12 @@
             const s = {
                 version: CONFIG.version, seed, time: now,
                 coins: 0, earned: 0, rest: 0,
-                bought: {}, silo: {}, market: {},
+                bought: {}, silo: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0,
                 growthUntil: 0, priceUntil: 0,
-                prices: {}, farms: [], factories: [], rounds: 0, roundAt: now + CONFIG.marketMs,
+                farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
             openTiles(s);
@@ -510,7 +568,7 @@
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe,
-            siloCap, siloCount, isUnlocked, hotCrop, priceDrop, marketPrice, priceBonus, demand, priceGoal, saleValue, cost, comboPercent, goldenCoins,
+            siloCap, siloCount, isUnlocked, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };
 })();

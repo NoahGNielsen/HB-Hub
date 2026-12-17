@@ -273,8 +273,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 5 får du titlen Perpetual Bouncer på ranglisten.
                             </li>
                             <li>
-                                Unit 01: dit gemte spil, dvs. dine mønter, din mark og det, der gror på den, din silo, priserne
-                                og spillets computerstyrede gårde og fabrikker på dit marked, hvad
+                                Unit 01: dit gemte spil, dvs. dine mønter, din mark og det, der gror på den, din silo og dit
+                                marked (hvad spillets computerstyrede gårde sælger, og hvad fabrikkerne har på lager, mangler og betaler), hvad
                                 du har købt, antal høstede planter og guldplanter, hvor længe du har spillet, og hvor lang spilletid der
                                 var gået ved hvert køb (så vi kan se, om spillet har den rette fart), hvornår du startede og sidst gemte,
                                 antallet af nylige gemninger (for at forhindre overbelastning) og et tilfældigt id for fanen. Mens du

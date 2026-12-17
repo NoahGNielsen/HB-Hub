@@ -39,7 +39,7 @@
     const TOAST_MS = 6000; // the same as --toast-duration in farm.css
     const STILL_MS = 200; // how often the picture is drawn when nothing moves by itself (the Effects setting)
     const AWAY_MS = 600000; // gone for longer than this gets a welcome back
-    const STEADY = 20; // thousandths a price can be from where it's going and still be called steady
+    const STEADY = 20; // thousandths a price can have moved since the last round and still be called steady
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
 
     const SAVE_URL = '/games/unit-01/save';
@@ -595,19 +595,22 @@
     }
 
     /** What one of that crop sells for now, in thousandths of its usual price, with everything that counts. */
-    const priceNow = (id, now) => R.marketPrice(state, id, now) * R.priceBonus(state, id, now) / 1000;
+    const priceNow = (id, now) => R.marketPrice(state, id) * R.priceBonus(state, id, now) / 1000;
 
-    /** "120%, rising": what it sells for now, and where that's going when the player sells no more of it. */
+    /** "120%, rising": what it sells for now, and how that has moved since right before the market's last round. */
     function priceText(id, now) {
-        const left = R.priceGoal(state, id) - R.marketPrice(state, id, now);
+        const moved = R.marketPrice(state, id) - state.pricesBefore[id];
         let way = 'steady';
-        if (Math.abs(left) >= STEADY) way = left > 0 ? 'rising' : 'falling';
+        if (Math.abs(moved) >= STEADY) way = moved > 0 ? 'rising' : 'falling';
         return `${Math.round(priceNow(id, now) / 10)}%, ${way}`;
     }
 
-    /** What one of it sells for now, in coins: "9.6" or "14". Only small numbers have a decimal, so it fits on the seeds. */
-    function coinsForOne(id, now) {
-        const coins = CROPS[id].sells * priceNow(id, now) / 1000;
+    /**
+     * What one of it sells for now, in coins: "9.6" or "14". Only small numbers have a decimal, so it fits on the seeds.
+     * price: in thousandths, when it's not the best one.
+     */
+    function coinsForOne(id, now, price = priceNow(id, now)) {
+        const coins = CROPS[id].sells * price / 1000;
         return number(coins < 10 ? Math.round(coins * 10) / 10 : Math.round(coins));
     }
 
@@ -694,8 +697,8 @@
         render();
     });
 
-    // ----- The market: every crop's price with how many factories need it and how many farms sell it, and what each of them
-    // is doing. It's only written while its popup is open, and only when something in it changed
+    // ----- The market: every crop's best price with who pays it and how many farms sell it, then what each factory pays for
+    // its crops, how full its storage is and how much it wants, and what each farm sells. It's only written while its popup is open, and only when something in it changed
 
     /** An element with that text. */
     function make(tag, text, className = '') {
@@ -718,30 +721,58 @@
         if (!find('market').closest('dialog').open) return;
         const now = clock();
         const hot = R.hotCrop(now);
-        const named = (ids) => ids.map((id) => CROPS[id].name).join(' and ');
-        fillRows('market', Object.keys(CROPS).map((id) => [id, coinsForOne(id, now), priceText(id, now), ...R.demand(state, id), hot === id]), ([id, sells, price, needs, farms, isHot]) => {
-            const row = document.createElement('tr');
-            const crop = make('th', '');
-            crop.scope = 'row';
+        const named = (ids) => ids.map((id) => CROPS[id].name).join(' and ').toLowerCase();
+        const percent = (thousandths) => `${Math.round(thousandths / 10)}%`;
+        const cropCell = (id, isHot = false) => {
+            const cell = make('th', '');
+            cell.scope = 'row';
             const name = make('span', `${CROPS[id].name} `);
             if (isHot) name.append(make('span', 'Hot ×2', 'farm-seed-hot'));
             const both = make('span', '', 'farm-market-crop');
             both.append(cropPicture(id), name);
-            crop.append(both);
-            const pays = make('td', sells);
-            pays.append(make('span', price, 'farm-market-way'));
-            row.append(crop, pays, make('td', number(needs)), make('td', number(farms)));
-            return row;
-        });
-        const line = ([name, picture, does]) => {
-            const item = make('li', '');
+            cell.append(both);
+            return cell;
+        };
+        const line = ([name, picture, does], tag = 'li') => {
+            const item = make(tag, '');
             const text = make('span', ` ${does}`);
             text.prepend(make('strong', name));
             item.append(icon(picture), text);
             return item;
         };
-        fillRows('factories', CONFIG.factories.map(({ name, icon: picture }, n) => [name, picture, `needs ${named(state.factories[n]).toLowerCase()}`]), line);
-        fillRows('farms', CONFIG.farms.map(({ name, icon: picture }, n) => [name, picture, `sells ${named([state.farms[n]]).toLowerCase()}`]), line);
+
+        fillRows('market', Object.keys(CROPS).map((id) => [id, coinsForOne(id, now), priceText(id, now), CONFIG.factories[R.bestFactory(state, id)].name, R.sellers(state, id), hot === id]), ([id, sells, price, buyer, farms, isHot]) => {
+            const row = document.createElement('tr');
+            const pays = make('td', sells);
+            pays.append(make('span', price, 'farm-market-way'));
+            row.append(cropCell(id, isHot), pays, make('td', buyer, 'farm-market-buyer'), make('td', number(farms)));
+            return row;
+        });
+        fillRows('factories', CONFIG.factories.map(({ name, icon: picture, uses }, n) => [
+            [name, picture, `uses mostly ${named(state.factories[n])} now`],
+            uses.map((id) => [id, coinsForOne(id, now, R.factoryPrice(state, n, id) * R.priceBonus(state, id, now) / 1000), percent(state.stores[n][id][0]), percent(R.demand(state, n, id))]),
+        ]), ([factory, crops]) => {
+            const table = make('table', '', 'farm-market');
+            const caption = make('caption', '');
+            caption.append(line(factory, 'span'));
+            const head = document.createElement('tr');
+            for (const title of ['Crop', 'Pays', 'Supply', 'Demand']) {
+                const cell = make('th', title);
+                cell.scope = 'col';
+                head.append(cell);
+            }
+            const top = document.createElement('thead');
+            top.append(head);
+            const body = document.createElement('tbody');
+            for (const [id, ...numbers] of crops) {
+                const row = document.createElement('tr');
+                row.append(cropCell(id), ...numbers.map((text) => make('td', text)));
+                body.append(row);
+            }
+            table.append(caption, top, body);
+            return table;
+        });
+        fillRows('farms', CONFIG.farms.map(({ name, icon: picture }, n) => [name, picture, `sells ${named([state.farms[n]])}`]), (farm) => line(farm));
     }
 
     function buy(id) {
@@ -808,7 +839,7 @@
         seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row.', 'dragPlant'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
-        market: ['Prices move all the time. Open Market to see which crops the factories need.', 'market', 'market'],
+        market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
     };
     let openTips = []; // the ones to show, the newest first
 

@@ -622,7 +622,7 @@
   text-align: right;
 }
 
-/* The market: a row for each crop, then what each factory and farm is doing */
+/* The market: a row for each crop, then a table like it for each factory, and what each farm sells */
 .farm-market {
   width: 100%;
   border-collapse: collapse;
@@ -668,6 +668,43 @@
   font-weight: 400;
   white-space: nowrap;
   opacity: 0.8;
+}
+
+.farm-market .farm-market-buyer {
+  font-weight: 400;
+}
+
+.farm-factories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: start;
+  gap: 20px 24px;
+}
+
+.farm-factories .farm-market {
+  font-size: 0.9rem;
+}
+
+.farm-factories .farm-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.farm-factories caption {
+  margin-bottom: 4px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.farm-factories caption > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.farm-factories caption .farm-icon {
+  width: 32px;
+  height: 32px;
 }
 
 .farm-market-title {
