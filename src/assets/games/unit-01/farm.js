@@ -605,11 +605,16 @@
         return `${Math.round(priceNow(id, now) / 10)}%, ${way}`;
     }
 
-    /** What one harvest of it sells for now: "9.6", "14" or "2-4 × 9.6". Only small numbers have a decimal, so it fits on the seeds. */
+    /** What one of it sells for now, in coins: "9.6" or "14". Only small numbers have a decimal, so it fits on the seeds. */
+    function coinsForOne(id, now) {
+        const coins = CROPS[id].sells * priceNow(id, now) / 1000;
+        return number(coins < 10 ? Math.round(coins * 10) / 10 : Math.round(coins));
+    }
+
+    /** What one harvest of it sells for now: the same, or "2-4 × 9.6" when a harvest gives more than one. */
     function sellsFor(id, now) {
-        const { count, sells } = CROPS[id];
-        const coins = sells * priceNow(id, now) / 1000;
-        return `${count[1] > 1 ? `${count.join('-')} × ` : ''}${number(coins < 10 ? Math.round(coins * 10) / 10 : Math.round(coins))}`;
+        const { count } = CROPS[id];
+        return `${count[1] > 1 ? `${count.join('-')} × ` : ''}${coinsForOne(id, now)}`;
     }
 
     /** Everything about a crop in one line, for when its seed is chosen. */
@@ -714,7 +719,7 @@
         const now = clock();
         const hot = R.hotCrop(now);
         const named = (ids) => ids.map((id) => CROPS[id].name).join(' and ');
-        fillRows('market', Object.keys(CROPS).map((id) => [id, sellsFor(id, now), priceText(id, now), ...R.demand(state, id), hot === id]), ([id, sells, price, needs, farms, isHot]) => {
+        fillRows('market', Object.keys(CROPS).map((id) => [id, coinsForOne(id, now), priceText(id, now), ...R.demand(state, id), hot === id]), ([id, sells, price, needs, farms, isHot]) => {
             const row = document.createElement('tr');
             const crop = make('th', '');
             crop.scope = 'row';
