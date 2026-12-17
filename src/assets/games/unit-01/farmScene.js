@@ -18,7 +18,8 @@
 //   isWalking(), standsOn()        whether it walks, and the tile it stands on
 //   distance(tile), canReach(tile) how many tiles away the middle of that tile is, and whether it's close enough to work on
 //                                  (everything is in drone view)
-//   face(tile), work(tool)         turns it towards the tile, and a swing with that tool
+//   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
+//                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden)    a text flying up from a tile
 //   burst(tile, kind, crop)        bits flying: soil, water, leaf, gold, or fruit (of that crop)
 //   picture(crop, size)            a <canvas> of its own with that crop ripe, for the page's buttons
@@ -61,7 +62,7 @@
         golden: '#ffd84a', goldenDark: '#e0a81f', goldenLeaf: '#f3e08a', sparkle: '#fffbe0',
         unripe: '#9cc75c', unripeDark: '#6e993d', petal: '#f3eefc', squashFlower: '#ffc93c', shine: 'rgba(255, 255, 255, 0.55)',
         water: '#8fd3ff', waterDark: '#5fa8d6', waterLight: '#c9ebff', metal: '#c3ccd6', metalDark: '#6e7a88',
-        android: '#f1f4f8', androidShade: '#c5cdd8', androidDark: '#8794a4', visor: '#1b2530', eye: '#ff9445', light: '#f0701f',
+        android: '#f1f4f8', androidShade: '#c5cdd8', androidDark: '#8794a4', visor: '#1b2530', eye: '#ff9445', light: '#f0701f', number: '#dc2626',
         straw: '#e9c46a', strawDark: '#c79b3f', band: '#d9542b', wood: '#9b6a3e', woodDark: '#70492a', woodLight: '#b98451',
         barn: '#b5402f', barnDark: '#8f2f23', barnTrim: '#f0e4d4', roof: '#5b6472', roofLight: '#717b8a',
         trunk: '#6b4a2f', tree: '#3f7f3a', treeLight: '#58a04d', treeDark: '#2f662f', stone: '#8b929a',
@@ -311,7 +312,7 @@
         const view = { width: 0, height: 0 }; // the canvas in CSS pixels, kept so it isn't asked for (and laid out) each frame
         const camera = { x: 0, y: 0, scale: 1 };
         let target = null; // where the camera is gliding to, {x, y, scale}
-        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, tool: null, workAt: -Infinity }; // goX, goY: see steer()
+        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity }; // goX, goY: see steer(). away: its back is to the camera
         let floats = []; // {x, y, text, colour, born}, born null until it's drawn the first time
         let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same
         let drawn = 0;
@@ -828,34 +829,80 @@
             ctx.save();
             ctx.translate(x, y);
             if (android.left) ctx.scale(-1, 1);
-            // The legs and the arm behind, then the body, the head and the arm in front with the tool
-            p.line(COLOURS.androidDark, 5, [-5, -13 - bob], [-5 - step * 0.6, -Math.max(0, step) - 1]);
-            p.line(COLOURS.androidDark, 5, [5, -13 - bob], [5 + step * 0.6, -Math.max(0, -step) - 1]);
+            const pose = { still, now, step, bob, held, swing, lit: still || now % 1600 < 1100 };
+            if (android.away) drawBack(pose);
+            else drawFront(pose);
+            ctx.restore();
+        }
+
+        /** The legs and the arm behind, then the body, the head and the arm in front with the tool. */
+        function drawFront({ still, now, step, bob, held, swing, lit }) {
+            drawLegs(step, bob);
             p.line(COLOURS.visor, 4, [-7 - step * 0.6, -Math.max(0, step)], [-3 - step * 0.6, -Math.max(0, step)]);
             p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [8 + step * 0.6, -Math.max(0, -step)]);
             ctx.translate(0, -bob);
-            p.line(COLOURS.androidDark, 4.5, [-11, -29], [-14 - step * 0.4, -18 + step * 0.4]);
-            p.box(COLOURS.androidShade, -12, -33, 24, 22, 7);
-            p.box(COLOURS.android, -9, -33, 21, 20, 7);
+            drawFarArm(step);
+            drawBody();
             p.box(COLOURS.visor, -3.5, -28, 11, 8, 2.5);
-            const lit = still || now % 1600 < 1100;
             p.blob(0, -24, 1.7, 1.7, lit ? COLOURS.leafLight : COLOURS.leafDark);
             p.blob(4.4, -24, 1.7, 1.7, COLOURS.eye);
-            p.line(COLOURS.androidDark, 4, [0, -33], [0, -36]);
-            p.box(COLOURS.androidShade, -11, -52, 22, 17, 7);
-            p.box(COLOURS.android, -8, -52, 19, 15.5, 7);
+            drawHead();
             p.box(COLOURS.visor, -4, -48, 14, 8.5, 4);
             const isBlinking = !still && now % 3700 < 130;
             for (const eye of [0, 6.4]) p.box(COLOURS.eye, eye - 1.4, isBlinking ? -44.4 : -46.4, 3, isBlinking ? 1 : 5, 1.4);
-            // The straw hat, with the antenna through it
+            drawHat(1, lit);
+            drawToolArm(11.5, step, held, swing);
+        }
+
+        /** The same from behind: the tool is on the other side of the body, so it comes first, and there's a big 01 on the back. */
+        function drawBack({ step, bob, held, swing, lit }) {
+            drawLegs(step, bob);
+            p.line(COLOURS.visor, 4, [-6.5 - step * 0.6, -Math.max(0, step)], [-4 - step * 0.6, -Math.max(0, step)]);
+            p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [6.5 + step * 0.6, -Math.max(0, -step)]);
+            ctx.translate(0, -bob);
+            drawToolArm(13, step, held, swing);
+            drawFarArm(step);
+            drawBody();
+            drawNumber(1.5, -23);
+            drawHead();
+            for (const y of [-44.5, -41.5]) p.line(COLOURS.androidDark, 1.4, [-2.5, y], [5.5, y]); // the vents
+            drawHat(-1, lit);
+        }
+
+        function drawLegs(step, bob) {
+            p.line(COLOURS.androidDark, 5, [-5, -13 - bob], [-5 - step * 0.6, -Math.max(0, step) - 1]);
+            p.line(COLOURS.androidDark, 5, [5, -13 - bob], [5 + step * 0.6, -Math.max(0, -step) - 1]);
+        }
+
+        function drawFarArm(step) {
+            p.line(COLOURS.androidDark, 4.5, [-11, -29], [-14 - step * 0.4, -18 + step * 0.4]);
+        }
+
+        function drawBody() {
+            p.box(COLOURS.androidShade, -12, -33, 24, 22, 7);
+            p.box(COLOURS.android, -9, -33, 21, 20, 7);
+        }
+
+        function drawHead() {
+            p.line(COLOURS.androidDark, 4, [0, -33], [0, -36]);
+            p.box(COLOURS.androidShade, -11, -52, 22, 17, 7);
+            p.box(COLOURS.android, -8, -52, 19, 15.5, 7);
+        }
+
+        /** The straw hat, with the antenna through it on that side (1 or -1). */
+        function drawHat(side, lit) {
             p.blob(0.5, -51.5, 18, 5.4, COLOURS.strawDark);
             p.blob(0.5, -52.5, 18, 5, COLOURS.straw);
             p.box(COLOURS.straw, -9, -62, 19, 10, [8, 8, 2, 2]);
             p.box(COLOURS.band, -9, -56, 19, 3.4, 1);
-            p.line(COLOURS.androidDark, 1.8, [5, -61], [8, -68]);
-            p.blob(8.4, -69, 2.6, 2.6, lit ? COLOURS.light : COLOURS.band);
+            p.line(COLOURS.androidDark, 1.8, [5 * side, -61], [8 * side, -68]);
+            p.blob(8.4 * side, -69, 2.6, 2.6, lit ? COLOURS.light : COLOURS.band);
+        }
 
-            ctx.translate(11.5, -29);
+        /** The arm with the tool, from a shoulder that far to the side. */
+        function drawToolArm(shoulder, step, held, swing) {
+            ctx.save();
+            ctx.translate(shoulder, -29);
             ctx.rotate(swing * -1.5 + (held ? -0.35 : 0) + step * 0.05);
             p.line(COLOURS.androidShade, 4.5, [0, 0], [1.5, 11]);
             ctx.translate(1.5, 12);
@@ -864,6 +911,20 @@
                 drawTool(held);
             }
             p.blob(0, 0, 3, 3, COLOURS.androidDark);
+            ctx.restore();
+        }
+
+        /** The red 01 on its back, with its middle there. Turned back when the android is mirrored, so it can always be read. */
+        function drawNumber(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+            if (android.left) ctx.scale(-1, 1);
+            ctx.strokeStyle = COLOURS.number;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-7, -6, 6.5, 12, 3.2);
+            ctx.stroke();
+            p.line(COLOURS.number, 3, [3, -3.6], [6, -6], [6, 6]);
             ctx.restore();
         }
 
@@ -891,6 +952,10 @@
             const [col, row] = spot.map((at, n) => Math.min(patch[n] - 1 + PATCH_EDGE, Math.max(-PATCH_EDGE, at)));
             [android.x, android.y] = place(col, row);
             if (Math.abs(android.goX) > 0.1) android.left = android.goX < 0;
+            // A gap between the two, so a stick that's pushed almost straight to the side doesn't turn it back and forth
+            const up = -android.goY / Math.hypot(android.goX, android.goY); // the way only, as a stick can be pushed just a little
+            if (up > 0.4) android.away = true;
+            else if (up < 0.25) android.away = false;
             follow();
         }
 
@@ -907,8 +972,10 @@
         const canReach = (tile) => isDrone() || distance(tile) <= REACH;
 
         function face(tile) {
-            const aside = placeOf(tile)[0] - android.x;
+            const [x, y] = placeOf(tile);
+            const aside = x - android.x;
             if (Math.abs(aside) > TILE_W / 8) android.left = aside < 0;
+            if (tile !== standsOn() && y > android.y + TILE_H / 4) android.away = false;
         }
 
         function work(tool) {
