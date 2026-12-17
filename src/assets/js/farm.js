@@ -209,7 +209,26 @@
 
     const HOW_TO_WALK = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'the stick on the farm' : 'WASD or the arrow keys'; // as in farm.css
 
-    const TOO_FAR = "That's too far away. Walk closer!";
+    const TOO_FAR = [ // one of them at random, and they all have to say that you must get closer
+        "That's too far away. Walk closer!",
+        'Your arms are metal, not elastic. Walk closer!',
+        'Arm extension not included. Walk closer!',
+        'Error 404: arm not long enough. Walk closer!',
+        'You have legs. Walk closer!',
+        "The crops can't hear you from here. Walk closer!",
+        'Telekinesis is not installed. Walk closer!',
+        "Nice try, but farming from home isn't a thing. Walk closer!",
+        "You wave at the tile. It doesn't wave back. Walk closer!",
+        'Unit 01 reaches out and grabs some air. Walk closer!',
+        'So close! Well, not really. Walk closer!',
+        'That tile is in another time zone. Walk closer!',
+    ];
+
+    /** Says that a tile is too far away, never the same way twice in a row. */
+    function sayTooFar() {
+        const others = TOO_FAR.filter((text) => text !== message.text);
+        say(others[Math.floor(Math.random() * others.length)]);
+    }
 
     function use(tile, withTool = tool) {
         R.advance(state, clock()); // so a golden crop is there or gone when it's asked about
@@ -223,11 +242,11 @@
         // What's on a tile can be seen from anywhere, so a tap that only asks about it works
         const isOnlyLooking = withTool === 'hand' && !isGolden && !handMove(tile);
         if (!scene.canReach(tile) && !isOnlyLooking) {
-            say(TOO_FAR);
+            sayTooFar();
             render();
             return;
         }
-        if (message.text === TOO_FAR) message.until = 0;
+        if (TOO_FAR.includes(message.text)) message.until = 0;
         scene.face(tile);
         if (isGolden && withTool !== 'shovel') {
             scene.work('hand');
