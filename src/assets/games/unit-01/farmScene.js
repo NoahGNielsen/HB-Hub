@@ -543,7 +543,11 @@
             g.shape(COLOURS.golden, at(1, 0.35, 12), at(1, 0.65, 12), at(1, 0.65, 23), at(1, 0.35, 23));
         }
 
-        const siloPlace = (cols) => place(cols - 1.2, -1.75);
+        /**
+         * Where the silos stand: one, and another next to it for each bigger silo that's bought. They go away from the picture's
+         * edge, so a new one is in view.
+         */
+        const siloPlaces = (s) => Array.from({ length: R.has(s, 'silo') + 1 }, (_, n) => place(R.size(s)[0] - 1.2 - n * 1.1, -1.75));
 
         function drawSilo([x, y]) {
             g.blob(x + 4, y + 3, 36, 16, COLOURS.shadow);
@@ -559,9 +563,18 @@
             g.box(COLOURS.visor, x - 5, y - 60, 10, 56, 4);
         }
 
-        /** How full the silo is, 0 to 1, in the window up its side. */
-        function drawSiloLevel([x, y], part) {
-            if (part > 0) p.box(part === 1 ? COLOURS.arrow : COLOURS.golden, x - 3, y - 6 - 52 * part, 6, 52 * part, 2);
+        /**
+         * How full the silos are, in the window up their side. The first is filled before the next, and they change colour when
+         * there's no more room in any of them.
+         */
+        function drawSiloLevels(s) {
+            const count = R.siloCount(s);
+            const colour = count >= R.siloCap(s) ? COLOURS.arrow : COLOURS.golden;
+            siloPlaces(s).forEach(([x, y], n) => {
+                const before = CONFIG.silo[n - 1] ?? 0; // what the silos before this one hold
+                const part = Math.min(1, (count - before) / (CONFIG.silo[n] - before));
+                if (part > 0) p.box(colour, x - 3, y - 6 - 52 * part, 6, 52 * part, 2);
+            });
         }
 
         function drawFence(cols, rows) {
@@ -638,7 +651,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !tile.tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -662,7 +675,7 @@
             drawTree(cols + 1.4, -2.4, 1);
             drawTree(-2.5, rows + 1.6, 1.1);
             drawBarn(-2.6, rows - 2.1);
-            drawSilo(siloPlace(cols));
+            siloPlaces(s).reverse().forEach(drawSilo); // the newest is furthest back
             drawFence(cols, rows);
             drawSides(cols, rows);
             soil.forEach((kind, i) => { if (kind) drawSoil(i, kind); });
@@ -1095,7 +1108,7 @@
             ctx.lineJoin = 'round';
 
             const [cols, rows] = R.size(s);
-            drawSiloLevel(siloPlace(cols), Math.min(1, R.siloCount(s) / R.siloCap(s)));
+            drawSiloLevels(s);
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
             if (hover !== -1) {
