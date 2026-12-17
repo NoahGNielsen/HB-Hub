@@ -293,6 +293,8 @@
         const result = act(move[0], tile, ...move.slice(1));
         if (move[0] === 'p' && !result && !R.hasSeed(state, seed)) say(outOfSeeds());
         if (!result) return;
+        // Its card goes away now, but it stays the chosen one, so a drag doesn't go on with another crop
+        if (move[0] === 'p' && !R.hasSeed(state, seed)) say(`That was your last ${CROPS[seed].name.toLowerCase()} seed. Choose another crop, or buy more in the Seed shop.`);
         scene.work(move[0] === 't' ? 'hoe' : 'hand');
         if (move[0] === 't') result.tiles.forEach((n) => scene.burst(n, 'soil'));
         else scene.burst(tile, 'leaf');
@@ -640,29 +642,27 @@
 
     let openCrops = null; // the ones that could be planted the last time it was drawn, to tell about a new one
 
+    /** The crops there are seeds for (wheat always, as it's free). The others, and what opens next, are in the Seed shop. */
     function renderSeeds() {
-        const ids = Object.keys(CROPS);
-        const open = ids.filter((id) => R.isUnlocked(state, id));
-        const next = ids.slice(open.length, open.length + 1); // they open in the order they're listed
+        const open = Object.keys(CROPS).filter((id) => R.isUnlocked(state, id));
         const now = clock();
         const hot = R.hotCrop(now);
         for (const id of open) if (openCrops && !openCrops.includes(id)) toast(`New crop: ${CROPS[id].name}! Buy its seeds in the Seed shop.`);
         openCrops = open;
         const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells', 'farm-seed-price'];
-        fillList(find('seeds'), [...open, ...next], (id) => makeButton('farm-seed', cropIcon(id), parts, () => {
+        fillList(find('seeds'), open.filter((id) => R.hasSeed(state, id)), (id) => makeButton('farm-seed', cropIcon(id), parts, () => {
             seed = id;
             say(seedText(id));
             setTool('hand');
         }), (button, id) => {
-            button.disabled = !open.includes(id);
             button.dataset.farmHint = `seed-${id}`;
             button.setAttribute('aria-pressed', String(seed === id));
             write(button, {
                 'farm-seed-name': CROPS[id].name,
                 'farm-seed-hot': hot === id ? 'Hot ×2' : '',
-                'farm-seed-text': button.disabled ? 'Opens at' : `${CROPS[id].seed ? plural(state.seeds[id] ?? 0, 'seed') : 'Free'} · ${duration(CROPS[id].grow)}`,
-                'farm-seed-sells': button.disabled ? `${number(CROPS[id].unlock)} earned` : `Sells for ${sellsFor(id, now)}`,
-                'farm-seed-price': button.disabled ? '' : priceText(id, now),
+                'farm-seed-text': `${CROPS[id].seed ? plural(state.seeds[id], 'seed') : 'Free'} · ${duration(CROPS[id].grow)}`,
+                'farm-seed-sells': `Sells for ${sellsFor(id, now)}`,
+                'farm-seed-price': priceText(id, now),
             });
         });
     }
