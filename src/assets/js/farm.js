@@ -63,8 +63,8 @@
 
     let tool = 'hand'; // hand, can, shovel or sprinkler
     let seed = 'wheat';
-    let hover = -1; // the tile the mouse is over
-    let picked = -1; // the tile the arrow keys are on
+    let mouse = null; // where the mouse is on the canvas, [x, y]
+    let isByKeys = false; // the keyboard was used last, so the tile the android stands on has the outline
     let isDirty = true; // something changed that the picture has to show now
     let message = { text: '', until: 0 };
 
