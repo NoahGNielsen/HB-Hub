@@ -209,7 +209,7 @@
 
     const HOW_TO_WALK = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'the stick on the farm' : 'WASD or the arrow keys'; // as in farm.css
 
-    const TOO_FAR = `That's too far away. Walk closer with ${HOW_TO_WALK}.`;
+    const TOO_FAR = "That's too far away. Walk closer!";
 
     function use(tile, withTool = tool) {
         R.advance(state, clock()); // so a golden crop is there or gone when it's asked about
