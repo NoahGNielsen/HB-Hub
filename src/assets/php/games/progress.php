@@ -13,9 +13,11 @@
 // A game that's open while it's reset has to cope with its row being gone, and not save the old game over the new one:
 // - Ore Mining Inc.'s next save makes a new game, which the page carries on from (hbHubMinerSync()).
 // - Unit 01 stops, as if it was opened in another tab (hbHubFarmSync()).
-// - Pengeby is turned away when it saves a character that should be there but isn't, and starts over (hbHubPengebySave()).
+// - Pengeby is turned away when it saves a character that isn't the account's any more, and loads the page again
+//   (hbHubPengebySave()).
 // - Matador's game goes on without being saved (hbHubMatadorAutosave()).
-// - The rest answer notFound for a game that's gone, like for one that was never theirs.
+// - The rest answer notFound for a game that's gone, like for one that was never theirs. A game of Snake or Tetris that's
+//   made but not started yet has nothing in it, so it's left alone and the page can still play it.
 require_once __DIR__ . '/../devSite.php';
 
 // Key (the form's `game` field, and what the admin log keeps, so never change one) => its name, what a reset deletes,
@@ -39,13 +41,14 @@ const HBHUB_GAME_PROGRESS = [
 ];
 
 /**
- * The user's rows for a game (a key of HBHUB_GAME_PROGRESS): a list of [the table and WHERE as SQL, its parameters],
- * which is both counted and deleted.
+ * The user's rows for a game (a key of HBHUB_GAME_PROGRESS): a list of [the table and WHERE as SQL, its parameters,
+ * which of them count as progress (SQL, or left out when they all do)]. A reset deletes them all, but the card only
+ * shows the ones that count: some are made before anything has been played.
  *
  * The test sites (dev and dev2) have their own Ore Mining Inc. and Unit 01 saves and only reset those, so trying this
  * out there never touches a real one. The live site resets both. Every other game is the same one everywhere.
  *
- * @return list<array{0: string, 1: list<int|string>}>
+ * @return list<array{0: string, 1: list<int|string>, 2?: string}>
  */
 function hbHubGameProgressRows(string $game, int $userId): array
 {
@@ -53,7 +56,8 @@ function hbHubGameProgressRows(string $game, int $userId): array
     switch ($game) {
         case 'oreMiningInc':
             // The test copy first, like hbHubMinerSync() locks them, so the two never wait on each other
-            $rows = [['`HBHub-MinerDevSaves` WHERE userId = ?', [$userId]]];
+            // (saveTab is '' on the new game a reset on a test site leaves, until it's opened)
+            $rows = [['`HBHub-MinerDevSaves` WHERE userId = ?', [$userId], "saveTab <> ''"]];
             return $isDev ? $rows : [...$rows,
                 ['`HBHub-MinerSaves` WHERE userId = ?', [$userId]],
                 ['`HBHub-MinerAnomalyTimes` WHERE timeUserId = ?', [$userId]]];
@@ -68,7 +72,7 @@ function hbHubGameProgressRows(string $game, int $userId): array
             require_once __DIR__ . '/wordle/wordle.php'; // which day it is in Wordle
             return [
                 ['`HBHub-WordleGames` WHERE userId = ? AND gameDate < ?', [$userId, hbHubWordleToday()]],
-                ['`HBHub-WordleRandomGames` WHERE userId = ?', [$userId]],
+                ['`HBHub-WordleRandomGames` WHERE userId = ?', [$userId], "gameGuesses <> ''"], // made by opening the page
             ];
         case 'minesweeper':
             return [['`HBHub-MinesweeperGames` WHERE userId = ?', [$userId]]];
@@ -77,17 +81,38 @@ function hbHubGameProgressRows(string $game, int $userId): array
         case 'colorConnect':
             return [['`HBHub-ColorConnectGames` WHERE userId = ?', [$userId]]];
         case 'snake':
-            return [['`HBHub-SnakeGames` WHERE userId = ?', [$userId]]];
+            return [['`HBHub-SnakeGames` WHERE userId = ? AND gameStartTimestamp IS NOT NULL', [$userId]]];
         case 'tetris':
-            return [['`HBHub-BlockfallGames` WHERE userId = ?', [$userId]]]; // Tetris's old name
+            return [['`HBHub-BlockfallGames` WHERE userId = ? AND gameStartTimestamp IS NOT NULL', [$userId]]]; // Tetris's old name
         case 'slope':
-            return [['`HBHub-SlopeGames` WHERE userId = ?', [$userId]]];
+            // 0 is the next game, made by opening the page. It's deleted too, as it may be the one being played.
+            return [['`HBHub-SlopeGames` WHERE userId = ?', [$userId], 'gameResult <> 0']]; // HBHUB_SLOPE_PLAYING
     }
     throw new InvalidArgumentException('No such game: ' . $game);
 }
 
 /**
- * How many rows each game has saved about the user, for every key of HBHUB_GAME_PROGRESS. 0 is nothing to reset.
+ * How much a game (a key of HBHUB_GAME_PROGRESS) has saved about the user. 0 is nothing to reset.
+ */
+function hbHubGameProgressCount(PDO $db, string $game, int $userId): int
+{
+    $rows = hbHubGameProgressRows($game, $userId);
+    // A player who hasn't opened Ore Mining Inc. on the test sites yet has no save there, but gets a copy of their real
+    // one when they do (hbHubMinerSync()), so that's the progress they have. Only counted, never deleted from there.
+    if ($game === 'oreMiningInc' && hbHubIsDevSite()) {
+        $rows[] = ['`HBHub-MinerSaves` WHERE userId = ? AND NOT EXISTS (SELECT 1 FROM `HBHub-MinerDevSaves` WHERE userId = ?)', [$userId, $userId]];
+    }
+    $count = 0;
+    foreach ($rows as $row) {
+        $statement = $db->prepare('SELECT COUNT(*) FROM ' . $row[0] . (isset($row[2]) ? ' AND ' . $row[2] : ''));
+        $statement->execute($row[1]);
+        $count += (int) $statement->fetchColumn();
+    }
+    return $count;
+}
+
+/**
+ * How much each game has saved about the user (hbHubGameProgressCount()), for every key of HBHUB_GAME_PROGRESS.
  *
  * @return array<string, int>
  */
@@ -95,12 +120,7 @@ function hbHubGameProgress(PDO $db, int $userId): array
 {
     $saved = [];
     foreach (array_keys(HBHUB_GAME_PROGRESS) as $game) {
-        $saved[$game] = 0;
-        foreach (hbHubGameProgressRows($game, $userId) as [$from, $params]) {
-            $statement = $db->prepare('SELECT COUNT(*) FROM ' . $from);
-            $statement->execute($params);
-            $saved[$game] += (int) $statement->fetchColumn();
-        }
+        $saved[$game] = hbHubGameProgressCount($db, $game, $userId);
     }
     return $saved;
 }
@@ -116,14 +136,11 @@ function hbHubGameProgressReset(PDO $db, int $userId, array $games): array
 {
     $reset = [];
     foreach ($games as $game) {
-        $deleted = 0;
-        foreach (hbHubGameProgressRows($game, $userId) as [$from, $params]) {
-            $statement = $db->prepare('DELETE FROM ' . $from);
-            $statement->execute($params);
-            $deleted += $statement->rowCount();
-        }
-        if ($deleted === 0) {
+        if (hbHubGameProgressCount($db, $game, $userId) === 0) {
             continue;
+        }
+        foreach (hbHubGameProgressRows($game, $userId) as [$from, $params]) {
+            $db->prepare('DELETE FROM ' . $from)->execute($params);
         }
         $reset[] = $game;
 

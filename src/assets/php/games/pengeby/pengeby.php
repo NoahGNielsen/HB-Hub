@@ -16,14 +16,16 @@ const HBHUB_PENGEBY_SAVE_MAX_BYTES = 65536; // saveUser in HBHub-PengebySaves, a
 const HBHUB_PENGEBY_SAVE_MAX_DEPTH = 32; // how deep the JSON may nest (the game's own object goes 3 or 4 deep)
 
 /**
- * The user's saved character as the JSON text the game wrote, or null when they have none yet.
+ * The user's saved character: ['user' => the JSON text the game wrote, 'made' => when its first save was, which the page
+ * sends back with each save (hbHubPengebySave())], or null when they have none yet.
+ *
+ * @return ?array{user: string, made: string}
  */
-function hbHubPengebyLoad(PDO $db, int $userId): ?string
+function hbHubPengebyLoad(PDO $db, int $userId): ?array
 {
-    $statement = $db->prepare('SELECT saveUser FROM `HBHub-PengebySaves` WHERE userId = ?');
+    $statement = $db->prepare('SELECT saveUser AS user, saveCreatedTimestamp AS made FROM `HBHub-PengebySaves` WHERE userId = ?');
     $statement->execute([$userId]);
-    $save = $statement->fetchColumn();
-    return is_string($save) ? $save : null;
+    return $statement->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
 /**
@@ -43,22 +45,35 @@ function hbHubPengebyIsSave(string $json): bool
 }
 
 /**
- * Saves the character (already checked with hbHubPengebyIsSave()), over the one there was. One row, so a single
- * upsert needs no lock. $hadSave is whether the page had a saved character already. If it did and there's none now, a
- * site admin has reset it (games/progress.php): nothing is saved, so the page can't bring the old one back, and false
- * is returned.
+ * Saves the character (already checked with hbHubPengebyIsSave()), over the one there was, and returns its 'made'
+ * (hbHubPengebyLoad()). $made is that of the character the page has, or '' when it had none. If the account's isn't that
+ * one any more, a site admin has reset it since (games/progress.php): nothing is saved, so a page left open can't bring
+ * the old one back, not even over a new one made in another tab, and null is returned.
  */
-function hbHubPengebySave(PDO $db, int $userId, string $json, bool $hadSave): bool
+function hbHubPengebySave(PDO $db, int $userId, string $json, string $made): ?string
 {
-    if ($hadSave) {
-        $statement = $db->prepare('UPDATE `HBHub-PengebySaves` SET saveUser = ?, saveUpdatedTimestamp = UTC_TIMESTAMP() WHERE userId = ?');
-        $statement->execute([$json, $userId]);
-        // 0 rows also when the same save came twice in a second, as nothing in the row changed
-        return $statement->rowCount() > 0 || hbHubPengebyLoad($db, $userId) !== null;
+    $db->beginTransaction();
+    try {
+        $select = $db->prepare('SELECT saveCreatedTimestamp FROM `HBHub-PengebySaves` WHERE userId = ? FOR UPDATE');
+        if ($made !== '') {
+            $select->execute([$userId]);
+            if ($select->fetchColumn() !== $made) {
+                $db->rollBack();
+                return null;
+            }
+        }
+        $db->prepare('INSERT INTO `HBHub-PengebySaves` (userId, saveUser, saveCreatedTimestamp, saveUpdatedTimestamp)
+                VALUES (?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
+                ON DUPLICATE KEY UPDATE saveUser = VALUES(saveUser), saveUpdatedTimestamp = VALUES(saveUpdatedTimestamp)')
+            ->execute([$userId, $json]);
+        $select->execute([$userId]);
+        $made = $select->fetchColumn();
+        $db->commit();
+        return $made;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
     }
-    $db->prepare('INSERT INTO `HBHub-PengebySaves` (userId, saveUser, saveCreatedTimestamp, saveUpdatedTimestamp)
-            VALUES (?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
-            ON DUPLICATE KEY UPDATE saveUser = VALUES(saveUser), saveUpdatedTimestamp = VALUES(saveUpdatedTimestamp)')
-        ->execute([$userId, $json]);
-    return true;
 }

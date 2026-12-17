@@ -1525,7 +1525,7 @@ $adminMessageCounts = $statement->fetch();
                     <p class="settings-hint">
                         Solitaire and Doom only save in the player's browser, so they can't be reset from here. Results of games against
                         others (like chess and UNO) stay.<?php if (hbHubIsDevSite()): ?>
-                        <strong>This is a test site:</strong> Ore Mining Inc. and Unit 01 only reset the test sites' own saves here, but every other game is the real one.<?php endif; ?>
+                        <strong>This is a test site:</strong> Ore Mining Inc. and Unit 01 only reset the test sites' own saves here (Ore Mining Inc.'s starts as a copy of the real one), but every other game is the real one.<?php endif; ?>
                     </p>
                     <?php if ($adminCanChange && array_sum($adminGames) > 0): ?>
                         <div class="settings-actions admin-messages-actions">
