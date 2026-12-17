@@ -22,7 +22,6 @@
 //                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden)    a text flying up from a tile
 //   burst(tile, kind, crop)        bits flying: soil, water, leaf, gold, or fruit (of that crop)
-//   picture(crop, size)            a <canvas> of its own with that crop ripe, for the page's buttons
 //
 // The world is in its own pixels: a tile is a diamond TILE_W wide and TILE_H high, and tile 0 is at 0, 0 with the columns
 // going down to the right and the rows down to the left. The camera is the world point in the middle and how many CSS
@@ -130,7 +129,8 @@
     }
 
     // ----- The crops: PLANTS[crop](pen, stage, colours) draws one plant standing at 0, 0. stage: 0, 1 and 2 while it
-    // grows, 3 ripe. colours: {fruit, fruitDark, leaf, leafDark, leafLight}
+    // grows, 3 ripe. colours: {fruit, fruitDark, leaf, leafDark, leafLight}. The ripe ones are also the crops' icons in
+    // icons.svg, so change them together
 
     function sprout(p, c, size = 1) {
         p.line(c.leafDark, 1.6, [0, 0], [0, -4 * size]);
@@ -1132,22 +1132,6 @@
             if (isDrone()) drawFrame(ratio);
         }
 
-        /** The crop ripe on a canvas of its own, size CSS pixels wide and high: one plant, as big as there's room for. */
-        function picture(crop, size) {
-            const own = document.createElement('canvas');
-            const ratio = Math.max(2, window.devicePixelRatio || 1);
-            own.width = own.height = size * ratio;
-            const brush = own.getContext('2d');
-            const tall = { radish: 26, carrot: 27, potato: 24, squash: 48, wheat: 40, corn: 44, tomato: 34 }[crop] ?? 40; // world pixels across the picture
-            const scale = size * ratio / tall;
-            brush.setTransform(scale, 0, 0, scale, size * ratio / 2, size * ratio * 0.86);
-            brush.lineCap = brush.lineJoin = 'round';
-            const [fruit, fruitDark] = FRUIT[crop];
-            const { leaf, leafDark, leafLight, stem, old } = COLOURS;
-            PLANTS[crop](pen(brush), STAGES, { fruit, fruitDark, leaf, leafDark, leafLight, stem, old });
-            return own;
-        }
-
-        return { draw, resize, tileAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, distance, canReach, face, work, float, burst, picture };
+        return { draw, resize, tileAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, distance, canReach, face, work, float, burst };
     };
 })();

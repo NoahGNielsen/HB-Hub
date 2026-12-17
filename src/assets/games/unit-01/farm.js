@@ -552,7 +552,7 @@
         for (const item of items.values()) item.remove();
     }
 
-    /** One of the drawn icons in icons.svg. Only decoration, like the crops' pictures: the text next to it says what it is. */
+    /** One of the drawn icons in icons.svg. Only decoration: the text next to it says what it is. */
     function icon(name) {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('class', 'farm-icon');
@@ -561,13 +561,6 @@
         use.setAttribute('href', `${root.dataset.icons}#${name}`);
         svg.append(use);
         return svg;
-    }
-
-    function cropPicture(crop) {
-        const picture = scene.picture(crop, 32);
-        picture.className = 'farm-icon';
-        picture.setAttribute('aria-hidden', 'true');
-        return picture;
     }
 
     /** A <button> with a picture and a <span> for each of the classes, which write() fills in. */
@@ -642,7 +635,7 @@
         for (const id of open) if (openCrops && !openCrops.includes(id)) toast(`New crop: ${CROPS[id].name}! Its seeds are under your farm.`);
         openCrops = open;
         const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells', 'farm-seed-price'];
-        fillList(find('seeds'), [...open, ...next], (id) => makeButton('farm-seed', cropPicture(id), parts, () => {
+        fillList(find('seeds'), [...open, ...next], (id) => makeButton('farm-seed', icon(id), parts, () => {
             seed = id;
             say(seedText(id));
             setTool('hand');
@@ -678,7 +671,7 @@
         const sellAll = inSilo.length ? `Sell all for ${number(inSilo.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
         put('sell-all', sellAll);
         put('quick-sell', sellAll);
-        fillList(find('silo'), inSilo, (id) => makeButton('farm-sale', cropPicture(id), ['farm-sale-name', 'farm-sale-price', 'farm-sale-total'], () => {
+        fillList(find('silo'), inSilo, (id) => makeButton('farm-sale', icon(id), ['farm-sale-name', 'farm-sale-price', 'farm-sale-total'], () => {
             sell(id);
             render();
         }), (button, id) => {
@@ -729,7 +722,7 @@
             const name = make('span', `${CROPS[id].name} `);
             if (isHot) name.append(make('span', 'Hot ×2', 'farm-seed-hot'));
             const both = make('span', '', 'farm-market-crop');
-            both.append(cropPicture(id), name);
+            both.append(icon(id), name);
             cell.append(both);
             return cell;
         };
