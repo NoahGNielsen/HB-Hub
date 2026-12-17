@@ -45,8 +45,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubMinerSkipWarpConfirm, hbHubMinerSkipCrunchConfirm, hbHubMinerSkipRipConfirm' => 'Om Ore Mining Inc. skal springe spørgsmålet "er du sikker?" over ved Warp Jump, Big Crunch og Big Rip (Settings i spillet).',
     'hbHubMinerNotation' => 'Om Ore Mining Inc. skal skrive store tal med navne (1,23 million) eller videnskabeligt (1,23 × 10⁶), i spillet og på dets rangliste (Settings i spillet).',
     'hbHubMinerRun:<tab id>' => 'Mens Ore Mining Inc. er åbent: dine handlinger, der endnu ikke er gemt, og en løbende nedbrudslog, opdateret hvert sekund. Lukker eller går spillet ned før en gemning, sendes handlingerne med den første gemning, næste gang du åbner det, og slettes derefter. Nedbrudsloggen bliver liggende, til du har svaret på, om en nedbrudsrapport må sendes, og sendes kun, hvis du siger ja.',
-    'hbHubFarmRun:<dit bruger-id>:<tab id>' => 'Mens Unit 01 er åbent: de handlinger i spillet, der endnu ikke er gemt, opdateret hvert sekund. Når de er gemt, slettes de. Lukker siden før en gemning, sendes de med den første gemning, næste gang du åbner spillet i samme browser, og slettes derefter.',
-    'hbHubFarm:<dit bruger-id>' => 'Dine valg under Settings i Unit 01 (om spillet viser tips, og om planterne har en bjælke), og hvilke tips du har set.',
+    'hbHubFarmRun:<dit bruger-id>:<tab id>' => 'Mens Growth out of hand er åbent: de handlinger i spillet, der endnu ikke er gemt, opdateret hvert sekund. Når de er gemt, slettes de. Lukker siden før en gemning, sendes de med den første gemning, næste gang du åbner spillet i samme browser, og slettes derefter.',
+    'hbHubFarm:<dit bruger-id>' => 'Dine valg under Settings i Growth out of hand (om spillet viser tips, og om planterne har en bjælke), og hvilke tips du har set.',
     'hbHubMiner (IndexedDB)' => 'En nedbrudsrapport, som spillet skriver, hvis det fryser. Den sendes kun, hvis du siger ja, næste gang du åbner spillet, og slettes under alle omstændigheder. Spiller du uden en konto, sendes den aldrig.',
     '/idbfs, UnityCache (IndexedDB)' => 'Kun i Slope: spillets gemte data (/idbfs, bl.a. din bedste score og scoren i dit seneste spil) og en kopi af spillets filer, så det starter hurtigere næste gang (UnityCache). Begge skrives af spillet selv. Når et spil slutter, læser siden scoren i det spil fra /idbfs og sender den til HB Hub til ranglisten (se Casino og spil); resten forlader aldrig din browser.',
     'doom:defaults, doom:save:<plads>' => 'Kun i Doom: dine indstillinger i spillet (fx lydstyrke, musens følsomhed og skærmstørrelse) og dine gemte spil med de navne, du giver dem. Begge skrives af spillet selv, og intet af det sendes til HB Hub.',
@@ -273,7 +273,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 5 får du titlen Perpetual Bouncer på ranglisten.
                             </li>
                             <li>
-                                Unit 01: dit gemte spil, dvs. dine mønter, din mark og det, der gror på den, din silo og dit
+                                Growth out of hand: dit gemte spil, dvs. dine mønter, din mark og det, der gror på den, din silo og dit
                                 marked (hvad spillets computerstyrede gårde sælger, og hvad fabrikkerne har på lager, mangler og betaler), hvad
                                 du har købt, antal høstede planter og guldplanter, hvor længe du har spillet, og hvor lang spilletid der
                                 var gået ved hvert køb (så vi kan se, om spillet har den rette fart), hvornår du startede og sidst gemte,
@@ -532,14 +532,14 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
                             Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
-                            browserfingeraftryk, dine spil i Ore Mining Inc. og Unit 01, dine nedbrudsrapporter, dine fejlrapporter, dine
+                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
                             Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
                             med "Deleted User". Udskifter eller fjerner du dit profilbillede, eller udskiftes eller fjernes en
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.
                         </p>
                         <p>
                             En side-admin kan <strong>nulstille dine fremskridt</strong> i et eller flere spil, fx efter snyd eller en
-                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Unit 01, Pengeby og Matador og
+                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand, Pengeby og Matador og
                             dine spil i Wordle (undtagen dagens ord), Minesweeper, Sudoku, Color Connect, Snake, Tetris og Slope straks i
                             de spil, det gælder, og det kan ikke fortrydes. Dine bidrag til Project Starbound bevares.
                         </p>

@@ -303,7 +303,7 @@ function termsNumber(int $number): string
                                 spiller du en kopi af dit spil: intet, du gør dér, overføres til dit rigtige spil.
                             </li>
                             <li>
-                                <strong>Unit 01:</strong> Spillet kører i én fane ad gangen: åbner du det et nyt sted, stopper det det
+                                <strong>Growth out of hand:</strong> Spillet kører i én fane ad gangen: åbner du det et nyt sted, stopper det det
                                 gamle. Højst 20 tryk i sekundet tæller, og højst 100 felter i sekundet, når du trækker hen over dem.
                                 Serveren spiller dine handlinger igennem igen, og det, der ikke kunne være sket, tæller ikke. Fremskridt,
                                 der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet

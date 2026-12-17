@@ -1,4 +1,4 @@
-/* Unit 01 (games/unit-01/), the farming game: the farm on its canvas with the tools and seeds under it, the silo and the
+/* Growth out of hand (games/growth-out-of-hand/), the farming game: the farm on its canvas with the tools and seeds under it, the silo and the
    shop beside it, the messages in the corner and the popups. Loaded after casino.css and games.css; farm.js fills it all
    in. The farm's own colours are in farmScene.js, and the icons' in assets/games/unit-01/icons.svg. */
 .casino.farm {

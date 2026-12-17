@@ -116,7 +116,7 @@ function adminLogText(array $entry): string
         'user.games' => is_array($data['games'] ?? null) && $data['games'] !== []
             ? 'Reset {user}\'s progress in ' . implode(', ', array_map(
                 fn (mixed $game): string => is_string($game) ? HBHUB_GAME_PROGRESS[$game]['name'] ?? $game : '?', $data['games']))
-                . (!empty($data['testSite']) ? ' (from a test site, where Ore Mining Inc. and Unit 01 have their own saves)' : '') : null,
+                . (!empty($data['testSite']) ? ' (from a test site, where Ore Mining Inc. and Growth out of hand have their own saves)' : '') : null,
         'watchdog.clear' => isset($data['count'])
             ? 'Cleared the browser error reports (' . number_format((int) $data['count']) . ((int) $data['count'] === 1 ? ' report)' : ' reports)') : null,
         'chat.background' => !empty($data['reset']) ? 'Reset the background of {chat}' : null,

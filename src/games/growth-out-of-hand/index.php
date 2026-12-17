@@ -1,5 +1,5 @@
 <?php
-// Unit 01: the farming game. You're a farm android with a small patch: till, plant, water and harvest by hand, sell the
+// Growth out of hand: the farming game. You're a farm android with a small patch: till, plant, water and harvest by hand, sell the
 // crops, and buy tools and sprinklers that take over the work. The plan is docs/plans/farming-game-execution.md.
 //
 // The game is saved: farm.js gets it from save.php, and nothing on the page can be used before it's there
@@ -23,9 +23,9 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
     <link rel="stylesheet" href="/assets/games/unit-01/farm.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.css') ?>">
-    <title>Unit 01 - HB Hub</title>
+    <title>Growth out of hand - HB Hub</title>
     <meta name="robots" content="noindex">
-    <meta name="description" content="Unit 01 on the HB Hub">
+    <meta name="description" content="Growth out of hand on the HB Hub">
 </head>
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
@@ -33,7 +33,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
           data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>" data-rules="<?= hbHubFarmRulesId() ?>">
         <a class="casino-back" href="/games/">&larr; Games</a>
         <div class="casino-title-row">
-            <h1>Unit 01</h1>
+            <h1>Growth out of hand</h1>
             <div class="farm-title-actions">
                 <button type="button" class="casino-btn" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert>Market</button>
                 <button type="button" class="casino-btn" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert>Stats</button>
@@ -164,7 +164,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 
         <dialog class="games-dialog" data-farm-other-tab aria-labelledby="farm-other-tab-title">
             <h2 id="farm-other-tab-title">Playing somewhere else</h2>
-            <p>You opened Unit 01 in another tab or on another device, so it's stopped here. Your farm carries on there.</p>
+            <p>You opened Growth out of hand in another tab or on another device, so it's stopped here. Your farm carries on there.</p>
             <div class="games-dialog-actions">
                 <a class="casino-btn" href="/games/">Back to Games</a>
                 <button type="button" class="casino-btn casino-btn-primary" data-farm-reload>Play here instead</button>

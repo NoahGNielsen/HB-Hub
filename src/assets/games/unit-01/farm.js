@@ -1,9 +1,9 @@
-// Unit 01 (games/unit-01/): the farming game's page. What the player does on the canvas, the tools, the seeds, the silo
+// Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds, the silo
 // and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
-// The game comes from games/unit-01/save with the page's first save, which also claims it for this tab: a game open in
+// The game comes from games/growth-out-of-hand/save with the page's first save, which also claims it for this tab: a game open in
 // another tab then stops. Every move is done here at once and kept in a list with its time. The list is sent every 30
 // seconds, and when the page is hidden or closed, and the server does the same moves on its own copy (see "Saving").
 // Until the first answer there is no game, so the parts marked data-farm-waits can't be used (inert).
@@ -42,7 +42,7 @@
     const STEADY = 20; // thousandths a price can have moved since the last round and still be called steady
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
 
-    const SAVE_URL = '/games/unit-01/save';
+    const SAVE_URL = '/games/growth-out-of-hand/save';
     const TAB = root.dataset.tab;
 
     let state = null; // the game, with everything done here so far

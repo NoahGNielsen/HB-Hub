@@ -1,5 +1,5 @@
 <?php
-// The rules of Unit 01, shown in the game's How to play popup (games/unit-01/) and later in its help docs. In Danish, like
+// The rules of Growth out of hand, shown in the game's How to play popup (games/growth-out-of-hand/) and later in its help docs. In Danish, like
 // the docs (a public page), also in the game. The numbers are from farm.php (HBHUB_FARM_*), so change them together.
 // Phase 1 only: by hand and the small machines (docs/plans/farming-game.md, Era 1 and 2).
 ?>

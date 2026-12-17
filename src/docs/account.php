@@ -70,7 +70,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         <ul>
                             <li>Dit navn, billede, banner, din bio, status, årgang, klasse, dine indstillinger, logins og de filer, du har vedhæftet i chats, bliver slettet, og du bliver logget ud overalt.</li>
                             <li>Beskeder, du har sendt, bliver i deres chats, fra "Deleted User".</li>
-                            <li>Dine gemte spil i Ore Mining Inc. og Unit 01 bliver også slettet, og ingen kan logge ind på kontoen eller finde den igen.</li>
+                            <li>Dine gemte spil i Ore Mining Inc. og Growth out of hand bliver også slettet, og ingen kan logge ind på kontoen eller finde den igen.</li>
                         </ul>
                         <p class="legal-note">
                             Vil du have det hele væk, også beskeder, eller en kopi af dine data først?

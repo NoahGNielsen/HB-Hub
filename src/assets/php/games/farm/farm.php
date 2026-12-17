@@ -1,5 +1,5 @@
 <?php
-// Unit 01 (games/unit-01/, the farming game; "farm" in the code and tables): the numbers, the rules and the saving.
+// Growth out of hand (games/growth-out-of-hand/, the farming game; "farm" in the code and tables): the numbers, the rules and the saving.
 //
 // 1. The numbers: the crops, what the shop sells and everything else in the rules. This is the only place they're
 //    written. The page gets them all in data-config (hbHubFarmConfig()). The prices are the ones in
@@ -10,7 +10,7 @@
 //    exactly the same game. So everything is a whole number: times in ms, coins in whole coins, prices and bonuses in
 //    thousandths or percent.
 // 3. Saving: each user has one save, a row in HBHub-FarmSaves with the whole game as JSON in saveState. dev and dev2 have
-//    their own in HBHub-FarmDevSaves (hbHubFarmSavesTable()). hbHubFarmSync() is called by games/unit-01/save.php.
+//    their own in HBHub-FarmDevSaves (hbHubFarmSavesTable()). hbHubFarmSync() is called by games/growth-out-of-hand/save.php.
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../devSite.php';

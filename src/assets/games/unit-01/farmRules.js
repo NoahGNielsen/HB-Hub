@@ -1,4 +1,4 @@
-// Unit 01's rules (games/unit-01/): everything that decides what happens in the game, and nothing about the page, so the
+// Growth out of hand's rules (games/growth-out-of-hand/): everything that decides what happens in the game, and nothing about the page, so the
 // tests in tools/farm/ load this file as it is. farm.js plays by it, farmScene.js only draws what it says.
 //
 // window.hbHubFarmRules(CONFIG) takes the numbers from hbHubFarmConfig() in assets/php/games/farm/farm.php and gives back

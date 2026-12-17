@@ -155,6 +155,13 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
     RewriteRule ^docs/games/blockfall$ /docs/games/tetris [R=301,L]
     RewriteRule ^play/blockfall/?$ /play/tetris [R=301,L]
 
+    # Growth out of hand used to be called Unit 01 and live at /games/unit-01/, so old links and bookmarks still work.
+    # GET/HEAD only, as above: a game opened before the rename still saves to games/unit-01/save until it's reloaded, so
+    # that is quietly rewritten to the new folder instead.
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^games/unit-01(/.*)?$ /games/growth-out-of-hand$1 [R=301,L]
+    RewriteRule ^games/unit-01/(.*)$ games/growth-out-of-hand/$1 [L]
+
     # The casino used to live at /gambling/, so old links and bookmarks are sent on to /casino/. GET/HEAD only, as
     # above: a table opened before the move still posts to the old address until it's reloaded, so that's quietly
     # rewritten to the casino/ folder instead.

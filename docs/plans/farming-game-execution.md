@@ -1,9 +1,9 @@
-# 🚜 Unit 01: how we build it
+# 🚜 Growth out of hand: how we build it
 
 The build plan for [farming-game.md](farming-game.md), written 16 Dec 2026. The draft says what the game is. This says what
 gets built in which order, where it goes, and how we know a step is done.
 
-**Today (16 Dec 2026):** phase 0 and steps 1.1, 1.4 and 1.5 are done. 1.2 is on dev2: `/games/unit-01/`, still the version
+**Today (16 Dec 2026):** phase 0 and steps 1.1, 1.4 and 1.5 are done. 1.2 is on dev2: `/games/growth-out-of-hand/`, still the version
 that saves nothing. **Gate A (1.3) is still open:** nobody has playtested yet, and the owner chose to build part B anyway, so
 what the playtest finds now has to be changed in both PHP and JS. 1.6 (saving) is built and tested, but waits for the owner to
 run the migration. 1.7-1.9 (part C) are built, see §5 for what still has to be tried. Work happens on the `farming-game` branch and is tested on dev2.
@@ -25,7 +25,7 @@ before phase 1 is done.
 
 | Question | The plan assumes | Needed by |
 |---|---|---|
-| Name | Unit 01 on the page, `farm` in the code and tables. A new name then only changes text (Tetris is still `blockfall` inside) | Step 1.6 |
+| Name | Decided 17 Dec 2026: Growth out of hand (it was Unit 01, which is still the android's name). `farm` in the code and tables, and its JS, CSS and icons are still in `assets/games/unit-01/` | Done |
 | Pace | First prestige after 3-5 days, for someone who plays 3 hours a day in 2 sessions | Step 1.4 |
 | Seasons | A bonus only | Phase 4 |
 | The android | Only the look. Upgrades for it are decided after phase 3 | Phase 4 |
@@ -76,7 +76,7 @@ Phase 3 starts by checking the rest the same way.
 | `src/assets/games/unit-01/farmScene.js` | The canvas: tiles, crops, android and camera. It only draws |
 | `src/assets/games/unit-01/farm.js` | Input, shop, popups and saving |
 | `src/assets/games/unit-01/farm.css` | The page's styles (`farm-*`) |
-| `src/games/unit-01/index.php`, `save.php` | The page and the address it saves to |
+| `src/games/growth-out-of-hand/index.php`, `save.php` | The page and the address it saves to |
 | `tools/farm/` | The rules' tests, the parity test, the sim, the local preview and the draft's economy model |
 
 Numbers are only written in `farm.php`. The page gets them as `data-config`, like Ore Mining Inc.
@@ -223,7 +223,7 @@ most of all. No separate rules are needed for that yet.
 | | The save in the data export, and the player count | `admin/user.php`, `admin/overview.php` |
 | | What's stored, for how long, and each new `localStorage` key. One tab at a time and the tap limit (done with 1.6, look at them again before going live) | `legal/privacy.php`, `legal/terms.php`, `legalUpdated.php` |
 | | The tile's words, drawing and colours | `assets/php/games/home.php`, `games.css` |
-| | The Danish help page | `docs/games/unit-01.php`, `docs/games/index.php`, `assets/php/docs/pages.php`, `sitemap.xml`, `llms.txt` |
+| | The Danish help page | `docs/games/growth-out-of-hand.php`, `docs/games/index.php`, `assets/php/docs/pages.php`, `sitemap.xml`, `llms.txt` |
 | | Our own docs | `docs/features/games.md`, `CLAUDE.md` |
 | 1.11 | About a week on dev2 | The gate below |
 
@@ -235,7 +235,7 @@ solved before workers.
 
 ## 6. The page (step 1.7)
 
-The checklist for `src/games/unit-01/index.php`. The reference is `src/games/spaceOreMiner/index.php`, because the draft says
+The checklist for `src/games/growth-out-of-hand/index.php`. The reference is `src/games/spaceOreMiner/index.php`, because the draft says
 the game is built like it. Counted on 16 Dec 2026 over the 11 finished single-player games, out of 17 folders in
 `src/games/`. If the code has changed since, the code is right.
 

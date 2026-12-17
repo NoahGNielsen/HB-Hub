@@ -1,5 +1,5 @@
 <?php
-// Unit 01's JSON, for farm.js (the page around it is index.php). POST only:
+// Growth out of hand's JSON, for farm.js (the page around it is index.php). POST only:
 //   action=sync, tab (the page's own random id, 32 hex characters), claim=1 on the page's first save (it takes the game
 //   over from any other tab, and makes a new game for someone who has none), from (when the first of the moves was, Unix
 //   ms) and moves (a JSON list of what the player did since the last save, each as a short list with the ms since the one

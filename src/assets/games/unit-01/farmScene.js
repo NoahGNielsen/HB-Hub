@@ -1,4 +1,4 @@
-// Unit 01's picture (games/unit-01/): the patch, the crops and the android on a canvas, in 2.5D. It only draws what it's
+// Growth out of hand's picture (games/growth-out-of-hand/): the patch, the crops and the android on a canvas, in 2.5D. It only draws what it's
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):

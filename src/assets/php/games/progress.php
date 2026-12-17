@@ -12,7 +12,7 @@
 //
 // A game that's open while it's reset has to cope with its row being gone, and not save the old game over the new one:
 // - Ore Mining Inc.'s next save makes a new game, which the page carries on from (hbHubMinerSync()).
-// - Unit 01 stops, as if it was opened in another tab (hbHubFarmSync()).
+// - Growth out of hand stops, as if it was opened in another tab (hbHubFarmSync()).
 // - Pengeby is turned away when it saves a character that isn't the account's any more, and loads the page again
 //   (hbHubPengebySave()).
 // - Matador's game goes on without being saved (hbHubMatadorAutosave()).
@@ -25,7 +25,7 @@ require_once __DIR__ . '/../devSite.php';
 const HBHUB_GAME_PROGRESS = [
     'oreMiningInc' => ['name' => 'Ore Mining Inc.', 'isSave' => true,
         'deletes' => 'Their whole game and their Anomaly times. The parts they gave Project Starbound stay in it.'],
-    'farm' => ['name' => 'Unit 01', 'isSave' => true, 'deletes' => 'Their whole farm.'],
+    'farm' => ['name' => 'Growth out of hand', 'isSave' => true, 'deletes' => 'Their whole farm.'],
     'pengeby' => ['name' => 'Pengeby', 'isSave' => true, 'deletes' => 'Their character, with its coins, things and house.'],
     'matador' => ['name' => 'Matador', 'isSave' => true,
         'deletes' => 'The game saved for them to continue. If it\'s being played right now, it goes on without being saved.'],
@@ -45,7 +45,7 @@ const HBHUB_GAME_PROGRESS = [
  * which of them count as progress (SQL, or left out when they all do)]. A reset deletes them all, but the card only
  * shows the ones that count: some are made before anything has been played.
  *
- * The test sites (dev and dev2) have their own Ore Mining Inc. and Unit 01 saves and only reset those, so trying this
+ * The test sites (dev and dev2) have their own Ore Mining Inc. and Growth out of hand saves and only reset those, so trying this
  * out there never touches a real one. The live site resets both. Every other game is the same one everywhere.
  *
  * @return list<array{0: string, 1: list<int|string>, 2?: string}>

@@ -34,10 +34,10 @@ Last updated 17/12-26
 - **Automatically make a commit after making changes**, with an appropriate commit message. Existing history uses
   short, lowercase, plain-English messages (`added leaderboard`, `QOL update to matador`).
 - `database/migrations/*` is in `.gitignore`, so migrations are never part of a commit.
-- **The dev sites (dev and dev2) share the live database with the main site**, except Ore Mining Inc. and Unit 01
+- **The dev sites (dev and dev2) share the live database with the main site**, except Ore Mining Inc. and Growth out of hand
   saves. In Ore Mining Inc. the dev sites play their own copy of each in `HBHub-MinerDevSaves` (made from the real save the first time a player opens the
   game there, and the same copy on both), and main never reads that table, so new fields in an Ore Mining Inc. save need
-  no care for main's code. Unit 01 does the same with `HBHub-FarmDevSaves`, which starts empty. Anything that should act
+  no care for main's code. Growth out of hand does the same with `HBHub-FarmDevSaves`, which starts empty. Anything that should act
   differently on them asks `hbHubIsDevSite()` (`src/assets/php/devSite.php`, which has the list of hosts; `src/.htaccess` repeats it for the noindex header), never
   the host itself. Code on `dev` and `farming-game` must never break the main site: a
   migration run for dev hits the live data too, so schema changes have to stay backwards compatible with the code on
@@ -73,7 +73,7 @@ Pushing to `main` deploys: [.github/workflows/ftp-upload.yml](.github/workflows/
 ([.github/workflows/ftp-upload-dev.yml](.github/workflows/ftp-upload-dev.yml), to `dev_public/`), and pushing to
 `farming-game` deploys the second one, dev2.noahgajnielsen.dk
 ([.github/workflows/ftp-upload-farming-game.yml](.github/workflows/ftp-upload-farming-game.yml), to `dev2/`). Both use
-the **same database** as the main site, except Ore Mining Inc. and Unit 01 saves, which are kept apart (see Rules). **The
+the **same database** as the main site, except Ore Mining Inc. and Growth out of hand saves, which are kept apart (see Rules). **The
 database is not migrated automatically**: the owner runs the `database/migrations/` files by hand, so tell them when a
 push needs one run first.
 
@@ -88,7 +88,7 @@ src/                     web root (everything here is uploaded)
   assets/php/            all shared PHP (libraries, not pages); game logic in casino/<game>/ and games/<game>/
   assets/js/, assets/css/  one file per page/feature
   assets/games/          third-party games that come as a whole folder of their own (Doom, Minesweeper, Pengeby, Slope),
-                         and Unit 01's JS, CSS and icons (unit-01/; its PHP is in assets/php/games/farm/ like the other games')
+                         and Growth out of hand's JS, CSS and icons (unit-01/; its PHP is in assets/php/games/farm/ like the other games')
 docs/                    public docs (start at docs/index.md)
 config-examples/         hbHubSiteConfig.example.php - template for the real config
 tools/                   console scripts for testing by hand (not uploaded): slotsEffectsTest.js fakes slot wins,
@@ -124,7 +124,7 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Tetris** (the falling-block puzzle; its pages are at `games/tetris/`, but its JS, CSS, PHP library and `HBHub-BlockfallGames` table still carry its old name, Blockfall) is built the same way: the rules are in both `assets/js/blockfall.js` and
   `assets/php/games/blockfall/blockfall.php` ("Rules" part, function by function, whole numbers only, 10 ms ticks), and
   the server replays every input. A rule change goes in both.
-- **Unit 01** (the farming game, `farm` in the code): being built on the `farming-game` branch, the plan is
+- **Growth out of hand** (the farming game, `farm` in the code; it used to be called Unit 01, which is still the android's name and the folder its JS, CSS and icons are in): being built on the `farming-game` branch, the plan is
   `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
   file and `assets/games/unit-01/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
   change goes in both.
