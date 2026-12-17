@@ -1,6 +1,6 @@
 /* Unit 01 (games/unit-01/), the farming game: the farm on its canvas with the tools and seeds under it, the silo and the
    shop beside it, the messages in the corner and the popups. Loaded after casino.css and games.css; farm.js fills it all
-   in. The farm's own colours are in farmScene.js, and the icons' in assets/images/farm/icons.svg. */
+   in. The farm's own colours are in farmScene.js, and the icons' in assets/games/unit-01/icons.svg. */
 .casino.farm {
   --farm-growth: #8fce5a; /* the bars, and what can be bought */
   --farm-shade: rgba(6, 18, 10, 0.45); /* the edges of the farm's picture */

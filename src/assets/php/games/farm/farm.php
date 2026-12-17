@@ -4,7 +4,7 @@
 // 1. The numbers: the crops, what the shop sells and everything else in the rules. This is the only place they're
 //    written. The page gets them all in data-config (hbHubFarmConfig()). The prices are the ones in
 //    docs/plans/farming-game.md.
-// 2. The rules: the same as assets/js/farmRules.js, function for function (its top says what the parts of a game are).
+// 2. The rules: the same as assets/games/unit-01/farmRules.js, function for function (its top says what the parts of a game are).
 //    The page plays by those and sends its moves, and the server plays them again here on the saved game, so a made-up
 //    move changes nothing. A change to the rules goes in both, and tools/farm/parity.mjs checks that both end with
 //    exactly the same game. So everything is a whole number: times in ms, coins in whole coins, prices and bonuses in
@@ -122,7 +122,7 @@ const HBHUB_FARM_SALT_COUNT = 5;
  */
 function hbHubFarmIconsUrl(): string
 {
-    $path = '/assets/images/farm/icons.svg';
+    $path = '/assets/games/unit-01/icons.svg';
     return $path . '?v=' . filemtime($_SERVER['DOCUMENT_ROOT'] . $path);
 }
 

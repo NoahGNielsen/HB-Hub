@@ -87,7 +87,8 @@ src/                     web root (everything here is uploaded)
                          sitemap.xml + llms.txt. Game pages include the games' own rules.php files; update the text when a feature changes
   assets/php/            all shared PHP (libraries, not pages); game logic in casino/<game>/ and games/<game>/
   assets/js/, assets/css/  one file per page/feature
-  assets/games/          third-party games that come as a whole folder of their own (Doom, Minesweeper, Pengeby, Slope)
+  assets/games/          third-party games that come as a whole folder of their own (Doom, Minesweeper, Pengeby, Slope),
+                         and Unit 01's JS, CSS and icons (unit-01/; its PHP is in assets/php/games/farm/ like the other games')
 docs/                    public docs (start at docs/index.md)
 config-examples/         hbHubSiteConfig.example.php - template for the real config
 tools/                   console scripts for testing by hand (not uploaded): slotsEffectsTest.js fakes slot wins,
@@ -125,7 +126,7 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   the server replays every input. A rule change goes in both.
 - **Unit 01** (the farming game, `farm` in the code): being built on the `farming-game` branch, the plan is
   `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
-  file and `assets/js/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
+  file and `assets/games/unit-01/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
   change goes in both.
 - **`userSettings` JSON**: always read with a default - older accounts lack newer keys. `defaultUserSettings.json` /
   `defaultChatSettings.json` document the shape; update them when adding a setting.

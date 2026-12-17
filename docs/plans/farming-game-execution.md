@@ -72,10 +72,10 @@ Phase 3 starts by checking the rest the same way.
 |---|---|
 | `src/assets/php/games/farm/farm.php` | Crops, machines and prices, the server's rules, the replay and the saving (`hbHubFarm*`, `HBHUB_FARM_*`) |
 | `src/assets/php/games/farm/rules.php` | How to play, in Danish, for the game and the docs |
-| `src/assets/js/farmRules.js` | The same rules for the browser, with nothing about the page, so the tests can load it as it is |
-| `src/assets/js/farmScene.js` | The canvas: tiles, crops, android and camera. It only draws |
-| `src/assets/js/farm.js` | Input, shop, popups and saving |
-| `src/assets/css/farm.css` | The page's styles (`farm-*`) |
+| `src/assets/games/unit-01/farmRules.js` | The same rules for the browser, with nothing about the page, so the tests can load it as it is |
+| `src/assets/games/unit-01/farmScene.js` | The canvas: tiles, crops, android and camera. It only draws |
+| `src/assets/games/unit-01/farm.js` | Input, shop, popups and saving |
+| `src/assets/games/unit-01/farm.css` | The page's styles (`farm-*`) |
 | `src/games/unit-01/index.php`, `save.php` | The page and the address it saves to |
 | `tools/farm/` | The rules' tests, the parity test, the sim, the local preview and the draft's economy model |
 

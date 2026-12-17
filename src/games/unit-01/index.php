@@ -22,7 +22,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
-    <link rel="stylesheet" href="/assets/css/farm.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/farm.css') ?>">
+    <link rel="stylesheet" href="/assets/games/unit-01/farm.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.css') ?>">
     <title>Unit 01 - HB Hub</title>
     <meta name="robots" content="noindex">
     <meta name="description" content="Unit 01 on the HB Hub">
@@ -157,8 +157,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         </dialog>
     </main>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>
-    <script src="/assets/js/farmRules.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/farmRules.js') ?>" defer></script>
-    <script src="/assets/js/farmScene.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/farmScene.js') ?>" defer></script>
-    <script src="/assets/js/farm.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/farm.js') ?>" defer></script>
+    <script src="/assets/games/unit-01/farmRules.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmRules.js') ?>" defer></script>
+    <script src="/assets/games/unit-01/farmScene.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmScene.js') ?>" defer></script>
+    <script src="/assets/games/unit-01/farm.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.js') ?>" defer></script>
 </body>
 </html>
