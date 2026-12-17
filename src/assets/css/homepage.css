@@ -131,7 +131,7 @@ html.home {
   overflow: hidden;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-weight: 700;
   text-decoration: none;
 }
@@ -207,7 +207,7 @@ html.home {
 
 .home-btn-primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
@@ -361,7 +361,7 @@ html.home {
   place-items: center;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-weight: 800;
 }
 
@@ -452,8 +452,8 @@ html.home {
   font-weight: 800;
 }
 
-.home-msg-avatar-a { background: #3e7bfa; }
-.home-msg-avatar-b { background: #30a46c; }
+.home-msg-avatar-a { background: #3e7bfa; color: var(--background); }
+.home-msg-avatar-b { background: #30a46c; color: var(--background); }
 .home-msg-avatar-c { background: #8e5bd1; }
 
 /* Someone typing: three bouncing dots */
@@ -646,7 +646,7 @@ html.home {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.7rem;
   letter-spacing: 0.02em;
 }
@@ -729,6 +729,7 @@ html.home {
   margin: 0;
   padding: 10px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   border-radius: 22px;
   background: var(--secondary);
@@ -781,12 +782,13 @@ html.home {
   place-items: center;
   border-radius: 999px;
   background: var(--home-red);
-  color: #fff;
+  color: var(--background);
   font-size: 0.72rem;
   font-weight: 700;
 }
 
 .home-inbox-request {
+  flex-wrap: wrap;
   margin-top: 6px;
   border: 2px dashed color-mix(in srgb, var(--text) 18%, transparent);
 }
@@ -795,7 +797,13 @@ html.home {
   background: color-mix(in srgb, var(--text) 25%, transparent);
 }
 
+/* Let the actions wrap together before they push the unread counts off a narrow screen. */
+.home-inbox-request .home-inbox-text {
+  flex-basis: 10rem;
+}
+
 .home-inbox-actions {
+  margin-left: auto;
   display: flex;
   gap: 6px;
 }
@@ -810,7 +818,7 @@ html.home {
 
 .home-inbox-actions span:first-child {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 /* Casino: a half-moon blackjack table, with a roulette wheel in front of one corner and a piece of a Baccarat
@@ -938,7 +946,7 @@ html.home {
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.8rem;
   font-weight: 800;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
@@ -1199,7 +1207,7 @@ html.home {
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.8rem;
   font-weight: 800;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);

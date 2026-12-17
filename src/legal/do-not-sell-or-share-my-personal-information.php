@@ -30,7 +30,7 @@ $doNotSellHasGpc = trim($_SERVER['HTTP_SEC_GPC'] ?? '') === '1';
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <article class="legal-page" aria-labelledby="do-not-sell-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">

@@ -368,7 +368,7 @@
   overflow: hidden;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -669,7 +669,7 @@
 
 .admin-directions input:checked + .admin-direction {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 .admin-directions input:focus-visible + .admin-direction {
@@ -913,7 +913,7 @@
 
 .admin-alert.is-hot .admin-alert-count {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 .admin-alert.is-zero {

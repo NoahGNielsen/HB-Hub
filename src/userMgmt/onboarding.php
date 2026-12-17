@@ -24,7 +24,8 @@ if (hbHubBannedCookieUserId() !== null):
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main>
+    <a class="skip-link" href="#main-content">Spring til indhold</a>
+    <main id="main-content" tabindex="-1">
         <div class="login">
             <h1>Du kan ikke oprette dig her</h1>
             <p class="onboarding-hint">En konto, der er blevet brugt på denne enhed, er blevet udelukket, så der kan ikke oprettes en ny konto herfra.</p>
@@ -264,7 +265,8 @@ foreach ($onboardingSteps as $index => $step) {
     <meta name="description" content="Opret en gratis HB Hub-konto: du kommer med i din HTX-klasses gruppechat på HANSENBERG og får private beskeder, et casino med legechips, og Matador, skak og UNO.">
 </head>
 <body>
-    <main>
+    <a class="skip-link" href="#main-content">Spring til indhold</a>
+    <main id="main-content" tabindex="-1">
         <form class="onboarding" action="/onboarding<?= htmlspecialchars(hbHubReturnQuery()) ?>" method="post" enctype="multipart/form-data" data-start-step="<?= $onboardingStartStep ?>"
               <?php if ($onboardingDiscordUser !== null && ($onboardingDiscordUser['avatar'] ?? null) !== null && $onboardingAvatarMode !== ONBOARDING_DISABLED && $_SERVER['REQUEST_METHOD'] !== 'POST'): ?>data-discord-avatar="/onboarding?discordAvatar=1"<?php endif; ?>
               data-common-passwords="/assets/commonPasswords.txt?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/commonPasswords.txt') ?>">

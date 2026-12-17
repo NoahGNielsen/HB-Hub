@@ -116,7 +116,7 @@
   align-items: center;
   justify-content: center;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 52px;
   font-weight: 700;
 }
@@ -206,18 +206,16 @@
 
 .profile-btn.is-primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 .profile-btn.is-primary:hover {
   background: color-mix(in srgb, var(--accent) 85%, #000);
 }
 
-/* The chat icon is black - white on the orange button */
 .profile-btn img {
   width: 18px;
   height: 18px;
-  filter: invert(1);
 }
 
 .profile-btn:focus-visible,
@@ -353,7 +351,7 @@ a.profile-status:focus-visible {
 .profile-badge.is-admin {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 /* Their Discord username, with Discord's logo in its blurple (the badge's text stays the normal color) */
@@ -496,7 +494,6 @@ a.profile-status:focus-visible {
 .profile-dialog input[type="text"]:focus,
 .profile-dialog select:focus,
 .profile-dialog textarea:focus {
-  outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }

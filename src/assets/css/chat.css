@@ -96,7 +96,6 @@ body:has(> .chat) {
 
 .chat input:not([type="checkbox"], [type="radio"], [type="color"]):focus,
 .chat textarea:focus {
-  outline: none;
   border-color: var(--accent);
 }
 
@@ -112,7 +111,7 @@ body:has(> .chat) {
   border: none;
   border-radius: 10px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -174,7 +173,7 @@ body:has(> .chat) {
   justify-content: center;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.7rem;
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
@@ -290,6 +289,7 @@ body:has(> .chat) {
 }
 
 .chat-list-item.is-muted .chat-list-unread {
+  color: #fff;
   background: color-mix(in srgb, var(--text) 40%, var(--background));
 }
 
@@ -377,7 +377,7 @@ body:has(> .chat) {
   overflow: hidden;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-weight: 700;
 }
 
@@ -1666,7 +1666,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   box-sizing: border-box;
   border-radius: 3px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.7rem;
   font-weight: 800;
   line-height: 1.3;
@@ -2527,7 +2527,7 @@ a.chat-member:focus-visible {
 /* An admin of the whole site stands out more than a group admin */
 .chat-member-badge.is-site-admin {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 /* The group owner, between a group admin and a site admin */
@@ -2902,6 +2902,7 @@ a.chat-member:focus-visible {
 
 .chat-new-btn.is-danger {
   background: var(--chat-danger);
+  color: #000;
 }
 
 .chat-btn.is-danger {
@@ -3106,7 +3107,7 @@ a.chat-member:focus-visible {
 
 .chat-direction input:checked + .chat-direction-arrow {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 .chat-direction input:focus-visible + .chat-direction-arrow {

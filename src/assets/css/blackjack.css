@@ -692,7 +692,7 @@
   padding: 3px 12px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -717,7 +717,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.8rem;
 }
 
@@ -744,7 +744,7 @@
 
 .bj-badge.is-host {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 /* What the player can do now */
@@ -831,11 +831,11 @@
   transition: transform 0.1s ease;
 }
 
-.bj-chip-10 { --chip-color: #3a7bd5; }
-.bj-chip-50 { --chip-color: #2fa36b; }
+.bj-chip-10 { --chip-color: #3a7bd5; color: #000; }
+.bj-chip-50 { --chip-color: #2fa36b; color: var(--background); }
 .bj-chip-100 { --chip-color: #2f3a4a; }
 .bj-chip-500 { --chip-color: #8e44ad; }
-.bj-chip-1000 { --chip-color: #f2711c; }
+.bj-chip-1000 { --chip-color: #f2711c; color: var(--background); }
 .bj-chip-all-in { --chip-color: #c0392b; font-size: 0.7rem; line-height: 1; } /* the last few chips, all at once */
 
 .bj-chip:hover:not(:disabled) {
@@ -938,7 +938,7 @@
   border: 2px solid transparent;
   border-radius: 12px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font: inherit;
   font-size: 1.05rem;
   font-weight: 700;
@@ -948,7 +948,6 @@
 .bj-move kbd {
   font: inherit;
   font-size: 0.7rem;
-  opacity: 0.75;
 }
 
 .bj-move:hover:not(:disabled) {

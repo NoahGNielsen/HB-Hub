@@ -4161,8 +4161,8 @@ function chatShowPage(response, page, { fromHistory = false, replace = false, re
     chatStart(true);
 
     if (newTextarea && draft !== '' && isSameChat) newTextarea.dispatchEvent(new Event('input', { bubbles: true })); // grows to fit it
-    // Like autofocus does on a page load: straight into the message box - but not on phones and tablets, where that
-    // would pull up the keyboard. Keyboard focus that was on a chat in the list stays there.
+    // After swapping chats, go to the message box unless that would open a touch keyboard.
+    // On the initial page load the skip link gets the first Tab instead.
     const focusedChat = focusedChatId !== undefined ? newList?.querySelector(`[data-chat-id="${focusedChatId}"] a`) : null;
     if (focusedChat && !newTextarea) focusedChat.focus({ preventScroll: true });
     else if (newTextarea && !window.matchMedia('(hover: none)').matches) newTextarea.focus({ preventScroll: true });

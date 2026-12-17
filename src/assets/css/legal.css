@@ -287,12 +287,12 @@
 .legal-body .legal-links .legal-links-home {
   margin-left: auto;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 .legal-body .legal-links .legal-links-home:hover {
   background: color-mix(in srgb, var(--accent) 85%, #fff);
-  color: #fff;
+  color: var(--background);
 }
 
 /* ---------- Legal pages: smaller screens ---------- */
@@ -682,7 +682,7 @@
   padding: 5px 12px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.9rem;
   font-weight: 800;
   letter-spacing: -0.01em;

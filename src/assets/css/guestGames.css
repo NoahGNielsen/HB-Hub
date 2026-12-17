@@ -12,6 +12,13 @@
   white-space: nowrap;
 }
 
+/* These boards can be wider than a phone. Keep the page in the viewport and let the
+   Minesweeper board use its own horizontal scrollbar. The usual .casino max-width still applies. */
+.home-body > main.minesweeper,
+.home-body > main.blockfall {
+  width: 100%;
+}
+
 /* The breadcrumbs (homepage.css) in a game's page, as close to its title as the members' back link (.casino-back) */
 main > .home-crumbs {
   margin-bottom: 12px;

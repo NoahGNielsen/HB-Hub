@@ -537,6 +537,35 @@ html {
   font-feature-settings: "lnum" 1;
 }
 
+/* Keep the first Tab stop above both the sticky public header and the fixed app navigation. */
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  inset: 8px 8px auto;
+  text-align: center;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 700;
+  text-decoration: none;
+  translate: 0 calc(-100% - 16px);
+}
+
+.skip-link:focus {
+  translate: none;
+}
+
+/* A default keyboard ring for controls without their own focus treatment. */
+:is(a[href], button, input, select, textarea, summary, [role="button"], [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+html:not(.home) #main-content {
+  scroll-margin-top: var(--nav-top-h, 0px);
+}
+
 /* Site footer (assets/php/footer.php) - pushed to the bottom of the screen when the page is short */
 body:has(> .site-footer) {
   display: flex;
@@ -559,7 +588,9 @@ body:has(> .site-footer) {
 
 .site-footer-links {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 20px;
 }
 
 .site-footer-links a {
@@ -621,7 +652,7 @@ body:has(> .site-footer) {
   padding: 10px 18px;
   border-radius: 10px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-weight: 600;
   text-decoration: none;
 }
@@ -778,7 +809,7 @@ body:has(> .site-footer) {
   border: none;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -864,7 +895,7 @@ body:has(> .site-footer) {
 .app-prompt-btn-primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 .app-prompt-btn:hover {

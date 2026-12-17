@@ -95,6 +95,10 @@ $headerKeywords = array_unique([
      Left out when "Error reports" is off in the settings (hbHubErrorReportsOn()). -->
 <script src="/assets/js/watchdog.js?v=<?= filemtime(__DIR__ . '/../js/watchdog.js') ?>" defer></script>
 <?php endif; ?>
+<?php if (empty($headerHomeNav) || isset($guestGame)): ?>
+<!-- The app and individual games each supply their own main element. -->
+<script src="/assets/js/skipLink.js?v=<?= filemtime(__DIR__ . '/../js/skipLink.js') ?>" defer></script>
+<?php endif; ?>
 <!-- How much the games move and glow (effects.js). Before the pages' own scripts, so the games' own can read it. -->
 <meta name="hbhub-effects" content="<?= htmlspecialchars($headerEffects) ?>">
 <script src="/assets/js/effects.js?v=<?= filemtime(__DIR__ . '/../js/effects.js') ?>" defer></script>

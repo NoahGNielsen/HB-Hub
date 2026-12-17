@@ -142,7 +142,7 @@ body {
   border: 2px solid var(--nav-bg); /* the bar's colour, so it's cut out of the icon */
   border-radius: 999px;
   background: #e5484d;
-  color: #fff;
+  color: var(--background);
   font-size: 0.65rem;
   font-weight: 700;
   line-height: 1;
@@ -216,7 +216,6 @@ body {
 
 a.nav-notification:hover,
 a.nav-notification:focus-visible {
-  outline: none;
   background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
@@ -240,7 +239,7 @@ a.nav-notification.is-unread:focus-visible {
   overflow: hidden;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-weight: 700;
 }
 
@@ -250,11 +249,10 @@ a.nav-notification.is-unread:focus-visible {
   object-fit: cover;
 }
 
-/* The icon of the part of the site it's from (a black PNG, made white on the accent colour) */
+/* The icon of the part of the site it's from, on the same orange as initials */
 .nav-notification-avatar img.nav-notification-icon {
   width: 20px;
   height: 20px;
-  filter: invert(1);
 }
 
 .nav-notification-text {
@@ -276,7 +274,7 @@ a.nav-notification.is-unread:focus-visible {
   border: 0;
   border-radius: 6px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
@@ -285,7 +283,6 @@ a.nav-notification.is-unread:focus-visible {
 
 .nav-notification-action:hover,
 .nav-notification-action:focus-visible {
-  outline: none;
   background: color-mix(in srgb, var(--accent) 85%, #000);
 }
 
@@ -719,7 +716,7 @@ a.nav-notification.is-unread:focus-visible {
 
 .tasks-task.is-done:not(.is-collected) .tasks-collect {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   cursor: pointer;
   animation: tasks-ready 1.8s ease-in-out infinite;
 }
@@ -1212,7 +1209,7 @@ a.nav-notification.is-unread:focus-visible {
   align-items: center;
   justify-content: center;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-weight: 700;
 }
 
@@ -1227,7 +1224,7 @@ a.nav-notification.is-unread:focus-visible {
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-weight: 700;
   text-decoration: none;
 }

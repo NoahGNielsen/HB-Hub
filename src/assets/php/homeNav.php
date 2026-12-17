@@ -15,6 +15,7 @@ if ($homeNavUser !== null && $homeNavSectionBase === '/') {
     $homeNavSectionBase = '/?home'; // or the frontpage would send them on to the chat
 }
 ?>
+<a class="skip-link" href="#main-content" lang="da">Spring til indhold</a>
 <header class="home-nav">
     <?php // The logo goes to the frontpage for visitors and to the chat for logged in users, who'd be sent there from the frontpage anyway ?>
     <a class="home-brand" href="<?= $homeNavUser !== null ? '/chat/' : '/' ?>" aria-label="<?= $homeNavUser !== null ? 'HB Hub, chat' : 'HB Hub, forside' ?>">

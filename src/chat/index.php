@@ -2424,7 +2424,7 @@ if ($isPoll) {
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <!-- data-jxl-worker: the script that turns pictures into JPEG XL, and draws JPEG XL ones in browsers that can't (chat.js).
          data-video-worker: the one that turns videos into WebM + VP9 before they're sent. -->
-    <main class="chat<?= $openChat !== null ? ' has-open-chat' : '' ?>"
+    <main id="main-content" tabindex="-1" class="chat<?= $openChat !== null ? ' has-open-chat' : '' ?>"
           data-jxl-worker="/assets/js/chatJxlWorker.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/chatJxlWorker.js') ?>"
           data-video-worker="/assets/js/chatVideoWorker.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/chatVideoWorker.js') ?>">
         <h1 class="chat-visually-hidden">Chat</h1>
@@ -2637,7 +2637,7 @@ if ($isPoll) {
                     <label class="chat-visually-hidden" for="chat-message">Message</label>
                     <textarea id="chat-message" name="message" rows="1" maxlength="<?= HBHUB_CHAT_MESSAGE_MAX ?>" required data-format-target
                               data-mentions="<?= htmlspecialchars(json_encode($openChatMentionChoices, JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
-                              placeholder="Message <?= htmlspecialchars($openChat['chatTitle']) ?>" autofocus></textarea>
+                              placeholder="Message <?= htmlspecialchars($openChat['chatTitle']) ?>"></textarea>
                     <!-- Emoji picker: a popup above the button, filled by chat.js. Hidden on phones, which have emoji on their keyboard. -->
                     <div class="chat-emoji">
                         <button type="button" class="chat-icon-btn" aria-label="Emoji" title="Emoji"

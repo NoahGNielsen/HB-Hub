@@ -44,7 +44,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <!-- Hero: dark like the frontpage's, with the icons stuck on like stickers -->
         <section class="home-hero credits-hero" aria-labelledby="credits-title">
             <div class="home-hero-glow" aria-hidden="true"></div>

@@ -135,7 +135,7 @@
   overflow: hidden;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 1.1rem;
   font-weight: 700;
 }
@@ -240,7 +240,7 @@
 
 .settings-menu-count.is-new {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -387,7 +387,6 @@
 .settings input[type="search"]:focus,
 .settings select:focus,
 .settings textarea:focus {
-  outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }
@@ -767,7 +766,7 @@
   align-items: center;
   justify-content: center;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 40px;
   font-weight: 700;
 }
@@ -1297,7 +1296,7 @@
 
 .settings-direction input:checked + .settings-direction-arrow {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 .settings-direction input:focus-visible + .settings-direction-arrow {
@@ -1516,7 +1515,7 @@
   overflow: hidden;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 1.4rem;
   font-weight: 700;
 }
@@ -1646,7 +1645,7 @@
 
 .settings-tab.is-active .settings-tab-icon {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
@@ -2001,7 +2000,7 @@
 .settings-btn-primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 .settings-btn-primary:hover {
@@ -2137,13 +2136,13 @@
   .settings-menu-link.is-active,
   .settings-menu-link[aria-current="page"] {
     background: var(--accent);
-    color: #fff;
+    color: var(--background);
   }
 
   .settings-menu-link.is-active .settings-menu-count,
   .settings-menu-link[aria-current="page"] .settings-menu-count {
-    background: rgba(0, 0, 0, 0.2);
-    color: #fff;
+    background: rgba(0, 0, 0, 0.12);
+    color: var(--background);
   }
 
   .settings-content {

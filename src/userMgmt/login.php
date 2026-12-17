@@ -40,6 +40,19 @@ $loginError = match ($_SERVER['REQUEST_METHOD'] === 'GET' ? ($_GET['discord'] ??
 };
 
 /**
+ * The same way back to the frontpage on the password, reset and two-factor forms.
+ */
+function loginHeading(string $title): void
+{
+    ?>
+    <div class="login-heading">
+        <a href="/" aria-label="HB Hub, forside"><img src="/assets/images/favicon.svg" alt="" width="46" height="46"></a>
+        <h1><?= htmlspecialchars($title) ?></h1>
+    </div>
+    <?php
+}
+
+/**
  * Logged in, so on to where they were headed with the "welcome back" toast ($toast, a key in HBHUB_TOASTS).
  */
 function loginDone(string $toast = 'login'): never
@@ -142,7 +155,8 @@ $loginIsTotpStep = $loginReset === null && loginPendingUserId() !== null;
     <meta name="description" content="Log ind på HB Hub, den elevlavede chat-, casino- og spilside for HANSENBERG Tekniske Gymnasium (HTX): din klassechat, private beskeder, legechips og spil.">
 </head>
 <body>
-    <main>
+    <a class="skip-link" href="#main-content">Spring til indhold</a>
+    <main id="main-content" tabindex="-1">
         <?php if ($loginReset !== null): ?>
         <?php
         $resetMin = $loginPasswordPolicy['minLength'];
@@ -150,7 +164,7 @@ $loginIsTotpStep = $loginReset === null && loginPendingUserId() !== null;
         ?>
         <!-- A site admin reset the password: choosing a new one. login.js ticks off the rules as they're met. -->
         <form class="login login-reset" action="/login<?= htmlspecialchars(hbHubReturnQuery()) ?>" method="post">
-            <h1>Vælg en ny adgangskode</h1>
+            <?php loginHeading('Vælg en ny adgangskode'); ?>
             <input type="hidden" name="action" value="resetPassword">
             <!-- A username field too, so a password manager saves the new password under the right name -->
             <input type="text" name="name" value="<?= htmlspecialchars($loginReset['userName']) ?>" autocomplete="username" readonly hidden>
@@ -174,7 +188,7 @@ $loginIsTotpStep = $loginReset === null && loginPendingUserId() !== null;
                 <div class="onboarding-field">
                     <label for="login-new-password">Ny adgangskode</label>
                     <div class="onboarding-input-wrap">
-                        <input type="password" id="login-new-password" name="newPassword" minlength="<?= $resetMin ?>" maxlength="72" required autocomplete="new-password" autofocus
+                        <input type="password" id="login-new-password" name="newPassword" minlength="<?= $resetMin ?>" maxlength="72" required autocomplete="new-password"
                                aria-describedby="login-reset-rules" data-min-length="<?= $resetMin ?>">
                     </div>
                 </div>
@@ -214,13 +228,13 @@ $loginIsTotpStep = $loginReset === null && loginPendingUserId() !== null;
         </form>
         <?php elseif ($loginIsTotpStep): ?>
         <form class="login login-totp" action="/login<?= htmlspecialchars(hbHubReturnQuery()) ?>" method="post">
-            <h1>Totrinslogin</h1>
+            <?php loginHeading('Totrinslogin'); ?>
 
             <section class="onboarding-step" aria-labelledby="login-q3">
                 <h2 id="login-q3"><label for="login-code">Skriv koden fra din godkendelsesapp</label></h2>
                 <div class="onboarding-input-wrap">
                     <input type="text" id="login-code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" required
-                           autocomplete="one-time-code" autofocus aria-describedby="login-code-hint">
+                           autocomplete="one-time-code" aria-describedby="login-code-hint">
                 </div>
                 <p class="onboarding-hint" id="login-code-hint">Den 6-cifrede kode til HB Hub. Den skifter hvert 30. sekund.</p>
             </section>
@@ -240,20 +254,20 @@ $loginIsTotpStep = $loginReset === null && loginPendingUserId() !== null;
         </form>
         <?php else: ?>
         <form class="login" action="/login<?= htmlspecialchars(hbHubReturnQuery()) ?>" method="post">
-            <h1>Velkommen tilbage!</h1>
+            <?php loginHeading('Velkommen tilbage!'); ?>
 
             <section class="onboarding-step" aria-labelledby="login-q1">
                 <h2 id="login-q1"><label for="login-name">Hvad er dit brugernavn?</label></h2>
                 <div class="onboarding-input-wrap">
                     <input type="text" id="login-name" name="name" maxlength="35" required autocomplete="username" aria-describedby="login-name-about"
-                           value="<?= htmlspecialchars($loginName) ?>"<?= $loginName === '' ? ' autofocus' : '' ?>>
+                           value="<?= htmlspecialchars($loginName) ?>">
                 </div>
             </section>
 
             <section class="onboarding-step onboarding-reveal" aria-labelledby="login-q2" data-password-step>
                 <h2 id="login-q2"><label for="login-password">Hvad er din adgangskode?</label></h2>
                 <div class="onboarding-input-wrap">
-                    <input type="password" id="login-password" name="password" maxlength="72" required autocomplete="current-password"<?= $loginName !== '' ? ' autofocus' : '' ?>>
+                    <input type="password" id="login-password" name="password" maxlength="72" required autocomplete="current-password">
                 </div>
                 <!-- There's no reset by email (accounts have none), so it says who to ask: an admin resets it on /admin/user,
                      and then the name leads to choosing a new password here (assets/php/passwordReset.php) -->

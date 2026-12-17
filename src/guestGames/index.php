@@ -44,7 +44,7 @@ $playStructuredData = json_encode([
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <header class="legal-hero">
             <div class="legal-hero-inner">
                 <?= hbHubBreadcrumbs([['Gratis spil', '/play']], $hbHubUser !== null) ?>

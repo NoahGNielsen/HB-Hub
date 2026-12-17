@@ -544,11 +544,11 @@
 }
 
 /* The same colours as the chips at the other tables */
-.sl-chip-10 { --chip-color: #3a7bd5; }
-.sl-chip-50 { --chip-color: #2fa36b; }
+.sl-chip-10 { --chip-color: #3a7bd5; color: #000; }
+.sl-chip-50 { --chip-color: #2fa36b; color: var(--background); }
 .sl-chip-100 { --chip-color: #2f3a4a; }
 .sl-chip-500 { --chip-color: #8e44ad; }
-.sl-chip-1000 { --chip-color: #f2711c; }
+.sl-chip-1000 { --chip-color: #f2711c; color: var(--background); }
 .sl-chip-all-in { --chip-color: #c0392b; font-size: 0.6rem; line-height: 1; }
 
 /* A big round button, like the one on a real machine */

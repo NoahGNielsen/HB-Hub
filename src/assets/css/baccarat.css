@@ -511,7 +511,7 @@
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -536,7 +536,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.8rem;
 }
 
@@ -564,7 +564,7 @@
 
 .bac-badge.is-host {
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
 }
 
 /* Betting */
@@ -702,7 +702,7 @@
   border: 2px dashed rgba(255, 255, 255, 0.8);
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--background);
   font-size: 0.85rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -754,10 +754,10 @@
 }
 
 .bac-chip-10 { --chip-color: #5b6b82; }
-.bac-chip-50 { --chip-color: #2fa36b; }
+.bac-chip-50 { --chip-color: #2fa36b; color: var(--background); }
 .bac-chip-100 { --chip-color: #2f3a4a; }
 .bac-chip-500 { --chip-color: #8e44ad; }
-.bac-chip-1000 { --chip-color: #f2711c; }
+.bac-chip-1000 { --chip-color: #f2711c; color: var(--background); }
 .bac-chip-all-in { --chip-color: #c0392b; font-size: 0.7rem; line-height: 1; } /* the last few chips, all at once */
 
 /* The chip a tap puts down is lifted, with a ring round it */

@@ -25,6 +25,7 @@ require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/userAvatar.php';
 require_once __DIR__ . '/userSettings.php';
 $navUser = $hbHubUser ?? null;
+$navDanish = ($headerLocale ?? null) === 'da_DK';
 $navSettings = hbHubUserSettings($navUser['userSettings'] ?? null);
 $navNotify = ($navSettings['notifications'] ?? false) === true;
 $navSound = ($navSettings['notificationSound'] ?? false) === true;
@@ -77,10 +78,11 @@ $navFeedbackHref = $navOnFeedback
     ? $_SERVER['REQUEST_URI']
     : HBHUB_FEEDBACK_PAGE . ($navFeedbackFrom !== null ? '?from=' . rawurlencode($navFeedbackFrom) : '');
 ?>
+<a class="skip-link" href="#main-content"><?= $navDanish ? 'Spring til indhold' : 'Skip to content' ?></a>
 <header class="nav-top">
     <?php // Logged in users' logo goes to the chat (the frontpage would send them there anyway). On the chat itself a
     // double click goes to the frontpage instead (/?home, navBrand.js), as the redirect would otherwise make it unreachable. ?>
-    <a class="nav-brand" href="<?= $navUser !== null ? '/chat/' : '/' ?>" aria-label="<?= $navUser !== null ? 'HB Hub, chat' : 'HB Hub, frontpage' ?>"<?=
+    <a class="nav-brand" href="<?= $navUser !== null ? '/chat/' : '/' ?>" aria-label="<?= $navUser !== null ? 'HB Hub, chat' : ($navDanish ? 'HB Hub, forside' : 'HB Hub, frontpage') ?>"<?=
         $navUser !== null && $navSection === 'chat' ? ' data-nav-brand-home="/?home"' : '' ?>>
         <span class="nav-brand-mark" aria-hidden="true">HB</span>
         <span class="nav-brand-name">Hub</span>
@@ -127,7 +129,7 @@ $navFeedbackHref = $navOnFeedback
             </div>
         <?php endif; ?>
         <?php if ($navUser === null): ?>
-            <a class="nav-login" href="/login?return=<?= htmlspecialchars(rawurlencode($_SERVER['REQUEST_URI'] ?? '/')) ?>">Log in</a>
+            <a class="nav-login" href="/login?return=<?= htmlspecialchars(rawurlencode($_SERVER['REQUEST_URI'] ?? '/')) ?>"><?= $navDanish ? 'Log ind' : 'Log in' ?></a>
         <?php else: ?>
             <a class="nav-icon-btn nav-avatar-btn" href="/profile" aria-label="Your profile" title="Your profile">
                 <?php if ($navAvatarSrc !== null): ?>

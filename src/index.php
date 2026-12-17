@@ -108,7 +108,7 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
 <body class="home-body">
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <!-- Hero: always dark, like the app's bars. "home-front-hero" takes the shared hero's orange glow away
              (credits.php keeps it), so the only thing moving up here is the group chat. -->
         <section class="home-hero home-front-hero" aria-labelledby="home-title">

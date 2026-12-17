@@ -42,7 +42,7 @@ if ($docsPath !== $docsSectionHome) {
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <article class="legal-page docs-page" aria-labelledby="docs-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">

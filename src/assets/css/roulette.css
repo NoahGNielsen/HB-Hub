@@ -556,11 +556,11 @@
 }
 
 /* The chips' colours, the same as at the Blackjack tables. After .rl-chip and .rl-marker, so these win. */
-.rl-chip-10 { --chip-color: #3a7bd5; }
-.rl-chip-50 { --chip-color: #2fa36b; }
+.rl-chip-10 { --chip-color: #3a7bd5; color: #000; }
+.rl-chip-50 { --chip-color: #2fa36b; color: var(--background); }
 .rl-chip-100 { --chip-color: #2f3a4a; }
 .rl-chip-500 { --chip-color: #8e44ad; }
-.rl-chip-1000 { --chip-color: #f2711c; }
+.rl-chip-1000 { --chip-color: #f2711c; color: var(--background); }
 .rl-chip-all-in { --chip-color: #c0392b; font-size: 0.7rem; line-height: 1; } /* the last few chips, all at once */
 
 .rl-bet-line {
