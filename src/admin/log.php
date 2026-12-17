@@ -15,6 +15,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/admin.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/block.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/progress.php'; // the names of the games that were reset
 
 const ADMIN_LOG_SHOWN = 50; // per page
 
@@ -112,6 +113,10 @@ function adminLogText(array $entry): string
             : ($amount > 0 ? 'Gave {user} ' . $amount . ' more attachment ' . ($amount === 1 ? 'ticket' : 'tickets')
                 : 'Took ' . -$amount . ' attachment ' . ($amount === -1 ? 'ticket' : 'tickets') . ' from {user}')
             . (isset($data['total']) ? ' (' . (int) $data['total'] . ' in all now)' : ''),
+        'user.games' => is_array($data['games'] ?? null) && $data['games'] !== []
+            ? 'Reset {user}\'s progress in ' . implode(', ', array_map(
+                fn (mixed $game): string => is_string($game) ? HBHUB_GAME_PROGRESS[$game]['name'] ?? $game : '?', $data['games']))
+                . (!empty($data['testSite']) ? ' (from a test site, where Ore Mining Inc. and Unit 01 have their own saves)' : '') : null,
         'watchdog.clear' => isset($data['count'])
             ? 'Cleared the browser error reports (' . number_format((int) $data['count']) . ((int) $data['count'] === 1 ? ' report)' : ' reports)') : null,
         'chat.background' => !empty($data['reset']) ? 'Reset the background of {chat}' : null,

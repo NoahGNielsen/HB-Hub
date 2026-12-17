@@ -55,6 +55,7 @@ const ADMIN_LOG_ACTIONS = [
     'user.attachment' => 'Deleted an attachment from {user}',
     'user.attachments' => 'Deleted all of {user}\'s attachments',
     'user.tickets' => 'Changed {user}\'s attachment tickets',
+    'user.games' => 'Reset {user}\'s progress in games',
     'user.delete' => 'Deleted {user}\'s account',
     'person.view' => 'Opened the person page of {user} (every account used in the same browsers)',
     'message.delete' => 'Deleted a message from {user} in {chat}',

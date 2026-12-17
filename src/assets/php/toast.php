@@ -48,6 +48,8 @@ const HBHUB_TOASTS = [
     'adminAttachmentsDeleted' => 'All of the user\'s attachments have been deleted, and their tickets are free again.',
     'adminTicketsAdded' => 'The tickets have been added.',
     'adminTicketsRevoked' => 'The tickets have been taken away.',
+    'adminGamesReset' => 'Their progress has been reset.',
+    'adminGamesNothing' => 'Nothing was reset: there was nothing saved.',
     'adminAccountDeleted' => 'The account has been deleted.',
     // A person's accounts at once (admin/person.php, or a switch on admin/user.php)
     'adminBannedAll' => 'The accounts have been banned.',

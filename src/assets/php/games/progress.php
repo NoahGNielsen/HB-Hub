@@ -1,0 +1,140 @@
+<?php
+// What each game has saved about a player, and resetting it: the Games card on a user's admin panel (admin/user.php),
+// one game at a time or all of them. The admin log (admin/log.php) gets the games' names from here too.
+//
+// EVERY GAME THAT SAVES SOMETHING ABOUT ONE PLAYER HAS TO BE HERE. A new game, or a new table for one that's here, goes
+// in both HBHUB_GAME_PROGRESS (what the card says) and hbHubGameProgressRows() (the rows that are deleted).
+//
+// Not in here, as there's nothing of the player's own to reset on the server:
+// - Solitaire and Doom, which only save in the player's browser.
+// - The results of games against others (chess, Matador, UNO, Battleships, Doodle Chain): they're what happened in a
+//   game other people were in too. Chips are changed under Casino on the same page.
+//
+// A game that's open while it's reset has to cope with its row being gone, and not save the old game over the new one:
+// - Ore Mining Inc.'s next save makes a new game, which the page carries on from (hbHubMinerSync()).
+// - Unit 01 stops, as if it was opened in another tab (hbHubFarmSync()).
+// - Pengeby is turned away when it saves a character that should be there but isn't, and starts over (hbHubPengebySave()).
+// - Matador's game goes on without being saved (hbHubMatadorAutosave()).
+// - The rest answer notFound for a game that's gone, like for one that was never theirs.
+require_once __DIR__ . '/../devSite.php';
+
+// Key (the form's `game` field, and what the admin log keeps, so never change one) => its name, what a reset deletes,
+// and 'isSave' when there's one saved game to show instead of how many games they've played
+const HBHUB_GAME_PROGRESS = [
+    'oreMiningInc' => ['name' => 'Ore Mining Inc.', 'isSave' => true,
+        'deletes' => 'Their whole game and their Anomaly times. The parts they gave Project Starbound stay in it.'],
+    'farm' => ['name' => 'Unit 01', 'isSave' => true, 'deletes' => 'Their whole farm.'],
+    'pengeby' => ['name' => 'Pengeby', 'isSave' => true, 'deletes' => 'Their character, with its coins, things and house.'],
+    'matador' => ['name' => 'Matador', 'isSave' => true,
+        'deletes' => 'The game saved for them to continue. If it\'s being played right now, it goes on without being saved.'],
+    'wordle' => ['name' => 'Wordle', 'isSave' => false,
+        'deletes' => 'Their daily games, with their stats and streak, and their random words. Today\'s word stays, so they can\'t guess it twice.'],
+    'minesweeper' => ['name' => 'Minesweeper', 'isSave' => false, 'deletes' => 'Every game, with their times.'],
+    'sudoku' => ['name' => 'Sudoku', 'isSave' => false, 'deletes' => 'Every game, with their times.'],
+    'colorConnect' => ['name' => 'Color Connect', 'isSave' => false, 'deletes' => 'Every game, with their times.'],
+    'snake' => ['name' => 'Snake', 'isSave' => false, 'deletes' => 'Every game, with their scores.'],
+    'tetris' => ['name' => 'Tetris', 'isSave' => false, 'deletes' => 'Every game, with their scores.'],
+    'slope' => ['name' => 'Slope', 'isSave' => false,
+        'deletes' => 'Every game, with their scores. The best score Slope itself shows is in their browser and stays.'],
+];
+
+/**
+ * The user's rows for a game (a key of HBHUB_GAME_PROGRESS): a list of [the table and WHERE as SQL, its parameters],
+ * which is both counted and deleted.
+ *
+ * The test sites (dev and dev2) have their own Ore Mining Inc. and Unit 01 saves and only reset those, so trying this
+ * out there never touches a real one. The live site resets both. Every other game is the same one everywhere.
+ *
+ * @return list<array{0: string, 1: list<int|string>}>
+ */
+function hbHubGameProgressRows(string $game, int $userId): array
+{
+    $isDev = hbHubIsDevSite();
+    switch ($game) {
+        case 'oreMiningInc':
+            // The test copy first, like hbHubMinerSync() locks them, so the two never wait on each other
+            $rows = [['`HBHub-MinerDevSaves` WHERE userId = ?', [$userId]]];
+            return $isDev ? $rows : [...$rows,
+                ['`HBHub-MinerSaves` WHERE userId = ?', [$userId]],
+                ['`HBHub-MinerAnomalyTimes` WHERE timeUserId = ?', [$userId]]];
+        case 'farm':
+            $rows = [['`HBHub-FarmDevSaves` WHERE userId = ?', [$userId]]];
+            return $isDev ? $rows : [...$rows, ['`HBHub-FarmSaves` WHERE userId = ?', [$userId]]];
+        case 'pengeby':
+            return [['`HBHub-PengebySaves` WHERE userId = ?', [$userId]]];
+        case 'matador':
+            return [['`HBHub-MatadorSaves` WHERE userId = ?', [$userId]]];
+        case 'wordle':
+            require_once __DIR__ . '/wordle/wordle.php'; // which day it is in Wordle
+            return [
+                ['`HBHub-WordleGames` WHERE userId = ? AND gameDate < ?', [$userId, hbHubWordleToday()]],
+                ['`HBHub-WordleRandomGames` WHERE userId = ?', [$userId]],
+            ];
+        case 'minesweeper':
+            return [['`HBHub-MinesweeperGames` WHERE userId = ?', [$userId]]];
+        case 'sudoku':
+            return [['`HBHub-SudokuGames` WHERE userId = ?', [$userId]]];
+        case 'colorConnect':
+            return [['`HBHub-ColorConnectGames` WHERE userId = ?', [$userId]]];
+        case 'snake':
+            return [['`HBHub-SnakeGames` WHERE userId = ?', [$userId]]];
+        case 'tetris':
+            return [['`HBHub-BlockfallGames` WHERE userId = ?', [$userId]]]; // Tetris's old name
+        case 'slope':
+            return [['`HBHub-SlopeGames` WHERE userId = ?', [$userId]]];
+    }
+    throw new InvalidArgumentException('No such game: ' . $game);
+}
+
+/**
+ * How many rows each game has saved about the user, for every key of HBHUB_GAME_PROGRESS. 0 is nothing to reset.
+ *
+ * @return array<string, int>
+ */
+function hbHubGameProgress(PDO $db, int $userId): array
+{
+    $saved = [];
+    foreach (array_keys(HBHUB_GAME_PROGRESS) as $game) {
+        $saved[$game] = 0;
+        foreach (hbHubGameProgressRows($game, $userId) as [$from, $params]) {
+            $statement = $db->prepare('SELECT COUNT(*) FROM ' . $from);
+            $statement->execute($params);
+            $saved[$game] += (int) $statement->fetchColumn();
+        }
+    }
+    return $saved;
+}
+
+/**
+ * Resets the user's progress in $games (keys of HBHUB_GAME_PROGRESS), so each starts from nothing the next time they
+ * play it. It can't be undone. Call it in a transaction, so they're all reset or none of them.
+ *
+ * @param list<string> $games
+ * @return list<string> the ones that had something to reset
+ */
+function hbHubGameProgressReset(PDO $db, int $userId, array $games): array
+{
+    $reset = [];
+    foreach ($games as $game) {
+        $deleted = 0;
+        foreach (hbHubGameProgressRows($game, $userId) as [$from, $params]) {
+            $statement = $db->prepare('DELETE FROM ' . $from);
+            $statement->execute($params);
+            $deleted += $statement->rowCount();
+        }
+        if ($deleted === 0) {
+            continue;
+        }
+        $reset[] = $game;
+
+        // With no row, a test site copies the real save the next time the game is opened there (hbHubMinerSync()), so a
+        // new game is put in its place. No tab has the id '', so a page that has the old one open stops.
+        if ($game === 'oreMiningInc' && hbHubIsDevSite()) {
+            require_once __DIR__ . '/spaceOreMiner/miner.php';
+            $db->prepare('INSERT INTO `HBHub-MinerDevSaves` (userId, saveState, saveTab, saveStartTimestamp, saveUpdatedTimestamp)
+                VALUES (?, ?, \'\', UTC_TIMESTAMP(), UTC_TIMESTAMP())')
+                ->execute([$userId, hbHubMinerEncode(hbHubMinerNewState(hbHubMinerNow()))]);
+        }
+    }
+    return $reset;
+}

@@ -25,6 +25,12 @@ Last updated 17/12-26
   `19 October 2026`. `HBHUB_TERMS_UPDATED` and `HBHUB_PRIVACY_UPDATED` are the exception: they live in
   `src/assets/php/legalUpdated.php`, because a new date there also shows everyone who agreed to the old version a "has
   been updated" box (`cornerBoxes.js`). When it's unclear whether a page needs a change, update it anyway or tell the owner.
+- **When you add or change a game, update the admin panel's reset button too.** Reset and Reset all games (the Games card
+  on a user's admin panel page) delete what's listed in `src/assets/php/games/progress.php`. Any game that saves
+  something about one player on the server has to be in both `HBHUB_GAME_PROGRESS` and `hbHubGameProgressRows()` there, so
+  a new game, a new table or column outside its save, or a renamed or removed one means updating that file in the same commit.
+  Also check that a page with the game open can't save the old progress back after a reset, and update the text about
+  resetting in `docs/features/admin.md` and `privacy.php` ("nulstille dine fremskridt").
 - **Automatically make a commit after making changes**, with an appropriate commit message. Existing history uses
   short, lowercase, plain-English messages (`added leaderboard`, `QOL update to matador`).
 - `database/migrations/*` is in `.gitignore`, so migrations are never part of a commit.

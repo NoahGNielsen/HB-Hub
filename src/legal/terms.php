@@ -329,7 +329,7 @@ function termsNumber(int $number): string
                         <ul>
                             <li>slette beskeder, vedhæftede filer, billeder og grupper, løsne fastgjorte beskeder og ændre eller fjerne navne, bioer og statusser,</li>
                             <li>bandlyse slettede profil- og bannerbilleder, så de ikke kan bruges igen,</li>
-                            <li>nulstille eller fratage chips, fjerne resultater fra ranglisterne og fratage billetter til vedhæftede filer,</li>
+                            <li>nulstille eller fratage chips, nulstille fremskridt i spil, fjerne resultater fra ranglisterne og fratage billetter til vedhæftede filer,</li>
                             <li>blokere Casino og Spil for kontoen. En sådan blokering kan kun ophæves af en admin,</li>
                             <li>
                                 spøgelsesudelukke kontoen midlertidigt eller permanent uden at give besked. Chatten virker normalt for
