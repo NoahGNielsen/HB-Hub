@@ -26,15 +26,21 @@ const HBHUB_FARM_SIZES = [[3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5], [6, 6]
 // crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
 // thousandths of a factory's storage one of them takes up. regrow and times: ripe again after that long, that many times.
 // noWater: always grows at full speed. The order is the one they're shown in, and the hot crop is picked from it, so a new
-// crop changes which one is hot. The id is also the name of its icon in icons.svg.
+// crop changes which one is hot. They're listed in the order they open in, which the page counts on. The id is also the name
+// of its icon in icons.svg, unless it has an icon: the ones without a drawing of their own yet borrow the Seed Bag's.
 const HBHUB_FARM_CROPS = [
     'wheat' => ['name' => 'Wheat', 'unlock' => 0, 'seed' => 0, 'grow' => 15000, 'sells' => 2, 'count' => [1, 1], 'fills' => 5],
     'radish' => ['name' => 'Radish', 'unlock' => 20, 'seed' => 3, 'grow' => 30000, 'sells' => 8, 'count' => [1, 1], 'fills' => 10],
     'carrot' => ['name' => 'Carrot', 'unlock' => 100, 'seed' => 5, 'grow' => 45000, 'sells' => 14, 'count' => [1, 1], 'fills' => 10],
+    'lettuce' => ['name' => 'Lettuce', 'icon' => 'seedBag', 'unlock' => 500, 'seed' => 6, 'grow' => 60000, 'sells' => 8, 'count' => [1, 1], 'fills' => 10, 'regrow' => 20000, 'times' => 3],
     'potato' => ['name' => 'Potato', 'unlock' => 1500, 'seed' => 10, 'grow' => 60000, 'sells' => 9, 'count' => [2, 4], 'fills' => 5],
     'squash' => ['name' => 'Winter Squash', 'unlock' => 2500, 'seed' => 50, 'grow' => 28800000, 'sells' => 400, 'count' => [1, 1], 'fills' => 10, 'noWater' => true],
+    'onion' => ['name' => 'Onion', 'icon' => 'seedBag', 'unlock' => 4000, 'seed' => 15, 'grow' => 180000, 'sells' => 50, 'count' => [1, 1], 'fills' => 10, 'noWater' => true],
     'corn' => ['name' => 'Corn', 'unlock' => 6000, 'seed' => 25, 'grow' => 120000, 'sells' => 60, 'count' => [1, 1], 'fills' => 10],
+    'cabbage' => ['name' => 'Cabbage', 'icon' => 'seedBag', 'unlock' => 10000, 'seed' => 60, 'grow' => 2700000, 'sells' => 250, 'count' => [1, 1], 'fills' => 10],
     'tomato' => ['name' => 'Tomato', 'unlock' => 15000, 'seed' => 40, 'grow' => 120000, 'sells' => 35, 'count' => [1, 1], 'fills' => 10, 'regrow' => 60000, 'times' => 5],
+    'peanut' => ['name' => 'Peanut', 'icon' => 'seedBag', 'unlock' => 25000, 'seed' => 60, 'grow' => 180000, 'sells' => 25, 'count' => [1, 9], 'fills' => 5],
+    'chili' => ['name' => 'Chili', 'icon' => 'seedBag', 'unlock' => 40000, 'seed' => 120, 'grow' => 240000, 'sells' => 36, 'count' => [1, 1], 'fills' => 10, 'regrow' => 45000, 'times' => 10],
 ];
 
 // What the shop sells, in the order the player is guided through it. costs: the price of the 1st, 2nd, 3rd... one, and
@@ -106,18 +112,20 @@ const HBHUB_FARM_PRICE_MOST = 1800;
 // The factories. Each one always makes something with FACTORY_NEEDS of the crops it uses, and changes one of them about once
 // every FACTORY_ROUNDS rounds. FACTORY_USES: how many thousandths of what it has of a crop it uses up in a round, [of the
 // others, of those]. Every crop is in as many factories as the others (4), so none of them pays better in the long run:
-// keep it that way with a new crop. Their number is what the save knows them by, so new ones go at the end. icon: its name
-// in icons.svg, like the farms' below.
+// keep it that way with a new crop, and keep FACTORY_NEEDS at half of what a factory uses. There can be MARKET_STRIDE
+// storages in all (crops times 4). Their number is what the save knows them by, so new ones go at the end. icon: its name in
+// icons.svg, like the farms' below.
 const HBHUB_FARM_FACTORIES = [
-    ['name' => 'Bakery', 'icon' => 'bakery', 'uses' => ['wheat', 'corn', 'carrot', 'squash']],
-    ['name' => 'Soup Factory', 'icon' => 'soupFactory', 'uses' => ['carrot', 'potato', 'tomato', 'squash']],
-    ['name' => 'Pizza Factory', 'icon' => 'pizzaFactory', 'uses' => ['wheat', 'tomato', 'corn', 'potato']],
-    ['name' => 'Crisp Factory', 'icon' => 'crispFactory', 'uses' => ['potato', 'radish', 'carrot', 'corn']],
-    ['name' => 'Salad Bar', 'icon' => 'saladBar', 'uses' => ['radish', 'tomato', 'carrot', 'wheat']],
-    ['name' => 'Animal Feed', 'icon' => 'animalFeed', 'uses' => ['corn', 'potato', 'radish', 'squash']],
-    ['name' => 'Ready Meals', 'icon' => 'readyMeals', 'uses' => ['wheat', 'squash', 'tomato', 'radish']],
+    ['name' => 'Bakery', 'icon' => 'bakery', 'uses' => ['wheat', 'corn', 'carrot', 'squash', 'onion', 'peanut']],
+    ['name' => 'Soup Factory', 'icon' => 'soupFactory', 'uses' => ['carrot', 'potato', 'tomato', 'squash', 'onion', 'cabbage']],
+    ['name' => 'Pizza Factory', 'icon' => 'pizzaFactory', 'uses' => ['wheat', 'tomato', 'corn', 'potato', 'lettuce', 'chili']],
+    ['name' => 'Crisp Factory', 'icon' => 'crispFactory', 'uses' => ['potato', 'radish', 'carrot', 'corn', 'peanut', 'chili']],
+    ['name' => 'Salad Bar', 'icon' => 'saladBar', 'uses' => ['radish', 'tomato', 'carrot', 'lettuce', 'onion', 'cabbage']],
+    ['name' => 'Animal Feed', 'icon' => 'animalFeed', 'uses' => ['corn', 'potato', 'radish', 'squash', 'cabbage', 'peanut']],
+    ['name' => 'Ready Meals', 'icon' => 'readyMeals', 'uses' => ['wheat', 'squash', 'radish', 'lettuce', 'peanut', 'chili']],
+    ['name' => 'Kebab Shop', 'icon' => 'silo', 'uses' => ['wheat', 'tomato', 'lettuce', 'onion', 'cabbage', 'chili']], // no drawing of its own yet
 ];
-const HBHUB_FARM_FACTORY_NEEDS = 2;
+const HBHUB_FARM_FACTORY_NEEDS = 3;
 const HBHUB_FARM_FACTORY_ROUNDS = 8;
 const HBHUB_FARM_FACTORY_USES = [50, 200];
 
@@ -142,8 +150,8 @@ const HBHUB_FARM_FARMS = [
     ['name' => 'Crow Creek', 'icon' => 'crowCreek'],
     ['name' => 'Unit 02', 'icon' => 'unit02'],
 ];
-const HBHUB_FARM_FARM_HARVEST = 5;
-const HBHUB_FARM_FARM_LOAD = 500;
+const HBHUB_FARM_FARM_HARVEST = 3; // with 12 crops, about as much comes in of each as the factories use: lower it when there are more
+const HBHUB_FARM_FARM_LOAD = 520;
 const HBHUB_FARM_FARM_ROUNDS = 5;
 const HBHUB_FARM_FARM_LEAST = 400;
 
@@ -1154,6 +1162,10 @@ function hbHubFarmNormalize(array $saved): array
         foreach ($store as $id => $one) { // and what's new about each
             $state['stores'][$n][$id] += $one;
         }
+    }
+    foreach (HBHUB_FARM_FACTORIES as $n => ['uses' => $uses]) { // and what it makes something with, when that's another number of crops now
+        $needs = array_values(array_intersect($state['factories'][$n], $uses));
+        $state['factories'][$n] = array_slice([...$needs, ...array_values(array_diff($uses, $needs))], 0, HBHUB_FARM_FACTORY_NEEDS);
     }
     $tile = hbHubFarmNewTile();
     $state['tiles'] = array_map(static fn (?array $one): ?array => $one === null ? null : array_intersect_key($one, $tile) + $tile, $state['tiles']);

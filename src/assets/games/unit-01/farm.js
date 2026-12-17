@@ -38,7 +38,9 @@
     const MESSAGE_MS = 4000; // how long say() stays
     const TOAST_MS = 6000; // the same as --toast-duration in farm.css
     const STILL_MS = 200; // how often the picture is drawn when nothing moves by itself (the Effects setting)
+    const LONG_MS = 1800000; // a crop that takes longer than this is one to plant before leaving
     const AWAY_MS = 600000; // gone for longer than this gets a welcome back
+    const LIST = new Intl.ListFormat('en-GB'); // "wheat, corn and onion"
     const STEADY = 20; // thousandths a price can have moved since the last round and still be called steady
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
 
@@ -563,6 +565,9 @@
         return svg;
     }
 
+    /** A crop's icon. The ones without a drawing of their own say which one they borrow. */
+    const cropIcon = (id) => icon(CROPS[id].icon ?? id);
+
     /** A <button> with a picture and a <span> for each of the classes, which write() fills in. */
     function makeButton(className, picture, parts, onClick) {
         const button = document.createElement('button');
@@ -620,7 +625,8 @@
             `${name}: ${cost ? plural(cost, 'coin') : 'free'}, ripe in ${duration(grow)}${noWater ? '' : ' (slower when it is dry)'}`,
             `sells for ${sellsFor(id, clock())} right now`,
             times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
-            noWater ? 'needs no water, so plant it before you leave' : '',
+            noWater ? 'needs no water' : '',
+            grow >= LONG_MS ? 'good to plant before you leave' : '',
         ].filter(Boolean).join(', ') + '.';
     }
 
@@ -635,7 +641,7 @@
         for (const id of open) if (openCrops && !openCrops.includes(id)) toast(`New crop: ${CROPS[id].name}! Its seeds are under your farm.`);
         openCrops = open;
         const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells', 'farm-seed-price'];
-        fillList(find('seeds'), [...open, ...next], (id) => makeButton('farm-seed', icon(id), parts, () => {
+        fillList(find('seeds'), [...open, ...next], (id) => makeButton('farm-seed', cropIcon(id), parts, () => {
             seed = id;
             say(seedText(id));
             setTool('hand');
@@ -671,7 +677,7 @@
         const sellAll = inSilo.length ? `Sell all for ${number(inSilo.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
         put('sell-all', sellAll);
         put('quick-sell', sellAll);
-        fillList(find('silo'), inSilo, (id) => makeButton('farm-sale', icon(id), ['farm-sale-name', 'farm-sale-price', 'farm-sale-total'], () => {
+        fillList(find('silo'), inSilo, (id) => makeButton('farm-sale', cropIcon(id), ['farm-sale-name', 'farm-sale-price', 'farm-sale-total'], () => {
             sell(id);
             render();
         }), (button, id) => {
@@ -714,7 +720,7 @@
         if (!find('market').closest('dialog').open) return;
         const now = clock();
         const hot = R.hotCrop(now);
-        const named = (ids) => ids.map((id) => CROPS[id].name).join(' and ').toLowerCase();
+        const named = (ids) => LIST.format(ids.map((id) => CROPS[id].name)).toLowerCase();
         const percent = (thousandths) => `${Math.round(thousandths / 10)}%`;
         const cropCell = (id, isHot = false) => {
             const cell = make('th', '');
@@ -722,7 +728,7 @@
             const name = make('span', `${CROPS[id].name} `);
             if (isHot) name.append(make('span', 'Hot ×2', 'farm-seed-hot'));
             const both = make('span', '', 'farm-market-crop');
-            both.append(icon(id), name);
+            both.append(cropIcon(id), name);
             cell.append(both);
             return cell;
         };

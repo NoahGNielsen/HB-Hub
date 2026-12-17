@@ -74,6 +74,7 @@
     const FRUIT = { // each crop's ripe colour and its shaded side
         radish: ['#ee4f77', '#bb2f55'], wheat: ['#f0c552', '#c8962f'], carrot: ['#ff9436', '#d96f1c'], potato: ['#d9b27c', '#ab8250'],
         squash: ['#f0953a', '#c26a1d'], corn: ['#ffe066', '#dcae2c'], tomato: ['#ee4534', '#b92a20'],
+        lettuce: ['#a6e06a', '#6fae3f'], onion: ['#f2e3c2', '#c9a56a'], cabbage: ['#9fd8c0', '#62a58a'], peanut: ['#d8a866', '#a3743a'], chili: ['#ff5a2a', '#c23410'],
     };
     const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
     const STAGES = 3; // while it grows, and the ripe one after them
@@ -130,12 +131,27 @@
 
     // ----- The crops: PLANTS[crop](pen, stage, colours) draws one plant standing at 0, 0. stage: 0, 1 and 2 while it
     // grows, 3 ripe. colours: {fruit, fruitDark, leaf, leafDark, leafLight}. The ripe ones are also the crops' icons in
-    // icons.svg, so change them together
+    // icons.svg, so change them together. A crop without one here is drawn as plainPlant(), in its colours from FRUIT
 
     function sprout(p, c, size = 1) {
         p.line(c.leafDark, 1.6, [0, 0], [0, -4 * size]);
         p.leaf(0, -3.5 * size, 6.5 * size, 3 * size, -0.95, c.leaf);
         p.leaf(0, -3.5 * size, 6.5 * size, 3 * size, 0.95, c.leafLight);
+    }
+
+    /** The plant of a crop that has no drawing of its own yet: a small bush, with three round ones in front when it's ripe. */
+    function plainPlant(p, stage, c) {
+        if (stage === 0) return sprout(p, c);
+        const size = [0, 0.6, 0.95, 1][stage];
+        for (const [x, y, colour] of [[-5, -6, c.leafDark], [5, -6, c.leafDark], [0, -11, c.leaf], [0, -6, c.leafLight]]) {
+            p.blob(x * size, y * size, 5.6 * size, 4.6 * size, colour);
+        }
+        if (stage < 3) return;
+        for (const [x, y] of [[-5, -3], [5, -4], [0, -10]]) {
+            p.blob(x, y, 4, 3.7, c.fruitDark);
+            p.blob(x - 0.4, y - 0.5, 3.2, 2.9, c.fruit);
+            p.blob(x - 1.4, y - 1.6, 0.9, 0.7, COLOURS.shine);
+        }
     }
 
     const PLANTS = {
@@ -300,7 +316,7 @@
             ctx.save();
             ctx.translate(x + flip * 1.5, y + 4);
             ctx.scale(flip * (0.96 + ((n * 2 + variant) % 3) * 0.05), 0.96 + ((n + variant) % 3) * 0.05);
-            PLANTS[crop](p, stage, colours);
+            (PLANTS[crop] ?? plainPlant)(p, stage, colours);
             ctx.restore();
         });
     }

@@ -122,7 +122,7 @@ PHP and JS have to end with exactly the same game, so:
 
 **The question:** is it fun to go from your own hands to the first sprinkler?
 
-**In it:** Era 1 and 2 without the Compost Bin, seven crops (wheat, radish, carrot, potato, corn, tomato and Winter Squash), the
+**In it:** Era 1 and 2 without the Compost Bin, seven crops (wheat, radish, carrot, potato, corn, tomato and Winter Squash; 12 since 17 Dec 2026, with lettuce, onion, cabbage, peanut and chili), the
 moving market, the hot crop of the day, the silo, golden crops, android view and drone view.
 **Not in it:** workers, soil, fertiliser, quality, orders, weather, crows, sound, leaderboard.
 
@@ -145,7 +145,7 @@ of it, and compare it with the sim's times under part B.
 | Walking (17 Dec 2026) | The player walks the android, 4 tiles a second, and hand work reaches 1.75 tiles (1.25 at first, which was annoying to play with): the one it stands on and the eight around it. Only `farm.js` and `farmScene.js` know about it. The save and the server don't, so a changed page could reach further. The sim's times below are from before this, so real players are slower |
 | Combo | +5% for each harvest (+10% with the gloves), up to +100%, of the crop's usual price |
 | Market | Each one sold takes up 0.5-1% of a factory's storage, so the price falls until the factories have used it again. The hot crop changes at midnight UTC |
-| Supply and demand (17 Dec 2026) | Each game has 7 factories and 15 other farms that each sell one crop. Each factory has its own supply, demand and price for each of its 4 crops. It pays 50% plus up to 80% for its demand, and bids 2% over the others when its demand is 75% or more (180% at most). Once a minute it uses 20% of the 2 crops it makes something with and 5% of the others, and 3 of the farms bring half a storage each to whoever pays the most. Demand is what's missing in the storage plus a drift of its own: up to 12% up or down a minute, and about every 40 minutes a jump of 80% up (a big order) or down (a quiet time), with 10% of the drift gone each minute. All of it is explained at `HBHUB_FARM_MARKET_MS` in `farm.php`. It stands still after an hour without a move |
+| Supply and demand (17 Dec 2026) | Each game has 8 factories and 15 other farms that each sell one crop. Each factory has its own supply, demand and price for each of its 6 crops. It pays 50% plus up to 80% for its demand, and bids 2% over the others when its demand is 75% or more (180% at most). Once a minute it uses 20% of the 3 crops it makes something with and 5% of the others, and 5 of the farms bring half a storage each to whoever pays the most. Demand is what's missing in the storage plus a drift of its own: up to 12% up or down a minute, and about every 40 minutes a jump of 80% up (a big order) or down (a quiet time), with 10% of the drift gone each minute. All of it is explained at `HBHUB_FARM_MARKET_MS` in `farm.php`. It stands still after an hour without a move |
 | Golden crops | 1.5-3 minutes apart. 60% give coins, 20% faster growth and 20% better prices. After 10 minutes without a move they stop, and the next one comes 1.5-3 minutes after the first move back (added in 1.5, or months away would be slow to replay) |
 | Silo | The last harvest always fits, also when it's a potato too many |
 | Drone view | A tap on a tile goes down to it. Only golden crops and sprinklers work from up there |
@@ -186,6 +186,11 @@ nine times in ten, and still follow each other (correlation -0.64, it was -0.97)
 or more in both, for 2 minutes on average and 9 at most, and as many are at 35% or less in both. A factory pays 103% over time
 (58-160%) and the best of the four 122% (85-168%). 60 corn a minute gets 60%. The sim (60 games each): first sprinkler after 4.8
 min (slow) and 3.3 (fast), last Era 2 purchase after 60.9 and 48.3.
+Then came five more crops (lettuce, onion, cabbage, peanut and chili), and the Kebab Shop. With 12 crops, each factory uses 6 and needs 3
+at a time, and the farms harvest every 3 minutes instead of every 5. A factory pays 104% over time (55-168%) and the best of the four 123%
+(81-176%), the same for every crop, and 60 corn a minute gets 62%. The new crops were too good at first (the fast player was done in
+42.9 min), so onions, peanuts and chilies sell for a bit less than planned. The sim (120 games each): first sprinkler after 5.1 min
+(slow) and 3.3 (fast), last Era 2 purchase after 59.9 and 47.2. It doesn't plant cabbage.
 
 **1.5, the parity test** (`tools/farm/parity.mjs`): 115 games in 1,759 saves end the same
 in PHP and JS. Ten rules were broken on purpose in a copy of the PHP, and it found all ten. A save with the most moves allowed

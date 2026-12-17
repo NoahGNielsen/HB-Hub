@@ -186,12 +186,17 @@ its seed costs when it's sold raw, so nobody loses money by planting the wrong t
 | Wheat | Start | Free | 15 s | 2 | Fastest crop, great for combos. Grain (combine); millable into flour |
 | Radish | 20 earned | 3 | 30 s | 8 | |
 | Carrot | 100 earned | 5 | 45 s | 14 | |
+| Lettuce | 500 earned | 6 | 1 min | 8 | **Regrows** every 20 s, 3 times: a cheap first one that does |
 | Potato | 1,500 earned | 10 | 1 min | 9 ×(2-4) | Several per tile |
 | Clover | 1,000 earned | 2 | 40 s | 3 | Restores soil health (+20) |
 | Winter Squash | 2,500 earned | 50 | 8 h | 400 | The **overnight crop**: needs no water, so plant it before you leave |
+| Onion | 4,000 earned | 15 | 3 min | 50 | Needs no water, so it's for the tiles the sprinklers don't reach |
 | Corn | 6,000 earned | 25 | 2 min | 60 | Grain; popcorn later |
+| Cabbage | 10,000 earned | 60 | 45 min | 250 | Ripe after a lesson under a sprinkler, 90 min dry |
 | Tomato | 15,000 earned | 40 | 2 min | 35 | **Regrows** every 1 min, 5 times |
 | Sunflower | 25,000 earned | 100 | 4 min | 120 | +10% growth to the 8 tiles around it (bees) |
+| Peanut | 25,000 earned | 60 | 3 min | 25 ×(1-9) | A gamble, and it fills the silo |
+| Chili | 40,000 earned | 120 | 4 min | 36 | **Regrows** every 45 s, 10 times: good for combos |
 | Strawberry | Era 3 | 80 | 3 min | 70 | Regrows every 90 s, 5 times; **hand-only** |
 | Pumpkin | Era 3 | 150 | 6 min | 360 | A full 3×3 of pumpkins can merge into a **Giant Pumpkin** (5% chance, ×15) |
 | Beans | Era 4 | 30 | 2 min | 50 | Grain; restores soil (+10) |
@@ -202,6 +207,10 @@ its seed costs when it's sold raw, so nobody loses money by planting the wrong t
 | Saffron | Era 6 | 50,000 | 2 h | 110,000 | **Hand-only**, very hungry for soil |
 | Moonmelon | Prestige shop | 1 Heirloom | 3 h | huge | Only grows at night (real clock) |
 | Crystal Corn | Prestige shop | 3 Heirloom | 4 h | huge | Can't be sold raw, only processed |
+
+Ideas from 17 Dec 2026 that aren't built (the prices are worked out by hand): **Rice** (12,000 earned, doesn't grow at all when dry),
+**Sugar Beet** (18,000, its price swings twice as much), **Mint** (20,000, spreads to an empty tilled tile next to it when it's
+harvested), **Watermelon** (30,000, one more for every 3 minutes it waits, up to 3) and **Pineapple** (100,000, 15 min, sells for 950).
 
 Extra crop mechanics:
 
@@ -243,7 +252,7 @@ make it for you once you've set their rules.
 
 - **Market prices move.** Every crop has a price that drops a little each time you sell a lot of it (saturation) and
   climbs back over a few minutes. That pushes players to grow several crops instead of spamming the best one.
-- **Supply and demand** (built 17 Dec 2026): 7 factories need crops and 15 other farms, played by the game, sell them.
+- **Supply and demand** (built 17 Dec 2026): 8 factories need crops and 15 other farms, played by the game, sell them.
   Each factory has its own supply, demand and price for each crop it uses: the less it has, the more it pays, and when it
   needs a crop badly it outbids the others. Demand also drifts by itself, so a factory can want a lot for a few minutes
   with a full storage (a big order), or little with an empty one. A delivery takes the price down again. The farms go after what pays well. A
@@ -335,7 +344,7 @@ Each phase is playable on its own, so it can go live on dev early and get feedba
 
 | Phase | Contents | Goal |
 |---|---|---|
-| **1. MVP** | Era 1-2 in 2.5D with the android and drone view, 7 crops with the overnight crop, golden crops, market selling, the hot crop of the day, the silo, saving and the server replay | Is the hand → sprinkler loop fun? |
+| **1. MVP** | Era 1-2 in 2.5D with the android and drone view, 12 crops with the overnight crop, golden crops, market selling, the hot crop of the day, the silo, saving and the server replay | Is the hand → sprinkler loop fun? |
 | **2. Workers** | Era 3, wages and shifts, orders board and crates, soil health + the first fertilisers, quality | Does hiring feel like a big moment? |
 | **3. Machines** | Era 4, the driver rule, hand-only crops, processing, events/weather | Do workers and machines lean on each other? |
 | **4. Management** | Era 5-6, levels and traits, managers, greenhouses, seasons, the county map, achievements | Can a farm run itself in a satisfying way? |
