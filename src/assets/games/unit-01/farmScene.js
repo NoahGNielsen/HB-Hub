@@ -842,31 +842,36 @@
             p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [8 + step * 0.6, -Math.max(0, -step)]);
             ctx.translate(0, -bob);
             drawFarArm(step);
-            drawBody();
+            drawBody(-9, 21);
             p.box(COLOURS.visor, -3.5, -28, 11, 8, 2.5);
             p.blob(0, -24, 1.7, 1.7, lit ? COLOURS.leafLight : COLOURS.leafDark);
             p.blob(4.4, -24, 1.7, 1.7, COLOURS.eye);
-            drawHead();
+            drawHead(-8, 19);
             p.box(COLOURS.visor, -4, -48, 14, 8.5, 4);
             const isBlinking = !still && now % 3700 < 130;
             for (const eye of [0, 6.4]) p.box(COLOURS.eye, eye - 1.4, isBlinking ? -44.4 : -46.4, 3, isBlinking ? 1 : 5, 1.4);
-            drawHat(1, lit);
+            drawHat(lit);
             drawToolArm(11.5, step, held, swing);
         }
 
-        /** The same from behind: the tool is on the other side of the body, so it comes first, and there's a big 01 on the back. */
+        /**
+         * The same from behind, with a big 01 on the back. It's turned a bit to the side like the front is, so there's a back
+         * left and a back right too: the back points away from where it's going, and on the other side of it are its side,
+         * the edge of the visor and the arm with the tool.
+         */
         function drawBack({ step, bob, held, swing, lit }) {
             drawLegs(step, bob);
-            p.line(COLOURS.visor, 4, [-6.5 - step * 0.6, -Math.max(0, step)], [-4 - step * 0.6, -Math.max(0, step)]);
-            p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [6.5 + step * 0.6, -Math.max(0, -step)]);
+            p.line(COLOURS.visor, 4, [-6 - step * 0.6, -Math.max(0, step)], [-3 - step * 0.6, -Math.max(0, step) - 1.5]);
+            p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [7 + step * 0.6, -Math.max(0, -step) - 1.5]);
             ctx.translate(0, -bob);
-            drawToolArm(13, step, held, swing);
             drawFarArm(step);
-            drawBody();
-            drawNumber(1.5, -23);
-            drawHead();
-            for (const y of [-44.5, -41.5]) p.line(COLOURS.androidDark, 1.4, [-2.5, y], [5.5, y]); // the vents
-            drawHat(-1, lit);
+            drawBody(-12, 18);
+            drawNumber(-3, -23);
+            drawHead(-11, 16);
+            p.box(COLOURS.visor, 7, -48, 4, 8.5, [3, 1, 1, 3]);
+            for (const y of [-44.5, -41.5]) p.line(COLOURS.androidDark, 1.4, [-7.5, y], [-0.5, y]); // the vents
+            drawHat(lit);
+            drawToolArm(9.5, step, held, swing, COLOURS.android);
         }
 
         function drawLegs(step, bob) {
@@ -878,33 +883,35 @@
             p.line(COLOURS.androidDark, 4.5, [-11, -29], [-14 - step * 0.4, -18 + step * 0.4]);
         }
 
-        function drawBody() {
+        /** The body, with the side that's turned to the camera from that x and that wide. The rest of it is in the shade. */
+        function drawBody(x, width) {
             p.box(COLOURS.androidShade, -12, -33, 24, 22, 7);
-            p.box(COLOURS.android, -9, -33, 21, 20, 7);
+            p.box(COLOURS.android, x, -33, width, 20, 7);
         }
 
-        function drawHead() {
+        /** The neck and the head, the same way. */
+        function drawHead(x, width) {
             p.line(COLOURS.androidDark, 4, [0, -33], [0, -36]);
             p.box(COLOURS.androidShade, -11, -52, 22, 17, 7);
-            p.box(COLOURS.android, -8, -52, 19, 15.5, 7);
+            p.box(COLOURS.android, x, -52, width, 15.5, 7);
         }
 
-        /** The straw hat, with the antenna through it on that side (1 or -1). */
-        function drawHat(side, lit) {
+        /** The straw hat, with the antenna through it. */
+        function drawHat(lit) {
             p.blob(0.5, -51.5, 18, 5.4, COLOURS.strawDark);
             p.blob(0.5, -52.5, 18, 5, COLOURS.straw);
             p.box(COLOURS.straw, -9, -62, 19, 10, [8, 8, 2, 2]);
             p.box(COLOURS.band, -9, -56, 19, 3.4, 1);
-            p.line(COLOURS.androidDark, 1.8, [5 * side, -61], [8 * side, -68]);
-            p.blob(8.4 * side, -69, 2.6, 2.6, lit ? COLOURS.light : COLOURS.band);
+            p.line(COLOURS.androidDark, 1.8, [5, -61], [8, -68]);
+            p.blob(8.4, -69, 2.6, 2.6, lit ? COLOURS.light : COLOURS.band);
         }
 
-        /** The arm with the tool, from a shoulder that far to the side. */
-        function drawToolArm(shoulder, step, held, swing) {
+        /** The arm with the tool, from a shoulder that far to the side. Lighter on the back, where it's in front of the shaded side. */
+        function drawToolArm(shoulder, step, held, swing, colour = COLOURS.androidShade) {
             ctx.save();
             ctx.translate(shoulder, -29);
             ctx.rotate(swing * -1.5 + (held ? -0.35 : 0) + step * 0.05);
-            p.line(COLOURS.androidShade, 4.5, [0, 0], [1.5, 11]);
+            p.line(colour, 4.5, [0, 0], [1.5, 11]);
             ctx.translate(1.5, 12);
             if (held) {
                 ctx.rotate(0.35 + swing * 0.5);
@@ -918,7 +925,7 @@
         function drawNumber(x, y) {
             ctx.save();
             ctx.translate(x, y);
-            if (android.left) ctx.scale(-1, 1);
+            ctx.scale(android.left ? -0.85 : 0.85, 1); // a bit narrow, as the back is turned
             ctx.strokeStyle = COLOURS.number;
             ctx.lineWidth = 3;
             ctx.beginPath();
