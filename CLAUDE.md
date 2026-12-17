@@ -1,4 +1,4 @@
-Last updated 16/12-26
+Last updated 17/12-26
 # CLAUDE.md
 
 ## Rules (from the project owner)
@@ -38,6 +38,8 @@ Last updated 16/12-26
   `main` (add nullable/defaulted columns and new tables; don't rename, drop or change the meaning of columns, tables,
   JSON keys or stored values that `main` still uses until that code is live). Anything dev writes (game state,
   settings, chips) is real data that the main site reads.
+- **Files marked `(# Edit conflict YYYY-MM-DD XXXXXXX #)` should just be deleted.** They are stray copies made by the
+  file-sync tool, e.g. `room (# Edit conflict 2026-12-17 mza5d4C #).php`. Never commit them.
 - **Simulations and other long runs log live.** Anything that runs for more than a minute or two (balance sims,
   headless-browser scripts, batch jobs) writes its output line by line to a file as it goes, never only at the end, so
   a run that hangs or gets killed still leaves its results and can be checked while it runs. See "Long runs" below.
