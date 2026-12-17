@@ -145,6 +145,7 @@ of it, and compare it with the sim's times under part B.
 | Walking (17 Dec 2026) | The player walks the android, 4 tiles a second, and hand work reaches 1.75 tiles (1.25 at first, which was annoying to play with): the one it stands on and the eight around it. Only `farm.js` and `farmScene.js` know about it. The save and the server don't, so a changed page could reach further. The sim's times below are from before this, so real players are slower |
 | Combo | +5% for each harvest (+10% with the gloves), up to +100%, of the crop's usual price |
 | Market | Each one sold takes 0.1-0.2% off, at most half, and 0.1% comes back every second. The hot crop changes at midnight UTC |
+| Supply and demand (17 Dec 2026) | Each game has 7 factories that each need 2 crops and 15 other farms that each sell one. Once a minute a factory changes a crop (1 in 8) or a farm does (1 in 5, mostly to what pays well), and each price goes a quarter of the way to 100%, +15% for each factory over 2 and -10% for each farm over 2. It stands still after an hour without a move |
 | Golden crops | 1.5-3 minutes apart. 60% give coins, 20% faster growth and 20% better prices. After 10 minutes without a move they stop, and the next one comes 1.5-3 minutes after the first move back (added in 1.5, or months away would be slow to replay) |
 | Silo | The last harvest always fits, also when it's a potato too many |
 | Drone view | A tap on a tile goes down to it. Only golden crops and sprinklers work from up there |
@@ -173,6 +174,9 @@ fast player is close to the lower edge of both. Changed: land (the last one is n
 fits: first sprinkler after 5.1 min (slow) and 3.4 (fast), last Era 2 purchase after 66.0 and 48.2.
 Later the same day wheat and radishes swapped places, with everything that goes with them (price, seed, time to grow and when they
 open): you start with wheat, and radishes open at 20. The sim gives the same times.
+Then came supply and demand. Over time every crop pays 98-99% of its usual price, nine times in ten between 79% and 119%, and the
+best one at any moment about 116%, for about 5 minutes. When the player sells 60 corn a minute, the farms that sell corn go
+from 2.1 to 0.5. The sim (60 games each): first sprinkler after 5.2 min (slow) and 3.4 (fast), last Era 2 purchase after 66.1 and 49.9.
 
 **1.5, the parity test** (`tools/farm/parity.mjs`): 115 games in 1,759 saves end the same
 in PHP and JS. Ten rules were broken on purpose in a copy of the PHP, and it found all ten. A save with the most moves allowed

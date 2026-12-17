@@ -243,6 +243,9 @@ make it for you once you've set their rules.
 
 - **Market prices move.** Every crop has a price that drops a little each time you sell a lot of it (saturation) and
   climbs back over a few minutes. That pushes players to grow several crops instead of spamming the best one.
+- **Supply and demand** (built 17 Dec 2026): 7 factories need crops and 15 other farms, played by the game, sell them.
+  The more factories that need a crop, the higher its price, and the more farms that sell it, the lower. The farms go
+  after what pays well. A new crop has to go into some of the factories too (`HBHUB_FARM_FACTORIES`).
 - **Hot crop of the day**: one crop sells at ×2 today (same for everyone on the site, from the date).
 - **Orders board** (Era 2+): 3 orders at a time, e.g. "40 carrots and 20 potatoes in 10 min → 1.8× + 50 coins".
   Finishing one fills a bar toward a **crate** (a random reward: fertiliser, a rare seed, a worker with a trait).

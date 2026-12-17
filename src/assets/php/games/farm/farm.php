@@ -66,8 +66,51 @@ const HBHUB_FARM_COMBO_MS = 1500;
 const HBHUB_FARM_COMBO_STEP = [5, 10]; // percent, without and with the gloves
 const HBHUB_FARM_COMBO_MAX = 100;
 
-// The market: a crop's price never drops by more than PRICE_MAX_DROP thousandths, and comes back by one thousandth every
-// PRICE_BACK_MS. The hot crop of the day sells for twice as much; it changes at midnight UTC, the same for everyone.
+// The market: each game has its own, with the factories and the other farms below in it. Every MARKET_MS there's a round
+// (hbHubFarmMarketRound()): some factories start to need another crop, some farms change to another crop, and the prices
+// move. A price is in thousandths of the crop's usual one (sells). It's on its way to 1000, plus PRICE_NEED for each
+// factory over USUAL_NEEDS that needs the crop and less PRICE_FARM for each farm over USUAL_FARMS that sells it, and takes
+// one PRICE_STEPth of the way each round. USUAL_* is about what each crop has when they're spread evenly, so they follow
+// the number of crops, farms and factories. It stands still once nothing has been done for MARKET_AWAY_MS, for the same
+// reason as GOLDEN_AWAY_MS below, and goes on after the first move when the player is back.
+const HBHUB_FARM_MARKET_MS = 60000;
+const HBHUB_FARM_MARKET_AWAY_MS = 3600000;
+const HBHUB_FARM_PRICE_NEED = 150;
+const HBHUB_FARM_PRICE_FARM = 100;
+const HBHUB_FARM_PRICE_USUAL_NEEDS = 2;
+const HBHUB_FARM_PRICE_USUAL_FARMS = 2;
+const HBHUB_FARM_PRICE_RANGE = [600, 1800]; // the lowest and highest
+const HBHUB_FARM_PRICE_STEP = 4;
+
+// The factories. Each one always needs FACTORY_NEEDS of the crops it can use, and changes one of them about once every
+// FACTORY_ROUNDS rounds. Every crop is in as many factories as the others (4), so none of them pays better in the long run:
+// keep it that way with a new crop. Their number is what the save knows them by, so new ones go at the end.
+const HBHUB_FARM_FACTORIES = [
+    ['name' => 'Bakery', 'uses' => ['wheat', 'corn', 'carrot', 'squash']],
+    ['name' => 'Soup Factory', 'uses' => ['carrot', 'potato', 'tomato', 'squash']],
+    ['name' => 'Pizza Factory', 'uses' => ['wheat', 'tomato', 'corn', 'potato']],
+    ['name' => 'Crisp Factory', 'uses' => ['potato', 'radish', 'carrot', 'corn']],
+    ['name' => 'Salad Bar', 'uses' => ['radish', 'tomato', 'carrot', 'wheat']],
+    ['name' => 'Animal Feed', 'uses' => ['corn', 'potato', 'radish', 'squash']],
+    ['name' => 'Ready Meals', 'uses' => ['wheat', 'squash', 'tomato', 'radish']],
+];
+const HBHUB_FARM_FACTORY_NEEDS = 2;
+const HBHUB_FARM_FACTORY_ROUNDS = 8;
+
+// The other farms, played by the game. Each one sells one crop, and picks again about once every FARM_ROUNDS rounds. The
+// better a crop pays, the more likely it is: its chance is how far its price is over FARM_LEAST, times itself. So they go
+// after a good price until it's gone, and leave a crop the player sells a lot of, but never all at once. Only the market's
+// price counts for them, not the hot crop or the golden crops: those are the player's. New ones go at the end, as above.
+const HBHUB_FARM_FARMS = [
+    'Green Acres', 'Sunny Side', 'Old Mill', 'Windy Hill', 'Red Barn', 'Maple Farm', 'Riverside', 'Stony Field', 'Oak Hollow',
+    'Fox Run', 'Long Meadow', 'Clover Farm', 'North Field', 'Crow Creek', 'Unit 02',
+];
+const HBHUB_FARM_FARM_ROUNDS = 5;
+const HBHUB_FARM_FARM_LEAST = 400;
+
+// What the player sells takes some off the price on top of that: never more than PRICE_MAX_DROP thousandths of it, and it
+// comes back by one thousandth every PRICE_BACK_MS. The hot crop of the day sells for twice as much; it changes at midnight
+// UTC, the same for everyone.
 const HBHUB_FARM_PRICE_MAX_DROP = 500;
 const HBHUB_FARM_PRICE_BACK_MS = 1000;
 const HBHUB_FARM_HOT_SEED = 1;
@@ -115,6 +158,12 @@ const HBHUB_FARM_SALT_GOLDEN_WAIT = 2;
 const HBHUB_FARM_SALT_GOLDEN_TILE = 3;
 const HBHUB_FARM_SALT_GOLDEN_KIND = 4;
 const HBHUB_FARM_SALT_COUNT = 5;
+const HBHUB_FARM_SALT_MARKET_START = 6;
+const HBHUB_FARM_SALT_FACTORY = 7;
+const HBHUB_FARM_SALT_FACTORY_CROP = 8;
+const HBHUB_FARM_SALT_FARM = 9;
+const HBHUB_FARM_SALT_FARM_CROP = 10;
+const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory or farm n is number r * this + n, so there can be this many of each
 
 /**
  * Where the game's icons are (one <symbol> per icon, see the file), with its last change on the end so a new icon isn't
@@ -152,6 +201,21 @@ function hbHubFarmConfig(): array
         'comboMs' => HBHUB_FARM_COMBO_MS,
         'comboStep' => HBHUB_FARM_COMBO_STEP,
         'comboMax' => HBHUB_FARM_COMBO_MAX,
+        'marketMs' => HBHUB_FARM_MARKET_MS,
+        'marketAwayMs' => HBHUB_FARM_MARKET_AWAY_MS,
+        'marketStride' => HBHUB_FARM_MARKET_STRIDE,
+        'priceNeed' => HBHUB_FARM_PRICE_NEED,
+        'priceFarm' => HBHUB_FARM_PRICE_FARM,
+        'priceUsualNeeds' => HBHUB_FARM_PRICE_USUAL_NEEDS,
+        'priceUsualFarms' => HBHUB_FARM_PRICE_USUAL_FARMS,
+        'priceRange' => HBHUB_FARM_PRICE_RANGE,
+        'priceStep' => HBHUB_FARM_PRICE_STEP,
+        'factories' => HBHUB_FARM_FACTORIES,
+        'factoryNeeds' => HBHUB_FARM_FACTORY_NEEDS,
+        'factoryRounds' => HBHUB_FARM_FACTORY_ROUNDS,
+        'farms' => HBHUB_FARM_FARMS,
+        'farmRounds' => HBHUB_FARM_FARM_ROUNDS,
+        'farmLeast' => HBHUB_FARM_FARM_LEAST,
         'priceMaxDrop' => HBHUB_FARM_PRICE_MAX_DROP,
         'priceBackMs' => HBHUB_FARM_PRICE_BACK_MS,
         'hotSeed' => HBHUB_FARM_HOT_SEED,
@@ -442,7 +506,7 @@ function hbHubFarmCatchGolden(array &$state): void
     hbHubFarmNextGolden($state, $state['time']);
 }
 
-// ----- Coins, the silo and the market
+// ----- Coins, the silo and selling
 
 function hbHubFarmEarn(array &$state, int $coins): void
 {
@@ -475,7 +539,7 @@ function hbHubFarmHotCrop(int $at): string
 }
 
 /**
- * How many thousandths the crop's price is down by at that time.
+ * How many thousandths of the crop's price the player's own sales have taken off at that time.
  */
 function hbHubFarmPriceDrop(array $state, string $crop, int $at): int
 {
@@ -484,7 +548,15 @@ function hbHubFarmPriceDrop(array $state, string $crop, int $at): int
 }
 
 /**
- * What the crop sells for in thousandths of its usual price, before the drop: 1000, or more when it's hot or boosted.
+ * What the crop pays on the market at that time, in thousandths of its usual price: what the other farms look at.
+ */
+function hbHubFarmMarketPrice(array $state, string $crop, int $at): int
+{
+    return intdiv($state['prices'][$crop] * (1000 - hbHubFarmPriceDrop($state, $crop, $at)), 1000);
+}
+
+/**
+ * What the player gets in thousandths of the market's price: 1000, or more when the crop is hot or boosted.
  */
 function hbHubFarmPriceBonus(array $state, string $crop, int $at): int
 {
@@ -500,7 +572,8 @@ function hbHubFarmSaleValue(array $state, string $crop, int $count, int $at): in
     $down = hbHubFarmPriceDrop($state, $crop, $at);
     $falling = min($count, intdiv(HBHUB_FARM_PRICE_MAX_DROP - $down + $drop - 1, $drop)); // the ones sold before it's as low as it goes
     $thousandths = $falling * (1000 - $down) - $drop * intdiv($falling * ($falling - 1), 2) + ($count - $falling) * (1000 - HBHUB_FARM_PRICE_MAX_DROP);
-    return intdiv($sells * $thousandths * hbHubFarmPriceBonus($state, $crop, $at), 1000000);
+    $price = intdiv($state['prices'][$crop] * hbHubFarmPriceBonus($state, $crop, $at), 1000);
+    return intdiv($sells * $thousandths * $price, 1000000);
 }
 
 /**
@@ -517,6 +590,88 @@ function hbHubFarmCost(array $state, string $id): ?int
 function hbHubFarmComboPercent(array $state): int
 {
     return min(HBHUB_FARM_COMBO_MAX, $state['combo']['count'] * HBHUB_FARM_COMBO_STEP[hbHubFarmHas($state, 'gloves')]);
+}
+
+// ----- The market: the factories, the other farms and the prices (the numbers are explained at HBHUB_FARM_MARKET_MS)
+
+/**
+ * [how many factories need the crop, how many of the other farms sell it].
+ */
+function hbHubFarmDemand(array $state, string $crop): array
+{
+    return [count(array_keys(array_merge(...$state['factories']), $crop, true)), count(array_keys($state['farms'], $crop, true))];
+}
+
+/**
+ * The price the crop is on its way to.
+ */
+function hbHubFarmPriceGoal(array $state, string $crop): int
+{
+    [$needs, $farms] = hbHubFarmDemand($state, $crop);
+    [$least, $most] = HBHUB_FARM_PRICE_RANGE;
+    $goal = 1000 + HBHUB_FARM_PRICE_NEED * ($needs - HBHUB_FARM_PRICE_USUAL_NEEDS) - HBHUB_FARM_PRICE_FARM * ($farms - HBHUB_FARM_PRICE_USUAL_FARMS);
+    return min($most, max($least, $goal));
+}
+
+/**
+ * The market of a new game: the farms spread evenly, and every price the usual one.
+ */
+function hbHubFarmOpenMarket(array &$state): void
+{
+    $ids = array_keys(HBHUB_FARM_CROPS);
+    $state['prices'] = array_fill_keys($ids, 1000);
+    $first = hbHubFarmRoll($state['seed'], 0, HBHUB_FARM_SALT_MARKET_START, count($ids));
+    foreach (HBHUB_FARM_FARMS as $n => $name) {
+        $state['farms'][$n] = $ids[($first + $n) % count($ids)];
+    }
+    foreach (HBHUB_FARM_FACTORIES as $n => ['uses' => $uses]) {
+        $first = hbHubFarmRoll($state['seed'], $n + 1, HBHUB_FARM_SALT_MARKET_START, count($uses));
+        $state['factories'][$n] = [];
+        for ($need = 0; $need < HBHUB_FARM_FACTORY_NEEDS; $need++) {
+            $state['factories'][$n][] = $uses[($first + $need) % count($uses)];
+        }
+    }
+}
+
+/**
+ * One round, at $state['roundAt']. The farms all look at the prices from before it.
+ */
+function hbHubFarmMarketRound(array &$state): void
+{
+    $counter = $state['rounds'] * HBHUB_FARM_MARKET_STRIDE;
+    foreach (HBHUB_FARM_FACTORIES as $n => ['uses' => $uses]) {
+        if (hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FACTORY, HBHUB_FARM_FACTORY_ROUNDS) !== 0) {
+            continue;
+        }
+        $needs = $state['factories'][$n];
+        $others = array_values(array_diff($uses, $needs));
+        $new = $others[hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FACTORY_CROP, count($others))];
+        $state['factories'][$n] = [...array_slice($needs, 1), $new]; // it has what it needed of the one it has needed the longest
+    }
+
+    $chances = [];
+    foreach (HBHUB_FARM_CROPS as $id => $crop) {
+        $chances[$id] = max(1, hbHubFarmMarketPrice($state, $id, $state['roundAt']) - HBHUB_FARM_FARM_LEAST) ** 2;
+    }
+    foreach (HBHUB_FARM_FARMS as $n => $name) {
+        if (hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FARM, HBHUB_FARM_FARM_ROUNDS) !== 0) {
+            continue;
+        }
+        $left = hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FARM_CROP, array_sum($chances));
+        foreach ($chances as $id => $chance) {
+            $left -= $chance;
+            if ($left < 0) {
+                $state['farms'][$n] = $id;
+                break;
+            }
+        }
+    }
+
+    foreach (HBHUB_FARM_CROPS as $id => $crop) {
+        $state['prices'][$id] += intdiv(hbHubFarmPriceGoal($state, $id) - $state['prices'][$id], HBHUB_FARM_PRICE_STEP);
+    }
+    $state['rounds']++;
+    $state['roundAt'] += HBHUB_FARM_MARKET_MS;
 }
 
 // ----- The moves (MOVES in farmRules.js). Each gives back null when it's done, or why it can't be: the same word as there.
@@ -710,15 +865,18 @@ function hbHubFarmNewState(int $seed, int $now): array
         'combo' => ['count' => 0, 'until' => 0],
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0,
         'growthUntil' => 0, 'priceUntil' => 0,
+        'prices' => [], 'farms' => [], 'factories' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
     ];
     hbHubFarmOpenTiles($state);
+    hbHubFarmOpenMarket($state);
     hbHubFarmNextGolden($state, $now);
     return $state;
 }
 
 /**
- * Plays the game forward to that time. Crops need nothing for it, only the golden ones do.
+ * Plays the game forward to that time. Crops need nothing for it, only the golden ones and the market do, and those two
+ * have nothing to do with each other.
  */
 function hbHubFarmAdvance(array &$state, int $to): void
 {
@@ -726,6 +884,9 @@ function hbHubFarmAdvance(array &$state, int $to): void
         if ($state['golden']['until'] <= $to) {
             hbHubFarmNextGolden($state, $state['golden']['until']); // nobody caught it
         }
+    }
+    while ($state['roundAt'] <= min($to, $state['lastAction'] + HBHUB_FARM_MARKET_AWAY_MS)) {
+        hbHubFarmMarketRound($state);
     }
     $state['time'] = max($state['time'], $to);
 }
@@ -771,6 +932,9 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
     }
     if ($state['time'] - $state['lastAction'] > HBHUB_FARM_GOLDEN_AWAY_MS && $state['golden'] === null && $state['goldenAt'] <= $state['time']) {
         hbHubFarmNextGolden($state, $state['time']); // back again
+    }
+    if ($state['roundAt'] <= $state['time']) {
+        $state['roundAt'] = $state['time'] + HBHUB_FARM_MARKET_MS; // the market stood still, and goes on from here
     }
     $state['lastAction'] = $state['time'];
     if ($isTap) {
@@ -820,6 +984,9 @@ function hbHubFarmNormalize(array $saved): array
 {
     $new = hbHubFarmNewState((int) $saved['seed'], (int) $saved['time']);
     $state = ['version' => HBHUB_FARM_VERSION] + array_intersect_key($saved, $new) + $new;
+    foreach (['prices', 'farms', 'factories'] as $key) {
+        $state[$key] += $new[$key]; // ones that are new in the market
+    }
     $tile = hbHubFarmNewTile();
     $state['tiles'] = array_map(static fn (?array $one): ?array => $one === null ? null : array_intersect_key($one, $tile) + $tile, $state['tiles']);
     hbHubFarmOpenTiles($state); // a patch that got bigger

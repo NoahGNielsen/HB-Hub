@@ -9,8 +9,8 @@
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas, and farm.js does the rest: the tools (data-farm-tool), the seeds, the silo, the shop, the goal,
-// the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Stats, Settings, How
-// to play and Playing somewhere else).
+// the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Market, Stats,
+// Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -35,6 +35,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         <div class="casino-title-row">
             <h1>Unit 01</h1>
             <div class="farm-title-actions">
+                <button type="button" class="casino-btn" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert>Market</button>
                 <button type="button" class="casino-btn" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert>Stats</button>
                 <button type="button" class="casino-btn" data-farm-open="settings" aria-haspopup="dialog">Settings</button>
                 <button type="button" class="casino-btn" data-farm-open="help" aria-haspopup="dialog">How to play</button>
@@ -110,6 +111,27 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </section>
             </div>
         </div>
+
+        <dialog class="games-dialog farm-popup" data-farm-popup="market" aria-labelledby="farm-market-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-market-title">Market</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p>
+                    The more factories that need a crop, the higher its price. The more farms that sell it, the lower. Selling a
+                    lot of it yourself also takes its price down for a while. The market moves once a minute.
+                </p>
+                <table class="farm-market">
+                    <thead><tr><th scope="col">Crop</th><th scope="col">Sells for</th><th scope="col">Factories</th><th scope="col">Farms</th></tr></thead>
+                    <tbody data-farm-market></tbody>
+                </table>
+                <h3 class="farm-market-title">Factories</h3>
+                <ul class="farm-market-list" data-farm-factories></ul>
+                <h3 class="farm-market-title">Other farms</h3>
+                <ul class="farm-market-list" data-farm-farms></ul>
+            </div>
+        </dialog>
 
         <dialog class="games-dialog farm-popup" data-farm-popup="stats" aria-labelledby="farm-stats-title">
             <div class="farm-popup-body">

@@ -39,6 +39,7 @@
     const TOAST_MS = 6000; // the same as --toast-duration in farm.css
     const STILL_MS = 200; // how often the picture is drawn when nothing moves by itself (the Effects setting)
     const AWAY_MS = 600000; // gone for longer than this gets a welcome back
+    const STEADY = 20; // thousandths a price can be from where it's going and still be called steady
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
 
     const SAVE_URL = '/games/unit-01/save';
@@ -593,14 +594,30 @@
         }
     }
 
-    const sellsFor = ({ count, sells }) => `${count[1] > 1 ? `${count.join('-')} × ` : ''}${sells}`;
+    /** What one of that crop sells for now, in thousandths of its usual price, with everything that counts. */
+    const priceNow = (id, now) => R.marketPrice(state, id, now) * R.priceBonus(state, id, now) / 1000;
+
+    /** "120%, rising": what it sells for now, and where that's going when the player sells no more of it. */
+    function priceText(id, now) {
+        const left = R.priceGoal(state, id) - R.marketPrice(state, id, now);
+        let way = 'steady';
+        if (Math.abs(left) >= STEADY) way = left > 0 ? 'rising' : 'falling';
+        return `${Math.round(priceNow(id, now) / 10)}%, ${way}`;
+    }
+
+    /** What one harvest of it sells for now: "9.6", "14" or "2-4 × 9.6". Only small numbers have a decimal, so it fits on the seeds. */
+    function sellsFor(id, now) {
+        const { count, sells } = CROPS[id];
+        const coins = sells * priceNow(id, now) / 1000;
+        return `${count[1] > 1 ? `${count.join('-')} × ` : ''}${number(coins < 10 ? Math.round(coins * 10) / 10 : Math.round(coins))}`;
+    }
 
     /** Everything about a crop in one line, for when its seed is chosen. */
     function seedText(id) {
         const { name, seed: cost, grow, times, regrow, noWater } = CROPS[id];
         return [
             `${name}: ${cost ? plural(cost, 'coin') : 'free'}, ripe in ${duration(grow)}${noWater ? '' : ' (slower when it is dry)'}`,
-            `sells for ${sellsFor(CROPS[id])}`,
+            `sells for ${sellsFor(id, clock())} right now`,
             times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
             noWater ? 'needs no water, so plant it before you leave' : '',
         ].filter(Boolean).join(', ') + '.';
@@ -612,10 +629,11 @@
         const ids = Object.keys(CROPS);
         const open = ids.filter((id) => R.isUnlocked(state, id));
         const next = ids.slice(open.length, open.length + 1); // they open in the order they're listed
-        const hot = R.hotCrop(clock());
+        const now = clock();
+        const hot = R.hotCrop(now);
         for (const id of open) if (openCrops && !openCrops.includes(id)) toast(`New crop: ${CROPS[id].name}! Its seeds are under your farm.`);
         openCrops = open;
-        const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells'];
+        const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells', 'farm-seed-price'];
         fillList(find('seeds'), [...open, ...next], (id) => makeButton('farm-seed', cropPicture(id), parts, () => {
             seed = id;
             say(seedText(id));
@@ -628,7 +646,8 @@
                 'farm-seed-name': CROPS[id].name,
                 'farm-seed-hot': hot === id ? 'Hot ×2' : '',
                 'farm-seed-text': button.disabled ? 'Opens at' : `${CROPS[id].seed ? plural(CROPS[id].seed, 'coin') : 'Free'} · ${duration(CROPS[id].grow)}`,
-                'farm-seed-sells': button.disabled ? `${number(CROPS[id].unlock)} earned` : `Sells for ${sellsFor(CROPS[id])}`,
+                'farm-seed-sells': button.disabled ? `${number(CROPS[id].unlock)} earned` : `Sells for ${sellsFor(id, now)}`,
+                'farm-seed-price': button.disabled ? '' : priceText(id, now),
             });
         });
     }
@@ -655,10 +674,9 @@
             sell(id);
             render();
         }), (button, id) => {
-            const percent = Math.round((1000 - R.priceDrop(state, id, now)) * R.priceBonus(state, id, now) / 10000);
             write(button, {
                 'farm-sale-name': `${number(state.silo[id])} ${CROPS[id].name}`,
-                'farm-sale-price': `Price ${percent}%`,
+                'farm-sale-price': `Price ${priceText(id, now)}`,
                 'farm-sale-total': `Sell for ${number(worth(id))}`,
             });
         });
@@ -671,11 +689,62 @@
         render();
     });
 
+    // ----- The market: every crop's price with how many factories need it and how many farms sell it, and what each of them
+    // is doing. It's only written while its popup is open, and only when something in it changed
+
+    /** An element with that text. */
+    function make(tag, text, className = '') {
+        const part = document.createElement(tag);
+        part.textContent = text;
+        part.className = className;
+        return part;
+    }
+
+    /** Puts the rows in that part of the page, made by build(row), when they aren't the ones it already has. */
+    function fillRows(name, rows, build) {
+        const part = find(name);
+        const key = JSON.stringify(rows);
+        if (part.dataset.shows === key) return;
+        part.dataset.shows = key;
+        part.replaceChildren(...rows.map(build));
+    }
+
+    function renderMarket() {
+        if (!find('market').closest('dialog').open) return;
+        const now = clock();
+        const hot = R.hotCrop(now);
+        const named = (ids) => ids.map((id) => CROPS[id].name).join(' and ');
+        fillRows('market', Object.keys(CROPS).map((id) => [id, sellsFor(id, now), priceText(id, now), ...R.demand(state, id), hot === id]), ([id, sells, price, needs, farms, isHot]) => {
+            const row = document.createElement('tr');
+            const crop = make('th', '');
+            crop.scope = 'row';
+            const name = make('span', `${CROPS[id].name} `);
+            if (isHot) name.append(make('span', 'Hot ×2', 'farm-seed-hot'));
+            const both = make('span', '', 'farm-market-crop');
+            both.append(cropPicture(id), name);
+            crop.append(both);
+            const pays = make('td', sells);
+            pays.append(make('span', price, 'farm-market-way'));
+            row.append(crop, pays, make('td', number(needs)), make('td', number(farms)));
+            return row;
+        });
+        const line = ([name, does]) => {
+            const item = make('li', ` ${does}`);
+            item.prepend(make('strong', name));
+            return item;
+        };
+        fillRows('factories', CONFIG.factories.map(({ name }, n) => [name, `needs ${named(state.factories[n]).toLowerCase()}`]), line);
+        fillRows('farms', CONFIG.farms.map((name, n) => [name, `sells ${named([state.farms[n]]).toLowerCase()}`]), line);
+    }
+
     function buy(id) {
         if (act('b', id)) {
             message.until = 0; // what it's for is more use than what was said before
             if (!openTip(id === 'can' ? 'bigCan' : id) && id !== 'sprinkler') say(`You got: ${SHOP[id].name}.`);
-            if (id === 'sprinkler') setTool('sprinkler');
+            if (id === 'sprinkler') {
+                openTip('market');
+                setTool('sprinkler');
+            }
             if (id === 'land') scene.fit(state, true);
             if (!goal()) toast('That was the last goal so far. Well done!');
         }
@@ -721,7 +790,7 @@
     // press (data-farm-hint). After that, each tool and each thing from the shop has a tip the first time, which stays until
     // it has been used. They can be turned off under Settings, apart from what to do with a full silo and a sprinkler
 
-    const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, or a drag]
+    const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it]
         can: ['Tap tilled soil to water it. It stays wet for a minute, and dry crops only grow at half speed.', 'w'],
         shovel: ['Tap a crop to dig it up, or a sprinkler to pick it up again.', 'd'],
         land: ['Your farm got bigger. Till the new tiles to plant on them.', 't'],
@@ -732,6 +801,7 @@
         seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row.', 'dragPlant'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
+        market: ['Prices move all the time. Open Market to see which crops the factories need.', 'market', 'market'],
     };
     let openTips = []; // the ones to show, the newest first
 
@@ -772,7 +842,7 @@
         if (!settings.tips) return { text: '' };
         if (state.golden && state.caught === 0) return { text: 'A golden crop! Tap it before it fades.', tile: state.golden.tile };
         if (isNew && state.harvests === 0) return firstStep();
-        if (openTips.length) return { text: TIPS[openTips[0]][0] };
+        if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2] };
         return isNew ? newStep() : { text: '' };
     }
 
@@ -822,7 +892,7 @@
             if (dry !== -1) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: dry crops only grow at half speed.');
         }
         if (seed === 'wheat' && hasRadish && state.coins >= radishCoins) {
-            return { text: `You can afford radishes now. They sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}.`, press: 'seed-radish' };
+            return { text: `You can afford radishes now. They usually sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}.`, press: 'seed-radish' };
         }
         if (closestTile((tile) => tile.tilled && tile.crop === null) !== -1 && state.coins < CROPS[seed].seed) {
             return { text: `You can't afford more ${CROPS[seed].name.toLowerCase()} right now. Wheat seeds are free.`, press: 'seed-wheat' };
@@ -875,6 +945,7 @@
         renderSeeds();
         renderSilo();
         renderShop();
+        renderMarket();
         renderView();
         renderNote();
     }
@@ -909,6 +980,10 @@
         button.addEventListener('click', () => {
             if (button.dataset.farmOpen === 'stats') renderStats();
             root.querySelector(`[data-farm-popup="${button.dataset.farmOpen}"]`).showModal();
+            if (button.dataset.farmOpen === 'market') {
+                tipDone('market');
+                render();
+            }
         });
     }
     for (const popup of root.querySelectorAll('[data-farm-popup]')) {
@@ -1138,6 +1213,7 @@
         scene.fit(state);
         scene.stand(state);
         welcomeBack();
+        if (R.has(state, 'sprinkler')) openTip('market'); // before that, someone new has enough to look at
         render();
         requestAnimationFrame(frame);
     }

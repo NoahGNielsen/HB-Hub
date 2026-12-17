@@ -172,7 +172,7 @@
 
 .farm-canvas {
   width: 100%;
-  height: clamp(230px, calc(100dvh - var(--nav-top-h, 0px) - 384px), 620px);
+  height: clamp(230px, calc(100dvh - var(--nav-top-h, 0px) - 400px), 620px);
   display: block;
   border-radius: 12px;
   touch-action: none;
@@ -388,7 +388,7 @@
   align-items: start;
 }
 
-.farm-seed :is(.farm-seed-name, .farm-seed-text, .farm-seed-sells) {
+.farm-seed :is(.farm-seed-name, .farm-seed-text, .farm-seed-sells, .farm-seed-price) {
   grid-column: 1 / -1;
 }
 
@@ -400,7 +400,7 @@
   white-space: nowrap;
 }
 
-.farm-seed :is(.farm-seed-text, .farm-seed-sells) {
+.farm-seed :is(.farm-seed-text, .farm-seed-sells, .farm-seed-price) {
   order: 2;
 }
 
@@ -423,7 +423,8 @@
 }
 
 .farm-seed-text,
-.farm-seed-sells {
+.farm-seed-sells,
+.farm-seed-price {
   font-size: 0.75rem;
   line-height: 1.35;
   letter-spacing: -0.02em;
@@ -621,6 +622,70 @@
   text-align: right;
 }
 
+/* The market: a row for each crop, then what each factory and farm is doing */
+.farm-market {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-market :is(th, td) {
+  padding: 6px 8px;
+  text-align: right;
+}
+
+.farm-market :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.farm-market :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.farm-market thead th {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.farm-market tbody tr {
+  border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.farm-market td {
+  font-weight: 700;
+}
+
+.farm-market-crop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.farm-market-way {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.farm-market-title {
+  margin: 20px 0 8px;
+  font-size: 1.05rem;
+}
+
+.farm-market-list {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 16px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  list-style: none;
+}
+
 /* Under each other on small screens: the farm with its tools and seeds, then the silo and the shop */
 @media (max-width: 860px) {
   .farm-layout {
@@ -698,6 +763,19 @@
 
   .farm-popup-body {
     padding: 18px 16px;
+  }
+
+  .farm-market :is(th, td) {
+    padding-inline: 4px;
+  }
+
+  .farm-market thead th {
+    font-size: 0.75rem;
+  }
+
+  .farm-market .farm-icon {
+    width: 24px;
+    height: 24px;
   }
 
   .farm-status {
