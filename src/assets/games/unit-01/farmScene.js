@@ -580,17 +580,14 @@
         }
 
         /**
-         * How full the silos are, in the window up their side. The first is filled before the next, and they change colour when
-         * there's no more room in any of them.
+         * How full the silos are, in the window up their side. They share the crops, so they're always equally full, and they
+         * change colour when there's no more room.
          */
         function drawSiloLevels(s) {
-            const count = R.siloCount(s);
-            const colour = count >= R.siloCap(s) ? COLOURS.arrow : COLOURS.golden;
-            siloPlaces(s).forEach(([x, y], n) => {
-                const before = CONFIG.silo[n - 1] ?? 0; // what the silos before this one hold
-                const part = Math.min(1, (count - before) / (CONFIG.silo[n] - before));
-                if (part > 0) p.box(colour, x - 3, y - 6 - 52 * part, 6, 52 * part, 2);
-            });
+            const part = Math.min(1, R.siloCount(s) / R.siloCap(s)); // the last harvest can be a bit more than there's room for
+            if (part <= 0) return;
+            const colour = part >= 1 ? COLOURS.arrow : COLOURS.golden;
+            for (const [x, y] of siloPlaces(s)) p.box(colour, x - 3, y - 6 - 52 * part, 6, 52 * part, 2);
         }
 
         function drawFence(cols, rows) {
