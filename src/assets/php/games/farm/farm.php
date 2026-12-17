@@ -204,13 +204,15 @@ const HBHUB_FARM_SALT_RUSH = 12;
 const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
 
 /**
- * Where the game's icons are (one <symbol> per icon, see the file), with its last change on the end so a new icon isn't
- * hidden by the 90-day cache. Same-site and without the domain, as <use> only takes icons from the page's own site.
+ * Where the game's icons are (one <symbol> per icon, see the file), with a hash of the file on the end so a new icon isn't
+ * hidden by the 90-day cache. Not its last change like the other files: a page opened in the middle of a deploy can get the
+ * file empty or cut off, with the same time as the finished one, and then the browser keeps showing no icons.
+ * Same-site and without the domain, as <use> only takes icons from the page's own site.
  */
 function hbHubFarmIconsUrl(): string
 {
     $path = '/assets/games/unit-01/icons.svg';
-    return $path . '?v=' . filemtime($_SERVER['DOCUMENT_ROOT'] . $path);
+    return $path . '?v=' . md5_file($_SERVER['DOCUMENT_ROOT'] . $path);
 }
 
 /**
