@@ -92,7 +92,8 @@ function hbHubMatadorHoldsSave(PDO $db, array $room, bool $lock = false): bool
 
 /**
  * Saves the game being played in its owner's slot (in hbHubMatadorPlay()'s transaction), or deletes it from there once
- * it has been won. When the slot has another game in it now, the game is marked as not saved anymore instead.
+ * it has been won. When the slot has another game in it now, or was emptied by a site admin (games/progress.php), the
+ * game is marked as not saved anymore instead.
  */
 function hbHubMatadorAutosave(PDO $db, array &$room): void
 {
@@ -108,7 +109,7 @@ function hbHubMatadorAutosave(PDO $db, array &$room): void
     if (!$holds) {
         if (!$room['state']['unsaved']) {
             $room['state']['unsaved'] = true;
-            hbHubMatadorLog($room['state'], 'This game isn\'t being saved anymore: its save slot has another game in it now.');
+            hbHubMatadorLog($room['state'], 'This game isn\'t being saved anymore: its save was deleted, or has another game in it now.');
         }
         return;
     }

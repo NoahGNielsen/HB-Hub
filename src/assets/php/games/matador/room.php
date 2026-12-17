@@ -721,7 +721,7 @@ function hbHubMatadorSaveAndStop(PDO $db, array &$room, int $userId): ?string
         return 'Only a game that has started can be saved.';
     }
     if (!hbHubMatadorHoldsSave($db, $room)) {
-        return 'This game can\'t be saved anymore, as its save slot has another game in it now.';
+        return 'This game can\'t be saved anymore, as its save was deleted, or has another game in it now.';
     }
     $room['stop'] = true;
     return null;
