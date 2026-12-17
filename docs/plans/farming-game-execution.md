@@ -142,6 +142,7 @@ of it, and compare it with the sim's times under part B.
 | Rule | As built |
 |---|---|
 | Tools | The hand tills, plants and harvests, whichever the tile needs next. The can waters (so does a right click), and a shovel digs up a crop or a sprinkler, so 8-hour squash everywhere isn't a trap |
+| Walking (17 Dec 2026) | The player walks the android, 4 tiles a second, and hand work reaches 1.25 tiles: the one it stands on and the ones beside it. Only `farm.js` and `farmScene.js` know about it. The save and the server don't, so a changed page could reach further. The sim's times below are from before this, so real players are slower |
 | Combo | +5% for each harvest (+10% with the gloves), up to +100%, of the crop's usual price |
 | Market | Each one sold takes 0.1-0.2% off, at most half, and 0.1% comes back every second. The hot crop changes at midnight UTC |
 | Golden crops | 1.5-3 minutes apart. 60% give coins, 20% faster growth and 20% better prices. After 10 minutes without a move they stop, and the next one comes 1.5-3 minutes after the first move back (added in 1.5, or months away would be slow to replay) |
@@ -245,7 +246,8 @@ How it's done:
 3. Another agent, not the one that built it, checks the page with `ui-consistency:verifying`. Fix what it finds and mark 1.7
    done.
 
-**Keyboard:** a canvas can't be tabbed through, so a selected tile moves with the arrow keys and Enter uses the chosen tool.
+**Keyboard:** a canvas can't be tabbed through, so the arrow keys (or WASD) walk, and Enter uses the chosen tool on the tile the
+android stands on. What's on it is said when it stops.
 
 ## 7. Phases 2-6
 

@@ -57,11 +57,13 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-picture">
                     <div data-farm-waits inert>
-                        <!-- The canvas can't be tabbed through, so this takes the keys for it: see "The keyboard" in farm.js -->
-                        <div class="farm-view" tabindex="0" role="application" aria-label="Your farm. The arrow keys pick a tile, and Enter uses the chosen tool on it." data-farm-keys>
+                        <!-- The canvas can't be tabbed through, so this takes the keys for it: see "Walking" in farm.js -->
+                        <div class="farm-view" tabindex="0" role="application" aria-label="Your farm. The arrow keys walk, and Enter uses the chosen tool on the tile you stand on." data-farm-keys>
                             <canvas class="farm-canvas" role="img" aria-label="Your farm, seen from above at an angle" data-farm-canvas></canvas>
                         </div>
                         <p class="farm-buffs" data-farm-buffs></p>
+                        <!-- Walks the android. Only on touch screens (farm.css), as a computer has the keys -->
+                        <div class="farm-stick" aria-hidden="true" data-farm-stick><div class="farm-stick-knob" data-farm-stick-knob></div></div>
                         <!-- Looks like the board games' zoom buttons (games/boardZoom.php), but zooms the canvas -->
                         <div class="games-zoom farm-zoom" role="group" aria-label="Zoom the farm">
                             <button type="button" class="casino-btn games-zoom-btn" aria-label="Zoom out" title="Zoom out" data-farm-zoom-out>

@@ -3,16 +3,22 @@
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars}
-//     hover, area: a tile with an outline, and the tiles the tool would also work on. point: a tile with an arrow over it
+//     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
+//     point: a tile with an arrow over it
 //     tool: what the android holds (hand, can, shovel or sprinkler). still: nothing moves by itself
 //     bars: whether growing crops have their bar
 //   resize()                       the canvas has another size on the page
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
 //   fit(s, glide)                  the whole patch in the middle, in android view. glide: moves there instead of jumping
 //   zoom(factor, x, y, glide), pan(x, y)      moves the camera, zooming around that point
-//   lookAt(tile), keepInView(tile) android view over that tile, and only as far as it takes to see it
+//   lookAt(tile)                   android view over that tile
 //   isDrone()                      whether it's zoomed out to drone view
-//   walkTo(tile), work(tool)       the android's next stop, and a swing with that tool when it's there
+//   stand(s), steer(x, y)          puts the android in the middle of the patch, and which way it walks from now on: right and
+//                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it
+//   isWalking(), standsOn()        whether it walks, and the tile it stands on
+//   distance(tile), canReach(tile) how many tiles away the middle of that tile is, and whether it's close enough to work on
+//                                  (everything is in drone view)
+//   face(tile), work(tool)         turns it towards the tile, and a swing with that tool
 //   float(tile, text, isGolden)    a text flying up from a tile
 //   burst(tile, kind, crop)        bits flying: soil, water, leaf, gold, or fruit (of that crop)
 //   picture(crop, size)            a <canvas> of its own with that crop ripe, for the page's buttons
@@ -37,7 +43,10 @@
     const GLIDE_MS = 90; // the camera is two thirds of the way there after this long
     const FLOAT_MS = 1000;
     const WORK_MS = 320; // one swing with a tool
-    const WALK = 0.5; // world pixels a ms
+    const WALK = 0.26; // world pixels a ms to the side, and half of it up and down, as the ground is seen at an angle: 4 tiles a second
+    const REACH = 1.25; // tiles: the one it stands on and the four beside it, or four when it stands where they meet
+    const SMALL = 600; // CSS pixels: a canvas that isn't as wide as this keeps the android in the middle
+    const PATCH_EDGE = 0.2; // how far past the middle of the outer tiles it can walk, so it also reaches the ones beside a corner
     const BITS_MAX = 140;
     const MARGIN = 0.2; // how much of the canvas' size the ground's picture has extra on each side, to pan over
     const REDRAWS = 6; // how many small pictures are drawn again in one frame after a zoom
@@ -57,6 +66,7 @@
         barn: '#b5402f', barnDark: '#8f2f23', barnTrim: '#f0e4d4', roof: '#5b6472', roofLight: '#717b8a',
         trunk: '#6b4a2f', tree: '#3f7f3a', treeLight: '#58a04d', treeDark: '#2f662f', stone: '#8b929a',
         bar: 'rgba(0, 0, 0, 0.45)', barFill: '#c8f08f', outline: 'rgba(255, 255, 255, 0.9)', area: 'rgba(143, 211, 255, 0.35)',
+        reach: 'rgba(255, 255, 255, 0.24)', tooFar: 'rgba(255, 255, 255, 0.5)',
         arrow: '#f0701f', arrowEdge: '#ffffff', shadow: 'rgba(0, 0, 0, 0.22)', frame: 'rgba(255, 255, 255, 0.55)',
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
     };
@@ -301,7 +311,7 @@
         const view = { width: 0, height: 0 }; // the canvas in CSS pixels, kept so it isn't asked for (and laid out) each frame
         const camera = { x: 0, y: 0, scale: 1 };
         let target = null; // where the camera is gliding to, {x, y, scale}
-        const android = { x: 0, y: 0, toX: 0, toY: 0, left: false, tool: null, workAt: -Infinity };
+        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, tool: null, workAt: -Infinity }; // goX, goY: see steer()
         let floats = []; // {x, y, text, colour, born}, born null until it's drawn the first time
         let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same
         let drawn = 0;
@@ -315,6 +325,7 @@
 
         // ----- The camera
 
+        let patch = [1, 1]; // its columns and rows
         let edge = [0, 0, 0, 0]; // the patch's left, top, right and bottom, which the camera's middle stays inside
         let whole = 1; // the scale that shows the whole patch
 
@@ -324,7 +335,7 @@
         }
 
         function measure(s) {
-            const [cols, rows] = R.size(s);
+            const [cols, rows] = patch = R.size(s);
             edge = [-rows * TILE_W / 2, -TILE_H / 2, cols * TILE_W / 2, (cols + rows - 1) * TILE_H / 2];
             whole = Math.min(view.width / (edge[2] - edge[0] + TILE_W / 2), view.height / (edge[3] - edge[1] + TILE_H * 2));
         }
@@ -379,13 +390,16 @@
             goTo({ x, y, scale: Math.max(camera.scale, 1) }, true);
         }
 
-        /** Moves the camera just enough for the tile to be well inside the picture. */
-        function keepInView(tile) {
+        /**
+         * Moves the camera just enough for the android to be well inside the picture. On a small one it stays in the middle, so
+         * the tiles it can reach aren't under the stick.
+         */
+        function follow() {
             const { x, y, scale } = target ?? camera;
-            const [tileX, tileY] = placeOf(tile);
-            const aside = Math.max(0, view.width / 2 / scale - TILE_W * 0.7);
-            const up = Math.max(0, view.height / 2 / scale - TILE_H * 1.2);
-            const at = { x: Math.min(tileX + aside, Math.max(tileX - aside, x)), y: Math.min(tileY + up, Math.max(tileY - up, y)), scale };
+            const isSmall = view.width < SMALL;
+            const aside = isSmall ? 0 : Math.max(0, view.width / 2 / scale - TILE_W * 1.2);
+            const up = isSmall ? 0 : Math.max(0, view.height / 2 / scale - TILE_H * 1.7);
+            const at = { x: Math.min(android.x + aside, Math.max(android.x - aside, x)), y: Math.min(android.y + up, Math.max(android.y - up, y)), scale };
             if (at.x !== x || at.y !== y) goTo(at, true);
         }
 
@@ -803,9 +817,9 @@
                 p.blob(x, y - 10, 7.4 * size, 5 * size, COLOURS.strawDark);
                 return;
             }
-            const isWalking = !still && Math.hypot(android.toX - x, android.toY - y) > 1;
-            const step = isWalking ? Math.sin(now / 60) * 5 : 0;
-            const bob = isWalking ? Math.abs(Math.sin(now / 60)) * 1.6 : still ? 0 : Math.sin(now / 700) * 0.8;
+            const hasSteps = !still && isWalking();
+            const step = hasSteps ? Math.sin(now / 60) * 5 : 0;
+            const bob = hasSteps ? Math.abs(Math.sin(now / 60)) * 1.6 : still ? 0 : Math.sin(now / 700) * 0.8;
             const working = still ? 1 : Math.min(1, (now - android.workAt) / WORK_MS);
             const held = working < 1 ? android.tool : tool === 'hand' ? null : tool;
             const swing = working < 1 ? Math.sin(working * Math.PI) : 0;
@@ -853,21 +867,48 @@
             ctx.restore();
         }
 
-        function walk(now, still) {
-            const far = Math.hypot(android.toX - android.x, android.toY - android.y);
-            // Faster when it's further away, so it keeps up with a quick player
-            const part = still || far < 1 ? 1 : Math.min(1, WALK * Math.max(1, far / 60) * Math.min(100, now - drawn) / far);
-            android.x += (android.toX - android.x) * part;
-            android.y += (android.toY - android.y) * part;
+        /** Where it is in columns and rows, with the middle of tile 0 at 0, 0. */
+        const spotOf = ({ x, y }) => [x / TILE_W + y / TILE_H, y / TILE_H - x / TILE_W];
+
+        function stand(s) {
+            measure(s);
+            [android.x, android.y] = place((patch[0] - 1) / 2, (patch[1] - 1) / 2);
         }
 
-        /** Walks to the side of the tile and faces it, so the crop on it can still be seen. */
-        function walkTo(tile) {
-            const [x, y] = placeOf(tile);
-            const isFromLeft = x >= android.x;
-            android.left = !isFromLeft;
-            android.toX = x + (isFromLeft ? -1 : 1) * TILE_W * 0.34;
-            android.toY = y - TILE_H * 0.1;
+        function steer(x, y) {
+            const long = Math.max(1, Math.hypot(x, y));
+            android.goX = x / long;
+            android.goY = y / long;
+        }
+
+        const isWalking = () => android.goX !== 0 || android.goY !== 0;
+
+        /** Walks on from the last frame. It stays on the patch, and slides along the edge of it. */
+        function walk(now) {
+            if (!isWalking()) return;
+            const far = WALK * Math.min(100, Math.max(0, now - drawn));
+            const spot = spotOf({ x: android.x + android.goX * far, y: android.y + android.goY * far / 2 });
+            const [col, row] = spot.map((at, n) => Math.min(patch[n] - 1 + PATCH_EDGE, Math.max(-PATCH_EDGE, at)));
+            [android.x, android.y] = place(col, row);
+            if (Math.abs(android.goX) > 0.1) android.left = android.goX < 0;
+            follow();
+        }
+
+        function standsOn() {
+            const [col, row] = spotOf(android).map((at) => Math.floor(at + 0.5));
+            return row * STRIDE + col;
+        }
+
+        function distance(tile) {
+            const [col, row] = spotOf(android);
+            return Math.hypot(tile % STRIDE - col, Math.floor(tile / STRIDE) - row);
+        }
+
+        const canReach = (tile) => isDrone() || distance(tile) <= REACH;
+
+        function face(tile) {
+            const aside = placeOf(tile)[0] - android.x;
+            if (Math.abs(aside) > TILE_W / 8) android.left = aside < 0;
         }
 
         function work(tool) {
@@ -936,7 +977,8 @@
             const [x, tileY] = placeOf(tile);
             const isTall = s.tiles[tile]?.crop || s.tiles[tile]?.sprinkler;
             const size = Math.max(1, 0.9 / camera.scale);
-            const y = tileY - (isTall ? 40 : 16) - (still ? 4 : 4 + 5 * Math.sin(now / 200)) * size;
+            const isUnderAndroid = !isDrone() && Math.hypot(android.x - x, (android.y - tileY) * 2) < TILE_W * 0.4;
+            const y = tileY - (isUnderAndroid ? 74 : isTall ? 40 : 16) - (still ? 4 : 4 + 5 * Math.sin(now / 200)) * size;
             ctx.lineJoin = 'round';
             const points = [[0, 0], [-11, -13], [-4.5, -13], [-4.5, -27], [4.5, -27], [4.5, -13], [11, -13]].map(([dx, dy]) => [x + dx * size, y + dy * size]);
             p.line(COLOURS.arrowEdge, 4 * size, ...points, points[0]);
@@ -963,8 +1005,8 @@
             if (!width || !height) return;
             if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
             measure(s);
+            walk(now);
             glide(now, still);
-            walk(now, still);
             drawn = now;
             if (camera.scale !== zoomed.scale) zoomed = { scale: camera.scale, at: now };
             const isSettled = still || now - zoomed.at > SETTLE_MS;
@@ -980,13 +1022,17 @@
 
             const [cols, rows] = R.size(s);
             drawSiloLevel(siloPlace(cols), Math.min(1, R.siloCount(s) / R.siloCap(s)));
+            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
             if (hover !== -1) {
                 if (area.includes(hover)) fillDiamond(...placeOf(hover), 0.94, COLOURS.area);
                 diamond(...placeOf(hover), 0.96);
-                ctx.strokeStyle = COLOURS.outline;
-                ctx.lineWidth = Math.max(3, 2 / camera.scale);
+                const isNear = canReach(hover);
+                ctx.strokeStyle = isNear ? COLOURS.outline : COLOURS.tooFar;
+                ctx.lineWidth = Math.max(isNear ? 3 : 2, 2 / camera.scale);
+                if (!isNear) ctx.setLineDash([7, 7]);
                 ctx.stroke();
+                ctx.setLineDash([]);
             }
 
             // What stands on the soil, from the back to the front, with the android in between
@@ -1028,6 +1074,6 @@
             return own;
         }
 
-        return { draw, resize, tileAt, pointOf, fit, zoom, pan, lookAt, keepInView, isDrone, walkTo, work, float, burst, picture };
+        return { draw, resize, tileAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, distance, canReach, face, work, float, burst, picture };
     };
 })();

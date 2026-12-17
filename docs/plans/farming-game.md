@@ -80,8 +80,9 @@ The game is drawn in 2.5D. You can scroll between the two views at any time, fro
 | Good for | Harvest combos | Spotting dry soil, idle machines and full fields |
 
 - Golden crops can be clicked in both views, so zooming out never costs you one.
-- The android walking to a tile is **only for show**, like the workers: a click counts at once, so the harvest combo
-  isn't slowed down.
+- **You walk the android yourself** (changed 17 Dec 2026, it used to walk to the tile on its own, only for show): WASD, the
+  arrow keys, or a stick on touch screens. Hand work only reaches the tiles close to it, and counts at once. From drone
+  view, golden crops and sprinklers can be reached anywhere.
 - Hand work stays in android view, which gives a reason to zoom back in.
 
 ### Era 1: By hand

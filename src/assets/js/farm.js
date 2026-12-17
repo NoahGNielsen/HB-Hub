@@ -12,8 +12,11 @@
 // button always waters. On a touch screen it counts when the finger goes up again, since it may turn into a drag (which
 // moves the picture) or a pinch (which zooms). With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
 // planted or harvested does the same to every tile on the way. In drone view the hands can't reach: only golden crops
-// and sprinklers work there, and a tap on anything else goes down to it. With the keyboard, the arrow keys pick a tile and
-// Enter uses the tool on it (see "The keyboard").
+// and sprinklers work there, and a tap on anything else goes down to it. With the keyboard, Enter uses the tool on the tile
+// the android stands on.
+//
+// The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and in android view
+// only the tiles close to it can be worked on. That's only checked here: the server isn't told where the android is.
 //
 // What the player is told goes in three places: the line by the tools (data-farm-note) says what just happened, what's on
 // a tile and what to do next (see "Tips"), the site's .toast in the corner what's worth more than that (a golden crop, a
@@ -204,6 +207,10 @@
         return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It grows twice as fast when it is wet.' : ''}`;
     }
 
+    const HOW_TO_WALK = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'the stick on the farm' : 'WASD or the arrow keys'; // as in farm.css
+
+    const TOO_FAR = `That's too far away. Walk closer with ${HOW_TO_WALK}.`;
+
     function use(tile, withTool = tool) {
         R.advance(state, clock()); // so a golden crop is there or gone when it's asked about
         isDirty = true;
@@ -213,7 +220,15 @@
             render();
             return;
         }
-        scene.walkTo(tile);
+        // What's on a tile can be seen from anywhere, so a tap that only asks about it works
+        const isOnlyLooking = withTool === 'hand' && !isGolden && !handMove(tile);
+        if (!scene.canReach(tile) && !isOnlyLooking) {
+            say(TOO_FAR);
+            render();
+            return;
+        }
+        if (message.text === TOO_FAR) message.until = 0;
+        scene.face(tile);
         if (isGolden && withTool !== 'shovel') {
             scene.work('hand');
             harvest(tile);
@@ -261,7 +276,7 @@
 
     /** The tiles the tool would water from that one: all around a sprinkler, or the big can's three in a row. */
     function areaOf(tile) {
-        if (tile === -1) return [];
+        if (tile === -1 || !scene.canReach(tile)) return [];
         const around = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => [cols, rows]));
         let reach = [];
         if (tool === 'sprinkler' || state.tiles[tile].sprinkler) reach = around;
@@ -282,15 +297,26 @@
 
     /** What a drag that starts on that tile does to the tiles, or null when it moves the picture. */
     function dragMove(tile) {
-        if (tile === -1 || tool !== 'hand' || scene.isDrone()) return null;
+        if (tile === -1 || tool !== 'hand' || scene.isDrone() || !scene.canReach(tile)) return null;
         const kind = handMove(tile)?.[0];
         return (kind === 'h' && R.has(state, 'wheelbarrow')) || (kind === 'p' && R.has(state, 'seedBag')) ? kind : null;
+    }
+
+    /** Does what that finger does to every tile from there to where it is now, so a fast drag doesn't skip any. */
+    function dragFrom(fromX, fromY, { x, y, does }) {
+        const steps = Math.max(1, Math.ceil(Math.hypot(x - fromX, y - fromY) / 10));
+        for (let n = 1; n <= steps; n++) {
+            const tile = scene.tileAt(state, fromX + (x - fromX) * n / steps, fromY + (y - fromY) * n / steps);
+            if (tile === -1 || handMove(tile)?.[0] !== does || !scene.canReach(tile)) continue;
+            use(tile);
+            tipDone(does === 'h' ? 'dragHarvest' : 'dragPlant');
+        }
     }
 
     canvas.addEventListener('pointerdown', (event) => {
         const [x, y] = spot(event);
         const tile = scene.tileAt(state, x, y);
-        picked = -1;
+        isByKeys = false;
         isDirty = true;
         const isMouse = event.pointerType === 'mouse';
         if (isMouse && event.button === 2 && tile !== -1) use(tile, 'can');
@@ -305,21 +331,14 @@
     canvas.addEventListener('pointermove', (event) => {
         const [x, y] = spot(event);
         isDirty = true;
-        hover = event.pointerType === 'mouse' ? scene.tileAt(state, x, y) : -1;
+        mouse = event.pointerType === 'mouse' ? [x, y] : null;
         const finger = fingers.get(event.pointerId);
         if (!finger) return;
         const { x: lastX, y: lastY } = finger;
         Object.assign(finger, { x, y });
 
         if (finger.does) {
-            // Every tile between the last point and this one, so a fast drag doesn't skip any
-            const steps = Math.ceil(Math.hypot(x - lastX, y - lastY) / 10);
-            for (let n = 1; n <= steps; n++) {
-                const tile = scene.tileAt(state, lastX + (x - lastX) * n / steps, lastY + (y - lastY) * n / steps);
-                if (tile === -1 || handMove(tile)?.[0] !== finger.does) continue;
-                use(tile);
-                tipDone(finger.does === 'h' ? 'dragHarvest' : 'dragPlant');
-            }
+            dragFrom(lastX, lastY, finger);
             return;
         }
         if (Math.hypot(x - finger.fromX, y - finger.fromY) > MOVED) finger.moved = true;
@@ -346,7 +365,7 @@
     });
     canvas.addEventListener('pointercancel', (event) => fingers.delete(event.pointerId));
     canvas.addEventListener('pointerleave', () => {
-        hover = -1;
+        mouse = null;
         isDirty = true;
     });
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -374,43 +393,97 @@
         put('view', scene.isDrone() ? 'Drone view' : 'Android view');
     }
 
-    // ----- The keyboard: the arrow keys go from tile to tile, the way the picture is drawn (right is down to the right), and
-    // say what's on each one. Enter and Space use the tool, + and - zoom. The arrow keys also work right away on the page,
-    // and from the tools and the seeds, so those can be changed without finding the way back
+    // ----- Walking: WASD and the arrow keys, the way they point on the screen, or the stick on a touch screen. Enter and Space
+    // use the tool on the tile the android stands on, + and - zoom. The keys work right away on the page, and from the tools
+    // and the seeds, so those can be changed without finding the way back. For someone who can't see the farm, what's on the
+    // tile is said when the android stops there
 
-    const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+    const WALK_KEYS = { // by where they are on the keyboard
+        KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
+        ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
+    };
     const keys = find('keys');
+    const held = new Set(); // the ones that are down now
+    let stickWay = [0, 0]; // how far the stick is pushed, up to 1 each way
 
-    function pick(tile) {
-        picked = tile;
-        scene.keepInView(tile);
-        say(`Row ${Math.floor(tile / CONFIG.stride) + 1}, column ${tile % CONFIG.stride + 1}. ${describe(tile)}`);
-        render();
+    function steer() {
+        // Two keys for the same way (W and up) count as one
+        const way = (n) => Math.sign([...held].reduce((sum, code) => sum + WALK_KEYS[code][n], 0)) + stickWay[n];
+        scene.steer(way(0), way(1));
+        isDirty = true;
+    }
+
+    function letGo() {
+        held.clear();
+        steer();
     }
 
     document.addEventListener('keydown', (event) => {
         if (!isPlaying || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
         const isHere = event.target === keys;
-        const arrow = ARROWS[event.key];
-        if (arrow && (isHere || event.target === document.body || event.target.closest('[data-farm-tool], [data-farm-seeds]'))) {
+        const isOnPage = event.target === document.body;
+        if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-tool], [data-farm-seeds]'))) {
             event.preventDefault(); // the page stays where it is
-            if (!isHere) keys.focus({ preventScroll: true });
-            R.advance(state, clock());
-            const next = picked === -1 ? 0 : R.beside(state, picked, ...arrow);
-            if (next !== -1) pick(next);
-        } else if (isHere && (event.key === 'Enter' || event.key === ' ')) {
+            if (!isHere && !isOnPage) keys.focus({ preventScroll: true }); // so Space doesn't press that button again
+            held.add(event.code);
+            isByKeys = true;
+            steer();
+        } else if ((isHere || (isOnPage && isByKeys)) && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
             if (event.repeat) return;
-            if (picked === -1) pick(0);
-            else use(picked);
+            isByKeys = true;
+            mouse = null; // until it moves again
+            use(scene.standsOn());
         } else if (isHere && (event.key === '+' || event.key === '-')) {
             find(event.key === '+' ? 'zoom-in' : 'zoom-out').click();
         }
     });
+    document.addEventListener('keyup', (event) => {
+        if (!held.delete(event.code)) return;
+        steer();
+        if (!isPlaying || held.size || mouse || document.activeElement !== keys) return;
+        const tile = scene.standsOn();
+        R.advance(state, clock());
+        say(`Row ${Math.floor(tile / CONFIG.stride) + 1}, column ${tile % CONFIG.stride + 1}. ${describe(tile)}`);
+        render();
+    });
+    addEventListener('blur', letGo); // a key that goes up in another window is never heard of here
     keys.addEventListener('blur', () => {
-        picked = -1;
+        isByKeys = false;
         isDirty = true;
     });
+
+    const stick = find('stick');
+    const STICK_REST = 0.15; // pushed less than this part of the way, it's still
+
+    /** Follows the finger on the stick, or goes back to the middle without one. */
+    function pushStick(event) {
+        const box = stick.getBoundingClientRect();
+        const full = box.width / 3; // how far the knob can go
+        const [x, y] = event ? [event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2] : [0, 0];
+        const part = Math.min(1, full / (Math.hypot(x, y) || 1));
+        find('stick-knob').style.transform = `translate(${x * part}px, ${y * part}px)`;
+        stickWay = Math.hypot(x, y) < full * STICK_REST ? [0, 0] : [x * part / full, y * part / full];
+        steer();
+    }
+
+    let stickFinger = null; // its pointerId
+    stick.addEventListener('pointerdown', (event) => {
+        if (stickFinger !== null) return;
+        stickFinger = event.pointerId;
+        stick.setPointerCapture(event.pointerId);
+        isByKeys = false;
+        pushStick(event);
+    });
+    stick.addEventListener('pointermove', (event) => { if (event.pointerId === stickFinger) pushStick(event); });
+    for (const name of ['pointerup', 'pointercancel']) {
+        stick.addEventListener(name, (event) => {
+            if (event.pointerId !== stickFinger) return;
+            stickFinger = null;
+            pushStick(null);
+        });
+    }
+    stick.addEventListener('contextmenu', (event) => event.preventDefault()); // a long press
 
     // ----- The tools
 
@@ -637,8 +710,8 @@
         bigCan: ['Big Watering Can: it now also waters the tile on each side.', 'w'],
         gloves: ['Gloves: your combo grows twice as fast now. Harvest quickly one after another.', 'h'],
         silo: ['Your silo holds more now, so you can wait for better prices.', 'v'],
-        seedBag: ['Seed Bag: hold down on tilled soil and drag to plant a whole row.', 'dragPlant'],
-        wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest a whole row.', 'dragHarvest'],
+        seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row.', 'dragPlant'],
+        wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
     };
     let openTips = []; // the ones to show, the newest first
@@ -662,13 +735,17 @@
         openTips = openTips.filter((what) => TIPS[what][1] !== did);
     }
 
-    const firstTile = (isRight) => state.tiles.findIndex((tile, i) => tile && isRight(tile, i));
+    /** The closest tile to the android that's right, or -1. */
+    const closestTile = (isRight) => state.tiles.reduce((best, tile, i) => {
+        if (!tile || !isRight(tile, i)) return best;
+        return best === -1 || scene.distance(i) < scene.distance(best) ? i : best;
+    }, -1);
 
-    const firstDry = (now) => firstTile((tile, i) => tile.crop !== null && !CROPS[tile.crop].noWater && !R.isWet(state, i, now));
+    const closestDry = (now) => closestTile((tile, i) => tile.crop !== null && !CROPS[tile.crop].noWater && !R.isWet(state, i, now));
 
     /** What to do next: {text, tile: the one to tap, press: the data-farm-hint of the button to press}. */
     function nextStep() {
-        const isNew = settings.tips && !Object.hasOwn(state.milestones, 'sprinkler2') && firstTile((tile) => tile.sprinkler) === -1;
+        const isNew = settings.tips && !Object.hasOwn(state.milestones, 'sprinkler2') && closestTile((tile) => tile.sprinkler) === -1;
         if (tool === 'sprinkler') {
             return { text: 'Tap the tile to put the sprinkler on. It keeps the 8 tiles around it wet.', tile: isNew ? bestForSprinkler() : -1 };
         }
@@ -686,11 +763,11 @@
     /** Up to the first harvest. */
     function firstStep() {
         const now = clock();
-        const bare = firstTile((tile) => tile.tilled && tile.crop === null);
-        const grass = firstTile((tile) => !tile.tilled);
-        const ripe = firstTile((tile, i) => R.isRipe(state, i, now));
-        const dry = firstDry(now);
-        if (firstTile((tile) => tile.crop !== null) === -1) {
+        const bare = closestTile((tile) => tile.tilled && tile.crop === null);
+        const grass = closestTile((tile) => !tile.tilled);
+        const ripe = closestTile((tile, i) => R.isRipe(state, i, now));
+        const dry = closestDry(now);
+        if (closestTile((tile) => tile.crop !== null) === -1) {
             return bare === -1 ? withTool('hand', grass, 'Tap a tile to till the soil.', 'Choose the hand to till the soil.')
                 : withTool('hand', bare, 'Tap the tilled soil to plant a radish. The seeds are free.', 'Choose the hand to plant.');
         }
@@ -718,23 +795,23 @@
         if (state.coins < wheatCoins && worth >= wheatCoins) {
             return { text: `Your crops are in the silo. Sell them, ${hasWheat ? 'so you can buy better seeds' : 'and the coins you earn open new crops'}.`, press: 'sell' };
         }
-        if (firstTile((tile, i) => R.isRipe(state, i, now)) !== -1) {
+        if (closestTile((tile, i) => R.isRipe(state, i, now)) !== -1) {
             if (tool !== 'hand') return { text: 'Ripe crops sparkle. Choose the hand to harvest.', press: 'hand' };
             if (state.harvests < 12) return { text: 'Harvest quickly one after another for a combo: it pays extra.' };
         } else if (state.harvests < 12) {
-            const dry = firstDry(now);
+            const dry = closestDry(now);
             if (dry !== -1) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: wet crops grow twice as fast.');
         }
         if (seed === 'radish' && hasWheat && state.coins >= wheatCoins) {
             return { text: `You can afford wheat now. It sells for ${CROPS.wheat.sells} coins, a radish for ${CROPS.radish.sells}.`, press: 'seed-wheat' };
         }
-        if (firstTile((tile) => tile.tilled && tile.crop === null) !== -1 && state.coins < CROPS[seed].seed) {
+        if (closestTile((tile) => tile.tilled && tile.crop === null) !== -1 && state.coins < CROPS[seed].seed) {
             return { text: `You can't afford more ${CROPS[seed].name.toLowerCase()} right now. Radish seeds are free.`, press: 'seed-radish' };
         }
-        if (firstTile((tile) => tile.crop !== null) === -1) {
-            const bare = firstTile((tile) => tile.tilled);
+        if (closestTile((tile) => tile.crop !== null) === -1) {
+            const bare = closestTile((tile) => tile.tilled);
             return bare !== -1 ? withTool('hand', bare, 'Plant something again.', 'Choose the hand to plant something again.')
-                : withTool('hand', firstTile(() => true), 'The soil has to be tilled again after a harvest.', 'Choose the hand to till the soil again.');
+                : withTool('hand', closestTile(() => true), 'The soil has to be tilled again after a harvest.', 'Choose the hand to till the soil again.');
         }
         return { text: '' };
     }
@@ -752,6 +829,7 @@
 
     function renderNote() {
         step = nextStep();
+        if ((step.tile ?? -1) !== -1 && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
         put('note', message.until > clock() ? message.text : step.text);
         for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === step.press);
     }
@@ -1004,10 +1082,16 @@
         const now = clock();
         R.advance(state, now);
         const still = hbHubEffects.reducedMotion.matches;
+        if (scene.isWalking()) {
+            isDirty = true;
+            // Holding down and walking goes on to the tiles that come under the finger or close enough
+            for (const finger of fingers.values()) if (finger.does) dragFrom(finger.x, finger.y, finger);
+        }
         if (isInView && (!still || isDirty || time - painted > STILL_MS)) {
             painted = time;
             isDirty = false;
-            const tile = picked !== -1 ? picked : hover;
+            const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
+            const tile = hover === -1 && isByKeys ? scene.standsOn() : hover;
             scene.draw(state, now, { hover: tile, area: areaOf(tile), point: step.tile ?? -1, tool, still, bars: settings.bars });
         }
         if (time - rendered > RENDER_MS) {
@@ -1033,7 +1117,7 @@
         }).observe(canvas);
         new IntersectionObserver((entries) => { isInView = entries.at(-1).isIntersecting; }).observe(canvas);
         scene.fit(state);
-        scene.walkTo(0);
+        scene.stand(state);
         welcomeBack();
         render();
         requestAnimationFrame(frame);
