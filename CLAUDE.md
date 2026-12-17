@@ -63,8 +63,8 @@ HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's sch
 - **Plain HTML/CSS/JS** frontend. No bundler, no npm. Each page loads its own `assets/js/*.js` and `assets/css/*.css`.
 - **Shared hosting (Apache, Simply.com)**, so no WebSockets, cron or long-running processes. Real-time is HTTP
   polling, and game timers/cleanup move forward lazily on the next request.
-- **No linter, and no tests except the games' tools** (`tools/miner/`, `tools/farm/`). PHP and Node aren't installed in Windows on
-  the owner's PC, but they are in WSL's Ubuntu: `tools/farm/run.sh php -l src/...` in Git Bash. That PHP is 8.5, the site's 8.4
+- **No linter, and no tests except Ore Mining Inc.'s tools** (`tools/miner/`). PHP and Node aren't installed in Windows on
+  the owner's PC, but they are in WSL's Ubuntu: `wsl.exe -- php -l src/...` in Git Bash. That PHP is 8.5, the site's 8.4
 
 ## Deploy
 
@@ -126,8 +126,7 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Unit 01** (the farming game, `farm` in the code): being built on the `farming-game` branch, the plan is
   `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
   file and `assets/js/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
-  change goes in both. Run `tools/farm/run.sh bash tools/farm/check.sh` afterwards (it has the parity test; the
-  deploy checks nothing), and `tools/farm/sim.mjs` after a price change.
+  change goes in both.
 - **`userSettings` JSON**: always read with a default - older accounts lack newer keys. `defaultUserSettings.json` /
   `defaultChatSettings.json` document the shape; update them when adding a setting.
 - **Notifications**: types are `"section.kind"`; add a section with a file in `assets/php/notificationTypes/` and call
