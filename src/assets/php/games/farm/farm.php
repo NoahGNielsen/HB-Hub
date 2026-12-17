@@ -23,7 +23,7 @@ const HBHUB_FARM_STRIDE = 10;
 const HBHUB_FARM_SIZES = [[3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5], [6, 6]]; // [columns, rows] after 0, 1, 2... expansions
 
 // id => unlock: coins earned in all before it can be planted. seed: what one seed costs in the Seed shop
-// (0 is free and never runs out). grow: ms to ripe while wet (dry crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
+// (0 is free, but they're still taken there before planting). grow: ms to ripe while wet (dry crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
 // thousandths of a factory's storage one of them takes up. regrow and times: ripe again after that long, that many times.
 // noWater: always grows at full speed. The order is the one they're shown in, and the hot crop is picked from it, so a new
 // crop changes which one is hot. They're listed in the order they open in, which the page counts on. The id is also the name
@@ -63,6 +63,7 @@ const HBHUB_FARM_GOALS = [
     ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['land', 6],
 ];
 
+const HBHUB_FARM_SEEDS_AT_ONCE = 100; // the most seeds one purchase gives, as the free ones have no price to stop it
 const HBHUB_FARM_WATER_MS = 60000; // how long watered soil stays wet
 const HBHUB_FARM_SILO = [100, 250]; // crops it holds, before and after the bigger silo
 
@@ -244,6 +245,7 @@ function hbHubFarmConfig(): array
         'crops' => HBHUB_FARM_CROPS,
         'shop' => HBHUB_FARM_SHOP,
         'goals' => HBHUB_FARM_GOALS,
+        'seedsAtOnce' => HBHUB_FARM_SEEDS_AT_ONCE,
         'waterMs' => HBHUB_FARM_WATER_MS,
         'silo' => HBHUB_FARM_SILO,
         'comboMs' => HBHUB_FARM_COMBO_MS,
@@ -597,11 +599,11 @@ function hbHubFarmIsUnlocked(array $state, string $crop): bool
 }
 
 /**
- * Whether the player has a seed of the crop to plant. The free ones never run out.
+ * Whether the player has a seed of the crop to plant.
  */
 function hbHubFarmHasSeed(array $state, string $crop): bool
 {
-    return HBHUB_FARM_CROPS[$crop]['seed'] === 0 || ($state['seeds'][$crop] ?? 0) > 0;
+    return ($state['seeds'][$crop] ?? 0) > 0;
 }
 
 /**
@@ -892,9 +894,7 @@ function hbHubFarmMovePlant(array &$state, int $i, mixed $id): ?string
     if (!hbHubFarmHasSeed($state, $id)) {
         return 'seeds';
     }
-    if ($crop['seed'] > 0) {
-        $state['seeds'][$id]--;
-    }
+    $state['seeds'][$id]--;
     hbHubFarmSetCrop($state, $i, $id, $crop['times'] ?? 0);
     return null;
 }
@@ -1010,12 +1010,12 @@ function hbHubFarmMoveSell(array &$state, mixed $id, mixed $count): ?string
 }
 
 /**
- * ["g", crop, how many]: get that many of its seeds in the Seed shop. The free ones aren't sold.
+ * ["g", crop, how many]: get that many of its seeds in the Seed shop, also the free ones.
  */
 function hbHubFarmMoveGetSeeds(array &$state, mixed $id, mixed $count): ?string
 {
-    $price = is_string($id) ? HBHUB_FARM_CROPS[$id]['seed'] ?? 0 : 0;
-    if ($price === 0 || !hbHubFarmIsUnlocked($state, $id) || !is_int($count) || $count < 1) {
+    $price = is_string($id) ? HBHUB_FARM_CROPS[$id]['seed'] ?? null : null;
+    if ($price === null || !hbHubFarmIsUnlocked($state, $id) || !is_int($count) || $count < 1 || $count > HBHUB_FARM_SEEDS_AT_ONCE) {
         return 'cantBuy';
     }
     if ($state['coins'] < $price * $count) {

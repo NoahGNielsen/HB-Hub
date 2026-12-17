@@ -5,7 +5,7 @@
 // the functions at the bottom. The game is one plain object, s, made by newState():
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all, which unlocks crops. rest: hundredths of a coin the combo still owes
-// - bought: {shop id: how many}. seeds: {crop: how many are left to plant}, without the free ones, which never run out.
+// - bought: {shop id: how many}. seeds: {crop: how many are left to plant}.
 //   silo: {crop: how many}
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
 //   {tilled, sprinkler, wetUntil, crop, grown, at, left}. crop is an id or null, left how many times it can still grow
@@ -225,7 +225,7 @@
         const siloCap = (s) => CONFIG.silo[has(s, 'silo')];
         const siloCount = (s) => Object.values(s.silo).reduce((total, count) => total + count, 0);
         const isUnlocked = (s, crop) => s.earned >= CROPS[crop].unlock;
-        const hasSeed = (s, crop) => CROPS[crop].seed === 0 || (s.seeds[crop] ?? 0) > 0; // the free ones never run out
+        const hasSeed = (s, crop) => (s.seeds[crop] ?? 0) > 0;
 
         /** The crop that sells for more that day, the same for everyone. */
         const hotCrop = (at) => CROP_IDS[roll(CONFIG.hotSeed, Math.floor(at / DAY_MS), SALT_HOT, CROP_IDS.length)];
@@ -413,7 +413,7 @@
                 const crop = isKey(CROPS, id) ? CROPS[id] : null;
                 if (!tile || !tile.tilled || tile.crop !== null || !crop || !isUnlocked(s, id)) return no('cantPlant');
                 if (!hasSeed(s, id)) return no('seeds');
-                if (crop.seed > 0) s.seeds[id]--;
+                s.seeds[id]--;
                 setCrop(s, i, id, crop.times ?? 0);
                 return {};
             },
@@ -497,10 +497,10 @@
                 return { coins };
             },
 
-            // ["g", crop, how many]: get that many of its seeds in the Seed shop. The free ones aren't sold
+            // ["g", crop, how many]: get that many of its seeds in the Seed shop, also the free ones
             g(s, id, count) {
-                const price = isKey(CROPS, id) ? CROPS[id].seed : 0;
-                if (price === 0 || !isUnlocked(s, id) || !Number.isInteger(count) || count < 1) return no('cantBuy');
+                const price = isKey(CROPS, id) ? CROPS[id].seed : null;
+                if (price === null || !isUnlocked(s, id) || !Number.isInteger(count) || count < 1 || count > CONFIG.seedsAtOnce) return no('cantBuy');
                 if (s.coins < price * count) return no('coins');
                 s.coins -= price * count;
                 s.seeds[id] = (s.seeds[id] ?? 0) + count;

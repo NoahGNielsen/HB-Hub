@@ -92,6 +92,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <h3 class="games-visually-hidden">Seeds</h3>
                 <div class="farm-seed-row" data-farm-waits inert>
                     <button type="button" class="casino-btn farm-seed-shop-btn" data-farm-open="seedShop" data-farm-hint="seedShop" aria-haspopup="dialog"><?= hbHubFarmIcon('seedBag') ?> Seed shop</button>
+                    <p class="casino-hint" data-farm-seeds-empty hidden>You have no seeds. Get some in the Seed shop.</p>
                     <ul class="farm-seeds" data-farm-seeds></ul>
                 </div>
             </section>
@@ -121,7 +122,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <h2 id="farm-seed-shop-title">Seed shop</h2>
                     <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
                 </div>
-                <p>Planting uses up one seed for each tile. Wheat seeds are free and never run out.</p>
+                <p>Planting uses up one seed for each tile. Wheat seeds are free.</p>
                 <p class="farm-seed-shop-coins">You have <span data-farm-seed-shop-coins></span></p>
                 <ul class="farm-list" data-farm-seed-shop></ul>
             </div>

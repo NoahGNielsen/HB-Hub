@@ -404,8 +404,13 @@
 
 /* The Seed shop's button stays where it is while the seeds beside it scroll */
 .farm-seed-row {
+  min-height: 114px; /* a seed's card, so nothing moves when the first seeds are bought or the last one is used */
   display: flex;
   gap: 8px;
+}
+
+.farm-seed-row > .casino-hint {
+  align-self: center;
 }
 
 .farm-seed-shop-btn {
