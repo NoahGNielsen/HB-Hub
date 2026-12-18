@@ -97,7 +97,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard">
-        <a class="casino-back" href="/casino/baccarat/">&larr; Baccarat</a>
+        <a class="casino-back" href="/casino/baccarat/"><?= hbHubIcon('arrow-left') ?> Baccarat</a>
         <h1>Baccarat leaderboard</h1>
         <p class="casino-intro">
             A hand counts once, however many bets you had on it: won, lost or a draw by the chips it made overall.
@@ -117,7 +117,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
                                 <?php foreach (LEADERBOARD_COLUMNS as $column => [$heading]): ?>
                                     <th scope="col"<?= $column === $sort ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
                                         <a class="casino-sort<?= $column === $sort ? ' is-active' : '' ?>" href="<?= htmlspecialchars(leaderboardSortUrl($column, $sort, $dir)) ?>">
-                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? ($dir === 'asc' ? '↑' : '↓') : '' ?></span>
+                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? hbHubIcon($dir === 'asc' ? 'arrow-up' : 'arrow-down') : '' ?></span>
                                         </a>
                                     </th>
                                 <?php endforeach; ?>
