@@ -23,9 +23,12 @@
 //   others, and how much more or less (under 0) it wants just now.
 //   pricesBefore: {crop: the best price right before the last round}. rounds: how many the market has had. roundAt: when
 //   the next one is (see "The market")
-// - drones: the ones bought, in the order they were: {kind, next, tile, job, done}. next: when it looks for work again,
-//   tile: where it is, job and done: what it did last ("h", "t", "p", "x", "f" or "w") and when, or null and 0. droneDone: {job:
-//   how many times the drones have done it} (see "Drones")
+// - drones: the ones bought, in the order they were: {kind, next, tile, job, done, charge, plug, chargeFrom, chargedAt}.
+//   next: when it looks for work again, tile: where it is, job and done: what it did last ("h", "t", "p", "x", "f" or "w")
+//   and when, or null and 0. charge: how many jobs its battery has left. plug: the charger it's at or in line for (0 the
+//   barn's, 1, 2... the charging stations), or -1 when it's out working, and chargeFrom and chargedAt: when it starts
+//   charging there and when its battery is full. droneDone: {job: how many times the drones have done it}. chargers: the
+//   charging stations bought, in the order they were (see "Drones")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
@@ -460,8 +463,13 @@
         // and only with room in the silo), till grass ("t"), plant tilled soil again with the crop the player last planted
         // there ("p", with the player's seeds), pull weeds ("x"), put the fertiliser the player last put on a tile there
         // again once it has none ("f", with the player's fertiliser, on tilled soil or a crop that isn't ripe yet), or water
-        // a growing crop that's dry ("w"). They work as long as their battery lasts: up to droneBatteryMs after the
-        // player's last move.
+        // a growing crop that's dry ("w"). They work in their shift: up to droneShiftMs after the player's last move.
+        //
+        // They run on electricity: each job uses one charge of a drone's battery, and a full one has droneCharge. After the
+        // last one it goes to the charger that has it full again soonest (plugIn()): the barn's own plug, or a charging
+        // station (CONFIG.chargers, the move "e"). Each charges one drone at a time, so it waits in line there when others
+        // are first, and it's out again at its first look after chargedAt, with a full battery. A new charger lets the ones
+        // in line choose again. Charging goes on outside the shift too.
         //
         // A drone that finds nothing to do sleeps until the first moment it could have something, if nothing else changes
         // (a crop getting ripe or dry, weeds coming up, a golden crop fading). A move wakes them all again. A drone's job only changes its
@@ -516,18 +524,50 @@
             return soil <= s.time ? 'w' : Math.min(next, soil); // Infinity for a crop that needs no water
         }
 
-        /** Moves when the drone looks for work again to the first time on its beat at or after that time, sooner or later. */
+        /**
+         * Moves when the drone looks for work again to the first time on its beat at or after that time, sooner or later. A
+         * drone at a charger isn't woken before its battery is full.
+         */
         function wake(drone, time) {
             const { every } = CONFIG.drones[drone.kind];
-            drone.next -= every * Math.floor((drone.next - time) / every);
+            const at = drone.plug === -1 ? time : Math.max(time, drone.chargedAt);
+            drone.next -= every * Math.floor((drone.next - at) / every);
         }
 
-        /** Drone n looks for work, at its time (s.time). */
+        /** How long charger p takes to fill a flat battery: 0 is the barn's plug, and 1, 2... the charging stations in the order they were bought. */
+        const chargeMs = (s, p) => (p === 0 ? CONFIG.barnChargeMs : CONFIG.chargers[s.chargers[p - 1]].chargeMs);
+
+        /**
+         * Sends drone n, whose battery is flat, to the charger that has it full again soonest: once the drones already
+         * there or in line for it are done. The first charger wins a tie.
+         */
+        function plugIn(s, n) {
+            let [best, from, done] = [-1, 0, Infinity];
+            for (let p = 0; p <= s.chargers.length; p++) {
+                let free = s.time;
+                s.drones.forEach((other, m) => { if (m !== n && other.plug === p) free = Math.max(free, other.chargedAt); });
+                const end = free + chargeMs(s, p);
+                if (end < done) [best, from, done] = [p, free, end];
+            }
+            Object.assign(s.drones[n], { plug: best, chargeFrom: from, chargedAt: done });
+            wake(s.drones[n], done);
+        }
+
+        /** After a new charger is bought: the drones still in line for one choose again, in the order they'd have started. */
+        function replug(s) {
+            const waiting = s.drones.flatMap((drone, n) => (drone.plug !== -1 && drone.chargeFrom > s.time ? [n] : []))
+                .sort((a, b) => s.drones[a].chargeFrom - s.drones[b].chargeFrom || a - b);
+            for (const n of waiting) s.drones[n].plug = -1;
+            for (const n of waiting) plugIn(s, n);
+        }
+
+        /** Drone n looks for work, at its time (s.time). A job uses one charge, and the last one sends it to a charger. */
         function droneTurn(s, n) {
             const drone = s.drones[n];
+            if (drone.plug !== -1) Object.assign(drone, { plug: -1, charge: CONFIG.droneCharge }); // back from a charger: wake() doesn't wake it before it's full
             const { jobs, every } = CONFIG.drones[drone.kind];
             const room = siloCount(s) < siloCap(s);
-            let until = s.lastAction + CONFIG.droneBatteryMs + 1; // after that it's asleep anyway
+            let until = s.lastAction + CONFIG.droneShiftMs + 1; // after that it's asleep anyway
             for (let k = 0; k < s.tiles.length; k++) {
                 const i = (drone.tile + k) % s.tiles.length;
                 const job = droneLook(s, jobs, i, room);
@@ -557,9 +597,11 @@
                 Object.assign(drone, { tile: i, job, done: s.time });
                 s.droneDone[job]++;
                 drone.next += every;
+                drone.charge--;
+                if (drone.charge === 0) plugIn(s, n); // that was the last of it
                 const roomNow = siloCount(s) < siloCap(s);
                 s.drones.forEach((other, m) => { // the others this tile has work for now, or sooner than they'd look
-                    if (m === n) return;
+                    if (m === n || other.plug !== -1) return;
                     const look = droneLook(s, CONFIG.drones[other.kind].jobs, i, roomNow);
                     const at = typeof look === 'number' ? look : s.time + 1;
                     if (at < other.next) wake(other, at);
@@ -569,9 +611,9 @@
             drone.next += every * Math.max(1, Math.ceil((until - drone.next) / every));
         }
 
-        /** The drone whose turn is first, by that time and while the batteries last, or -1. The first bought goes first. */
+        /** The drone whose turn is first, by that time and in their shift, or -1. The first bought goes first. */
         function nextDrone(s, to) {
-            const end = Math.min(to, s.lastAction + CONFIG.droneBatteryMs);
+            const end = Math.min(to, s.lastAction + CONFIG.droneShiftMs);
             let first = -1;
             s.drones.forEach((drone, n) => {
                 if (drone.next <= end && (first === -1 || drone.next < s.drones[first].next)) first = n;
@@ -584,6 +626,15 @@
 
         /** The price of the next drone of that kind, or null when there are no more. */
         const droneCost = (s, kind) => CONFIG.drones[kind].costs[droneCount(s, kind)] ?? null;
+
+        const chargerCount = (s, kind) => s.chargers.filter((id) => id === kind).length;
+        const isChargerOnSale = (s, kind) => s.earned >= CONFIG.chargers[kind].unlock;
+
+        /** The price of the next charging station of that kind, or null when there are no more. */
+        const chargerCost = (s, kind) => CONFIG.chargers[kind].costs[chargerCount(s, kind)] ?? null;
+
+        /** A new drone's battery (HBHUB_FARM_CHARGED). */
+        const charged = () => ({ charge: CONFIG.droneCharge, plug: -1, chargeFrom: 0, chargedAt: 0 });
 
         // ----- The moves. Each gives back what happened, for the page to show, or why it can't be done: {no: 'why'}
 
@@ -747,8 +798,20 @@
                 if (price === null) return no('soldOut');
                 if (s.coins < price) return no('coins');
                 s.coins -= price;
-                s.drones.push({ kind: id, next: s.time + CONFIG.drones[id].every, tile: 0, job: null, done: 0 });
+                s.drones.push({ kind: id, next: s.time + CONFIG.drones[id].every, tile: 0, job: null, done: 0, ...charged() });
                 s.milestones[id + droneCount(s, id)] = s.played;
+                return { coins: -price };
+            },
+
+            // ["e", kind]: buy the next charging station of that kind in the Drone shop. The drones in line for a charger choose again
+            e(s, id) {
+                const price = isKey(CONFIG.chargers, id) && isChargerOnSale(s, id) ? chargerCost(s, id) : null;
+                if (price === null) return no('soldOut');
+                if (s.coins < price) return no('coins');
+                s.coins -= price;
+                s.chargers.push(id);
+                s.milestones[id + chargerCount(s, id)] = s.played;
+                replug(s);
                 return { coins: -price };
             },
 
@@ -780,7 +843,7 @@
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
                 growthUntil: 0, priceUntil: 0,
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
-                drones: [], droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
+                drones: [], droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 }, chargers: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
             openTiles(s);
@@ -817,7 +880,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'b', 'r'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'b', 'r', 'e'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -834,7 +897,7 @@
             }
             if (s.time - s.lastAction > CONFIG.goldenAwayMs && !s.golden && s.goldenAt <= s.time) nextGolden(s, s.time); // back again
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
-            s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and the batteries are charged again
+            s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and a new shift starts
             s.lastAction = s.time;
             if (isTap) s.tapTime = tapTime;
             return result;
@@ -868,7 +931,7 @@
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe, hasWeeds,
-            droneCount, isDroneOnSale, droneCost,
+            droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs,
             siloCap, siloCount, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };

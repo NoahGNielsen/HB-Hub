@@ -158,12 +158,21 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <p>
                     Drones work the farm by themselves. On a tile where you planted a crop by hand, they plant the same crop again
                     with your seeds, and the fertiliser you put there by hand again with yours. Digging a crop up makes them
-                    forget that tile. Their batteries last
-                    <?= intdiv(HBHUB_FARM_DRONE_BATTERY_MS, 3600000) ?> hours after your last move, also with the game closed.
+                    forget that tile. They work until <?= intdiv(HBHUB_FARM_DRONE_SHIFT_MS, 3600000) ?> hours after your last
+                    move, also with the game closed.
                 </p>
-                <p data-farm-drone-battery hidden></p>
+                <p>
+                    They run on electricity. A full battery does <?= number_format(HBHUB_FARM_DRONE_CHARGE) ?> jobs, and then the
+                    drone flies off to charge. The plug in the barn charges one drone at a time, in
+                    <?= intdiv(HBHUB_FARM_BARN_CHARGE_MS, 60000) ?> minutes, and the others wait in line. Charging stations
+                    charge more of them at once, and faster.
+                </p>
+                <p data-farm-drone-shift hidden></p>
+                <p data-farm-drone-power hidden></p>
                 <p class="farm-popup-coins">You have <span data-farm-drone-shop-coins></span></p>
                 <ul class="farm-list" data-farm-drone-shop></ul>
+                <h3 class="farm-popup-subtitle">Charging stations</h3>
+                <ul class="farm-list" data-farm-charger-shop></ul>
             </div>
         </dialog>
 

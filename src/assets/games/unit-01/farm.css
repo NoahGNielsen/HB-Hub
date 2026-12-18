@@ -862,7 +862,9 @@
   height: 32px;
 }
 
-.farm-market-title {
+/* The Market's parts, and the Drone shop's charging stations */
+.farm-market-title,
+.farm-popup-subtitle {
   margin: 20px 0 8px;
   font-size: 1.05rem;
 }

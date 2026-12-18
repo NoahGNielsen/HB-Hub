@@ -29,6 +29,7 @@
     const CROPS = CONFIG.crops;
     const FERTILISERS = CONFIG.fertilisers;
     const DRONES = CONFIG.drones;
+    const CHARGERS = CONFIG.chargers;
     const SHOP = CONFIG.shop;
     const R = hbHubFarmRules(CONFIG);
     const find = (name) => root.querySelector(`[data-farm-${name}]`);
@@ -829,19 +830,40 @@
                 let how = ` ${DRONES[id].text}.`;
                 if (jobs.includes('p')) how = ' On each tile it plants the crop you last planted there again, with your seeds.';
                 else if (jobs.includes('f')) how = ' On each tile it puts the fertiliser you last put there again after the harvest, from yours.';
-                toast(`Your first drone is at work!${how} Its battery lasts ${duration(CONFIG.droneBatteryMs)} after your last move.`);
+                toast(`Your first drone is at work!${how} It works until ${duration(CONFIG.droneShiftMs)} after your last move, and charges in the barn after ${number(CONFIG.droneCharge)} jobs.`);
             }
         }
         render();
     }
 
-    /** The batteries' line: how long they have left, or that they wait for the next move. */
-    function batteryText(now) {
-        const left = state.lastAction + CONFIG.droneBatteryMs - now;
-        return left > 0
-            ? `The batteries last ${duration(left)} more, and every move charges them again.`
-            : 'The batteries are flat. Your next move charges them again.';
+    function buyCharger(id) {
+        if (act('e', id)) say(`You got ${aOrAn(CHARGERS[id].name)}. Drones with a flat battery can charge there now.`);
+        render();
     }
+
+    /** The shift's line: how long the drones go on, or that they wait for the next move. */
+    function shiftText(now) {
+        const left = state.lastAction + CONFIG.droneShiftMs - now;
+        return left > 0
+            ? `Their shift lasts ${duration(left)} more, and every move starts it again.`
+            : 'Their shift is over. Your next move starts another.';
+    }
+
+    /** The batteries' line: how many drones are out working and how full they are, and how many are charging or in line. */
+    function powerText(now) {
+        const out = state.drones.filter((drone) => drone.plug === -1);
+        const charging = state.drones.filter((drone) => drone.plug !== -1 && drone.chargeFrom <= now).length;
+        const waiting = state.drones.length - out.length - charging;
+        const full = out.length ? Math.round(out.reduce((total, drone) => total + drone.charge, 0) / out.length / CONFIG.droneCharge * 100) : 0;
+        const parts = [
+            out.length ? `${plural(out.length, 'drone')} out working, with ${full}% left on average` : '',
+            charging ? `${number(charging)} charging` : '',
+            waiting ? `${number(waiting)} waiting for a free charger` : '',
+        ];
+        return `Batteries: ${LIST.format(parts.filter(Boolean))}.`;
+    }
+
+    let openChargers = null; // the charging stations on sale the last time the Drone shop was drawn, as openDrones
 
     function renderDroneShop() {
         const sold = Object.keys(DRONES);
@@ -850,27 +872,48 @@
         if (opened.length === 1) toast(`New in the Drone shop: ${DRONES[opened[0]].name}! ${DRONES[opened[0]].text}.`);
         else if (opened.length) toast(`New in the Drone shop: ${LIST.format(opened.map((id) => DRONES[id].name))}!`);
         openDrones = open;
+        const chargers = Object.keys(CHARGERS);
+        const openCharger = chargers.filter((id) => R.isChargerOnSale(state, id));
+        for (const id of openCharger.filter((one) => openChargers && !openChargers.includes(one))) toast(`New in the Drone shop: ${CHARGERS[id].name}! ${CHARGERS[id].text}.`);
+        openChargers = openCharger;
         if (!find('drone-shop').closest('dialog').open) return;
-        find('drone-battery').hidden = state.drones.length === 0;
-        put('drone-battery', batteryText(clock()));
+        const now = clock();
+        find('drone-shift').hidden = state.drones.length === 0;
+        put('drone-shift', shiftText(now));
+        find('drone-power').hidden = state.drones.length === 0;
+        put('drone-power', powerText(now));
         put('drone-shop-coins', plural(state.coins, 'coin'));
         fillList(find('drone-shop'), sold.slice(0, open.length + 1), (id) => makePackRow(icon(id), 0,
             () => aOrAn(DRONES[id].name), () => buyDrone(id), [1]), (row, id) => {
             const { name, text, unlock, every } = DRONES[id];
             const price = R.droneCost(state, id);
-            const button = row.querySelector('.farm-packs .casino-btn');
-            if (price !== null) { // the next one costs more, so the button is written again each time
-                const label = `Buy for ${plural(price, 'coin')}`;
-                button.dataset.price = price;
-                button.title = plural(price, 'coin');
-                button.setAttribute('aria-label', `Buy ${aOrAn(name)} for ${plural(price, 'coin')}`);
-                if (button.textContent !== label) button.textContent = label;
-            }
+            writePrice(row, name, price);
             writePackRow(row, {
                 name, unlock, isOpen: open.includes(id), owned: R.droneCount(state, id), soldOut: price === null,
                 text: `Every ${duration(every)} · ${text}${price === null ? '. That\'s all of them' : ''}`,
             });
         });
+        fillList(find('charger-shop'), chargers.slice(0, openCharger.length + 1), (id) => makePackRow(icon(id), 0,
+            () => aOrAn(CHARGERS[id].name), () => buyCharger(id), [1]), (row, id) => {
+            const { name, text, unlock, chargeMs } = CHARGERS[id];
+            const price = R.chargerCost(state, id);
+            writePrice(row, name, price);
+            writePackRow(row, {
+                name, unlock, isOpen: openCharger.includes(id), owned: R.chargerCount(state, id), soldOut: price === null,
+                text: `Full in ${duration(chargeMs)} · ${text}${price === null ? '. That\'s all of them' : ''}`,
+            });
+        });
+    }
+
+    /** The Drone shop's one button: the next one costs more, so it's written again each time. */
+    function writePrice(row, name, price) {
+        const button = row.querySelector('.farm-packs .casino-btn');
+        if (price === null) return;
+        const label = `Buy for ${plural(price, 'coin')}`;
+        button.dataset.price = price;
+        button.title = plural(price, 'coin');
+        button.setAttribute('aria-label', `Buy ${aOrAn(name)} for ${plural(price, 'coin')}`);
+        if (button.textContent !== label) button.textContent = label;
     }
 
     const sell = (id) => act('v', id, state.silo[id]);
@@ -1227,8 +1270,8 @@
     function renderStats() {
         // Sorted, as the server gives them back in any order
         const bought = Object.entries(state.milestones).sort(([, a], [, b]) => a - b).flatMap(([milestone, played]) => {
-            const [, id, count] = milestone.match(/^(\D+)(\d+)$/); // "sprinkler2", or a drone's: "harvestDrone2"
-            const item = SHOP[id] ?? DRONES[id];
+            const [, id, count] = milestone.match(/^(\D+)(\d+)$/); // "sprinkler2", or a drone's: "harvestDrone2", or a charger's
+            const item = SHOP[id] ?? DRONES[id] ?? CHARGERS[id];
             return item ? [[item.name + (item.costs.length > 1 ? ` ${count}` : ''), `after ${playingTime(played)}`]] : [];
         });
         const { h, t, p, x, f, w } = state.droneDone;

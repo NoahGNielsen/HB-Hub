@@ -3,7 +3,8 @@
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars}
-//     The drones (s.drones) fly to the tile each one is on, and bits fly when one has done a job there (see "The drones")
+//     The drones (s.drones) fly to the tile each one is on, and bits fly when one has done a job there, or to the charger
+//     they're at (see "The drones")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     point: a tile with an arrow over it
 //     tool: what the android holds (hand, can, shovel, weeder or sprinkler). still: nothing moves by itself
@@ -555,6 +556,24 @@
             g.blob(x - 8 * size, y - 50 * size, 11 * size, 8.5 * size, COLOURS.treeLight);
         }
 
+        /**
+         * Where the charging stations (s.chargers) stand: on the grass in front of the barn, two by two in the order they
+         * were bought. 0 is the barn's own plug, at its door.
+         */
+        const chargerPlaces = (s) => s.chargers.map((id, n) => place(-2.25 + (n % 2) * 0.65, R.size(s)[1] - 0.2 + Math.floor(n / 2) * 0.6));
+        const plugPlace = (s, plug) => (plug === 0 ? place(-2, R.size(s)[1] - 0.9) : chargerPlaces(s)[plug - 1]);
+
+        /** A charging station: a pad with a post on it, grey or the fast one's orange, with a lightning bolt. */
+        function drawCharger(id, [x, y]) {
+            g.blob(x, y + 2, 30, 13, COLOURS.shadow);
+            g.blob(x, y, 27, 12, COLOURS.metalDark);
+            g.blob(x, y - 1, 21, 8.5, COLOURS.metal);
+            const [postX, postY] = [x + 17, y - 4];
+            g.box(id === 'fastCharger' ? COLOURS.light : COLOURS.roof, postX - 5, postY - 26, 10, 28, 2.5);
+            g.box(COLOURS.visor, postX - 3, postY - 22, 6, 11, 1.5);
+            g.shape(COLOURS.golden, [postX + 1, postY - 21], [postX - 2, postY - 16], [postX, postY - 16], [postX - 1, postY - 12], [postX + 2, postY - 17.5], [postX, postY - 17.5]);
+        }
+
         /** The barn, with its door to the left and that corner at the back. */
         function drawBarn(col, row) {
             const [wide, long, high, roof] = [1.15, 1.2, 34, 26];
@@ -679,7 +698,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !tile.tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), s.chargers.join('.'), isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -701,8 +720,9 @@
             drawTree(0.3, -3, 1.15);
             drawTree(-1.9, -1.8, 0.9);
             drawTree(cols + 1.4, -2.4, 1);
-            drawTree(-2.5, rows + 1.6, 1.1);
+            drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
             drawBarn(-2.6, rows - 2.1);
+            chargerPlaces(s).forEach((at, n) => drawCharger(s.chargers[n], at));
             siloPlaces(s).reverse().forEach(drawSilo); // the newest is furthest back
             drawFence(cols, rows);
             drawSides(cols, rows);
@@ -1135,9 +1155,11 @@
 
         // ----- The drones: small quadcopters over the tile each one is on (drone.tile), flying from one to the next. When
         // one has done a job (drone.done changed), bits fly from that tile once it's there. A drone bought while the game is
-        // on the screen flies out of the barn. In drone view they're dots, and with still nothing bobs or spins
+        // on the screen flies out of the barn. One whose battery is flat flies to its charger (drone.plug): it waits in the
+        // air around it while others charge there, then lands on the pad with its rotors still, or goes into the barn for
+        // the barn's plug. In drone view they're dots, and with still nothing bobs or spins
 
-        let fleet = null; // where each drone is drawn, in the order of s.drones: {x, y, done, job}; null until the first draw
+        let fleet = null; // where each drone is drawn, in the order of s.drones: {x, y, done, job, landed, inside}; null until the first draw
         let flown = 0; // when they last moved
 
         /** Where drone n hovers over tile i, on the ground: a bit apart from the others, so a few on one tile can be told apart. */
@@ -1154,7 +1176,10 @@
             const part = still ? 1 : 1 - Math.exp(-ms / DRONE_MS);
             flown = now;
             s.drones.forEach((drone, n) => {
-                const [toX, toY] = hoverOver(drone.tile, n);
+                const charging = drone.plug !== -1 && drone.chargeFrom <= now;
+                const [toX, toY] = drone.plug === -1 ? hoverOver(drone.tile, n)
+                    : charging ? plugPlace(s, drone.plug)
+                    : plugPlace(s, drone.plug).map((at, way) => at + [Math.cos(n * 2.4) * 30, Math.sin(n * 2.4) * 14][way]); // in line
                 if (!fleet[n]) {
                     const [x, y] = isFirst || still ? [toX, toY] : place(-2, R.size(s)[1] - 0.9); // the barn's door
                     fleet[n] = { x, y, done: drone.done, job: null };
@@ -1164,6 +1189,9 @@
                 const step = still ? 1 : Math.min(part, DRONE_SPEED * ms / far || 1);
                 one.x += (toX - one.x) * step;
                 one.y += (toY - one.y) * step;
+                const isThere = Math.hypot(toX - one.x, toY - one.y) < 6;
+                one.landed = charging && isThere;
+                one.inside = one.landed && drone.plug === 0;
                 if (drone.done !== one.done) { // only the last job, when they come quicker than it flies
                     Object.assign(one, { done: drone.done, job: drone.job, tile: drone.tile, at: now });
                 }
@@ -1180,7 +1208,8 @@
         function drawDroneShadows(now, still) {
             if (isDrone()) return;
             fleet?.forEach((one, n) => {
-                const lift = still ? 0 : Math.sin(now / 260 + n * 1.7);
+                if (one.inside) return;
+                const lift = still || one.landed ? 0 : Math.sin(now / 260 + n * 1.7);
                 p.blob(one.x, one.y, 13 - lift, 5.5 - lift * 0.4, COLOURS.shadow);
             });
         }
@@ -1189,6 +1218,7 @@
             const size = Math.max(1, 0.45 / camera.scale);
             s.drones.forEach((drone, n) => {
                 const one = fleet[n];
+                if (one.inside) return; // charging in the barn
                 const [body, under] = DRONE[drone.kind] ?? DRONE.drone;
                 if (isDrone()) { // seen from above: a dot at a size that can be found, like the android's hat
                     p.blob(one.x, one.y - 6, 8 * size, 8 * size, COLOURS.android);
@@ -1196,8 +1226,8 @@
                     return;
                 }
                 const x = one.x;
-                const y = one.y - DRONE_LIFT + (still ? 0 : Math.sin(now / 260 + n * 1.7) * 2.5);
-                const turn = still ? 0.5 : now / 35 + n;
+                const y = one.landed ? one.y - 12 : one.y - DRONE_LIFT + (still ? 0 : Math.sin(now / 260 + n * 1.7) * 2.5);
+                const turn = still || one.landed ? 0.5 : now / 35 + n;
                 const rotor = ([dx, dy]) => { // an arm out to it, its disc and its blade
                     const [rx, ry] = [x + dx, y + dy - 4];
                     p.line(COLOURS.metalDark, 2.5, [x, y], [rx, ry + 1]);

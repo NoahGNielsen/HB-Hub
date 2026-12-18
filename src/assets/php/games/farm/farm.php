@@ -80,7 +80,8 @@ const HBHUB_FARM_SHOP = [
 // last planted there (with the player's seeds, and never where the player dug it up), x pulls weeds, f puts the fertiliser
 // the player last put on a tile there again once it has none (with the player's fertiliser, on tilled soil or a crop that
 // isn't ripe, and never where the player dug it up), w waters a growing crop that's dry. The Farm Drone does h, t, p and w;
-// the others only one, but twice as fast. A player taps a lot faster than any of them.
+// the others only one, but twice as fast. A player taps a lot faster than any of them. Each job uses one charge of the
+// drone's battery (HBHUB_FARM_DRONE_CHARGE below).
 // unlock: coins earned in all before it's on sale. costs: the price of the 1st, 2nd... one of that kind, and there are no
 // more after the last. The id is also the name of its icon in icons.svg, and its colour on the farm is in farmScene.js
 // (DRONE). The prices and speeds are first picks, not tuned with the sim yet.
@@ -93,10 +94,23 @@ const HBHUB_FARM_DRONES = [
     'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts back the fertiliser you last put on that tile', 'jobs' => ['f'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250]],
 ];
-// How long the drones go on after the player's last move, also with the game closed. Then they wait until the next move.
-// Like the draft's 2-hour shifts: a night away isn't worth more than an evening of playing, and it's never more than this
-// to play again (the silo filling up stops most of it sooner).
-const HBHUB_FARM_DRONE_BATTERY_MS = 7200000;
+// The drones' shift: how long they go on after the player's last move, also with the game closed. Then they wait until the
+// next move. Like the draft's 2-hour shifts: a night away isn't worth more than an evening of playing, and it's never more
+// than this to play again (the silo filling up stops most of it sooner).
+const HBHUB_FARM_DRONE_SHIFT_MS = 7200000;
+
+// Electricity (see "Drones" in farmRules.js): a full battery does DRONE_CHARGE jobs. A drone whose battery is flat goes to
+// the charger that has it full again soonest and waits its turn there, as each charges one drone at a time: the barn's own
+// plug, which everyone has and which takes BARN_CHARGE_MS for a full battery, or a charging station from the Drone shop.
+// HBHUB_FARM_CHARGERS is sold like the drones: unlock and costs as there, and chargeMs: how long it takes for a full
+// battery. The id is also the name of its icon in icons.svg. The numbers are first picks, not tuned with the sim yet.
+const HBHUB_FARM_DRONE_CHARGE = 300;
+const HBHUB_FARM_BARN_CHARGE_MS = 1200000;
+const HBHUB_FARM_CHARGED = ['charge' => HBHUB_FARM_DRONE_CHARGE, 'plug' => -1, 'chargeFrom' => 0, 'chargedAt' => 0]; // a new drone's battery
+const HBHUB_FARM_CHARGERS = [
+    'charger' => ['name' => 'Charging Station', 'text' => 'Charges one drone at a time, faster than the plug in the barn', 'chargeMs' => 480000, 'unlock' => 2500, 'costs' => [1500, 2250, 3375, 5000]],
+    'fastCharger' => ['name' => 'Fast Charging Station', 'text' => 'Charges one drone at a time, four times as fast as a Charging Station', 'chargeMs' => 120000, 'unlock' => 10000, 'costs' => [8000, 12000, 18000]],
+];
 
 // The order the goal on the page goes through the shop: [what, which one of them]
 const HBHUB_FARM_GOALS = [
@@ -299,7 +313,10 @@ function hbHubFarmConfig(): array
         'shop' => HBHUB_FARM_SHOP,
         'goals' => HBHUB_FARM_GOALS,
         'drones' => HBHUB_FARM_DRONES,
-        'droneBatteryMs' => HBHUB_FARM_DRONE_BATTERY_MS,
+        'droneShiftMs' => HBHUB_FARM_DRONE_SHIFT_MS,
+        'droneCharge' => HBHUB_FARM_DRONE_CHARGE,
+        'barnChargeMs' => HBHUB_FARM_BARN_CHARGE_MS,
+        'chargers' => HBHUB_FARM_CHARGERS,
         'seedsAtOnce' => HBHUB_FARM_SEEDS_AT_ONCE,
         'waterMs' => HBHUB_FARM_WATER_MS,
         'weeds' => HBHUB_FARM_WEEDS,
@@ -1089,23 +1106,76 @@ function hbHubFarmDroneLook(array $state, array $jobs, int $i, bool $room): stri
 }
 
 /**
- * Moves when drone $n looks for work again to the first time on its beat at or after that time, sooner or later.
+ * Moves when drone $n looks for work again to the first time on its beat at or after that time, sooner or later. A drone
+ * at a charger isn't woken before its battery is full.
  */
 function hbHubFarmWake(array &$state, int $n, int $time): void
 {
-    $every = HBHUB_FARM_DRONES[$state['drones'][$n]['kind']]['every'];
-    $state['drones'][$n]['next'] -= $every * hbHubFarmFloorDiv($state['drones'][$n]['next'] - $time, $every);
+    $drone = $state['drones'][$n];
+    $every = HBHUB_FARM_DRONES[$drone['kind']]['every'];
+    $at = $drone['plug'] === -1 ? $time : max($time, $drone['chargedAt']);
+    $state['drones'][$n]['next'] -= $every * hbHubFarmFloorDiv($drone['next'] - $at, $every);
 }
 
 /**
- * Drone $n looks for work, at its time ($state['time']).
+ * How long charger $p takes to fill a flat battery: 0 is the barn's plug, and 1, 2... the charging stations in the order
+ * they were bought.
+ */
+function hbHubFarmChargeMs(array $state, int $p): int
+{
+    return $p === 0 ? HBHUB_FARM_BARN_CHARGE_MS : HBHUB_FARM_CHARGERS[$state['chargers'][$p - 1]]['chargeMs'];
+}
+
+/**
+ * Sends drone $n, whose battery is flat, to the charger that has it full again soonest: once the drones already there or
+ * in line for it are done. The first charger wins a tie.
+ */
+function hbHubFarmPlugIn(array &$state, int $n): void
+{
+    [$best, $from, $done] = [-1, 0, HBHUB_FARM_NEVER];
+    for ($p = 0; $p <= count($state['chargers']); $p++) {
+        $free = $state['time'];
+        foreach ($state['drones'] as $m => $other) {
+            if ($m !== $n && $other['plug'] === $p) {
+                $free = max($free, $other['chargedAt']);
+            }
+        }
+        $end = $free + hbHubFarmChargeMs($state, $p);
+        if ($end < $done) {
+            [$best, $from, $done] = [$p, $free, $end];
+        }
+    }
+    $state['drones'][$n] = ['plug' => $best, 'chargeFrom' => $from, 'chargedAt' => $done] + $state['drones'][$n];
+    hbHubFarmWake($state, $n, $done);
+}
+
+/**
+ * After a new charger is bought: the drones still in line for one choose again, in the order they'd have started.
+ */
+function hbHubFarmReplug(array &$state): void
+{
+    $waiting = array_keys(array_filter($state['drones'], static fn (array $drone): bool => $drone['plug'] !== -1 && $drone['chargeFrom'] > $state['time']));
+    usort($waiting, static fn (int $a, int $b): int => [$state['drones'][$a]['chargeFrom'], $a] <=> [$state['drones'][$b]['chargeFrom'], $b]);
+    foreach ($waiting as $n) {
+        $state['drones'][$n]['plug'] = -1;
+    }
+    foreach ($waiting as $n) {
+        hbHubFarmPlugIn($state, $n);
+    }
+}
+
+/**
+ * Drone $n looks for work, at its time ($state['time']). A job uses one charge, and the last one sends it to a charger.
  */
 function hbHubFarmDroneTurn(array &$state, int $n): void
 {
+    if ($state['drones'][$n]['plug'] !== -1) { // back from a charger: hbHubFarmWake() doesn't wake it before it's full
+        $state['drones'][$n] = ['plug' => -1, 'charge' => HBHUB_FARM_DRONE_CHARGE] + $state['drones'][$n];
+    }
     $drone = $state['drones'][$n];
     ['jobs' => $jobs, 'every' => $every] = HBHUB_FARM_DRONES[$drone['kind']];
     $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
-    $until = $state['lastAction'] + HBHUB_FARM_DRONE_BATTERY_MS + 1; // after that it's asleep anyway
+    $until = $state['lastAction'] + HBHUB_FARM_DRONE_SHIFT_MS + 1; // after that it's asleep anyway
     $tiles = count($state['tiles']);
     for ($k = 0; $k < $tiles; $k++) {
         $i = ($drone['tile'] + $k) % $tiles;
@@ -1134,11 +1204,14 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             hbHubFarmSettle($state, $i);
             $state['tiles'][$i]['wetUntil'] = $state['time'] + HBHUB_FARM_WATER_MS;
         }
-        $state['drones'][$n] = ['tile' => $i, 'job' => $job, 'done' => $state['time'], 'next' => $drone['next'] + $every] + $drone;
+        $state['drones'][$n] = ['tile' => $i, 'job' => $job, 'done' => $state['time'], 'next' => $drone['next'] + $every, 'charge' => $drone['charge'] - 1] + $drone;
         $state['droneDone'][$job]++;
+        if ($drone['charge'] === 1) { // that was the last of it
+            hbHubFarmPlugIn($state, $n);
+        }
         $roomNow = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
         foreach ($state['drones'] as $m => $other) { // the others this tile has work for now, or sooner than they'd look
-            if ($m === $n) {
+            if ($m === $n || $other['plug'] !== -1) {
                 continue;
             }
             $look = hbHubFarmDroneLook($state, HBHUB_FARM_DRONES[$other['kind']]['jobs'], $i, $roomNow);
@@ -1153,11 +1226,11 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
 }
 
 /**
- * The drone whose turn is first, by that time and while the batteries last, or -1. The first bought goes first.
+ * The drone whose turn is first, by that time and in their shift, or -1. The first bought goes first.
  */
 function hbHubFarmNextDrone(array $state, int $to): int
 {
-    $end = min($to, $state['lastAction'] + HBHUB_FARM_DRONE_BATTERY_MS);
+    $end = min($to, $state['lastAction'] + HBHUB_FARM_DRONE_SHIFT_MS);
     $first = -1;
     foreach ($state['drones'] as $n => $drone) {
         if ($drone['next'] <= $end && ($first === -1 || $drone['next'] < $state['drones'][$first]['next'])) {
@@ -1173,6 +1246,14 @@ function hbHubFarmNextDrone(array $state, int $to): int
 function hbHubFarmDroneCount(array $state, string $kind): int
 {
     return count(array_filter($state['drones'], static fn (array $drone): bool => $drone['kind'] === $kind));
+}
+
+/**
+ * How many charging stations of that kind have been bought.
+ */
+function hbHubFarmChargerCount(array $state, string $kind): int
+{
+    return count(array_keys($state['chargers'], $kind, true));
 }
 
 // ----- The moves (MOVES in farmRules.js). Each gives back null when it's done, or why it can't be: the same word as there.
@@ -1414,8 +1495,28 @@ function hbHubFarmMoveBuyDrone(array &$state, mixed $id): ?string
         return 'coins';
     }
     $state['coins'] -= $price;
-    $state['drones'][] = ['kind' => $id, 'next' => $state['time'] + $drone['every'], 'tile' => 0, 'job' => null, 'done' => 0];
+    $state['drones'][] = ['kind' => $id, 'next' => $state['time'] + $drone['every'], 'tile' => 0, 'job' => null, 'done' => 0] + HBHUB_FARM_CHARGED;
     $state['milestones'][$id . hbHubFarmDroneCount($state, $id)] = $state['played'];
+    return null;
+}
+
+/**
+ * ["e", kind]: buy the next charging station of that kind in the Drone shop. The drones in line for a charger choose again.
+ */
+function hbHubFarmMoveBuyCharger(array &$state, mixed $id): ?string
+{
+    $charger = is_string($id) ? HBHUB_FARM_CHARGERS[$id] ?? null : null;
+    $price = $charger !== null && $state['earned'] >= $charger['unlock'] ? $charger['costs'][hbHubFarmChargerCount($state, $id)] ?? null : null;
+    if ($price === null) {
+        return 'soldOut';
+    }
+    if ($state['coins'] < $price) {
+        return 'coins';
+    }
+    $state['coins'] -= $price;
+    $state['chargers'][] = $id;
+    $state['milestones'][$id . hbHubFarmChargerCount($state, $id)] = $state['played'];
+    hbHubFarmReplug($state);
     return null;
 }
 
@@ -1456,7 +1557,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'sown' => 0,
         'growthUntil' => 0, 'priceUntil' => 0,
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
-        'drones' => [], 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
+        'drones' => [], 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0], 'chargers' => [],
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
     ];
     hbHubFarmOpenTiles($state);
@@ -1506,10 +1607,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'b', 'r'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'b', 'r', 'e'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'b', 'r'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'b', 'r', 'e'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -1538,6 +1639,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'c' => hbHubFarmMoveGetFertiliser($state, $first, $move[2] ?? null),
         'b' => hbHubFarmMoveBuy($state, $first),
         'r' => hbHubFarmMoveBuyDrone($state, $first),
+        'e' => hbHubFarmMoveBuyCharger($state, $first),
     };
     if ($why !== null) {
         $state['played'] = $before;
@@ -1550,7 +1652,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         $state['roundAt'] = $state['time'] + HBHUB_FARM_MARKET_MS; // the market stood still, and goes on from here
     }
     foreach (array_keys($state['drones']) as $n) {
-        hbHubFarmWake($state, $n, $state['time'] + 1); // something changed, and the batteries are charged again
+        hbHubFarmWake($state, $n, $state['time'] + 1); // something changed, and a new shift starts
     }
     $state['lastAction'] = $state['time'];
     if ($isTap) {
@@ -1604,6 +1706,7 @@ function hbHubFarmNormalize(array $saved): array
         $state[$key] += $new[$key]; // ones that are new in the market
     }
     $state['droneDone'] += $new['droneDone']; // and jobs that are new for the drones
+    $state['drones'] = array_map(static fn (array $drone): array => $drone + HBHUB_FARM_CHARGED, $state['drones']); // and their batteries
     foreach ($new['stores'] as $n => $store) { // and the crops each factory uses now
         $state['stores'][$n] = array_intersect_key($state['stores'][$n], $store) + $store;
         foreach ($store as $id => $one) { // and what's new about each
