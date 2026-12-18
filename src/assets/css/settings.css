@@ -5,15 +5,20 @@
    admin panel). On a small screen the menu becomes a row of links across the top that stays under the top bar.
    The settings page itself (.settings-app) is a list of tabs (.settings-tab) that each open a panel instead, near the
    bottom. */
+:root {
+  --banner-edit-bg: rgba(10, 12, 16, 0.55);
+  --banner-edit-hover: rgba(10, 12, 16, 0.75);
+}
+
 .settings {
-  --settings-danger: #e05252;
-  --settings-on: #2fa36b;
+  --settings-danger: var(--alert-red);
+  --settings-on: var(--success);
   --settings-line: color-mix(in srgb, var(--text) 8%, transparent);
-  --settings-card-pad: 28px;
+  --settings-card-pad: var(--space-7);
   --settings-menu-row-h: 0px; /* how tall the menu is when it's a row across the top (small screens) */
   max-width: 640px;
-  margin: 40px auto 48px;
-  padding: 0 16px;
+  margin: var(--space-10) auto var(--space-12);
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
@@ -22,8 +27,8 @@
 }
 
 .settings h1 {
-  margin: 0 0 20px;
-  font-size: 2rem;
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-heading);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -44,7 +49,7 @@
 .settings-layout {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
-  gap: 32px;
+  gap: var(--space-8);
   align-items: start;
 }
 
@@ -52,7 +57,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .settings-content > h1 {
@@ -62,13 +67,13 @@
 /* The menu: who it's about at the top, then the links in groups */
 .settings-menu {
   position: sticky;
-  top: calc(var(--nav-top-h) + 24px);
-  max-height: calc(100vh - var(--nav-top-h) - 48px);
-  max-height: calc(100dvh - var(--nav-top-h) - 48px);
+  top: calc(var(--nav-top-h) + var(--space-6));
+  max-height: calc(100vh - var(--nav-top-h) - var(--space-12));
+  max-height: calc(100dvh - var(--nav-top-h) - var(--space-12));
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-4-5);
   scrollbar-width: thin;
 }
 
@@ -76,7 +81,7 @@
 .settings-menu-back {
   align-self: flex-start;
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -91,10 +96,10 @@
 .settings-menu-who {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
+  gap: var(--space-3);
+  padding: var(--space-3);
   border: 1px solid var(--settings-line);
-  border-radius: 14px;
+  border-radius: var(--radius-inset);
   background: var(--secondary);
 }
 
@@ -103,7 +108,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .settings-menu-who-name {
@@ -116,7 +121,7 @@
 
 .settings-menu-who-text a {
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -136,7 +141,7 @@
   border-radius: 50%;
   background: var(--accent);
   color: var(--background);
-  font-size: 1.1rem;
+  font-size: var(--font-lead);
   font-weight: 700;
 }
 
@@ -149,14 +154,14 @@
 .settings-menu-links {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 /* A heading with its links under it */
 .settings-menu-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .settings-menu-list {
@@ -165,13 +170,13 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .settings-menu-heading {
   margin: 0;
-  padding: 0 12px;
-  font-size: 0.72rem;
+  padding: 0 var(--space-3);
+  font-size: var(--font-small-label);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -180,12 +185,12 @@
 
 .settings-menu-link {
   position: relative;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  border-radius: 10px;
+  gap: var(--space-2);
+  border-radius: var(--radius-control);
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
@@ -211,10 +216,10 @@
   content: "";
   position: absolute;
   left: 0;
-  top: 8px;
-  bottom: 8px;
+  top: var(--space-2);
+  bottom: var(--space-2);
   width: 3px;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: var(--accent);
 }
 
@@ -226,15 +231,15 @@
 .settings-menu-back:focus-visible,
 .settings-menu-who-text a:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* How many there are (the admin panel's lists) */
 .settings-menu-count {
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: var(--space-px) var(--space-2);
+  border-radius: var(--radius-pill);
   background: var(--background);
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 
@@ -252,11 +257,11 @@
 /* ---------- Cards ---------- */
 
 .settings-card {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
   padding: var(--space-6) var(--settings-card-pad);
   border: 1px solid var(--settings-line);
   /* Clear of the fixed top bar (and the menu row on a small screen) when jumped to with #profile, #block etc. */
-  scroll-margin-top: calc(var(--nav-top-h) + var(--settings-menu-row-h) + 16px);
+  scroll-margin-top: calc(var(--nav-top-h) + var(--settings-menu-row-h) + var(--space-4));
 }
 
 .settings-content > .settings-card {
@@ -273,22 +278,22 @@
 }
 
 .settings-card h2 {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  font-size: 1.2rem;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--font-subtitle);
   font-weight: 700;
 }
 
 /* A card's title with a line about it under it, and a badge on the right */
 .settings-card-head {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .settings-card-head h2 {
@@ -296,26 +301,26 @@
 }
 
 .settings-card-head .settings-intro {
-  margin: 6px 0 0;
+  margin: var(--space-1-5) 0 0;
 }
 
 .settings-card-head > .settings-status {
   flex: none;
-  margin-top: 3px;
+  margin-top: var(--space-0-75);
 }
 
 .settings-intro {
-  margin: -6px 0 18px;
+  margin: calc(-1 * var(--space-1-5)) 0 var(--space-4-5);
   line-height: 1.5;
   opacity: 0.75;
 }
 
 /* "On" / "Off" and "Blocked now" next to a card's heading */
 .settings-status {
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: var(--space-0-75) var(--space-2-5);
+  border-radius: var(--radius-pill);
   background: var(--background);
-  font-size: 0.72rem;
+  font-size: var(--font-small-label);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -324,7 +329,7 @@
 
 .settings-status.is-on {
   background: var(--settings-on);
-  color: #fff;
+  color: var(--white);
 }
 
 /* ---------- Forms ---------- */
@@ -332,17 +337,17 @@
 .settings form {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-4-5);
 }
 
 .settings-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .settings-label {
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   font-weight: 700;
 }
 
@@ -367,7 +372,7 @@
 /* The 6 digit 2FA code */
 .settings input.settings-code {
   max-width: 180px;
-  font-size: 1.3rem;
+  font-size: var(--font-lg);
   font-weight: 700;
   letter-spacing: 0.2em;
   font-variant-numeric: lining-nums tabular-nums;
@@ -376,14 +381,14 @@
 .settings input[type="file"] {
   max-width: 100%;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
 }
 
 .settings input[type="file"]::file-selector-button {
-  margin-right: 12px;
-  padding: 8px 14px;
+  margin-right: var(--space-3);
+  padding: var(--space-2) var(--space-3-5);
   border: 1px solid var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--background);
   color: var(--text);
   font: inherit;
@@ -397,14 +402,14 @@
 
 .settings input[type="file"]:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 10px;
+  outline-offset: var(--space-0-5);
+  border-radius: var(--radius-control);
 }
 
 .settings-checkbox {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -424,7 +429,7 @@
   width: 44px;
   height: 24px;
   appearance: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--text) 22%, var(--background));
   transition: background-color 0.15s ease;
 }
@@ -432,12 +437,12 @@
 .settings-checkbox input.settings-switch::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: var(--space-0-75);
+  left: var(--space-0-75);
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--white);
   transition: transform 0.15s ease;
 }
 
@@ -451,7 +456,7 @@
 
 .settings-checkbox input:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* A switch that can't be used right now (Anonymous usage statistics while Error reports is off): the whole line greyed out */
@@ -474,7 +479,7 @@
 
 .settings-hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   line-height: 1.45;
   opacity: 0.7;
 }
@@ -482,7 +487,7 @@
 .settings-error {
   margin: 0;
   color: var(--settings-danger);
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   font-weight: 600;
 }
 
@@ -493,12 +498,12 @@
 .settings-strength[data-level="common"],
 .settings-strength[data-level="weak"],
 .settings-strength[data-level="fair"] { --strength-color: #d93025; }
-.settings-strength[data-level="good"] { --strength-color: #e8a317; }
+.settings-strength[data-level="good"] { --strength-color: var(--caution); }
 .settings-strength[data-level="strong"] { --strength-color: #1e9e4a; }
 
 .settings-strength-track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: var(--background);
   overflow: hidden;
 }
@@ -506,15 +511,15 @@
 .settings-strength-bar {
   width: 0;
   height: 100%;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: var(--strength-color);
   transition: width 0.2s ease, background-color 0.2s ease;
 }
 
 .settings-strength-label {
   min-height: 1.2em;
-  margin: 6px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-1-5) 0 0;
+  font-size: var(--font-caption);
   font-weight: 600;
   color: var(--strength-color);
 }
@@ -523,23 +528,23 @@
 .settings-password-rules {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .settings-checklist {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1-5);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-variant-numeric: lining-nums;
 }
 
 .settings-checklist li {
-  padding: 5px 10px;
-  border-radius: 999px;
+  padding: calc(var(--space-1) + var(--space-px)) var(--space-2-5);
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--text) 7%, transparent);
   opacity: 0.8;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -547,7 +552,7 @@
 
 .settings-checklist li::before {
   content: "\25CB";
-  margin-right: 6px;
+  margin-right: var(--space-1-5);
 }
 
 .settings-checklist li.is-met {
@@ -563,7 +568,7 @@
 
 /* "At least 3 of these:" sits a little closer to its chips */
 .settings-password-rules .settings-hint {
-  margin-bottom: -2px;
+  margin-bottom: calc(-1 * var(--space-0-5));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -575,12 +580,12 @@
 
 /* A block change that's waiting, and other things to know */
 .settings-notice {
-  margin: 4px 0 0;
-  padding: 10px 14px;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2-5) var(--space-3-5);
   border-left: 3px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--accent) 12%, var(--background));
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   line-height: 1.45;
 }
 
@@ -588,12 +593,12 @@
 .settings-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 /* Between two forms in one card */
 .settings-divider {
-  margin: 22px calc(-1 * var(--settings-card-pad));
+  margin: calc(var(--space-5) + var(--space-0-5)) calc(-1 * var(--settings-card-pad));
   border: none;
   border-top: 1px solid var(--settings-line);
 }
@@ -609,12 +614,12 @@
 }
 
 .settings-item {
-  padding: 16px 0;
+  padding: var(--space-4) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: var(--space-3) var(--space-5);
   border-top: 1px solid var(--settings-line);
 }
 
@@ -636,7 +641,7 @@
 /* A row that is a form of its own */
 .settings form.settings-item {
   flex-direction: row;
-  gap: 12px 20px;
+  gap: var(--space-3) var(--space-5);
 }
 
 .settings-item-text {
@@ -644,20 +649,20 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* A card that's just one row (Log out) has its heading here */
 .settings-card .settings-item-title {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--font-subtitle);
 }
 
 .settings-item-text .settings-label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--space-1-5) var(--space-2-5);
 }
 
 .settings-item > .btn,
@@ -667,12 +672,12 @@
 
 /* Logged in devices: one row each, with a Log out button on the others */
 .settings-devices {
-  margin: 0 0 18px;
+  margin: 0 0 var(--space-4-5);
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .settings-device {
@@ -680,10 +685,10 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3-5);
   border: 1px solid var(--settings-line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -695,14 +700,14 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .settings-device .settings-label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--space-1-5) var(--space-2-5);
 }
 
 /* ---------- Profile picture ---------- */
@@ -711,7 +716,7 @@
 .settings-avatar {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .settings-avatar-preview {
@@ -731,7 +736,7 @@
   justify-content: center;
   background: var(--accent);
   color: var(--background);
-  font-size: 40px;
+  font-size: var(--avatar-font-md);
   font-weight: 700;
 }
 
@@ -740,7 +745,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* ---------- Picture and banner (assets/php/profile.php) ---------- */
@@ -756,7 +761,7 @@
   position: relative;
   overflow: hidden;
   border: 1px solid var(--settings-line);
-  border-radius: 14px;
+  border-radius: var(--radius-inset);
   background: var(--background);
 }
 
@@ -766,7 +771,7 @@
   position: relative;
   aspect-ratio: 3 / 1;
   overflow: hidden;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--background)), #6a4bd6);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--background)), var(--banner-violet));
 }
 
 .settings-banner-picture {
@@ -780,44 +785,44 @@
 /* "Change banner" in the banner's top right corner, dark glass so it shows on any banner */
 .settings-banner-edit {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: var(--space-2-5);
+  right: var(--space-2-5);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  background: rgba(10, 12, 16, 0.55);
+  gap: var(--space-1-5);
+  padding: calc(var(--space-1-5) + var(--space-px)) var(--space-3);
+  border: 1px solid rgb(var(--white-rgb) / 18%);
+  border-radius: var(--radius-pill);
+  background: var(--banner-edit-bg);
   backdrop-filter: blur(6px);
-  color: #fff;
+  color: var(--white);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .settings-banner-edit:hover {
-  background: rgba(10, 12, 16, 0.75);
+  background: var(--banner-edit-hover);
 }
 
 .settings-banner-edit:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .settings-look-who {
   display: flex;
   align-items: flex-end;
-  gap: 14px;
-  padding: 0 18px 16px;
+  gap: var(--space-3-5);
+  padding: 0 var(--space-4-5) var(--space-4);
 }
 
 .settings-look-avatar {
   position: relative;
   flex: none;
-  margin-top: -44px;
+  margin-top: calc(-1 * var(--space-11));
   width: 96px;
   height: 96px;
 }
@@ -830,13 +835,13 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-bottom: 4px;
+  gap: var(--space-0-5);
+  padding-bottom: var(--space-1);
 }
 
 .settings-look-name {
   overflow: hidden;
-  font-size: 1.15rem;
+  font-size: var(--font-intro);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -844,7 +849,7 @@
 
 .settings-look-status {
   overflow: hidden;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   opacity: 0.7;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -855,15 +860,15 @@
   position: relative; /* keeps the hidden file inputs inside it */
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 20px;
-  padding-top: 20px;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--settings-line);
 }
 
 .settings-look-preview + .settings-look-part {
   border-top: none;
-  padding-top: 4px;
+  padding-top: var(--space-1);
 }
 
 .settings-look-part-head {
@@ -871,14 +876,14 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .settings-look-part-text {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .settings-look-part-text .settings-hint {
@@ -888,7 +893,7 @@
 .settings-look-part-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .settings-look-part p[data-banner-status]:empty {
@@ -898,19 +903,19 @@
 /* A file input behind a button: the button is its label, and shows the input's keyboard focus */
 .settings-file-input:focus-visible + .btn {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* ---------- The Change banner popup ---------- */
 
 .settings-banner-dialog {
-  width: min(520px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  width: min(520px, calc(100vw - var(--space-8)));
+  max-height: calc(100dvh - var(--space-8));
   padding: 0; /* so a click on the dialog itself is always the backdrop (settings.js) */
   overflow: auto;
   border: 1px solid var(--settings-line);
   color: var(--text);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 16px 48px var(--shadow-strong);
 }
 
 .settings-banner-dialog[open] {
@@ -919,28 +924,28 @@
 }
 
 .settings-banner-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.55);
+  background: rgb(var(--black-rgb) / 55%);
 }
 
 .settings-banner-dialog-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 14px 14px 6px 20px;
+  gap: var(--space-2);
+  padding: var(--space-3-5) var(--space-3-5) var(--space-1-5) var(--space-5);
 }
 
 .settings-banner-dialog-head h3 {
   flex: 1;
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--font-intro);
 }
 
 .settings-banner-dialog-head [data-banner-back]:not([hidden]) + h3 {
-  margin-left: -4px;
+  margin-left: calc(-1 * var(--space-1));
 }
 
 .settings-banner-dialog-head:has([data-banner-back]:not([hidden])) {
-  padding-left: 10px;
+  padding-left: var(--space-2-5);
 }
 
 .settings-banner-dialog-icon {
@@ -951,7 +956,7 @@
   flex: none;
   padding: 0;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -963,31 +968,31 @@
 
 .settings-banner-dialog-icon:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: var(--space-px);
 }
 
 .settings-banner-view {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 10px 20px 20px;
+  gap: var(--space-3-5);
+  padding: var(--space-2-5) var(--space-5) var(--space-5);
 }
 
 /* The three choices, as big rows with an icon */
 .settings-banner-options {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .settings-banner-option {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-3-5);
   width: 100%;
-  padding: 14px;
+  padding: var(--space-3-5);
   border: 1px solid var(--settings-line);
-  border-radius: 14px;
+  border-radius: var(--radius-inset);
   background: var(--background);
   color: inherit;
   font: inherit;
@@ -1003,7 +1008,7 @@
 
 .settings-banner-option:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .settings-banner-option:disabled {
@@ -1017,16 +1022,16 @@
   display: grid;
   place-items: center;
   flex: none;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
 }
 
 .settings-banner-option-gif {
-  padding: 2px 5px;
+  padding: var(--space-0-5) calc(var(--space-1) + var(--space-px));
   border: 2px solid currentColor;
-  border-radius: 6px;
-  font-size: 0.75rem;
+  border-radius: var(--radius-compact);
+  font-size: var(--font-xs);
   font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1;
@@ -1034,14 +1039,14 @@
 
 /* Choose gradient's icon is a little gradient itself */
 .settings-banner-option-swirl {
-  background: linear-gradient(135deg, var(--accent), #6a4bd6);
+  background: linear-gradient(135deg, var(--accent), var(--banner-violet));
 }
 
 .settings-banner-option-text {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .settings-banner-option-title {
@@ -1049,7 +1054,7 @@
 }
 
 .settings-banner-option-hint {
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   opacity: 0.7;
 }
 
@@ -1057,7 +1062,7 @@
 .settings-banner-gifs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
   max-height: min(380px, 55dvh);
   overflow-y: auto;
 }
@@ -1067,7 +1072,7 @@
   padding: 0;
   overflow: hidden;
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--background);
   cursor: pointer;
 }
@@ -1096,7 +1101,7 @@
 
 .settings-banner-giphy {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   opacity: 0.5;
   text-align: right;
 }
@@ -1104,14 +1109,14 @@
 /* Choose gradient: a preview, then the colors on the left and the compass on the right */
 .settings-banner-gradient-preview {
   aspect-ratio: 3 / 1;
-  border-radius: 12px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--background)), #6a4bd6);
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--background)), var(--banner-violet));
 }
 
 .settings-banner-colors {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .settings-banner-swatches {
@@ -1119,17 +1124,17 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* A color: the round swatch (the color input itself) with its name and hex code */
 .settings-swatch {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px 8px 8px;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
   border: 1px solid var(--settings-line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--background);
   cursor: pointer;
   transition: border-color 0.15s ease;
@@ -1176,7 +1181,7 @@
 }
 
 .settings-swatch-name {
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   opacity: 0.65;
 }
 
@@ -1192,7 +1197,7 @@
   display: grid;
   grid-template-columns: repeat(3, 38px);
   grid-template-rows: repeat(3, 38px);
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -1227,7 +1232,7 @@
   height: 100%;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--background);
   color: color-mix(in srgb, var(--text) 75%, transparent);
   transition: background 0.15s ease, color 0.15s ease;
@@ -1258,7 +1263,7 @@
 
 .settings-direction input:focus-visible + .settings-direction-arrow {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* Narrow phones: the compass goes under the colors */
@@ -1283,7 +1288,7 @@
 }
 
 .settings fieldset.settings-field > legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1-5);
   padding: 0;
 }
 
@@ -1291,7 +1296,7 @@
 .settings-status-row {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .settings input.settings-status-emoji {
@@ -1300,7 +1305,7 @@
   height: 52px;
   padding: 0;
   text-align: center;
-  font-size: 1.5rem;
+  font-size: var(--font-section);
 }
 
 .settings-status-row textarea {
@@ -1311,7 +1316,7 @@
 .settings-status-picks {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .settings-status-picks button {
@@ -1319,10 +1324,10 @@
   height: 36px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--background);
   color: var(--text);
-  font-size: 1.15rem;
+  font-size: var(--font-intro);
   cursor: pointer;
 }
 
@@ -1332,15 +1337,15 @@
 
 .settings-status-picks button:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* "Clear after" and its picker on one line */
 .settings-status-clear {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.9rem;
+  gap: var(--space-2-5);
+  font-size: var(--font-ui);
 }
 
 .settings .settings-status-clear select {
@@ -1352,11 +1357,11 @@
 /* ---------- Two-factor login set-up ---------- */
 
 .settings-steps {
-  margin: 0 0 18px;
+  margin: 0 0 var(--space-4-5);
   padding-left: 1.3em;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   line-height: 1.5;
 }
 
@@ -1365,9 +1370,9 @@
   display: block;
   width: 200px;
   height: 200px;
-  margin: 12px 0;
-  border-radius: 8px;
-  background: #fff;
+  margin: var(--space-3) 0;
+  border-radius: var(--radius-sm);
+  background: var(--white);
   image-rendering: pixelated;
 }
 
@@ -1381,8 +1386,8 @@
 }
 
 .settings-secret {
-  padding: 2px 6px;
-  border-radius: 6px;
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-compact);
   background: var(--background);
   font-size: 0.95em;
   letter-spacing: 0.05em;
@@ -1400,16 +1405,16 @@
   max-width: 1040px;
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
-  gap: 32px;
+  gap: var(--space-8);
   align-items: start;
 }
 
 .settings-home {
   position: sticky;
-  top: calc(var(--nav-top-h) + 24px);
+  top: calc(var(--nav-top-h) + var(--space-6));
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .settings-panels {
@@ -1419,7 +1424,7 @@
 .settings-panel {
   display: none;
   /* Clear of the fixed top bar when the address jumps to it */
-  scroll-margin-top: calc(var(--nav-top-h) + 24px);
+  scroll-margin-top: calc(var(--nav-top-h) + var(--space-6));
 }
 
 .settings-panel:target,
@@ -1432,7 +1437,7 @@
 .settings-title {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .settings-title h1 {
@@ -1441,10 +1446,10 @@
 
 /* You, at the top of the list: picture, name, status and a link to the profile */
 .settings-me {
-  padding: 14px;
+  padding: var(--space-3-5);
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-3-5);
   border: 1px solid var(--settings-line);
   color: var(--text);
   text-decoration: none;
@@ -1457,7 +1462,7 @@
 
 .settings-me:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .settings-me-avatar {
@@ -1471,7 +1476,7 @@
   border-radius: 50%;
   background: var(--accent);
   color: var(--background);
-  font-size: 1.4rem;
+  font-size: var(--font-title);
   font-weight: 700;
 }
 
@@ -1485,12 +1490,12 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .settings-me-name {
   overflow: hidden;
-  font-size: 1.1rem;
+  font-size: var(--font-lead);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1498,7 +1503,7 @@
 
 .settings-me-status {
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   opacity: 0.75;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1506,7 +1511,7 @@
 
 .settings-me-link {
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 600;
 }
 
@@ -1517,9 +1522,9 @@
 }
 
 .settings-list-heading {
-  margin: 14px 0 6px;
-  padding: 0 14px;
-  font-size: 0.72rem;
+  margin: var(--space-3-5) 0 var(--space-1-5);
+  padding: 0 var(--space-3-5);
+  font-size: var(--font-small-label);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1529,11 +1534,11 @@
 /* A group's card, with its tabs inside it as rounded rows, like the chats in the chat list */
 .settings-list {
   margin: 0;
-  padding: 6px;
+  padding: var(--space-1-5);
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   border: 1px solid var(--settings-line);
 }
 
@@ -1542,13 +1547,13 @@
 .settings-tab {
   width: 100%;
   min-height: 52px;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2-5);
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--text);
   font: inherit;
@@ -1564,7 +1569,7 @@
 
 .settings-tab:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline-offset: calc(-1 * var(--space-0-5));
 }
 
 /* The icon in a quiet tile, in the text color like the nav bar's icons */
@@ -1574,7 +1579,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--text);
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
@@ -1611,7 +1616,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .settings-tab-title {
@@ -1620,7 +1625,7 @@
 
 .settings-tab-value {
   overflow: hidden;
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   opacity: 0.65;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1628,7 +1633,7 @@
 
 .settings-tab-arrow {
   flex: none;
-  font-size: 1.3rem;
+  font-size: var(--font-lg);
   line-height: 1;
   opacity: 0.35;
   transition: opacity 0.15s ease, color 0.15s ease;
@@ -1659,7 +1664,7 @@
 
 .settings-tab.is-danger.is-active .settings-tab-icon {
   background: var(--settings-danger);
-  color: #fff;
+  color: var(--white);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--settings-danger) 35%, transparent);
 }
 
@@ -1678,16 +1683,16 @@
 
 /* The top of a panel: "‹ Settings" (small screens only), the title with Saving… / Saved, and a line about it */
 .settings-panel-head {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .settings-back {
   display: none;
   align-self: flex-start;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1-5);
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;
@@ -1699,19 +1704,19 @@
 
 .settings-back:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .settings-panel-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .settings-card .settings-panel-title h2 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: var(--font-title);
 }
 
 .settings-panel-head .settings-intro {
@@ -1725,7 +1730,7 @@
 /* Saving… / Saved / Not saved, next to a panel's title (settings.js sets data-state) */
 .settings-save-state {
   flex: none;
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 600;
   opacity: 0.6;
   white-space: nowrap;
@@ -1751,7 +1756,7 @@
 .settings-group {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3-5);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -1759,23 +1764,23 @@
 }
 
 .settings form.settings-group {
-  gap: 14px;
+  gap: var(--space-3-5);
 }
 
 .settings-group + .settings-group {
-  margin-top: 20px;
-  padding-top: 20px;
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--settings-line);
 }
 
 /* In a form, which already has gaps between its parts */
 .settings form > .settings-group + .settings-group {
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
 }
 
 /* Two-factor login's line with its On or Off badge, above the rest */
 .settings-panel > p.settings-line {
-  margin-bottom: 18px;
+  margin-bottom: var(--space-4-5);
 }
 
 /* What it is on the left, its switch, badge or button on the right */
@@ -1786,7 +1791,7 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 20px;
+  gap: var(--space-3) var(--space-5);
 }
 
 .settings-line .settings-item-text {
@@ -1808,7 +1813,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--space-1-5) var(--space-2-5);
 }
 
 /* Gambling and Games: the blocks as a list of radio rows */
@@ -1819,21 +1824,21 @@
   border: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .settings-choices > legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1-5);
   padding: 0;
 }
 
 .settings-choice {
-  padding: 12px 14px;
+  padding: var(--space-3) var(--space-3-5);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   border: 1px solid var(--settings-line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--background);
   font-weight: 600;
   cursor: pointer;
@@ -1858,11 +1863,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .settings-choice-hint {
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 400;
   line-height: 1.45;
   opacity: 0.7;
@@ -1870,13 +1875,13 @@
 
 .settings-choice input:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* Small screens: the list or a panel, not both. The panel has "‹ Settings" back to the list. */
 @media (max-width: 900px) {
   .settings.settings-page.settings-app {
-    margin-top: 24px;
+    margin-top: var(--space-6);
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
@@ -1923,7 +1928,7 @@
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .settings .btn {
@@ -1968,19 +1973,19 @@
 
   .settings-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-4);
   }
 
   .settings-menu {
     z-index: 50; /* under the top bar (navPanel.css) */
     top: var(--nav-top-h);
     max-height: none;
-    margin: 0 -16px;
-    padding: 10px 16px;
+    margin: 0 calc(-1 * var(--space-4));
+    padding: var(--space-2-5) var(--space-4);
     overflow: visible;
     flex-direction: row;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     border-bottom: 1px solid var(--settings-line);
     background: var(--background);
   }
@@ -1998,7 +2003,7 @@
     min-width: 0;
     flex: 1;
     flex-direction: row;
-    gap: 6px;
+    gap: var(--space-1-5);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -2011,14 +2016,14 @@
   .settings-menu-list {
     flex: none;
     flex-direction: row;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
 
   .settings-menu-link {
-    padding: 7px 14px;
-    border-radius: 999px;
+    padding: calc(var(--space-1-5) + var(--space-px)) var(--space-3-5);
+    border-radius: var(--radius-pill);
     background: var(--secondary);
-    font-size: 0.9rem;
+    font-size: var(--font-ui);
     white-space: nowrap;
   }
 
@@ -2035,19 +2040,19 @@
 
   .settings-menu-link.is-active .settings-menu-count,
   .settings-menu-link[aria-current="page"] .settings-menu-count {
-    background: rgba(0, 0, 0, 0.12);
+    background: rgb(var(--black-rgb) / 12%);
     color: var(--background);
   }
 
   .settings-content {
-    padding-top: 8px;
+    padding-top: var(--space-2);
   }
 }
 
 @media (max-width: 600px) {
   .settings {
-    --settings-card-pad: 16px;
-    margin: 16px auto;
+    --settings-card-pad: var(--space-4);
+    margin: var(--space-4) auto;
   }
 
   .settings-card {
@@ -2091,11 +2096,11 @@
   }
 
   .settings-look-who {
-    padding: 0 12px 12px;
+    padding: 0 var(--space-3) var(--space-3);
   }
 
   .settings-look-avatar {
-    margin-top: -32px;
+    margin-top: calc(-1 * var(--space-8));
     width: 72px;
     height: 72px;
   }
@@ -2103,6 +2108,6 @@
   .settings-look-avatar .settings-avatar-preview {
     width: 72px;
     height: 72px;
-    font-size: 30px;
+    font-size: var(--avatar-font-sm);
   }
 }
