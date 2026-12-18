@@ -1037,7 +1037,7 @@
 }
 
 /* One column: the name and buttons, then the table, then the panels */
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
   .uno-layout {
     grid-template-columns: minmax(0, 900px);
     grid-template-rows: auto;
