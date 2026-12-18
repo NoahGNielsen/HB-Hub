@@ -283,11 +283,11 @@ function adminWatchdogErrorHtml(array $error): string
                     <?php if ($adminPages > 1): ?>
                         <nav class="admin-pages" aria-label="Pages">
                             <?php if ($adminPage > 1): ?>
-                                <a class="settings-btn" href="/admin/watchdog<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/watchdog<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
                             <?php endif; ?>
                             <span class="admin-pages-text">Page <?= $adminPage ?> of <?= $adminPages ?></span>
                             <?php if ($adminPage < $adminPages): ?>
-                                <a class="settings-btn" href="/admin/watchdog?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/watchdog?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>
@@ -295,7 +295,7 @@ function adminWatchdogErrorHtml(array $error): string
                     <?php if ($adminTotal > 0): ?>
                         <form action="/admin/watchdog" method="post" class="admin-watchdog-clear" data-confirm="Clear all the reports from this list? It can't be brought back, but the numbers at the top still count them.">
                             <input type="hidden" name="action" value="clear">
-                            <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Clear the reports</button>
+                            <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Clear the reports</button>
                         </form>
                     <?php endif; ?>
                 </section>

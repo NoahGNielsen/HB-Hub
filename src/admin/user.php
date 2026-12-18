@@ -829,11 +829,11 @@ $adminMessageCounts = $statement->fetch();
                             </h1>
                             <div class="admin-header-links">
                                 <?php if (!$targetIsDeleted && !$targetIsBanned): ?>
-                                    <a class="settings-btn settings-btn-small" href="<?= htmlspecialchars(hbHubProfileUrl($targetId)) ?>">View profile</a>
+                                    <a class="btn btn-compact btn-secondary btn-sm" href="<?= htmlspecialchars(hbHubProfileUrl($targetId)) ?>">View profile</a>
                                 <?php endif; ?>
                                 <!-- Download all data: a menu with what to take along (the admin log, anonymised), then the download -->
                                 <details class="admin-export">
-                                    <summary class="settings-btn settings-btn-small">Download all data (JSON)</summary>
+                                    <summary class="btn btn-compact btn-secondary btn-sm">Download all data (JSON)</summary>
                                     <form class="admin-export-menu" method="get" action="/admin/user">
                                         <input type="hidden" name="user" value="<?= $targetId ?>">
                                         <input type="hidden" name="export" value="1">
@@ -844,12 +844,12 @@ $adminMessageCounts = $statement->fetch();
                                         <p class="settings-hint" id="admin-export-log-hint">
                                             What admins have done to them and when, without who did it or the reason.
                                         </p>
-                                        <button type="submit" class="settings-btn settings-btn-small">Download</button>
+                                        <button type="submit" class="btn btn-compact btn-secondary btn-sm">Download</button>
                                     </form>
                                 </details>
-                                <a class="settings-btn settings-btn-small" href="/admin/log?user=<?= $targetId ?>">Admin log</a>
+                                <a class="btn btn-compact btn-secondary btn-sm" href="/admin/log?user=<?= $targetId ?>">Admin log</a>
                                 <!-- Every account used in the same browsers as this one -->
-                                <a class="settings-btn settings-btn-small" href="/admin/person?user=<?= $targetId ?>">Person<?= count($adminPersonIds) > 1
+                                <a class="btn btn-compact btn-secondary btn-sm" href="/admin/person?user=<?= $targetId ?>">Person<?= count($adminPersonIds) > 1
                                     ? ' (' . count($adminPersonIds) . ' accounts)' : '' ?></a>
                             </div>
                         </div>
@@ -929,7 +929,7 @@ $adminMessageCounts = $statement->fetch();
                                 <?php endif; ?>
                             </div>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary">Save name</button>
+                                <button type="submit" class="btn btn-compact btn-primary">Save name</button>
                             </div>
                         </form>
 
@@ -946,9 +946,9 @@ $adminMessageCounts = $statement->fetch();
                             </div>
                             <div class="settings-actions">
                                 <?php if ($target['userDescription'] !== null): ?>
-                                    <button type="submit" class="settings-btn settings-btn-danger" name="remove" value="1" formnovalidate>Remove bio</button>
+                                    <button type="submit" class="btn btn-compact btn-danger btn-outline" name="remove" value="1" formnovalidate>Remove bio</button>
                                 <?php endif; ?>
-                                <button type="submit" class="settings-btn settings-btn-primary">Save bio</button>
+                                <button type="submit" class="btn btn-compact btn-primary">Save bio</button>
                             </div>
                         </form>
 
@@ -979,9 +979,9 @@ $adminMessageCounts = $statement->fetch();
                             </div>
                             <div class="settings-actions">
                                 <?php if (hbHubProfileHasStatus($adminStatus)): ?>
-                                    <button type="submit" class="settings-btn settings-btn-danger" name="remove" value="1" formnovalidate>Remove status</button>
+                                    <button type="submit" class="btn btn-compact btn-danger btn-outline" name="remove" value="1" formnovalidate>Remove status</button>
                                 <?php endif; ?>
-                                <button type="submit" class="settings-btn settings-btn-primary">Save status</button>
+                                <button type="submit" class="btn btn-compact btn-primary">Save status</button>
                             </div>
                         </form>
 
@@ -997,8 +997,8 @@ $adminMessageCounts = $statement->fetch();
                                         uploads it, or a resized or cropped copy, from then on is banned straight away, them included.
                                     </p>
                                 </div>
-                                <button type="submit" class="settings-btn settings-btn-danger">Remove picture</button>
-                                <button type="submit" class="settings-btn settings-btn-danger" name="ban" value="1"
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline">Remove picture</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline" name="ban" value="1"
                                         data-confirm="Remove and ban <?= htmlspecialchars($target['userName']) ?>'s profile picture?">Remove and ban picture</button>
                             </form>
                         <?php endif; ?>
@@ -1023,8 +1023,8 @@ $adminMessageCounts = $statement->fetch();
                                         copy, from then on is banned straight away, them included.
                                     </p>
                                 </div>
-                                <button type="submit" class="settings-btn settings-btn-danger">Remove banner</button>
-                                <button type="submit" class="settings-btn settings-btn-danger" name="ban" value="1"
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline">Remove banner</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline" name="ban" value="1"
                                         data-confirm="Remove and ban <?= htmlspecialchars($target['userName']) ?>'s banner picture?">Remove and ban banner</button>
                             </form>
                         <?php endif; ?>
@@ -1040,7 +1040,7 @@ $adminMessageCounts = $statement->fetch();
                                     <span class="settings-label">GIF banner</span>
                                     <p class="settings-hint">Their GIF banner is taken off, and their banner's colors are shown instead.</p>
                                 </div>
-                                <button type="submit" class="settings-btn settings-btn-danger">Remove GIF banner</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline">Remove GIF banner</button>
                             </form>
                         <?php endif; ?>
                     </section>
@@ -1073,7 +1073,7 @@ $adminMessageCounts = $statement->fetch();
                                 <?php endif; ?>
                             </div>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary">Save</button>
+                                <button type="submit" class="btn btn-compact btn-primary">Save</button>
                             </div>
                         </form>
 
@@ -1095,9 +1095,9 @@ $adminMessageCounts = $statement->fetch();
                                 </p>
                             </div>
                             <?php if ($adminBlockIsAdmin): ?>
-                                <button type="submit" class="settings-btn settings-btn-primary">Lift admin block</button>
+                                <button type="submit" class="btn btn-compact btn-primary">Lift admin block</button>
                             <?php else: ?>
-                                <button type="submit" class="settings-btn settings-btn-danger">Block Gambling and Games</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline">Block Gambling and Games</button>
                             <?php endif; ?>
                         </form>
                     </section>
@@ -1134,10 +1134,10 @@ $adminMessageCounts = $statement->fetch();
                                     </p>
                                 </div>
                                 <?php if ($adminResetMinutes > 0): ?>
-                                    <button type="submit" class="settings-btn settings-btn-danger" name="cancel" value="1"
+                                    <button type="submit" class="btn btn-compact btn-danger btn-outline" name="cancel" value="1"
                                             data-confirm="Cancel the password reset for <?= htmlspecialchars($target['userName']) ?>?">Cancel reset</button>
                                 <?php endif; ?>
-                                <button type="submit" class="settings-btn settings-btn-primary"><?= $adminResetMinutes > 0 ? 'Reset again' : 'Reset password' ?></button>
+                                <button type="submit" class="btn btn-compact btn-primary"><?= $adminResetMinutes > 0 ? 'Reset again' : 'Reset password' ?></button>
                             </form>
                             <?php if ($target['totpIsOn']): ?>
                                 <form class="settings-item" action="/admin/user?user=<?= $targetId ?>#security" method="post" data-confirm="Remove two-factor login from <?= htmlspecialchars($target['userName']) ?>'s account?">
@@ -1146,7 +1146,7 @@ $adminMessageCounts = $statement->fetch();
                                         <span class="settings-label">Two-factor login</span>
                                         <p class="settings-hint">For when they've lost their authenticator app. They log in with just their password, and can set it up again in settings.</p>
                                     </div>
-                                    <button type="submit" class="settings-btn settings-btn-danger">Remove two-factor login</button>
+                                    <button type="submit" class="btn btn-compact btn-danger btn-outline">Remove two-factor login</button>
                                 </form>
                             <?php endif; ?>
                             <form class="settings-item" action="/admin/user?user=<?= $targetId ?>#security" method="post" data-confirm="Log <?= htmlspecialchars($target['userName']) ?> out everywhere?">
@@ -1158,7 +1158,7 @@ $adminMessageCounts = $statement->fetch();
                                         They can log in again with their password.
                                     </p>
                                 </div>
-                                <button type="submit" class="settings-btn settings-btn-danger">Log out everywhere</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline">Log out everywhere</button>
                             </form>
                         </div>
                     </section>
@@ -1240,7 +1240,7 @@ $adminMessageCounts = $statement->fetch();
                                                           method="post" data-confirm="Delete this message?">
                                                         <input type="hidden" name="action" value="deleteMessage">
                                                         <input type="hidden" name="message" value="<?= (int) $message['messageId'] ?>">
-                                                        <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Delete</button>
+                                                        <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Delete</button>
                                                     </form>
                                                 <?php endif; ?>
                                             </td>
@@ -1252,16 +1252,16 @@ $adminMessageCounts = $statement->fetch();
                     <?php endif; ?>
                     <div class="settings-actions admin-messages-actions">
                         <?php if ($adminMessagesBefore !== null): ?>
-                            <a class="settings-btn" href="/admin/user?user=<?= $targetId ?>#messages">Back to the newest</a>
+                            <a class="btn btn-compact btn-secondary" href="/admin/user?user=<?= $targetId ?>#messages">Back to the newest</a>
                         <?php endif; ?>
                         <?php if ($adminMessagesHasOlder): ?>
-                            <a class="settings-btn" href="/admin/user?user=<?= $targetId ?>&amp;before=<?= (int) end($adminMessages)['messageId'] ?>#messages">Older messages</a>
+                            <a class="btn btn-compact btn-secondary" href="/admin/user?user=<?= $targetId ?>&amp;before=<?= (int) end($adminMessages)['messageId'] ?>#messages">Older messages</a>
                         <?php endif; ?>
                         <?php if ($adminCanDeleteMessages && (int) $adminMessageCounts['total'] > (int) $adminMessageCounts['deleted']): ?>
                             <form action="/admin/user?user=<?= $targetId ?>#messages" method="post"
                                   data-confirm="Delete all <?= number_format((int) $adminMessageCounts['total'] - (int) $adminMessageCounts['deleted']) ?> of <?= htmlspecialchars($target['userName']) ?>'s messages? This can't be undone.">
                                 <input type="hidden" name="action" value="deleteAllMessages">
-                                <button type="submit" class="settings-btn settings-btn-danger">Delete all their messages</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline">Delete all their messages</button>
                             </form>
                         <?php endif; ?>
                     </div>
@@ -1321,7 +1321,7 @@ $adminMessageCounts = $statement->fetch();
                                                           data-confirm="Delete this attachment? Its file is deleted for good, and <?= htmlspecialchars($target['userName']) ?> gets <?= (int) $attachment['attachmentTickets'] === 1 ? 'its ticket' : 'its ' . (int) $attachment['attachmentTickets'] . ' tickets' ?> back.">
                                                         <input type="hidden" name="action" value="deleteAttachment">
                                                         <input type="hidden" name="attachment" value="<?= (int) $attachment['attachmentId'] ?>">
-                                                        <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Delete</button>
+                                                        <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Delete</button>
                                                     </form>
                                                 <?php endif; ?>
                                             </td>
@@ -1335,7 +1335,7 @@ $adminMessageCounts = $statement->fetch();
                                 <form action="/admin/user?user=<?= $targetId ?>#attachments" method="post"
                                       data-confirm="Delete all <?= count($adminAttachments) ?> of <?= htmlspecialchars($target['userName']) ?>'s attachments? Their files are deleted for good.">
                                     <input type="hidden" name="action" value="deleteAllAttachments">
-                                    <button type="submit" class="settings-btn settings-btn-danger">Delete all their attachments</button>
+                                    <button type="submit" class="btn btn-compact btn-danger btn-outline">Delete all their attachments</button>
                                 </form>
                             </div>
                         <?php endif; ?>
@@ -1360,8 +1360,8 @@ $adminMessageCounts = $statement->fetch();
                                 <?php endif; ?>
                             </div>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-danger" name="direction" value="remove">Revoke tickets</button>
-                                <button type="submit" class="settings-btn settings-btn-primary" name="direction" value="add">Add tickets</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline" name="direction" value="remove">Revoke tickets</button>
+                                <button type="submit" class="btn btn-compact btn-primary" name="direction" value="add">Add tickets</button>
                             </div>
                         </form>
                     <?php endif; ?>
@@ -1433,8 +1433,8 @@ $adminMessageCounts = $statement->fetch();
                                 <?php endif; ?>
                             </div>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-danger" name="direction" value="remove">Remove chips</button>
-                                <button type="submit" class="settings-btn settings-btn-primary" name="direction" value="add">Add chips</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline" name="direction" value="remove">Remove chips</button>
+                                <button type="submit" class="btn btn-compact btn-primary" name="direction" value="add">Add chips</button>
                             </div>
                         </form>
                     <?php endif; ?>
@@ -1494,9 +1494,9 @@ $adminMessageCounts = $statement->fetch();
                                 : adminAllAccountsSwitchHtml($adminOthers, 'ghostBan', 'ghost ban', $targetId) ?>
                             <div class="settings-actions">
                                 <?php if ($targetIsGhost): ?>
-                                    <button type="submit" class="settings-btn settings-btn-primary">Lift ghost ban</button>
+                                    <button type="submit" class="btn btn-compact btn-primary">Lift ghost ban</button>
                                 <?php else: ?>
-                                    <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid">Ghost ban <?= htmlspecialchars($target['userName']) ?></button>
+                                    <button type="submit" class="btn btn-compact btn-danger">Ghost ban <?= htmlspecialchars($target['userName']) ?></button>
                                 <?php endif; ?>
                             </div>
                         </form>
@@ -1530,7 +1530,7 @@ $adminMessageCounts = $statement->fetch();
                                 <input type="hidden" name="action" value="unban">
                                 <?= adminAllAccountsSwitchHtml($adminOthers, 'unban', 'unban', $targetId) ?>
                                 <div class="settings-actions">
-                                    <button type="submit" class="settings-btn settings-btn-primary">Unban <?= htmlspecialchars($target['userName']) ?></button>
+                                    <button type="submit" class="btn btn-compact btn-primary">Unban <?= htmlspecialchars($target['userName']) ?></button>
                                 </div>
                             </form>
                         <?php else: ?>
@@ -1565,7 +1565,7 @@ $adminMessageCounts = $statement->fetch();
                                     </div>
                                 <?php endif; ?>
                                 <div class="settings-actions">
-                                    <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid">Ban <?= htmlspecialchars($target['userName']) ?></button>
+                                    <button type="submit" class="btn btn-compact btn-danger">Ban <?= htmlspecialchars($target['userName']) ?></button>
                                 </div>
                             </form>
                         <?php endif; ?>
@@ -1595,7 +1595,7 @@ $adminMessageCounts = $statement->fetch();
                                 <?php endif; ?>
                             </div>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid">Delete account</button>
+                                <button type="submit" class="btn btn-compact btn-danger">Delete account</button>
                             </div>
                         </form>
                     </section>

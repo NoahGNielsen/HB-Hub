@@ -945,11 +945,11 @@ $settingsDeviceCount = count($settingsDevices);
                                     <?php if ($settingsCanUploadAvatar): ?>
                                         <input type="file" class="settings-visually-hidden settings-file-input" id="settings-avatar" name="avatar" accept="<?= implode(',', SETTINGS_AVATAR_TYPES) ?>"
                                                aria-describedby="settings-avatar-hint" data-avatar-input>
-                                        <label class="settings-btn settings-btn-small settings-file-btn" for="settings-avatar">Upload picture</label>
+                                        <label class="btn btn-compact btn-secondary btn-sm" for="settings-avatar">Upload picture</label>
                                     <?php endif; ?>
                                     <?php if ($settingsAvatarRemovable): ?>
                                         <!-- Belongs to a form of its own, so pressing Enter in a field never removes the picture -->
-                                        <button type="submit" class="settings-btn settings-btn-danger settings-btn-small" form="settings-remove-avatar"
+                                        <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm" form="settings-remove-avatar"
                                                 data-avatar-remove<?= $settingsAvatarId === null ? ' hidden' : '' ?>>Remove</button>
                                     <?php endif; ?>
                                 </div>
@@ -966,7 +966,7 @@ $settingsDeviceCount = count($settingsDevices);
                                     <p class="settings-hint" data-banner-kind><?= ['picture' => 'A picture of your own', 'gif' => 'A GIF from GIPHY'][$settingsValues['bannerType']] ?? 'A gradient of two colors' ?></p>
                                 </div>
                                 <div class="settings-look-part-actions">
-                                    <button type="button" class="settings-btn settings-btn-small" data-banner-open hidden>Change banner</button>
+                                    <button type="button" class="btn btn-compact btn-secondary btn-sm" data-banner-open hidden>Change banner</button>
                                 </div>
                             </div>
                             <noscript><p class="settings-hint">Changing your banner needs JavaScript.</p></noscript>
@@ -1077,13 +1077,13 @@ $settingsDeviceCount = count($settingsDevices);
                                     </fieldset>
                                 </div>
                                 <div class="settings-actions">
-                                    <button type="button" class="settings-btn settings-btn-primary" data-banner-use-gradient>Use gradient</button>
+                                    <button type="button" class="btn btn-compact btn-primary" data-banner-use-gradient>Use gradient</button>
                                 </div>
                             </div>
                         </dialog>
                     </div>
 
-                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save profile</button></div></noscript>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save profile</button></div></noscript>
                 </section>
 
                 <!-- Name, class and bio -->
@@ -1162,7 +1162,7 @@ $settingsDeviceCount = count($settingsDevices);
                     </div>
                     <?php endif; ?>
 
-                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save profile</button></div></noscript>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save profile</button></div></noscript>
                 </section>
 
                 <!-- Status (assets/php/profile.php): an emoji and a short text under the name, and when it clears.
@@ -1194,7 +1194,7 @@ $settingsDeviceCount = count($settingsDevices);
                         <?= settingsErrorSlot($settingsErrors, 'status') ?>
                     </div>
 
-                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save profile</button></div></noscript>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save profile</button></div></noscript>
                 </section>
             </form>
 
@@ -1223,7 +1223,7 @@ $settingsDeviceCount = count($settingsDevices);
                         </label>
                         <!-- Filled in by settings.js when the browser blocks or doesn't support notifications -->
                         <p class="settings-error" data-notifications-status hidden></p>
-                        <button type="button" class="settings-btn settings-btn-small" data-notifications-allow hidden>Allow notifications in this browser</button>
+                        <button type="button" class="btn btn-compact btn-secondary btn-sm" data-notifications-allow hidden>Allow notifications in this browser</button>
                     </div>
                     <div class="settings-group">
                         <label class="settings-checkbox settings-line">
@@ -1238,7 +1238,7 @@ $settingsDeviceCount = count($settingsDevices);
                                    aria-describedby="settings-notification-sound-hint" data-notification-sound-toggle>
                         </label>
                     </div>
-                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save</button></div></noscript>
                 </form>
             </section>
 
@@ -1269,7 +1269,7 @@ $settingsDeviceCount = count($settingsDevices);
                     <?php $settingsBlockPending = settingsBlockPending($settingsBlock); ?>
                     <p class="settings-notice" data-block-pending<?= $settingsBlockPending === null ? ' hidden' : '' ?>><?= htmlspecialchars($settingsBlockPending ?? '') ?></p>
                     <?= settingsErrorSlot($settingsErrors, 'block') ?>
-                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save</button></div></noscript>
                 </form>
                 <!-- Leaderboards (hbHubLeaderboardsOn() in assets/php/userSettings.php): whether new games count on them -->
                 <form class="settings-group" action="/settings#block" method="post" data-autosave>
@@ -1285,7 +1285,7 @@ $settingsDeviceCount = count($settingsDevices);
                         <input type="checkbox" class="settings-switch" name="leaderboards" value="1"<?= $settingsLeaderboardsOn ? ' checked' : '' ?>
                                aria-describedby="settings-leaderboards-hint">
                     </label>
-                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save</button></div></noscript>
                 </form>
                 <!-- Effects (hbHubEffectsSetting() in assets/php/userSettings.php, assets/js/effects.js): how much the games move and glow -->
                 <form class="settings-group" action="/settings#block" method="post" data-autosave>
@@ -1311,7 +1311,7 @@ $settingsDeviceCount = count($settingsDevices);
                         For the games and the casino, on this account. A game that's already open uses the new one once
                         it's reloaded.
                     </p>
-                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save</button></div></noscript>
                 </form>
             </section>
 
@@ -1347,7 +1347,7 @@ $settingsDeviceCount = count($settingsDevices);
                                    aria-describedby="settings-usage-stats-hint" data-usage-stats>
                         </label>
                     </div>
-                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save</button></div></noscript>
                 </form>
             </section>
 
@@ -1368,7 +1368,7 @@ $settingsDeviceCount = count($settingsDevices);
                         <input type="checkbox" class="settings-switch" name="chatKeepOriginal" value="1"<?= $settingsKeepOriginalOn ? ' checked' : '' ?>
                                aria-describedby="settings-keep-original-hint">
                     </label>
-                    <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save</button></div></noscript>
                 </form>
             </section>
 
@@ -1429,7 +1429,7 @@ $settingsDeviceCount = count($settingsDevices);
                     </div>
 
                     <div class="settings-actions">
-                        <button type="submit" class="settings-btn settings-btn-primary">Change password</button>
+                        <button type="submit" class="btn btn-compact btn-primary">Change password</button>
                     </div>
                 </form>
             </section>
@@ -1451,7 +1451,7 @@ $settingsDeviceCount = count($settingsDevices);
                             <?= settingsErrorSlot($settingsErrors, 'totp') ?>
                         </div>
                         <div class="settings-actions">
-                            <button type="submit" class="settings-btn settings-btn-danger">Turn off two-factor login</button>
+                            <button type="submit" class="btn btn-compact btn-danger btn-outline">Turn off two-factor login</button>
                         </div>
                     </form>
                 <?php else: ?>
@@ -1461,7 +1461,7 @@ $settingsDeviceCount = count($settingsDevices);
                     </p>
                     <?php if ($settingsTotpSetupSecret === null): ?>
                         <div class="settings-actions">
-                            <a class="settings-btn settings-btn-primary" href="/settings?totp=setup#totp">Set up</a>
+                            <a class="btn btn-compact btn-primary" href="/settings?totp=setup#totp">Set up</a>
                         </div>
                     <?php else: ?>
                         <?php $settingsTotpUri = hbHubTotpUri($settingsTotpSetupSecret, $settingsUser['userName']); ?>
@@ -1486,8 +1486,8 @@ $settingsDeviceCount = count($settingsDevices);
                                 <?= settingsErrorSlot($settingsErrors, 'totp') ?>
                             </div>
                             <div class="settings-actions">
-                                <a class="settings-btn" href="/settings#totp">Cancel</a>
-                                <button type="submit" class="settings-btn settings-btn-primary">Turn on two-factor login</button>
+                                <a class="btn btn-compact btn-secondary" href="/settings#totp">Cancel</a>
+                                <button type="submit" class="btn btn-compact btn-primary">Turn on two-factor login</button>
                             </div>
                         </form>
                     <?php endif; ?>
@@ -1507,7 +1507,7 @@ $settingsDeviceCount = count($settingsDevices);
                                 You can log in with Discord instead of your password.<?= $settingsTotpIsOn ? ' You\'re still asked for your two-factor code.' : '' ?>
                             </span>
                         </span>
-                        <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Unlink</button>
+                        <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Unlink</button>
                     </form>
                     <form class="settings-group" action="/settings#discord" method="post" data-autosave>
                         <input type="hidden" name="action" value="discordProfile">
@@ -1521,7 +1521,7 @@ $settingsDeviceCount = count($settingsDevices);
                             <input type="checkbox" class="settings-switch" name="profileShowDiscord" value="1"<?= $settingsDiscordOnProfile ? ' checked' : '' ?>
                                    aria-describedby="settings-discord-profile-hint">
                         </label>
-                        <noscript><div class="settings-actions"><button type="submit" class="settings-btn settings-btn-primary">Save</button></div></noscript>
+                        <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save</button></div></noscript>
                     </form>
                 <?php else: ?>
                     <form action="/settings#discord" method="post">
@@ -1532,7 +1532,7 @@ $settingsDeviceCount = count($settingsDevices);
                             which you can turn off here once it's linked.
                         </p>
                         <div class="settings-actions">
-                            <button type="submit" class="settings-btn settings-btn-discord"><?= hbHubDiscordLogo() ?>Link Discord</button>
+                            <button type="submit" class="btn btn-compact btn-discord"><?= hbHubDiscordLogo() ?>Link Discord</button>
                         </div>
                     </form>
                 <?php endif; ?>
@@ -1561,7 +1561,7 @@ $settingsDeviceCount = count($settingsDevices);
                                 <form action="/settings#devices" method="post">
                                     <input type="hidden" name="action" value="logoutDevice">
                                     <input type="hidden" name="device" value="<?= htmlspecialchars($device['deviceKey']) ?>">
-                                    <button type="submit" class="settings-btn settings-btn-small">Log out</button>
+                                    <button type="submit" class="btn btn-compact btn-secondary btn-sm">Log out</button>
                                 </form>
                             <?php endif; ?>
                         </li>
@@ -1587,7 +1587,7 @@ $settingsDeviceCount = count($settingsDevices);
                         <?= settingsErrorSlot($settingsErrors, 'deleteAccount') ?>
                     </div>
                     <div class="settings-actions">
-                        <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid">Delete my account</button>
+                        <button type="submit" class="btn btn-compact btn-danger">Delete my account</button>
                     </div>
                 </form>
             </section>

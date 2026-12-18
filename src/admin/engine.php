@@ -179,7 +179,7 @@ const ADMIN_ENGINE_SOURCES = [ // contributionSource => what it's called here
                             </table>
                         </div>
                         <div class="settings-actions">
-                            <button type="submit" class="settings-btn settings-btn-primary">Save costs</button>
+                            <button type="submit" class="btn btn-compact btn-primary">Save costs</button>
                         </div>
                     </form>
                 </section>

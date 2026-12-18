@@ -99,7 +99,7 @@ if ($peopleIds !== []) {
                                             <td><?= (int) $person['devices'] ?></td>
                                             <td><?= (int) $person['fingerprints'] ?></td>
                                             <td class="admin-nowrap"><?= adminTime($personLastSeen) ?></td>
-                                            <td><a class="settings-btn settings-btn-small" href="/admin/person?user=<?= (int) $person['userIds'][0] ?>">Open</a></td>
+                                            <td><a class="btn btn-compact btn-secondary btn-sm" href="/admin/person?user=<?= (int) $person['userIds'][0] ?>">Open</a></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>

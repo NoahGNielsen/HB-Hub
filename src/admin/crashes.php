@@ -338,12 +338,12 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
                                     </details>
                                     <div class="admin-feedback-foot">
                                         <!-- admin.js shows it: it copies everything above, as text, from the hidden copy next to it -->
-                                        <button type="button" class="settings-btn settings-btn-small" data-crash-copy hidden>Copy everything</button>
+                                        <button type="button" class="btn btn-compact btn-secondary btn-sm" data-crash-copy hidden>Copy everything</button>
                                         <pre hidden data-crash-copy-text><?= htmlspecialchars(adminCrashCopyText($crash, $crashReport, $crashSentOn)) ?></pre>
                                         <form action="<?= $adminFormAction ?>" method="post" data-confirm="Delete this crash report? It can't be brought back.">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="crash" value="<?= $crashId ?>">
-                                            <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Delete</button>
+                                            <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Delete</button>
                                         </form>
                                     </div>
                                 </li>
@@ -354,11 +354,11 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
                     <?php if ($adminPages > 1): ?>
                         <nav class="admin-pages" aria-label="Pages">
                             <?php if ($adminPage > 1): ?>
-                                <a class="settings-btn" href="/admin/crashes<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/crashes<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
                             <?php endif; ?>
                             <span class="admin-pages-text">Page <?= $adminPage ?> of <?= $adminPages ?></span>
                             <?php if ($adminPage < $adminPages): ?>
-                                <a class="settings-btn" href="/admin/crashes?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/crashes?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>

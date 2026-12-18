@@ -136,18 +136,18 @@ $adminFormAction = '/admin/feedback' . ($adminPage > 1 ? '?page=' . $adminPage :
                                             <form action="<?= $adminFormAction ?>" method="post" data-reply-to="<?= htmlspecialchars($feedbackName) ?>" hidden>
                                                 <input type="hidden" name="action" value="reply">
                                                 <input type="hidden" name="feedback" value="<?= $feedbackId ?>">
-                                                <button type="submit" class="settings-btn settings-btn-small">Reply, and mark completed</button>
+                                                <button type="submit" class="btn btn-compact btn-secondary btn-sm">Reply, and mark completed</button>
                                             </form>
                                         <?php endif; ?>
                                         <form action="<?= $adminFormAction ?>" method="post">
                                             <input type="hidden" name="action" value="<?= $feedbackDone ? 'new' : 'done' ?>">
                                             <input type="hidden" name="feedback" value="<?= $feedbackId ?>">
-                                            <button type="submit" class="settings-btn settings-btn-small<?= $feedbackDone ? '' : ' settings-btn-primary' ?>"><?= $feedbackDone ? 'Mark as new' : 'Mark as done' ?></button>
+                                            <button type="submit" class="btn btn-compact btn-sm <?= $feedbackDone ? 'btn-secondary' : 'btn-primary' ?>"><?= $feedbackDone ? 'Mark as new' : 'Mark as done' ?></button>
                                         </form>
                                         <form action="<?= $adminFormAction ?>" method="post" data-confirm="Delete this feedback? It can't be brought back.">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="feedback" value="<?= $feedbackId ?>">
-                                            <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Delete</button>
+                                            <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Delete</button>
                                         </form>
                                     </div>
                                 </li>
@@ -158,11 +158,11 @@ $adminFormAction = '/admin/feedback' . ($adminPage > 1 ? '?page=' . $adminPage :
                     <?php if ($adminPages > 1): ?>
                         <nav class="admin-pages" aria-label="Pages">
                             <?php if ($adminPage > 1): ?>
-                                <a class="settings-btn" href="/admin/feedback<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/feedback<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
                             <?php endif; ?>
                             <span class="admin-pages-text">Page <?= $adminPage ?> of <?= $adminPages ?></span>
                             <?php if ($adminPage < $adminPages): ?>
-                                <a class="settings-btn" href="/admin/feedback?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/feedback?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>

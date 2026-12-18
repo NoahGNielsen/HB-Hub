@@ -204,7 +204,7 @@ function adminLogUrl(?int $user, ?int $chat, int $page = 1): string
                     <?php if ($adminFilterHtml !== null): ?>
                         <p class="settings-hint">
                             <?= $adminFilterHtml ?>
-                            <a class="settings-btn settings-btn-small" href="/admin/log">Show everything</a>
+                            <a class="btn btn-compact btn-secondary btn-sm" href="/admin/log">Show everything</a>
                         </p>
                     <?php endif; ?>
 
@@ -251,11 +251,11 @@ function adminLogUrl(?int $user, ?int $chat, int $page = 1): string
                     <?php if ($adminPages > 1): ?>
                         <nav class="admin-pages" aria-label="Pages">
                             <?php if ($adminPage > 1): ?>
-                                <a class="settings-btn" href="<?= adminLogUrl($adminFilterUser, $adminFilterChat, $adminPage - 1) ?>#list" rel="prev">Previous</a>
+                                <a class="btn btn-compact btn-secondary" href="<?= adminLogUrl($adminFilterUser, $adminFilterChat, $adminPage - 1) ?>#list" rel="prev">Previous</a>
                             <?php endif; ?>
                             <span class="admin-pages-text">Page <?= $adminPage ?> of <?= $adminPages ?></span>
                             <?php if ($adminPage < $adminPages): ?>
-                                <a class="settings-btn" href="<?= adminLogUrl($adminFilterUser, $adminFilterChat, $adminPage + 1) ?>#list" rel="next">Next</a>
+                                <a class="btn btn-compact btn-secondary" href="<?= adminLogUrl($adminFilterUser, $adminFilterChat, $adminPage + 1) ?>#list" rel="next">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>

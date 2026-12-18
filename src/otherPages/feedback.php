@@ -72,8 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php endif; ?>
                 </div>
                 <div class="settings-actions">
-                    <a class="settings-btn" href="<?= htmlspecialchars($feedbackFrom ?? '/') ?>">Cancel</a>
-                    <button type="submit" class="settings-btn settings-btn-primary">Send feedback</button>
+                    <a class="btn btn-compact btn-secondary" href="<?= htmlspecialchars($feedbackFrom ?? '/') ?>">Cancel</a>
+                    <button type="submit" class="btn btn-compact btn-primary">Send feedback</button>
                 </div>
             </form>
         </section>

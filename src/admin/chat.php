@@ -291,7 +291,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                                 <span class="settings-status"><?= $adminIsGroup ? 'Group' : 'DM' ?></span>
                             </h1>
                             <div class="admin-header-links">
-                                <a class="settings-btn settings-btn-small" href="/admin/log?chat=<?= $chatId ?>">Admin log</a>
+                                <a class="btn btn-compact btn-secondary btn-sm" href="/admin/log?chat=<?= $chatId ?>">Admin log</a>
                             </div>
                         </div>
                     </div>
@@ -352,7 +352,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                                         <p class="settings-hint" id="admin-chat-name-hint">Leave it empty to name the group after its members.</p>
                                     </div>
                                     <div class="settings-actions">
-                                        <button type="submit" class="settings-btn settings-btn-primary">Save name</button>
+                                        <button type="submit" class="btn btn-compact btn-primary">Save name</button>
                                     </div>
                                 </form>
                             <?php endif; ?>
@@ -367,7 +367,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                                         <span class="settings-label">Icon</span>
                                         <p class="settings-hint">The icon (at the top) is deleted, and the first letter of the name is shown instead.</p>
                                     </div>
-                                    <button type="submit" class="settings-btn settings-btn-danger">Remove icon</button>
+                                    <button type="submit" class="btn btn-compact btn-danger btn-outline">Remove icon</button>
                                 </form>
                             <?php endif; ?>
                         </section>
@@ -414,9 +414,9 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                             <?php endif; ?>
                             <div class="settings-actions">
                                 <?php if ($adminBackground !== null): ?>
-                                    <button type="submit" class="settings-btn settings-btn-danger" name="remove" value="1">Reset to default</button>
+                                    <button type="submit" class="btn btn-compact btn-danger btn-outline" name="remove" value="1">Reset to default</button>
                                 <?php endif; ?>
-                                <button type="submit" class="settings-btn settings-btn-primary">Save background</button>
+                                <button type="submit" class="btn btn-compact btn-primary">Save background</button>
                             </div>
                         </form>
                     </section>
@@ -485,7 +485,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                                                               : 'Take back ' . $member['userName'] . '\'s invite to ' . $chat['chatTitle'] . '?') ?>">
                                                         <input type="hidden" name="action" value="kick">
                                                         <input type="hidden" name="member" value="<?= $memberUserId ?>">
-                                                        <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Kick</button>
+                                                        <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Kick</button>
                                                     </form>
                                                 <?php endif; ?>
                                             </td>
@@ -542,7 +542,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                                                           method="post" data-confirm="Unpin this message?">
                                                         <input type="hidden" name="action" value="unpin">
                                                         <input type="hidden" name="message" value="<?= (int) $pin['messageId'] ?>">
-                                                        <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Unpin</button>
+                                                        <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Unpin</button>
                                                     </form>
                                                 <?php endif; ?>
                                             </td>
@@ -603,7 +603,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                                                           method="post" data-confirm="Delete this message?">
                                                         <input type="hidden" name="action" value="deleteMessage">
                                                         <input type="hidden" name="message" value="<?= (int) $message['messageId'] ?>">
-                                                        <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Delete</button>
+                                                        <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Delete</button>
                                                     </form>
                                                 <?php endif; ?>
                                             </td>
@@ -616,10 +616,10 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                     <?php if ($adminMessagesBefore !== null || $adminMessagesHasOlder): ?>
                         <div class="settings-actions admin-messages-actions">
                             <?php if ($adminMessagesBefore !== null): ?>
-                                <a class="settings-btn" href="<?= $adminFormAction ?>#messages">Back to the newest</a>
+                                <a class="btn btn-compact btn-secondary" href="<?= $adminFormAction ?>#messages">Back to the newest</a>
                             <?php endif; ?>
                             <?php if ($adminMessagesHasOlder): ?>
-                                <a class="settings-btn" href="<?= $adminFormAction ?>&amp;before=<?= (int) end($adminMessages)['messageId'] ?>#messages">Older messages</a>
+                                <a class="btn btn-compact btn-secondary" href="<?= $adminFormAction ?>&amp;before=<?= (int) end($adminMessages)['messageId'] ?>#messages">Older messages</a>
                             <?php endif; ?>
                         </div>
                     <?php endif; ?>
@@ -638,7 +638,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                                     with its members and messages, marked as deleted by a site admin. This can't be undone.
                                 </p>
                             </div>
-                            <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid">Delete chat</button>
+                            <button type="submit" class="btn btn-compact btn-danger">Delete chat</button>
                         </form>
                     </section>
                 <?php endif; ?>

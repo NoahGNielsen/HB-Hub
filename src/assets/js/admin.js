@@ -24,8 +24,8 @@
                 <p class="settings-hint" id="admin-reason-hint"></p>
             </div>
             <div class="settings-actions">
-                <button type="button" class="settings-btn" data-reason-cancel>Cancel</button>
-                <button type="submit" class="settings-btn" data-reason-ok></button>
+                <button type="button" class="btn btn-compact btn-secondary" data-reason-cancel>Cancel</button>
+                <button type="submit" class="btn btn-compact btn-secondary" data-reason-ok></button>
             </div>
         </form>`;
     main.append(dialog);
@@ -66,8 +66,8 @@
         }
         optional.hidden = isReply;
         text.required = isReply;
-        const isDanger = submitter?.classList.contains('settings-btn-danger') ?? false;
-        ok.className = `settings-btn ${isDanger ? 'settings-btn-danger settings-btn-solid' : 'settings-btn-primary'}`;
+        const isDanger = submitter?.classList.contains('btn-danger') ?? false;
+        ok.className = `btn btn-compact ${isDanger ? 'btn-danger' : 'btn-primary'}`;
         text.value = '';
         dialog.showModal();
         text.focus();

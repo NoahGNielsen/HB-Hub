@@ -105,7 +105,7 @@ $adminFormAction = '/admin/announcements' . ($adminPage > 1 ? '?page=' . $adminP
                             <p class="settings-hint" id="admin-announcement-link-hint">A page on HB Hub the notification opens when it's clicked, starting with /, like <code>/games/ore-mining-inc/</code>.</p>
                         </div>
                         <div class="settings-actions">
-                            <button type="submit" class="settings-btn settings-btn-primary">Send to everyone</button>
+                            <button type="submit" class="btn btn-compact btn-primary">Send to everyone</button>
                         </div>
                     </form>
                 </section>
@@ -155,7 +155,7 @@ $adminFormAction = '/admin/announcements' . ($adminPage > 1 ? '?page=' . $adminP
                                         <form action="<?= $adminFormAction ?>" method="post" data-confirm="Take this announcement back from everyone?">
                                             <input type="hidden" name="action" value="takeBack">
                                             <input type="hidden" name="announcement" value="<?= $announcementId ?>">
-                                            <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Take back</button>
+                                            <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Take back</button>
                                         </form>
                                     </div>
                                 </li>
@@ -166,11 +166,11 @@ $adminFormAction = '/admin/announcements' . ($adminPage > 1 ? '?page=' . $adminP
                     <?php if ($adminPages > 1): ?>
                         <nav class="admin-pages" aria-label="Pages">
                             <?php if ($adminPage > 1): ?>
-                                <a class="settings-btn" href="/admin/announcements<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#sent" rel="prev">Previous</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/announcements<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#sent" rel="prev">Previous</a>
                             <?php endif; ?>
                             <span class="admin-pages-text">Page <?= $adminPage ?> of <?= $adminPages ?></span>
                             <?php if ($adminPage < $adminPages): ?>
-                                <a class="settings-btn" href="/admin/announcements?page=<?= $adminPage + 1 ?>#sent" rel="next">Next</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/announcements?page=<?= $adminPage + 1 ?>#sent" rel="next">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>

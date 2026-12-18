@@ -242,9 +242,9 @@ $adminNoun = $adminList === 'users' ? 'users' : 'chats';
                         <input type="search" id="admin-search" name="q" maxlength="<?= ADMIN_SEARCH_MAX ?>" autocomplete="off"
                                value="<?= htmlspecialchars($adminSearch) ?>"
                                placeholder="<?= $adminList === 'users' ? 'Search by name or ID' : 'Search by name, member or ID' ?>">
-                        <button type="submit" class="settings-btn settings-btn-primary">Search</button>
+                        <button type="submit" class="btn btn-compact btn-primary">Search</button>
                         <?php if ($adminSearch !== ''): ?>
-                            <a class="settings-btn" href="<?= adminListUrl($adminList, $adminSorts, $adminSort, $adminDir) ?>">Clear</a>
+                            <a class="btn btn-compact btn-secondary" href="<?= adminListUrl($adminList, $adminSorts, $adminSort, $adminDir) ?>">Clear</a>
                         <?php endif; ?>
                     </form>
 
@@ -311,11 +311,11 @@ $adminNoun = $adminList === 'users' ? 'users' : 'chats';
                     <?php if ($adminPages > 1): ?>
                         <nav class="admin-pages" aria-label="Pages">
                             <?php if ($adminPage > 1): ?>
-                                <a class="settings-btn" href="<?= adminListUrl($adminList, $adminSorts, $adminSort, $adminDir, $adminSearch, $adminPage - 1) ?>" rel="prev">Previous</a>
+                                <a class="btn btn-compact btn-secondary" href="<?= adminListUrl($adminList, $adminSorts, $adminSort, $adminDir, $adminSearch, $adminPage - 1) ?>" rel="prev">Previous</a>
                             <?php endif; ?>
                             <span class="admin-pages-text">Page <?= $adminPage ?> of <?= $adminPages ?></span>
                             <?php if ($adminPage < $adminPages): ?>
-                                <a class="settings-btn" href="<?= adminListUrl($adminList, $adminSorts, $adminSort, $adminDir, $adminSearch, $adminPage + 1) ?>" rel="next">Next</a>
+                                <a class="btn btn-compact btn-secondary" href="<?= adminListUrl($adminList, $adminSorts, $adminSort, $adminDir, $adminSearch, $adminPage + 1) ?>" rel="next">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>

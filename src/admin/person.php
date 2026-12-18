@@ -297,8 +297,8 @@ function personNamesHtml(array $userIds, array $accounts): string
                                 <span class="settings-status"><?= $personCount === 1 ? 'Only account' : 'And ' . ($personCount - 1) . ' other ' . ($personCount === 2 ? 'account' : 'accounts') ?></span>
                             </h1>
                             <div class="admin-header-links">
-                                <a class="settings-btn settings-btn-small" href="/admin/user?user=<?= $targetId ?>">Open <?= htmlspecialchars($target['userName']) ?>'s admin panel</a>
-                                <a class="settings-btn settings-btn-small" href="/admin/log?user=<?= $targetId ?>">Admin log</a>
+                                <a class="btn btn-compact btn-secondary btn-sm" href="/admin/user?user=<?= $targetId ?>">Open <?= htmlspecialchars($target['userName']) ?>'s admin panel</a>
+                                <a class="btn btn-compact btn-secondary btn-sm" href="/admin/log?user=<?= $targetId ?>">Admin log</a>
                             </div>
                         </div>
                     </div>
@@ -491,7 +491,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                             </div>
                             <?= personAccountsFieldHtml($personChangeable, 'block') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary" data-person-needs="">Save</button>
+                                <button type="submit" class="btn btn-compact btn-primary" data-person-needs="">Save</button>
                             </div>
                         </form>
 
@@ -507,9 +507,9 @@ function personNamesHtml(array $userIds, array $accounts): string
                             </div>
                             <?= personAccountsFieldHtml($personChangeable, 'block-admin') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary" name="action" value="blockAdminLift" data-person-needs="adminBlock"
+                                <button type="submit" class="btn btn-compact btn-primary" name="action" value="blockAdminLift" data-person-needs="adminBlock"
                                         data-confirm="Lift the admin block on Gambling and Games for the ticked accounts?">Lift admin block</button>
-                                <button type="submit" class="settings-btn settings-btn-danger" name="action" value="blockAdmin" data-person-needs="!adminBlock"
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline" name="action" value="blockAdmin" data-person-needs="!adminBlock"
                                         data-confirm="Block Gambling and Games for the ticked accounts?">Block Gambling and Games</button>
                             </div>
                         </form>
@@ -557,7 +557,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                             </div>
                             <?= personAccountsFieldHtml($personChangeable, 'logout') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-danger" data-person-needs="">Log out everywhere</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline" data-person-needs="">Log out everywhere</button>
                             </div>
                         </form>
                     <?php endif; ?>
@@ -582,9 +582,9 @@ function personNamesHtml(array $userIds, array $accounts): string
                         <form action="/admin/person?user=<?= $targetId ?>#ghost" method="post">
                             <?= personAccountsFieldHtml($personChangeable, 'ghost') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary" name="action" value="ghostUnban" data-person-needs="ghost"
+                                <button type="submit" class="btn btn-compact btn-primary" name="action" value="ghostUnban" data-person-needs="ghost"
                                         data-confirm="Lift the ghost ban of the ticked accounts?">Lift ghost ban</button>
-                                <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid" name="action" value="ghostBan" data-person-needs="!ghost"
+                                <button type="submit" class="btn btn-compact btn-danger" name="action" value="ghostBan" data-person-needs="!ghost"
                                         data-confirm="Ghost ban the ticked accounts?">Ghost ban</button>
                             </div>
                         </form>
@@ -620,9 +620,9 @@ function personNamesHtml(array $userIds, array $accounts): string
                             <?php endif; ?>
                             <?= personAccountsFieldHtml($personChangeable, 'ban') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary" name="action" value="unban" data-person-needs="banned"
+                                <button type="submit" class="btn btn-compact btn-primary" name="action" value="unban" data-person-needs="banned"
                                         data-confirm="Unban the ticked accounts?">Unban</button>
-                                <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid" name="action" value="ban" data-person-needs="!banned"
+                                <button type="submit" class="btn btn-compact btn-danger" name="action" value="ban" data-person-needs="!banned"
                                         data-confirm="Ban the ticked accounts?">Ban</button>
                             </div>
                         </form>
@@ -651,7 +651,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                                 <?php endif; ?>
                             </div>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid" data-person-needs="">Delete accounts</button>
+                                <button type="submit" class="btn btn-compact btn-danger" data-person-needs="">Delete accounts</button>
                             </div>
                         </form>
                     </section>

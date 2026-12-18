@@ -471,7 +471,7 @@
   overflow-wrap: anywhere;
 }
 
-.admin-banned-item .settings-btn {
+.admin-banned-item .btn {
   width: 100%;
 }
 
@@ -1497,7 +1497,7 @@
     align-items: flex-start;
   }
 
-  .admin-search .settings-btn {
+  .admin-search .btn {
     flex: 1;
     text-align: center;
   }

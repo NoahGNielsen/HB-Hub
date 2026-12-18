@@ -687,7 +687,7 @@
   gap: 6px 10px;
 }
 
-.settings-item > .settings-btn,
+.settings-item > .btn,
 .settings-item > form {
   flex: none;
 }
@@ -730,15 +730,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-}
-
-/* On the darker row, so the badge and button stand out from it */
-.settings-device .settings-btn {
-  background: var(--secondary);
-}
-
-.settings-device .settings-btn:hover {
-  background: color-mix(in srgb, var(--text) 8%, var(--secondary));
 }
 
 /* ---------- Profile picture ---------- */
@@ -932,11 +923,7 @@
 }
 
 /* A file input behind a button: the button is its label, and shows the input's keyboard focus */
-.settings-file-btn {
-  display: inline-block;
-}
-
-.settings-file-input:focus-visible + .settings-file-btn {
+.settings-file-input:focus-visible + .btn {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1840,7 +1827,7 @@
   flex: 1 1 auto;
 }
 
-.settings-line > .settings-btn,
+.settings-line > .btn,
 .settings-line > .settings-switch,
 .settings-line > .settings-status {
   flex: none;
@@ -1973,94 +1960,35 @@
   gap: 10px;
 }
 
-.settings-btn {
-  padding: 10px 18px;
-  border: 1px solid var(--settings-line);
-  border-radius: 10px;
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
+.settings .btn {
+  padding: var(--space-2-5) var(--space-4-5);
+  border-radius: var(--radius-control);
   line-height: 1.2;
-  text-align: center;
-  text-decoration: none;
   white-space: nowrap;
-  cursor: pointer;
 }
 
-.settings-btn:hover {
+.settings .btn-sm {
+  align-self: flex-start;
+  padding: var(--space-1-5) var(--space-3);
+  font-size: var(--font-ui);
+}
+
+.settings .btn-secondary {
+  border-color: var(--settings-line);
+  background: var(--background);
+}
+
+.settings .btn-secondary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--text) 8%, var(--background));
 }
 
-.settings-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+/* The session list uses a darker row than the surrounding card. */
+.settings-device .btn-secondary {
+  background: var(--secondary);
 }
 
-.settings-btn-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--background);
-}
-
-.settings-btn-primary:hover {
-  background: var(--accent);
-  filter: brightness(1.08);
-}
-
-/* Linking Discord, in Discord's own blurple with its small logo, like the button on the login page */
-.settings-btn-discord {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-color: transparent;
-  background: #5865f2;
-  color: #fff;
-}
-
-.settings-btn-discord:hover,
-.settings-btn-discord:focus-visible {
-  border-color: transparent;
-  background: #4752c4;
-}
-
-.settings-btn-discord .discord-logo {
-  flex: none;
-}
-
-.settings-btn-danger {
-  border-color: var(--settings-danger);
-  color: var(--settings-danger);
-}
-
-.settings-btn-danger:hover {
-  background: color-mix(in srgb, var(--settings-danger) 12%, var(--background));
-}
-
-/* Filled red, for the last step of something that can't be undone */
-.settings-btn-danger.settings-btn-solid {
-  background: var(--settings-danger);
-  color: #fff;
-}
-
-.settings-btn-danger.settings-btn-solid:hover {
-  background: var(--settings-danger);
-  filter: brightness(1.08);
-}
-
-/* Greyed out, like when none of the ticked accounts would be changed by it (admin/person.php) */
-.settings-btn:disabled,
-.settings-btn:disabled:hover {
-  opacity: 0.45;
-  filter: none;
-  cursor: not-allowed;
-}
-
-.settings-btn-small {
-  align-self: flex-start;
-  padding: 6px 12px;
-  font-size: 0.9rem;
+.settings-device .btn-secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8%, var(--secondary));
 }
 
 /* ---------- Smaller screens ---------- */
@@ -2173,16 +2101,16 @@
     flex-direction: column-reverse;
   }
 
-  .settings-actions .settings-btn,
-  .settings-item > .settings-btn,
+  .settings-actions .btn,
+  .settings-item > .btn,
   .settings-item > form,
-  .settings-item > form .settings-btn,
-  .settings form.settings-item .settings-btn {
+  .settings-item > form .btn,
+  .settings form.settings-item .btn {
     width: 100%;
   }
 
-  .settings-item > .settings-btn,
-  .settings form.settings-item > .settings-btn {
+  .settings-item > .btn,
+  .settings form.settings-item > .btn {
     flex: 1 1 100%;
   }
 

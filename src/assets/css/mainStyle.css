@@ -520,6 +520,8 @@
   /* Use --background for labels on solid orange. */
   --accent: #f0701f;
   --accent-hover: #ff7921;
+  --discord: #5865f2;
+  --discord-hover: #4752c4;
   --success: #2fa36b;
   --warning: #ffb547;
   --danger: #ff6b5e;
@@ -699,6 +701,32 @@ html:not(.home) #main-content {
 
 .btn-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 88%, white);
+}
+
+/* Outlined for the first step, solid for the final confirmation. */
+.btn-danger.btn-outline {
+  border-color: var(--danger);
+  background: var(--background);
+  color: var(--danger);
+}
+
+.btn-danger.btn-outline:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 12%, var(--background));
+}
+
+.btn-discord {
+  gap: var(--space-2);
+  background: var(--discord);
+  color: white;
+}
+
+.btn-discord:hover,
+.btn-discord:focus-visible {
+  background: var(--discord-hover);
+}
+
+.btn-discord .discord-logo {
+  flex: none;
 }
 
 .btn-pill {
