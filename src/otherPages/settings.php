@@ -815,7 +815,7 @@ $settingsDeviceCount = count($settingsDevices);
                 <p class="settings-hint">Changes are saved as you make them.</p>
             </div>
 
-            <a class="settings-me" href="/profile">
+            <a class="card settings-me" href="/profile">
                 <span class="settings-me-avatar" aria-hidden="true">
                     <?php // No src at all without a picture: an empty src="" is this page's own address, which "fails" as a picture ?>
                     <img<?= $settingsAvatarSrc !== null ? ' src="' . htmlspecialchars($settingsAvatarSrc) . '"' : '' ?> alt="" data-avatar-picture<?= $settingsAvatarSrc === null ? ' hidden' : '' ?>>
@@ -830,21 +830,21 @@ $settingsDeviceCount = count($settingsDevices);
 
             <nav class="settings-lists" aria-label="Settings">
                 <h2 class="settings-list-heading">Profile</h2>
-                <ul class="settings-list">
+                <ul class="card settings-list">
                     <?= settingsRow('look', 'look', 'Picture and banner', ['picture' => 'Picture banner', 'gif' => 'GIF banner'][$settingsValues['bannerType']] ?? 'Color banner', 'look') ?>
                     <?= settingsRow('profile', 'profile', 'Name, class and bio', $settingsClassSummary, 'profile') ?>
                     <?= settingsRow('status', 'status', 'Status', $settingsStatusSummary !== '' ? $settingsStatusSummary : 'None', 'statusRow') ?>
                 </ul>
 
                 <h2 class="settings-list-heading">Preferences</h2>
-                <ul class="settings-list">
+                <ul class="card settings-list">
                     <?= settingsRow('notifications', 'notifications', 'Notifications', $settingsNotificationsSummary, 'notifications') ?>
                     <?= settingsRow('block', 'block', 'Gambling and Games', $settingsBlockSummary, 'block') ?>
                     <?= settingsRow('attachments', 'attachments', 'Attachments', $settingsKeepOriginalOn ? 'Can keep originals' : 'Always converted', 'attachments') ?>
                 </ul>
 
                 <h2 class="settings-list-heading">Security</h2>
-                <ul class="settings-list">
+                <ul class="card settings-list">
                     <?= settingsRow('password', 'password', 'Password', 'Change your password') ?>
                     <?= settingsRow('totp', 'totp', 'Two-factor login', $settingsTotpIsOn ? 'On' : 'Off') ?>
                     <?php if ($settingsDiscord !== null): ?>
@@ -854,7 +854,7 @@ $settingsDeviceCount = count($settingsDevices);
                 </ul>
 
                 <h2 class="settings-list-heading">Account</h2>
-                <ul class="settings-list">
+                <ul class="card settings-list">
                     <?= settingsRow('improve', 'improve', 'Help improve HB Hub', $settingsImproveSummary, 'improve') ?>
                     <li>
                         <form action="/settings" method="post">
@@ -899,7 +899,7 @@ $settingsDeviceCount = count($settingsDevices);
                      colors and a direction like a chat's background, a picture, or a GIF from Giphy. "Change banner"
                      opens a popup to pick which (settings.js), which shows the one picked in the preview, and turns a
                      new picture into JPEG XL before it's sent. Without JS the banner can't be changed. -->
-                <section class="settings-card settings-panel" id="look" aria-labelledby="settings-look-heading" data-settings-panel data-settings-default>
+                <section class="card settings-card settings-panel" id="look" aria-labelledby="settings-look-heading" data-settings-panel data-settings-default>
                     <?= settingsPanelHead('look', 'Picture and banner', 'The top of your profile.', true) ?>
                     <?= settingsErrorSlot($settingsErrors, 'profile') ?>
 
@@ -991,7 +991,7 @@ $settingsDeviceCount = count($settingsDevices);
                         <!-- The Change banner popup: Upload image, Choose GIF or Choose gradient, each its own view
                              ([data-banner-view]). Upload image opens the file picker straight away. Inside the form, so
                              the colors and direction are sent with it. -->
-                        <dialog class="settings-banner-dialog" aria-labelledby="settings-banner-dialog-title" data-banner-dialog>
+                        <dialog class="card settings-banner-dialog" aria-labelledby="settings-banner-dialog-title" data-banner-dialog>
                             <div class="settings-banner-dialog-head">
                                 <button type="button" class="settings-banner-dialog-icon" aria-label="Back" data-banner-back hidden>
                                     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1040,7 +1040,7 @@ $settingsDeviceCount = count($settingsDevices);
                             <!-- GIPHY search, through the chat's /chat/gifs (trending before anything is typed) -->
                             <div class="settings-banner-view" data-banner-view="gif" hidden>
                                 <label class="settings-visually-hidden" for="settings-banner-gif-search">Search GIPHY</label>
-                                <input type="search" id="settings-banner-gif-search" placeholder="Search GIPHY" maxlength="50" autocomplete="off" data-banner-gif-search>
+                                <input class="input input-compact" type="search" id="settings-banner-gif-search" placeholder="Search GIPHY" maxlength="50" autocomplete="off" data-banner-gif-search>
                                 <div class="settings-banner-gifs" data-banner-gifs></div>
                                 <p class="settings-hint settings-banner-gif-status" aria-live="polite" data-banner-gif-status></p>
                                 <p class="settings-banner-giphy">Powered by GIPHY</p>
@@ -1087,7 +1087,7 @@ $settingsDeviceCount = count($settingsDevices);
                 </section>
 
                 <!-- Name, class and bio -->
-                <section class="settings-card settings-panel" id="profile" aria-labelledby="settings-profile-heading" data-settings-panel>
+                <section class="card settings-card settings-panel" id="profile" aria-labelledby="settings-profile-heading" data-settings-panel>
                     <?= settingsPanelHead('profile', 'Name, class and bio', 'How everyone else sees you on HB Hub.', true) ?>
                     <?= settingsErrorSlot($settingsErrors, 'profile') ?>
 
@@ -1095,7 +1095,7 @@ $settingsDeviceCount = count($settingsDevices);
                         <div class="settings-field">
                             <label class="settings-label" for="settings-name">Name</label>
                             <!-- Saved once you leave the field, not while typing, as it's what you log in with -->
-                            <input type="text" id="settings-name" name="name" minlength="<?= HBHUB_USER_NAME_MIN ?>" maxlength="<?= $settingsNameMax ?>" required autocomplete="username"
+                            <input class="input input-compact" type="text" id="settings-name" name="name" minlength="<?= HBHUB_USER_NAME_MIN ?>" maxlength="<?= $settingsNameMax ?>" required autocomplete="username"
                                    value="<?= htmlspecialchars($settingsValues['name']) ?>" aria-describedby="settings-name-hint" data-save-on-change>
                             <p class="settings-hint" id="settings-name-hint">What everyone else sees you as, and what you log in with. <?= HBHUB_USER_NAME_MIN ?> to <?= $settingsNameMax ?> characters.</p>
                             <?= settingsErrorSlot($settingsErrors, 'name') ?>
@@ -1107,7 +1107,7 @@ $settingsDeviceCount = count($settingsDevices);
                             <div class="settings-row">
                                 <div class="settings-field">
                                     <label class="settings-label" for="settings-year">Year</label>
-                                    <select id="settings-year" name="year" required data-class-year>
+                                    <select class="input input-compact" id="settings-year" name="year" required data-class-year>
                                         <option value="" disabled<?= $settingsValues['year'] === '' ? ' selected' : '' ?>>Choose your year</option>
                                         <?php foreach (HBHUB_CLASS_YEARS as $year): ?>
                                             <option value="<?= $year ?>"<?= $settingsValues['year'] === $year ? ' selected' : '' ?>><?= $year ?>.</option>
@@ -1122,7 +1122,7 @@ $settingsDeviceCount = count($settingsDevices);
                                      saved without JS; the server checks it. -->
                                 <div class="settings-field" data-class-field>
                                     <label class="settings-label" for="settings-class">Field of study</label>
-                                    <select id="settings-class" name="class">
+                                    <select class="input input-compact" id="settings-class" name="class">
                                         <option value="" disabled<?= !in_array($settingsValues['class'], HBHUB_CLASS_FIELDS, true) ? ' selected' : '' ?>>Choose your field</option>
                                         <?php foreach (HBHUB_CLASS_FIELDS as $field): ?>
                                             <option value="<?= $field ?>"<?= $settingsValues['class'] === $field ? ' selected' : '' ?>><?= $field ?></option>
@@ -1136,7 +1136,7 @@ $settingsDeviceCount = count($settingsDevices);
 
                         <div class="settings-field">
                             <label class="settings-label" for="settings-education">Education <span class="settings-optional">(Optional)</span></label>
-                            <select id="settings-education" name="education" aria-describedby="settings-education-hint">
+                            <select class="input input-compact" id="settings-education" name="education" aria-describedby="settings-education-hint">
                                 <option value="">None</option>
                                 <?php foreach (HBHUB_PROFILE_EDUCATIONS as $key => [$emoji, $name, $examples]): ?>
                                     <option value="<?= $key ?>" title="<?= htmlspecialchars($examples) ?>"<?= $settingsValues['education'] === $key ? ' selected' : '' ?>><?= $emoji ?> <?= htmlspecialchars($name) ?></option>
@@ -1151,7 +1151,7 @@ $settingsDeviceCount = count($settingsDevices);
                     <div class="settings-group">
                         <div class="settings-field">
                             <label class="settings-label" for="settings-description">Bio<?php if ($settingsDescriptionMode === SETTINGS_OPTIONAL): ?> <span class="settings-optional">(Optional)</span><?php endif; ?></label>
-                            <textarea id="settings-description" name="description" maxlength="<?= $settingsDescriptionMax ?>" rows="4"
+                            <textarea class="input input-compact" id="settings-description" name="description" maxlength="<?= $settingsDescriptionMax ?>" rows="4"
                                       <?= $settingsDescriptionMode === SETTINGS_REQUIRED ? 'required minlength="' . $settingsDescriptionMin . '"' : '' ?>
                                       aria-describedby="settings-description-hint"><?= htmlspecialchars($settingsValues['description']) ?></textarea>
                             <p class="settings-hint" id="settings-description-hint">
@@ -1167,7 +1167,7 @@ $settingsDeviceCount = count($settingsDevices);
 
                 <!-- Status (assets/php/profile.php): an emoji and a short text under the name, and when it clears.
                      statusForm.js adds a row of emoji to pick from, and stops the text at two lines. -->
-                <section class="settings-card settings-panel" id="status" aria-labelledby="settings-status-heading" data-settings-panel>
+                <section class="card settings-card settings-panel" id="status" aria-labelledby="settings-status-heading" data-settings-panel>
                     <?= settingsPanelHead('status', 'Status', 'Shown next to your profile picture.', true) ?>
                     <?= settingsErrorSlot($settingsErrors, 'profile') ?>
 
@@ -1175,16 +1175,16 @@ $settingsDeviceCount = count($settingsDevices);
                         <label class="settings-label" for="settings-status-text">Status <span class="settings-optional">(Optional)</span></label>
                         <div class="settings-status-row">
                             <label class="settings-visually-hidden" for="settings-status-emoji">Status emoji</label>
-                            <input type="text" id="settings-status-emoji" class="settings-status-emoji" name="statusEmoji" maxlength="16"
+                            <input type="text" id="settings-status-emoji" class="input input-compact settings-status-emoji" name="statusEmoji" maxlength="16"
                                    placeholder="😀" autocomplete="off" value="<?= htmlspecialchars($settingsValues['statusEmoji']) ?>" data-status-emoji>
-                            <textarea id="settings-status-text" name="statusText" maxlength="<?= HBHUB_PROFILE_STATUS_TEXT_MAX ?>" rows="2"
+                            <textarea class="input input-compact" id="settings-status-text" name="statusText" maxlength="<?= HBHUB_PROFILE_STATUS_TEXT_MAX ?>" rows="2"
                                       placeholder="What are you up to?" aria-describedby="settings-status-hint" data-status-text
                                       data-max-lines="<?= HBHUB_PROFILE_STATUS_LINES_MAX ?>"><?= htmlspecialchars($settingsValues['statusText']) ?></textarea>
                         </div>
                         <div class="settings-status-picks" data-status-picks hidden></div>
                         <div class="settings-status-clear">
                             <label for="settings-status-clear">Clear after</label>
-                            <select id="settings-status-clear" name="statusClearAfter" data-status-clear>
+                            <select class="input input-compact" id="settings-status-clear" name="statusClearAfter" data-status-clear>
                                 <?= hbHubProfileStatusClearOptions($settingsStatus, $settingsValues['statusClearAfter']) ?>
                             </select>
                         </div>
@@ -1205,7 +1205,7 @@ $settingsDeviceCount = count($settingsDevices);
             <?php endif; ?>
 
             <!-- Notifications -->
-            <section class="settings-card settings-panel" id="notifications" aria-labelledby="settings-notifications-heading" data-settings-panel>
+            <section class="card settings-card settings-panel" id="notifications" aria-labelledby="settings-notifications-heading" data-settings-panel>
                 <?= settingsPanelHead('notifications', 'Notifications', 'For new messages while HB Hub is open.', true) ?>
                 <form action="/settings#notifications" method="post" data-autosave>
                     <input type="hidden" name="action" value="notifications">
@@ -1243,7 +1243,7 @@ $settingsDeviceCount = count($settingsDevices);
             </section>
 
             <!-- Gambling and Games -->
-            <section class="settings-card settings-panel" id="block" aria-labelledby="settings-block-heading" data-settings-panel>
+            <section class="card settings-card settings-panel" id="block" aria-labelledby="settings-block-heading" data-settings-panel>
                 <?= settingsPanelHead('block', 'Gambling and Games', 'Keeps you away from the casino and the games.', true) ?>
                 <form class="settings-group" action="/settings#block" method="post" data-autosave>
                     <input type="hidden" name="action" value="block">
@@ -1316,7 +1316,7 @@ $settingsDeviceCount = count($settingsDevices);
             </section>
 
             <!-- Help improve HB Hub (hbHubErrorReportsOn() and hbHubUsageStatsOn() in assets/php/userSettings.php) -->
-            <section class="settings-card settings-panel" id="improve" aria-labelledby="settings-improve-heading" data-settings-panel>
+            <section class="card settings-card settings-panel" id="improve" aria-labelledby="settings-improve-heading" data-settings-panel>
                 <?= settingsPanelHead('improve', 'Help improve HB Hub', null, true) ?>
                 <form action="/settings#improve" method="post" data-autosave>
                     <input type="hidden" name="action" value="improve">
@@ -1352,7 +1352,7 @@ $settingsDeviceCount = count($settingsDevices);
             </section>
 
             <!-- Attachments (chatKeepOriginal, hbHubChatKeepOriginalOn() in assets/php/userSettings.php) -->
-            <section class="settings-card settings-panel" id="attachments" aria-labelledby="settings-attachments-heading" data-settings-panel>
+            <section class="card settings-card settings-panel" id="attachments" aria-labelledby="settings-attachments-heading" data-settings-panel>
                 <?= settingsPanelHead('attachments', 'Attachments', 'For files you send in the chat.', true) ?>
                 <form action="/settings#attachments" method="post" data-autosave>
                     <input type="hidden" name="action" value="keepOriginal">
@@ -1373,16 +1373,16 @@ $settingsDeviceCount = count($settingsDevices);
             </section>
 
             <!-- Password -->
-            <section class="settings-card settings-panel" id="password" aria-labelledby="settings-password-heading" data-settings-panel>
+            <section class="card settings-card settings-panel" id="password" aria-labelledby="settings-password-heading" data-settings-panel>
                 <?= settingsPanelHead('password', 'Password', 'Changing it logs you out on every other device.') ?>
                 <form action="/settings#password" method="post">
                     <input type="hidden" name="action" value="password">
                     <!-- For password managers, so they know which account the new password is for -->
-                    <input type="text" name="username" value="<?= htmlspecialchars($settingsUser['userName']) ?>" autocomplete="username" hidden>
+                    <input class="input input-compact" type="text" name="username" value="<?= htmlspecialchars($settingsUser['userName']) ?>" autocomplete="username" hidden>
 
                     <div class="settings-field">
                         <label class="settings-label" for="settings-current-password">Current password</label>
-                        <input type="password" id="settings-current-password" name="currentPassword" maxlength="72" required autocomplete="current-password">
+                        <input class="input input-compact" type="password" id="settings-current-password" name="currentPassword" maxlength="72" required autocomplete="current-password">
                         <?= settingsErrorSlot($settingsErrors, 'currentPassword') ?>
                     </div>
 
@@ -1390,14 +1390,14 @@ $settingsDeviceCount = count($settingsDevices);
                         <div class="settings-row">
                             <div class="settings-field">
                                 <label class="settings-label" for="settings-new-password">New password</label>
-                                <input type="password" id="settings-new-password" name="newPassword" minlength="<?= $settingsPasswordPolicy['minLength'] ?>" maxlength="72"
+                                <input class="input input-compact" type="password" id="settings-new-password" name="newPassword" minlength="<?= $settingsPasswordPolicy['minLength'] ?>" maxlength="72"
                                        required autocomplete="new-password" aria-describedby="settings-new-password-hint"
                                        data-min-length="<?= $settingsPasswordPolicy['minLength'] ?>" data-char-types="<?= $settingsPasswordPolicy['charTypes'] ?>"
                                        data-common-passwords="/assets/commonPasswords.txt?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/commonPasswords.txt') ?>">
                             </div>
                             <div class="settings-field">
                                 <label class="settings-label" for="settings-new-password-confirm">Repeat new password</label>
-                                <input type="password" id="settings-new-password-confirm" name="newPasswordConfirm" maxlength="72" required autocomplete="new-password">
+                                <input class="input input-compact" type="password" id="settings-new-password-confirm" name="newPasswordConfirm" maxlength="72" required autocomplete="new-password">
                             </div>
                         </div>
                         <!-- Filled in by settings.js while typing, the same meter as onboarding -->
@@ -1435,7 +1435,7 @@ $settingsDeviceCount = count($settingsDevices);
             </section>
 
             <!-- Two-factor login -->
-            <section class="settings-card settings-panel" id="totp" aria-labelledby="settings-totp-heading" data-settings-panel>
+            <section class="card settings-card settings-panel" id="totp" aria-labelledby="settings-totp-heading" data-settings-panel>
                 <?= settingsPanelHead('totp', 'Two-factor login') ?>
                 <?php if ($settingsTotpIsOn): ?>
                     <p class="settings-line">
@@ -1446,7 +1446,7 @@ $settingsDeviceCount = count($settingsDevices);
                         <input type="hidden" name="action" value="totpDisable">
                         <div class="settings-field">
                             <label class="settings-label" for="settings-totp-code">To turn it off, enter a code from your app</label>
-                            <input type="text" id="settings-totp-code" class="settings-code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7"
+                            <input type="text" id="settings-totp-code" class="input input-compact settings-code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7"
                                    required autocomplete="one-time-code">
                             <?= settingsErrorSlot($settingsErrors, 'totp') ?>
                         </div>
@@ -1481,7 +1481,7 @@ $settingsDeviceCount = count($settingsDevices);
                             <input type="hidden" name="secret" value="<?= $settingsTotpSetupSecret ?>">
                             <div class="settings-field">
                                 <label class="settings-label" for="settings-totp-code">Code from the app</label>
-                                <input type="text" id="settings-totp-code" class="settings-code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7"
+                                <input type="text" id="settings-totp-code" class="input input-compact settings-code" name="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7"
                                        required autocomplete="one-time-code">
                                 <?= settingsErrorSlot($settingsErrors, 'totp') ?>
                             </div>
@@ -1496,7 +1496,7 @@ $settingsDeviceCount = count($settingsDevices);
 
             <?php if ($settingsDiscord !== null): ?>
             <!-- Discord login -->
-            <section class="settings-card settings-panel" id="discord" aria-labelledby="settings-discord-heading" data-settings-panel>
+            <section class="card settings-card settings-panel" id="discord" aria-labelledby="settings-discord-heading" data-settings-panel>
                 <?= settingsPanelHead('discord', 'Discord login', null, $settingsDiscordName !== null) ?>
                 <?php if ($settingsDiscordName !== null): ?>
                     <form class="settings-group settings-line" action="/settings#discord" method="post" data-confirm="Unlink your Discord account? You can only log in with your password after this.">
@@ -1540,7 +1540,7 @@ $settingsDeviceCount = count($settingsDevices);
             <?php endif; ?>
 
             <!-- Logged in devices -->
-            <section class="settings-card settings-panel" id="devices" aria-labelledby="settings-devices-heading" data-settings-panel>
+            <section class="card settings-card settings-panel" id="devices" aria-labelledby="settings-devices-heading" data-settings-panel>
                 <?= settingsPanelHead('devices', 'Logged in devices', 'Everywhere you\'re logged in right now. If there\'s one you don\'t recognise, log it out and change your password.') ?>
                 <ul class="settings-devices">
                     <?php foreach ($settingsDevices as $device): ?>
@@ -1570,19 +1570,19 @@ $settingsDeviceCount = count($settingsDevices);
             </section>
 
             <!-- Delete account -->
-            <section class="settings-card settings-panel is-danger" id="delete" aria-labelledby="settings-delete-heading" data-settings-panel>
+            <section class="card settings-card settings-panel is-danger" id="delete" aria-labelledby="settings-delete-heading" data-settings-panel>
                 <?= settingsPanelHead('delete', 'Delete account') ?>
                 <form action="/settings#delete" method="post" data-confirm="Delete your account? This can't be undone.">
                     <input type="hidden" name="action" value="deleteAccount">
                     <!-- For password managers, so they know which account the password is for -->
-                    <input type="text" name="username" value="<?= htmlspecialchars($settingsUser['userName']) ?>" autocomplete="username" hidden>
+                    <input class="input input-compact" type="text" name="username" value="<?= htmlspecialchars($settingsUser['userName']) ?>" autocomplete="username" hidden>
                     <p class="settings-hint" id="settings-delete-hint">
                         Your name, picture, bio and settings are deleted and you're logged out everywhere. Messages
                         you've sent stay in their chats, from "<?= HBHUB_DELETED_USER_NAME ?>". This can't be undone.
                     </p>
                     <div class="settings-field">
                         <label class="settings-label" for="settings-delete-password">Enter your password to confirm</label>
-                        <input type="password" id="settings-delete-password" name="password" maxlength="72" required autocomplete="current-password"
+                        <input class="input input-compact" type="password" id="settings-delete-password" name="password" maxlength="72" required autocomplete="current-password"
                                aria-describedby="settings-delete-hint">
                         <?= settingsErrorSlot($settingsErrors, 'deleteAccount') ?>
                     </div>

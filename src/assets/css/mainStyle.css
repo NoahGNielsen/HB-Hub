@@ -813,11 +813,34 @@ textarea.input {
   box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
+/* Compact fields in the app. Forms on public pages keep the larger padding. */
+.input-compact {
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-control);
+}
+
+.input-solid {
+  border: calc(2 * var(--space-px)) solid transparent;
+}
+
+.input-solid:focus {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
 .card {
   padding: var(--space-6);
   box-sizing: border-box;
   border-radius: var(--radius);
   background: var(--secondary);
+}
+
+.card-flush {
+  padding: 0;
+}
+
+.card-panel {
+  padding: var(--space-4-5) var(--space-5);
 }
 
 @media (prefers-reduced-motion: reduce) {

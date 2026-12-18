@@ -253,10 +253,8 @@
 
 .settings-card {
   margin-bottom: 20px;
-  padding: 24px var(--settings-card-pad);
+  padding: var(--space-6) var(--settings-card-pad);
   border: 1px solid var(--settings-line);
-  border-radius: var(--radius);
-  background: var(--secondary);
   /* Clear of the fixed top bar (and the menu row on a small screen) when jumped to with #profile, #block etc. */
   scroll-margin-top: calc(var(--nav-top-h) + var(--settings-menu-row-h) + 16px);
 }
@@ -362,33 +360,8 @@
   white-space: nowrap;
 }
 
-.settings input[type="text"],
-.settings input[type="password"],
-.settings input[type="search"],
-.settings select,
-.settings textarea {
-  width: 100%;
-  padding: 10px 12px;
-  box-sizing: border-box;
-  border: 1px solid var(--settings-line);
-  border-radius: 10px;
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.settings textarea {
-  resize: vertical;
-}
-
-.settings input[type="text"]:focus,
-.settings input[type="password"]:focus,
-.settings input[type="search"]:focus,
-.settings select:focus,
-.settings textarea:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+.settings .input-compact:not(:focus, :hover) {
+  border-color: var(--settings-line);
 }
 
 /* The 6 digit 2FA code */
@@ -934,11 +907,8 @@
   width: min(520px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0; /* so a click on the dialog itself is always the backdrop (settings.js) */
-  box-sizing: border-box;
   overflow: auto;
   border: 1px solid var(--settings-line);
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
 }
@@ -1476,8 +1446,6 @@
   align-items: center;
   gap: 14px;
   border: 1px solid var(--settings-line);
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
   text-decoration: none;
   transition: background-color 0.15s ease;
@@ -1567,8 +1535,6 @@
   flex-direction: column;
   gap: 2px;
   border: 1px solid var(--settings-line);
-  border-radius: var(--radius);
-  background: var(--secondary);
 }
 
 /* A tab: icon, name with what it's set to under it, and an arrow. A link to its panel, or the Log out buttons.
@@ -2085,7 +2051,7 @@
   }
 
   .settings-card {
-    padding: 22px var(--settings-card-pad);
+    padding: calc(var(--space-5) + 2 * var(--space-px)) var(--settings-card-pad);
   }
 
   .settings-card-head {
