@@ -9,7 +9,7 @@
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
-// the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
+// the barn, the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
 // Fertiliser shop, Drone shop, Market, Auto Trader, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
@@ -124,6 +124,15 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <p class="casino-hint" data-farm-silo-empty>Empty. What you harvest ends up here.</p>
                     <button type="button" class="casino-btn casino-btn-primary farm-sell-all" data-farm-sell-all data-farm-hint="sell" disabled>Sell all</button>
                 </section>
+                <!-- The seeds, the fertiliser and the sprinklers not put down, which buying stops at (see "The barn" in farmRules.js) -->
+                <section class="casino-card farm-card" aria-labelledby="farm-barn-title">
+                    <div class="farm-card-head">
+                        <h2 id="farm-barn-title">Barn</h2>
+                        <span class="farm-barn-count" data-farm-barn-count></span>
+                    </div>
+                    <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-barn-fill></div></div>
+                    <p class="casino-hint" data-farm-barn-text></p>
+                </section>
             </div>
         </div>
 
@@ -226,7 +235,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     a bit, so it stops when the price falls under this. The hot crop and a golden crop's better prices count.
                 </p>
                 <h3 class="farm-market-title">Auto buy</h3>
-                <p>It buys what's missing to have this many of each again. 0 buys none.</p>
+                <p>It buys what's missing to have this many of each again, as far as your coins and the room in the barn go. 0 buys none.</p>
                 <ul class="farm-list" data-farm-trader-keep></ul>
                 <p class="casino-hint" data-farm-trader-done></p>
             </div>

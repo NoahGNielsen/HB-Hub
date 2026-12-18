@@ -62,6 +62,7 @@ const HBHUB_FARM_TASTY_BONUS = 500; // thousandths on top of what the factory pa
 
 // What the shop sells, in the order the player is guided through it. costs: the price of the 1st, 2nd, 3rd... one, and
 // there are no more after the last. The sprinkler's go up 15% each. tools/farm/sim.mjs says how long it takes to buy it all.
+// The id is also the name of its icon in icons.svg, unless it has an icon.
 const HBHUB_FARM_SHOP = [
     'land' => ['name' => 'More Land', 'text' => 'One more row or column for your farm', 'costs' => [100, 300, 900, 2700, 8100, 20000]],
     'hoe' => ['name' => 'Better Hoe', 'text' => 'Tills two tiles at a time', 'costs' => [150]],
@@ -73,6 +74,7 @@ const HBHUB_FARM_SHOP = [
     'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100', 'costs' => [1500]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
+    'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertiliser and sprinklers instead of 300', 'costs' => [3000]],
     'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertiliser by itself, every time the market moves', 'costs' => [8000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
 ];
@@ -119,7 +121,7 @@ const HBHUB_FARM_CHARGERS = [
 // sells what's in the silo of every crop that pays at least the player's sellAt percent of its usual price (the hot crop
 // and a golden crop's better prices count, tasty doesn't), one at a time, so it stops once its own selling has taken the
 // price under that. Then it buys what's missing of each seed and fertiliser the player wants kept (keep), as many as
-// the coins go to. So it works as long as the market moves: until HBHUB_FARM_MARKET_AWAY_MS after the last move.
+// the coins and the room in the barn go to. So it works as long as the market moves: until HBHUB_FARM_MARKET_AWAY_MS after the last move.
 // The price and these two are first picks, not tuned with the sim.
 const HBHUB_FARM_TRADER_KEEP_MOST = 1000; // the most of one seed or fertiliser it can keep
 const HBHUB_FARM_TRADER_PERCENT_MOST = 1000; // the highest sellAt
@@ -127,7 +129,7 @@ const HBHUB_FARM_TRADER_PERCENT_MOST = 1000; // the highest sellAt
 // The order the goal on the page goes through the shop: [what, which one of them]
 const HBHUB_FARM_GOALS = [
     ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['arms', 1], ['silo', 1], ['sprinkler', 2],
-    ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['land', 6],
+    ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['land', 6],
 ];
 
 const HBHUB_FARM_SEEDS_AT_ONCE = 100; // the most seeds one purchase gives, as the free ones have no price to stop it
@@ -140,6 +142,9 @@ const HBHUB_FARM_WEEDS = [5, 49];
 const HBHUB_FARM_WEEDS_AFTER = 250;
 const HBHUB_FARM_WEEDY_HARVEST = 500;
 const HBHUB_FARM_SILO = [100, 250]; // crops it holds, before and after the bigger silo
+// What the barn holds before and after the Bigger Barn: seeds, fertiliser and the sprinklers not put down, all counted
+// together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
+const HBHUB_FARM_BARN = [300, 1000];
 
 // The harvest combo: each harvest within COMBO_MS of the last adds that many percent to what the next ones pay on top,
 // up to COMBO_MAX
@@ -337,6 +342,7 @@ function hbHubFarmConfig(): array
         'weedsAfter' => HBHUB_FARM_WEEDS_AFTER,
         'weedyHarvest' => HBHUB_FARM_WEEDY_HARVEST,
         'silo' => HBHUB_FARM_SILO,
+        'barn' => HBHUB_FARM_BARN,
         'comboMs' => HBHUB_FARM_COMBO_MS,
         'comboStep' => HBHUB_FARM_COMBO_STEP,
         'comboMax' => HBHUB_FARM_COMBO_MAX,
@@ -742,6 +748,26 @@ function hbHubFarmSiloCount(array $state): int
     return array_sum($state['silo']);
 }
 
+// The barn (see "The barn" in farmRules.js): the seeds, the fertiliser and the sprinklers not put down, up to its cap.
+
+function hbHubFarmBarnCap(array $state): int
+{
+    return HBHUB_FARM_BARN[hbHubFarmHas($state, 'barn')];
+}
+
+function hbHubFarmBarnCount(array $state): int
+{
+    return array_sum($state['seeds']) + array_sum($state['fertilisers']) + hbHubFarmSprinklersSpare($state);
+}
+
+/**
+ * How many more fit in the barn: never under 0, also when an old game has more in it than there's room for.
+ */
+function hbHubFarmBarnRoom(array $state): int
+{
+    return max(0, hbHubFarmBarnCap($state) - hbHubFarmBarnCount($state));
+}
+
 function hbHubFarmIsUnlocked(array $state, string $crop): bool
 {
     return $state['earned'] >= HBHUB_FARM_CROPS[$crop]['unlock'];
@@ -1077,7 +1103,7 @@ function hbHubFarmTrade(array &$state): void
             continue;
         }
         $price = $isSeed ? HBHUB_FARM_CROPS[$id]['seed'] : HBHUB_FARM_FERTILISERS[$id]['price'];
-        $count = $price > 0 ? min($missing, intdiv($state['coins'], $price)) : $missing;
+        $count = min($price > 0 ? min($missing, intdiv($state['coins'], $price)) : $missing, hbHubFarmBarnRoom($state));
         if ($count > 0) {
             $state['coins'] -= $price * $count;
             $state[$list][$id] = ($state[$list][$id] ?? 0) + $count;
@@ -1442,8 +1468,8 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
 }
 
 /**
- * ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else. Fertiliser stays in the soil, and the
- * drones don't plant or fertilise there again.
+ * ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else (it goes in the barn, also a full one).
+ * Fertiliser stays in the soil, and the drones don't plant or fertilise there again.
  */
 function hbHubFarmMoveDig(array &$state, int $i): ?string
 {
@@ -1546,6 +1572,9 @@ function hbHubFarmMoveGetSeeds(array &$state, mixed $id, mixed $count): ?string
     if ($state['coins'] < $price * $count) {
         return 'coins';
     }
+    if ($count > hbHubFarmBarnRoom($state)) {
+        return 'barnFull';
+    }
     $state['coins'] -= $price * $count;
     $state['seeds'][$id] = ($state['seeds'][$id] ?? 0) + $count;
     return null;
@@ -1562,6 +1591,9 @@ function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?st
     }
     if ($state['coins'] < $one['price'] * $count) {
         return 'coins';
+    }
+    if ($count > hbHubFarmBarnRoom($state)) {
+        return 'barnFull';
     }
     $state['coins'] -= $one['price'] * $count;
     $state['fertilisers'][$id] = ($state['fertilisers'][$id] ?? 0) + $count;
@@ -1643,7 +1675,7 @@ function hbHubFarmMoveSellAt(array &$state, mixed $percent): ?string
 }
 
 /**
- * ["b", id]: buy the next one of it in the shop.
+ * ["b", id]: buy the next one of it in the shop. A sprinkler goes in the barn until it's put down.
  */
 function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
 {
@@ -1653,6 +1685,9 @@ function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
     }
     if ($state['coins'] < $price) {
         return 'coins';
+    }
+    if ($id === 'sprinkler' && hbHubFarmBarnRoom($state) < 1) {
+        return 'barnFull';
     }
     $state['coins'] -= $price;
     $state['bought'][$id] = hbHubFarmHas($state, $id) + 1;

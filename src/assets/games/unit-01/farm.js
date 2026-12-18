@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser with their shops, the Drone shop, the Auto Trader, the silo and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser with their shops, the Drone shop, the Auto Trader, the silo, the barn and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -118,6 +118,7 @@
         seeds: 'You have no seeds left for that. Buy some in the Seed shop.',
         fertilisers: 'You have none of that left. Buy more in the Fertiliser shop.',
         siloFull: 'The silo is full. Sell some crops first.',
+        barnFull: 'There is no room for that in the barn. Plant or use some of what you have first.', // also when it isn't full, only too full for that many
         cantWater: 'Only tilled soil can be watered.',
         cantFertilise: 'Only tilled soil can be fertilised.',
         isFed: 'There is fertiliser here already. It works until the harvest.',
@@ -769,6 +770,7 @@
             const button = make('button', `Buy ${count}`, 'casino-btn');
             button.type = 'button';
             button.dataset.price = count * price;
+            button.dataset.count = count;
             const cost = price ? plural(count * price, 'coin') : 'free';
             button.title = price ? cost : 'Free';
             button.setAttribute('aria-label', `Buy ${named(count)} for ${cost}`);
@@ -779,11 +781,15 @@
         return row;
     }
 
-    /** Fills one in. A thing that isn't open yet only says what it is and when it opens. soldOut: no buttons, as there are no more. */
-    function writePackRow(row, { name, isOpen, owned, unlock, text, soldOut = false }) {
+    /**
+     * Fills one in. A thing that isn't open yet only says what it is and when it opens. soldOut: no buttons, as there are no
+     * more. inBarn: it's kept in the barn, so a button that buys more than there's room for can't be pressed.
+     */
+    function writePackRow(row, { name, isOpen, owned, unlock, text, soldOut = false, inBarn = false }) {
         row.classList.toggle('is-locked', !isOpen);
         row.querySelector('.farm-packs').hidden = !isOpen || soldOut;
-        for (const button of row.querySelectorAll('button')) button.disabled = state.coins < button.dataset.price;
+        const room = R.barnRoom(state);
+        for (const button of row.querySelectorAll('button')) button.disabled = state.coins < button.dataset.price || (inBarn && room < button.dataset.count);
         write(row, {
             'farm-item-name': name,
             'farm-pack-own': isOpen ? `You have ${number(owned ?? 0)}` : '',
@@ -791,17 +797,20 @@
         });
     }
 
+    /** The shops' line under their text: "12 coins, and room for 40 more in the barn". */
+    const coinsAndRoom = () => `${plural(state.coins, 'coin')}, and room for ${number(R.barnRoom(state))} more in the barn`;
+
     function renderSeedShop() {
         if (!find('seed-shop').closest('dialog').open) return;
         const now = clock();
         const sold = Object.keys(CROPS);
         const open = sold.filter((id) => R.isUnlocked(state, id));
-        put('seed-shop-coins', plural(state.coins, 'coin'));
+        put('seed-shop-coins', coinsAndRoom());
         fillList(find('seed-shop'), sold.slice(0, open.length + 1), (id) => makePackRow(cropIcon(id), CROPS[id].seed,
             (count) => plural(count, `${CROPS[id].name.toLowerCase()} seed`), (count) => buySeeds(id, count)), (row, id) => {
             const { name, seed: cost, grow, unlock } = CROPS[id];
             writePackRow(row, {
-                name, unlock, isOpen: open.includes(id), owned: state.seeds[id],
+                name, unlock, isOpen: open.includes(id), owned: state.seeds[id], inBarn: true,
                 text: `${cost ? `${plural(cost, 'coin')} each` : 'Free'} · ripe in ${duration(grow)} · sells for ${sellsFor(id, now)}`,
             });
         });
@@ -811,11 +820,11 @@
         if (!find('fertiliser-shop').closest('dialog').open) return;
         const sold = Object.keys(FERTILISERS);
         const open = sold.filter((id) => R.isOnSale(state, id));
-        put('fertiliser-shop-coins', plural(state.coins, 'coin'));
+        put('fertiliser-shop-coins', coinsAndRoom());
         fillList(find('fertiliser-shop'), sold.slice(0, open.length + 1), (id) => makePackRow(icon(id), FERTILISERS[id].price,
             (count) => `${number(count)} ${FERTILISERS[id].name}`, (count) => buyFertiliser(id, count)), (row, id) => {
             const { name, price, text, unlock } = FERTILISERS[id];
-            writePackRow(row, { name, unlock, isOpen: open.includes(id), owned: state.fertilisers[id], text: `${plural(price, 'coin')} each · ${text}` });
+            writePackRow(row, { name, unlock, isOpen: open.includes(id), owned: state.fertilisers[id], inBarn: true, text: `${plural(price, 'coin')} each · ${text}` });
         });
     }
 
@@ -1028,6 +1037,28 @@
         });
     }
 
+    /** The barn: how full it is, and with what. Buying stops when it's full (see "The barn" in farmRules.js). */
+    function renderBarn() {
+        const cap = R.barnCap(state);
+        const count = R.barnCount(state);
+        put('barn-count', `${number(count)} / ${number(cap)}`);
+        find('barn-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
+        find('barn-fill').classList.toggle('is-full', count >= cap);
+        if (count === 0) {
+            put('barn-text', 'Empty. The seeds, fertiliser and sprinklers you buy are kept here.');
+            return;
+        }
+        const spare = R.sprinklersSpare(state);
+        const parts = [
+            plural(R.sumOf(state.seeds), 'seed'),
+            `${number(R.sumOf(state.fertilisers))} fertiliser`, // "fertiliser" for one and many, as everywhere on the page
+            spare ? plural(spare, 'sprinkler') : '',
+        ].filter(Boolean);
+        let more = spare ? ' The sprinklers are the ones you haven\'t put down.' : '';
+        if (count >= cap) more = ' It\'s full: plant or use some of what you have before you buy more.';
+        put('barn-text', `${LIST.format(parts)}.${more}`);
+    }
+
     // The silo's button, and the one by the coins that small screens have, where the silo is further down
     for (const name of ['sell-all', 'quick-sell']) find(name).addEventListener('click', () => {
         const coins = Object.keys(CROPS).filter((id) => state.silo[id] > 0).reduce((total, id) => total + (sell(id)?.coins ?? 0), 0);
@@ -1131,10 +1162,10 @@
         const left = Object.keys(SHOP).filter((id) => R.cost(state, id) !== null);
         const next = goal();
         find('shop-empty').hidden = left.length > 0;
-        fillList(find('shop'), left, (id) => makeButton('farm-item', icon(id), ['farm-item-name', 'farm-item-cost', 'farm-item-text'], () => buy(id)), (button, id) => {
+        fillList(find('shop'), left, (id) => makeButton('farm-item', icon(SHOP[id].icon ?? id), ['farm-item-name', 'farm-item-cost', 'farm-item-text'], () => buy(id)), (button, id) => {
             const price = R.cost(state, id);
             const owned = R.has(state, id);
-            button.classList.toggle('is-affordable', state.coins >= price);
+            button.classList.toggle('is-affordable', state.coins >= price && (id !== 'sprinkler' || R.barnRoom(state) > 0)); // a sprinkler goes in the barn
             write(button, {
                 'farm-item-name': SHOP[id].name,
                 'farm-item-cost': plural(price, 'coin'),
@@ -1177,6 +1208,7 @@
         gloves: ['Gloves: your combo grows twice as fast now. Harvest quickly one after another.', 'h'],
         arms: ['Long Arms: you reach the tiles two steps away now, so you can work on more of the farm without walking.', 'h'],
         silo: ['Your silo holds more now, so you can wait for better prices.', 'v'],
+        barn: ['Your barn holds more now, so you can keep more seeds, fertiliser and sprinklers.', 'g'],
         seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row. It works with fertiliser too.', 'dragPlant'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
@@ -1336,6 +1368,7 @@
         renderFertiliserShop();
         renderDroneShop();
         renderSilo();
+        renderBarn();
         renderShop();
         renderMarket();
         renderTrader();

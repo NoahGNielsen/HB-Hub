@@ -6,7 +6,8 @@
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all, which unlocks crops. rest: hundredths of a coin the combo still owes
 // - bought: {shop id: how many}. seeds: {crop: how many are left to plant}.
-//   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}
+//   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
+//   The seeds, the fertiliser and the sprinklers not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
 //   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed, replant, refeed, weeds, weedsAt}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
@@ -264,8 +265,17 @@
             s.earned += coins;
         }
 
+        const sumOf = (list) => Object.values(list).reduce((sum, count) => sum + count, 0);
         const siloCap = (s) => CONFIG.silo[has(s, 'silo')];
-        const siloCount = (s) => Object.values(s.silo).reduce((total, count) => total + count, 0);
+        const siloCount = (s) => sumOf(s.silo);
+
+        // The barn: the seeds, the fertiliser and the sprinklers that aren't put down, together up to barnCap(). Buying
+        // stops at that, in the shops, the shop's sprinklers and the Auto Trader. A sprinkler picked up again always fits,
+        // like the silo's last harvest, and a game from before the barn can have more in it than there's room for: then
+        // nothing more can be bought until it's used.
+        const barnCap = (s) => CONFIG.barn[has(s, 'barn')];
+        const barnCount = (s) => sumOf(s.seeds) + sumOf(s.fertilisers) + sprinklersSpare(s);
+        const barnRoom = (s) => Math.max(0, barnCap(s) - barnCount(s));
         const isUnlocked = (s, crop) => s.earned >= CROPS[crop].unlock;
         const hasSeed = (s, crop) => (s.seeds[crop] ?? 0) > 0;
         const isOnSale = (s, fertiliser) => s.earned >= FERTILISERS[fertiliser].unlock;
@@ -448,7 +458,7 @@
         // every crop that pays at least s.sellAt percent of its usual price (null: it sells nothing), with the hot crop and a
         // golden crop's better prices but not tasty, one at a time, so it stops once its own selling has taken the price
         // under that. Then it buys what's missing of each seed and fertiliser the player wants kept (s.keep: {id: how
-        // many}), in the order of the shops, as many as the coins go to. s.traded counts what it did: {sold: crops, got:
+        // many}), in the order of the shops, as many as the coins and the room in the barn go to. s.traded counts what it did: {sold: crops, got:
         // coins for them, spent: coins on seeds and fertiliser}. It changes the silo, the seeds and the fertiliser the drones
         // use, so advance() takes the rounds and the drones' turns in the order they happen, and the drones wake when it
         // did something. As it comes with the market's rounds, it stops when the market does, an hour after the last move.
@@ -479,7 +489,7 @@
                 const missing = (s.keep[id] ?? 0) - (list[id] ?? 0);
                 if (missing < 1 || !canKeep(s, id)) continue;
                 const price = isSeed ? CROPS[id].seed : FERTILISERS[id].price;
-                const count = price > 0 ? Math.min(missing, Math.floor(s.coins / price)) : missing;
+                const count = Math.min(price > 0 ? Math.min(missing, Math.floor(s.coins / price)) : missing, barnRoom(s));
                 if (count === 0) continue;
                 s.coins -= price * count;
                 list[id] = (list[id] ?? 0) + count;
@@ -768,8 +778,8 @@
                 return { crop: id, count, percent, coins, golden, weedy, again: tile.crop !== null };
             },
 
-            // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else. Fertiliser stays in the soil, and
-            // the drones don't plant or fertilise there again
+            // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else (it goes in the barn, also a full
+            // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again
             d(s, i) {
                 const tile = s.tiles[i];
                 if (tile?.sprinkler) {
@@ -831,6 +841,7 @@
                 const price = isKey(CROPS, id) ? CROPS[id].seed : null;
                 if (price === null || !isUnlocked(s, id) || !Number.isInteger(count) || count < 1 || count > CONFIG.seedsAtOnce) return no('cantBuy');
                 if (s.coins < price * count) return no('coins');
+                if (count > barnRoom(s)) return no('barnFull');
                 s.coins -= price * count;
                 s.seeds[id] = (s.seeds[id] ?? 0) + count;
                 return { coins: -price * count };
@@ -841,6 +852,7 @@
                 if (!isKey(FERTILISERS, id) || !isOnSale(s, id) || !Number.isInteger(count) || count < 1) return no('cantBuy');
                 const { price } = FERTILISERS[id];
                 if (s.coins < price * count) return no('coins');
+                if (count > barnRoom(s)) return no('barnFull');
                 s.coins -= price * count;
                 s.fertilisers[id] = (s.fertilisers[id] ?? 0) + count;
                 return { coins: -price * count };
@@ -887,11 +899,12 @@
                 return {};
             },
 
-            // ["b", id]: buy the next one of it in the shop
+            // ["b", id]: buy the next one of it in the shop. A sprinkler goes in the barn until it's put down
             b(s, id) {
                 const price = isKey(CONFIG.shop, id) ? cost(s, id) : null;
                 if (price === null) return no('soldOut');
                 if (s.coins < price) return no('coins');
+                if (id === 'sprinkler' && barnRoom(s) < 1) return no('barnFull');
                 s.coins -= price;
                 s.bought[id] = has(s, id) + 1;
                 s.milestones[id + s.bought[id]] = s.played;
@@ -1013,7 +1026,7 @@
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe, hasWeeds,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep,
-            siloCap, siloCount, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
+            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };
 })();

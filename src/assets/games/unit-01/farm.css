@@ -577,13 +577,18 @@
   justify-content: space-between;
 }
 
-.farm-silo-count {
+.farm-silo-count,
+.farm-barn-count {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .farm-card .farm-bar + .farm-list {
   margin: 12px 0 8px;
+}
+
+.farm-card .farm-bar + .casino-hint {
+  margin: 12px 0 0;
 }
 
 .farm-sale,
