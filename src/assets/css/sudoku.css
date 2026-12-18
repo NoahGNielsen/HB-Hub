@@ -412,7 +412,7 @@
 }
 
 /* Phones: the pad goes in one row of nine under the board, the tools above it */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .sudoku-levels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
