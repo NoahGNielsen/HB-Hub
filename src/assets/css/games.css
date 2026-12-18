@@ -140,8 +140,8 @@
 
 .games-home-hero::after {
   background:
-    url("/assets/images/icons/controler.png") left 30% top -30px / 80px no-repeat,
-    url("/assets/images/icons/dice.png") left 55% bottom -40px / 96px no-repeat;
+    url("/assets/images/icons/gamepad.svg") left 30% top -30px / 80px no-repeat,
+    url("/assets/images/icons/dice.svg") left 55% bottom -40px / 96px no-repeat;
   filter: invert(1); /* the icons are black lines */
 }
 
