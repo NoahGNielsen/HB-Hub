@@ -264,11 +264,7 @@
 /* The popup before every form is sent: are you sure, and why (admin.js) */
 .admin-reason {
   width: min(460px, calc(100vw - 32px));
-  box-sizing: border-box;
-  padding: 24px;
   border: 1px solid var(--settings-line);
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
   box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
 }
@@ -804,12 +800,10 @@
 
 .admin-engine-cost {
   width: 8em;
-  padding: 6px 8px;
+  box-sizing: content-box;
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--secondary);
-  border-radius: 8px;
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
+  border-radius: var(--radius-sm);
 }
 
 /* ---------- Overview (admin/overview.php) ---------- */
@@ -845,8 +839,6 @@
   padding: 12px 16px;
   border: 1px solid var(--settings-line);
   border-left: 4px solid var(--settings-on);
-  border-radius: var(--radius);
-  background: var(--secondary);
 }
 
 .admin-alerts.is-on {
@@ -1024,8 +1016,6 @@
   min-width: 0;
   padding: 16px 20px;
   border: 1px solid var(--settings-line);
-  border-radius: var(--radius);
-  background: var(--secondary);
 }
 
 .admin-kpi-label {

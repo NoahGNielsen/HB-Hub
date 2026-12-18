@@ -220,7 +220,7 @@ $adminNoun = $adminList === 'users' ? 'users' : 'chats';
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" aria-labelledby="admin-list-heading">
+                <section class="card settings-card" aria-labelledby="admin-list-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-list-heading"><?= $adminList === 'users' ? 'Users' : 'Chats' ?></h2>
@@ -239,7 +239,7 @@ $adminNoun = $adminList === 'users' ? 'users' : 'chats';
                             <input type="hidden" name="dir" value="<?= $adminDir ?>">
                         <?php endif; ?>
                         <label class="settings-visually-hidden" for="admin-search">Search <?= $adminNoun ?></label>
-                        <input type="search" id="admin-search" name="q" maxlength="<?= ADMIN_SEARCH_MAX ?>" autocomplete="off"
+                        <input class="input input-compact" type="search" id="admin-search" name="q" maxlength="<?= ADMIN_SEARCH_MAX ?>" autocomplete="off"
                                value="<?= htmlspecialchars($adminSearch) ?>"
                                placeholder="<?= $adminList === 'users' ? 'Search by name or ID' : 'Search by name, member or ID' ?>">
                         <button type="submit" class="btn btn-compact btn-primary">Search</button>

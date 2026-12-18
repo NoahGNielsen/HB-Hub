@@ -187,7 +187,7 @@ function adminLogUrl(?int $user, ?int $chat, int $page = 1): string
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" id="list" aria-labelledby="admin-list-heading">
+                <section class="card settings-card" id="list" aria-labelledby="admin-list-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-list-heading">Admin log</h2>

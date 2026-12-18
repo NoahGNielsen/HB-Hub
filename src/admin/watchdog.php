@@ -158,7 +158,7 @@ function adminWatchdogErrorHtml(array $error): string
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" aria-labelledby="admin-watchdog-heading">
+                <section class="card settings-card" aria-labelledby="admin-watchdog-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-watchdog-heading">Browser errors</h2>
@@ -209,7 +209,7 @@ function adminWatchdogErrorHtml(array $error): string
                     <?php endif; ?>
                 </section>
 
-                <section class="settings-card" id="list" aria-labelledby="admin-list-heading">
+                <section class="card settings-card" id="list" aria-labelledby="admin-list-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-list-heading">Reports</h2>

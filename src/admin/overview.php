@@ -552,7 +552,7 @@ function adminOverviewGiphyChartHtml(array $hours, int $limit): string
  */
 function adminOverviewKpiHtml(string $label, int $value, string $note, string $trend = '', bool $live = false): string
 {
-    return '<li class="admin-kpi">'
+    return '<li class="card admin-kpi">'
         . '<span class="admin-kpi-label">' . ($live ? '<span class="admin-live-dot" aria-hidden="true"></span>' : '') . htmlspecialchars($label) . '</span>'
         . '<span class="admin-kpi-value">' . number_format($value) . '</span>'
         . '<span class="admin-kpi-note">' . $trend . '<span>' . htmlspecialchars($note) . '</span></span></li>';
@@ -596,7 +596,7 @@ function adminOverviewDeltaHtml(int $now, ?int $before): string
  */
 function adminOverviewPanelHtml(string $id, string $title, string $tag, int $span, string $body): string
 {
-    return '<section class="settings-card admin-panel admin-span-' . $span . '" aria-labelledby="' . $id . '">'
+    return '<section class="card settings-card admin-panel admin-span-' . $span . '" aria-labelledby="' . $id . '">'
         . '<div class="admin-panel-head"><h2 id="' . $id . '">' . htmlspecialchars($title) . '</h2>'
         . ($tag !== '' ? '<span class="admin-panel-tag">' . htmlspecialchars($tag) . '</span>' : '') . '</div>'
         . $body . '</section>';
@@ -714,7 +714,7 @@ $adminActivePercent = $adminTotals['accounts'] > 0 ? round($adminTotals['seenDay
                     <p class="admin-small">Worked out at <?= date('H:i') ?>. Reload the page for the newest numbers.</p>
                 </header>
 
-                <section class="admin-alerts<?= $adminNeedsLook > 0 ? ' is-on' : '' ?>" aria-labelledby="admin-overview-attention-heading">
+                <section class="card admin-alerts<?= $adminNeedsLook > 0 ? ' is-on' : '' ?>" aria-labelledby="admin-overview-attention-heading">
                     <h2 id="admin-overview-attention-heading" class="admin-alerts-title">
                         <?= $adminNeedsLook > 0 ? 'Needs a look' : 'All clear' ?>
                     </h2>

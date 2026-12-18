@@ -236,7 +236,7 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" id="list" aria-labelledby="admin-list-heading">
+                <section class="card settings-card" id="list" aria-labelledby="admin-list-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-list-heading">Ore Mining Inc. crash reports</h2>
@@ -364,7 +364,7 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
                     <?php endif; ?>
                 </section>
 
-                <section class="settings-card" aria-labelledby="admin-browser-crashes-heading">
+                <section class="card settings-card" aria-labelledby="admin-browser-crashes-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-browser-crashes-heading">What browsers said</h2>

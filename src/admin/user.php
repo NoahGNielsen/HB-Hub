@@ -812,7 +812,7 @@ $adminMessageCounts = $statement->fetch();
 
             <div class="settings-content">
                 <!-- Who it is, and what there is to know about them -->
-                <section class="settings-card" id="overview" aria-labelledby="admin-name-heading">
+                <section class="card settings-card" id="overview" aria-labelledby="admin-name-heading">
                     <div class="admin-header">
                         <?php if ($adminAvatarSrc !== null): ?>
                             <img class="settings-avatar-preview" src="<?= htmlspecialchars($adminAvatarSrc) ?>" alt="Profile picture of <?= htmlspecialchars($target['userName']) ?>">
@@ -909,7 +909,7 @@ $adminMessageCounts = $statement->fetch();
 
                 <?php if ($adminCanChange): ?>
                     <!-- Profile: name, bio and picture -->
-                    <section class="settings-card" id="profile" aria-labelledby="admin-profile-heading">
+                    <section class="card settings-card" id="profile" aria-labelledby="admin-profile-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="admin-profile-heading">Profile</h2>
@@ -921,7 +921,7 @@ $adminMessageCounts = $statement->fetch();
                             <input type="hidden" name="action" value="name">
                             <div class="settings-field">
                                 <label class="settings-label" for="admin-name">Name</label>
-                                <input type="text" id="admin-name" name="name" minlength="<?= HBHUB_USER_NAME_MIN ?>" maxlength="<?= $adminNameMax ?>" required autocomplete="off"
+                                <input class="input input-compact" type="text" id="admin-name" name="name" minlength="<?= HBHUB_USER_NAME_MIN ?>" maxlength="<?= $adminNameMax ?>" required autocomplete="off"
                                        value="<?= htmlspecialchars($adminValues['name']) ?>" aria-describedby="admin-name-hint">
                                 <p class="settings-hint" id="admin-name-hint">They log in with it too, so tell them when it changes.</p>
                                 <?php if (isset($adminErrors['name'])): ?>
@@ -939,7 +939,7 @@ $adminMessageCounts = $statement->fetch();
                             <input type="hidden" name="action" value="bio">
                             <div class="settings-field">
                                 <label class="settings-label" for="admin-bio">Bio</label>
-                                <textarea id="admin-bio" name="description" maxlength="<?= $adminDescriptionMax ?>" rows="3"><?= htmlspecialchars($adminValues['description']) ?></textarea>
+                                <textarea class="input input-compact" id="admin-bio" name="description" maxlength="<?= $adminDescriptionMax ?>" rows="3"><?= htmlspecialchars($adminValues['description']) ?></textarea>
                                 <?php if (isset($adminErrors['bio'])): ?>
                                     <p class="settings-error" role="alert"><?= htmlspecialchars($adminErrors['bio']) ?></p>
                                 <?php endif; ?>
@@ -960,19 +960,19 @@ $adminMessageCounts = $statement->fetch();
                             <div class="settings-row">
                                 <div class="settings-field admin-status-emoji">
                                     <label class="settings-label" for="admin-status-emoji">Status emoji</label>
-                                    <input type="text" id="admin-status-emoji" name="statusEmoji" maxlength="16" autocomplete="off"
+                                    <input class="input input-compact" type="text" id="admin-status-emoji" name="statusEmoji" maxlength="16" autocomplete="off"
                                            value="<?= htmlspecialchars($adminValues['statusEmoji']) ?>">
                                 </div>
                                 <div class="settings-field">
                                     <label class="settings-label" for="admin-status-clear">Clear after</label>
-                                    <select id="admin-status-clear" name="statusClearAfter">
+                                    <select class="input input-compact" id="admin-status-clear" name="statusClearAfter">
                                         <?= hbHubProfileStatusClearOptions($adminStatus, $adminValues['statusClearAfter'] !== '' ? $adminValues['statusClearAfter'] : null) ?>
                                     </select>
                                 </div>
                             </div>
                             <div class="settings-field">
                                 <label class="settings-label" for="admin-status-text">Status</label>
-                                <textarea id="admin-status-text" name="statusText" maxlength="<?= HBHUB_PROFILE_STATUS_TEXT_MAX ?>" rows="2"><?= htmlspecialchars($adminValues['statusText']) ?></textarea>
+                                <textarea class="input input-compact" id="admin-status-text" name="statusText" maxlength="<?= HBHUB_PROFILE_STATUS_TEXT_MAX ?>" rows="2"><?= htmlspecialchars($adminValues['statusText']) ?></textarea>
                                 <?php if (isset($adminErrors['status'])): ?>
                                     <p class="settings-error" role="alert"><?= htmlspecialchars($adminErrors['status']) ?></p>
                                 <?php endif; ?>
@@ -1046,7 +1046,7 @@ $adminMessageCounts = $statement->fetch();
                     </section>
 
                     <!-- Gambling block, straight away -->
-                    <section class="settings-card" id="block" aria-labelledby="admin-block-heading">
+                    <section class="card settings-card" id="block" aria-labelledby="admin-block-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="admin-block-heading">Gambling and Games block</h2>
@@ -1063,7 +1063,7 @@ $adminMessageCounts = $statement->fetch();
                             <input type="hidden" name="action" value="block">
                             <div class="settings-field">
                                 <label class="settings-label" for="admin-block">Block</label>
-                                <select id="admin-block" name="block">
+                                <select class="input input-compact" id="admin-block" name="block">
                                     <?php foreach (HBHUB_BLOCK_MODES as $mode => $label): ?>
                                         <option value="<?= $mode ?>"<?= $adminBlock['mode'] === $mode ? ' selected' : '' ?>><?= htmlspecialchars($label) ?></option>
                                     <?php endforeach; ?>
@@ -1103,7 +1103,7 @@ $adminMessageCounts = $statement->fetch();
                     </section>
 
                     <!-- Password, 2FA and sessions -->
-                    <section class="settings-card" id="security" aria-labelledby="admin-security-heading">
+                    <section class="card settings-card" id="security" aria-labelledby="admin-security-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="admin-security-heading">Login</h2>
@@ -1165,7 +1165,7 @@ $adminMessageCounts = $statement->fetch();
                 <?php endif; ?>
 
                 <!-- Sessions: one per login, so this is their login history for the last 30 days -->
-                <section class="settings-card" id="sessions" aria-labelledby="admin-sessions-heading">
+                <section class="card settings-card" id="sessions" aria-labelledby="admin-sessions-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-sessions-heading">Sessions</h2>
@@ -1197,7 +1197,7 @@ $adminMessageCounts = $statement->fetch();
                 </section>
 
                 <!-- Messages in every chat -->
-                <section class="settings-card" id="messages" aria-labelledby="admin-messages-heading">
+                <section class="card settings-card" id="messages" aria-labelledby="admin-messages-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-messages-heading">Messages</h2>
@@ -1268,7 +1268,7 @@ $adminMessageCounts = $statement->fetch();
                 </section>
 
                 <!-- Attachments that still take tickets, and how many tickets they have -->
-                <section class="settings-card" id="attachments" aria-labelledby="admin-attachments-heading">
+                <section class="card settings-card" id="attachments" aria-labelledby="admin-attachments-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-attachments-heading">Attachments</h2>
@@ -1347,7 +1347,7 @@ $adminMessageCounts = $statement->fetch();
                             <input type="hidden" name="action" value="tickets">
                             <div class="settings-field">
                                 <label class="settings-label" for="admin-tickets">Add or revoke tickets</label>
-                                <input type="text" id="admin-tickets" name="tickets" inputmode="numeric" maxlength="4" required autocomplete="off"
+                                <input class="input input-compact" type="text" id="admin-tickets" name="tickets" inputmode="numeric" maxlength="4" required autocomplete="off"
                                        value="<?= htmlspecialchars($adminValues['tickets']) ?>" aria-describedby="admin-tickets-hint">
                                 <p class="settings-hint" id="admin-tickets-hint">
                                     They have <?= $adminTicketsTotal ?> <?= $adminTicketsTotal === 1 ? 'ticket' : 'tickets' ?> in all: the <?= $adminTicketsBase ?> <?= $targetIsAdmin ? 'every site admin' : 'everyone' ?> has<?=
@@ -1368,7 +1368,7 @@ $adminMessageCounts = $statement->fetch();
                 </section>
 
                 <!-- Chats they're in -->
-                <section class="settings-card" id="chats" aria-labelledby="admin-chats-heading">
+                <section class="card settings-card" id="chats" aria-labelledby="admin-chats-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-chats-heading">Chats</h2>
@@ -1400,7 +1400,7 @@ $adminMessageCounts = $statement->fetch();
                 </section>
 
                 <!-- Casino chips -->
-                <section class="settings-card" id="casino" aria-labelledby="admin-casino-heading">
+                <section class="card settings-card" id="casino" aria-labelledby="admin-casino-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-casino-heading">Casino</h2>
@@ -1421,7 +1421,7 @@ $adminMessageCounts = $statement->fetch();
                             <input type="hidden" name="action" value="chips">
                             <div class="settings-field">
                                 <label class="settings-label" for="admin-chips">Add or remove chips</label>
-                                <input type="text" id="admin-chips" name="chips" inputmode="numeric" maxlength="13" required autocomplete="off"
+                                <input class="input input-compact" type="text" id="admin-chips" name="chips" inputmode="numeric" maxlength="13" required autocomplete="off"
                                        value="<?= htmlspecialchars($adminValues['chips']) ?>" aria-describedby="admin-chips-hint">
                                 <p class="settings-hint" id="admin-chips-hint">
                                     For chips they've bought, or to take away chips got from a bug or cheating. Up to <?= number_format(ADMIN_CHIPS_MAX) ?> at once.
@@ -1464,7 +1464,7 @@ $adminMessageCounts = $statement->fetch();
 
                 <?php if ($adminCanChange): ?>
                     <!-- Ghost ban: what they do in chats only shows to themselves (see the top of assets/php/chat.php) -->
-                    <section class="settings-card<?= $targetIsGhost ? '' : ' is-danger' ?>" id="ghost" aria-labelledby="admin-ghost-heading">
+                    <section class="card settings-card<?= $targetIsGhost ? '' : ' is-danger' ?>" id="ghost" aria-labelledby="admin-ghost-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="admin-ghost-heading"><?= $targetIsGhost ? 'Lift ghost ban' : 'Ghost ban' ?></h2>
@@ -1503,7 +1503,7 @@ $adminMessageCounts = $statement->fetch();
                     </section>
 
                     <!-- Ban -->
-                    <section class="settings-card<?= $targetIsBanned ? '' : ' is-danger' ?>" id="ban" aria-labelledby="admin-ban-heading">
+                    <section class="card settings-card<?= $targetIsBanned ? '' : ' is-danger' ?>" id="ban" aria-labelledby="admin-ban-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="admin-ban-heading"><?= $targetIsBanned ? 'Unban' : 'Ban' ?></h2>
@@ -1572,7 +1572,7 @@ $adminMessageCounts = $statement->fetch();
                     </section>
 
                     <!-- Delete account -->
-                    <section class="settings-card is-danger" id="delete" aria-labelledby="admin-delete-heading">
+                    <section class="card settings-card is-danger" id="delete" aria-labelledby="admin-delete-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="admin-delete-heading">Delete account</h2>
@@ -1588,7 +1588,7 @@ $adminMessageCounts = $statement->fetch();
                             <?= adminAllAccountsSwitchHtml($adminOthers, 'deleteAccount', 'delete', $targetId) ?>
                             <div class="settings-field">
                                 <label class="settings-label" for="admin-delete-name">Type their name to confirm</label>
-                                <input type="text" id="admin-delete-name" name="confirmName" maxlength="35" required autocomplete="off"
+                                <input class="input input-compact" type="text" id="admin-delete-name" name="confirmName" maxlength="35" required autocomplete="off"
                                        placeholder="<?= htmlspecialchars($target['userName']) ?>" aria-describedby="admin-delete-hint">
                                 <?php if (isset($adminErrors['delete'])): ?>
                                     <p class="settings-error" role="alert"><?= htmlspecialchars($adminErrors['delete']) ?></p>

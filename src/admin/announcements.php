@@ -79,7 +79,7 @@ $adminFormAction = '/admin/announcements' . ($adminPage > 1 ? '?page=' . $adminP
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" id="send" aria-labelledby="admin-send-heading">
+                <section class="card settings-card" id="send" aria-labelledby="admin-send-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-send-heading">Send an announcement</h2>
@@ -94,13 +94,13 @@ $adminFormAction = '/admin/announcements' . ($adminPage > 1 ? '?page=' . $adminP
                         <input type="hidden" name="action" value="send">
                         <div class="settings-field">
                             <label class="settings-label" for="admin-announcement-text">Message</label>
-                            <textarea id="admin-announcement-text" name="text" maxlength="<?= HBHUB_ANNOUNCEMENT_TEXT_MAX ?>" rows="3" required
+                            <textarea class="input input-compact" id="admin-announcement-text" name="text" maxlength="<?= HBHUB_ANNOUNCEMENT_TEXT_MAX ?>" rows="3" required
                                       aria-describedby="admin-announcement-text-hint"></textarea>
                             <p class="settings-hint" id="admin-announcement-text-hint">At most <?= HBHUB_ANNOUNCEMENT_TEXT_MAX ?> characters. It's shown on one line, so line breaks become spaces.</p>
                         </div>
                         <div class="settings-field">
                             <label class="settings-label" for="admin-announcement-link">Link <span class="settings-optional">(optional)</span></label>
-                            <input type="text" id="admin-announcement-link" name="link" maxlength="<?= HBHUB_ANNOUNCEMENT_LINK_MAX ?>" autocomplete="off"
+                            <input class="input input-compact" type="text" id="admin-announcement-link" name="link" maxlength="<?= HBHUB_ANNOUNCEMENT_LINK_MAX ?>" autocomplete="off"
                                    pattern="/(?![\/\\]).*" placeholder="/games/" aria-describedby="admin-announcement-link-hint">
                             <p class="settings-hint" id="admin-announcement-link-hint">A page on HB Hub the notification opens when it's clicked, starting with /, like <code>/games/ore-mining-inc/</code>.</p>
                         </div>
@@ -110,7 +110,7 @@ $adminFormAction = '/admin/announcements' . ($adminPage > 1 ? '?page=' . $adminP
                     </form>
                 </section>
 
-                <section class="settings-card" id="sent" aria-labelledby="admin-sent-heading">
+                <section class="card settings-card" id="sent" aria-labelledby="admin-sent-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-sent-heading">Sent</h2>

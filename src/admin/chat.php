@@ -277,7 +277,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
 
             <div class="settings-content">
                 <!-- Which chat it is, and what there is to know about it -->
-                <section class="settings-card" id="overview" aria-labelledby="admin-name-heading">
+                <section class="card settings-card" id="overview" aria-labelledby="admin-name-heading">
                     <div class="admin-header">
                         <?php if ($adminIconSrc !== null): ?>
                             <img class="settings-avatar-preview" src="<?= htmlspecialchars($adminIconSrc) ?>" alt="Icon of <?= htmlspecialchars($chat['chatTitle']) ?>">
@@ -333,7 +333,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                 <?php if ($adminIsActive): ?>
                     <?php if ($adminIsGroup || $adminIconSrc !== null): ?>
                         <!-- A group's name and icon -->
-                        <section class="settings-card" id="group" aria-labelledby="admin-group-heading">
+                        <section class="card settings-card" id="group" aria-labelledby="admin-group-heading">
                             <div class="settings-card-head">
                                 <div>
                                     <h2 id="admin-group-heading"><?= $adminIsGroup ? 'Name and icon' : 'Icon' ?></h2>
@@ -346,7 +346,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                                     <input type="hidden" name="action" value="rename">
                                     <div class="settings-field">
                                         <label class="settings-label" for="admin-chat-name">Name</label>
-                                        <input type="text" id="admin-chat-name" name="name" maxlength="<?= HBHUB_CHAT_NAME_MAX ?>" autocomplete="off"
+                                        <input class="input input-compact" type="text" id="admin-chat-name" name="name" maxlength="<?= HBHUB_CHAT_NAME_MAX ?>" autocomplete="off"
                                                value="<?= htmlspecialchars($chat['chatName'] ?? '') ?>" placeholder="Named after its members"
                                                aria-describedby="admin-chat-name-hint">
                                         <p class="settings-hint" id="admin-chat-name-hint">Leave it empty to name the group after its members.</p>
@@ -374,7 +374,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                     <?php endif; ?>
 
                     <!-- Background: a gradient between two colors going the way the picked arrow points, like Change background in the chat -->
-                    <section class="settings-card" id="background" aria-labelledby="admin-background-heading">
+                    <section class="card settings-card" id="background" aria-labelledby="admin-background-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="admin-background-heading">Background</h2>
@@ -423,7 +423,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                 <?php endif; ?>
 
                 <!-- Members, invited ones too -->
-                <section class="settings-card" id="members" aria-labelledby="admin-members-heading">
+                <section class="card settings-card" id="members" aria-labelledby="admin-members-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-members-heading">Members</h2>
@@ -498,7 +498,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                 </section>
 
                 <!-- Pinned messages, the newest pin first -->
-                <section class="settings-card" id="pins" aria-labelledby="admin-pins-heading">
+                <section class="card settings-card" id="pins" aria-labelledby="admin-pins-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-pins-heading">Pinned messages</h2>
@@ -555,7 +555,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
                 </section>
 
                 <!-- Messages, with the notices about changes to the chat -->
-                <section class="settings-card" id="messages" aria-labelledby="admin-messages-heading">
+                <section class="card settings-card" id="messages" aria-labelledby="admin-messages-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-messages-heading">Messages</h2>
@@ -627,7 +627,7 @@ $adminFormAction = '/admin/chat?chat=' . $chatId;
 
                 <?php if ($adminIsActive): ?>
                     <!-- Delete chat -->
-                    <section class="settings-card is-danger" id="delete" aria-labelledby="admin-delete-heading">
+                    <section class="card settings-card is-danger" id="delete" aria-labelledby="admin-delete-heading">
                         <form class="settings-item" action="<?= $adminFormAction ?>#overview" method="post"
                               data-confirm="Delete <?= htmlspecialchars($chat['chatTitle']) ?> for everyone in it? This can't be undone.">
                             <input type="hidden" name="action" value="deleteChat">

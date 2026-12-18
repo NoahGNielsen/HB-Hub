@@ -115,7 +115,7 @@ $adminPictures = $db->query('SELECT b.bannedAvatarId, b.bannedAvatarType, b.bann
                 <h1>Admin panel</h1>
 
                 <!-- Add a picture -->
-                <section class="settings-card" id="add" aria-labelledby="admin-add-heading">
+                <section class="card settings-card" id="add" aria-labelledby="admin-add-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-add-heading">Add a banned picture</h2>
@@ -146,7 +146,7 @@ $adminPictures = $db->query('SELECT b.bannedAvatarId, b.bannedAvatarType, b.bann
                 </section>
 
                 <!-- The list -->
-                <section class="settings-card" id="list" aria-labelledby="admin-list-heading">
+                <section class="card settings-card" id="list" aria-labelledby="admin-list-heading">
                     <h2 id="admin-list-heading">Banned pictures</h2>
 
                     <?php if ($adminPictures === []): ?>

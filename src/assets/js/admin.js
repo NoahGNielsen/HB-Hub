@@ -13,14 +13,14 @@
 
     // Inside main, so it gets the settings page's fields and buttons (settings.css)
     const dialog = document.createElement('dialog');
-    dialog.className = 'admin-reason';
+    dialog.className = 'card admin-reason';
     dialog.setAttribute('aria-labelledby', 'admin-reason-title');
     dialog.innerHTML = `
         <form class="admin-reason-form" method="dialog">
             <h2 class="admin-reason-title" id="admin-reason-title"></h2>
             <div class="settings-field">
                 <label class="settings-label" for="admin-reason-text"><span data-reason-label></span> <span class="settings-optional">(optional)</span></label>
-                <textarea id="admin-reason-text" rows="3" maxlength="500" aria-describedby="admin-reason-hint"></textarea>
+                <textarea class="input input-compact" id="admin-reason-text" rows="3" maxlength="500" aria-describedby="admin-reason-hint"></textarea>
                 <p class="settings-hint" id="admin-reason-hint"></p>
             </div>
             <div class="settings-actions">

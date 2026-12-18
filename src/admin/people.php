@@ -52,7 +52,7 @@ if ($peopleIds !== []) {
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" aria-labelledby="admin-people-heading">
+                <section class="card settings-card" aria-labelledby="admin-people-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-people-heading">People</h2>
