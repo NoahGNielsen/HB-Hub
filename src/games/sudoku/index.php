@@ -42,7 +42,7 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
         <a class="casino-back" href="/games/">&larr; Games</a>
         <div class="casino-title-row">
             <h1>Sudoku</h1>
-            <a class="casino-btn" href="/games/sudoku/leaderboard" data-sudoku-leaderboard>Leaderboard</a>
+            <a class="btn btn-compact btn-game btn-secondary" href="/games/sudoku/leaderboard" data-sudoku-leaderboard>Leaderboard</a>
         </div>
         <p class="casino-intro">
             Fill in the board so every row, column and 3&times;3 box has the numbers 1 to 9 once each. A new puzzle every
@@ -69,7 +69,7 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
                     <div class="sudoku-board" role="grid" aria-label="Sudoku board" data-sudoku-board></div>
                     <div class="sudoku-cover" data-sudoku-cover hidden>
                         <p data-sudoku-cover-text>Paused</p>
-                        <button type="button" class="casino-btn casino-btn-primary" data-sudoku-resume>Carry on</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-sudoku-resume>Carry on</button>
                     </div>
                 </div>
                 <p class="sudoku-message" role="status" data-sudoku-message></p>
@@ -110,7 +110,7 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
             <p class="sudoku-result-text"><span data-sudoku-result-text></span> <a href="/games/sudoku/leaderboard" data-sudoku-result-board>See the leaderboard</a></p>
             <div class="casino-actions">
                 <?php foreach ($sudokuLevels as $key => $name): ?>
-                    <button type="button" class="casino-btn<?= $key === 'medium' ? ' casino-btn-primary' : '' ?>" data-sudoku-new="<?= $key ?>">New <?= $name ?> game</button>
+                    <button type="button" class="btn btn-compact btn-game <?= $key === 'medium' ? 'btn-primary' : 'btn-secondary' ?>" data-sudoku-new="<?= $key ?>">New <?= $name ?> game</button>
                 <?php endforeach; ?>
             </div>
         </section>
@@ -125,8 +125,8 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
                 <h2 id="sudoku-confirm-title">Start a new game?</h2>
                 <p data-sudoku-confirm-text>The game you're playing now will be gone.</p>
                 <div class="casino-actions">
-                    <button type="submit" class="casino-btn casino-btn-primary" value="yes">New game</button>
-                    <button type="submit" class="casino-btn" value="no">Keep playing</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-primary" value="yes">New game</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-secondary" value="no">Keep playing</button>
                 </div>
             </form>
         </dialog>
