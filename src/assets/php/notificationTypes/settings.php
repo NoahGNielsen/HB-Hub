@@ -5,7 +5,7 @@
 // They have nobody who did it (the site did it on its own), so the text is the whole sentence.
 
 return [
-    'icon' => '/assets/images/icons/settings.png',
+    'icon' => '/assets/images/icons/settings.svg',
     'kinds' => [
         // The user signed up with a browser that sends Global Privacy Control or Do Not Track (Sec-GPC: 1 / DNT: 1), so the new account was made
         // with Error reports and Anonymous usage statistics turned off (onboardingSaveToDB.php's hbHubSignupDoNotTrack()). No data.

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/icons.php';
+
 // One-off notifications shown on the next page, e.g. after logging in.
 // The cookie only holds a key, so it can't be used to show arbitrary text.
 
@@ -96,7 +98,7 @@ function hbHubRenderToast(): void
     if ($message === null) return;
     ?>
     <div class="card toast toast-success" role="status">
-        <svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        <?= hbHubIcon('check', 'toast-icon') ?>
         <p class="toast-message"><?= htmlspecialchars($message) ?></p>
         <div class="toast-timer"></div>
     </div>

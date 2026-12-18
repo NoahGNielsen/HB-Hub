@@ -1101,7 +1101,14 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .casino-bonus-pop.is-collected .casino-bonus-pop-message:not(.is-error)::before {
-  content: "\2713\00a0";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: var(--space-1);
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/check.svg") center / contain no-repeat;
   color: var(--casino-gold);
   font-weight: 800;
 }

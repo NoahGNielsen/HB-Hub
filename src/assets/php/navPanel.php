@@ -63,9 +63,9 @@ $navCasinoChips ??= null;
 $navPath = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $navSection = explode('/', trim($navPath, '/'))[0];
 $navItems = [
-    'chat'     => ['label' => 'Chat',     'icon' => 'chat.png', 'count' => $navUser !== null ? $navUnreadChats : null],
-    'casino'   => ['label' => 'Casino',   'icon' => 'dice.png'],
-    'games'    => ['label' => 'Games',    'icon' => 'controler.png'],
+    'chat'     => ['label' => 'Chat',     'icon' => 'chat.svg', 'count' => $navUser !== null ? $navUnreadChats : null],
+    'casino'   => ['label' => 'Casino',   'icon' => 'dice.svg'],
+    'games'    => ['label' => 'Games',    'icon' => 'gamepad.svg'],
 ];
 if ($navIsAdmin) {
     $navItems['admin'] = ['label' => 'Admin', 'icon' => 'admin.svg', 'count' => $navNewFeedback, 'countWord' => 'new feedback'];
@@ -118,7 +118,7 @@ $navFeedbackHref = $navOnFeedback
             <div class="nav-notifications" data-notifications>
                 <button type="button" class="btn btn-compact btn-icon btn-ghost nav-bell" aria-expanded="false" aria-controls="nav-notifications-panel"
                         aria-label="Notifications<?= $navUnread > 0 ? ' (' . $navUnread . ' new)' : '' ?>" title="Notifications" data-notifications-bell>
-                    <img class="nav-icon" src="/assets/images/icons/<?= $navUnread > 0 ? 'notification.png' : 'no-notification.png' ?>" alt="" data-notifications-icon>
+                    <img class="nav-icon" src="/assets/images/icons/<?= $navUnread > 0 ? 'bell-ring.svg' : 'bell.svg' ?>" alt="" data-notifications-icon>
                     <span class="nav-bell-count" aria-hidden="true" data-notifications-count<?= $navUnread === 0 ? ' hidden' : '' ?>><?= $navUnread > 9 ? '9+' : $navUnread ?></span>
                 </button>
                 <div class="card card-flush nav-notifications-panel" id="nav-notifications-panel" role="region" aria-label="Notifications" hidden data-notifications-panel>
@@ -200,7 +200,7 @@ $navFeedbackHref = $navOnFeedback
                 <span class="casino-bonus-pop-unit">chips</span>
             </p>
         </div>
-        <button type="button" class="casino-bonus-pop-close" aria-label="Hide" title="Hide" data-casino-bonus-close>&times;</button>
+        <button type="button" class="casino-bonus-pop-close" aria-label="Hide" title="Hide" data-casino-bonus-close><?= hbHubIcon('close') ?></button>
         <button type="button" class="casino-bonus-pop-claim" data-casino-bonus-claim>Collect</button>
         <p class="casino-bonus-pop-message" role="status" data-casino-bonus-message></p>
     </aside>

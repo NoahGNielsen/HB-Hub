@@ -88,7 +88,7 @@ function hbHubMessageNotifications(PDO $db, int $userId, array $userSettings, mi
                 'chatId' => (int) $message['chatId'],
                 'title' => $title,
                 'body' => $body,
-                'icon' => hbHubAvatarUrl((int) $message['userId'], $avatarId) ?? '/assets/images/icons/chat.png',
+                'icon' => hbHubAvatarUrl((int) $message['userId'], $avatarId) ?? '/assets/images/icons/chat.svg',
             ];
         }
     }
