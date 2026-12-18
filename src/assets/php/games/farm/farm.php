@@ -72,7 +72,16 @@ const HBHUB_FARM_TASTY_BONUS = 500; // thousandths on top of what the factory pa
 const HBHUB_FARM_SHOP = [
     'land' => ['name' => 'More Land', 'text' => 'One more row or column for your farm', 'costs' => [100, 300, 900, 2700, 8100, 20000, 30000, 40000, 55000, 75000, 100000, 135000, 180000, 240000]],
     'hoe' => ['name' => 'Better Hoe', 'text' => 'Tills two tiles at a time', 'costs' => [150]],
-    'sprinkler' => ['name' => 'Sprinkler', 'text' => 'Keeps the 8 tiles around it wet. Takes up a tile', 'costs' => [300, 345, 397, 456, 525, 603, 694, 798]],
+    // 99 of them, each round(300 * 1.15^n), so the last ones cost far more than anyone earns: the price is the real cap
+    'sprinkler' => ['name' => 'Sprinkler', 'text' => 'Keeps the 8 tiles around it wet. Takes up a tile', 'costs' => [
+        300, 345, 397, 456, 525, 603, 694, 798, 918, 1055, 1214, 1396, 1605, 1846, 2123, 2441, 2807, 3228, 3713, 4270,
+        4910, 5646, 6493, 7467, 8588, 9876, 11357, 13061, 15020, 17273, 19864, 22843, 26270, 30210, 34741, 39953, 45946,
+        52837, 60763, 69877, 80359, 92413, 106275, 122216, 140549, 161631, 185875, 213757, 245820, 282693, 325097, 373862,
+        429941, 494432, 568597, 653887, 751970, 864765, 994480, 1143652, 1315200, 1512480, 1739352, 2000254, 2300292,
+        2645336, 3042137, 3498457, 4023226, 4626710, 5320716, 6118823, 7036647, 8092144, 9305966, 10701860, 12307139,
+        14153210, 16276192, 18717621, 21525264, 24754053, 28467161, 32737236, 37647821, 43294994, 49789243, 57257630,
+        65846274, 75723215, 87081698, 100143952, 115165545, 132440377, 152306433, 175152398, 201425258, 231639047, 266384904,
+    ]],
     'can' => ['name' => 'Big Watering Can', 'text' => 'Waters three tiles in a row', 'costs' => [400]],
     'gloves' => ['name' => 'Gloves', 'text' => 'Your harvest combo grows twice as fast', 'costs' => [600]],
     // Only the page uses it (REACH in farmScene.js), as the server isn't told where the android stands
