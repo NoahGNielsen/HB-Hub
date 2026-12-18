@@ -95,7 +95,7 @@ function hbHubRenderToast(): void
     $message = HBHUB_TOASTS[$_COOKIE[HBHUB_TOAST_COOKIE] ?? ''] ?? null;
     if ($message === null) return;
     ?>
-    <div class="toast toast-success" role="status">
+    <div class="card toast toast-success" role="status">
         <svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
         <p class="toast-message"><?= htmlspecialchars($message) ?></p>
         <div class="toast-timer"></div>
