@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser with their shops, the Drone shop, the Auto Trader, the silo, the barn and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser with their shops, the Drone shop, the Auto Trader, the silo, the barn (and throwing things out of it) and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -118,7 +118,8 @@
         seeds: 'You have no seeds left for that. Buy some in the Seed shop.',
         fertilisers: 'You have none of that left. Buy more in the Fertiliser shop.',
         siloFull: 'The silo is full. Sell some crops first.',
-        barnFull: 'There is no room for that in the barn. Plant or use some of what you have first.', // also when it isn't full, only too full for that many
+        barnFull: 'There is no room for that in the barn. Plant or use some of what you have, or throw some out, first.', // also when it isn't full, only too full for that many
+        cantThrow: 'You don\'t have that many of it in the barn.',
         cantWater: 'Only tilled soil can be watered.',
         cantFertilise: 'Only tilled soil can be fertilised.',
         isFed: 'There is fertiliser here already. It works until the harvest.',
@@ -1044,6 +1045,7 @@
         put('barn-count', `${number(count)} / ${number(cap)}`);
         find('barn-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
         find('barn-fill').classList.toggle('is-full', count >= cap);
+        find('barn-open').disabled = throwable().length === 0;
         if (count === 0) {
             put('barn-text', 'Empty. The seeds, fertiliser and sprinklers you buy are kept here.');
             return;
@@ -1055,8 +1057,64 @@
             spare ? plural(spare, 'sprinkler') : '',
         ].filter(Boolean);
         let more = spare ? ' The sprinklers are the ones you haven\'t put down.' : '';
-        if (count >= cap) more = ' It\'s full: plant or use some of what you have before you buy more.';
+        if (count >= cap) more = ' It\'s full: plant or use some, or throw some out, before you buy more.';
         put('barn-text', `${LIST.format(parts)}.${more}`);
+    }
+
+    // ----- Throwing out of the barn (the Throw out popup, the move "j"): a row for each seed and fertiliser in it, like the
+    // Auto Trader's rows, with buttons where their field is. Only written while the popup is open
+
+    const THROWS = [1, 10, 'all']; // how many each button throws out
+
+    /** The seeds and fertiliser there are any of, in the order of their shops. */
+    const throwable = () => [...Object.keys(CROPS).filter((id) => state.seeds[id] > 0), ...Object.keys(FERTILISERS).filter((id) => state.fertilisers[id] > 0)];
+
+    /** How many of a seed or a fertiliser there are in the barn. */
+    const inBarn = (id) => (Object.hasOwn(CROPS, id) ? state.seeds : state.fertilisers)[id] ?? 0;
+
+    /** "10 wheat seeds" or "10 Quick Grow", for the message and screen readers. */
+    const throwName = (id, count) => (Object.hasOwn(CROPS, id) ? plural(count, `${CROPS[id].name.toLowerCase()} seed`) : `${number(count)} ${FERTILISERS[id].name}`);
+
+    function throwOut(id, count) {
+        if (act('j', id, count)) say(`You threw out ${throwName(id, count)}.`);
+        render();
+    }
+
+    /** One row: as the Auto Trader's (makeKeepRow()), with a button for each of THROWS. */
+    function makeThrowRow(id) {
+        const row = make('div', '', 'farm-pack-row');
+        row.append(Object.hasOwn(CROPS, id) ? cropIcon(id) : icon(id), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        const packs = make('div', '', 'farm-packs');
+        for (const count of THROWS) {
+            const button = make('button', `Toss ${count}`, 'casino-btn');
+            button.type = 'button';
+            button.dataset.count = count;
+            button.addEventListener('click', () => throwOut(id, count === 'all' ? inBarn(id) : count));
+            packs.append(button);
+        }
+        row.append(packs);
+        return row;
+    }
+
+    function renderBarnPopup() {
+        if (!find('barn-list').closest('dialog').open) return;
+        put('barn-popup-count', `${number(R.barnCount(state))} / ${number(R.barnCap(state))}`);
+        const kept = throwable();
+        find('barn-list-empty').hidden = kept.length > 0;
+        fillList(find('barn-list'), kept, makeThrowRow, (row, id) => {
+            const owned = inBarn(id);
+            const keep = R.has(state, 'trader') ? state.keep[id] ?? 0 : 0;
+            write(row, {
+                'farm-item-name': keepName(id),
+                'farm-pack-own': `You have ${number(owned)}`,
+                'farm-item-text': keep ? `The Auto Trader keeps ${number(keep)}, so it buys them again` : '',
+            });
+            for (const button of row.querySelectorAll('button')) {
+                const count = button.dataset.count === 'all' ? owned : Number(button.dataset.count);
+                button.disabled = owned < count;
+                button.setAttribute('aria-label', `Throw out ${throwName(id, count)}`);
+            }
+        });
     }
 
     // The silo's button, and the one by the coins that small screens have, where the silo is further down
@@ -1369,6 +1427,7 @@
         renderDroneShop();
         renderSilo();
         renderBarn();
+        renderBarnPopup();
         renderShop();
         renderMarket();
         renderTrader();

@@ -10,7 +10,7 @@
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
 // the barn, the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
-// Fertiliser shop, Drone shop, Market, Auto Trader, Stats, Settings, How to play and Playing somewhere else).
+// Fertiliser shop, Throw out, Drone shop, Market, Auto Trader, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -132,6 +132,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </div>
                     <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-barn-fill></div></div>
                     <p class="casino-hint" data-farm-barn-text></p>
+                    <button type="button" class="casino-btn farm-barn-open" data-farm-open="barn" data-farm-barn-open aria-haspopup="dialog" disabled>Throw out</button>
                 </section>
             </div>
         </div>
@@ -157,6 +158,21 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <p>Put it on tilled soil or a growing crop. There's room for one on each tile, and it works until the harvest.</p>
                 <p class="farm-popup-coins">You have <span data-farm-fertiliser-shop-coins></span></p>
                 <ul class="farm-list" data-farm-fertiliser-shop></ul>
+            </div>
+        </dialog>
+
+        <!-- Throwing seeds and fertiliser out of the barn, to make room (the move "j" in farmRules.js) -->
+        <dialog class="games-dialog farm-popup" data-farm-popup="barn" aria-labelledby="farm-barn-popup-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-barn-popup-title">Throw out</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p>Throw out seeds and fertiliser to make room in the barn. They're gone for good, and you get nothing back for them.
+                    Sprinklers can't be thrown out: put them down on the farm instead.</p>
+                <p class="farm-popup-coins">In the barn: <span data-farm-barn-popup-count></span></p>
+                <ul class="farm-list" data-farm-barn-list></ul>
+                <p class="casino-hint" data-farm-barn-list-empty hidden>There are no seeds or fertiliser in the barn.</p>
             </div>
         </dialog>
 

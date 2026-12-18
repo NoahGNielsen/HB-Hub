@@ -1608,6 +1608,20 @@ function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?st
 }
 
 /**
+ * ["j", seed or fertiliser, how many]: throw that many of it out of the barn, to make room. Nothing comes back for it.
+ * The sprinklers not put down can't be thrown out, as they count in the shop's prices: they go on the farm.
+ */
+function hbHubFarmMoveThrowOut(array &$state, mixed $id, mixed $count): ?string
+{
+    $list = !is_string($id) ? null : (isset(HBHUB_FARM_CROPS[$id]) ? 'seeds' : (isset(HBHUB_FARM_FERTILISERS[$id]) ? 'fertilisers' : null));
+    if ($list === null || !is_int($count) || $count < 1 || $count > ($state[$list][$id] ?? 0)) {
+        return 'cantThrow';
+    }
+    $state[$list][$id] -= $count;
+    return null;
+}
+
+/**
  * ["r", kind]: buy the next drone of that kind in the Drone shop. It starts at the first tile, on its own beat.
  */
 function hbHubFarmMoveBuyDrone(array &$state, mixed $id): ?string
@@ -1778,10 +1792,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'b', 'r', 'k', 'o', 'e'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'b', 'r', 'k', 'o', 'e'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -1808,6 +1822,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'v' => hbHubFarmMoveSell($state, $first, $move[2] ?? null),
         'g' => hbHubFarmMoveGetSeeds($state, $first, $move[2] ?? null),
         'c' => hbHubFarmMoveGetFertiliser($state, $first, $move[2] ?? null),
+        'j' => hbHubFarmMoveThrowOut($state, $first, $move[2] ?? null),
         'b' => hbHubFarmMoveBuy($state, $first),
         'r' => hbHubFarmMoveBuyDrone($state, $first),
         'e' => hbHubFarmMoveBuyCharger($state, $first),
