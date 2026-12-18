@@ -39,7 +39,7 @@
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .status-page {
     margin: var(--space-10) var(--space-4);
     padding: var(--space-8) var(--space-5);
