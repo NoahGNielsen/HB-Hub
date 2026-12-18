@@ -102,6 +102,13 @@ const HBHUB_FARM_GOALS = [
 
 const HBHUB_FARM_SEEDS_AT_ONCE = 100; // the most seeds one purchase gives, as the free ones have no price to stop it
 const HBHUB_FARM_WATER_MS = 60000; // how long watered soil stays wet
+
+// Weeds (see "Weeds" in farmRules.js): the chance in percent that they come up around a crop, [without fertiliser on its
+// tile, with]. They come up WEEDS_AFTER thousandths of the crop's growing time after it started, drink its water so it
+// grows as if it was dry, and leave WEEDY_HARVEST thousandths of its harvest, until the Weeder pulls them.
+const HBHUB_FARM_WEEDS = [5, 49];
+const HBHUB_FARM_WEEDS_AFTER = 250;
+const HBHUB_FARM_WEEDY_HARVEST = 500;
 const HBHUB_FARM_SILO = [100, 250]; // crops it holds, before and after the bigger silo
 
 // The harvest combo: each harvest within COMBO_MS of the last adds that many percent to what the next ones pay on top,
@@ -247,6 +254,9 @@ const HBHUB_FARM_SALT_FARM = 9;
 const HBHUB_FARM_SALT_FARM_CROP = 10;
 const HBHUB_FARM_SALT_DRIFT = 11;
 const HBHUB_FARM_SALT_RUSH = 12;
+const HBHUB_FARM_SALT_WEEDS = 13;
+const HBHUB_FARM_SALT_WEEDY_HARVEST = 14;
+const HBHUB_FARM_NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll
 const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
 
 /**
@@ -288,6 +298,9 @@ function hbHubFarmConfig(): array
         'droneBatteryMs' => HBHUB_FARM_DRONE_BATTERY_MS,
         'seedsAtOnce' => HBHUB_FARM_SEEDS_AT_ONCE,
         'waterMs' => HBHUB_FARM_WATER_MS,
+        'weeds' => HBHUB_FARM_WEEDS,
+        'weedsAfter' => HBHUB_FARM_WEEDS_AFTER,
+        'weedyHarvest' => HBHUB_FARM_WEEDY_HARVEST,
         'silo' => HBHUB_FARM_SILO,
         'comboMs' => HBHUB_FARM_COMBO_MS,
         'comboStep' => HBHUB_FARM_COMBO_STEP,
@@ -387,7 +400,7 @@ function hbHubFarmRoll(int $seed, int $counter, int $salt, int $below): int
 
 function hbHubFarmNewTile(): array
 {
-    return ['tilled' => false, 'sprinkler' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null];
+    return ['tilled' => false, 'sprinkler' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0];
 }
 
 /**
@@ -477,6 +490,33 @@ function hbHubFarmWetEnd(array $state, int $i): int
     return isset(HBHUB_FARM_CROPS[$tile['crop']]['noWater']) || hbHubFarmFed($tile, 'wet') || hbHubFarmSprinkled($state, $i) ? HBHUB_FARM_NEVER : $tile['wetUntil'];
 }
 
+// ----- Weeds (see "Weeds" in farmRules.js)
+
+/**
+ * Whether weeds come up around the crop on that tile, now or later.
+ */
+function hbHubFarmWeedsDue(array $tile): bool
+{
+    return $tile['crop'] !== null && $tile['weeds'] < HBHUB_FARM_WEEDS[$tile['fed'] === null ? 0 : 1];
+}
+
+/**
+ * Whether there are weeds on tile $i at that time.
+ */
+function hbHubFarmHasWeeds(array $state, int $i, int $at): bool
+{
+    return hbHubFarmWeedsDue($state['tiles'][$i]) && $at >= $state['tiles'][$i]['weedsAt'];
+}
+
+/**
+ * Until when the crop on tile $i grows as a wet one: until the soil dries, or the weeds come up.
+ */
+function hbHubFarmWetGrowthEnd(array $state, int $i): int
+{
+    $wet = hbHubFarmWetEnd($state, $i);
+    return hbHubFarmWeedsDue($state['tiles'][$i]) ? min($wet, $state['tiles'][$i]['weedsAt']) : $wet;
+}
+
 /**
  * How far the crop on tile $i is at that time, up to hbHubFarmNeeds().
  */
@@ -484,7 +524,7 @@ function hbHubFarmGrownAt(array $state, int $i, int $at): int
 {
     $tile = $state['tiles'][$i];
     $during = static fn (int $until): int => max(0, min($at, $until) - $tile['at']); // how much of the time since tile.at was before $until
-    $grown = $tile['grown'] + (1 + hbHubFarmFed($tile, 'speed')) * ($at - $tile['at']) + $during(hbHubFarmWetEnd($state, $i)) + HBHUB_FARM_GROWTH_EXTRA * $during($state['growthUntil']);
+    $grown = $tile['grown'] + (1 + hbHubFarmFed($tile, 'speed')) * ($at - $tile['at']) + $during(hbHubFarmWetGrowthEnd($state, $i)) + HBHUB_FARM_GROWTH_EXTRA * $during($state['growthUntil']);
     return min(hbHubFarmNeeds($tile), $grown);
 }
 
@@ -494,7 +534,7 @@ function hbHubFarmGrownAt(array $state, int $i, int $at): int
 function hbHubFarmRipeAt(array $state, int $i): int
 {
     $tile = $state['tiles'][$i];
-    $wet = hbHubFarmWetEnd($state, $i);
+    $wet = hbHubFarmWetGrowthEnd($state, $i);
     $boost = $state['growthUntil'];
     $left = hbHubFarmNeeds($tile) - $tile['grown'];
     $at = $tile['at'];
@@ -542,9 +582,19 @@ function hbHubFarmSettleAll(array &$state): void
     }
 }
 
+/**
+ * A new crop on the tile, or none. A crop rolls for its weeds.
+ */
 function hbHubFarmSetCrop(array &$state, int $i, ?string $crop, int $left): void
 {
-    $state['tiles'][$i] = ['crop' => $crop, 'left' => $left, 'grown' => 0, 'at' => $state['time']] + $state['tiles'][$i];
+    $state['tiles'][$i] = ['crop' => $crop, 'left' => $left, 'grown' => 0, 'at' => $state['time'], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0]
+        + $state['tiles'][$i];
+    if ($crop === null) {
+        return;
+    }
+    $state['tiles'][$i]['weeds'] = hbHubFarmRoll($state['seed'], $state['sown'], HBHUB_FARM_SALT_WEEDS, 100);
+    $state['tiles'][$i]['weedsAt'] = $state['time'] + intdiv(intdiv(hbHubFarmNeeds($state['tiles'][$i]), 2) * HBHUB_FARM_WEEDS_AFTER, 1000);
+    $state['sown']++;
 }
 
 // ----- Golden crops
@@ -932,6 +982,9 @@ function hbHubFarmReap(array &$state, int $i): int
     ['crop' => $id, 'left' => $left] = $state['tiles'][$i];
     [$least, $most] = HBHUB_FARM_CROPS[$id]['count'];
     $count = $least + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_COUNT, $most - $least + 1) + hbHubFarmFed($state['tiles'][$i], 'more');
+    if (hbHubFarmHasWeeds($state, $i, $state['time'])) {
+        $count = intdiv($count * HBHUB_FARM_WEEDY_HARVEST + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_WEEDY_HARVEST, 1000), 1000);
+    }
     $state['harvests']++;
     $state['silo'][$id] = ($state['silo'][$id] ?? 0) + $count; // the last harvest always fits, also when it's a bit more than there's room for
     if (hbHubFarmFed($state['tiles'][$i], 'tasty')) {
@@ -1206,6 +1259,19 @@ function hbHubFarmMoveDig(array &$state, int $i): ?string
 }
 
 /**
+ * ["x", tile]: pull the weeds with the Weeder.
+ */
+function hbHubFarmMovePullWeeds(array &$state, int $i): ?string
+{
+    if (!isset($state['tiles'][$i]) || !hbHubFarmHasWeeds($state, $i, $state['time'])) {
+        return 'noWeeds';
+    }
+    hbHubFarmSettle($state, $i);
+    $state['tiles'][$i]['weeds'] = HBHUB_FARM_NO_WEEDS;
+    return null;
+}
+
+/**
  * ["s", tile]: put a sprinkler there. Fertiliser in the soil is lost.
  */
 function hbHubFarmMoveSprinkler(array &$state, int $i): ?string
@@ -1350,7 +1416,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
-        'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0,
+        'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'sown' => 0,
         'growthUntil' => 0, 'priceUntil' => 0,
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
         'drones' => [], 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'w' => 0],
@@ -1403,7 +1469,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'd', 's', 'f', 'v', 'g', 'c', 'b', 'r'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'b', 'r'], true)) {
         return 'unknown';
     }
     $isTap = !in_array($kind, ['v', 'g', 'c', 'b', 'r'], true); // on a tile, so a tile's number comes first
@@ -1426,6 +1492,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'p' => hbHubFarmMovePlant($state, $first, $move[2] ?? null),
         'w' => hbHubFarmMoveWater($state, $first),
         'h' => hbHubFarmMoveHarvest($state, $first),
+        'x' => hbHubFarmMovePullWeeds($state, $first),
         'd' => hbHubFarmMoveDig($state, $first),
         's' => hbHubFarmMoveSprinkler($state, $first),
         'f' => hbHubFarmMoveFertilise($state, $first, $move[2] ?? null),

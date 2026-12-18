@@ -5,7 +5,7 @@
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars}
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     point: a tile with an arrow over it
-//     tool: what the android holds (hand, can, shovel or sprinkler). still: nothing moves by itself
+//     tool: what the android holds (hand, can, shovel, weeder or sprinkler). still: nothing moves by itself
 //     bars: whether growing crops have their bar
 //   resize()                       the canvas has another size on the page
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
@@ -21,7 +21,7 @@
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden)    a text flying up from a tile
-//   burst(tile, kind, id)          bits flying: soil, water, leaf, gold, fruit (of that crop) or fertiliser (of that kind)
+//   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, gold, fruit (of that crop) or fertiliser (of that kind)
 //
 // The world is in its own pixels: a tile is a diamond TILE_W wide and TILE_H high, and tile 0 is at 0, 0 with the columns
 // going down to the right and the rows down to the left. The camera is the world point in the middle and how many CSS
@@ -69,6 +69,7 @@
         reach: 'rgba(255, 255, 255, 0.24)', tooFar: 'rgba(255, 255, 255, 0.5)',
         arrow: '#f0701f', arrowEdge: '#ffffff', shadow: 'rgba(0, 0, 0, 0.22)', frame: 'rgba(255, 255, 255, 0.55)',
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
+        weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
     const FRUIT = { // each crop's ripe colour and its shaded side
@@ -81,6 +82,7 @@
     };
     const GRAINS = [[-37, 0], [-30, -4], [-29, 5], [37, 0], [30, -4], [29, 5], [-7, -17], [7, -17], [0, -20]]; // where they lie on a tile, out by its corners
     const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
+    const WEEDS = [[-34, 2, 1], [33, -1, 0.85], [11, 15, 1.1]]; // where weeds come up on a tile, between the plants: [x, y, size]
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
 
@@ -740,6 +742,28 @@
             copyPicture(ctx, lens, picture, SOIL_BOX, x, y);
         }
 
+        /** The weeds around a crop: jagged dark leaves, one with a dandelion. In drone view only a dark patch on each corner. */
+        function drawWeeds(x, y) {
+            if (isDrone()) {
+                for (const [dx, dy] of WEEDS) p.blob(x + dx * 0.8, y + dy * 0.8, 7, 4, COLOURS.weed);
+                return;
+            }
+            const picture = pictureOf('weeds', BOX, (brush) => {
+                const b = pen(brush);
+                WEEDS.forEach(([dx, dy, size], n) => {
+                    b.blob(dx, dy + 1, 7 * size, 3 * size, COLOURS.shadow);
+                    for (const [turn, long, colour] of [[-1.25, 10, COLOURS.weed], [1.2, 9, COLOURS.weed], [-0.45, 12, COLOURS.weedLight], [0.5, 11, COLOURS.weedLight], [0, 8, COLOURS.weed]]) {
+                        b.leaf(dx, dy, long * size, 2.4 * size, turn, colour);
+                    }
+                    if (n === 0) {
+                        b.line(COLOURS.weedLight, 1.3, [dx, dy], [dx + 2, dy - 15 * size]);
+                        b.blob(dx + 2, dy - 15 * size, 3 * size, 2.6 * size, COLOURS.weedFlower);
+                    }
+                });
+            });
+            copyPicture(ctx, lens, picture, BOX, x, y);
+        }
+
         function drawBar(x, y, part, colour) {
             ctx.fillStyle = COLOURS.bar;
             ctx.fillRect(x - 18, y, 36, 5);
@@ -776,6 +800,7 @@
                 }
                 fillDiamond(x, y, 0.4 + 0.4 * grown, ripe ? COLOURS.leafLight : COLOURS.leafDark);
                 if (ripe) fillDiamond(x, y, 0.56, FRUIT[tile.crop][0]);
+                if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
                 return;
             }
             if (golden) {
@@ -791,6 +816,7 @@
             const stage = ripe ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES));
             const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}`, BOX, (brush) => paintCrop(brush, tile.crop, stage, golden, i % 2));
             copyPicture(ctx, lens, picture, BOX, x, y - bob);
+            if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
             if (golden) {
                 drawBar(x, y + 15, (s.golden.until - now) / CONFIG.goldenMs, COLOURS.golden);
             } else if (ripe) {
@@ -840,6 +866,11 @@
                 p.line(COLOURS.woodLight, 3, [0, -12], [0, 12]);
                 p.line(COLOURS.woodDark, 3, [-4, -13], [4, -13]);
                 p.shape(COLOURS.metal, [-5, 11], [5, 11], [4, 20], [0, 24], [-4, 20]);
+            } else if (tool === 'weeder') { // a short handle and a forked blade
+                p.line(COLOURS.woodLight, 4, [0, -7], [0, 5]);
+                p.line(COLOURS.metal, 2.4, [0, 5], [0, 16]);
+                p.line(COLOURS.metal, 2, [0, 16], [-3, 21]);
+                p.line(COLOURS.metal, 2, [0, 16], [3, 21]);
             } else if (tool === 'hoe') {
                 p.line(COLOURS.woodLight, 3, [0, -10], [0, 20]);
                 p.shape(COLOURS.metal, [-1.5, 17], [10, 20], [10, 24], [-1.5, 22]);
@@ -1066,6 +1097,7 @@
         function burst(tile, kind, id) {
             const colours = {
                 soil: [COLOURS.dry, COLOURS.dryRow, COLOURS.grassBlade], water: [COLOURS.water, COLOURS.waterLight], leaf: [COLOURS.leaf, COLOURS.leafDark],
+                weed: [COLOURS.weed, COLOURS.weedLight, COLOURS.dry],
                 gold: [COLOURS.golden, COLOURS.sparkle], fruit: [...(FRUIT[id] ?? []), COLOURS.leafLight],
                 fertiliser: [FERTILISER[id]],
             }[kind];

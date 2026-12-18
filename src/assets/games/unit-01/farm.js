@@ -66,7 +66,7 @@
         clockOffset = Math.min(Math.max(clockOffset ?? least, least), serverNow - sentAt);
     }
 
-    let tool = 'hand'; // hand, can, shovel, sprinkler or fertiliser
+    let tool = 'hand'; // hand, can, shovel, weeder, sprinkler or fertiliser
     let seed = 'wheat';
     let fertiliser = null; // the one the fertiliser tool puts on
     let mouse = null; // where the mouse is on the canvas, [x, y]
@@ -121,6 +121,7 @@
         isRipe: 'This crop is ripe, so fertiliser does nothing for it. Harvest it first.',
         cantPlace: 'A sprinkler needs a tile with nothing growing on it.',
         cantDig: 'There is nothing to dig up here.',
+        noWeeds: 'There are no weeds here to pull.',
     };
 
     /** Says it on the line by the tools, for a few seconds. */
@@ -173,6 +174,7 @@
         lastAt = at;
         tipDone(move[0]);
         if (move[0] === 'w') see('watered');
+        if (move[0] === 'x') see('weeder');
         if (pending.length >= CONFIG.maxMoves / 2) save();
         return result;
     }
@@ -195,6 +197,7 @@
             scene.float(tile, `+${result.count}`);
             scene.burst(tile, 'fruit', result.crop);
         }
+        if (result.weedy) say(`The weeds took ${result.count ? 'part' : 'all'} of that harvest. Pull them with the Weeder before you harvest.`);
     }
 
     /** What the hand does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
@@ -220,9 +223,10 @@
         const added = fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '';
         if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : 'Grass. It can be tilled.';
         if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
-        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.`;
-        const isThirsty = !CROPS[crop].noWater && !isWet;
-        return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It only grows at half speed while it is dry.' : ''}${added}`;
+        const weeds = R.hasWeeds(state, tile, now) ? ' Weeds are growing around it: they drink its water and take half the harvest. Pull them with the Weeder.' : '';
+        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}`;
+        const isThirsty = !CROPS[crop].noWater && !isWet && !weeds;
+        return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It only grows at half speed while it is dry.' : ''}${weeds}${added}`;
     }
 
     const HOW_TO_WALK = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'the stick on the farm' : 'WASD or the arrow keys'; // as in farm.css
@@ -273,6 +277,11 @@
             const result = act('w', tile);
             if (result) scene.work('can');
             result?.tiles.forEach((n) => scene.burst(n, 'water'));
+        } else if (withTool === 'weeder') {
+            if (act('x', tile)) {
+                scene.work('weeder');
+                scene.burst(tile, 'weed');
+            }
         } else if (withTool === 'shovel') {
             const result = act('d', tile);
             if (result) {
@@ -547,7 +556,7 @@
 
     function setTool(name) {
         tool = name;
-        if (['can', 'shovel', 'fertiliser'].includes(name)) openTip(name);
+        if (['can', 'shovel', 'weeder', 'fertiliser'].includes(name)) openTip(name);
         render();
     }
 
@@ -557,7 +566,7 @@
         if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
         const button = toolButtons[Number(event.key) - 1];
         if (isPlaying && button && !button.hidden) setTool(button.dataset.farmTool);
-        if (isPlaying && event.key === '5') nextFertiliser();
+        if (isPlaying && event.key === '6') nextFertiliser();
     });
 
     function renderTools() {
@@ -694,7 +703,7 @@
         });
     }
 
-    // The fertiliser the player has, as cards that choose it like a tool (5 on the keyboard goes through them)
+    // The fertiliser the player has, as cards that choose it like a tool (6 on the keyboard goes through them)
 
     let openFertilisers = null; // the ones the shop sold the last time it was drawn, to tell about a new one
 
@@ -719,7 +728,7 @@
         const left = fertilisersLeft();
         find('fertiliser-row').hidden = left.length === 0;
         fillList(find('fertilisers'), left, (id) => makeButton('farm-fertiliser', icon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseFertiliser(id)), (button, id) => {
-            button.title = `${FERTILISERS[id].text} (5)`;
+            button.title = `${FERTILISERS[id].text} (6)`;
             button.setAttribute('aria-pressed', String(tool === 'fertiliser' && fertiliser === id));
             write(button, { 'farm-fertiliser-name': FERTILISERS[id].name, 'farm-fertiliser-count': `${number(state.fertilisers[id])} left` });
         });
@@ -975,6 +984,7 @@
     const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it]
         can: ['Tap tilled soil to water it. It stays wet for a minute, and dry crops only grow at half speed.', 'w'],
         shovel: ['Tap a crop to dig it up, or a sprinkler to pick it up again.', 'd'],
+        weeder: ['Tap weeds to pull them. They come up around some crops, more often with fertiliser, drink their water and take half the harvest.', 'x'],
         fertiliser: ['Tap tilled soil or a growing crop to put the fertiliser on it. One works until the harvest.', 'f'],
         land: ['Your farm got bigger. Till the new tiles to plant on them.', 't'],
         hoe: ['Better Hoe: tilling a tile now also tills one next to it.', 't'],
@@ -1024,6 +1034,11 @@
         if (R.siloCount(state) >= R.siloCap(state)) return { text: REFUSED.siloFull, press: 'sell' };
         if (!settings.tips) return { text: '' };
         if (state.golden && state.caught === 0) return { text: 'A golden crop! Tap it before it fades.', tile: state.golden.tile };
+        const weedy = settings.seen.includes('weeder') ? -1 : closestTile((tile, i) => R.hasWeeds(state, i, clock()));
+        if (weedy !== -1) {
+            return withTool('weeder', weedy, 'Weeds! They drink the crop\'s water and take half its harvest. Tap them to pull them.',
+                'Weeds have come up. Choose the Weeder: they drink the crop\'s water and take half its harvest.');
+        }
         if (isNew && state.harvests === 0) return firstStep();
         if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2] };
         return isNew ? newStep() : { text: '' };

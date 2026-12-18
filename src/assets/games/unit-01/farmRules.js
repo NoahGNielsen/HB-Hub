@@ -8,11 +8,13 @@
 // - bought: {shop id: how many}. seeds: {crop: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed, replant}. crop is an id or null, left how many times it can still grow
-//   back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null, and replant the crop the
-//   player last planted there, which the drones plant again, or null
+//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed, replant, weeds, weedsAt}. crop is an id or null, left how many
+//   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
+//   replant the crop the player last planted there, which the drones plant again, or null, and weeds and weedsAt whether
+//   and when weeds come up around the crop (see "Weeds")
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
-//   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught
+//   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
+//   many crops have started growing, which the weeds' luck is worked out from
 // - growthUntil, priceUntil: the golden crops' two boosts
 // - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
 //   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift]}:
@@ -44,6 +46,9 @@
     const SALT_FARM_CROP = 10;
     const SALT_DRIFT = 11;
     const SALT_RUSH = 12;
+    const SALT_WEEDS = 13;
+    const SALT_WEEDY_HARVEST = 14;
+    const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
     globalThis.hbHubFarmRules = (CONFIG) => {
         const CROPS = CONFIG.crops;
@@ -69,7 +74,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null });
+        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, weeds: NO_WEEDS, weedsAt: 0 });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -118,18 +123,36 @@
         };
         const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || fed(s.tiles[i], 'wet') || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil);
 
+        // ----- Weeds. Each crop that starts growing (planted, or growing back after a harvest) rolls a number from 0 to 99,
+        // and weeds come up around it when that's under the chance for its tile: CONFIG.weeds[1] percent with fertiliser on
+        // it, CONFIG.weeds[0] without. They come up at weedsAt, weedsAfter thousandths of its growing time after it started,
+        // or right away when fertiliser put on after that makes them due. They drink the water, so the crop grows as if it
+        // was dry (also with a sprinkler, Water Gel or when it needs no water), and the harvest gives weedyHarvest thousandths
+        // of what it would have, rounded up or down by luck. The Weeder pulls them (the move "x"), which sets weeds to
+        // NO_WEEDS. Only a move changes whether they're due, and it settles the crop first, so weedsAt works like the time
+        // the soil dries.
+
+        /** Whether weeds come up around the crop on that tile, now or later. */
+        const weedsDue = (tile) => tile.crop !== null && tile.weeds < CONFIG.weeds[tile.fed === null ? 0 : 1];
+
+        /** Whether there are weeds on tile i at that time. */
+        const hasWeeds = (s, i, at) => weedsDue(s.tiles[i]) && at >= s.tiles[i].weedsAt;
+
+        /** Until when the crop on tile i grows as a wet one: until the soil dries, or the weeds come up. */
+        const wetGrowthEnd = (s, i) => (weedsDue(s.tiles[i]) ? Math.min(wetEnd(s, i), s.tiles[i].weedsAt) : wetEnd(s, i));
+
         /** How far the crop on tile i is at that time, up to needs(). */
         function grownAt(s, i, at) {
             const tile = s.tiles[i];
             const during = (until) => Math.max(0, Math.min(at, until) - tile.at); // how much of the time since tile.at was before until
-            const grown = tile.grown + (1 + fed(tile, 'speed')) * (at - tile.at) + during(wetEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil);
+            const grown = tile.grown + (1 + fed(tile, 'speed')) * (at - tile.at) + during(wetGrowthEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil);
             return Math.min(needs(tile), grown);
         }
 
         /** The first ms the crop on tile i is ripe, if nothing changes until then. */
         function ripeAt(s, i) {
             const tile = s.tiles[i];
-            const wet = wetEnd(s, i);
+            const wet = wetGrowthEnd(s, i);
             let left = needs(tile) - tile.grown;
             let at = tile.at;
             while (left > 0) {
@@ -153,8 +176,13 @@
 
         const settleAll = (s) => s.tiles.forEach((tile, i) => settle(s, i));
 
+        /** A new crop on the tile, or none. A crop rolls for its weeds (see "Weeds"). */
         function setCrop(s, i, crop, left) {
-            Object.assign(s.tiles[i], { crop, left, grown: 0, at: s.time });
+            Object.assign(s.tiles[i], { crop, left, grown: 0, at: s.time, weeds: NO_WEEDS, weedsAt: 0 });
+            if (crop === null) return;
+            s.tiles[i].weeds = roll(s.seed, s.sown, SALT_WEEDS, 100);
+            s.tiles[i].weedsAt = s.time + Math.floor(needs(s.tiles[i]) / 2 * CONFIG.weedsAfter / 1000);
+            s.sown++;
         }
 
         // ----- Golden crops
@@ -407,7 +435,8 @@
             const tile = s.tiles[i];
             const id = tile.crop;
             const { count: [least, most] } = CROPS[id];
-            const count = least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more');
+            let count = least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more');
+            if (hasWeeds(s, i, s.time)) count = Math.floor((count * CONFIG.weedyHarvest + roll(s.seed, s.harvests, SALT_WEEDY_HARVEST, 1000)) / 1000);
             s.harvests++;
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
             if (fed(tile, 'tasty')) s.tasty[id] = tasty(s, id) + count;
@@ -584,6 +613,7 @@
                 if (siloCount(s) >= siloCap(s)) return golden ? { golden } : no('siloFull');
 
                 const id = tile.crop;
+                const weedy = hasWeeds(s, i, s.time);
                 const count = reap(s, i);
                 s.combo.count = s.time < s.combo.until ? s.combo.count + 1 : 0;
                 s.combo.until = s.time + CONFIG.comboMs;
@@ -592,7 +622,7 @@
                 const coins = Math.floor(owed / 100);
                 s.rest = owed % 100;
                 earn(s, coins);
-                return { crop: id, count, percent, coins, golden, again: tile.crop !== null };
+                return { crop: id, count, percent, coins, golden, weedy, again: tile.crop !== null };
             },
 
             // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else. Fertiliser stays in the soil, and
@@ -608,6 +638,14 @@
                 if (s.golden?.tile === i) nextGolden(s, s.time);
                 setCrop(s, i, null, 0);
                 tile.replant = null;
+                return {};
+            },
+
+            // ["x", tile]: pull the weeds with the Weeder
+            x(s, i) {
+                if (!s.tiles[i] || !hasWeeds(s, i, s.time)) return no('noWeeds');
+                settle(s, i);
+                s.tiles[i].weeds = NO_WEEDS;
                 return {};
             },
 
@@ -700,7 +738,7 @@
                 bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
-                golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0,
+                golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
                 growthUntil: 0, priceUntil: 0,
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], droneDone: { h: 0, t: 0, p: 0, w: 0 },
@@ -790,7 +828,7 @@
         return {
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
-            needs, grownAt, ripeAt, isRipe,
+            needs, grownAt, ripeAt, isRipe, hasWeeds,
             droneCount, isDroneOnSale, droneCost,
             siloCap, siloCount, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };

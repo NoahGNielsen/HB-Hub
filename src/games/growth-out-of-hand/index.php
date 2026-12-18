@@ -84,7 +84,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <button type="button" class="farm-tool" aria-pressed="true" aria-keyshortcuts="1" title="Till, plant and harvest (1)" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> Hand</button>
                         <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
                         <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop or a sprinkler (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
-                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Put down a sprinkler (4)" data-farm-tool="sprinkler" data-farm-hint="sprinkler" hidden><?= hbHubFarmIcon('sprinkler') ?> <span>Sprinkler (<span data-farm-spare>0</span>)</span></button>
+                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
+                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="5" title="Put down a sprinkler (5)" data-farm-tool="sprinkler" data-farm-hint="sprinkler" hidden><?= hbHubFarmIcon('sprinkler') ?> <span>Sprinkler (<span data-farm-spare>0</span>)</span></button>
                     </div>
                     <!-- What just happened, what's on the tile, or what to do next -->
                     <p class="farm-note" aria-live="polite" data-farm-note></p>
