@@ -943,7 +943,13 @@ body:has(> .chat) {
 }
 
 .chat-attachment-save::before {
-  content: "\2193";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/arrow-down.svg") center / contain no-repeat;
 }
 
 .chat-attachment.is-file:hover .chat-attachment-save {
@@ -1081,8 +1087,13 @@ body:has(> .chat) {
 
 /* The arrow is only to look at - the line itself says it's a reply */
 .chat-message-reply-label::before {
-  content: "\21AA\FE0E";
-  content: "\21AA\FE0E" / "";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/reply.svg") center / contain no-repeat;
   margin-right: calc(var(--space-1) + var(--space-px));
 }
 

@@ -502,7 +502,7 @@ function userPicker(dialog, onChange) {
 
             const remove = document.createElement('button');
             remove.type = 'button';
-            remove.textContent = '×';
+            remove.classList.add('ui-close');
             remove.setAttribute('aria-label', `Remove ${userName}`);
             remove.addEventListener('click', () => {
                 picked.delete(userId);
@@ -2639,7 +2639,7 @@ chatPart((signal) => {
         preview.append(ticket);
         const name = element('span', 'chat-tray-name', job.name);
         const info = element('span', 'chat-tray-info');
-        const remove = element('button', 'chat-tray-remove', '×');
+        const remove = element('button', 'chat-tray-remove ui-close');
         remove.type = 'button';
         remove.setAttribute('aria-label', `Remove ${job.name}`);
         remove.title = 'Remove';
