@@ -18,9 +18,13 @@ require_once __DIR__ . '/../../devSite.php';
 const HBHUB_FARM_VERSION = 1; // of the save's shape (version in it)
 
 // A tile's number is row * HBHUB_FARM_STRIDE + column, also while the patch is smaller, so a tile keeps its number when
-// the patch grows. 10x10 is the biggest a field gets.
+// the patch grows. 10x10 is the biggest a field gets, so HBHUB_FARM_SIZES can't go past it without numbering every saved
+// tile again.
 const HBHUB_FARM_STRIDE = 10;
-const HBHUB_FARM_SIZES = [[3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5], [6, 6]]; // [columns, rows] after 0, 1, 2... expansions
+const HBHUB_FARM_SIZES = [ // [columns, rows] after 0, 1, 2... expansions: one for each of More Land's costs
+    [3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5], [6, 6],
+    [7, 6], [7, 7], [8, 7], [8, 8], [9, 8], [9, 9], [10, 9], [10, 10],
+];
 
 // id => unlock: coins earned in all before it can be planted. seed: what one seed costs in the Seed shop
 // (0 is free, but they're still taken there before planting). grow: ms to ripe while wet (dry crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
@@ -62,9 +66,11 @@ const HBHUB_FARM_TASTY_BONUS = 500; // thousandths on top of what the factory pa
 
 // What the shop sells, in the order the player is guided through it. costs: the price of the 1st, 2nd, 3rd... one, and
 // there are no more after the last. The sprinkler's go up 15% each. tools/farm/sim.mjs says how long it takes to buy it all.
+// More Land has one cost for each size after the first in HBHUB_FARM_SIZES: up to 6x6 by 20,000, and from there to 10x10
+// about 35% more each (first picks, not tuned with the sim).
 // The id is also the name of its icon in icons.svg, unless it has an icon.
 const HBHUB_FARM_SHOP = [
-    'land' => ['name' => 'More Land', 'text' => 'One more row or column for your farm', 'costs' => [100, 300, 900, 2700, 8100, 20000]],
+    'land' => ['name' => 'More Land', 'text' => 'One more row or column for your farm', 'costs' => [100, 300, 900, 2700, 8100, 20000, 30000, 40000, 55000, 75000, 100000, 135000, 180000, 240000]],
     'hoe' => ['name' => 'Better Hoe', 'text' => 'Tills two tiles at a time', 'costs' => [150]],
     'sprinkler' => ['name' => 'Sprinkler', 'text' => 'Keeps the 8 tiles around it wet. Takes up a tile', 'costs' => [300, 345, 397, 456, 525, 603, 694, 798]],
     'can' => ['name' => 'Big Watering Can', 'text' => 'Waters three tiles in a row', 'costs' => [400]],
@@ -130,6 +136,7 @@ const HBHUB_FARM_TRADER_PERCENT_MOST = 1000; // the highest sellAt
 const HBHUB_FARM_GOALS = [
     ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['arms', 1], ['silo', 1], ['sprinkler', 2],
     ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['land', 6],
+    ['land', 7], ['land', 8], ['land', 9], ['land', 10], ['land', 11], ['land', 12], ['land', 13], ['land', 14],
 ];
 
 const HBHUB_FARM_SEEDS_AT_ONCE = 100; // the most seeds one purchase gives, as the free ones have no price to stop it

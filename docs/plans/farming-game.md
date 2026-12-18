@@ -103,7 +103,7 @@ The game is drawn in 2.5D. You can scroll between the two views at any time, fro
 | Wheelbarrow | 4,000 | Harvest a whole row by dragging |
 | Compost Bin | 4,000 | Turns crop scraps (free, from every harvest) into Compost (see §6) |
 | Hand Tiller | 15,000 | Tiles re-till themselves after a harvest |
-| Patch expansion | 100 → ×3 each, the last one 20,000 | +1 row or column, 6 times, up to 6×6 |
+| Patch expansion | 100 → ×3 each to 20,000 (6×6), then 30,000 → about ×1.35 each to 240,000 | +1 row or column, 14 times, up to 10×10 (18 Dec 2026: was 6 times, up to 6×6) |
 | Bigger silo | 1,500 | Holds 250 crops instead of 100 |
 
 Sprinklers can be bought several times, costing 15% more each (like Ore Mining Inc.'s buildings). The rest are bought once.
@@ -133,7 +133,7 @@ Sprinklers can be bought several times, costing 15% more each (like Ore Mining I
 | Crop Sprayer | 300,000 | Spreads fertiliser on a whole field | A driver |
 | Grain Silo | 200,000 | Holds 20,000 crops | Nothing |
 | Fields 3 and 4 | 200,000 and 800,000 | More land | Nothing |
-| Bigger fields | 400,000, then 1 million | Every field 8×8, then 10×10 | Nothing |
+| Bigger fields | 400,000, then 1 million | Every field 8×8, then 10×10 (the first field can already grow to 10×10 by itself with Patch expansion) | Nothing |
 | Processing | 500,000 | The first processing buildings (§7) | Nothing |
 | Bunk Beds | 600,000 | Shifts last 4 hours | Nothing |
 
