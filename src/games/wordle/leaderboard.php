@@ -126,7 +126,7 @@ function leaderboardSortUrl(string $language, string $column, string $sort, stri
             <?php endforeach; ?>
         </nav>
 
-        <section class="casino-card casino-board" aria-label="<?= HBHUB_WORDLE_LANGUAGES[$language] ?> leaderboard">
+        <section class="card card-game casino-board" aria-label="<?= HBHUB_WORDLE_LANGUAGES[$language] ?> leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has finished a <?= HBHUB_WORDLE_LANGUAGES[$language] ?> word yet. <a href="/games/wordle/?lang=<?= $language ?>">Be the first!</a></p>
             <?php else: ?>

@@ -141,7 +141,7 @@ if ($mode === 'random') {
         </nav>
 
         <?php if ($mode === 'random' && ($randomLocked || $guestGame !== null)): ?>
-            <section class="casino-card wordle-locked" aria-labelledby="wordle-locked-title" data-wordle-locked<?= $randomLocked ? '' : ' hidden' ?>>
+            <section class="card card-game wordle-locked" aria-labelledby="wordle-locked-title" data-wordle-locked<?= $randomLocked ? '' : ' hidden' ?>>
                 <h2 id="wordle-locked-title">Finish today's word first</h2>
                 <p class="wordle-result-text">
                     Random <?= HBHUB_WORDLE_LANGUAGES[$language] ?> words open once you've played today's
@@ -186,7 +186,7 @@ if ($mode === 'random') {
             </div>
         </div>
 
-        <section class="casino-card wordle-result" aria-labelledby="wordle-result-title" data-wordle-result hidden>
+        <section class="card card-game wordle-result" aria-labelledby="wordle-result-title" data-wordle-result hidden>
             <h2 id="wordle-result-title" data-wordle-result-title></h2>
             <p class="wordle-result-text" data-wordle-result-text></p>
             <div class="casino-actions">
@@ -207,7 +207,7 @@ if ($mode === 'random') {
         <?php endif; ?>
 
         <?php if ($mode === 'daily'): ?>
-        <dialog class="games-dialog" aria-labelledby="wordle-random-title" data-wordle-random-dialog>
+        <dialog class="card games-dialog" aria-labelledby="wordle-random-title" data-wordle-random-dialog>
             <h2 id="wordle-random-title">Want another word?</h2>
             <p>
                 You've played today's <?= HBHUB_WORDLE_LANGUAGES[$language] ?> word, so random words are open: as many
@@ -222,7 +222,7 @@ if ($mode === 'random') {
         <?php endif; ?>
 
         <?php if ($guestGame === null && $mode === 'daily'): ?>
-        <section class="casino-card wordle-stats" aria-labelledby="wordle-stats-title">
+        <section class="card card-game wordle-stats" aria-labelledby="wordle-stats-title">
             <h2 id="wordle-stats-title">Your <?= HBHUB_WORDLE_LANGUAGES[$language] ?> stats</h2>
             <dl class="wordle-numbers">
                 <div><dt>Played</dt><dd data-wordle-stat="played">0</dd></div>
@@ -243,7 +243,7 @@ if ($mode === 'random') {
         </section>
         <?php endif; ?>
 
-        <section class="casino-card casino-rules" aria-labelledby="wordle-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="wordle-rules-title">
             <h2 id="wordle-rules-title">How to play</h2>
             <ul class="casino-rule-list">
                 <li>Guess the word in <?= HBHUB_WORDLE_TRIES ?> tries. Every guess has to be a real <?= HBHUB_WORDLE_LENGTH ?>-letter word<?= $language === 'da' ? ' (any form of it counts, like "huset" or "spist")' : '' ?>.</li>
