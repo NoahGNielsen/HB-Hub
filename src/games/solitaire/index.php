@@ -91,7 +91,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
             </div>
 
-            <section class="casino-card sol-result" aria-labelledby="sol-result-title" data-sol-result hidden>
+            <section class="card card-game sol-result" aria-labelledby="sol-result-title" data-sol-result hidden>
                 <h2 id="sol-result-title">You won!</h2>
                 <p class="sol-result-text" data-sol-result-text></p>
                 <div class="casino-actions">
@@ -100,12 +100,12 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </section>
         </div>
 
-        <section class="casino-card casino-rules" aria-labelledby="sol-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="sol-rules-title">
             <h2 id="sol-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/solitaire/rules.php'; ?>
         </section>
 
-        <dialog class="games-dialog" data-sol-confirm aria-labelledby="sol-confirm-title">
+        <dialog class="card games-dialog" data-sol-confirm aria-labelledby="sol-confirm-title">
             <form method="dialog">
                 <h2 id="sol-confirm-title">Start a new game?</h2>
                 <p>The game you're playing now will be gone, and it counts as played but not won.</p>
