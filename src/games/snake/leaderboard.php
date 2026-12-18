@@ -111,7 +111,7 @@ function leaderboardSortUrl(string $speedKey, string $column, string $sort, stri
 
         <nav class="casino-board-links" aria-label="Speed">
             <?php foreach (HBHUB_SNAKE_SPEEDS as $info): if (!$info['leaderboard']) { continue; } ?>
-                <a class="casino-btn<?= $info['key'] === $speedKey ? ' casino-btn-primary' : '' ?>"
+                <a class="btn btn-compact btn-game <?= $info['key'] === $speedKey ? 'btn-primary' : 'btn-secondary' ?>"
                    href="?<?= htmlspecialchars(http_build_query(['speed' => $info['key'], 'sort' => $sort, 'dir' => $dir])) ?>"<?= $info['key'] === $speedKey ? ' aria-current="page"' : '' ?>><?= $info['name'] ?></a>
             <?php endforeach; ?>
         </nav>

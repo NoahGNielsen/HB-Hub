@@ -62,7 +62,7 @@ if ($guestGame === null) {
         <div class="casino-title-row">
             <h1>Snake</h1>
             <?php if ($guestGame === null): ?>
-                <a class="casino-btn" href="/games/snake/leaderboard">Leaderboard</a>
+                <a class="btn btn-compact btn-game btn-secondary" href="/games/snake/leaderboard">Leaderboard</a>
             <?php endif; ?>
         </div>
         <?php if ($guestGame !== null): ?>
@@ -111,7 +111,7 @@ if ($guestGame === null) {
                     <div class="snake-cover" data-snake-cover data-state="ready">
                         <p class="snake-cover-title" data-snake-cover-title>Ready?</p>
                         <p class="snake-cover-text" role="status" data-snake-cover-text>Press an arrow key or WASD, or swipe, to start.</p>
-                        <button type="button" class="casino-btn casino-btn-primary" data-snake-play>Play</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-snake-play>Play</button>
                     </div>
                 </div>
             </div>
