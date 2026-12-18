@@ -263,7 +263,7 @@
   grid-column: span 2;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .blockfall-bar {
     padding: var(--space-2) var(--space-3);
     gap: var(--space-1-5) var(--space-3);
