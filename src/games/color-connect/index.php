@@ -103,7 +103,7 @@ $ccState = ['current' => hbHubColorConnectCurrent($db, $userId), 'best' => (obje
             </div>
         </div>
 
-        <section class="casino-card cc-result" aria-labelledby="cc-result-title" data-cc-result hidden>
+        <section class="card card-game cc-result" aria-labelledby="cc-result-title" data-cc-result hidden>
             <h2 id="cc-result-title">Solved!</h2>
             <p class="cc-result-text"><span data-cc-result-text></span> <a href="/games/color-connect/leaderboard" data-cc-result-board>See the leaderboard</a></p>
             <div class="casino-actions">
@@ -113,12 +113,12 @@ $ccState = ['current' => hbHubColorConnectCurrent($db, $userId), 'best' => (obje
             </div>
         </section>
 
-        <section class="casino-card casino-rules" aria-labelledby="cc-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="cc-rules-title">
             <h2 id="cc-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/colorConnect/rules.php'; ?>
         </section>
 
-        <dialog class="games-dialog" data-cc-confirm aria-labelledby="cc-confirm-title">
+        <dialog class="card games-dialog" data-cc-confirm aria-labelledby="cc-confirm-title">
             <form method="dialog">
                 <h2 id="cc-confirm-title">Start a new game?</h2>
                 <p data-cc-confirm-text>The game you're playing now will be gone.</p>
