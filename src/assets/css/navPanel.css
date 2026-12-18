@@ -151,6 +151,7 @@ body {
 }
 
 .nav-notifications-panel {
+  box-sizing: content-box;
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
@@ -162,7 +163,6 @@ body {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
   border-radius: 14px;
-  background: var(--secondary);
   color: var(--text);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
   animation: nav-notifications-in 0.12s ease;

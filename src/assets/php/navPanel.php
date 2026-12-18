@@ -105,7 +105,7 @@ $navFeedbackHref = $navOnFeedback
                     <span class="nav-bell-count" aria-hidden="true" data-nav-count="tasks"<?= $navTasks['ready'] === 0 ? ' hidden' : '' ?>><?=
                         $navTasks['ready'] > 9 ? '9+' : $navTasks['ready'] ?></span>
                 </button>
-                <div class="nav-notifications-panel nav-tasks-panel" id="nav-tasks-panel" role="region" aria-label="Tasks" hidden data-tasks-panel>
+                <div class="card card-flush nav-notifications-panel nav-tasks-panel" id="nav-tasks-panel" role="region" aria-label="Tasks" hidden data-tasks-panel>
                     <div class="nav-tasks-head">
                         <h2 class="nav-notifications-title">Tasks</h2>
                         <a class="nav-tasks-more" href="<?= HBHUB_TASKS_HELP ?>">How it works</a>
@@ -121,7 +121,7 @@ $navFeedbackHref = $navOnFeedback
                     <img class="nav-icon" src="/assets/images/icons/<?= $navUnread > 0 ? 'notification.png' : 'no-notification.png' ?>" alt="" data-notifications-icon>
                     <span class="nav-bell-count" aria-hidden="true" data-notifications-count<?= $navUnread === 0 ? ' hidden' : '' ?>><?= $navUnread > 9 ? '9+' : $navUnread ?></span>
                 </button>
-                <div class="nav-notifications-panel" id="nav-notifications-panel" role="region" aria-label="Notifications" hidden data-notifications-panel>
+                <div class="card card-flush nav-notifications-panel" id="nav-notifications-panel" role="region" aria-label="Notifications" hidden data-notifications-panel>
                     <h2 class="nav-notifications-title">Notifications</h2>
                     <ul class="nav-notifications-list" data-notifications-list></ul>
                     <p class="nav-notifications-empty" data-notifications-empty>Loading…</p>
