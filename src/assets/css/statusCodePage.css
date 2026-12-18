@@ -1,7 +1,7 @@
 /* Status code pages (400, 404, 503, ...) */
 .status-page {
   max-width: 480px;
-  margin: 80px auto;
+  margin: calc(var(--space-10) * 2) auto;
   padding: calc(2 * var(--space-5)) calc(var(--space-4) + var(--space-3));
   text-align: center;
   animation: status-page-in 0.3s ease;
@@ -9,7 +9,7 @@
 
 .status-code {
   margin: 0;
-  font-size: clamp(4.5rem, 20vw, 7rem);
+  font-size: clamp(calc(var(--font-base) * 4.5), 20vw, calc(var(--font-base) * 7));
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -17,8 +17,8 @@
 }
 
 .status-page h1 {
-  margin: 12px 0 10px;
-  font-size: 1.6rem;
+  margin: var(--space-3) 0 var(--space-2-5);
+  font-size: var(--font-xl);
   font-weight: 700;
 }
 
@@ -41,7 +41,7 @@
 
 @media (max-width: 520px) {
   .status-page {
-    margin: 40px 16px;
+    margin: var(--space-10) var(--space-4);
     padding: var(--space-8) var(--space-5);
   }
 }
