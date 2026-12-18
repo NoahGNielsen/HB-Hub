@@ -123,7 +123,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="lobby lobby-blackjack" data-bj-lobby data-seated="<?= $lobbyRoom !== null ? '1' : '0' ?>">
-        <a class="lobby-back" href="/casino/">&larr; Casino</a>
+        <a class="lobby-back" href="/casino/"><?= hbHubIcon('arrow-left') ?> Casino</a>
         <header class="lobby-hero">
             <div class="lobby-hero-icon">
                 <svg viewBox="0 0 64 64" aria-hidden="true">
