@@ -6,17 +6,17 @@
    small things (seat dots, the stripe on a table's row). */
 .lobby {
   --lobby-from: #2b3442;
-  --lobby-to: #161a21;
+  --lobby-to: var(--nav-bg);
   --lobby-pattern: none;
   --lobby-tint: var(--accent);
-  --lobby-live: #2fa36b;
+  --lobby-live: var(--success);
   --lobby-busy: #f0a01f;
   --lobby-line: color-mix(in srgb, var(--text) 8%, transparent);
-  --casino-up: #2fa36b; /* for casino.css's errors and alerts, set on .casino there */
-  --casino-down: #d64545;
+  --casino-up: var(--success); /* for casino.css's errors and alerts, set on .casino there */
+  --casino-down: var(--loss);
   max-width: 1120px;
-  margin: 32px auto 48px;
-  padding: 0 16px;
+  margin: var(--space-8) auto var(--space-12);
+  padding: 0 var(--space-4);
   box-sizing: border-box;
   font-variant-numeric: lining-nums; /* Raleway's numbers are old-style, and a lobby is mostly counts and bets */
 }
@@ -26,7 +26,7 @@
 .lobby-chess,
 .lobby-uno,
 .lobby-doodle {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 .lobby [hidden] {
@@ -37,7 +37,7 @@
 .lobby-blackjack {
   --lobby-from: #17804f;
   --lobby-to: #0a3a24;
-  --lobby-pattern: radial-gradient(ellipse 70% 90% at 75% -10%, rgba(255, 255, 255, 0.2), transparent 70%);
+  --lobby-pattern: radial-gradient(ellipse 70% 90% at 75% -10%, rgb(var(--white-rgb) / 20%), transparent 70%);
   --lobby-tint: #34c27a;
 }
 
@@ -52,14 +52,14 @@
   --lobby-from: #c8102e;
   --lobby-to: #560716;
   /* The squares round the edge of a Matador board */
-  --lobby-pattern: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 64px);
+  --lobby-pattern: repeating-linear-gradient(90deg, rgb(var(--white-rgb) / 7%) 0 2px, transparent 2px 64px);
   --lobby-tint: #f0485c;
 }
 
 .lobby-chess {
   --lobby-from: #6e4c2f;
   --lobby-to: #21170f;
-  --lobby-pattern: repeating-conic-gradient(rgba(255, 255, 255, 0.07) 0 25%, transparent 0 50%) 0 0 / 56px 56px;
+  --lobby-pattern: repeating-conic-gradient(rgb(var(--white-rgb) / 7%) 0 25%, transparent 0 50%) 0 0 / 56px 56px;
   --lobby-tint: #e0ad74;
 }
 
@@ -76,16 +76,16 @@
   --lobby-from: #ff5d8f;
   --lobby-to: #5a24a0;
   /* Dotted paper */
-  --lobby-pattern: radial-gradient(rgba(255, 255, 255, 0.14) 1.5px, transparent 1.5px) 0 0 / 18px 18px;
+  --lobby-pattern: radial-gradient(rgb(var(--white-rgb) / 14%) 1.5px, transparent 1.5px) 0 0 / 18px 18px;
   --lobby-tint: #ffd23f;
 }
 
 /* The way back to the casino or the games */
 .lobby-back {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3-5);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   color: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -101,16 +101,16 @@
 /* The header */
 .lobby-hero {
   position: relative;
-  padding: 32px 36px;
+  padding: var(--space-8) calc(var(--space-3) * 3);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 28px;
+  gap: var(--space-7);
   overflow: hidden;
-  border-radius: calc(var(--radius) + 4px);
+  border-radius: calc(var(--radius) + var(--space-1));
   background: var(--lobby-pattern), linear-gradient(135deg, var(--lobby-from), var(--lobby-to));
-  color: #fff;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  color: var(--white);
+  box-shadow: 0 12px 40px var(--shadow-soft);
 }
 
 .lobby-hero-icon {
@@ -118,9 +118,9 @@
   height: 96px;
   display: grid;
   place-items: center;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  border-radius: calc(var(--radius) + var(--space-2));
+  background: rgb(var(--white-rgb) / 14%);
+  box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 18%);
 }
 
 .lobby-hero-icon svg {
@@ -134,7 +134,7 @@
 
 .lobby-hero h1 {
   margin: 0;
-  font-size: 2.6rem;
+  font-size: var(--font-display);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -142,64 +142,64 @@
 
 .lobby-tagline {
   max-width: 56ch;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   line-height: 1.5;
   opacity: 0.88;
 }
 
 /* The game's facts under the tagline, like "2-4 players" */
 .lobby-facts {
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .lobby-facts li {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.22);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  font-size: 0.85rem;
+  padding: calc(var(--space-1) + var(--space-px)) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: rgb(var(--black-rgb) / 22%);
+  box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 14%);
+  font-size: var(--font-caption);
   font-weight: 700;
 }
 
 .lobby-hero-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .lobby-hero-actions .btn {
   padding: var(--space-2-5) var(--space-4-5);
   border: none;
   border-radius: var(--radius-control);
-  background: rgb(255 255 255 / 14%);
-  box-shadow: inset 0 0 0 var(--space-px) rgb(255 255 255 / 20%);
-  color: white;
+  background: rgb(var(--white-rgb) / 14%);
+  box-shadow: inset 0 0 0 var(--space-px) rgb(var(--white-rgb) / 20%);
+  color: var(--white);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .lobby-hero-actions .btn:hover {
-  background: rgb(255 255 255 / 24%);
+  background: rgb(var(--white-rgb) / 24%);
 }
 
 .lobby-hero-actions .btn:focus-visible {
-  outline-color: white;
+  outline-color: var(--white);
 }
 
 /* Messages under the header ("That table isn't there anymore.", Doodle Chain's beta note, Matador's stopped game) */
 .lobby-notes {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .lobby-notes:has(> *) {
-  margin-top: 20px;
+  margin-top: var(--space-5);
 }
 
 .lobby-notes .casino-alert {
@@ -213,33 +213,33 @@
 
 .lobby h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--font-intro);
   font-weight: 700;
 }
 
 .lobby-panel-head {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .lobby-hint {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   line-height: 1.45;
   opacity: 0.75;
 }
 
 /* The table or game the user is at, and Matador's saved game: a strip right under the header */
 .lobby-current {
-  margin-top: 20px;
+  margin-top: var(--space-5);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px 24px;
+  gap: var(--space-4) var(--space-6);
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, var(--secondary)), var(--secondary) 70%);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent);
 }
@@ -248,11 +248,11 @@
   min-width: 0;
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: var(--space-3-5);
 }
 
 .lobby-current-text h2 {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .lobby-current-name {
@@ -264,7 +264,7 @@
   flex: none;
   width: 12px;
   height: 12px;
-  margin-top: 5px;
+  margin-top: calc(var(--space-1) + var(--space-px));
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
@@ -290,7 +290,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .lobby-actions form {
@@ -303,26 +303,26 @@
 
 /* The forms on the right and the lists on the left. On small screens they go under each other, the forms first */
 .lobby-body {
-  margin-top: 24px;
+  margin-top: var(--space-6);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   grid-template-areas: "lists side";
   align-items: start;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 .lobby-side {
   grid-area: side;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .lobby-lists {
   grid-area: lists;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 /* The forms are switched off while the user is at a table */
@@ -341,12 +341,12 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .lobby-form + .lobby-form,
 .lobby-form .lobby-submit {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .lobby-submit {
@@ -355,18 +355,18 @@
 
 /* A line of text under a form, like Baccarat's "Or join one of the public tables" */
 .lobby-form-note {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 .lobby-code {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .lobby-code .input {
   flex: 1;
   min-width: 0;
-  font-size: 1.25rem;
+  font-size: var(--font-subheading);
   font-weight: 800;
   letter-spacing: 0.25em;
   text-align: center;
@@ -380,11 +380,11 @@
 
 /* "or" between the join code and playing solo */
 .lobby-or {
-  margin: 16px 0 4px;
+  margin: var(--space-4) 0 var(--space-1);
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 0.8rem;
+  gap: var(--space-3);
+  font-size: var(--font-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -403,24 +403,24 @@
 /* Who can join: a tile for each choice */
 .lobby-choices {
   min-width: 0;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   border: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .lobby-choices legend {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .lobby-option {
-  padding: 12px 14px;
+  padding: var(--space-3) var(--space-3-5);
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  border-radius: 12px;
+  gap: var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
   box-shadow: inset 0 0 0 2px transparent;
   line-height: 1.35;
@@ -439,50 +439,50 @@
 
 .lobby-option:has(input:focus-visible) {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .lobby-option input {
   flex: none;
   width: 18px;
   height: 18px;
-  margin: 1px 0 0;
+  margin: var(--space-px) 0 0;
   accent-color: var(--accent);
 }
 
 .lobby-option-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .lobby-option-text .lobby-hint {
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
 }
 
 /* The minimum bet: a row of chips to pick from */
 .lobby-bets {
   min-width: 0;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   border: none;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .lobby-bets legend {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .lobby-bet {
   position: relative;
-  padding: 10px 6px;
+  padding: var(--space-2-5) var(--space-1-5);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  border-radius: 999px;
+  gap: var(--space-1-5);
+  border-radius: var(--radius-pill);
   background: var(--background);
   box-shadow: inset 0 0 0 2px transparent;
   font-weight: 800;
@@ -508,7 +508,7 @@
 
 .lobby-bet:has(input:focus-visible) {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .lobby-bet img {
@@ -517,12 +517,12 @@
 }
 
 .lobby-side .games-warning {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 /* The lists of tables */
 .lobby-list {
-  scroll-margin-top: calc(var(--nav-top-h, 0px) + 16px);
+  scroll-margin-top: calc(var(--nav-top-h, 0px) + var(--space-4));
 }
 
 /* With no invites, the invites go under the public tables (the lobby's JS sets is-empty) */
@@ -532,11 +532,11 @@
 
 .lobby-count {
   min-width: 1.6em;
-  padding: 2px 8px;
+  padding: var(--space-0-5) var(--space-2);
   box-sizing: border-box;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--background);
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -550,8 +550,8 @@
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
+  gap: var(--space-2);
+  font-size: var(--font-sm);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -571,7 +571,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
   list-style: none;
 }
 
@@ -581,15 +581,15 @@
 
 /* The name over the details, the button on the right */
 .lobby-room {
-  padding: 14px 16px 14px 20px;
+  padding: var(--space-3-5) var(--space-4) var(--space-3-5) var(--space-5);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "text button" "info button";
   align-items: center;
-  gap: 8px 20px;
+  gap: var(--space-2) var(--space-5);
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -619,7 +619,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-0-75);
 }
 
 .lobby-room-name {
@@ -628,7 +628,7 @@
 }
 
 .lobby-room-meta {
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   opacity: 0.7;
 }
 
@@ -641,8 +641,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
-  font-size: 0.85rem;
+  gap: var(--space-2) var(--space-3-5);
+  font-size: var(--font-caption);
 }
 
 .lobby-room form {
@@ -663,7 +663,7 @@
 .lobby-seats {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -671,7 +671,7 @@
 
 .lobby-seat-dots {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* Lots of seats (Doodle Chain's 20) go in rows of 10 */
@@ -694,11 +694,11 @@
 }
 
 .lobby-tag {
-  padding: 3px 10px;
+  padding: var(--space-0-75) var(--space-2-5);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  border-radius: 999px;
+  gap: var(--space-1-5);
+  border-radius: var(--radius-pill);
   background: var(--secondary);
   font-weight: 700;
   white-space: nowrap;
@@ -713,7 +713,7 @@
 .lobby-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   font-weight: 700;
   white-space: nowrap;
   color: var(--lobby-live);
@@ -734,10 +734,10 @@
 /* What a list says when it's empty (or still loading) */
 .lobby-empty {
   margin: 0;
-  padding: 22px 16px;
+  padding: calc(var(--space-5) + var(--space-0-5)) var(--space-4);
   border: 2px dashed var(--lobby-line);
-  border-radius: 12px;
-  font-size: 0.9rem;
+  border-radius: var(--radius-md);
+  font-size: var(--font-ui);
   line-height: 1.45;
   text-align: center;
   opacity: 0.75;
@@ -745,18 +745,18 @@
 
 /* The rules */
 .lobby-rules {
-  margin-top: 24px;
-  scroll-margin-top: calc(var(--nav-top-h, 0px) + 16px);
+  margin-top: var(--space-6);
+  scroll-margin-top: calc(var(--nav-top-h, 0px) + var(--space-4));
 }
 
 .lobby-rules .casino-rule-list {
   columns: 2 320px;
-  column-gap: 40px;
+  column-gap: var(--space-10);
   display: block;
 }
 
 .lobby-rules .casino-rule-list li {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   break-inside: avoid;
 }
 
@@ -785,19 +785,19 @@
 
 @media (max-width: 600px) {
   .lobby {
-    margin-top: 16px;
+    margin-top: var(--space-4);
   }
 
   .lobby-hero {
-    padding: 24px 20px;
+    padding: var(--space-6) var(--space-5);
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    gap: var(--space-4-5);
   }
 
   .lobby-hero-icon {
     width: 64px;
     height: 64px;
-    border-radius: 18px;
+    border-radius: calc(var(--radius) + var(--space-0-5));
   }
 
   .lobby-hero-icon svg {
@@ -806,7 +806,7 @@
   }
 
   .lobby-hero h1 {
-    font-size: 2rem;
+    font-size: var(--font-heading);
   }
 
   .lobby-hero-actions .btn {
