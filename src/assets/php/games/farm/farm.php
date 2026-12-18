@@ -91,7 +91,7 @@ const HBHUB_FARM_DRONES = [
     'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, twice as fast as a Farm Drone', 'jobs' => ['t'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
-    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'Puts the fertiliser you last put on a tile there again, from yours', 'jobs' => ['f'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250]],
+    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts back the fertiliser you last put on that tile', 'jobs' => ['f'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250]],
 ];
 // How long the drones go on after the player's last move, also with the game closed. Then they wait until the next move.
 // Like the draft's 2-hour shifts: a night away isn't worth more than an evening of playing, and it's never more than this
