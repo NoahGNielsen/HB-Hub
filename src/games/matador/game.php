@@ -282,7 +282,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
             </div>
 
             <aside class="mt-side">
-                <section class="mt-panel" aria-label="Your moves">
+                <section class="card card-panel" aria-label="Your moves">
                     <p class="mt-message" role="alert" data-mt-message></p>
                     <div class="mt-actions" data-mt-actions></div>
                     <!-- Trading, while the game is played (matadorGame.js): the button opens the dialog to offer one. While
@@ -300,38 +300,38 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
                     </div>
                 </section>
 
-                <section class="mt-panel" aria-labelledby="mt-players-title">
+                <section class="card card-panel" aria-labelledby="mt-players-title">
                     <h2 class="mt-panel-title" id="mt-players-title">Players</h2>
                     <ol class="mt-players" data-mt-players></ol>
                     <p class="mt-hint" data-mt-bank></p>
                 </section>
 
-                <section class="mt-panel" aria-labelledby="mt-chat-title"<?= $isWatching ? ' hidden' : '' ?>>
+                <section class="card card-panel" aria-labelledby="mt-chat-title"<?= $isWatching ? ' hidden' : '' ?>>
                     <h2 class="mt-panel-title" id="mt-chat-title">Chat</h2>
                     <ol class="mt-chat" aria-live="polite" data-mt-chat></ol>
                     <p class="mt-hint" data-mt-chat-empty>Nothing written yet. Say hi!</p>
                     <p class="mt-message" role="alert" data-mt-chat-message></p>
                     <form class="mt-chat-form casino-inline" data-mt-chat-form>
                         <label class="games-visually-hidden" for="mt-chat-text">Message</label>
-                        <input type="text" id="mt-chat-text" class="casino-input" maxlength="<?= HBHUB_MATADOR_CHAT_MAX ?>"
+                        <input type="text" id="mt-chat-text" class="input input-compact input-solid" maxlength="<?= HBHUB_MATADOR_CHAT_MAX ?>"
                                placeholder="Write a message" autocomplete="off" required data-mt-chat-text data-mentions="[]">
                         <button type="submit" class="btn btn-compact btn-game btn-primary">Send</button>
                     </form>
                 </section>
 
-                <section class="mt-panel" aria-labelledby="mt-log-title">
+                <section class="card card-panel" aria-labelledby="mt-log-title">
                     <h2 class="mt-panel-title" id="mt-log-title">What happened</h2>
                     <ol class="mt-log" data-mt-log></ol>
                 </section>
 
-                <details class="mt-panel mt-rules">
+                <details class="card card-panel mt-rules">
                     <summary class="mt-panel-title">Rules</summary>
                     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/matador/rules.php'; ?>
                 </details>
             </aside>
         </div>
 
-        <dialog class="games-dialog mt-deed" aria-labelledby="mt-deed-title" data-mt-deed>
+        <dialog class="card games-dialog mt-deed" aria-labelledby="mt-deed-title" data-mt-deed>
             <div class="mt-deed-head" data-mt-deed-head>
                 <p class="mt-deed-kind" data-mt-deed-kind></p>
                 <h2 id="mt-deed-title" data-mt-deed-title></h2>
@@ -345,22 +345,22 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
             </div>
         </dialog>
 
-        <dialog class="games-dialog mt-trade" aria-labelledby="mt-trade-title" data-mt-trade-dialog>
+        <dialog class="card games-dialog mt-trade" aria-labelledby="mt-trade-title" data-mt-trade-dialog>
             <h2 id="mt-trade-title">Offer a trade</h2>
             <label class="casino-label" for="mt-trade-with">Trade with</label>
-            <select id="mt-trade-with" class="casino-input" data-mt-trade-with></select>
+            <select id="mt-trade-with" class="input input-compact input-solid" data-mt-trade-with></select>
             <div class="mt-trade-sides">
                 <fieldset class="mt-trade-side">
                     <legend class="casino-label">You give</legend>
                     <div class="mt-trade-fields" data-mt-trade-give></div>
-                    <label class="mt-trade-amount">Money <input type="number" class="casino-input" min="0" step="50" value="0" inputmode="numeric" data-mt-trade-give-cash></label>
-                    <label class="mt-trade-amount" data-mt-trade-give-cards-row>"Benådet" cards <input type="number" class="casino-input" min="0" max="2" value="0" data-mt-trade-give-cards></label>
+                    <label class="mt-trade-amount">Money <input type="number" class="input input-compact input-solid" min="0" step="50" value="0" inputmode="numeric" data-mt-trade-give-cash></label>
+                    <label class="mt-trade-amount" data-mt-trade-give-cards-row>"Benådet" cards <input type="number" class="input input-compact input-solid" min="0" max="2" value="0" data-mt-trade-give-cards></label>
                 </fieldset>
                 <fieldset class="mt-trade-side">
                     <legend class="casino-label">You get</legend>
                     <div class="mt-trade-fields" data-mt-trade-get></div>
-                    <label class="mt-trade-amount">Money <input type="number" class="casino-input" min="0" step="50" value="0" inputmode="numeric" data-mt-trade-get-cash></label>
-                    <label class="mt-trade-amount" data-mt-trade-get-cards-row>"Benådet" cards <input type="number" class="casino-input" min="0" max="2" value="0" data-mt-trade-get-cards></label>
+                    <label class="mt-trade-amount">Money <input type="number" class="input input-compact input-solid" min="0" step="50" value="0" inputmode="numeric" data-mt-trade-get-cash></label>
+                    <label class="mt-trade-amount" data-mt-trade-get-cards-row>"Benådet" cards <input type="number" class="input input-compact input-solid" min="0" max="2" value="0" data-mt-trade-get-cards></label>
                 </fieldset>
             </div>
             <p class="mt-hint">Properties with houses or hotels in their colour can't be traded until those are sold.</p>
@@ -374,7 +374,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
         <!-- An offer someone made the player pops up here, one at a time (matadorGame.js). Minimizing it (the button or
              Esc) puts it in the tray below; from then on it runs out after <?= HBHUB_MATADOR_TRADE_SECONDS ?> seconds
              unless it's answered, also when it's opened again. -->
-        <dialog class="games-dialog mt-offer" aria-labelledby="mt-offer-title" data-mt-offer-dialog>
+        <dialog class="card games-dialog mt-offer" aria-labelledby="mt-offer-title" data-mt-offer-dialog>
             <div class="mt-offer-head">
                 <h2 id="mt-offer-title" data-mt-offer-title>Trade offer</h2>
                 <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon mt-offer-minimize" aria-label="Minimize" title="Minimize" data-mt-offer-minimize>
@@ -402,11 +402,11 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
         <!-- The minimized offers, in the corner of the screen, each with the time it has left. Clicking one opens it again. -->
         <section class="mt-offer-tray" aria-label="Minimized trade offers" data-mt-offer-tray hidden></section>
 
-        <dialog class="games-dialog mt-invite" aria-labelledby="mt-invite-title" data-mt-invite-dialog>
+        <dialog class="card games-dialog mt-invite" aria-labelledby="mt-invite-title" data-mt-invite-dialog>
             <h2 id="mt-invite-title" data-mt-invite-title>Invite people</h2>
             <p data-mt-invite-text></p>
             <label class="casino-label" for="mt-invite-search">Find people</label>
-            <input type="search" id="mt-invite-search" class="casino-input" placeholder="Search by name" autocomplete="off" data-mt-invite-search>
+            <input type="search" id="mt-invite-search" class="input input-compact input-solid" placeholder="Search by name" autocomplete="off" data-mt-invite-search>
             <ul class="mt-invite-list" data-mt-invite-list></ul>
             <p class="mt-hint" role="status" data-mt-invite-status></p>
             <div class="games-dialog-actions">
@@ -416,7 +416,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
 
         <!-- The room's settings: the host changes them before the game starts, everyone else (and the host once it has
              started) only sees them. matadorGame.js fills in the choices from the game and sends them as "settings". -->
-        <dialog class="games-dialog mt-settings" aria-labelledby="mt-settings-title" data-mt-settings-dialog>
+        <dialog class="card games-dialog mt-settings" aria-labelledby="mt-settings-title" data-mt-settings-dialog>
             <form method="dialog" data-mt-settings-form>
                 <h2 id="mt-settings-title">Room settings</h2>
                 <p class="mt-hint" data-mt-settings-text></p>
@@ -495,7 +495,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
             </form>
         </dialog>
 
-        <dialog class="games-dialog" aria-labelledby="mt-confirm-title" data-mt-confirm>
+        <dialog class="card games-dialog" aria-labelledby="mt-confirm-title" data-mt-confirm>
             <h2 id="mt-confirm-title" data-mt-confirm-title></h2>
             <p data-mt-confirm-text></p>
             <div class="games-dialog-actions">

@@ -106,7 +106,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
             Win % is only shown from <?= LEADERBOARD_RANKED_GAMES ?> games, so one lucky game doesn't top the board.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has finished a game yet. <a href="/games/matador/">Be the first!</a></p>
             <?php else: ?>
