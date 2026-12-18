@@ -140,32 +140,32 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
             </section>
 
             <aside class="uno-side">
-                <section class="uno-panel" aria-label="The game">
+                <section class="card card-panel" aria-label="The game">
                     <p class="uno-status" role="status" data-uno-status>Loading the game…</p>
                     <p class="uno-message" role="alert" data-uno-message></p>
                     <div class="uno-actions" data-uno-actions></div>
                 </section>
 
-                <section class="uno-panel" aria-labelledby="uno-log-title">
+                <section class="card card-panel" aria-labelledby="uno-log-title">
                     <h2 class="uno-panel-title" id="uno-log-title">What happened</h2>
                     <ol class="uno-log" data-uno-log></ol>
                     <p class="uno-hint" data-uno-log-empty>Nothing yet.</p>
                 </section>
 
-                <section class="uno-panel" aria-labelledby="uno-chat-title"<?= $isWatching ? ' hidden' : '' ?>>
+                <section class="card card-panel" aria-labelledby="uno-chat-title"<?= $isWatching ? ' hidden' : '' ?>>
                     <h2 class="uno-panel-title" id="uno-chat-title">Chat</h2>
                     <ol class="uno-chat" aria-live="polite" data-uno-chat></ol>
                     <p class="uno-hint" data-uno-chat-empty>Nothing written yet. Say hi!</p>
                     <p class="uno-message" role="alert" data-uno-chat-message></p>
                     <form class="uno-chat-form casino-inline" data-uno-chat-form>
                         <label class="games-visually-hidden" for="uno-chat-text">Message</label>
-                        <input type="text" id="uno-chat-text" class="casino-input" maxlength="<?= HBHUB_UNO_CHAT_MAX ?>"
+                        <input type="text" id="uno-chat-text" class="input input-compact input-solid" maxlength="<?= HBHUB_UNO_CHAT_MAX ?>"
                                placeholder="Write a message" autocomplete="off" required data-uno-chat-text data-mentions="[]">
                         <button type="submit" class="btn btn-compact btn-game btn-primary">Send</button>
                     </form>
                 </section>
 
-                <details class="uno-panel uno-rules">
+                <details class="card card-panel uno-rules">
                     <summary class="uno-panel-title">Rules</summary>
                     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/uno/rules.php'; ?>
                 </details>
@@ -173,7 +173,7 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
         </div>
 
         <!-- Picking the colour for a wild card -->
-        <dialog class="games-dialog uno-colours" aria-labelledby="uno-colours-title" data-uno-colours>
+        <dialog class="card games-dialog uno-colours" aria-labelledby="uno-colours-title" data-uno-colours>
             <h2 id="uno-colours-title">Choose a colour</h2>
             <div class="uno-colour-choices">
                 <?php foreach (HBHUB_UNO_COLOUR_NAMES as $colour => $name): ?>
@@ -187,7 +187,7 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
 
         <!-- The game's settings: the host changes them while no game is being played, everyone else (and the host
              during a game) only sees them. unoGame.js fills in the choices from the game and sends them as "settings". -->
-        <dialog class="games-dialog uno-settings" aria-labelledby="uno-settings-title" data-uno-settings-dialog>
+        <dialog class="card games-dialog uno-settings" aria-labelledby="uno-settings-title" data-uno-settings-dialog>
             <form method="dialog" data-uno-settings-form>
                 <h2 id="uno-settings-title">Game settings</h2>
                 <p class="uno-hint" data-uno-settings-text></p>
@@ -246,11 +246,11 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
             </form>
         </dialog>
 
-        <dialog class="games-dialog uno-invite" aria-labelledby="uno-invite-title" data-uno-invite-dialog>
+        <dialog class="card games-dialog uno-invite" aria-labelledby="uno-invite-title" data-uno-invite-dialog>
             <h2 id="uno-invite-title">Invite someone</h2>
             <p data-uno-invite-text></p>
             <label class="casino-label" for="uno-invite-search">Find people</label>
-            <input type="search" id="uno-invite-search" class="casino-input" placeholder="Search by name" autocomplete="off" data-uno-invite-search>
+            <input type="search" id="uno-invite-search" class="input input-compact input-solid" placeholder="Search by name" autocomplete="off" data-uno-invite-search>
             <ul class="uno-invite-list" data-uno-invite-list></ul>
             <p class="uno-hint" role="status" data-uno-invite-status></p>
             <div class="games-dialog-actions">
@@ -258,7 +258,7 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
             </div>
         </dialog>
 
-        <dialog class="games-dialog" aria-labelledby="uno-confirm-title" data-uno-confirm>
+        <dialog class="card games-dialog" aria-labelledby="uno-confirm-title" data-uno-confirm>
             <h2 id="uno-confirm-title" data-uno-confirm-title></h2>
             <p data-uno-confirm-text></p>
             <div class="games-dialog-actions">

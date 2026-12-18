@@ -109,7 +109,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
             everyone else's hands: Points is all of them together, and Best win the most in one game.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has finished a game yet. <a href="/games/uno/">Be the first!</a></p>
             <?php else: ?>

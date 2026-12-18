@@ -779,12 +779,6 @@
   gap: 16px;
 }
 
-.uno-panel {
-  padding: 18px 20px;
-  border-radius: var(--radius);
-  background: var(--secondary);
-}
-
 .uno-panel-title {
   margin: 0 0 10px;
   font-size: 1rem;
