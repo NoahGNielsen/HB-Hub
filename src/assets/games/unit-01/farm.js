@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser with their shops, the silo and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser with their shops, the Drone shop, the silo and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -20,7 +20,7 @@
 //
 // What the player is told goes in three places: the line by the tools (data-farm-note) says what just happened, what's on
 // a tile and what to do next (see "Tips"), the site's .toast in the corner what's worth more than that (a golden crop, a
-// new crop, welcome back), and the line on the picture (data-farm-status) only that the loading or saving has trouble.
+// new crop or drone, welcome back and what the drones did meanwhile), and the line on the picture (data-farm-status) only that the loading or saving has trouble.
 (() => {
     const root = document.querySelector('[data-farm]');
     if (!root) return;
@@ -28,6 +28,7 @@
     const CONFIG = JSON.parse(root.dataset.config);
     const CROPS = CONFIG.crops;
     const FERTILISERS = CONFIG.fertilisers;
+    const DRONES = CONFIG.drones;
     const SHOP = CONFIG.shop;
     const R = hbHubFarmRules(CONFIG);
     const find = (name) => root.querySelector(`[data-farm-${name}]`);
@@ -43,7 +44,7 @@
     const AWAY_MS = 600000; // gone for longer than this gets a welcome back
     const LIST = new Intl.ListFormat('en-GB'); // "wheat, corn and onion"
     const STEADY = 20; // thousandths a price can have moved since the last round and still be called steady
-    const PACKS = [1, 10, 100]; // how many each button in the Seed shop and the Fertiliser shop buys, up to HBHUB_FARM_SEEDS_AT_ONCE in farm.php for the seeds
+    const PACKS = [1, 10, 100]; // how many each button in the Seed shop and the Fertiliser shop buys (the Drone shop has one button), up to HBHUB_FARM_SEEDS_AT_ONCE in farm.php for the seeds
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
 
     const SAVE_URL = '/games/growth-out-of-hand/save';
@@ -98,6 +99,7 @@
 
     const number = (value) => value.toLocaleString('en-US');
     const plural = (count, one) => `${number(count)} ${one}${count === 1 ? '' : 's'}`;
+    const aOrAn = (name) => `${/^[AEIOU]/i.test(name) ? 'an' : 'a'} ${name}`;
 
     /** 45 s, 1 min 30 s, 8 h */
     function duration(ms) {
@@ -725,8 +727,8 @@
         });
     }
 
-    // The Seed shop and the Fertiliser shop: a row for each thing that's open, with a button for each of PACKS, and the next one
-    // to open. Only written while their popup is open
+    // The Seed shop, the Fertiliser shop and the Drone shop: a row for each thing that's open, with a button for each of PACKS
+    // (one with its price in the Drone shop), and the next one to open. Only written while their popup is open
 
     function buySeeds(id, count) {
         if (act('g', id, count)) {
@@ -745,12 +747,15 @@
         render();
     }
 
-    /** One row. price: what one costs, 0 for free. named(count): what that many are called, for screen readers. */
-    function makePackRow(picture, price, named, onBuy) {
+    /**
+     * One row. price: what one costs, 0 for free. named(count): what that many are called, for screen readers. counts: how
+     * many each button buys.
+     */
+    function makePackRow(picture, price, named, onBuy, counts = PACKS) {
         const row = make('div', '', 'farm-pack-row');
         row.append(picture, ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
         const packs = make('div', '', 'farm-packs');
-        for (const count of PACKS) {
+        for (const count of counts) {
             const button = make('button', `Buy ${count}`, 'casino-btn');
             button.type = 'button';
             button.dataset.price = count * price;
@@ -764,10 +769,10 @@
         return row;
     }
 
-    /** Fills one in. A thing that isn't open yet only says what it is and when it opens. */
-    function writePackRow(row, { name, isOpen, owned, unlock, text }) {
+    /** Fills one in. A thing that isn't open yet only says what it is and when it opens. soldOut: no buttons, as there are no more. */
+    function writePackRow(row, { name, isOpen, owned, unlock, text, soldOut = false }) {
         row.classList.toggle('is-locked', !isOpen);
-        row.querySelector('.farm-packs').hidden = !isOpen;
+        row.querySelector('.farm-packs').hidden = !isOpen || soldOut;
         for (const button of row.querySelectorAll('button')) button.disabled = state.coins < button.dataset.price;
         write(row, {
             'farm-item-name': name,
@@ -801,6 +806,57 @@
             (count) => `${number(count)} ${FERTILISERS[id].name}`, (count) => buyFertiliser(id, count)), (row, id) => {
             const { name, price, text, unlock } = FERTILISERS[id];
             writePackRow(row, { name, unlock, isOpen: open.includes(id), owned: state.fertilisers[id], text: `${plural(price, 'coin')} each · ${text}` });
+        });
+    }
+
+    let openDrones = null; // the ones the Drone shop sold the last time it was drawn, to tell about a new one
+
+    function buyDrone(id) {
+        const isFirst = state.drones.length === 0;
+        if (act('r', id)) {
+            say(`You got ${aOrAn(DRONES[id].name)}. It starts work in a moment.`);
+            if (isFirst) {
+                toast(`Your first drone is at work! On each tile it plants the crop you last planted there again, with your seeds. Its battery lasts ${duration(CONFIG.droneBatteryMs)} after your last move.`);
+            }
+        }
+        render();
+    }
+
+    /** The batteries' line: how long they have left, or that they wait for the next move. */
+    function batteryText(now) {
+        const left = state.lastAction + CONFIG.droneBatteryMs - now;
+        return left > 0
+            ? `The batteries last ${duration(left)} more, and every move charges them again.`
+            : 'The batteries are flat. Your next move charges them again.';
+    }
+
+    function renderDroneShop() {
+        const sold = Object.keys(DRONES);
+        const open = sold.filter((id) => R.isDroneOnSale(state, id));
+        const opened = open.filter((id) => openDrones && !openDrones.includes(id));
+        if (opened.length === 1) toast(`New in the Drone shop: ${DRONES[opened[0]].name}! ${DRONES[opened[0]].text}.`);
+        else if (opened.length) toast(`New in the Drone shop: ${LIST.format(opened.map((id) => DRONES[id].name))}!`);
+        openDrones = open;
+        if (!find('drone-shop').closest('dialog').open) return;
+        find('drone-battery').hidden = state.drones.length === 0;
+        put('drone-battery', batteryText(clock()));
+        put('drone-shop-coins', plural(state.coins, 'coin'));
+        fillList(find('drone-shop'), sold.slice(0, open.length + 1), (id) => makePackRow(icon(id), 0,
+            () => aOrAn(DRONES[id].name), () => buyDrone(id), [1]), (row, id) => {
+            const { name, text, unlock } = DRONES[id];
+            const price = R.droneCost(state, id);
+            const button = row.querySelector('.farm-packs .casino-btn');
+            if (price !== null) { // the next one costs more, so the button is written again each time
+                const label = `Buy for ${plural(price, 'coin')}`;
+                button.dataset.price = price;
+                button.title = plural(price, 'coin');
+                button.setAttribute('aria-label', `Buy ${aOrAn(name)} for ${plural(price, 'coin')}`);
+                if (button.textContent !== label) button.textContent = label;
+            }
+            writePackRow(row, {
+                name, unlock, isOpen: open.includes(id), owned: R.droneCount(state, id), soldOut: price === null,
+                text: price === null ? `${text}. That's all of them` : text,
+            });
         });
     }
 
@@ -1132,6 +1188,7 @@
         renderFertilisers();
         renderSeedShop();
         renderFertiliserShop();
+        renderDroneShop();
         renderSilo();
         renderShop();
         renderMarket();
@@ -1150,13 +1207,18 @@
 
     function renderStats() {
         // Sorted, as the server gives them back in any order
-        const bought = Object.entries(state.milestones).sort(([, a], [, b]) => a - b).map(([milestone, played]) => {
-            const [, id, count] = milestone.match(/^(\D+)(\d+)$/); // "sprinkler2"
-            return [SHOP[id].name + (SHOP[id].costs.length > 1 ? ` ${count}` : ''), `after ${playingTime(played)}`];
+        const bought = Object.entries(state.milestones).sort(([, a], [, b]) => a - b).flatMap(([milestone, played]) => {
+            const [, id, count] = milestone.match(/^(\D+)(\d+)$/); // "sprinkler2", or a drone's: "harvestDrone2"
+            const item = SHOP[id] ?? DRONES[id];
+            return item ? [[item.name + (item.costs.length > 1 ? ` ${count}` : ''), `after ${playingTime(played)}`]] : [];
         });
+        const { h, t, p, w } = state.droneDone;
+        const drones = state.drones.length ? [
+            ['Harvested by drones', number(h)], ['Tilled by drones', number(t)], ['Planted by drones', number(p)], ['Watered by drones', number(w)],
+        ] : [];
         const rows = [
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
-            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)], ...bought,
+            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)], ...drones, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -1170,7 +1232,7 @@
             if (button.dataset.farmOpen === 'stats') renderStats();
             root.querySelector(`[data-farm-popup="${button.dataset.farmOpen}"]`).showModal();
             if (button.dataset.farmOpen === 'market') tipDone('market');
-            if (isPlaying) render(); // the Market and the two small shops are only written while they're open
+            if (isPlaying) render(); // the Market and the three small shops are only written while they're open
         });
     }
     for (const popup of root.querySelectorAll('[data-farm-popup]')) {
@@ -1414,17 +1476,22 @@
         requestAnimationFrame(frame);
     }
 
-    /** For someone who was away for a while: how long, and what's waiting. */
+    /** For someone who was away for a while: how long, what the drones did meanwhile, and what's waiting. */
     function welcomeBack() {
         const now = clock();
         const away = now - state.lastAction;
+        const before = { ...state.droneDone };
+        R.advance(state, now); // the drones' work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
+        const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['w', 'watered']]
+            .filter(([job]) => state.droneDone[job] > before[job]).map(([job, verb]) => `${verb} ${plural(state.droneDone[job] - before[job], 'time')}`);
+        const drones = did.length ? ` Your drones ${LIST.format(did)}.` : '';
         const ripe = state.tiles.filter((tile, i) => tile && R.isRipe(state, i, now)).length;
         const growing = state.tiles.filter((tile) => tile && tile.crop !== null).length - ripe;
         let waiting = 'Your soil is ready for something new.';
         if (ripe) waiting = `${plural(ripe, 'crop')} got ripe while you were away.`;
         else if (growing) waiting = `${plural(growing, 'crop')} ${growing === 1 ? 'is' : 'are'} still growing.`;
-        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}! ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
+        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
     }
 
     const [leftKeys, left] = readRuns();
