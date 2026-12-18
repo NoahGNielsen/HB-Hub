@@ -493,13 +493,10 @@
 .rl-controls {
   margin-top: 12px;
   padding: 16px 20px;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  border-radius: var(--radius);
-  background: var(--secondary);
   text-align: center;
 }
 

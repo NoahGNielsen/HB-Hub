@@ -229,7 +229,7 @@ function rouletteWheelPockets(): string
             </div>
         </section>
 
-        <section class="rl-controls" aria-label="Your bets">
+        <section class="card rl-controls" aria-label="Your bets">
             <p class="rl-message" role="alert" data-rl-message></p>
             <div class="rl-chip-row" role="group" aria-label="The chip to bet with">
                 <?php foreach ($rouletteChips as $index => $chip): ?>
@@ -260,7 +260,7 @@ function rouletteWheelPockets(): string
             </p>
         </section>
 
-        <details class="rl-rules casino-card">
+        <details class="rl-rules card card-game">
             <summary>Rules</summary>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/roulette/rules.php'; ?>
         </details>
