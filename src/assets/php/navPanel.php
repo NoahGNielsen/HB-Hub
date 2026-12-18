@@ -97,7 +97,7 @@ $navFeedbackHref = $navOnFeedback
         <?php endif; ?>
         <?php if ($navTasks !== null): ?>
             <div class="nav-tasks-menu" data-tasks-menu>
-                <button type="button" class="nav-icon-btn nav-tasks<?= $navTasks['complete'] ? ' is-complete' : '' ?>" aria-expanded="false"
+                <button type="button" class="btn btn-compact btn-icon btn-ghost nav-tasks<?= $navTasks['complete'] ? ' is-complete' : '' ?>" aria-expanded="false"
                         aria-controls="nav-tasks-panel" title="Tasks" data-tasks-toggle
                         aria-label="Tasks<?= $navTasks['ready'] > 0 ? ' (' . $navTasks['ready'] . ' ready to collect)' : '' ?>">
                     <?= hbHubTasksRingSvg($navTasks['progress'], 'nav-tasks-ring', 'data-nav-tasks-ring') ?>
@@ -116,7 +116,7 @@ $navFeedbackHref = $navOnFeedback
         <?php endif; ?>
         <?php if ($navUser !== null): ?>
             <div class="nav-notifications" data-notifications>
-                <button type="button" class="nav-icon-btn nav-bell" aria-expanded="false" aria-controls="nav-notifications-panel"
+                <button type="button" class="btn btn-compact btn-icon btn-ghost nav-bell" aria-expanded="false" aria-controls="nav-notifications-panel"
                         aria-label="Notifications<?= $navUnread > 0 ? ' (' . $navUnread . ' new)' : '' ?>" title="Notifications" data-notifications-bell>
                     <img class="nav-icon" src="/assets/images/icons/<?= $navUnread > 0 ? 'notification.png' : 'no-notification.png' ?>" alt="" data-notifications-icon>
                     <span class="nav-bell-count" aria-hidden="true" data-notifications-count<?= $navUnread === 0 ? ' hidden' : '' ?>><?= $navUnread > 9 ? '9+' : $navUnread ?></span>
@@ -131,7 +131,7 @@ $navFeedbackHref = $navOnFeedback
         <?php if ($navUser === null): ?>
             <a class="nav-login" href="/login?return=<?= htmlspecialchars(rawurlencode($_SERVER['REQUEST_URI'] ?? '/')) ?>"><?= $navDanish ? 'Log ind' : 'Log in' ?></a>
         <?php else: ?>
-            <a class="nav-icon-btn nav-avatar-btn" href="/profile" aria-label="Your profile" title="Your profile">
+            <a class="btn btn-compact btn-icon nav-profile" href="/profile" aria-label="Your profile" title="Your profile">
                 <?php if ($navAvatarSrc !== null): ?>
                     <img class="nav-avatar" src="<?= htmlspecialchars($navAvatarSrc) ?>" alt="">
                 <?php else: ?>
