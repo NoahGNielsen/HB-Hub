@@ -364,7 +364,7 @@
     font-size: clamp(16px, 3cqi, 24px);
 }
 #fleet #fleet-game .turn-arrow:is(:hover, :focus-visible) { background: var(--fleet-arrow-hover); outline: 2px solid var(--white); }
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
     #fleet-game:not([hidden]) {
         grid-template-columns: minmax(0, var(--board));
         grid-template-areas: "status" "board" "side";
