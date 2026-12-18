@@ -159,16 +159,6 @@
 
 /* ----- The game's settings: the icon button at the top, and its dialog */
 
-.doodle-icon-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .doodle-icon {
   width: 20px;
   height: 20px;

@@ -76,14 +76,14 @@ $gameConfig = [
                     <span class="doodle-code-copied" data-doodle-code-copied aria-live="polite"></span>
                 </button>
                 <!-- Drawn in currentColor, so it follows the theme -->
-                <button type="button" class="casino-btn doodle-icon-btn" aria-label="Game settings" title="Game settings"
+                <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Game settings" title="Game settings"
                         aria-haspopup="dialog" data-doodle-settings>
                     <svg class="doodle-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/>
                         <path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/>
                     </svg>
                 </button>
-                <button type="button" class="casino-btn" data-doodle-leave><?= $isWatching ? 'Stop watching' : 'Leave game' ?></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-doodle-leave><?= $isWatching ? 'Stop watching' : 'Leave game' ?></button>
             </div>
         </div>
 
@@ -96,8 +96,8 @@ $gameConfig = [
                     <h2 class="doodle-panel-title">Waiting for players</h2>
                     <p class="doodle-hint" data-doodle-waiting-text></p>
                     <div class="doodle-host-controls" data-doodle-host-controls hidden>
-                        <button type="button" class="casino-btn casino-btn-primary" data-doodle-start>Start game</button>
-                        <button type="button" class="casino-btn" aria-haspopup="dialog" data-doodle-settings>Game settings</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-doodle-start>Start game</button>
+                        <button type="button" class="btn btn-compact btn-game btn-secondary" aria-haspopup="dialog" data-doodle-settings>Game settings</button>
                     </div>
                 </div>
 
@@ -123,7 +123,7 @@ $gameConfig = [
                         <label class="games-visually-hidden" for="doodle-text">Your text</label>
                         <input type="text" id="doodle-text" class="casino-input" maxlength="<?= HBHUB_DOODLE_TEXT_MAX ?>"
                                autocomplete="off" data-doodle-text>
-                        <button type="submit" class="casino-btn casino-btn-primary" data-doodle-write-done>Done</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-primary" data-doodle-write-done>Done</button>
                     </form>
 
                     <div class="doodle-draw" data-doodle-draw hidden>
@@ -165,9 +165,9 @@ $gameConfig = [
                             <div class="doodle-colours" role="radiogroup" aria-label="Colour" data-doodle-colours></div>
                             <input type="color" class="doodle-colour-input" value="#2e86de" tabindex="-1" aria-hidden="true" data-doodle-colour-input>
                             <div class="doodle-tool-actions">
-                                <button type="button" class="casino-btn" data-doodle-undo>Undo</button>
-                                <button type="button" class="casino-btn" data-doodle-clear>Clear</button>
-                                <button type="button" class="casino-btn casino-btn-primary" data-doodle-draw-done>Done</button>
+                                <button type="button" class="btn btn-compact btn-game btn-secondary" data-doodle-undo>Undo</button>
+                                <button type="button" class="btn btn-compact btn-game btn-secondary" data-doodle-clear>Clear</button>
+                                <button type="button" class="btn btn-compact btn-game btn-primary" data-doodle-draw-done>Done</button>
                             </div>
                             <p class="doodle-keys-hint">Keyboard: the arrow keys move, hold Space to draw. Shift keeps shapes even.</p>
                         </div>
@@ -230,8 +230,8 @@ $gameConfig = [
                 <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spectatorSetting.php'; ?>
                 <p class="doodle-message" role="alert" data-doodle-settings-message></p>
                 <div class="games-dialog-actions">
-                    <button type="button" class="casino-btn" data-doodle-settings-close>Close</button>
-                    <button type="submit" class="casino-btn casino-btn-primary" value="save" data-doodle-settings-save>Save</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-doodle-settings-close>Close</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-primary" value="save" data-doodle-settings-save>Save</button>
                 </div>
             </form>
         </dialog>
@@ -240,8 +240,8 @@ $gameConfig = [
             <h2 id="doodle-confirm-title" data-doodle-confirm-title></h2>
             <p data-doodle-confirm-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-doodle-confirm-cancel>Cancel</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-doodle-confirm-ok></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-doodle-confirm-cancel>Cancel</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-doodle-confirm-ok></button>
             </div>
         </dialog>
     </main>

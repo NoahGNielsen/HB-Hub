@@ -1057,7 +1057,7 @@
     function button(text, onClick, primary = false) {
         const element = document.createElement('button');
         element.type = 'button';
-        element.className = 'casino-btn' + (primary ? ' casino-btn-primary' : '');
+        element.className = 'btn btn-compact btn-game ' + (primary ? 'btn-primary' : 'btn-secondary');
         element.textContent = text;
         element.disabled = isBusy;
         element.addEventListener('click', onClick);
