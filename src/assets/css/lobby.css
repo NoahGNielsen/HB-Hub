@@ -760,7 +760,7 @@
   break-inside: avoid;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .lobby-body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "side" "lists";
