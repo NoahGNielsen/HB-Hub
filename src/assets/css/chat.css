@@ -79,25 +79,6 @@ body:has(> .chat) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius);
-  background: var(--secondary);
-}
-
-.chat input:not([type="checkbox"], [type="radio"], [type="color"]),
-.chat textarea {
-  width: 100%;
-  padding: 10px 12px;
-  box-sizing: border-box;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
-}
-
-.chat input:not([type="checkbox"], [type="radio"], [type="color"]):focus,
-.chat textarea:focus {
-  border-color: var(--accent);
 }
 
 /* Sidebar */
@@ -2142,10 +2123,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   width: min(480px, calc(100vw - 32px));
   max-height: min(640px, calc(100dvh - 32px));
   padding: 0;
-  box-sizing: border-box;
   border: none;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
 }
