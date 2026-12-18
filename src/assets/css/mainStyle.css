@@ -513,9 +513,9 @@
   --text: #eceef2;
   --primary: #aab6c8;
   --nav-text: var(--text);
-  --nav-hover: rgb(255 255 255 / 8%);
-  --border: rgb(255 255 255 / 10%);
-  --border-strong: rgb(255 255 255 / 22%);
+  --nav-hover: rgb(var(--white-rgb) / 8%);
+  --border: rgb(var(--white-rgb) / 10%);
+  --border-strong: rgb(var(--white-rgb) / 22%);
 
   /* Use --background for labels on solid orange. */
   --accent: #f0701f;
@@ -526,19 +526,59 @@
   --warning: #ffb547;
   --danger: #ff6b5e;
 
+  /* Shared foregrounds, shadows and status colors. */
+  --white-rgb: 255 255 255;
+  --black-rgb: 0 0 0;
+  --white: rgb(var(--white-rgb));
+  --black: rgb(var(--black-rgb));
+  --scrim: rgb(var(--black-rgb) / 50%);
+  --shadow-soft: rgb(var(--black-rgb) / 25%);
+  --shadow: rgb(var(--black-rgb) / 30%);
+  --shadow-strong: rgb(var(--black-rgb) / 35%);
+  --badge-red: #e5484d;
+  --alert-red: #e05252;
+  --loss: #d64545;
+  --caution: #e8a317;
+  --gold: #e8b931;
+  --banner-violet: #6a4bd6;
+  --offline: #8a93a3;
+  --playing-card-face: #fdfdfd;
+  --playing-card-red: #c8323c;
+  --playing-card-black: #1a1d23;
+  --ink: #1d1f24;
+
+  /* Type scale. */
+  --font-micro: 0.7rem;
+  --font-small-label: 0.72rem;
   --font-xs: 0.75rem;
+  --font-detail: 0.78rem;
   --font-sm: 0.8rem;
   --font-caption: 0.85rem;
   --font-ui: 0.9rem;
   --font-nav: 0.95rem;
   --font-base: 1rem;
+  --font-body: 1.05rem;
   --font-lead: 1.1rem;
+  --font-intro: 1.15rem;
+  --font-subtitle: 1.2rem;
+  --font-subheading: 1.25rem;
   --font-lg: 1.3rem;
+  --font-title: 1.4rem;
+  --font-section: 1.5rem;
   --font-xl: 1.6rem;
   --font-heading: 2rem;
   --font-display: 2.6rem;
+  --font-relative-caption: 0.85em;
 
+  /* Initials scale with fixed avatar diameters. */
+  --avatar-font-sm: 30px;
+  --avatar-font-md: 40px;
+  --avatar-font-lg: 52px;
+
+  /* Spacing steps use a four-pixel unit. */
   --space-px: 1px;
+  --space-0-5: 2px;
+  --space-0-75: 3px;
   --space-1: 4px;
   --space-1-5: 6px;
   --space-2: 8px;
@@ -549,14 +589,22 @@
   --space-4-5: 18px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;
   --space-8: 32px;
+  --space-10: 40px;
+  --space-11: 44px;
+  --space-12: 48px;
 
   --target-min: 44px;
 
+  --radius-xs: 4px;
+  --radius-compact: 6px;
   --radius-sm: 8px;
   --radius-control: 10px;
   --radius-md: 12px;
+  --radius-inset: 14px;
   --radius: 16px;
+  --radius-xl: 20px;
   --radius-pill: 999px;
 }
 
@@ -585,7 +633,7 @@ html {
 .skip-link {
   position: fixed;
   z-index: 1000;
-  inset: 8px 8px auto;
+  inset: var(--space-2) var(--space-2) auto;
   text-align: center;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
@@ -603,7 +651,7 @@ html {
 /* A default keyboard ring for controls without their own focus treatment. */
 :is(a[href], button, input, select, textarea, summary, [role="button"], [tabindex="0"]):focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: var(--space-0-75);
 }
 
 html:not(.home) #main-content {
@@ -687,7 +735,7 @@ html:not(.home) #main-content {
 
 .btn-secondary:hover:not(:disabled) {
   border-color: var(--border-strong);
-  background: rgb(255 255 255 / 5%);
+  background: rgb(var(--white-rgb) / 5%);
 }
 
 .btn-ghost:hover:not(:disabled) {
@@ -700,7 +748,7 @@ html:not(.home) #main-content {
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger) 88%, white);
+  background: color-mix(in srgb, var(--danger) 88%, var(--white));
 }
 
 /* Outlined for the first step, solid for the final confirmation. */
@@ -717,7 +765,7 @@ html:not(.home) #main-content {
 .btn-discord {
   gap: var(--space-2);
   background: var(--discord);
-  color: white;
+  color: var(--white);
 }
 
 .btn-discord:hover,
@@ -769,12 +817,12 @@ html:not(.home) #main-content {
 }
 
 .btn-pill.btn-secondary {
-  border-color: rgb(255 255 255 / 16%);
-  background: rgb(255 255 255 / 6%);
+  border-color: rgb(var(--white-rgb) / 16%);
+  background: rgb(var(--white-rgb) / 6%);
 }
 
 .btn-pill.btn-secondary:hover {
-  background: rgb(255 255 255 / 12%);
+  background: rgb(var(--white-rgb) / 12%);
 }
 
 .btn-lg {
@@ -912,26 +960,26 @@ body:has(> .site-footer) {
 /* Gambling and Games while the user has them blocked (assets/php/blockedPage.php) */
 .blocked {
   max-width: 520px;
-  margin: 64px auto;
+  margin: calc(var(--space-8) * 2) auto;
   padding: var(--space-8);
   text-align: center;
 }
 
 .blocked h1 {
-  margin: 0 0 12px;
-  font-size: 1.6rem;
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-xl);
 }
 
 .blocked p {
-  margin: 0 0 24px;
+  margin: 0 0 var(--space-6);
   line-height: 1.5;
   opacity: 0.8;
 }
 
 .blocked-link {
   display: inline-block;
-  padding: 10px 18px;
-  border-radius: 10px;
+  padding: var(--space-2-5) var(--space-4-5);
+  border-radius: var(--radius-control);
   background: var(--accent);
   color: var(--background);
   font-weight: 600;
@@ -944,13 +992,13 @@ body:has(> .site-footer) {
 
 .blocked-link:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 @media (max-width: 600px) {
   .blocked {
-    margin: 16px;
-    padding: 24px 16px;
+    margin: var(--space-4);
+    padding: var(--space-6) var(--space-4);
   }
 }
 
@@ -958,8 +1006,8 @@ body:has(> .site-footer) {
 .toast {
   --toast-duration: 5s;
   position: fixed;
-  top: calc(var(--nav-top-h, 0px) + 16px);
-  right: 16px;
+  top: calc(var(--nav-top-h, 0px) + var(--space-4));
+  right: var(--space-4);
   z-index: 200;
   display: flex;
   align-items: center;
@@ -969,7 +1017,7 @@ body:has(> .site-footer) {
   border-radius: var(--radius-md);
   overflow: hidden;
   color: var(--text);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px var(--shadow-soft);
   cursor: pointer;
   animation: toast-in 0.3s ease, toast-out 0.3s ease var(--toast-duration) forwards;
 }
@@ -996,7 +1044,7 @@ body:has(> .site-footer) {
   border-radius: 50%;
   background: var(--success);
   fill: none;
-  stroke: #fff;
+  stroke: var(--white);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1047,8 +1095,8 @@ body:has(> .site-footer) {
 .cookie-notice,
 .corner-box {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
+  left: var(--space-4);
+  bottom: var(--space-4);
   z-index: 190;
   display: flex;
   align-items: center;
@@ -1057,7 +1105,7 @@ body:has(> .site-footer) {
   padding: var(--space-3-5) var(--space-4);
   border-radius: var(--radius-md);
   color: var(--text);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px var(--shadow-soft);
   animation: toast-in 0.3s ease;
 }
 
@@ -1097,39 +1145,39 @@ body:has(> .site-footer) {
   overflow-y: auto;
   border: none;
   color: var(--text);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 16px 48px var(--shadow-strong);
   text-align: center;
 }
 
 .app-prompt::backdrop {
-  background: rgba(0, 0, 0, 0.55);
+  background: rgb(var(--black-rgb) / 55%);
 }
 
 .app-prompt-body {
-  padding: 24px;
+  padding: var(--space-6);
 }
 
 .app-prompt-icon {
   display: block;
-  margin: 0 auto 14px;
-  border-radius: 14px;
+  margin: 0 auto var(--space-3-5);
+  border-radius: var(--radius-inset);
 }
 
 .app-prompt h2 {
-  margin: 0 0 10px;
-  font-size: 1.25rem;
+  margin: 0 0 var(--space-2-5);
+  font-size: var(--font-subheading);
 }
 
 .app-prompt p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   line-height: 1.5;
 }
 
 .app-prompt-how {
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-control);
   background: var(--background);
-  font-size: 0.95rem;
+  font-size: var(--font-nav);
 }
 
 .app-prompt-how[hidden] {
@@ -1137,11 +1185,11 @@ body:has(> .site-footer) {
 }
 
 .app-prompt-actions {
-  margin-top: 16px;
+  margin-top: var(--space-4);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .app-prompt-actions .btn {
@@ -1151,7 +1199,7 @@ body:has(> .site-footer) {
 }
 
 .app-prompt-actions .btn-secondary {
-  border-color: rgb(255 255 255 / 15%);
+  border-color: rgb(var(--white-rgb) / 15%);
 }
 
 /* Effects: Maximum performance (the settings' Effects choice, assets/js/effects.js puts it on <html> on the game and
