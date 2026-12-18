@@ -825,7 +825,11 @@
         if (act('r', id)) {
             say(`You got ${aOrAn(DRONES[id].name)}. It starts work in a moment.`);
             if (isFirst) {
-                toast(`Your first drone is at work! On each tile it plants the crop you last planted there again, with your seeds. Its battery lasts ${duration(CONFIG.droneBatteryMs)} after your last move.`);
+                const { jobs } = DRONES[id];
+                let how = ` ${DRONES[id].text}.`;
+                if (jobs.includes('p')) how = ' On each tile it plants the crop you last planted there again, with your seeds.';
+                else if (jobs.includes('f')) how = ' On each tile it puts the fertiliser you last put there again after the harvest, from yours.';
+                toast(`Your first drone is at work!${how} Its battery lasts ${duration(CONFIG.droneBatteryMs)} after your last move.`);
             }
         }
         render();
@@ -1227,9 +1231,10 @@
             const item = SHOP[id] ?? DRONES[id];
             return item ? [[item.name + (item.costs.length > 1 ? ` ${count}` : ''), `after ${playingTime(played)}`]] : [];
         });
-        const { h, t, p, w } = state.droneDone;
+        const { h, t, p, x, f, w } = state.droneDone;
         const drones = state.drones.length ? [
-            ['Harvested by drones', number(h)], ['Tilled by drones', number(t)], ['Planted by drones', number(p)], ['Watered by drones', number(w)],
+            ['Harvested by drones', number(h)], ['Tilled by drones', number(t)], ['Planted by drones', number(p)],
+            ['Weeded by drones', number(x)], ['Fertilised by drones', number(f)], ['Watered by drones', number(w)],
         ] : [];
         const rows = [
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
@@ -1498,7 +1503,7 @@
         const before = { ...state.droneDone };
         R.advance(state, now); // the drones' work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
-        const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['w', 'watered']]
+        const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered']]
             .filter(([job]) => state.droneDone[job] > before[job]).map(([job, verb]) => `${verb} ${plural(state.droneDone[job] - before[job], 'time')}`);
         const drones = did.length ? ` Your drones ${LIST.format(did)}.` : '';
         const ripe = state.tiles.filter((tile, i) => tile && R.isRipe(state, i, now)).length;

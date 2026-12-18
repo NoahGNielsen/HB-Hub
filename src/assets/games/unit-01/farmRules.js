@@ -8,9 +8,10 @@
 // - bought: {shop id: how many}. seeds: {crop: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed, replant, weeds, weedsAt}. crop is an id or null, left how many
+//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed, replant, refeed, weeds, weedsAt}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
-//   replant the crop the player last planted there, which the drones plant again, or null, and weeds and weedsAt whether
+//   replant the crop the player last planted there, which the drones plant again, or null, refeed the same for the
+//   fertiliser the player last put there, and weeds and weedsAt whether
 //   and when weeds come up around the crop (see "Weeds")
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
@@ -23,7 +24,7 @@
 //   pricesBefore: {crop: the best price right before the last round}. rounds: how many the market has had. roundAt: when
 //   the next one is (see "The market")
 // - drones: the ones bought, in the order they were: {kind, next, tile, job, done}. next: when it looks for work again,
-//   tile: where it is, job and done: what it did last ("h", "t", "p" or "w") and when, or null and 0. droneDone: {job:
+//   tile: where it is, job and done: what it did last ("h", "t", "p", "x", "f" or "w") and when, or null and 0. droneDone: {job:
 //   how many times the drones have done it} (see "Drones")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
@@ -74,7 +75,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, weeds: NO_WEEDS, weedsAt: 0 });
+        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, weeds: NO_WEEDS, weedsAt: 0 });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -457,38 +458,62 @@
         // ----- Drones (CONFIG.drones). Each one looks for work every `every` ms of its kind: from the tile it's on, through
         // the tiles in order, it does the first of its jobs that a tile needs: harvest a ripe crop ("h", not a golden one,
         // and only with room in the silo), till grass ("t"), plant tilled soil again with the crop the player last planted
-        // there ("p", with the player's seeds), or water a growing crop that's dry ("w"). They work as long as their
-        // battery lasts: up to droneBatteryMs after the player's last move.
+        // there ("p", with the player's seeds), pull weeds ("x"), put the fertiliser the player last put on a tile there
+        // again once it has none ("f", with the player's fertiliser, on tilled soil or a crop that isn't ripe yet), or water
+        // a growing crop that's dry ("w"). They work as long as their battery lasts: up to droneBatteryMs after the
+        // player's last move.
         //
         // A drone that finds nothing to do sleeps until the first moment it could have something, if nothing else changes
-        // (a crop getting ripe or dry, a golden crop fading). A move wakes them all again. A drone's job only changes its
-        // own tile (and fills the silo or uses a seed, which only ever takes work away), so it only wakes the others that
+        // (a crop getting ripe or dry, weeds coming up, a golden crop fading). A move wakes them all again. A drone's job only changes its
+        // own tile (and fills the silo or uses a seed or fertiliser, which only ever takes work away), so it only wakes the others that
         // tile has work for now, and brings forward the ones it will have work for sooner than they'd look. That keeps
         // hours of drones cheap to play again. Its looks stay on its own beat: next is always that many ms after the time
         // it was bought.
 
         /**
-         * What tile i has for a drone with those jobs now: the job it would do there ("h", "t", "p" or "w"), or else the
-         * first moment it could have one there if nothing else changes (its crop getting ripe or dry, the golden crop on it
-         * fading), Infinity for never. room: whether the silo has room for a harvest.
+         * Whether the Fertiliser Drone can put the fertiliser last put on that tile there again, but for a ripe crop: it
+         * has none now, and the player has one of it.
+         */
+        const canRefeed = (s, tile) => tile.tilled && tile.fed === null && tile.refeed !== null && (s.fertilisers[tile.refeed] ?? 0) > 0;
+
+        /**
+         * What tile i has for a drone with those jobs now: the job it would do there ("h", "t", "p", "x", "f" or "w"), or
+         * else the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming
+         * up, the golden crop on it fading), Infinity for never. room: whether the silo has room for a harvest. On a crop
+         * the jobs come in the order h, x, f, w, and on empty soil t, p, f.
          */
         function droneLook(s, jobs, i, room) {
             const tile = s.tiles[i];
             if (!tile || tile.sprinkler) return Infinity;
             if (tile.crop === null) {
-                const job = !tile.tilled ? 't' : tile.replant !== null && hasSeed(s, tile.replant) ? 'p' : null;
-                return job !== null && jobs.includes(job) ? job : Infinity;
+                for (const job of jobs) {
+                    if (job === 't' ? !tile.tilled : job === 'p' ? tile.tilled && tile.replant !== null && hasSeed(s, tile.replant) : job === 'f' && canRefeed(s, tile)) return job;
+                }
+                return Infinity;
             }
             const picks = room && jobs.includes('h');
-            const soil = wetEnd(s, i); // worked out once, as it's the slow part
-            const ripe = ripeAt(s, i, weedsDue(tile) ? Math.min(soil, tile.weedsAt) : soil); // ripe now when that's not later (the same as isRipe(), and quicker)
-            if (ripe <= s.time) {
-                if (!picks) return Infinity;
-                return s.golden?.tile === i ? s.golden.until : 'h';
+            const feeds = jobs.includes('f') && canRefeed(s, tile);
+            const waters = jobs.includes('w');
+            const weeds = weedsDue(tile);
+            let next = Infinity;
+            let soil;
+            let ripe;
+            if (picks || feeds || waters) { // the rest only need to know about the weeds
+                soil = wetEnd(s, i); // worked out once, as it's the slow part
+                ripe = ripeAt(s, i, weeds ? Math.min(soil, tile.weedsAt) : soil); // ripe now when that's not later (the same as isRipe(), and quicker)
+                if (picks) {
+                    if (ripe > s.time) next = ripe;
+                    else if (s.golden?.tile === i) next = s.golden.until;
+                    else return 'h';
+                }
             }
-            const dry = jobs.includes('w') ? soil : Infinity; // Infinity for a crop that needs no water too
-            if (dry <= s.time) return 'w';
-            return Math.min(picks ? ripe : Infinity, dry);
+            if (weeds && jobs.includes('x')) {
+                if (tile.weedsAt <= s.time) return 'x';
+                next = Math.min(next, tile.weedsAt);
+            }
+            if (!(feeds || waters) || ripe <= s.time) return next; // a ripe crop needs nothing more until it's harvested
+            if (feeds) return 'f';
+            return soil <= s.time ? 'w' : Math.min(next, soil); // Infinity for a crop that needs no water
         }
 
         /** Moves when the drone looks for work again to the first time on its beat at or after that time, sooner or later. */
@@ -518,6 +543,13 @@
                 } else if (job === 'p') {
                     s.seeds[tile.replant]--;
                     setCrop(s, i, tile.replant, CROPS[tile.replant].times ?? 0);
+                } else if (job === 'x') {
+                    settle(s, i);
+                    tile.weeds = NO_WEEDS;
+                } else if (job === 'f') {
+                    settle(s, i);
+                    s.fertilisers[tile.refeed]--;
+                    tile.fed = tile.refeed;
                 } else {
                     settle(s, i);
                     tile.wetUntil = s.time + CONFIG.waterMs;
@@ -630,7 +662,7 @@
             },
 
             // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else. Fertiliser stays in the soil, and
-            // the drones don't plant there again
+            // the drones don't plant or fertilise there again
             d(s, i) {
                 const tile = s.tiles[i];
                 if (tile?.sprinkler) {
@@ -642,6 +674,7 @@
                 if (s.golden?.tile === i) nextGolden(s, s.time);
                 setCrop(s, i, null, 0);
                 tile.replant = null;
+                tile.refeed = null;
                 return {};
             },
 
@@ -662,10 +695,11 @@
                 tile.tilled = false;
                 tile.fed = null;
                 tile.replant = null;
+                tile.refeed = null;
                 return {};
             },
 
-            // ["f", tile, fertiliser]: put one on it
+            // ["f", tile, fertiliser]: put one on it. The Fertiliser Drone puts the same one there again after the harvest
             f(s, i, id) {
                 const why = isKey(FERTILISERS, id) ? cantFertilise(s, i) : 'cantFertilise';
                 if (why) return no(why);
@@ -673,6 +707,7 @@
                 settle(s, i);
                 s.fertilisers[id]--;
                 s.tiles[i].fed = id;
+                s.tiles[i].refeed = id;
                 return {};
             },
 
@@ -745,7 +780,7 @@
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
                 growthUntil: 0, priceUntil: 0,
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
-                drones: [], droneDone: { h: 0, t: 0, p: 0, w: 0 },
+                drones: [], droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
             openTiles(s);

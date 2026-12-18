@@ -157,7 +157,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <p>
                     Drones work the farm by themselves. On a tile where you planted a crop by hand, they plant the same crop again
-                    with your seeds, and digging a crop up makes them forget that tile. Their batteries last
+                    with your seeds, and the fertiliser you put there by hand again with yours. Digging a crop up makes them
+                    forget that tile. Their batteries last
                     <?= intdiv(HBHUB_FARM_DRONE_BATTERY_MS, 3600000) ?> hours after your last move, also with the game closed.
                 </p>
                 <p data-farm-drone-battery hidden></p>

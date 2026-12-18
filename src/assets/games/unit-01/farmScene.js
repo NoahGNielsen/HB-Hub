@@ -83,7 +83,7 @@
     };
     const DRONE = { // each kind's body and what hangs under it, the same colours as its icon in icons.svg
         drone: ['#f0701f', '#c98a4b'], harvestDrone: ['#d9342b', '#b98451'], plantDrone: ['#3f9138', '#c9a06a'],
-        tillDrone: ['#e9c46a', '#c3ccd6'], waterDrone: ['#5fa8d6', '#8fd3ff'],
+        tillDrone: ['#e9c46a', '#c3ccd6'], waterDrone: ['#5fa8d6', '#8fd3ff'], weedDrone: ['#8358bd', '#3d6b26'], feedDrone: ['#d93a64', '#e6e2d6'],
     };
     const DRONE_LIFT = 44; // how high the drones hover over a tile, in world pixels
     const DRONE_MS = 220; // a drone flying to a tile is two thirds of the way there after this long
@@ -1108,7 +1108,7 @@
                 soil: [COLOURS.dry, COLOURS.dryRow, COLOURS.grassBlade], water: [COLOURS.water, COLOURS.waterLight], leaf: [COLOURS.leaf, COLOURS.leafDark],
                 weed: [COLOURS.weed, COLOURS.weedLight, COLOURS.dry],
                 gold: [COLOURS.golden, COLOURS.sparkle], fruit: [...(FRUIT[id] ?? []), COLOURS.leafLight],
-                fertiliser: [FERTILISER[id]],
+                fertiliser: [FERTILISER[id] ?? COLOURS.dry],
             }[kind];
             const [x, y] = placeOf(tile);
             const count = kind === 'gold' ? 26 : 11;
@@ -1169,7 +1169,8 @@
                 }
                 if (one.job && (Math.hypot(toX - one.x, toY - one.y) < 6 || now - one.at > DRONE_BURST_MS)) {
                     const tile = s.tiles[one.tile];
-                    burst(one.tile, { t: 'soil', w: 'water', p: 'leaf', h: 'fruit' }[one.job], tile?.replant ?? tile?.crop);
+                    const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser' }[one.job];
+                    burst(one.tile, kind, kind === 'fertiliser' ? tile?.fed ?? tile?.refeed : tile?.replant ?? tile?.crop);
                     one.job = null;
                 }
             });
