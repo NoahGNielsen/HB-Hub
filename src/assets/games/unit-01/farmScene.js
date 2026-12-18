@@ -18,7 +18,7 @@
 //                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it
 //   isWalking(), standsOn()        whether it walks, and the tile it stands on
 //   distance(tile), canReach(tile) how many tiles away the middle of that tile is, and whether it's close enough to work on
-//                                  (everything is in drone view)
+//                                  (everything is in drone view, and further with Long Arms in the game drawn last)
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden)    a text flying up from a tile
@@ -45,7 +45,9 @@
     const FLOAT_MS = 1000;
     const WORK_MS = 320; // one swing with a tool
     const WALK = 0.26; // world pixels a ms to the side, and half of it up and down, as the ground is seen at an angle: 4 tiles a second
-    const REACH = 1.75; // tiles: the one it stands on and all eight around it, less a far corner or two when it stands near the edge of its tile
+    // Tiles, without and with Long Arms ('arms' in HBHUB_FARM_SHOP): the one it stands on and all eight around it, less a far
+    // corner or two when it stands near the edge of its tile, and with them the ring of tiles around those too, less the corners
+    const REACH = [1.75, 2.75];
     const SMALL = 600; // CSS pixels: a canvas that isn't as wide as this keeps the android in the middle
     const PATCH_EDGE = 0.2; // how far past the middle of the outer tiles it can walk, so it also reaches the ones beside a corner
     const BITS_MAX = 140;
@@ -360,6 +362,7 @@
         let patch = [1, 1]; // its columns and rows
         let edge = [0, 0, 0, 0]; // the patch's left, top, right and bottom, which the camera's middle stays inside
         let whole = 1; // the scale that shows the whole patch
+        let reach = REACH[0]; // how far the android reaches in the game drawn last
 
         function resize() {
             view.width = canvas.clientWidth;
@@ -368,6 +371,7 @@
 
         function measure(s) {
             const [cols, rows] = patch = R.size(s);
+            reach = REACH[R.has(s, 'arms')];
             edge = [-rows * TILE_W / 2, -TILE_H / 2, cols * TILE_W / 2, (cols + rows - 1) * TILE_H / 2];
             whole = Math.min(view.width / (edge[2] - edge[0] + TILE_W / 2), view.height / (edge[3] - edge[1] + TILE_H * 2));
         }
@@ -1061,7 +1065,7 @@
             return Math.hypot(tile % STRIDE - col, Math.floor(tile / STRIDE) - row);
         }
 
-        const canReach = (tile) => isDrone() || distance(tile) <= REACH;
+        const canReach = (tile) => isDrone() || distance(tile) <= reach;
 
         function face(tile) {
             const [x, y] = placeOf(tile);

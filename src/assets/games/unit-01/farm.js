@@ -1050,6 +1050,7 @@
         hoe: ['Better Hoe: tilling a tile now also tills one next to it.', 't'],
         bigCan: ['Big Watering Can: it now also waters the tile on each side.', 'w'],
         gloves: ['Gloves: your combo grows twice as fast now. Harvest quickly one after another.', 'h'],
+        arms: ['Long Arms: you reach the tiles two steps away now, so you can work on more of the farm without walking.', 'h'],
         silo: ['Your silo holds more now, so you can wait for better prices.', 'v'],
         seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row. It works with fertiliser too.', 'dragPlant'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
