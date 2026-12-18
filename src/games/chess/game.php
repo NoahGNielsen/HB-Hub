@@ -68,20 +68,20 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
                     </button>
                     <!-- Icons drawn in currentColor, so they follow the theme. chessGame.js sets the sound and pause
                          buttons' aria-pressed, which picks the icon shown, and their titles. -->
-                    <button type="button" class="casino-btn ch-icon-btn" aria-label="Invite people" title="Invite people"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Invite people" title="Invite people"
                             aria-haspopup="dialog" data-ch-invite hidden>
                         <svg class="ch-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>
                         </svg>
                     </button>
-                    <button type="button" class="casino-btn ch-icon-btn" aria-label="Game settings" title="Game settings"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Game settings" title="Game settings"
                             aria-haspopup="dialog" data-ch-settings>
                         <svg class="ch-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/>
                             <path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/>
                         </svg>
                     </button>
-                    <button type="button" class="casino-btn ch-icon-btn" aria-label="Pause the game" title="Pause the game" aria-pressed="false"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Pause the game" title="Pause the game" aria-pressed="false"
                             data-ch-pause hidden>
                         <svg class="ch-icon ch-icon-pause" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M9 5v14"/><path d="M15 5v14"/>
@@ -90,12 +90,12 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
                             <path d="M7 4.5v15l12-7.5z"/>
                         </svg>
                     </button>
-                    <button type="button" class="casino-btn ch-icon-btn" aria-label="Turn the board around" title="Turn the board around" data-ch-flip>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Turn the board around" title="Turn the board around" data-ch-flip>
                         <svg class="ch-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/>
                         </svg>
                     </button>
-                    <button type="button" class="casino-btn ch-icon-btn" aria-label="Sound" title="Sound" aria-pressed="true" data-ch-sound>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Sound" title="Sound" aria-pressed="true" data-ch-sound>
                         <svg class="ch-icon ch-icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
                         </svg>
@@ -103,7 +103,7 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
                             <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>
                         </svg>
                     </button>
-                    <button type="button" class="casino-btn ch-icon-btn" aria-label="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>"
                             title="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>" data-ch-leave>
                         <svg class="ch-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
@@ -155,7 +155,7 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
                         <label class="games-visually-hidden" for="ch-chat-text">Message</label>
                         <input type="text" id="ch-chat-text" class="casino-input" maxlength="<?= HBHUB_CHESS_CHAT_MAX ?>"
                                placeholder="Write a message" autocomplete="off" required data-ch-chat-text data-mentions="[]">
-                        <button type="submit" class="casino-btn casino-btn-primary">Send</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-primary">Send</button>
                     </form>
                 </section>
 
@@ -170,7 +170,7 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
             <h2 id="ch-promotion-title">Promote your pawn to</h2>
             <div class="ch-promotion-choices" data-ch-promotion-choices></div>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-ch-promotion-cancel>Cancel</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-ch-promotion-cancel>Cancel</button>
             </div>
         </dialog>
 
@@ -206,8 +206,8 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
                 <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spectatorSetting.php'; ?>
                 <p class="ch-message" role="alert" data-ch-settings-message></p>
                 <div class="games-dialog-actions">
-                    <button type="button" class="casino-btn" data-ch-settings-close>Close</button>
-                    <button type="submit" class="casino-btn casino-btn-primary" value="save" data-ch-settings-save>Save</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-ch-settings-close>Close</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-primary" value="save" data-ch-settings-save>Save</button>
                 </div>
             </form>
         </dialog>
@@ -220,7 +220,7 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
             <ul class="ch-invite-list" data-ch-invite-list></ul>
             <p class="ch-hint" role="status" data-ch-invite-status></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-ch-invite-close>Done</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-ch-invite-close>Done</button>
             </div>
         </dialog>
 
@@ -228,8 +228,8 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
             <h2 id="ch-confirm-title" data-ch-confirm-title></h2>
             <p data-ch-confirm-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-ch-confirm-cancel>Cancel</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-ch-confirm-ok></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-ch-confirm-cancel>Cancel</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-ch-confirm-ok></button>
             </div>
         </dialog>
     </main>

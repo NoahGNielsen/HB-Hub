@@ -69,16 +69,6 @@
 }
 
 /* Invite, Settings, Pause, Turn around, Sound and Leave game: icons, with their names in title and aria-label */
-.ch-icon-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .ch-icon {
   width: 20px;
   height: 20px;
@@ -90,10 +80,10 @@
 }
 
 /* The sound and pause buttons show the icon for how it is now (aria-pressed, set by chessGame.js) */
-.ch-icon-btn[aria-pressed="true"] .ch-icon-sound-off,
-.ch-icon-btn[aria-pressed="false"] .ch-icon-sound-on,
-.ch-icon-btn[aria-pressed="true"] .ch-icon-pause,
-.ch-icon-btn[aria-pressed="false"] .ch-icon-resume {
+.btn-icon[aria-pressed="true"] .ch-icon-sound-off,
+.btn-icon[aria-pressed="false"] .ch-icon-sound-on,
+.btn-icon[aria-pressed="true"] .ch-icon-pause,
+.btn-icon[aria-pressed="false"] .ch-icon-resume {
   display: none;
 }
 
@@ -542,11 +532,6 @@
   margin: 0 0 10px;
   font-size: 1rem;
   font-weight: 700;
-}
-
-.ch-small-btn {
-  padding: 6px 12px;
-  font-size: 0.85rem;
 }
 
 .ch-hint {
