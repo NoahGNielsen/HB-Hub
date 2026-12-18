@@ -115,7 +115,7 @@ function rouletteWheelPockets(): string
         <?php if ($guestGame !== null): ?>
             <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
-            <a class="casino-back" href="/casino/">&larr; Casino</a>
+            <a class="casino-back" href="/casino/"><?= hbHubIcon('arrow-left') ?> Casino</a>
         <?php endif; ?>
         <div class="rl-header">
             <div>
