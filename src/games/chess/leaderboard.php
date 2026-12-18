@@ -100,7 +100,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard games">
-        <a class="casino-back" href="/games/chess/">&larr; Chess</a>
+        <a class="casino-back" href="/games/chess/"><?= hbHubIcon('arrow-left') ?> Chess</a>
         <h1>Chess leaderboard</h1>
         <p class="casino-intro">
             Every finished game counts, except aborted ones, and leaving a game counts as a loss, unless the host had
@@ -121,7 +121,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
                                 <?php foreach (LEADERBOARD_COLUMNS as $column => [$heading]): ?>
                                     <th scope="col"<?= $column === $sort ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
                                         <a class="casino-sort<?= $column === $sort ? ' is-active' : '' ?>" href="<?= htmlspecialchars(leaderboardSortUrl($column, $sort, $dir)) ?>">
-                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? ($dir === 'asc' ? '↑' : '↓') : '' ?></span>
+                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? hbHubIcon($dir === 'asc' ? 'arrow-up' : 'arrow-down') : '' ?></span>
                                         </a>
                                     </th>
                                 <?php endforeach; ?>
