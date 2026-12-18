@@ -83,7 +83,7 @@ const HBHUB_FARM_SHOP = [
 // more after the last. The id is also the name of its icon in icons.svg, and its colour on the farm is in farmScene.js
 // (DRONE). The prices and speeds are first picks, not tuned with the sim yet.
 const HBHUB_FARM_DRONES = [
-    'drone' => ['name' => 'Farm Drone', 'text' => 'Harvests, tills, plants and waters, whatever a tile needs next. One job every 3 seconds', 'jobs' => ['h', 't', 'p', 'w'], 'every' => 3000, 'unlock' => 2500, 'costs' => [3000, 4500, 6750, 10000]],
+    'drone' => ['name' => 'Farm Drone', 'text' => 'Harvests, tills, plants and waters, whatever a tile needs next', 'jobs' => ['h', 't', 'p', 'w'], 'every' => 3000, 'unlock' => 2500, 'costs' => [3000, 4500, 6750, 10000]],
     'harvestDrone' => ['name' => 'Harvester Drone', 'text' => 'Only harvests, twice as fast as a Farm Drone', 'jobs' => ['h'], 'every' => 1500, 'unlock' => 8000, 'costs' => [6000, 9000, 13500]],
     'plantDrone' => ['name' => 'Planter Drone', 'text' => 'Only plants, twice as fast as a Farm Drone', 'jobs' => ['p'], 'every' => 1500, 'unlock' => 8000, 'costs' => [5000, 7500, 11250]],
     'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, twice as fast as a Farm Drone', 'jobs' => ['t'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],

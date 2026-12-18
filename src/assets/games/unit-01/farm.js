@@ -852,7 +852,7 @@
         put('drone-shop-coins', plural(state.coins, 'coin'));
         fillList(find('drone-shop'), sold.slice(0, open.length + 1), (id) => makePackRow(icon(id), 0,
             () => aOrAn(DRONES[id].name), () => buyDrone(id), [1]), (row, id) => {
-            const { name, text, unlock } = DRONES[id];
+            const { name, text, unlock, every } = DRONES[id];
             const price = R.droneCost(state, id);
             const button = row.querySelector('.farm-packs .casino-btn');
             if (price !== null) { // the next one costs more, so the button is written again each time
@@ -864,7 +864,7 @@
             }
             writePackRow(row, {
                 name, unlock, isOpen: open.includes(id), owned: R.droneCount(state, id), soldOut: price === null,
-                text: price === null ? `${text}. That's all of them` : text,
+                text: `Every ${duration(every)} · ${text}${price === null ? '. That\'s all of them' : ''}`,
             });
         });
     }
