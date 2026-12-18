@@ -308,6 +308,9 @@ function termsNumber(int $number): string
                                 Droner, du har købt i spillet, arbejder af sig selv, også når spillet er lukket, men højst 2 timer efter
                                 din sidste handling. Auto Trader, hvis du har købt den, sælger afgrøder og køber frø og gødning af sig selv
                                 efter dine indstillinger, også når spillet er lukket, men højst 1 time efter din sidste handling.
+                                Kontrakter, hvis du har købt Truck, løber ud, mens markedet bevæger sig, også når spillet er lukket,
+                                men højst 1 time efter din sidste handling, og det, du har leveret til en kontrakt, der løber ud eller
+                                bliver afvist, får du ikke tilbage.
                                 Serveren spiller dine handlinger igennem igen, og det, der ikke kunne være sket, tæller ikke. Fremskridt,
                                 der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet
                                 har ingen værdi uden for det og kan ikke veksles til chips. Priser og regler kan ændres, efterhånden som

@@ -643,7 +643,8 @@
 }
 
 /* The Seed shop, the Fertiliser shop and the Drone shop: a row for each thing, with its buttons beside the text (under it on
-   small screens). The Drone shop's rows have one button, with the price on it */
+   small screens). The Drone shop's rows have one button, with the price on it. Throw out, the Auto Trader and Contracts
+   have rows like them too */
 .farm-popup-coins {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1000,6 +1001,11 @@
 
   .farm-packs .casino-btn:only-child {
     grid-column: 1 / -1;
+  }
+
+  /* Contracts' rows have two buttons, Deliver and Turn down */
+  .farm-contract-packs {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .farm-packs.farm-trader-keep {

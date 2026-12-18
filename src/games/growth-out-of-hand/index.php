@@ -10,7 +10,7 @@
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
 // the barn, the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
-// Fertiliser shop, Throw out, Drone shop, Market, Auto Trader, Stats, Settings, How to play and Playing somewhere else).
+// Fertiliser shop, Throw out, Drone shop, Market, Auto Trader, Contracts, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -38,6 +38,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <button type="button" class="casino-btn" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert>Market</button>
                 <!-- Once the Auto Trader is bought in the shop (renderTrader() in farm.js) -->
                 <button type="button" class="casino-btn" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden>Auto Trader</button>
+                <!-- Once the Truck is bought in the shop (renderContracts() in farm.js) -->
+                <button type="button" class="casino-btn" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden>Contracts</button>
                 <button type="button" class="casino-btn" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert>Stats</button>
                 <button type="button" class="casino-btn" data-farm-open="settings" aria-haspopup="dialog">Settings</button>
                 <button type="button" class="casino-btn" data-farm-open="help" aria-haspopup="dialog">How to play</button>
@@ -254,6 +256,30 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <p>It buys what's missing to have this many of each again, as far as your coins and the room in the barn go. 0 buys none.</p>
                 <ul class="farm-list" data-farm-trader-keep></ul>
                 <p class="casino-hint" data-farm-trader-done></p>
+            </div>
+        </dialog>
+
+        <!-- The factories' orders, once the Truck is bought (see "Contracts" in farmRules.js): one row for each place on the board -->
+        <dialog class="games-dialog farm-popup" data-farm-popup="contracts" aria-labelledby="farm-contracts-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-contracts-title">Contracts</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p>
+                    The factories order crops from you here, and pay <?= intdiv(HBHUB_FARM_CONTRACT_PAY, 10) ?>% of their usual
+                    price for them, whatever the market pays. Deliver from your silo whenever you like, a bit at a time if you
+                    want: a contract pays once all of it is in. Each one lasts <?= HBHUB_FARM_CONTRACT_ROUNDS ?> minutes, and one
+                    that runs out is gone with what you delivered for it, as is one you turn down. A new one comes
+                    <?= HBHUB_FARM_CONTRACT_WAIT[0] ?>-<?= HBHUB_FARM_CONTRACT_WAIT[1] ?> minutes later.
+                </p>
+                <p>
+                    Like the market, they stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
+                    move. The Auto Trader doesn't sell what they still need.
+                </p>
+                <p class="farm-popup-coins">In the silo: <span data-farm-contracts-silo></span></p>
+                <ul class="farm-list" data-farm-contracts></ul>
+                <p class="casino-hint" data-farm-contracts-done></p>
             </div>
         </dialog>
 

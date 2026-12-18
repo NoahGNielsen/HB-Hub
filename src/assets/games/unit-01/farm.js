@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser with their shops, the Drone shop, the Auto Trader, the silo, the barn (and throwing things out of it) and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser with their shops, the Drone shop, the Auto Trader, Contracts, the silo, the barn (and throwing things out of it) and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -127,6 +127,8 @@
         cantPlace: 'A sprinkler needs a tile with nothing growing on it.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
+        noContract: 'That contract is gone. A new one comes in a few minutes.',
+        nothingToDeliver: 'Your silo has none of what that contract still needs.',
     };
 
     /** Says it on the line by the tools, for a few seconds. */
@@ -1008,6 +1010,93 @@
         });
     }
 
+    // Contracts ('truck' in the shop, see "Contracts" in farmRules.js): its button by the Market shows once the truck is
+    // bought, and its popup has a row for each place on the board, like the shops' rows: the factory, what it pays, what it
+    // ordered with how much is in, how long it has left, and Deliver and Turn down where their buttons are. A place that
+    // waits for a new contract says when it comes. Only written while the popup is open
+
+    const CONTRACT_BUTTONS = [['y', 'Deliver'], ['n', 'Turn down']];
+
+    /** When the market's round number `round` is, as far as can be told now: null while the market stands still. */
+    function roundTime(round, now) {
+        return state.lastAction + CONFIG.marketAwayMs > now ? state.roundAt + (round - state.rounds - 1) * CONFIG.marketMs : null;
+    }
+
+    /** "5/12 corn, 30/30 wheat and 0/8 potato": what the contract ordered, and how much of it is in. */
+    function contractText({ wants, got }) {
+        return LIST.format(Object.keys(CROPS).filter((id) => Object.hasOwn(wants, id))
+            .map((id) => `${number(got[id])}/${number(wants[id])} ${CROPS[id].name.toLowerCase()}`));
+    }
+
+    /** Whether the silo has anything that contract still needs. */
+    const canDeliver = ({ wants, got }) => Object.keys(wants).some((id) => got[id] < wants[id] && state.silo[id] > 0);
+
+    function contractMove(kind, slot) {
+        const { factory, pays } = state.contracts[slot];
+        const result = act(kind, slot);
+        const name = CONFIG.factories[factory]?.name; // as the Market's tables call them
+        if (result && kind === 'n') say(`You turned down the contract from ${name}. A new one comes in a few minutes.`);
+        if (result && kind === 'y') {
+            const gave = LIST.format(Object.keys(CROPS).filter((id) => result.gave[id]).map((id) => `${number(result.gave[id])} ${CROPS[id].name.toLowerCase()}`));
+            if (result.isDone) say(`The contract from ${name} is done! You got ${plural(pays, 'coin')}.`);
+            else say(`You delivered ${gave} to ${name}.`);
+        }
+        render();
+    }
+
+    /** One row: as the shops' (makePackRow()), with Deliver and Turn down where their buttons are. */
+    function makeContractRow(key) {
+        const [slot, factory] = key.split(':');
+        const row = make('div', '', 'farm-pack-row');
+        row.append(icon(factory === 'wait' ? 'truck' : CONFIG.factories[factory].icon), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        const packs = make('div', '', 'farm-packs farm-contract-packs');
+        for (const [kind, label] of CONTRACT_BUTTONS) {
+            const button = make('button', label, 'casino-btn');
+            button.type = 'button';
+            button.dataset.kind = kind;
+            button.addEventListener('click', () => contractMove(kind, Number(slot)));
+            packs.append(button);
+        }
+        row.append(packs);
+        return row;
+    }
+
+    function renderContracts() {
+        const hasTruck = R.has(state, 'truck') > 0;
+        find('contracts-open').hidden = !hasTruck;
+        if (!find('contracts').closest('dialog').open || !hasTruck) return;
+        const now = clock();
+        put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}`);
+        const { done, missed, turnedDown, got } = state.contracted;
+        put('contracts-done', `So far you have done ${plural(done, 'contract')} for ${plural(got, 'coin')}, missed ${number(missed)} and turned down ${number(turnedDown)}.`);
+        // A place gets a new row when it gets a contract from another factory, so the row's picture is the right one
+        fillList(find('contracts'), state.contracts.map((one, slot) => `${slot}:${one.wants ? one.factory : 'wait'}`), makeContractRow, (row, key) => {
+            const contract = state.contracts[Number(key.split(':')[0])];
+            const isWaiting = !contract.wants;
+            const at = roundTime(isWaiting ? contract.wait : contract.until, now);
+            row.classList.toggle('is-locked', isWaiting);
+            row.querySelector('.farm-packs').hidden = isWaiting;
+            if (isWaiting) {
+                write(row, {
+                    'farm-item-name': 'Waiting for a contract',
+                    'farm-pack-own': '',
+                    'farm-item-text': at === null ? 'It waits for your next move, like the market.' : `A new one comes in about ${duration(Math.ceil((at - now) / 60000) * 60000)}.`,
+                });
+                return;
+            }
+            const name = CONFIG.factories[contract.factory].name;
+            write(row, {
+                'farm-item-name': name,
+                'farm-pack-own': `Pays ${plural(contract.pays, 'coin')}`,
+                'farm-item-text': `${contractText(contract)} · ${at === null ? 'waits with the market' : `${duration(at - now)} left`}`,
+            });
+            for (const button of row.querySelectorAll('button')) {
+                if (button.dataset.kind === 'y') button.disabled = !canDeliver(contract);
+                button.setAttribute('aria-label', button.dataset.kind === 'y' ? `Deliver to ${name}` : `Turn down the contract from ${name}`);
+            }
+        });
+    }
+
     const sell = (id) => act('v', id, state.silo[id]);
 
     function renderSilo() {
@@ -1272,6 +1361,7 @@
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
         trader: ['Auto Trader: open it by the Market to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'trader'],
+        truck: ['Truck: open Contracts by the Market to see what the factories have ordered. They pay more than the market for it.', 'contracts', 'contracts'],
     };
     let openTips = []; // the ones to show, the newest first
 
@@ -1431,6 +1521,7 @@
         renderShop();
         renderMarket();
         renderTrader();
+        renderContracts();
         renderView();
         renderNote();
     }
@@ -1460,9 +1551,13 @@
         const trader = R.has(state, 'trader') ? [
             ['Sold by the Auto Trader', `${plural(sold, 'crop')} for ${plural(got, 'coin')}`], ['Spent by the Auto Trader', plural(spent, 'coin')],
         ] : [];
+        const contracted = state.contracted;
+        const contracts = R.has(state, 'truck') ? [
+            ['Contracts done', `${number(contracted.done)} for ${plural(contracted.got, 'coin')}`], ['Contracts missed', number(contracted.missed)], ['Contracts turned down', number(contracted.turnedDown)],
+        ] : [];
         const rows = [
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
-            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)], ...drones, ...trader, ...bought,
+            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)], ...drones, ...trader, ...contracts, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -1477,6 +1572,7 @@
             root.querySelector(`[data-farm-popup="${button.dataset.farmOpen}"]`).showModal();
             if (button.dataset.farmOpen === 'market') tipDone('market');
             if (button.dataset.farmOpen === 'trader') tipDone('trader');
+            if (button.dataset.farmOpen === 'contracts') tipDone('contracts');
             if (isPlaying) render(); // the Market and the three small shops are only written while they're open
         });
     }
@@ -1721,12 +1817,13 @@
         requestAnimationFrame(frame);
     }
 
-    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, and what's waiting. */
+    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, which contracts ran out, and what's waiting. */
     function welcomeBack() {
         const now = clock();
         const away = now - state.lastAction;
         const before = { ...state.droneDone };
         const traded = { ...state.traded };
+        const { missed } = state.contracted;
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
         const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered']]
@@ -1735,12 +1832,14 @@
         const [sold, got, spent] = ['sold', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);
         const deals = [sold ? `sold ${plural(sold, 'crop')} for ${plural(got, 'coin')}` : '', spent ? `spent ${plural(spent, 'coin')} on seeds and fertiliser` : ''].filter(Boolean);
         const trader = deals.length ? ` Your Auto Trader ${LIST.format(deals)}.` : '';
+        const ranOut = state.contracted.missed - missed;
+        const contracts = ranOut ? ` ${ranOut === 1 ? 'A contract' : `${number(ranOut)} contracts`} ran out.` : '';
         const ripe = state.tiles.filter((tile, i) => tile && R.isRipe(state, i, now)).length;
         const growing = state.tiles.filter((tile) => tile && tile.crop !== null).length - ripe;
         let waiting = 'Your soil is ready for something new.';
         if (ripe) waiting = `${plural(ripe, 'crop')} got ripe while you were away.`;
         else if (growing) waiting = `${plural(growing, 'crop')} ${growing === 1 ? 'is' : 'are'} still growing.`;
-        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${trader} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
+        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${trader}${contracts} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
     }
 
     const [leftKeys, left] = readRuns();
