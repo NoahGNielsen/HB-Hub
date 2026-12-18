@@ -1092,8 +1092,7 @@ body:has(> .site-footer) {
   font-size: 0.95rem;
 }
 
-.app-prompt-how[hidden],
-.app-prompt-btn[hidden] {
+.app-prompt-how[hidden] {
   display: none;
 }
 
@@ -1105,25 +1104,14 @@ body:has(> .site-footer) {
   gap: 8px;
 }
 
-.app-prompt-btn {
-  padding: 10px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
+.app-prompt-actions .btn {
+  padding: var(--space-2-5) var(--space-4);
+  border-radius: var(--radius-sm);
   font-weight: 700;
-  cursor: pointer;
 }
 
-.app-prompt-btn-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--background);
-}
-
-.app-prompt-btn:hover {
-  filter: brightness(1.1);
+.app-prompt-actions .btn-secondary {
+  border-color: rgb(255 255 255 / 15%);
 }
 
 /* Effects: Maximum performance (the settings' Effects choice, assets/js/effects.js puts it on <html> on the game and

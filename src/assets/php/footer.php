@@ -71,8 +71,8 @@ if (!empty($hbHubUser)):
             Open your browser's menu (&vellip;), then <strong>Add to Home screen</strong> or <strong>Install app</strong>.
         </p>
         <div class="app-prompt-actions">
-            <button type="button" class="app-prompt-btn" data-app-prompt-close>Got it</button>
-            <button type="button" class="app-prompt-btn app-prompt-btn-primary" data-app-prompt-install hidden>Add to home screen</button>
+            <button type="button" class="btn btn-compact btn-secondary" data-app-prompt-close>Got it</button>
+            <button type="button" class="btn btn-compact btn-primary" data-app-prompt-install hidden>Add to home screen</button>
         </div>
     </div>
 </dialog>
