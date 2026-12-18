@@ -84,7 +84,7 @@ if ($guestGame === null) {
             </section>
         </div>
 
-        <section class="casino-card casino-rules" aria-labelledby="minesweeper-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="minesweeper-rules-title">
             <h2 id="minesweeper-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/minesweeper/rules.php'; ?>
         </section>

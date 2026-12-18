@@ -123,7 +123,7 @@ function leaderboardSortUrl(string $sizeKey, string $column, string $sort, strin
             <?php endforeach; ?>
         </nav>
 
-        <section class="casino-card casino-board" aria-label="<?= $sizeName ?> leaderboard">
+        <section class="card card-game casino-board" aria-label="<?= $sizeName ?> leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has won on <?= $sizeName ?> yet. <a href="/games/minesweeper/">Be the first!</a></p>
             <?php else: ?>
