@@ -108,7 +108,7 @@ if ($mode === 'random') {
         <div class="casino-title-row">
             <h1>Wordle</h1>
             <?php if ($guestGame === null): ?>
-                <a class="casino-btn" href="/games/wordle/leaderboard?lang=<?= $language ?>">Leaderboard</a>
+                <a class="btn btn-compact btn-game btn-secondary" href="/games/wordle/leaderboard?lang=<?= $language ?>">Leaderboard</a>
             <?php endif; ?>
         </div>
         <?php if ($guestGame !== null): ?>
@@ -148,7 +148,7 @@ if ($mode === 'random') {
                     <?= HBHUB_WORDLE_LANGUAGES[$language] ?> word, whether you get it or not.
                 </p>
                 <div class="casino-actions">
-                    <a class="casino-btn casino-btn-primary" href="?lang=<?= $language ?>">Play the daily word</a>
+                    <a class="btn btn-compact btn-game btn-primary" href="?lang=<?= $language ?>">Play the daily word</a>
                 </div>
             </section>
         <?php endif; ?>
@@ -191,13 +191,13 @@ if ($mode === 'random') {
             <p class="wordle-result-text" data-wordle-result-text></p>
             <div class="casino-actions">
                 <?php if ($mode === 'random'): ?>
-                    <button type="button" class="casino-btn casino-btn-primary" data-wordle-new>New word</button>
-                    <button type="button" class="casino-btn" data-wordle-share>Share</button>
+                    <button type="button" class="btn btn-compact btn-game btn-primary" data-wordle-new>New word</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-wordle-share>Share</button>
                 <?php else: ?>
-                    <button type="button" class="casino-btn casino-btn-primary" data-wordle-share>Share</button>
+                    <button type="button" class="btn btn-compact btn-game btn-primary" data-wordle-share>Share</button>
                     <?php foreach (HBHUB_WORDLE_LANGUAGES as $code => $name): ?>
                         <?php if ($code !== $language && ($guestGame !== null || in_array($wordleStatus[$code], ['new', 'playing'], true))): ?>
-                            <a class="casino-btn" href="?lang=<?= $code ?>">Play the <?= $name ?> word</a>
+                            <a class="btn btn-compact btn-game btn-secondary" href="?lang=<?= $code ?>">Play the <?= $name ?> word</a>
                         <?php endif; ?>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -215,8 +215,8 @@ if ($mode === 'random') {
                 leaderboard.
             </p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-wordle-random-close>Not now</button>
-                <a class="casino-btn casino-btn-primary" href="?lang=<?= $language ?>&amp;mode=random">Play random words</a>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-wordle-random-close>Not now</button>
+                <a class="btn btn-compact btn-game btn-primary" href="?lang=<?= $language ?>&amp;mode=random">Play random words</a>
             </div>
         </dialog>
         <?php endif; ?>
