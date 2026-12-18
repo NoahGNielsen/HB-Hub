@@ -189,14 +189,14 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
                     <div class="profile-actions">
                         <?php if ((int) $hbHubUser['userRole'] === PROFILE_ROLE_ADMIN && !$profileIsOwn): ?>
-                            <a class="profile-btn" href="/admin/user?user=<?= (int) $profile['userId'] ?>">Admin panel</a>
+                            <a class="btn btn-pill btn-secondary" href="/admin/user?user=<?= (int) $profile['userId'] ?>">Admin panel</a>
                         <?php endif; ?>
                         <?php if ($profileCanMessage): ?>
                             <!-- Starts a DM with them, or opens the one there is (chat/index.php, like New chat) -->
                             <form action="/chat/" method="post">
                                 <input type="hidden" name="action" value="create">
                                 <input type="hidden" name="users[]" value="<?= (int) $profile['userId'] ?>">
-                                <button type="submit" class="profile-btn is-primary">
+                                <button type="submit" class="btn btn-pill btn-primary">
                                     <img src="/assets/images/icons/chat.png" alt="">
                                     Message
                                 </button>
@@ -299,10 +299,10 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
                     <div class="profile-dialog-footer">
                         <?php if ($profileHasStatus): ?>
-                            <button type="submit" class="profile-btn is-danger" name="clear" value="1" formnovalidate>Clear status</button>
+                            <button type="submit" class="btn btn-pill btn-danger btn-outline" name="clear" value="1" formnovalidate>Clear status</button>
                         <?php endif; ?>
-                        <button type="button" class="profile-btn" data-status-close>Cancel</button>
-                        <button type="submit" class="profile-btn is-primary">Save</button>
+                        <button type="button" class="btn btn-pill btn-secondary" data-status-close>Cancel</button>
+                        <button type="submit" class="btn btn-pill btn-primary">Save</button>
                     </div>
                 </form>
             </dialog>
