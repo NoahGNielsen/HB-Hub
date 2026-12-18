@@ -92,7 +92,7 @@ $gameConfig = [
                 <p class="doodle-message" role="alert" data-doodle-message></p>
 
                 <!-- Waiting for players (and between games, under the chains) -->
-                <div class="doodle-panel doodle-waiting" data-doodle-waiting hidden>
+                <div class="card card-panel doodle-panel doodle-waiting" data-doodle-waiting hidden>
                     <h2 class="doodle-panel-title">Waiting for players</h2>
                     <p class="doodle-hint" data-doodle-waiting-text></p>
                     <div class="doodle-host-controls" data-doodle-host-controls hidden>
@@ -102,7 +102,7 @@ $gameConfig = [
                 </div>
 
                 <!-- The step being played -->
-                <div class="doodle-panel doodle-turn" data-doodle-turn hidden>
+                <div class="card card-panel doodle-panel doodle-turn" data-doodle-turn hidden>
                     <div class="doodle-turn-head">
                         <h2 class="doodle-panel-title" data-doodle-turn-title></h2>
                         <span class="doodle-step" data-doodle-step></span>
@@ -121,7 +121,7 @@ $gameConfig = [
 
                     <form class="doodle-write" data-doodle-write hidden>
                         <label class="games-visually-hidden" for="doodle-text">Your text</label>
-                        <input type="text" id="doodle-text" class="casino-input" maxlength="<?= HBHUB_DOODLE_TEXT_MAX ?>"
+                        <input type="text" id="doodle-text" class="input input-compact input-solid" maxlength="<?= HBHUB_DOODLE_TEXT_MAX ?>"
                                autocomplete="off" data-doodle-text>
                         <button type="submit" class="btn btn-compact btn-game btn-primary" data-doodle-write-done>Done</button>
                     </form>
@@ -177,7 +177,7 @@ $gameConfig = [
                 </div>
 
                 <!-- The chains at the end -->
-                <div class="doodle-panel doodle-reveal" data-doodle-reveal hidden>
+                <div class="card card-panel doodle-panel doodle-reveal" data-doodle-reveal hidden>
                     <div class="doodle-turn-head">
                         <h2 class="doodle-panel-title" data-doodle-reveal-title></h2>
                         <span class="doodle-step" data-doodle-reveal-count></span>
@@ -188,12 +188,12 @@ $gameConfig = [
             </section>
 
             <aside class="doodle-side">
-                <section class="doodle-panel" aria-labelledby="doodle-players-title">
+                <section class="card card-panel doodle-panel" aria-labelledby="doodle-players-title">
                     <h2 class="doodle-panel-title" id="doodle-players-title">Players</h2>
                     <ol class="doodle-players" data-doodle-players></ol>
                 </section>
 
-                <details class="doodle-panel doodle-rules">
+                <details class="card card-panel doodle-panel doodle-rules">
                     <summary class="doodle-panel-title">Rules</summary>
                     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/doodle/rules.php'; ?>
                 </details>
@@ -202,7 +202,7 @@ $gameConfig = [
 
         <!-- The game's settings: the host changes them while no game is being played, everyone else (and the host
              during a game) only sees them. doodleGame.js fills in the choices from the game and sends them as "settings". -->
-        <dialog class="games-dialog doodle-settings" aria-labelledby="doodle-settings-title" data-doodle-settings-dialog>
+        <dialog class="card games-dialog doodle-settings" aria-labelledby="doodle-settings-title" data-doodle-settings-dialog>
             <form method="dialog" data-doodle-settings-form>
                 <h2 id="doodle-settings-title">Game settings</h2>
                 <p class="doodle-hint" data-doodle-settings-text></p>
@@ -236,7 +236,7 @@ $gameConfig = [
             </form>
         </dialog>
 
-        <dialog class="games-dialog" aria-labelledby="doodle-confirm-title" data-doodle-confirm>
+        <dialog class="card games-dialog" aria-labelledby="doodle-confirm-title" data-doodle-confirm>
             <h2 id="doodle-confirm-title" data-doodle-confirm-title></h2>
             <p data-doodle-confirm-text></p>
             <div class="games-dialog-actions">
