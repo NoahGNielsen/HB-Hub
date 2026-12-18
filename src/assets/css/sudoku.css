@@ -10,28 +10,28 @@
   --sudoku-same: color-mix(in srgb, var(--accent) 22%, var(--secondary));
   --sudoku-selected: color-mix(in srgb, var(--accent) 40%, var(--secondary));
   --sudoku-entered: #ffb07a; /* the numbers you put in, the given ones are --text */
-  --sudoku-conflict: #d64545;
+  --sudoku-conflict: var(--loss);
 }
 
 /* Level buttons, each with its best time */
 .sudoku-levels {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  padding: 6px;
+  gap: var(--space-2);
+  padding: var(--space-1-5);
   border-radius: var(--radius);
   background: var(--secondary);
 }
 
 .sudoku-level {
-  padding: 10px 12px;
+  padding: var(--space-2-5) var(--space-3);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--space-0-5);
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: none;
   color: inherit;
   font: inherit;
@@ -45,7 +45,7 @@
 
 .sudoku-level:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .sudoku-level.is-active {
@@ -58,19 +58,19 @@
 }
 
 .sudoku-level-best {
-  font-size: 0.78rem;
+  font-size: var(--font-detail);
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
 
 /* The board on the left, the pad on the right; stacked on narrow screens */
 .sudoku-play {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-6);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: center;
-  gap: 20px 28px;
+  gap: var(--space-5) var(--space-7);
 }
 
 .sudoku-main {
@@ -80,10 +80,10 @@
 }
 
 .sudoku-bar {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .sudoku-bar-level {
@@ -97,13 +97,13 @@
 }
 
 .sudoku-pause {
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--sudoku-line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--secondary);
   color: inherit;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 600;
   cursor: pointer;
 }
@@ -114,7 +114,7 @@
 
 .sudoku-pause:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .sudoku-pause:disabled {
@@ -131,7 +131,7 @@
   display: grid;
   grid-template-rows: repeat(9, minmax(0, 1fr));
   border: 3px solid var(--sudoku-box-line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   overflow: hidden;
   background: var(--sudoku-box-line);
   user-select: none;
@@ -156,7 +156,7 @@
   background: var(--sudoku-cell);
   color: var(--sudoku-entered);
   font: inherit;
-  font-size: clamp(1.1rem, 5.4vw, 1.75rem);
+  font-size: clamp(var(--font-lead), 5.4vw, calc(var(--font-base) * 1.75));
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -209,21 +209,21 @@
 
 .sudoku-cell:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -3px;
+  outline-offset: calc(-1 * var(--space-0-75));
 }
 
 /* Notes: a 3x3 grid of small numbers in an empty square */
 .sudoku-notes {
   width: 100%;
   height: 100%;
-  padding: 2px;
+  padding: var(--space-0-5);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
   place-items: center;
   color: color-mix(in srgb, var(--text) 70%, transparent);
-  font-size: clamp(0.5rem, 1.9vw, 0.72rem);
+  font-size: clamp(calc(var(--font-base) * 0.5), 1.9vw, var(--font-small-label));
   font-weight: 600;
 }
 
@@ -246,7 +246,7 @@
 }
 
 .sudoku-board.is-solved {
-  border-color: var(--casino-up, #2fa36b);
+  border-color: var(--casino-up, var(--success));
 }
 
 .sudoku-cover {
@@ -256,8 +256,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  border-radius: 10px;
+  gap: var(--space-3);
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--background) 80%, transparent);
 }
 
@@ -267,13 +267,13 @@
 
 .sudoku-cover p {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--font-subtitle);
   font-weight: 700;
 }
 
 .sudoku-message {
   min-height: 1.5em;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   font-weight: 600;
   text-align: center;
 }
@@ -283,28 +283,28 @@
   flex: 0 1 300px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 34px; /* level with the board, under the bar */
+  gap: var(--space-3-5);
+  margin-top: calc(var(--space-8) + var(--space-0-5)); /* level with the board, under the bar */
 }
 
 .sudoku-tools {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .sudoku-tool {
-  padding: 8px 4px;
+  padding: var(--space-2) var(--space-1);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--secondary);
   color: inherit;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -326,7 +326,7 @@
 .sudoku-tool:focus-visible,
 .sudoku-pad-key:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .sudoku-tool.is-on {
@@ -336,7 +336,7 @@
 .sudoku-tool-state {
   font-weight: 800;
   text-transform: uppercase;
-  font-size: 0.7rem;
+  font-size: var(--font-micro);
 }
 
 .sudoku-tool:disabled,
@@ -348,7 +348,7 @@
 .sudoku-pad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .sudoku-pad-key {
@@ -357,7 +357,7 @@
   display: grid;
   place-items: center;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--secondary);
   color: inherit;
   font: inherit;
@@ -369,16 +369,16 @@
 }
 
 .sudoku-pad-digit {
-  font-size: 1.7rem;
+  font-size: calc(var(--font-base) * 1.7);
   font-weight: 700;
   color: var(--accent);
 }
 
 .sudoku-pad-left {
   position: absolute;
-  right: 8px;
-  bottom: 6px;
-  font-size: 0.72rem;
+  right: var(--space-2);
+  bottom: var(--space-1-5);
+  font-size: var(--font-small-label);
   opacity: 0.65;
 }
 
@@ -388,27 +388,27 @@
 }
 
 .sudoku-result {
-  margin-bottom: 20px;
-  background: color-mix(in srgb, var(--casino-up, #2fa36b) 14%, var(--secondary));
+  margin-bottom: var(--space-5);
+  background: color-mix(in srgb, var(--casino-up, var(--success)) 14%, var(--secondary));
 }
 
 .sudoku-result h2 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
 }
 
 .sudoku-result-text {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-4);
   line-height: 1.5;
 }
 
 .sudoku-rules kbd,
 .casino-rules kbd {
-  padding: 1px 6px;
+  padding: var(--space-px) var(--space-1-5);
   border: 1px solid var(--sudoku-line);
-  border-radius: 5px;
+  border-radius: calc(var(--radius-xs) + var(--space-px));
   background: var(--background);
   font: inherit;
-  font-size: 0.85em;
+  font-size: var(--font-relative-caption);
 }
 
 /* Phones: the pad goes in one row of nine under the board, the tools above it */
@@ -425,23 +425,23 @@
 
   .sudoku-pad {
     grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 4px;
+    gap: var(--space-1);
   }
 
   .sudoku-pad-key {
     aspect-ratio: 0.8;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
   }
 
   .sudoku-pad-digit {
-    font-size: 1.4rem;
+    font-size: var(--font-title);
   }
 
   .sudoku-pad-left {
     right: 0;
     left: 0;
-    bottom: 3px;
+    bottom: var(--space-0-75);
     text-align: center;
-    font-size: 0.65rem;
+    font-size: calc(var(--font-base) * 0.65);
   }
 }
