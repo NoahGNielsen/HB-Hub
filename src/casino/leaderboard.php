@@ -99,7 +99,7 @@ function leaderboardNetCell(?int $net, string $class = ''): string
             <?php endforeach; ?>
         </nav>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has played in the casino yet. <a href="/casino/">Be the first!</a></p>
             <?php else: ?>

@@ -8,6 +8,6 @@
 // tasks when it starts.
 require_once __DIR__ . '/tasks.php';
 ?>
-<section class="casino-card casino-tasks casino-home-tasks" aria-labelledby="casino-tasks-title">
+<section class="card card-game casino-tasks casino-home-tasks" aria-labelledby="casino-tasks-title">
     <?= hbHubTasksViewHtml($tasksState, '<h2 id="casino-tasks-title">Tasks</h2>') ?>
 </section>

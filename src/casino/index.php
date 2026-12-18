@@ -227,7 +227,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
             <!-- A card per game. The body comes first so a screen reader starts at the game's name (a heading, and the
                  card's link); casino.css puts the felt above it again and stretches the link over the whole card. -->
             <ul class="casino-home-games">
-                <li class="casino-home-game casino-home-game-blackjack">
+                <li class="card card-flush casino-home-game casino-home-game-blackjack">
                     <div class="casino-home-game-body">
                         <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/blackjack/">Blackjack</a></h3>
                         <div class="casino-home-game-foot">
@@ -254,7 +254,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                         </span>
                     </div>
                 </li>
-                <li class="casino-home-game casino-home-game-baccarat">
+                <li class="card card-flush casino-home-game casino-home-game-baccarat">
                     <div class="casino-home-game-body">
                         <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/baccarat/">Baccarat</a></h3>
                         <div class="casino-home-game-foot">
@@ -283,7 +283,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                         </span>
                     </div>
                 </li>
-                <li class="casino-home-game casino-home-game-roulette">
+                <li class="card card-flush casino-home-game casino-home-game-roulette">
                     <div class="casino-home-game-body">
                         <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/roulette/">Roulette</a></h3>
                         <div class="casino-home-game-foot">
@@ -311,7 +311,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                         </span>
                     </div>
                 </li>
-                <li class="casino-home-game casino-home-game-slots">
+                <li class="card card-flush casino-home-game casino-home-game-slots">
                     <div class="casino-home-game-body">
                         <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/slots/">Slots</a></h3>
                         <div class="casino-home-game-foot">
@@ -337,7 +337,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
 
         <!-- The daily chips and the round's tasks side by side: what can be collected now -->
         <div class="casino-home-row">
-            <section class="casino-card casino-home-daily<?= $casinoDaily['ready'] ? ' is-ready' : '' ?>" aria-labelledby="casino-daily-title"
+            <section class="card card-game casino-home-daily<?= $casinoDaily['ready'] ? ' is-ready' : '' ?>" aria-labelledby="casino-daily-title"
                      data-casino-daily data-seconds="<?= $casinoDaily['seconds'] ?>" data-amount="<?= $casinoDaily['amount'] ?>"
                      data-day="<?= $casinoDaily['day'] ?>" data-collected="<?= $casinoDaily['collected'] ?>"
                      data-shared="<?= $casinoDaily['shared'] ? '1' : '0' ?>">
@@ -416,7 +416,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
         </div>
 
         <div class="casino-home-bottom">
-            <section class="casino-card casino-home-top" aria-labelledby="casino-top-title">
+            <section class="card card-game casino-home-top" aria-labelledby="casino-top-title">
                 <div class="casino-home-section-head">
                     <h2 id="casino-top-title">Top players</h2>
                     <a class="btn btn-compact btn-game btn-secondary" href="/casino/leaderboard">Full leaderboard</a>
@@ -441,7 +441,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                 <?php endif; ?>
             </section>
 
-            <section class="casino-card casino-home-info" aria-labelledby="casino-info-title">
+            <section class="card card-game casino-home-info" aria-labelledby="casino-info-title">
                 <h2 id="casino-info-title">Good to know</h2>
                 <ul class="casino-home-facts">
                     <li>A new casino day starts at <?= HBHUB_CASINO_DAY_START ?> AM.</li>
