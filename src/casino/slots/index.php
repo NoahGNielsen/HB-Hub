@@ -104,7 +104,7 @@ function slotsHistoryLabel(array $spin): string
             </div>
             <div class="sl-header-actions">
                 <!-- slots.js sets aria-pressed (which picks the icon shown) and the title -->
-                <button type="button" class="casino-btn sl-sound" aria-label="Sound" title="Sound" aria-pressed="true" data-sl-sound>
+                <button type="button" class="btn btn-compact btn-game btn-secondary sl-sound" aria-label="Sound" title="Sound" aria-pressed="true" data-sl-sound>
                     <svg class="sl-sound-icon sl-sound-on" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
                     </svg>
@@ -113,7 +113,7 @@ function slotsHistoryLabel(array $spin): string
                     </svg>
                 </button>
                 <?php if ($guestGame === null): ?>
-                    <a class="casino-btn" href="/casino/slots/leaderboard">Leaderboard</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="/casino/slots/leaderboard">Leaderboard</a>
                 <?php endif; ?>
             </div>
         </div>
@@ -195,13 +195,13 @@ function slotsHistoryLabel(array $spin): string
             <!-- The bet and the Spin button: the stepper over the quick bets on the left, the big button on the right -->
             <div class="sl-deck" role="group" aria-label="Your bet">
                 <div class="sl-bet">
-                    <button type="button" class="casino-btn sl-bet-step" data-sl-less aria-label="Bet less">&minus;</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon sl-bet-step" data-sl-less aria-label="Bet less">&minus;</button>
                     <p class="sl-bet-line">
                         <span class="sl-bet-label">Bet</span>
                         <strong class="sl-bet-amount" data-sl-bet><?= HBHUB_SLOTS_MIN_BET ?></strong>
                         <span class="sl-bet-per-line"><span data-sl-line-bet><?= HBHUB_SLOTS_MIN_BET / $slotsLineCount ?></span> a line</span>
                     </p>
-                    <button type="button" class="casino-btn sl-bet-step" data-sl-more aria-label="Bet more">+</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon sl-bet-step" data-sl-more aria-label="Bet more">+</button>
                 </div>
                 <div class="sl-chip-row" role="group" aria-label="Quick bets">
                     <?php foreach ($slotsBets as $slotsIndex => $slotsBet): ?>
@@ -212,7 +212,7 @@ function slotsHistoryLabel(array $spin): string
                     <button type="button" class="sl-chip sl-chip-all-in" data-sl-all-in="<?= HBHUB_CASINO_ALL_IN_BELOW ?>"
                             aria-pressed="false" aria-label="All in: bet all your chips on one spin" hidden>All in</button>
                 </div>
-                <button type="button" class="casino-btn casino-btn-primary sl-spin" data-sl-spin title="Spin (Space)" aria-keyshortcuts="Space">Spin</button>
+                <button type="button" class="btn btn-game btn-primary sl-spin" data-sl-spin title="Spin (Space)" aria-keyshortcuts="Space">Spin</button>
             </div>
 
             <!-- Over the machine on a big win: "Big win!", "Mega win!" or "Jackpot!" and the win counting up (slots.js) -->
