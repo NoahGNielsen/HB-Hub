@@ -569,7 +569,7 @@ function adminOverviewTrendHtml(int $now, int $before): string
     }
     $up = $now > $before;
     $change = $before === 0 ? number_format($now) : number_format(abs($now - $before) / $before * 100) . '%';
-    return '<span class="admin-trend ' . ($up ? 'is-up' : 'is-down') . '"><span aria-hidden="true">' . ($up ? '▲' : '▼') . '</span> '
+    return '<span class="admin-trend ' . ($up ? 'is-up' : 'is-down') . '"><span aria-hidden="true">' . hbHubIcon($up ? 'triangle-up' : 'triangle-down') . '</span> '
         . '<span class="admin-visually-hidden">' . ($up ? 'Up' : 'Down') . ' </span>' . $change . '</span>';
 }
 

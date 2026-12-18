@@ -65,11 +65,18 @@
 }
 
 .admin-export > summary::after {
-  content: " \25BE"; /* ▾ */
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/triangle-down.svg") center / contain no-repeat;
 }
 
 .admin-export[open] > summary::after {
-  content: " \25B4"; /* ▴ */
+  mask-image: url("/assets/images/icons/triangle-up.svg");
 }
 
 .admin-export-menu {
@@ -852,12 +859,19 @@
 }
 
 .admin-alerts-title::before {
-  content: "✓ ";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: var(--space-1);
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/check.svg") center / contain no-repeat;
   color: var(--settings-on);
 }
 
 .admin-alerts.is-on .admin-alerts-title::before {
-  content: "! ";
+  mask-image: url("/assets/images/icons/alert.svg");
   color: var(--accent);
 }
 

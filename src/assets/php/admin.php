@@ -7,6 +7,7 @@
 // is here: who gets in, the side menus (the settings page's, settings.css), and how dates, statuses, pictures, messages
 // and chat names are shown. Everything they do is logged with adminLog.php.
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/chat.php';
 require_once __DIR__ . '/adminLog.php';
 require_once __DIR__ . '/userSettings.php';
@@ -201,7 +202,7 @@ function adminListsMenuHtml(PDO $db, string $active): string
 function adminPageMenuHtml(string $backHref, string $backLabel, ?string $avatarSrc, string $name, string $statusHtml, array $groups): string
 {
     $html = '<nav class="settings-menu" aria-label="Sections" data-settings-menu>'
-        . '<a class="settings-menu-back" href="' . htmlspecialchars($backHref) . '">&larr; ' . htmlspecialchars($backLabel) . '</a>'
+        . '<a class="settings-menu-back" href="' . htmlspecialchars($backHref) . '">' . hbHubIcon('arrow-left') . ' ' . htmlspecialchars($backLabel) . '</a>'
         . '<div class="settings-menu-who"><span class="settings-menu-avatar" aria-hidden="true">'
         . ($avatarSrc !== null ? '<img src="' . htmlspecialchars($avatarSrc) . '" alt="">' : htmlspecialchars(mb_strtoupper(mb_substr($name, 0, 1))))
         . '</span><div class="settings-menu-who-text"><span class="settings-menu-who-name">' . htmlspecialchars($name) . '</span>'
