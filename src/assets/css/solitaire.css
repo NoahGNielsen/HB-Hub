@@ -86,7 +86,7 @@ html:has(.sol-play.is-fills-window) {
 /* Wider screens: a grid of the table and the stats and tools next to it, as tall as the screen, so the felt reaches
    the bottom instead of stopping under the cards with the page's background below it. The result, once won, takes a
    row of its own under both (the felt makes room for it), and a column longer than the screen still scrolls */
-@media (min-width: 721px) {
+@media (width > 760px) {
   .sol-play.is-fullscreen {
     display: grid;
     grid-template-columns: minmax(0, max(420px, calc((100dvh - 120px) * 1.1))) minmax(200px, 260px);
@@ -637,7 +637,7 @@ button.sol-slot:focus-visible {
 }
 
 /* Phones: the stats and tools go under the table, and the table's edges come in */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .sol-controls {
     flex: 1 1 100%;
     max-width: 640px;
