@@ -330,7 +330,13 @@
 }
 
 .onboarding-checklist li::before {
-  content: "\25CB";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/circle.svg") center / contain no-repeat;
   margin-right: var(--space-1-5);
 }
 
@@ -341,8 +347,7 @@
 }
 
 .onboarding-checklist li.is-met::before {
-  content: "\2713";
-  font-weight: 700;
+  mask-image: url("/assets/images/icons/check.svg");
 }
 
 .onboarding-error,
@@ -463,11 +468,25 @@
 
 /* Arrows on Back and Next (onboarding.js swaps Next's text for Skip, which keeps the arrow) */
 .onboarding [data-action="back"]::before {
-  content: "\2190\00a0";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: var(--space-1);
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/arrow-left.svg") center / contain no-repeat;
 }
 
 .onboarding [data-action="next"]::after {
-  content: "\00a0\2192";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/arrow-right.svg") center / contain no-repeat;
 }
 
 /* Login */

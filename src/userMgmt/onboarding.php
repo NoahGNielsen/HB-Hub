@@ -368,7 +368,7 @@ foreach ($onboardingSteps as $index => $step) {
                 <div class="onboarding-avatar">
                     <!-- The picture itself opens the file picker too -->
                     <label for="onboarding-avatar" class="onboarding-avatar-frame">
-                        <img class="onboarding-avatar-preview is-placeholder" src="/assets/images/icons/user.png" alt="Dit profilbillede">
+                        <img class="onboarding-avatar-preview is-placeholder" src="/assets/images/icons/user.svg" alt="Dit profilbillede">
                     </label>
                     <div class="onboarding-avatar-actions">
                         <input type="file" id="onboarding-avatar" name="avatar" class="onboarding-file-input"<?= $onboardingAvatarMode === ONBOARDING_REQUIRED ? ' required' : '' ?>
