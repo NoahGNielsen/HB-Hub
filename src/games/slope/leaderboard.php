@@ -97,7 +97,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
             played.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Slope leaderboard">
+        <section class="card card-game casino-board" aria-label="Slope leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has played Slope yet. <a href="/games/slope/">Be the first!</a></p>
             <?php else: ?>
