@@ -4,6 +4,11 @@
    use in their text: the front page's cards (.docs-sections), quick facts (.docs-facts), steps (.docs-steps), tables
    (.docs-table), keys (kbd), and the formatting examples (.docs-format), which show messages the way the chat does. */
 .docs-page {
+  --docs-detail-size: 0.92rem;
+  --docs-subtitle-size: 1.15rem;
+  --docs-table-size: 0.96rem;
+  --docs-code-size: 0.88rem;
+  --docs-subheading-size: 1.2rem;
   --legal-toc-width: 240px;
 }
 
@@ -14,13 +19,13 @@
   max-height: calc(100vh - 112px);
   overflow-y: auto;
   display: grid;
-  gap: 22px;
-  font-size: 0.92rem;
+  gap: calc(var(--space-4) + var(--space-1-5));
+  font-size: var(--docs-detail-size);
 }
 
 .docs-nav-title {
-  margin: 0 0 8px;
-  font-size: 0.75rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -36,7 +41,7 @@
 
 .docs-nav a {
   margin-left: -1px; /* so the hover line covers the grey one */
-  padding: 5px 0 5px 14px;
+  padding: calc(var(--space-1-5) - var(--space-px)) 0 calc(var(--space-1-5) - var(--space-px)) var(--space-3-5);
   display: block;
   border-left: 2px solid transparent;
   color: inherit;
@@ -61,7 +66,7 @@
 
 /* ---------- Text (the sections and their spacing are legal.css's .legal-body) ---------- */
 .docs-body ol {
-  margin: 12px 0;
+  margin: var(--space-3) 0;
   padding-left: 1.4em;
 }
 
@@ -71,16 +76,16 @@
 }
 
 .docs-body .legal-note {
-  margin: 20px 0;
+  margin: var(--space-5) 0;
 }
 
 .docs-body kbd {
   min-width: 1.6em;
-  padding: 1px 7px;
+  padding: var(--space-px) calc(var(--space-2) - var(--space-px));
   display: inline-block;
   border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
   border-bottom-width: 3px;
-  border-radius: 6px;
+  border-radius: var(--space-1-5);
   background: var(--secondary);
   color: var(--text);
   font-family: inherit;
@@ -92,7 +97,7 @@
 
 /* The rules files the games show (assets/php/casino/<game>/rules.php and games/<game>/rules.php), included as they are */
 .docs-body .casino-rule-list {
-  margin: 12px 0;
+  margin: var(--space-3) 0;
 }
 
 /* The slot machine's 7 in its pay table (casino/slots/rules.php), red like on the reels */
@@ -113,21 +118,21 @@
 
 /* ---------- Quick facts: a row of small cards at the top of a game's page ---------- */
 .docs-facts {
-  margin: 0 0 40px;
+  margin: 0 0 calc(var(--space-5) * 2);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .docs-facts div {
-  padding: 14px 16px;
+  padding: var(--space-3-5) var(--space-4);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--secondary);
 }
 
 .docs-facts dt {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -135,9 +140,9 @@
 }
 
 .docs-facts dd {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--text);
-  font-size: 1.15rem;
+  font-size: var(--docs-subtitle-size);
   font-weight: 800;
 }
 
@@ -150,12 +155,12 @@
 
 .docs-steps li {
   position: relative;
-  padding-left: 44px;
+  padding-left: calc(var(--space-1) * 11);
   counter-increment: docs-step;
 }
 
 .docs-steps li + li {
-  margin-top: 14px;
+  margin-top: var(--space-3-5);
 }
 
 .docs-steps li::before {
@@ -170,27 +175,27 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent);
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 800;
 }
 
 /* ---------- Tables (payouts, settings, shortcuts) ---------- */
 .docs-table-wrap {
-  margin: 16px 0 24px;
+  margin: var(--space-4) 0 var(--space-6);
   overflow-x: auto;
   border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 .docs-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.96rem;
+  font-size: var(--docs-table-size);
 }
 
 .docs-table th,
 .docs-table td {
-  padding: 11px 16px;
+  padding: calc(var(--space-3) - var(--space-px)) var(--space-4);
   text-align: left;
   vertical-align: top;
   line-height: 1.5;
@@ -198,7 +203,7 @@
 
 .docs-table th {
   background: var(--secondary);
-  font-size: 0.78rem;
+  font-size: var(--font-sm);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -217,20 +222,20 @@
 
 /* ---------- Formatting examples: what you type next to the message it makes ---------- */
 .docs-format {
-  margin: 16px 0 24px;
+  margin: var(--space-4) 0 var(--space-6);
   display: grid;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .docs-format-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .docs-format-head {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -239,13 +244,13 @@
 
 .docs-body .docs-format-typed {
   margin: 0;
-  padding: 10px 14px;
+  padding: var(--space-2-5) var(--space-3-5);
   overflow-x: auto;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-  font-size: 0.88rem;
+  font-size: var(--docs-code-size);
   line-height: 1.55;
   white-space: pre-wrap;
 }
@@ -254,9 +259,9 @@
 .docs-bubble {
   justify-self: start;
   max-width: 100%;
-  padding: 9px 14px;
+  padding: calc(var(--space-2-5) - var(--space-px)) var(--space-3-5);
   overflow-wrap: anywhere;
-  border-radius: 16px 16px 16px 4px;
+  border-radius: var(--radius) var(--radius) var(--radius) var(--space-1);
   background: var(--secondary);
   color: var(--text);
   font-size: 0.98rem;
@@ -265,7 +270,7 @@
 
 .docs-bubble.is-own {
   justify-self: end;
-  border-radius: 16px 16px 4px 16px;
+  border-radius: var(--radius) var(--radius) var(--space-1) var(--radius);
   background: var(--accent);
   color: #fff;
 }
@@ -279,7 +284,7 @@
 }
 
 .docs-body .docs-bubble > * + * {
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .docs-body .docs-bubble a {
@@ -315,8 +320,8 @@
 
 .docs-body .docs-bubble .chat-message-code,
 .docs-bubble .chat-message-codeblock {
-  padding: 1px 4px;
-  border-radius: 4px;
+  padding: var(--space-px) var(--space-1);
+  border-radius: var(--space-1);
   background: color-mix(in srgb, var(--text) 10%, transparent);
   color: inherit;
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
@@ -330,7 +335,7 @@
 
 .docs-bubble .chat-message-codeblock {
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2-5);
   overflow-x: auto;
   white-space: pre;
 }
@@ -344,8 +349,8 @@
 
 /* A mention, lit up like chat.css's .chat-mention */
 .docs-mention {
-  padding: 0 3px;
-  border-radius: 4px;
+  padding: 0 calc(var(--space-1) - var(--space-px));
+  border-radius: var(--space-1);
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   color: var(--accent);
   font-weight: 700;
@@ -358,16 +363,16 @@
 
 /* ---------- Wordle's coloured letters ---------- */
 .docs-tiles {
-  margin: 12px 0 20px;
+  margin: var(--space-3) 0 var(--space-5);
   display: flex;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .docs-tile,
 .docs-body .docs-tile-word {
   display: inline-grid;
   place-items: center;
-  border-radius: 4px;
+  border-radius: var(--space-1);
   background: #3a414d;
   color: #fff;
   font-weight: 800;
@@ -377,11 +382,11 @@
 .docs-tile {
   width: 46px;
   height: 46px;
-  font-size: 1.3rem;
+  font-size: var(--font-lg);
 }
 
 .docs-body .docs-tile-word {
-  padding: 0 6px;
+  padding: 0 var(--space-1-5);
   display: inline-block;
   font-size: 0.9em;
   text-transform: none;
@@ -389,7 +394,7 @@
 
 .docs-tile.is-correct,
 .docs-tile-word.is-correct {
-  background: #2fa36b;
+  background: var(--success);
 }
 
 .docs-tile.is-present,
@@ -401,22 +406,22 @@
 .docs-sections {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .docs-section-card {
-  padding: 22px 24px;
+  padding: calc(var(--space-4) + var(--space-1-5)) var(--space-6);
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: var(--radius);
   background: var(--secondary);
 }
 
 .docs-body .docs-section-card h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 1.2rem;
+  gap: var(--space-2-5);
+  font-size: var(--docs-subheading-size);
 }
 
 .docs-body .docs-section-card ul {
@@ -426,7 +431,7 @@
 }
 
 .docs-body .docs-section-card li + li {
-  margin-top: 10px;
+  margin-top: var(--space-2-5);
 }
 
 .docs-body .docs-section-card a {
@@ -440,26 +445,26 @@
 
 .docs-body .docs-section-card li span {
   display: block;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   line-height: 1.5;
   opacity: 0.8;
 }
 
 /* ---------- Previous / Next ---------- */
 .docs-pager {
-  margin: 64px 0 0;
-  padding-top: 32px;
+  margin: calc(var(--space-8) * 2) 0 0;
+  padding-top: var(--space-8);
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--space-3);
   border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 .docs-body .docs-pager-link {
-  padding: 14px 18px;
+  padding: var(--space-3-5) var(--space-4-5);
   display: grid;
-  gap: 2px;
-  border-radius: 12px;
+  gap: calc(var(--space-1) / 2);
+  border-radius: var(--radius-md);
   background: var(--secondary);
   color: var(--text);
   text-decoration: none;
@@ -476,7 +481,7 @@
 }
 
 .docs-pager-label {
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   opacity: 0.6;
 }
 
@@ -492,7 +497,7 @@
     order: 2;
     position: static;
     max-height: none;
-    padding: 20px;
+    padding: var(--space-5);
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     border-radius: var(--radius);
     background: var(--secondary);
@@ -502,7 +507,7 @@
 @media (max-width: 600px) {
   .docs-format-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    gap: var(--space-1-5);
   }
 
   .docs-format-head:last-child {

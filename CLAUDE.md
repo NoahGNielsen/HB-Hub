@@ -123,6 +123,15 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   `// Default: ... | explanation` comment, is read with a fallback (`$siteConfig['key'] ?? default`), and goes in
   [docs/config.md](docs/config.md) if it's a main one.
 
+## Design
+
+- Use the shared tokens in `src/assets/css/mainStyle.css` for colors, sizes, spacing and radii. Never hardcode hex colors or pixel values in UI rules. Define reusable values once in the token set and derive intermediate values from the scale. Keep illustration details local.
+- Use `--background` and `--secondary` for surfaces, `--text` and `--primary` for text, and `--accent` with `--accent-hover` for primary actions. Use dark labels on orange. Check text contrast of at least 4.5:1 in every state.
+- Use only these max-width breakpoints for shared layouts. Use 600px for compact spacing and forms, 760px for the navigation and 960px for a single column. Write them literally in media queries because CSS custom properties cannot supply the condition.
+- Give touch targets at least 44 × 44 px. Give every interactive element a visible `:focus-visible` style. Keep the skip link first in the tab order and respect `prefers-reduced-motion`.
+- Use SVG icons from one consistent set. Do not introduce PNG or emoji icons.
+- Games may style their own content. Use shared components for the surrounding buttons, tabs, popups and settings.
+
 ## Conventions
 
 - **Includes** use `require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/...'` in pages and `__DIR__` inside

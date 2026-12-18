@@ -2,11 +2,15 @@
    app's nav panel, so header.php leaves navPanel.css out ($headerHomeNav). The hero and the last call are always
    dark, like the app's bars. */
 .home-body {
+  --home-title-size: 1.35rem;
+  --home-nav-size: 0.95rem;
+  --home-subtitle-size: 1.15rem;
+  --home-action-size: 1.08rem;
+  --home-intro-size: 1.05rem;
   --home-max: 1120px;
-  --home-gutter: 20px;
-  --home-dark: #0e1116;
-  --home-dark-raised: #1b2029;
-  --home-dark-text: #eceef2;
+  --home-gutter: var(--space-5);
+  --home-highlight: #ffc37a;
+  --home-sender: #ffb27a;
   --home-red: #e5484d;
   --nav-top-h: 64px; /* the top bar's height, so toasts (mainStyle.css) show up below it */
   margin: 0;
@@ -19,7 +23,7 @@
 }
 
 html.home {
-  scroll-padding-top: 80px; /* anchors land below the sticky top bar */
+  scroll-padding-top: calc(var(--space-5) * 4); /* anchors land below the sticky top bar */
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -57,7 +61,7 @@ html.home {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-6);
   background: color-mix(in srgb, var(--nav-bg) 82%, transparent);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   color: var(--nav-text);
@@ -68,10 +72,10 @@ html.home {
 .home-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--nav-text);
   text-decoration: none;
-  font-size: 1.35rem;
+  font-size: var(--home-title-size);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -81,10 +85,10 @@ html.home {
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: calc(var(--space-3) - var(--space-px));
   background: var(--accent);
   color: #fff;
-  font-size: 0.95rem;
+  font-size: var(--home-nav-size);
   font-weight: 900;
   letter-spacing: 0;
   transform: rotate(-6deg);
@@ -97,16 +101,16 @@ html.home {
 
 .home-nav-links {
   display: flex;
-  gap: 4px;
-  margin-left: 16px;
+  gap: var(--space-1);
+  margin-left: var(--space-4);
 }
 
 .home-nav-links a {
-  padding: 8px 14px;
-  border-radius: 999px;
+  padding: var(--space-2) var(--space-3-5);
+  border-radius: var(--radius-pill);
   color: var(--nav-text);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--home-nav-size);
   text-decoration: none;
   opacity: 0.8;
 }
@@ -120,7 +124,7 @@ html.home {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .home-avatar {
@@ -149,8 +153,8 @@ html.home {
 
 /* ---------- Breadcrumbs (breadcrumbs.php): above the title on the docs, the legal pages and the free games ---------- */
 .home-crumbs {
-  margin: 0 0 18px;
-  font-size: 0.9rem;
+  margin: 0 0 var(--space-4-5);
+  font-size: var(--font-ui);
   font-weight: 700;
 }
 
@@ -159,13 +163,13 @@ html.home {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: var(--space-1) var(--space-2);
   list-style: none;
 }
 
 .home-crumbs li {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .home-crumbs span {
@@ -187,14 +191,14 @@ html.home {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 18px;
+  padding: calc(var(--space-2-5) - var(--space-px)) var(--space-4-5);
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--home-nav-size);
   text-decoration: none;
   white-space: nowrap;
-  transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+  transition: transform 0.15s ease, background 0.15s ease;
 }
 
 .home-btn:hover {
@@ -212,7 +216,7 @@ html.home {
 }
 
 .home-btn-primary:hover {
-  filter: brightness(1.08);
+  background: var(--accent-hover);
 }
 
 .home-btn-ghost {
@@ -226,7 +230,7 @@ html.home {
 .home-btn-glass {
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.06);
-  color: var(--home-dark-text);
+  color: var(--text);
 }
 
 .home-btn-glass:hover {
@@ -234,20 +238,20 @@ html.home {
 }
 
 .home-btn-lg {
-  padding: 14px 26px;
-  font-size: 1rem;
+  padding: var(--space-3-5) calc(var(--space-4) + var(--space-2-5));
+  font-size: var(--font-base);
 }
 
 /* ---------- Hero ---------- */
 .home-hero {
   position: relative;
   overflow: hidden;
-  padding: 72px max(var(--home-gutter), calc((100% - var(--home-max)) / 2)) 0;
+  padding: calc(var(--space-6) * 3) max(var(--home-gutter), calc((100% - var(--home-max)) / 2)) 0;
   background:
-    radial-gradient(60% 70% at 85% 10%, rgba(240, 112, 31, 0.2), transparent 70%),
-    radial-gradient(50% 60% at 0% 100%, rgba(170, 182, 200, 0.1), transparent 70%),
-    var(--home-dark);
-  color: var(--home-dark-text);
+    radial-gradient(60% 70% at 85% 10%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
+    radial-gradient(50% 60% at 0% 100%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 70%),
+    var(--background);
+  color: var(--text);
 }
 
 /* Dotted paper, fading out towards the bottom */
@@ -270,7 +274,7 @@ html.home {
   height: 420px;
   border-radius: 50%;
   /* Soft all the way out by itself - a blur() filter on it cost a lot of rendering time on phones, for the same look */
-  background: radial-gradient(circle closest-side, rgba(240, 112, 31, 0.32), rgba(240, 112, 31, 0.14) 45%, rgba(240, 112, 31, 0.04) 75%, transparent);
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--accent) 32%, transparent), color-mix(in srgb, var(--accent) 14%, transparent) 45%, color-mix(in srgb, var(--accent) 4%, transparent) 75%, transparent);
   pointer-events: none;
   animation: home-drift 14s ease-in-out infinite alternate;
 }
@@ -280,26 +284,26 @@ html.home {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: center;
-  gap: 48px;
+  gap: calc(var(--space-6) * 2);
 }
 
 /* The frontpage's own hero: no orange glow (that's credits.php's), only the dotted paper, so the group chat is the one
    thing up here that catches the eye */
 .home-front-hero {
-  padding-bottom: 96px; /* the shared hero has none, as its bottom is usually a row of numbers */
-  background: var(--home-dark);
+  padding-bottom: calc(var(--space-8) * 3); /* the shared hero has none, as its bottom is usually a row of numbers */
+  background: var(--background);
 }
 
 .home-hero h1 {
-  margin: 0 0 22px;
-  font-size: clamp(2.6rem, 6vw, 4.6rem);
+  margin: 0 0 calc(var(--space-4) + var(--space-1-5));
+  font-size: clamp(var(--font-display), 6vw, 4.6rem);
   font-weight: 850;
   line-height: 1.02;
   letter-spacing: -0.035em;
 }
 
 .home-hero-accent {
-  background: linear-gradient(90deg, #f0701f, #ffc37a);
+  background: linear-gradient(90deg, var(--accent), var(--home-highlight));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -307,8 +311,8 @@ html.home {
 
 .home-lead {
   max-width: 34em;
-  margin: 0 0 32px;
-  font-size: 1.15rem;
+  margin: 0 0 var(--space-8);
+  font-size: var(--home-subtitle-size);
   line-height: 1.6;
   opacity: 0.78;
 }
@@ -317,12 +321,12 @@ html.home {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .home-welcome {
   width: 100%;
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -339,9 +343,9 @@ html.home {
   position: relative;
   z-index: 2;
   width: min(360px, 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--nav-hover);
   border-radius: 22px;
-  background: var(--home-dark-raised);
+  background: var(--secondary);
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45), 0 0 0 6px rgba(255, 255, 255, 0.02);
   transform: rotate(-2deg);
 }
@@ -349,8 +353,8 @@ html.home {
 .home-chat-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: var(--space-3);
+  padding: var(--space-3-5) var(--space-4);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -371,24 +375,24 @@ html.home {
 }
 
 .home-chat-sub {
-  margin: 2px 0 0;
-  font-size: 0.78rem;
+  margin: calc(var(--space-1) / 2) 0 0;
+  font-size: var(--font-sm);
   opacity: 0.55;
 }
 
 .home-chat-thread {
   margin: 0;
-  padding: 16px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
   list-style: none;
 }
 
 .home-msg {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
   animation: home-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
 }
 
@@ -402,17 +406,17 @@ html.home {
   max-width: 78%;
   margin: 0;
   padding: 9px 13px;
-  border-radius: 16px 16px 16px 4px;
+  border-radius: var(--radius) var(--radius) var(--radius) 4px;
   background: #262d39;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   line-height: 1.35;
 }
 
 .home-msg b {
   display: block;
-  margin-bottom: 2px;
-  color: #ffb27a;
-  font-size: 0.72rem;
+  margin-bottom: calc(var(--space-1) / 2);
+  color: var(--home-sender);
+  font-size: var(--font-xs);
 }
 
 .home-msg-me {
@@ -420,7 +424,7 @@ html.home {
 }
 
 .home-msg-me p {
-  border-radius: 16px 16px 4px 16px;
+  border-radius: var(--radius) var(--radius) 4px var(--radius);
   background: var(--accent);
   color: #fff;
 }
@@ -431,10 +435,10 @@ html.home {
 
 .home-msg-notice p {
   max-width: none;
-  padding: 5px 12px;
-  border-radius: 999px;
+  padding: 5px var(--space-3);
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.05);
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   opacity: 0.7;
 }
 
@@ -448,7 +452,7 @@ html.home {
   border-radius: 50%;
   background: #5b6577;
   color: #fff;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 800;
 }
 
@@ -561,32 +565,32 @@ html.home {
 /* Live numbers along the bottom of the hero */
 .home-stats {
   position: relative;
-  margin: 56px 0 0;
+  margin: calc(var(--space-2) * 7) 0 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--nav-hover);
 }
 
 .home-stats div {
-  padding: 26px 0 30px;
+  padding: calc(var(--space-4) + var(--space-2-5)) 0 calc(var(--space-5) + var(--space-2-5));
   display: flex;
   flex-direction: column-reverse;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .home-stats div + div {
-  padding-left: 24px;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--nav-hover);
 }
 
 .home-stats dt {
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   opacity: 0.6;
 }
 
 .home-stats dd {
   margin: 0;
-  font-size: 2rem;
+  font-size: var(--font-heading);
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -600,11 +604,11 @@ html.home {
 .home-feature {
   max-width: var(--home-max);
   margin: 0 auto;
-  padding: 112px var(--home-gutter) 0;
+  padding: calc(var(--space-4) * 7) var(--home-gutter) 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 64px;
+  gap: calc(var(--space-8) * 2);
 }
 
 .home-feature-flip .home-feature-text {
@@ -614,13 +618,13 @@ html.home {
 .home-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 16px;
-  padding: 6px 14px 6px 10px;
-  border-radius: 999px;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-1-5) var(--space-3-5) var(--space-1-5) var(--space-2-5);
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -636,15 +640,15 @@ html.home {
 .home-feature .home-kicker {
   padding: 0;
   background: none;
-  font-size: 1rem;
+  font-size: var(--font-base);
   letter-spacing: 0;
   text-transform: none;
 }
 
 .home-soon {
-  margin-left: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
+  margin-left: var(--space-1);
+  padding: calc(var(--space-1) / 2) var(--space-2);
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--background);
   font-size: 0.7rem;
@@ -654,31 +658,31 @@ html.home {
 .home-feature h2,
 .home-safety h2,
 .home-cta h2 {
-  margin: 0 0 16px;
-  font-size: clamp(2rem, 4vw, 2.9rem);
+  margin: 0 0 var(--space-4);
+  font-size: clamp(var(--font-heading), 4vw, 2.9rem);
   font-weight: 850;
   line-height: 1.08;
   letter-spacing: -0.03em;
 }
 
 .home-feature-text > p {
-  margin: 0 0 22px;
-  font-size: 1.08rem;
+  margin: 0 0 calc(var(--space-4) + var(--space-1-5));
+  font-size: var(--home-action-size);
   line-height: 1.65;
   opacity: 0.8;
 }
 
 .home-ticks {
-  margin: 0 0 28px;
+  margin: 0 0 calc(var(--space-1) * 7);
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: var(--space-2-5);
   list-style: none;
 }
 
 .home-ticks li {
   position: relative;
-  padding-left: 32px;
+  padding-left: var(--space-8);
   font-weight: 600;
 }
 
@@ -727,10 +731,10 @@ html.home {
 /* Chat: an inbox */
 .home-inbox {
   margin: 0;
-  padding: 10px;
+  padding: var(--space-2-5);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  gap: var(--space-1);
   border-radius: 22px;
   background: var(--secondary);
   list-style: none;
@@ -741,8 +745,8 @@ html.home {
 .home-inbox li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
+  gap: var(--space-3);
+  padding: var(--space-3);
   border-radius: 14px;
 }
 
@@ -753,14 +757,14 @@ html.home {
 .home-inbox-avatar {
   width: 44px;
   height: 44px;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
 }
 
 .home-inbox-text {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   white-space: nowrap;
   text-overflow: ellipsis;
   opacity: 0.85;
@@ -768,28 +772,28 @@ html.home {
 
 .home-inbox-text b {
   display: block;
-  margin-bottom: 2px;
-  font-size: 1rem;
+  margin-bottom: calc(var(--space-1) / 2);
+  font-size: var(--font-base);
   opacity: 1;
 }
 
 .home-inbox-count {
   min-width: 22px;
   height: 22px;
-  padding: 0 6px;
+  padding: 0 var(--space-1-5);
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--home-red);
   color: var(--background);
-  font-size: 0.72rem;
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 
 .home-inbox-request {
   flex-wrap: wrap;
-  margin-top: 6px;
+  margin-top: var(--space-1-5);
   border: 2px dashed color-mix(in srgb, var(--text) 18%, transparent);
 }
 
@@ -805,14 +809,14 @@ html.home {
 .home-inbox-actions {
   margin-left: auto;
   display: flex;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .home-inbox-actions span {
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: var(--space-1-5) var(--space-2-5);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text) 10%, transparent);
-  font-size: 0.78rem;
+  font-size: var(--font-sm);
   font-weight: 700;
 }
 
@@ -879,7 +883,7 @@ html.home {
 }
 
 .home-hand-dealer .home-card-corner {
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
 }
 
 .home-hand-dealer .home-card-pip {
@@ -944,10 +948,10 @@ html.home {
   z-index: 1;
   translate: -50% 0;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--background);
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 800;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
 }
@@ -1074,7 +1078,7 @@ html.home {
   border-radius: 10px;
   background: color-mix(in srgb, var(--home-side) 16%, transparent);
   color: color-mix(in srgb, var(--home-side) 55%, #fff);
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 800;
   letter-spacing: 0.16em;
   line-height: 1.1;
@@ -1105,7 +1109,7 @@ html.home {
 }
 
 .home-baccarat-spot.is-tie {
-  --home-side: #2fa36b;
+  --home-side: var(--success);
 }
 
 .home-baccarat-spot.is-banker {
@@ -1205,10 +1209,10 @@ html.home {
   top: -14px;
   right: 22px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--background);
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 800;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
 }
@@ -1275,7 +1279,7 @@ html.home {
   margin: 0 3px;
   display: grid;
   gap: 5px;
-  font-size: 0.74rem;
+  font-size: var(--font-xs);
 }
 
 .home-deed dl div {
@@ -1310,12 +1314,12 @@ html.home {
 .home-safety {
   max-width: var(--home-max);
   margin: 0 auto;
-  padding: 128px var(--home-gutter) 0;
+  padding: calc(var(--space-8) * 4) var(--home-gutter) 0;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   align-items: start;
-  gap: 64px;
+  gap: calc(var(--space-8) * 2);
 }
 
 .home-safety-intro {
@@ -1325,7 +1329,7 @@ html.home {
 
 .home-safety-intro p {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: var(--home-action-size);
   line-height: 1.65;
   opacity: 0.8;
 }
@@ -1335,16 +1339,16 @@ html.home {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 48px;
+  column-gap: calc(var(--space-6) * 2);
   list-style: none;
 }
 
 .home-safety-list li {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
-  column-gap: 14px;
-  padding: 24px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  column-gap: var(--space-3-5);
+  padding: var(--space-6) 0;
+  border-top: 1px solid var(--nav-hover);
 }
 
 .home-safety-list svg {
@@ -1359,14 +1363,14 @@ html.home {
 }
 
 .home-safety-list h3 {
-  margin: 1px 0 6px;
-  font-size: 1.1rem;
+  margin: var(--space-px) 0 var(--space-1-5);
+  font-size: var(--font-lead);
   line-height: 1.3;
 }
 
 .home-safety-list p {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--home-nav-size);
   line-height: 1.6;
   opacity: 0.75;
 }
@@ -1475,17 +1479,17 @@ html.home {
    buttons do the rest */
 .home-cta {
   max-width: var(--home-max);
-  margin: 128px auto 96px;
-  padding: 96px var(--home-gutter) 48px;
+  margin: calc(var(--space-8) * 4) auto calc(var(--space-8) * 3);
+  padding: calc(var(--space-8) * 3) var(--home-gutter) calc(var(--space-6) * 2);
   box-sizing: border-box;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--home-dark-text);
+  border-top: 1px solid var(--nav-hover);
+  color: var(--text);
   text-align: center;
 }
 
 .home-cta p {
-  margin: 0 0 28px;
-  font-size: 1.1rem;
+  margin: 0 0 calc(var(--space-1) * 7);
+  font-size: var(--font-lead);
   opacity: 0.75;
 }
 
@@ -1562,14 +1566,23 @@ html.home {
 
 /* ---------- Smaller screens ---------- */
 @media (max-width: 960px) {
+  /* Leave room for all five links just above the menu breakpoint. */
+  .home-nav-links {
+    margin-left: 0;
+  }
+
+  .home-nav-links a {
+    padding-inline: var(--space-2);
+  }
+
   .home-hero-inner,
   .home-feature {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .home-feature {
-    gap: 40px;
-    padding-top: 88px;
+    gap: calc(var(--space-5) * 2);
+    padding-top: calc(var(--space-2) * 11);
   }
 
   .home-feature-flip .home-feature-text {
@@ -1593,8 +1606,8 @@ html.home {
   /* The heading goes above the list, and stops following it down */
   .home-safety {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-    padding-top: 104px;
+    gap: var(--space-8);
+    padding-top: calc(var(--space-2) * 13);
   }
 
   .home-safety-intro {
@@ -1611,25 +1624,25 @@ html.home {
 
 @media (max-width: 600px) {
   .home-body {
-    --home-gutter: 16px;
+    --home-gutter: var(--space-4);
     --nav-top-h: 58px;
   }
 
   .home-nav {
     height: 58px;
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .home-nav .home-btn {
-    padding: 8px 14px;
+    padding: var(--space-2) var(--space-3-5);
   }
 
   .home-hero {
-    padding-top: 48px;
+    padding-top: calc(var(--space-6) * 2);
   }
 
   .home-lead {
-    font-size: 1.05rem;
+    font-size: var(--home-intro-size);
   }
 
   .home-hero-actions .home-btn-lg {
@@ -1657,21 +1670,21 @@ html.home {
 
   .home-stats div,
   .home-stats div + div {
-    padding: 20px 0;
+    padding: var(--space-5) 0;
     border-left: 0;
   }
 
   .home-stats div:nth-child(even) {
-    padding-left: 16px;
-    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--nav-hover);
   }
 
   .home-stats div:nth-child(n + 3) {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid var(--nav-hover);
   }
 
   .home-stats dd {
-    font-size: 1.6rem;
+    font-size: var(--font-xl);
   }
 
   .home-inbox {
@@ -1685,7 +1698,7 @@ html.home {
   .home-felt {
     width: 100%;
     height: 330px;
-    padding: 16px 12px 0;
+    padding: var(--space-4) var(--space-3) 0;
   }
 
   .home-felt-player .home-hand {
@@ -1696,7 +1709,7 @@ html.home {
   .home-felt-player .home-card {
     width: 72px;
     height: 102px;
-    padding: 6px;
+    padding: var(--space-1-5);
   }
 
   .home-felt-player .home-card-pip {
@@ -1708,8 +1721,8 @@ html.home {
   }
 
   .home-felt-player {
-    margin-bottom: 14px;
-    gap: 6px;
+    margin-bottom: var(--space-3-5);
+    gap: var(--space-1-5);
   }
 
   .home-bet {
@@ -1793,7 +1806,7 @@ html.home {
   }
 
   .home-deed-band b {
-    font-size: 0.72rem;
+    font-size: var(--font-xs);
   }
 
   .home-deed dl {
@@ -1803,9 +1816,9 @@ html.home {
   }
 
   .home-deed-price {
-    margin-top: 8px;
-    padding-top: 6px;
-    font-size: 0.75rem;
+    margin-top: var(--space-2);
+    padding-top: var(--space-1-5);
+    font-size: var(--font-xs);
   }
 
   /* The fan stays put, as there's no hover on a phone and no room to spread out */
@@ -1821,7 +1834,7 @@ html.home {
   }
 
   .home-cta {
-    margin-top: 96px;
-    padding-top: 72px;
+    margin-top: calc(var(--space-8) * 3);
+    padding-top: calc(var(--space-6) * 3);
   }
 }

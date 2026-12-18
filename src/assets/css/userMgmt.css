@@ -3,16 +3,20 @@
    Login's new password step (after a site admin reset it) borrows the password checklist too. */
 .onboarding,
 .login {
-  --line: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.22);
+  --auth-title-size: 1.35rem;
+  --auth-question-size: 1.4rem;
+  --auth-subheading-size: 1.2rem;
+  --auth-nav-size: 0.95rem;
+  --discord: #5865f2;
+  --discord-hover: #4752c4;
   --ok: #1e9e4a;
   position: relative;
   max-width: 460px;
-  margin: 48px auto;
-  padding: 34px 32px 28px;
+  margin: calc(var(--space-6) * 2) auto;
+  padding: calc(var(--space-6) + var(--space-2-5)) var(--space-8) calc(var(--space-1) * 7);
   box-sizing: border-box;
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 22px;
+  border-radius: calc(var(--radius) + var(--space-1-5));
   /* A faint orange tint at the top that fades into the card */
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, var(--secondary)) 0, var(--secondary) 180px);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
@@ -27,7 +31,7 @@
   left: 32px;
   right: 32px;
   height: 3px;
-  border-radius: 0 0 3px 3px;
+  border-radius: 0 0 calc(var(--space-1) - var(--space-px)) calc(var(--space-1) - var(--space-px));
   background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
 
@@ -39,8 +43,8 @@
 .login-heading {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 22px;
+  gap: var(--space-3-5);
+  margin-bottom: calc(var(--space-4) + var(--space-1-5));
 }
 
 .login-heading a,
@@ -50,15 +54,15 @@
 
 .login h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: var(--font-xl);
 }
 
 /* Header: logo, welcome and a line under it */
 .onboarding-header {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 26px;
+  gap: var(--space-3-5);
+  margin-bottom: calc(var(--space-4) + var(--space-2-5));
 }
 
 .onboarding-logo {
@@ -69,24 +73,24 @@
 
 .onboarding h1 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--auth-title-size);
   line-height: 1.2;
 }
 
 .onboarding-intro {
-  margin: 3px 0 0;
-  font-size: 0.9rem;
+  margin: calc(var(--space-1) - var(--space-px)) 0 0;
+  font-size: var(--font-ui);
   opacity: 0.7;
 }
 
 /* Progress: "STEP 2 OF 5" and one segment per question */
 .onboarding-progress {
-  margin-bottom: 26px;
+  margin-bottom: calc(var(--space-4) + var(--space-2-5));
 }
 
 .onboarding-counter {
-  margin: 0 0 10px;
-  font-size: 0.72rem;
+  margin: 0 0 var(--space-2-5);
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -96,7 +100,7 @@
 
 .onboarding-progress-steps {
   display: flex;
-  gap: 6px;
+  gap: var(--space-1-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -105,8 +109,8 @@
 .onboarding-progress-steps li {
   flex: 1;
   height: 5px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: calc(var(--space-1) - var(--space-px));
+  background: var(--nav-hover);
   transition: background-color 0.25s ease;
 }
 
@@ -122,20 +126,20 @@
 .onboarding-step {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
   animation: onboarding-in 0.25s ease;
 }
 
 .onboarding-step h2 {
-  margin: 0 0 2px;
-  font-size: 1.4rem;
+  margin: 0 0 calc(var(--space-1) / 2);
+  font-size: var(--auth-question-size);
   font-weight: 700;
   line-height: 1.25;
 }
 
 .onboarding-optional {
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 500;
   opacity: 0.6;
 }
@@ -143,7 +147,7 @@
 .onboarding-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .onboarding-reveal {
@@ -152,7 +156,7 @@
 
 .onboarding-field label,
 .onboarding-choice legend {
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -162,10 +166,10 @@
 .onboarding textarea,
 .login input {
   width: 100%;
-  padding: 13px 14px;
+  padding: calc(var(--space-3-5) - var(--space-px)) var(--space-3-5);
   box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   background: var(--background);
   color: var(--text);
   font: inherit;
@@ -176,7 +180,7 @@
 .onboarding input[type="password"]:hover,
 .onboarding textarea:hover,
 .login input:hover {
-  border-color: var(--line-strong);
+  border-color: var(--border-strong);
 }
 
 .onboarding textarea {
@@ -202,7 +206,7 @@
 
 .onboarding-hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   opacity: 0.7;
   /* Raleway defaults to old-style numbers, which makes the counters bounce while typing */
   font-variant-numeric: lining-nums tabular-nums;
@@ -210,7 +214,7 @@
 
 /* "At least 3 of these:" above the password checklist gets some room on both sides */
 .onboarding-hint:has(+ .onboarding-checklist) {
-  margin: 10px 0 6px;
+  margin: var(--space-2-5) 0 var(--space-1-5);
 }
 
 .onboarding-hint a {
@@ -221,7 +225,7 @@
 .onboarding-choice {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -229,13 +233,13 @@
 }
 
 .onboarding-choice legend {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   padding: 0;
 }
 
 .onboarding-tiles {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .onboarding-tiles-year {
@@ -266,12 +270,12 @@
   justify-content: center;
   height: 100%;
   min-height: 62px;
-  padding: 8px 4px;
+  padding: var(--space-2) var(--space-1);
   box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   background: var(--background);
-  font-size: 1.2rem;
+  font-size: var(--auth-subheading-size);
   font-weight: 700;
   font-variant-numeric: lining-nums;
   text-align: center;
@@ -280,18 +284,18 @@
 }
 
 .onboarding-tile-face-text {
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
 }
 
 .onboarding-tile-sub {
-  margin-top: 3px;
-  font-size: 0.72rem;
+  margin-top: calc(var(--space-1) - var(--space-px));
+  font-size: var(--font-xs);
   font-weight: 500;
   opacity: 0.6;
 }
 
 .onboarding-tile:hover .onboarding-tile-face {
-  border-color: var(--line-strong);
+  border-color: var(--border-strong);
   transform: translateY(-1px);
 }
 
@@ -318,23 +322,23 @@
 
 .onboarding-strength-track {
   height: 5px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: calc(var(--space-1) - var(--space-px));
+  background: var(--nav-hover);
   overflow: hidden;
 }
 
 .onboarding-strength-bar {
   width: 0;
   height: 100%;
-  border-radius: 3px;
+  border-radius: calc(var(--space-1) - var(--space-px));
   background: var(--strength-color);
   transition: width 0.2s ease, background-color 0.2s ease;
 }
 
 .onboarding-strength-label {
   min-height: 1.2em;
-  margin: 6px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-1-5) 0 0;
+  font-size: var(--font-caption);
   font-weight: 600;
   color: var(--strength-color);
 }
@@ -344,17 +348,17 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  margin: 0 0 6px;
+  gap: var(--space-1-5);
+  margin: 0 0 var(--space-1-5);
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-variant-numeric: lining-nums;
 }
 
 .onboarding-checklist li {
-  padding: 5px 10px;
-  border-radius: 999px;
+  padding: calc(var(--space-1-5) - var(--space-px)) var(--space-2-5);
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.06);
   opacity: 0.8;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -362,7 +366,7 @@
 
 .onboarding-checklist li::before {
   content: "\25CB";
-  margin-right: 6px;
+  margin-right: var(--space-1-5);
 }
 
 .onboarding-checklist li.is-met {
@@ -379,23 +383,23 @@
 .onboarding-error,
 .onboarding-warning {
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--space-2-5) var(--space-3);
   border-left: 3px solid var(--message-color);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--message-color) 12%, transparent);
   color: var(--message-color);
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   font-weight: 600;
 }
 
 .onboarding-error {
-  --message-color: #ff6b5e;
+  --message-color: var(--danger);
 }
 
 /* Shown live while typing (like an email as the username), so its own class: onboarding.js removes the first
    .onboarding-error in a step as soon as it's edited */
 .onboarding-warning {
-  --message-color: #ffb547;
+  --message-color: var(--warning);
 }
 
 .onboarding-warning[hidden] {
@@ -406,10 +410,10 @@
 .onboarding-avatar {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 18px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 16px;
+  gap: var(--space-5);
+  padding: var(--space-4-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--background) 55%, transparent);
 }
 
@@ -420,7 +424,7 @@
   width: 104px;
   height: 104px;
   flex-shrink: 0;
-  border: 2px dashed var(--line-strong);
+  border: 2px dashed var(--border-strong);
   border-radius: 50%;
   background: var(--background);
   overflow: hidden;
@@ -455,7 +459,7 @@
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Visually hidden, but still focusable and clickable through its label */
@@ -475,29 +479,29 @@
 /* Buttons */
 .onboarding-nav {
   display: flex;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .onboarding .onboarding-nav {
-  padding-top: 20px;
+  padding-top: var(--space-5);
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .onboarding-btn {
   display: inline-block;
-  padding: 12px 20px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .onboarding-btn:hover {
-  border-color: var(--line-strong);
+  border-color: var(--border-strong);
   background: rgba(255, 255, 255, 0.05);
 }
 
@@ -511,8 +515,7 @@
 
 .onboarding-btn-primary:hover {
   border-color: transparent;
-  background: var(--accent);
-  filter: brightness(1.08);
+  background: var(--accent-hover);
 }
 
 .onboarding .onboarding-btn-primary {
@@ -530,19 +533,19 @@
 
 /* Login */
 .login .onboarding-error {
-  margin: -8px 0 20px;
+  margin: calc(-1 * var(--space-2)) 0 var(--space-5);
 }
 
 .login .onboarding-btn-primary {
   flex: 1;
   margin-left: 0;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 /* Bigger hover once there's a password to log in with */
 .login .onboarding-btn-primary.is-ready:hover,
 .login .onboarding-btn-primary.is-ready:focus-visible {
-  filter: brightness(1.15);
+  background: var(--accent-hover);
   transform: translateY(-2px);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent);
 }
@@ -556,7 +559,7 @@
 .login-forgot summary {
   width: fit-content;
   color: var(--accent);
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   font-weight: 600;
   list-style: none;
   cursor: pointer;
@@ -577,34 +580,34 @@
 }
 
 .login-forgot p {
-  margin: 10px 0 0;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 0.9rem;
+  margin: var(--space-2-5) 0 0;
+  padding: var(--space-3) var(--space-3-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: var(--font-ui);
   animation: onboarding-in 0.25s ease;
 }
 
 /* Choosing a new password after a site admin reset it (login.php): who it's for and how long is left */
 .login-reset-intro {
-  margin: -10px 0 18px;
-  font-size: 0.95rem;
+  margin: calc(-1 * var(--space-2-5)) 0 var(--space-4-5);
+  font-size: var(--auth-nav-size);
   opacity: 0.85;
 }
 
 /* ...and the box saying the password is only kept as a hash, so nobody can look it up for them later.
    The warning's amber, as it's the thing to read before choosing. */
 .login-hash-notice {
-  --message-color: #ffb547;
+  --message-color: var(--warning);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 0 0 24px;
-  padding: 12px 14px;
+  gap: var(--space-1-5);
+  margin: 0 0 var(--space-6);
+  padding: var(--space-3) var(--space-3-5);
   border-left: 3px solid var(--message-color);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--message-color) 12%, transparent);
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
 }
 
 .login-hash-notice p {
@@ -624,8 +627,8 @@
 
 /* Link between login and onboarding */
 .userMgmt-switch {
-  margin: 20px 0 0;
-  font-size: 0.9rem;
+  margin: var(--space-5) 0 0;
+  font-size: var(--font-ui);
   text-align: center;
   opacity: 0.85;
 }
@@ -650,9 +653,9 @@
 .userMgmt-or {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 18px 0;
-  font-size: 0.85rem;
+  gap: var(--space-3);
+  margin: var(--space-4-5) 0;
+  font-size: var(--font-caption);
   opacity: 0.6;
 }
 
@@ -660,7 +663,7 @@
 .userMgmt-or::after {
   content: "";
   flex: 1;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 
 /* Log in with Discord, in Discord's own blurple, with its small logo before the text */
@@ -668,35 +671,35 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
   border-color: transparent;
-  background: #5865f2;
+  background: var(--discord);
   color: #fff;
 }
 
 .userMgmt-discord:hover,
 .userMgmt-discord:focus-visible {
   border-color: transparent;
-  background: #4752c4;
+  background: var(--discord-hover);
 }
 
 /* On onboarding's first step after "Sign up with Discord": which Discord account it'll be linked to */
 .onboarding-discord-linked {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 0.9rem;
+  gap: var(--space-2-5);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-3-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: var(--font-ui);
 }
 
 .onboarding-discord-linked .discord-logo {
   flex: none;
-  margin-top: 2px;
-  color: #5865f2;
+  margin-top: calc(var(--space-1) / 2);
+  color: var(--discord);
 }
 
 .onboarding-discord-linked a {
@@ -706,7 +709,7 @@
 
 /* The Discord button and its hint on onboarding's first step, a little apart from the name */
 .onboarding-step .userMgmt-discord + .onboarding-hint {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 @keyframes onboarding-in {
@@ -735,13 +738,13 @@
 @media (max-width: 600px) {
   .onboarding,
   .login {
-    margin: 16px;
-    padding: 28px 18px 22px;
+    margin: var(--space-4);
+    padding: calc(var(--space-1) * 7) var(--space-4-5) calc(var(--space-4) + var(--space-1-5));
   }
 
   .onboarding-avatar {
-    gap: 14px;
-    padding: 14px;
+    gap: var(--space-3-5);
+    padding: var(--space-3-5);
   }
 
   .onboarding-avatar-frame {
