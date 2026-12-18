@@ -10,11 +10,11 @@
   --uno-blue: #1c6dd0;
   --uno-black: #1b1b1b;
   --uno-gold: #f2b705;
-  --uno-warning: #e5484d;
+  --uno-warning: var(--badge-red);
   --uno-ok: #30a46c;
   max-width: 1400px;
-  margin: 24px auto;
-  padding: 0 16px;
+  margin: var(--space-6) auto;
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
@@ -28,7 +28,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .uno-heading {
@@ -36,8 +36,8 @@
 }
 
 .uno-title {
-  margin: 0 0 4px;
-  font-size: 1.6rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-xl);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -45,7 +45,7 @@
 
 .uno-meta {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   opacity: 0.75;
 }
 
@@ -53,7 +53,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Invite, Settings, Pause, Sound and Leave game: icons, with their names in title and aria-label */
@@ -77,12 +77,12 @@
 
 /* The join code: a click copies it */
 .uno-code {
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3-5);
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -95,11 +95,11 @@
 
 .uno-code:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .uno-code-label {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -107,13 +107,13 @@
 }
 
 .uno-code-value {
-  font-size: 1.05rem;
+  font-size: var(--font-body);
   letter-spacing: 0.12em;
 }
 
 .uno-code-copied {
   color: var(--uno-ok);
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 700;
 }
 
@@ -132,7 +132,7 @@
     "play side";
   justify-content: center;
   align-items: start;
-  gap: 16px 24px;
+  gap: var(--space-4) var(--space-6);
 }
 
 .uno-play {
@@ -140,7 +140,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3-5);
 }
 
 /* ----- A card */
@@ -157,11 +157,11 @@
   overflow: hidden;
   container-type: inline-size;
   /* Not cqi: on the card itself that would be measured on the nearest container above it (or the screen), not the card */
-  border: max(2px, calc(var(--uno-card-width, 72px) * 0.05)) solid #fff;
+  border: max(2px, calc(var(--uno-card-width, 72px) * 0.05)) solid var(--white);
   border-radius: 11% / 7.5%;
   background: var(--uno-card);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  color: #fff;
+  box-shadow: 0 2px 6px var(--shadow);
+  color: var(--white);
   font-family: "Arial Black", "Segoe UI", system-ui, sans-serif;
   font-weight: 900;
   line-height: 1;
@@ -180,7 +180,7 @@
   position: absolute;
   inset: 16% 4%;
   border-radius: 50%;
-  background: #fff;
+  background: var(--white);
   transform: rotate(-32deg) scaleY(0.9);
 }
 
@@ -197,8 +197,8 @@
   color: var(--uno-card);
   font-size: 52cqi;
   letter-spacing: -0.04em;
-  -webkit-text-stroke: 1.5cqi #000;
-  text-shadow: 2cqi 2cqi 0 #000;
+  -webkit-text-stroke: 1.5cqi var(--black);
+  text-shadow: 2cqi 2cqi 0 var(--black);
 }
 
 /* Symbols are a bit bigger than numbers, and "+2" and "+4" a bit smaller, so they fit the oval */
@@ -214,7 +214,7 @@
 }
 
 .uno-card.is-wild .uno-card-centre {
-  color: #fff;
+  color: var(--white);
 }
 
 /* A 6 and a 9 are underlined, so they can be told apart */
@@ -228,7 +228,7 @@
 .uno-card-corner {
   position: absolute;
   font-size: 20cqi;
-  -webkit-text-stroke: 0.8cqi #000;
+  -webkit-text-stroke: 0.8cqi var(--black);
 }
 
 .uno-card-corner.is-top {
@@ -263,15 +263,15 @@
   font-style: italic;
   letter-spacing: -0.02em;
   transform: rotate(-32deg);
-  -webkit-text-stroke: 1cqi #000;
-  text-shadow: 1.5cqi 1.5cqi 0 #000;
+  -webkit-text-stroke: 1cqi var(--black);
+  text-shadow: 1.5cqi 1.5cqi 0 var(--black);
 }
 
 /* Small cards: in the players' card counts and the scores at the end */
 .uno-card.is-mini {
   --uno-card-width: 28px;
   border-width: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 
 .uno-card.is-mini .uno-card-corner {
@@ -281,7 +281,7 @@
 .uno-player-cards .uno-card.is-mini {
   --uno-card-width: 16px;
   border-width: 1.5px;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
 }
 
 .uno-player-cards .uno-card.is-mini::after {
@@ -295,20 +295,20 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .uno-player {
   min-height: 52px;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   box-sizing: border-box;
   display: flex;
   flex: 1 1 180px;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2-5);
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--secondary);
 }
 
@@ -365,7 +365,7 @@
 }
 
 .uno-player-status {
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   opacity: 0.75;
 }
 
@@ -377,19 +377,19 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 1.1rem;
+  gap: calc(var(--space-1) + var(--space-px));
+  font-size: var(--font-lead);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .uno-badge {
   flex: none;
-  padding: 3px 8px;
-  border-radius: 999px;
+  padding: var(--space-0-75) var(--space-2);
+  border-radius: var(--radius-pill);
   background: var(--uno-red);
   color: var(--uno-yellow);
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 900;
   font-style: italic;
 }
@@ -400,13 +400,13 @@
   --uno-current: var(--accent);
   position: relative;
   min-height: 250px;
-  padding: 28px 16px 20px;
+  padding: var(--space-7) var(--space-4) var(--space-5);
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 18px 40px;
+  gap: var(--space-4-5) var(--space-10);
   overflow: hidden;
   border-radius: var(--radius);
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--uno-current) 38%, var(--secondary)) 0%, var(--secondary) 72%);
@@ -425,7 +425,7 @@
   left: 50%;
   width: 220px;
   height: 220px;
-  margin: -110px 0 0 -110px;
+  margin: calc(-1 * var(--space-2-5) * 11) 0 0 calc(-1 * var(--space-2-5) * 11);
   opacity: 0.18;
   pointer-events: none;
 }
@@ -467,7 +467,7 @@
 .uno-deck {
   padding: 0;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: none;
   font: inherit;
   cursor: default;
@@ -475,7 +475,7 @@
 
 /* The pile looks like a pile: two cards' edges under the top one */
 .uno-deck .uno-card {
-  box-shadow: 3px 3px 0 #fff, 4px 4px 0 var(--uno-black), 6px 6px 0 #fff, 7px 7px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 3px 3px 0 var(--white), 4px 4px 0 var(--uno-black), 6px 6px 0 var(--white), 7px 7px 6px var(--shadow-strong);
 }
 
 .uno-deck:not(:disabled) {
@@ -507,24 +507,24 @@
 
 .uno-deck:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 6px;
+  outline-offset: var(--space-1-5);
 }
 
 .uno-deck-count {
   position: absolute;
-  right: -10px;
-  bottom: -10px;
+  right: calc(-1 * var(--space-2-5));
+  bottom: calc(-1 * var(--space-2-5));
   min-width: 28px;
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-1-5);
   box-sizing: border-box;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--background);
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 4px var(--shadow);
 }
 
 /* The top card. A wild card gets a ring in the colour its player chose. */
@@ -534,12 +534,12 @@
 
 .uno-discard .uno-card {
   transform: rotate(4deg);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 18px var(--shadow-strong);
 }
 
 .uno-discard .uno-card[data-chosen] {
   --uno-chosen: var(--uno-black);
-  box-shadow: 0 0 0 5px var(--uno-chosen), 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 5px var(--uno-chosen), 0 6px 18px var(--shadow-strong);
 }
 
 .uno-discard .uno-card[data-chosen="r"] { --uno-chosen: var(--uno-red); }
@@ -561,7 +561,7 @@
 
 .uno-table-text {
   flex-basis: 100%;
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   position: relative;
   font-weight: 800;
   text-align: center;
@@ -573,23 +573,23 @@
   top: 50%;
   left: 50%;
   z-index: 2;
-  padding: 10px 24px;
-  border-radius: 999px;
+  padding: var(--space-2-5) var(--space-6);
+  border-radius: var(--radius-pill);
   background: var(--uno-red);
   color: var(--uno-yellow);
-  font-size: 2.6rem;
+  font-size: var(--font-display);
   font-weight: 900;
   font-style: italic;
   white-space: nowrap;
   transform: translate(-50%, -50%) rotate(-8deg);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 28px rgb(var(--black-rgb) / 40%);
   pointer-events: none;
   animation: uno-shout 1.6s ease-out forwards;
 }
 
 .uno-shout.is-catch {
   background: var(--uno-black);
-  color: #fff;
+  color: var(--white);
 }
 
 @keyframes uno-shout {
@@ -611,7 +611,7 @@
 .uno-timer {
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
@@ -639,12 +639,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .uno-hand-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-base);
   font-weight: 700;
 }
 
@@ -652,22 +652,22 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* UNO!: pressed in before playing the second-to-last card, and pulsing once there's one card left without it */
 .uno-call {
-  padding: 8px 18px;
-  border: 3px solid #fff;
-  border-radius: 999px;
+  padding: var(--space-2) var(--space-4-5);
+  border: 3px solid var(--white);
+  border-radius: var(--radius-pill);
   background: var(--uno-red);
   color: var(--uno-yellow);
   font: inherit;
-  font-size: 1.1rem;
+  font-size: var(--font-lead);
   font-weight: 900;
   font-style: italic;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 8px var(--shadow);
 }
 
 .uno-call[aria-pressed="true"] {
@@ -682,7 +682,7 @@
 
 .uno-call:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: var(--space-0-75);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -699,11 +699,11 @@
 .uno-hand {
   --uno-card-width: clamp(56px, 9vw, 84px);
   min-height: calc(var(--uno-card-width) * 1.5 + 12px);
-  padding: 12px 8px 4px;
+  padding: var(--space-3) var(--space-2) var(--space-1);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   border-radius: var(--radius);
   background: var(--secondary);
 }
@@ -760,11 +760,11 @@
   translate: -50% 0;
   min-width: 22px;
   height: 22px;
-  padding: 0 4px;
-  border-radius: 11px;
+  padding: 0 var(--space-1);
+  border-radius: calc(var(--radius-control) + var(--space-px));
   background: var(--accent);
   color: var(--background);
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   line-height: 22px;
   text-align: center;
 }
@@ -776,18 +776,18 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .uno-panel-title {
-  margin: 0 0 10px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-2-5);
+  font-size: var(--font-base);
   font-weight: 700;
 }
 
 .uno-hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   line-height: 1.45;
   opacity: 0.75;
 }
@@ -797,16 +797,16 @@
 }
 
 .uno-status {
-  margin: 0 0 10px;
-  font-size: 1.05rem;
+  margin: 0 0 var(--space-2-5);
+  font-size: var(--font-body);
   font-weight: 700;
   line-height: 1.4;
 }
 
 .uno-message {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2-5);
   color: var(--uno-warning);
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   font-weight: 600;
 }
 
@@ -817,7 +817,7 @@
 .uno-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .uno-actions:empty {
@@ -832,7 +832,7 @@
 .uno-action-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .uno-action-buttons:empty {
@@ -845,7 +845,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
 }
 
@@ -856,7 +856,7 @@
 .uno-scores li {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .uno-scores-name {
@@ -867,7 +867,7 @@
 .uno-scores-cards {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* What happened, the newest last */
@@ -878,9 +878,9 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   list-style: none;
-  font-size: 0.88rem;
+  font-size: calc(var(--font-base) * 0.88);
   line-height: 1.4;
 }
 
@@ -889,8 +889,8 @@
 }
 
 .uno-log li {
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: var(--space-0-75) var(--space-2);
+  border-radius: var(--radius-compact);
 }
 
 .uno-log li:last-child {
@@ -901,14 +901,14 @@
 /* The chat, the newest last */
 .uno-chat {
   max-height: 240px;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2-5);
   padding: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
   list-style: none;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   line-height: 1.4;
 }
 
@@ -917,8 +917,8 @@
 }
 
 .uno-chat-item {
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: var(--space-1-5) var(--space-2-5);
+  border-radius: var(--radius-control);
   background: var(--background);
   overflow-wrap: anywhere;
 }
@@ -926,8 +926,8 @@
 .uno-chat-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: var(--space-1-5);
+  font-size: var(--font-sm);
 }
 
 .uno-chat-name {
@@ -941,7 +941,7 @@
 }
 
 .uno-chat-text {
-  margin: 2px 0 0;
+  margin: var(--space-0-5) 0 0;
 }
 
 /* Someone else's message that @mentions the user (mentions.css has the @Name itself) */
@@ -951,7 +951,7 @@
 }
 
 .uno-chat-form {
-  margin-top: 10px;
+  margin-top: var(--space-2-5);
 }
 
 /* The rules: a small box under the panels, opened with a click */
@@ -961,9 +961,9 @@
 }
 
 .uno-rules .casino-rule-list {
-  margin-top: 10px;
-  font-size: 0.85rem;
-  gap: 6px;
+  margin-top: var(--space-2-5);
+  font-size: var(--font-caption);
+  gap: var(--space-1-5);
   line-height: 1.45;
 }
 
@@ -971,20 +971,20 @@
 .uno-colour-choices {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .uno-colour-choice {
   min-height: 72px;
-  border: 3px solid #fff;
-  border-radius: 14px;
-  color: #fff;
+  border: 3px solid var(--white);
+  border-radius: var(--radius-inset);
+  color: var(--white);
   font: inherit;
-  font-size: 1.1rem;
+  font-size: var(--font-lead);
   font-weight: 800;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 2px rgb(var(--black-rgb) / 60%);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 8px var(--shadow);
 }
 
 .uno-colour-choice.is-r { background: var(--uno-red); }
@@ -995,14 +995,14 @@
 .uno-colour-choice:hover,
 .uno-colour-choice:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* Inviting someone */
 .uno-invite[open] {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .uno-invite p {
@@ -1011,24 +1011,24 @@
 
 .uno-invite-list {
   max-height: min(320px, 45dvh);
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
 .uno-invite-user {
-  padding: 6px 0;
+  padding: var(--space-1-5) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 /* The game's settings */
 .uno-settings .casino-choices {
-  margin: 14px 0;
+  margin: var(--space-3-5) 0;
 }
 
 .uno-settings .casino-choices:disabled .casino-choice {
@@ -1050,17 +1050,17 @@
 
 @media (max-width: 600px) {
   .uno {
-    margin: 12px auto;
+    margin: var(--space-3) auto;
   }
 
   .uno-title {
-    font-size: 1.3rem;
+    font-size: var(--font-lg);
   }
 
   .uno-player {
     flex-basis: 140px;
-    padding: 6px 8px;
-    gap: 8px;
+    padding: var(--space-1-5) var(--space-2);
+    gap: var(--space-2);
   }
 
   .uno-avatar {
@@ -1070,7 +1070,7 @@
 
   .uno-table {
     min-height: 200px;
-    gap: 14px 28px;
+    gap: var(--space-3-5) var(--space-7);
   }
 
   .uno-deck,
@@ -1079,10 +1079,10 @@
   }
 
   .uno-hand {
-    gap: 6px;
+    gap: var(--space-1-5);
   }
 
   .uno-shout {
-    font-size: 1.8rem;
+    font-size: calc(var(--font-base) * 1.8);
   }
 }
