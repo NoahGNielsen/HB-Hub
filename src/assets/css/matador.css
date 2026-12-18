@@ -1393,7 +1393,7 @@
 }
 
 /* One column: the name and buttons, then the board, then the panels */
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
   .mt-layout {
     grid-template-columns: minmax(0, min(1100px, max(360px, calc(100dvh - var(--nav-top-h, 60px) - 48px))));
     grid-template-rows: auto;
