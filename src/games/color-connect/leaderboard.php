@@ -94,7 +94,7 @@ function leaderboardSortUrl(string $levelKey, string $column, string $sort, stri
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard games">
-        <a class="casino-back" href="/games/color-connect/">&larr; Color Connect</a>
+        <a class="casino-back" href="/games/color-connect/"><?= hbHubIcon('arrow-left') ?> Color Connect</a>
         <h1>Color Connect leaderboard</h1>
         <p class="casino-intro">
             Easy, Medium, Hard and Expert have a leaderboard each, of everyone who has solved a puzzle there without a
@@ -121,7 +121,7 @@ function leaderboardSortUrl(string $levelKey, string $column, string $sort, stri
                                 <?php foreach (LEADERBOARD_COLUMNS as $column => [$heading]): ?>
                                     <th scope="col"<?= $column === $sort ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
                                         <a class="casino-sort<?= $column === $sort ? ' is-active' : '' ?>" href="<?= htmlspecialchars(leaderboardSortUrl($levelKey, $column, $sort, $dir)) ?>">
-                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? ($dir === 'asc' ? '↑' : '↓') : '' ?></span>
+                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? hbHubIcon($dir === 'asc' ? 'arrow-up' : 'arrow-down') : '' ?></span>
                                         </a>
                                     </th>
                                 <?php endforeach; ?>
