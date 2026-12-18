@@ -599,7 +599,7 @@
 
 /* ----- Smaller screens: the column goes under the stage */
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .doodle-layout {
     grid-template-columns: minmax(0, 1fr);
   }
