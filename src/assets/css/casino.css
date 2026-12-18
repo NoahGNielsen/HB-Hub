@@ -1756,7 +1756,13 @@
 }
 
 .casino-home-links a::after {
-  content: "\203A"; /* a "›" */
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/chevron-right.svg") center / contain no-repeat;
   opacity: 0.5;
 }
 

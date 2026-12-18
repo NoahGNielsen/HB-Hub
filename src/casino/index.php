@@ -398,9 +398,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                             title="Day <?= $casinoDay ?>: <?= number_format($casinoChips) ?> chips">
                             <span class="casino-calendar-chip">
                                 <span class="casino-calendar-number"><span class="casino-sr-only">Day </span><?= $casinoDay ?></span>
-                                <svg class="casino-calendar-tick" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M5 12.5l4.5 4.5L19 7.5"/>
-                                </svg>
+                                <?= hbHubIcon('check', 'casino-calendar-tick') ?>
                             </span>
                             <span class="casino-calendar-short" aria-hidden="true"><?= casinoShortChips($casinoChips) ?></span>
                             <span class="casino-sr-only">: <?= number_format($casinoChips) ?> chips</span>
