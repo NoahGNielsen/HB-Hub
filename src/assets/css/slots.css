@@ -1404,8 +1404,9 @@
    stepper and Spin side by side with the quick bets under them */
 @media (max-width: 600px) {
   .sl {
-    --sl-cell: clamp(48px, calc((100vh - 520px) / 3), 84px);
-    --sl-cell: clamp(48px, calc((100dvh - 520px) / 3), 84px);
+    --sl-cell-limit: clamp(68px, 16vw, 84px);
+    --sl-cell: clamp(48px, calc((100vh - 520px) / 3), var(--sl-cell-limit));
+    --sl-cell: clamp(48px, calc((100dvh - 520px) / 3), var(--sl-cell-limit));
     margin-top: var(--space-2);
   }
 
@@ -1437,13 +1438,6 @@
     height: 52px;
     padding: 0 calc(var(--space-5) + var(--space-0-5));
     border-radius: var(--radius-pill);
-  }
-}
-
-@media (max-width: 420px) {
-  .sl {
-    --sl-cell: clamp(48px, calc((100vh - 520px) / 3), 68px);
-    --sl-cell: clamp(48px, calc((100dvh - 520px) / 3), 68px);
   }
 
   .sl-machine {
