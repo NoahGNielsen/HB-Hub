@@ -406,7 +406,7 @@
   list-style: none;
 }
 
-/* The two shops' buttons stay where they are while the seeds beside them scroll */
+/* The three shops' buttons stay where they are while the seeds beside them scroll (the seeds' cards are as tall as they are) */
 .farm-seed-row {
   min-height: 114px; /* a seed's card, so nothing moves when the first seeds are bought or the last one is used */
   display: flex;
@@ -636,7 +636,8 @@
   font-weight: 700;
 }
 
-/* The Seed shop and the Fertiliser shop: a row for each thing, with its buttons beside the text (under it on small screens) */
+/* The Seed shop, the Fertiliser shop and the Drone shop: a row for each thing, with its buttons beside the text (under it on
+   small screens). The Drone shop's rows have one button, with the price on it */
 .farm-popup-coins {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -964,6 +965,10 @@
   .farm-packs .casino-btn {
     padding-inline: 4px;
     white-space: nowrap;
+  }
+
+  .farm-packs .casino-btn:only-child {
+    grid-column: 1 / -1;
   }
 
   .farm-market :is(th, td) {

@@ -443,10 +443,11 @@ function hbHubFarmBeside(array $state, int $i, int $cols, int $rows): int
  */
 function hbHubFarmSprinkled(array $state, int $i): bool
 {
-    for ($rows = -1; $rows <= 1; $rows++) {
-        for ($cols = -1; $cols <= 1; $cols++) {
-            $other = hbHubFarmBeside($state, $i, $cols, $rows);
-            if ($other !== -1 && $other !== $i && $state['tiles'][$other]['sprinkler']) {
+    $col = $i % HBHUB_FARM_STRIDE;
+    $row = intdiv($i, HBHUB_FARM_STRIDE);
+    for ($other = max(0, $row - 1); $other <= min(HBHUB_FARM_STRIDE - 1, $row + 1); $other++) {
+        for ($n = $other * HBHUB_FARM_STRIDE + max(0, $col - 1); $n <= $other * HBHUB_FARM_STRIDE + min(HBHUB_FARM_STRIDE - 1, $col + 1); $n++) {
+            if ($n !== $i && ($state['tiles'][$n]['sprinkler'] ?? false)) {
                 return true;
             }
         }
@@ -523,8 +524,10 @@ function hbHubFarmWetGrowthEnd(array $state, int $i): int
 function hbHubFarmGrownAt(array $state, int $i, int $at): int
 {
     $tile = $state['tiles'][$i];
-    $during = static fn (int $until): int => max(0, min($at, $until) - $tile['at']); // how much of the time since tile.at was before $until
-    $grown = $tile['grown'] + (1 + hbHubFarmFed($tile, 'speed')) * ($at - $tile['at']) + $during(hbHubFarmWetGrowthEnd($state, $i)) + HBHUB_FARM_GROWTH_EXTRA * $during($state['growthUntil']);
+    // How much of the time since tile.at was before the crop stopped growing as a wet one and before the growth boost ended
+    $wet = max(0, min($at, hbHubFarmWetGrowthEnd($state, $i)) - $tile['at']);
+    $boost = max(0, min($at, $state['growthUntil']) - $tile['at']);
+    $grown = $tile['grown'] + (1 + hbHubFarmFed($tile, 'speed')) * ($at - $tile['at']) + $wet + HBHUB_FARM_GROWTH_EXTRA * $boost;
     return min(hbHubFarmNeeds($tile), $grown);
 }
 
@@ -1016,66 +1019,42 @@ function hbHubFarmFloorDiv(int $a, int $b): int
 }
 
 /**
- * What the drone would do on tile $i now ('h', 't', 'p' or 'w'), or null.
+ * What tile $i has for a drone with those jobs now: the job it would do there ('h', 't', 'p' or 'w'), or else the first
+ * moment it could have one there if nothing else changes (its crop getting ripe or dry, the golden crop on it fading),
+ * HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest.
  */
-function hbHubFarmDroneJob(array $state, array $drone, int $i): ?string
+function hbHubFarmDroneLook(array $state, array $jobs, int $i, bool $room): string|int
 {
     $tile = $state['tiles'][$i];
-    $job = null;
-    if ($tile['sprinkler']) {
-        return null;
+    if ($tile === null || $tile['sprinkler']) {
+        return HBHUB_FARM_NEVER;
     }
-    if ($tile['crop'] !== null) {
-        if (hbHubFarmIsRipe($state, $i, $state['time'])) {
-            $job = ($state['golden']['tile'] ?? null) !== $i && hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state) ? 'h' : null;
-        } elseif (!isset(HBHUB_FARM_CROPS[$tile['crop']]['noWater']) && !hbHubFarmIsWet($state, $i, $state['time'])) {
-            $job = 'w';
+    if ($tile['crop'] === null) {
+        $job = !$tile['tilled'] ? 't' : ($tile['replant'] !== null && hbHubFarmHasSeed($state, $tile['replant']) ? 'p' : null);
+        return $job !== null && in_array($job, $jobs, true) ? $job : HBHUB_FARM_NEVER;
+    }
+    $picks = $room && in_array('h', $jobs, true);
+    $ripe = hbHubFarmRipeAt($state, $i); // ripe now when that's not later (the same as hbHubFarmIsRipe(), and quicker)
+    if ($ripe <= $state['time']) {
+        if (!$picks) {
+            return HBHUB_FARM_NEVER;
         }
-    } elseif (!$tile['tilled']) {
-        $job = 't';
-    } elseif ($tile['replant'] !== null && hbHubFarmHasSeed($state, $tile['replant'])) {
-        $job = 'p';
+        return ($state['golden']['tile'] ?? null) === $i ? $state['golden']['until'] : 'h';
     }
-    return $job !== null && in_array($job, HBHUB_FARM_DRONES[$drone['kind']]['jobs'], true) ? $job : null;
+    $dry = in_array('w', $jobs, true) ? hbHubFarmWetEnd($state, $i) : HBHUB_FARM_NEVER; // never for a crop that needs no water too
+    if ($dry <= $state['time']) {
+        return 'w';
+    }
+    return min($picks ? $ripe : HBHUB_FARM_NEVER, $dry);
 }
 
 /**
- * The first moment the drone could have work without anything else changing: a crop that gets ripe or dry, or a golden
- * crop that fades.
- */
-function hbHubFarmDroneWake(array $state, array $drone): int
-{
-    $jobs = HBHUB_FARM_DRONES[$drone['kind']]['jobs'];
-    $picks = in_array('h', $jobs, true) && hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
-    $wake = HBHUB_FARM_NEVER;
-    foreach ($state['tiles'] as $i => $tile) {
-        if ($tile === null || $tile['crop'] === null) {
-            continue;
-        }
-        if (hbHubFarmIsRipe($state, $i, $state['time'])) {
-            if ($picks && ($state['golden']['tile'] ?? null) === $i) {
-                $wake = min($wake, $state['golden']['until']);
-            }
-            continue;
-        }
-        if ($picks) {
-            $wake = min($wake, hbHubFarmRipeAt($state, $i));
-        }
-        $dry = hbHubFarmWetEnd($state, $i);
-        if (in_array('w', $jobs, true) && $dry > $state['time'] && $dry < HBHUB_FARM_NEVER) {
-            $wake = min($wake, $dry);
-        }
-    }
-    return $wake;
-}
-
-/**
- * Moves when drone $n looks for work again to the first time on its beat after that time, sooner or later.
+ * Moves when drone $n looks for work again to the first time on its beat at or after that time, sooner or later.
  */
 function hbHubFarmWake(array &$state, int $n, int $time): void
 {
     $every = HBHUB_FARM_DRONES[$state['drones'][$n]['kind']]['every'];
-    $state['drones'][$n]['next'] -= $every * hbHubFarmFloorDiv($state['drones'][$n]['next'] - $time - 1, $every);
+    $state['drones'][$n]['next'] -= $every * hbHubFarmFloorDiv($state['drones'][$n]['next'] - $time, $every);
 }
 
 /**
@@ -1084,12 +1063,15 @@ function hbHubFarmWake(array &$state, int $n, int $time): void
 function hbHubFarmDroneTurn(array &$state, int $n): void
 {
     $drone = $state['drones'][$n];
-    $every = HBHUB_FARM_DRONES[$drone['kind']]['every'];
+    ['jobs' => $jobs, 'every' => $every] = HBHUB_FARM_DRONES[$drone['kind']];
+    $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
+    $until = $state['lastAction'] + HBHUB_FARM_DRONE_BATTERY_MS + 1; // after that it's asleep anyway
     $tiles = count($state['tiles']);
     for ($k = 0; $k < $tiles; $k++) {
         $i = ($drone['tile'] + $k) % $tiles;
-        $job = $state['tiles'][$i] !== null ? hbHubFarmDroneJob($state, $drone, $i) : null;
-        if ($job === null) {
+        $job = hbHubFarmDroneLook($state, $jobs, $i, $room);
+        if (is_int($job)) {
+            $until = min($until, $job);
             continue;
         }
         if ($job === 'h') {
@@ -1104,17 +1086,21 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             hbHubFarmSettle($state, $i);
             $state['tiles'][$i]['wetUntil'] = $state['time'] + HBHUB_FARM_WATER_MS;
         }
-        $state['drones'][$n] = ['tile' => $i, 'job' => $job, 'done' => $state['time']] + $drone;
+        $state['drones'][$n] = ['tile' => $i, 'job' => $job, 'done' => $state['time'], 'next' => $drone['next'] + $every] + $drone;
         $state['droneDone'][$job]++;
-        foreach (array_keys($state['drones']) as $m) {
-            if ($m !== $n) {
-                hbHubFarmWake($state, $m, $state['time']);
+        $roomNow = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
+        foreach ($state['drones'] as $m => $other) { // the others this tile has work for now, or sooner than they'd look
+            if ($m === $n) {
+                continue;
+            }
+            $look = hbHubFarmDroneLook($state, HBHUB_FARM_DRONES[$other['kind']]['jobs'], $i, $roomNow);
+            $at = is_int($look) ? $look : $state['time'] + 1;
+            if ($at < $other['next']) {
+                hbHubFarmWake($state, $m, $at);
             }
         }
-        $state['drones'][$n]['next'] += $every;
         return;
     }
-    $until = min(hbHubFarmDroneWake($state, $drone), $state['lastAction'] + HBHUB_FARM_DRONE_BATTERY_MS + 1); // after that it's asleep anyway
     $state['drones'][$n]['next'] += $every * max(1, intdiv(max(0, $until - $drone['next']) + $every - 1, $every));
 }
 
@@ -1513,7 +1499,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         $state['roundAt'] = $state['time'] + HBHUB_FARM_MARKET_MS; // the market stood still, and goes on from here
     }
     foreach (array_keys($state['drones']) as $n) {
-        hbHubFarmWake($state, $n, $state['time']); // something changed, and the batteries are charged again
+        hbHubFarmWake($state, $n, $state['time'] + 1); // something changed, and the batteries are charged again
     }
     $state['lastAction'] = $state['time'];
     if ($isTap) {

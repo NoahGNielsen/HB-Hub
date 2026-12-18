@@ -8,9 +8,9 @@
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
-// farm on data-farm-canvas, and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo, the shop, the goal,
-// the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop, Fertiliser shop, Market,
-// Stats, Settings, How to play and Playing somewhere else).
+// farm on data-farm-canvas (with the drones), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
+// the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
+// Fertiliser shop, Drone shop, Market, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -95,6 +95,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <div class="farm-shop-btns">
                         <button type="button" class="casino-btn farm-shop-btn" data-farm-open="seedShop" data-farm-hint="seedShop" aria-haspopup="dialog"><?= hbHubFarmIcon('seedBag') ?> Seed shop</button>
                         <button type="button" class="casino-btn farm-shop-btn" data-farm-open="fertiliserShop" aria-haspopup="dialog"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser shop</button>
+                        <button type="button" class="casino-btn farm-shop-btn" data-farm-open="droneShop" aria-haspopup="dialog"><?= hbHubFarmIcon('drone') ?> Drone shop</button>
                     </div>
                     <p class="casino-hint" data-farm-seeds-empty hidden>You have no seeds. Get some in the Seed shop.</p>
                     <ul class="farm-seeds" data-farm-seeds></ul>
@@ -145,6 +146,23 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <p>Put it on tilled soil or a growing crop. There's room for one on each tile, and it works until the harvest.</p>
                 <p class="farm-popup-coins">You have <span data-farm-fertiliser-shop-coins></span></p>
                 <ul class="farm-list" data-farm-fertiliser-shop></ul>
+            </div>
+        </dialog>
+
+        <dialog class="games-dialog farm-popup" data-farm-popup="droneShop" aria-labelledby="farm-drone-shop-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-drone-shop-title">Drone shop</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p>
+                    Drones work the farm by themselves. On a tile where you planted a crop by hand, they plant the same crop again
+                    with your seeds, and digging a crop up makes them forget that tile. Their batteries last
+                    <?= intdiv(HBHUB_FARM_DRONE_BATTERY_MS, 3600000) ?> hours after your last move, also with the game closed.
+                </p>
+                <p data-farm-drone-battery hidden></p>
+                <p class="farm-popup-coins">You have <span data-farm-drone-shop-coins></span></p>
+                <ul class="farm-list" data-farm-drone-shop></ul>
             </div>
         </dialog>
 
