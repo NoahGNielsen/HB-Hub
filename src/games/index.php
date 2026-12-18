@@ -86,7 +86,7 @@ $gamesStatus = match (true) {
                 <ul class="games-continue-list">
                     <?php foreach ($gamesContinue as $piece): ?>
                         <li>
-                            <a class="games-continue-item games-skin games-skin-<?= $piece['game'] ?><?= $piece['isTurn'] ? ' is-turn' : '' ?>" href="<?= htmlspecialchars($piece['href']) ?>">
+                            <a class="card games-continue-item games-skin games-skin-<?= $piece['game'] ?><?= $piece['isTurn'] ? ' is-turn' : '' ?>" href="<?= htmlspecialchars($piece['href']) ?>">
                                 <span class="games-continue-art"><?= hbHubGamesHomeArt($piece['game']) ?></span>
                                 <span class="games-continue-text">
                                     <span class="games-continue-name"><?= htmlspecialchars(HBHUB_GAMES_HOME_GAMES[$piece['game']]['name']) ?></span>
@@ -120,7 +120,7 @@ $gamesStatus = match (true) {
                     $isTogether = $game['group'] === HBHUB_GAMES_HOME_TOGETHER;
                     $best = $gamesBests[$key] ?? null; ?>
                     <li data-games-group="<?= $game['group'] ?>">
-                        <a class="games-tile games-skin games-skin-<?= $key ?>" href="<?= $game['href'] ?>">
+                        <a class="card card-flush games-tile games-skin games-skin-<?= $key ?>" href="<?= $game['href'] ?>">
                             <span class="games-tile-cover<?= isset($game['cover']) ? ' has-picture' : '' ?>">
                                 <?php if ($isTogether): ?>
                                     <span class="games-tile-tag"><?= htmlspecialchars($game['players']) ?></span>

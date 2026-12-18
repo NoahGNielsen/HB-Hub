@@ -187,13 +187,10 @@
   width: 240px;
   height: 100%;
   padding: 10px;
-  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px;
   border: 2px solid transparent;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: inherit;
   text-decoration: none;
   transition: border-color 0.18s ease;
@@ -353,13 +350,10 @@
 
 .games-tile {
   height: 100%;
-  box-sizing: border-box;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   border: 2px solid transparent;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: inherit;
   text-decoration: none;
   transition: border-color 0.18s ease;
