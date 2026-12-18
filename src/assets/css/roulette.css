@@ -587,7 +587,7 @@
 
 /* Wide screens: the betting goes next to the wheel, so the table is right under both and nothing has to scroll.
    order puts the table and the rules after the betting, so it takes the row beside the wheel. */
-@media (min-width: 1100px) {
+@media (width > 960px) {
   .rl {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
