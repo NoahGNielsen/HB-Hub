@@ -1784,7 +1784,7 @@
 }
 
 /* The header's title over the chips, and the daily chips, the tasks and the bottom's two cards under each other */
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .casino-home-hero {
     padding: var(--space-5) var(--space-6);
     grid-template-columns: minmax(0, 1fr);
