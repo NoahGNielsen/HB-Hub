@@ -709,7 +709,7 @@ function settingsErrorSlot(array $errors, string $field): string
 function settingsPanelHead(string $id, string $title, ?string $intro = null, bool $saves = false): string
 {
     return '<header class="settings-panel-head">'
-        . '<a class="settings-back" href="#" data-settings-back>‹ Settings</a>'
+        . '<a class="settings-back" href="#" data-settings-back>' . hbHubIcon('chevron-left') . ' Settings</a>'
         . '<div class="settings-panel-title">'
         . '<h2 id="settings-' . $id . '-heading">' . htmlspecialchars($title) . '</h2>'
         . ($saves ? '<span class="settings-save-state" aria-live="polite" data-save-state></span>' : '')
@@ -718,32 +718,28 @@ function settingsPanelHead(string $id, string $title, ?string $intro = null, boo
         . '</header>';
 }
 
-/**
- * A tab's icon: a small line drawing in the text color (drawn for HB Hub, like the nav bar's icons rather than emoji),
- * or Discord's logo. $name is one of the keys below.
- */
+/** Settings section keys mapped to shared icons. */
 function settingsIcon(string $name): string
 {
     if ($name === 'discord') {
         return hbHubDiscordLogo();
     }
-    $paths = [
-        'look' => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5L5 20"/>',
-        'profile' => '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.8-1.4 1.8-2 3-2s2.2.6 3 2M14.5 10H18M14.5 14H17"/>',
-        'status' => '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 20 12z"/>',
-        'notifications' => '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
-        'block' => '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/>',
-        'improve' => '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
-        'attachments' => '<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5"/>',
-        'password' => '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14.5 8.5l2 2"/>',
-        'totp' => '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-        'devices' => '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
-        'logout' => '<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M15 16l4-4-4-4M19 12H9"/>',
-        'everywhere' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.7 3.5 5.7 3.5 9s-1.1 6.3-3.5 9c-2.4-2.7-3.5-5.7-3.5-9S9.6 5.7 12 3z"/>',
-        'delete' => '<path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    $icons = [
+        'look' => 'image',
+        'profile' => 'id-card',
+        'status' => 'bubble',
+        'notifications' => 'bell',
+        'block' => 'dice',
+        'improve' => 'chart',
+        'attachments' => 'paperclip',
+        'password' => 'key',
+        'totp' => 'shield',
+        'devices' => 'laptop',
+        'logout' => 'logout',
+        'everywhere' => 'globe',
+        'delete' => 'trash',
     ];
-    return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-        . ($paths[$name] ?? '') . '</svg>';
+    return hbHubIcon($icons[$name], '', 18);
 }
 
 /**
@@ -759,7 +755,7 @@ function settingsRow(string $id, string $icon, string $title, string $value = ''
         . '<span class="settings-tab-value"' . ($summary !== null ? ' data-summary="' . $summary . '"' : '') . ($value === '' ? ' hidden' : '') . '>'
         . htmlspecialchars($value) . '</span>'
         . '</span>'
-        . '<span class="settings-tab-arrow" aria-hidden="true">›</span>'
+        . '<span class="settings-tab-arrow" aria-hidden="true">' . hbHubIcon('chevron-right') . '</span>'
         . '</a></li>';
 }
 
@@ -824,7 +820,7 @@ $settingsDeviceCount = count($settingsDevices);
                 <span class="settings-me-text">
                     <span class="settings-me-name" data-settings-name><?= htmlspecialchars($settingsUser['userName']) ?></span>
                     <span class="settings-me-status" data-summary="status"<?= $settingsStatusSummary === '' ? ' hidden' : '' ?>><?= htmlspecialchars($settingsStatusSummary) ?></span>
-                    <span class="settings-me-link">View your profile ›</span>
+                    <span class="settings-me-link">View your profile <?= hbHubIcon('chevron-right') ?></span>
                 </span>
             </a>
 
@@ -916,7 +912,7 @@ $settingsDeviceCount = count($settingsDevices);
                                      data-banner-gif-picture<?= $settingsValues['bannerType'] !== 'gif' ? ' hidden' : '' ?>>
                             </div>
                             <button type="button" class="settings-banner-edit" data-banner-open hidden>
-                                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                <?= hbHubIcon('pencil', '', 16) ?>
                                 Change banner
                             </button>
                             <div class="settings-look-who" aria-hidden="true">
@@ -994,11 +990,11 @@ $settingsDeviceCount = count($settingsDevices);
                         <dialog class="card settings-banner-dialog" aria-labelledby="settings-banner-dialog-title" data-banner-dialog>
                             <div class="settings-banner-dialog-head">
                                 <button type="button" class="settings-banner-dialog-icon" aria-label="Back" data-banner-back hidden>
-                                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    <?= hbHubIcon('chevron-left', '', 20) ?>
                                 </button>
                                 <h3 id="settings-banner-dialog-title" data-banner-dialog-title>Change banner</h3>
                                 <button type="button" class="settings-banner-dialog-icon" aria-label="Close" data-banner-close>
-                                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                                    <?= hbHubIcon('close', '', 20) ?>
                                 </button>
                             </div>
 
@@ -1007,7 +1003,7 @@ $settingsDeviceCount = count($settingsDevices);
                                 <div class="settings-banner-options">
                                     <button type="button" class="settings-banner-option" data-banner-choose="upload"<?= $settingsCanUploadBanner ? '' : ' disabled' ?>>
                                         <span class="settings-banner-option-icon" aria-hidden="true">
-                                            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 16V4M7 9l5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                            <?= hbHubIcon('upload', '', 24) ?>
                                         </span>
                                         <span class="settings-banner-option-text">
                                             <span class="settings-banner-option-title">Upload image</span>
@@ -1068,7 +1064,7 @@ $settingsDeviceCount = count($settingsDevices);
                                             <label class="settings-direction settings-direction-a<?= $angle ?>" title="<?= $label ?>">
                                                 <input type="radio" class="settings-visually-hidden" name="bannerAngle" value="<?= $angle ?>"<?= $settingsValues['bannerAngle'] === (string) $angle ? ' checked' : '' ?>>
                                                 <span class="settings-direction-arrow" aria-hidden="true">
-                                                    <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                                    <?= hbHubIcon('arrow-up', '', 18) ?>
                                                 </span>
                                                 <span class="settings-visually-hidden"><?= $label ?></span>
                                             </label>

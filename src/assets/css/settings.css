@@ -551,7 +551,13 @@
 }
 
 .settings-checklist li::before {
-  content: "\25CB";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/circle.svg") center / contain no-repeat;
   margin-right: var(--space-1-5);
 }
 
@@ -562,8 +568,7 @@
 }
 
 .settings-checklist li.is-met::before {
-  content: "\2713";
-  font-weight: 700;
+  mask-image: url("/assets/images/icons/check.svg");
 }
 
 /* "At least 3 of these:" sits a little closer to its chips */
@@ -1742,7 +1747,14 @@
 }
 
 .settings-save-state[data-state="saved"]::before {
-  content: "✓ ";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: var(--space-1);
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/check.svg") center / contain no-repeat;
 }
 
 .settings-save-state[data-state="failed"] {
