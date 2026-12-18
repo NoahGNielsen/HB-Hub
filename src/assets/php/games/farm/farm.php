@@ -445,9 +445,11 @@ function hbHubFarmSprinkled(array $state, int $i): bool
 {
     $col = $i % HBHUB_FARM_STRIDE;
     $row = intdiv($i, HBHUB_FARM_STRIDE);
-    for ($other = max(0, $row - 1); $other <= min(HBHUB_FARM_STRIDE - 1, $row + 1); $other++) {
-        for ($n = $other * HBHUB_FARM_STRIDE + max(0, $col - 1); $n <= $other * HBHUB_FARM_STRIDE + min(HBHUB_FARM_STRIDE - 1, $col + 1); $n++) {
-            if ($n !== $i && ($state['tiles'][$n]['sprinkler'] ?? false)) {
+    [$left, $right, $bottom] = [max(0, $col - 1), min(HBHUB_FARM_STRIDE - 1, $col + 1), min(HBHUB_FARM_STRIDE - 1, $row + 1)];
+    $tiles = $state['tiles'];
+    for ($other = max(0, $row - 1); $other <= $bottom; $other++) {
+        for ($n = $other * HBHUB_FARM_STRIDE + $left; $n <= $other * HBHUB_FARM_STRIDE + $right; $n++) {
+            if ($n !== $i && ($tiles[$n]['sprinkler'] ?? false)) {
                 return true;
             }
         }
@@ -532,17 +534,19 @@ function hbHubFarmGrownAt(array $state, int $i, int $at): int
 }
 
 /**
- * The first ms the crop on tile $i is ripe, if nothing changes until then.
+ * The first ms the crop on tile $i is ripe, if nothing changes until then. $wet: hbHubFarmWetGrowthEnd(), when it's known
+ * already.
  */
-function hbHubFarmRipeAt(array $state, int $i): int
+function hbHubFarmRipeAt(array $state, int $i, ?int $wet = null): int
 {
     $tile = $state['tiles'][$i];
-    $wet = hbHubFarmWetGrowthEnd($state, $i);
+    $wet ??= hbHubFarmWetGrowthEnd($state, $i);
     $boost = $state['growthUntil'];
     $left = hbHubFarmNeeds($tile) - $tile['grown'];
     $at = $tile['at'];
+    $base = 1 + hbHubFarmFed($tile, 'speed');
     while ($left > 0) {
-        $speed = 1 + hbHubFarmFed($tile, 'speed') + ($at < $wet ? 1 : 0) + ($at < $boost ? HBHUB_FARM_GROWTH_EXTRA : 0);
+        $speed = $base + ($at < $wet ? 1 : 0) + ($at < $boost ? HBHUB_FARM_GROWTH_EXTRA : 0);
         $next = min($at < $wet ? $wet : HBHUB_FARM_NEVER, $at < $boost ? $boost : HBHUB_FARM_NEVER);
         if ($left <= $speed * ($next - $at)) {
             return $at + intdiv($left + $speed - 1, $speed);
@@ -1034,14 +1038,15 @@ function hbHubFarmDroneLook(array $state, array $jobs, int $i, bool $room): stri
         return $job !== null && in_array($job, $jobs, true) ? $job : HBHUB_FARM_NEVER;
     }
     $picks = $room && in_array('h', $jobs, true);
-    $ripe = hbHubFarmRipeAt($state, $i); // ripe now when that's not later (the same as hbHubFarmIsRipe(), and quicker)
+    $soil = hbHubFarmWetEnd($state, $i); // worked out once, as it's the slow part
+    $ripe = hbHubFarmRipeAt($state, $i, hbHubFarmWeedsDue($tile) ? min($soil, $tile['weedsAt']) : $soil); // ripe now when that's not later (the same as hbHubFarmIsRipe(), and quicker)
     if ($ripe <= $state['time']) {
         if (!$picks) {
             return HBHUB_FARM_NEVER;
         }
         return ($state['golden']['tile'] ?? null) === $i ? $state['golden']['until'] : 'h';
     }
-    $dry = in_array('w', $jobs, true) ? hbHubFarmWetEnd($state, $i) : HBHUB_FARM_NEVER; // never for a crop that needs no water too
+    $dry = in_array('w', $jobs, true) ? $soil : HBHUB_FARM_NEVER; // never for a crop that needs no water too
     if ($dry <= $state['time']) {
         return 'w';
     }

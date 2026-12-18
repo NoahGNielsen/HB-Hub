@@ -98,8 +98,9 @@
         function sprinkled(s, i) {
             const col = i % STRIDE;
             const row = Math.floor(i / STRIDE);
-            for (let other = Math.max(0, row - 1); other <= Math.min(STRIDE - 1, row + 1); other++) {
-                for (let n = other * STRIDE + Math.max(0, col - 1); n <= other * STRIDE + Math.min(STRIDE - 1, col + 1); n++) {
+            const [left, right, bottom] = [Math.max(0, col - 1), Math.min(STRIDE - 1, col + 1), Math.min(STRIDE - 1, row + 1)];
+            for (let other = Math.max(0, row - 1); other <= bottom; other++) {
+                for (let n = other * STRIDE + left; n <= other * STRIDE + right; n++) {
                     if (n !== i && s.tiles[n]?.sprinkler) return true;
                 }
             }
@@ -151,13 +152,13 @@
         }
 
         /** The first ms the crop on tile i is ripe, if nothing changes until then. */
-        function ripeAt(s, i) {
+        function ripeAt(s, i, wet = wetGrowthEnd(s, i)) { // wet: wetGrowthEnd(), when it's known already
             const tile = s.tiles[i];
-            const wet = wetGrowthEnd(s, i);
             let left = needs(tile) - tile.grown;
             let at = tile.at;
+            const base = 1 + fed(tile, 'speed');
             while (left > 0) {
-                const speed = 1 + fed(tile, 'speed') + (at < wet ? 1 : 0) + (at < s.growthUntil ? GROWTH_EXTRA : 0);
+                const speed = base + (at < wet ? 1 : 0) + (at < s.growthUntil ? GROWTH_EXTRA : 0);
                 const next = Math.min(at < wet ? wet : Infinity, at < s.growthUntil ? s.growthUntil : Infinity);
                 if (left <= speed * (next - at)) return at + Math.ceil(left / speed);
                 left -= speed * (next - at);
@@ -479,12 +480,13 @@
                 return job !== null && jobs.includes(job) ? job : Infinity;
             }
             const picks = room && jobs.includes('h');
-            const ripe = ripeAt(s, i); // ripe now when that's not later (the same as isRipe(), and quicker)
+            const soil = wetEnd(s, i); // worked out once, as it's the slow part
+            const ripe = ripeAt(s, i, weedsDue(tile) ? Math.min(soil, tile.weedsAt) : soil); // ripe now when that's not later (the same as isRipe(), and quicker)
             if (ripe <= s.time) {
                 if (!picks) return Infinity;
                 return s.golden?.tile === i ? s.golden.until : 'h';
             }
-            const dry = jobs.includes('w') ? wetEnd(s, i) : Infinity; // Infinity for a crop that needs no water too
+            const dry = jobs.includes('w') ? soil : Infinity; // Infinity for a crop that needs no water too
             if (dry <= s.time) return 'w';
             return Math.min(picks ? ripe : Infinity, dry);
         }
