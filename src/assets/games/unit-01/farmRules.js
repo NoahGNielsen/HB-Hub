@@ -91,10 +91,11 @@
 
         /** Whether one of the 8 tiles around tile i has a sprinkler. */
         function sprinkled(s, i) {
-            for (let rows = -1; rows <= 1; rows++) {
-                for (let cols = -1; cols <= 1; cols++) {
-                    const other = beside(s, i, cols, rows);
-                    if (other !== -1 && other !== i && s.tiles[other].sprinkler) return true;
+            const col = i % STRIDE;
+            const row = Math.floor(i / STRIDE);
+            for (let other = Math.max(0, row - 1); other <= Math.min(STRIDE - 1, row + 1); other++) {
+                for (let n = other * STRIDE + Math.max(0, col - 1); n <= other * STRIDE + Math.min(STRIDE - 1, col + 1); n++) {
+                    if (n !== i && s.tiles[n]?.sprinkler) return true;
                 }
             }
             return false;
@@ -430,58 +431,54 @@
         // battery lasts: up to droneBatteryMs after the player's last move.
         //
         // A drone that finds nothing to do sleeps until the first moment it could have something, if nothing else changes
-        // (a crop getting ripe or dry, a golden crop fading), and everything that changes the farm (a move, or another
-        // drone's job) wakes them all again. That keeps hours of drones cheap to play again. Its looks stay on its own
-        // beat: next is always that many ms after the time it was bought.
+        // (a crop getting ripe or dry, a golden crop fading). A move wakes them all again. A drone's job only changes its
+        // own tile (and fills the silo or uses a seed, which only ever takes work away), so it only wakes the others that
+        // tile has work for now, and brings forward the ones it will have work for sooner than they'd look. That keeps
+        // hours of drones cheap to play again. Its looks stay on its own beat: next is always that many ms after the time
+        // it was bought.
 
-        /** What the drone would do on tile i now ("h", "t", "p" or "w"), or null. */
-        function droneJob(s, drone, i) {
+        /**
+         * What tile i has for a drone with those jobs now: the job it would do there ("h", "t", "p" or "w"), or else the
+         * first moment it could have one there if nothing else changes (its crop getting ripe or dry, the golden crop on it
+         * fading), Infinity for never. room: whether the silo has room for a harvest.
+         */
+        function droneLook(s, jobs, i, room) {
             const tile = s.tiles[i];
-            let job = null;
-            if (tile.sprinkler) return null;
-            if (tile.crop !== null) {
-                if (isRipe(s, i, s.time)) job = s.golden?.tile !== i && siloCount(s) < siloCap(s) ? 'h' : null;
-                else if (!CROPS[tile.crop].noWater && !isWet(s, i, s.time)) job = 'w';
-            } else if (!tile.tilled) {
-                job = 't';
-            } else if (tile.replant !== null && hasSeed(s, tile.replant)) {
-                job = 'p';
+            if (!tile || tile.sprinkler) return Infinity;
+            if (tile.crop === null) {
+                const job = !tile.tilled ? 't' : tile.replant !== null && hasSeed(s, tile.replant) ? 'p' : null;
+                return job !== null && jobs.includes(job) ? job : Infinity;
             }
-            return job !== null && CONFIG.drones[drone.kind].jobs.includes(job) ? job : null;
+            const picks = room && jobs.includes('h');
+            const ripe = ripeAt(s, i); // ripe now when that's not later (the same as isRipe(), and quicker)
+            if (ripe <= s.time) {
+                if (!picks) return Infinity;
+                return s.golden?.tile === i ? s.golden.until : 'h';
+            }
+            const dry = jobs.includes('w') ? wetEnd(s, i) : Infinity; // Infinity for a crop that needs no water too
+            if (dry <= s.time) return 'w';
+            return Math.min(picks ? ripe : Infinity, dry);
         }
 
-        /** The first moment the drone could have work without anything else changing: a crop that gets ripe or dry, or a golden crop that fades. */
-        function droneWake(s, drone) {
-            const { jobs } = CONFIG.drones[drone.kind];
-            const picks = jobs.includes('h') && siloCount(s) < siloCap(s);
-            let wake = Infinity;
-            s.tiles.forEach((tile, i) => {
-                if (!tile || tile.crop === null) return;
-                if (isRipe(s, i, s.time)) {
-                    if (picks && s.golden?.tile === i) wake = Math.min(wake, s.golden.until);
-                    return;
-                }
-                if (picks) wake = Math.min(wake, ripeAt(s, i));
-                const dry = wetEnd(s, i);
-                if (jobs.includes('w') && dry > s.time && dry < Infinity) wake = Math.min(wake, dry);
-            });
-            return wake;
-        }
-
-        /** Moves when the drone looks for work again to the first time on its beat after that time, sooner or later. */
+        /** Moves when the drone looks for work again to the first time on its beat at or after that time, sooner or later. */
         function wake(drone, time) {
             const { every } = CONFIG.drones[drone.kind];
-            drone.next -= every * Math.floor((drone.next - time - 1) / every);
+            drone.next -= every * Math.floor((drone.next - time) / every);
         }
 
         /** Drone n looks for work, at its time (s.time). */
         function droneTurn(s, n) {
             const drone = s.drones[n];
-            const { every } = CONFIG.drones[drone.kind];
+            const { jobs, every } = CONFIG.drones[drone.kind];
+            const room = siloCount(s) < siloCap(s);
+            let until = s.lastAction + CONFIG.droneBatteryMs + 1; // after that it's asleep anyway
             for (let k = 0; k < s.tiles.length; k++) {
                 const i = (drone.tile + k) % s.tiles.length;
-                const job = s.tiles[i] ? droneJob(s, drone, i) : null;
-                if (job === null) continue;
+                const job = droneLook(s, jobs, i, room);
+                if (typeof job === 'number') {
+                    until = Math.min(until, job);
+                    continue;
+                }
                 const tile = s.tiles[i];
                 if (job === 'h') {
                     reap(s, i);
@@ -496,11 +493,16 @@
                 }
                 Object.assign(drone, { tile: i, job, done: s.time });
                 s.droneDone[job]++;
-                s.drones.forEach((other, m) => { if (m !== n) wake(other, s.time); });
                 drone.next += every;
+                const roomNow = siloCount(s) < siloCap(s);
+                s.drones.forEach((other, m) => { // the others this tile has work for now, or sooner than they'd look
+                    if (m === n) return;
+                    const look = droneLook(s, CONFIG.drones[other.kind].jobs, i, roomNow);
+                    const at = typeof look === 'number' ? look : s.time + 1;
+                    if (at < other.next) wake(other, at);
+                });
                 return;
             }
-            const until = Math.min(droneWake(s, drone), s.lastAction + CONFIG.droneBatteryMs + 1); // after that it's asleep anyway
             drone.next += every * Math.max(1, Math.ceil((until - drone.next) / every));
         }
 
@@ -757,7 +759,7 @@
             }
             if (s.time - s.lastAction > CONFIG.goldenAwayMs && !s.golden && s.goldenAt <= s.time) nextGolden(s, s.time); // back again
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
-            s.drones.forEach((drone) => wake(drone, s.time)); // something changed, and the batteries are charged again
+            s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and the batteries are charged again
             s.lastAction = s.time;
             if (isTap) s.tapTime = tapTime;
             return result;
