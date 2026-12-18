@@ -192,7 +192,7 @@
   80% { transform: translateX(2px); }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .snake-bar {
     padding: var(--space-2) var(--space-3);
     gap: var(--space-1-5) var(--space-3-5);
