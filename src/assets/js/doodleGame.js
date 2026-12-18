@@ -831,7 +831,7 @@
                 const tick = document.createElement('span');
                 tick.className = 'doodle-player-tick';
                 tick.setAttribute('aria-hidden', 'true');
-                tick.textContent = '✓';
+                tick.classList.add('ui-check');
                 item.append(tick);
             }
             return item;

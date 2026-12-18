@@ -78,10 +78,7 @@ $gameConfig = [
                 <!-- Drawn in currentColor, so it follows the theme -->
                 <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Game settings" title="Game settings"
                         aria-haspopup="dialog" data-doodle-settings>
-                    <svg class="doodle-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/>
-                        <path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/>
-                    </svg>
+                    <?= hbHubIcon('sliders', 'doodle-icon') ?>
                 </button>
                 <button type="button" class="btn btn-compact btn-game btn-secondary" data-doodle-leave><?= $isWatching ? 'Stop watching' : 'Leave game' ?></button>
             </div>
@@ -139,25 +136,25 @@ $gameConfig = [
                             <div class="doodle-tool-row">
                                 <div class="doodle-tool-list" role="radiogroup" aria-label="Tool" data-doodle-tools>
                                     <button type="button" class="doodle-tool" role="radio" aria-checked="true" aria-label="Pen" title="Pen (P)" data-doodle-tool="pen">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4"/></svg>
+                                        <?= hbHubIcon('pencil') ?>
                                     </button>
                                     <button type="button" class="doodle-tool" role="radio" aria-checked="false" aria-label="Line" title="Line (L) - hold Shift for straight angles" data-doodle-tool="line">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5"/></svg>
+                                        <?= hbHubIcon('line') ?>
                                     </button>
                                     <button type="button" class="doodle-tool" role="radio" aria-checked="false" aria-label="Circle" title="Circle (C) - hold Shift for a round one" data-doodle-tool="circle">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>
+                                        <?= hbHubIcon('circle') ?>
                                     </button>
                                     <button type="button" class="doodle-tool" role="radio" aria-checked="false" aria-label="Rectangle" title="Rectangle (R) - hold Shift for a square" data-doodle-tool="rectangle">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12"/></svg>
+                                        <?= hbHubIcon('rectangle') ?>
                                     </button>
                                     <button type="button" class="doodle-tool" role="radio" aria-checked="false" aria-label="Triangle" title="Triangle (T)" data-doodle-tool="triangle">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 20H3z"/></svg>
+                                        <?= hbHubIcon('triangle') ?>
                                     </button>
                                     <button type="button" class="doodle-tool" role="radio" aria-checked="false" aria-label="Star" title="Star (S)" data-doodle-tool="star">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.9 6.4.6-4.8 4.3 1.4 6.3L12 16.8l-5.6 3.3 1.4-6.3L3 9.5l6.4-.6z"/></svg>
+                                        <?= hbHubIcon('star') ?>
                                     </button>
                                     <button type="button" class="doodle-tool" role="radio" aria-checked="false" aria-label="Fill" title="Fill (F)" data-doodle-tool="fill">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l8 8-7 7-8-8z M4 10h14 M20 15c0 0 2 3 2 4a2 2 0 0 1-4 0c0-1 2-4 2-4z"/></svg>
+                                        <?= hbHubIcon('bucket') ?>
                                     </button>
                                 </div>
                                 <div class="doodle-sizes" role="radiogroup" aria-label="Pen size" data-doodle-sizes></div>
