@@ -4,8 +4,8 @@
 
 /* @Name in a message. The user's own is brighter. */
 .chat-mention {
-  padding: 0 3px;
-  border-radius: 4px;
+  padding: 0 var(--space-0-75);
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent);
   font-weight: 600;
@@ -23,12 +23,12 @@ a.chat-mention:hover {
 
 /* On the user's own messages, which are orange already (chat.css) */
 .chat-message.is-own .chat-mention {
-  background: color-mix(in srgb, #fff 22%, transparent);
+  background: color-mix(in srgb, var(--white) 22%, transparent);
   color: inherit;
 }
 
 .chat-message.is-own a.chat-mention:hover {
-  background: color-mix(in srgb, #fff 34%, transparent);
+  background: color-mix(in srgb, var(--white) 34%, transparent);
 }
 
 /* The list while typing @. A popover, placed by mentions.js, so the browser's own margin and inset for popovers go. */
@@ -37,26 +37,26 @@ a.chat-mention:hover {
   inset: auto;
   width: max-content;
   min-width: 180px;
-  max-width: min(320px, calc(100vw - 16px));
+  max-width: min(320px, calc(100vw - var(--space-4)));
   max-height: 260px;
   margin: 0;
-  padding: 6px;
+  padding: var(--space-1-5);
   box-sizing: border-box;
   overflow-y: auto;
   list-style: none;
   border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--background);
   color: var(--text);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 12px 32px var(--shadow);
 }
 
 .mentions-option {
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2-5);
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  border-radius: 8px;
+  gap: var(--space-2);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -76,5 +76,5 @@ a.chat-mention:hover {
 .mentions-username {
   flex: none;
   color: color-mix(in srgb, var(--text) 60%, transparent);
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
 }
