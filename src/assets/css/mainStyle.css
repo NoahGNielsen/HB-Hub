@@ -1216,3 +1216,27 @@ body:has(> .site-footer) {
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
+
+/* UI icons inherit the label's color. Keep clicks on the button or link. */
+.ui-icon {
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+/* Controls built by JavaScript use the same SVG files as the PHP templates. */
+.ui-close::before,
+.ui-check::before,
+.ui-rotate::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  mask: var(--ui-mark) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.ui-close { --ui-mark: url("/assets/images/icons/close.svg"); }
+.ui-check { --ui-mark: url("/assets/images/icons/check.svg"); }
+.ui-rotate { --ui-mark: url("/assets/images/icons/rotate.svg"); }

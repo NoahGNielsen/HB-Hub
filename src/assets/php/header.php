@@ -37,6 +37,7 @@
 // so nothing changes there.
 //
 // On the test sites (dev and dev2, see devSite.php) every page also gets <meta name="robots" content="noindex, nofollow">.
+require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/maintenance.php';
 require_once __DIR__ . '/devSite.php';
 require_once __DIR__ . '/userSettings.php';
