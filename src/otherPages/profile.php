@@ -126,7 +126,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="profile">
         <?php if ($profileBack !== null): ?>
-            <a class="profile-back" href="<?= htmlspecialchars($profileBack[0]) ?>">&larr; Back to <?= htmlspecialchars($profileBack[1]) ?></a>
+            <a class="profile-back" href="<?= htmlspecialchars($profileBack[0]) ?>"><?= hbHubIcon('arrow-left') ?> Back to <?= htmlspecialchars($profileBack[1]) ?></a>
         <?php endif; ?>
         <article class="card card-flush" aria-labelledby="profile-name">
             <!-- The banner: a picture, a GIF from Giphy, or the colors they picked as "#a1b2c3 #d4e5f6 90" (profile.js
@@ -197,7 +197,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                                 <input type="hidden" name="action" value="create">
                                 <input type="hidden" name="users[]" value="<?= (int) $profile['userId'] ?>">
                                 <button type="submit" class="btn btn-pill btn-primary">
-                                    <img src="/assets/images/icons/chat.png" alt="">
+                                    <img src="/assets/images/icons/chat.svg" alt="">
                                     Message
                                 </button>
                             </form>
@@ -205,7 +205,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                         <?php if ($profileIsOwn): ?>
                             <!-- The same icon as next to your name in the chat -->
                             <a class="profile-settings" href="/settings#profile" aria-label="Settings" title="Settings">
-                                <img src="/assets/images/icons/settings.png" alt="">
+                                <img src="/assets/images/icons/settings.svg" alt="">
                             </a>
                         <?php endif; ?>
                     </div>
@@ -219,7 +219,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                             <li class="profile-badge is-admin"><img src="/assets/images/icons/admin.svg" alt="">Site admin</li>
                         <?php endif; ?>
                         <?php if ($profileClass !== null): ?>
-                            <li class="profile-badge" title="Class"><span aria-hidden="true">🎓</span><?= htmlspecialchars($profileClass['label']) ?></li>
+                            <li class="profile-badge" title="Class"><span aria-hidden="true"><?= hbHubIcon('graduate') ?></span><?= htmlspecialchars($profileClass['label']) ?></li>
                         <?php endif; ?>
                         <?php if ($profileEducation !== null): ?>
                             <li class="profile-badge" title="Education"><span aria-hidden="true"><?= $profileEducation[1] ?></span><?= htmlspecialchars($profileEducation[2]) ?></li>
@@ -258,7 +258,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
         <?php if ($profileAvatarSrc !== null || $profileBannerSrc !== null): ?>
             <!-- The picture viewer: profile.js puts a copy of the clicked picture in it. A click anywhere or Escape closes it. -->
             <dialog class="profile-viewer" data-profile-viewer>
-                <button type="button" class="profile-viewer-close" aria-label="Close">×</button>
+                <button type="button" class="profile-viewer-close" aria-label="Close"><?= hbHubIcon('close') ?></button>
                 <div class="profile-viewer-picture" data-profile-viewer-picture></div>
             </dialog>
         <?php endif; ?>
@@ -270,7 +270,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                     <input type="hidden" name="action" value="status">
                     <div class="profile-dialog-header">
                         <h2 id="profile-status-heading"><?= $profileHasStatus ? 'Change your status' : 'Add a status' ?></h2>
-                        <button type="button" class="profile-dialog-close" aria-label="Close" data-status-close>×</button>
+                        <button type="button" class="profile-dialog-close" aria-label="Close" data-status-close><?= hbHubIcon('close') ?></button>
                     </div>
 
                     <div class="profile-status-row">

@@ -27,7 +27,9 @@
         for (const emoji of EMOJI) {
             picks.append(pickButton(emojiInput, emoji, emoji, `Use ${emoji}`));
         }
-        picks.append(pickButton(emojiInput, '×', '', 'No emoji'));
+        const clear = pickButton(emojiInput, '', '', 'No emoji');
+        clear.classList.add('ui-close');
+        picks.append(clear);
         picks.hidden = false;
 
         const text = form.querySelector('[data-status-text]');
