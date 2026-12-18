@@ -104,7 +104,7 @@ function leaderboardSortUrl(string $levelKey, string $column, string $sort, stri
 
         <nav class="casino-board-links" aria-label="Level">
             <?php foreach (HBHUB_COLOR_CONNECT_LEVELS as $info): ?>
-                <a class="casino-btn<?= $info['key'] === $levelKey ? ' casino-btn-primary' : '' ?>"
+                <a class="btn btn-compact btn-game <?= $info['key'] === $levelKey ? 'btn-primary' : 'btn-secondary' ?>"
                    href="?<?= htmlspecialchars(http_build_query(['level' => $info['key'], 'sort' => $sort, 'dir' => $dir])) ?>"<?= $info['key'] === $levelKey ? ' aria-current="page"' : '' ?>><?= $info['name'] ?></a>
             <?php endforeach; ?>
         </nav>

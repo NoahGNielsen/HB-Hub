@@ -37,7 +37,7 @@ $ccState = ['current' => hbHubColorConnectCurrent($db, $userId), 'best' => (obje
         <a class="casino-back" href="/games/">&larr; Games</a>
         <div class="casino-title-row">
             <h1>Color Connect</h1>
-            <a class="casino-btn" href="/games/color-connect/leaderboard" data-cc-leaderboard>Leaderboard</a>
+            <a class="btn btn-compact btn-game btn-secondary" href="/games/color-connect/leaderboard" data-cc-leaderboard>Leaderboard</a>
         </div>
         <p class="casino-intro">
             Join every pair of dots of the same colour with a line, without crossing the other lines, so the lines fill
@@ -65,7 +65,7 @@ $ccState = ['current' => hbHubColorConnectCurrent($db, $userId), 'best' => (obje
                     <div class="cc-board" role="grid" aria-label="Color Connect board" tabindex="0" data-cc-board></div>
                     <div class="cc-cover" data-cc-cover hidden>
                         <p data-cc-cover-text>Paused</p>
-                        <button type="button" class="casino-btn casino-btn-primary" data-cc-resume>Carry on</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-cc-resume>Carry on</button>
                     </div>
                 </div>
                 <p class="cc-message" role="status" data-cc-message></p>
@@ -108,7 +108,7 @@ $ccState = ['current' => hbHubColorConnectCurrent($db, $userId), 'best' => (obje
             <p class="cc-result-text"><span data-cc-result-text></span> <a href="/games/color-connect/leaderboard" data-cc-result-board>See the leaderboard</a></p>
             <div class="casino-actions">
                 <?php foreach (HBHUB_COLOR_CONNECT_LEVELS as $info): ?>
-                    <button type="button" class="casino-btn<?= $info['key'] === 'medium' ? ' casino-btn-primary' : '' ?>" data-cc-new="<?= $info['key'] ?>">New <?= $info['name'] ?> game</button>
+                    <button type="button" class="btn btn-compact btn-game <?= $info['key'] === 'medium' ? 'btn-primary' : 'btn-secondary' ?>" data-cc-new="<?= $info['key'] ?>">New <?= $info['name'] ?> game</button>
                 <?php endforeach; ?>
             </div>
         </section>
@@ -123,8 +123,8 @@ $ccState = ['current' => hbHubColorConnectCurrent($db, $userId), 'best' => (obje
                 <h2 id="cc-confirm-title">Start a new game?</h2>
                 <p data-cc-confirm-text>The game you're playing now will be gone.</p>
                 <div class="casino-actions">
-                    <button type="submit" class="casino-btn casino-btn-primary" value="yes">New game</button>
-                    <button type="submit" class="casino-btn" value="no">Keep playing</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-primary" value="yes">New game</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-secondary" value="no">Keep playing</button>
                 </div>
             </form>
         </dialog>
