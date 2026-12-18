@@ -152,7 +152,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
         </div>
 
         <?php if ($lobbyRoom !== null): ?>
-            <section class="lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
+            <section class="card lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
                 <div class="lobby-current-text">
                     <span class="lobby-pulse" aria-hidden="true"></span>
                     <div>
@@ -174,7 +174,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
 
         <div class="lobby-body">
             <div class="lobby-side">
-                <section class="lobby-panel" aria-labelledby="lobby-join-title">
+                <section class="card lobby-panel" aria-labelledby="lobby-join-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-join-title">Join a game</h2>
                     </div>
@@ -183,7 +183,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
                             <input type="hidden" name="action" value="joinCode">
                             <label class="casino-label" for="lobby-code">Join code</label>
                             <div class="lobby-code">
-                                <input type="text" id="lobby-code" name="code" class="casino-input" maxlength="16" required
+                                <input type="text" id="lobby-code" name="code" class="input input-compact input-solid" maxlength="16" required
                                        autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M"
                                        value="<?= htmlspecialchars($lobbyValues['code']) ?>"<?= isset($lobbyErrors['code']) ? ' aria-describedby="lobby-code-error"' : '' ?>>
                                 <button type="submit" class="btn btn-compact btn-game btn-primary">Join</button>
@@ -197,7 +197,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
                     </fieldset>
                 </section>
 
-                <section class="lobby-panel" id="open" aria-labelledby="lobby-create-title">
+                <section class="card lobby-panel" id="open" aria-labelledby="lobby-create-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-create-title">Open a game</h2>
                     </div>
@@ -205,7 +205,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
                         <form method="post" class="lobby-form">
                             <input type="hidden" name="action" value="create">
                             <label class="casino-label" for="lobby-name">Name <span class="casino-optional">(optional)</span></label>
-                            <input type="text" id="lobby-name" name="name" class="casino-input" maxlength="<?= HBHUB_DOODLE_ROOM_NAME_MAX ?>"
+                            <input type="text" id="lobby-name" name="name" class="input input-compact input-solid" maxlength="<?= HBHUB_DOODLE_ROOM_NAME_MAX ?>"
                                    placeholder="<?= htmlspecialchars(hbHubDoodleRoomName(null, $hbHubUser['userName'])) ?>"
                                    value="<?= htmlspecialchars($lobbyValues['name']) ?>">
 
@@ -233,7 +233,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
             </div>
 
             <div class="lobby-lists">
-                <section class="lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
+                <section class="card lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-rooms-title">Public games</h2>
                         <span class="lobby-count" data-doodle-rooms-count></span>
@@ -247,7 +247,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
             </div>
         </div>
 
-        <section class="lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
+        <section class="card lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
             <div class="lobby-panel-head">
                 <h2 id="lobby-rules-title">Rules</h2>
             </div>

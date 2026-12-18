@@ -195,7 +195,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
         </div>
 
         <?php if ($lobbyRoom !== null): ?>
-            <section class="lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
+            <section class="card lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
                 <div class="lobby-current-text">
                     <span class="lobby-pulse" aria-hidden="true"></span>
                     <div>
@@ -217,7 +217,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
         <?php endif; ?>
 
         <?php if ($lobbySave !== null || isset($lobbyErrors['save'])): ?>
-            <section class="lobby-panel lobby-current lobby-current-saved" aria-labelledby="lobby-save-title">
+            <section class="card lobby-panel lobby-current lobby-current-saved" aria-labelledby="lobby-save-title">
                 <div class="lobby-current-text">
                     <span class="lobby-pulse" aria-hidden="true"></span>
                     <div>
@@ -253,7 +253,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
 
         <div class="lobby-body">
             <div class="lobby-side">
-                <section class="lobby-panel" aria-labelledby="lobby-join-title">
+                <section class="card lobby-panel" aria-labelledby="lobby-join-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-join-title">Join a game</h2>
                     </div>
@@ -262,7 +262,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                             <input type="hidden" name="action" value="joinCode">
                             <label class="casino-label" for="lobby-code">Join code</label>
                             <div class="lobby-code">
-                                <input type="text" id="lobby-code" name="code" class="casino-input" maxlength="16" required
+                                <input type="text" id="lobby-code" name="code" class="input input-compact input-solid" maxlength="16" required
                                        autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M"
                                        value="<?= htmlspecialchars($lobbyValues['code']) ?>"<?= isset($lobbyErrors['code']) ? ' aria-describedby="lobby-code-error"' : '' ?>>
                                 <button type="submit" class="btn btn-compact btn-game btn-primary">Join</button>
@@ -276,7 +276,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                     </fieldset>
                 </section>
 
-                <section class="lobby-panel" id="open" aria-labelledby="lobby-create-title">
+                <section class="card lobby-panel" id="open" aria-labelledby="lobby-create-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-create-title">Open a game</h2>
                     </div>
@@ -284,7 +284,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                         <form method="post" class="lobby-form">
                             <input type="hidden" name="action" value="create">
                             <label class="casino-label" for="lobby-name">Name <span class="casino-optional">(optional)</span></label>
-                            <input type="text" id="lobby-name" name="name" class="casino-input" maxlength="<?= HBHUB_MATADOR_ROOM_NAME_MAX ?>"
+                            <input type="text" id="lobby-name" name="name" class="input input-compact input-solid" maxlength="<?= HBHUB_MATADOR_ROOM_NAME_MAX ?>"
                                    placeholder="<?= htmlspecialchars(hbHubMatadorRoomName(null, $hbHubUser['userName'])) ?>"
                                    value="<?= htmlspecialchars($lobbyValues['name']) ?>">
 
@@ -318,7 +318,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
             </div>
 
             <div class="lobby-lists">
-                <section class="lobby-panel lobby-list lobby-invites is-empty" id="invites" aria-labelledby="lobby-invites-title">
+                <section class="card lobby-panel lobby-list lobby-invites is-empty" id="invites" aria-labelledby="lobby-invites-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-invites-title">Your invites</h2>
                         <span class="lobby-count" data-mt-invites-count></span>
@@ -327,7 +327,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                     <p class="lobby-empty" data-mt-invites-empty>Loading…</p>
                 </section>
 
-                <section class="lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
+                <section class="card lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-rooms-title">Public games</h2>
                         <span class="lobby-count" data-mt-rooms-count></span>
@@ -341,14 +341,14 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
             </div>
         </div>
 
-        <section class="lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
+        <section class="card lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
             <div class="lobby-panel-head">
                 <h2 id="lobby-rules-title">Rules</h2>
             </div>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/matador/rules.php'; ?>
         </section>
 
-        <dialog class="games-dialog" aria-labelledby="lobby-delete-title" data-mt-delete-dialog>
+        <dialog class="card games-dialog" aria-labelledby="lobby-delete-title" data-mt-delete-dialog>
             <h2 id="lobby-delete-title">Delete your saved game?</h2>
             <p>It can't be continued after this.</p>
             <div class="games-dialog-actions">
@@ -357,7 +357,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
             </div>
         </dialog>
 
-        <dialog class="games-dialog" aria-labelledby="lobby-leave-title" data-mt-leave-dialog>
+        <dialog class="card games-dialog" aria-labelledby="lobby-leave-title" data-mt-leave-dialog>
             <h2 id="lobby-leave-title">Leave your game?</h2>
             <p>It's being played, so leaving counts as a loss, even if you come back. Your seat is kept for you.</p>
             <div class="games-dialog-actions">

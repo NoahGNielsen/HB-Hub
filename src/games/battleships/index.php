@@ -46,12 +46,12 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
             <p id="fleet-error" class="casino-error" role="alert"></p>
             <div class="lobby-body">
                 <div class="lobby-side">
-                    <section class="lobby-panel">
+                    <section class="card lobby-panel">
                         <div class="lobby-panel-head"><h2>Join a game</h2></div>
                         <form class="lobby-form" id="fleet-join">
                             <label class="casino-label" for="fleet-code">Join code</label>
                             <div class="lobby-code">
-                                <input id="fleet-code" class="casino-input" name="code" maxlength="6" minlength="6" required
+                                <input id="fleet-code" class="input input-compact input-solid" name="code" maxlength="6" minlength="6" required
                                     autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M">
                                 <button class="btn btn-compact btn-game btn-primary">Join</button>
                                 <button class="btn btn-compact btn-game btn-secondary" value="watch">Watch</button>
@@ -59,7 +59,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                         </form>
                         <p class="lobby-hint lobby-form-note">The code works for both 2D and 3D games.</p>
                     </section>
-                    <section class="lobby-panel">
+                    <section class="card lobby-panel">
                         <div class="lobby-panel-head"><h2>Open a game</h2></div>
                         <form class="lobby-form" id="fleet-create">
                             <fieldset class="lobby-choices">
@@ -95,7 +95,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                     </section>
                 </div>
                 <div class="lobby-lists">
-                    <section class="lobby-panel lobby-list">
+                    <section class="card lobby-panel lobby-list">
                         <div class="lobby-panel-head">
                             <h2>Public games</h2>
                             <span id="fleet-count" class="lobby-count"></span>
@@ -104,17 +104,17 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                         <ul class="lobby-rooms" id="fleet-rooms"></ul>
                         <p class="lobby-empty" id="fleet-empty">Loading…</p>
                     </section>
-                    <section class="lobby-panel lobby-list">
+                    <section class="card lobby-panel lobby-list">
                         <div class="lobby-panel-head"><h2>Games to watch</h2><span class="lobby-count" id="fleet-watch-count"></span></div>
                         <ul class="lobby-rooms" id="fleet-watch"></ul>
                         <p class="lobby-empty" id="fleet-watch-empty">No public games to watch right now.</p>
                     </section>
-                    <section class="lobby-panel lobby-list" id="invites">
+                    <section class="card lobby-panel lobby-list" id="invites">
                         <div class="lobby-panel-head"><h2>Your invites</h2><span class="lobby-count" id="fleet-invites-count"></span></div>
                         <ul class="lobby-rooms" id="fleet-invites"></ul>
                         <p class="lobby-empty" id="fleet-invites-empty">Invitations from other players will appear here.</p>
                     </section>
-                    <section class="lobby-panel">
+                    <section class="card lobby-panel">
                         <div class="lobby-panel-head"><h2>Play against AI</h2></div>
                         <ul class="lobby-rooms">
                             <li class="lobby-room">
@@ -131,7 +131,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                     </section>
                 </div>
             </div>
-            <section class="lobby-panel lobby-rules" id="rules">
+            <section class="card lobby-panel lobby-rules" id="rules">
                 <div class="lobby-panel-head"><h2>Rules</h2></div>
                 <ul class="casino-rule-list">
                     <li>Place five ships of lengths 5, 4, 3, 3 and 2. They may touch but cannot overlap.</li>
@@ -162,7 +162,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                     <div id="fleet-host" hidden>
                         <label><input id="fleet-spectators" type="checkbox"> Allow spectators</label>
                         <form id="fleet-invite">
-                            <input class="casino-input" aria-label="Player username" placeholder="Username" maxlength="35" autocomplete="off" required>
+                            <input class="input input-compact input-solid" aria-label="Player username" placeholder="Username" maxlength="35" autocomplete="off" required>
                             <button>Invite</button>
                         </form>
                     </div>
@@ -192,7 +192,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                     <button id="fleet-exit">Leave game</button>
                 </div>
             </div>
-            <dialog class="games-dialog" id="fleet-result" aria-labelledby="fleet-result-title" aria-describedby="fleet-summary">
+            <dialog class="card games-dialog" id="fleet-result" aria-labelledby="fleet-result-title" aria-describedby="fleet-summary">
                 <h2 id="fleet-result-title"></h2>
                 <p id="fleet-summary"></p>
                 <form method="dialog" class="games-dialog-actions">
