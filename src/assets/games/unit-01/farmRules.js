@@ -8,8 +8,9 @@
 // - bought: {shop id: how many}. seeds: {crop: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed}. crop is an id or null, left how many times it can still grow
-//   back, grown how far it was at the time at (see "Growing"), and fed the fertiliser on it or null
+//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed, replant}. crop is an id or null, left how many times it can still grow
+//   back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null, and replant the crop the
+//   player last planted there, which the drones plant again, or null
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught
 // - growthUntil, priceUntil: the golden crops' two boosts
@@ -19,6 +20,9 @@
 //   others, and how much more or less (under 0) it wants just now.
 //   pricesBefore: {crop: the best price right before the last round}. rounds: how many the market has had. roundAt: when
 //   the next one is (see "The market")
+// - drones: the ones bought, in the order they were: {kind, next, tile, job, done}. next: when it looks for work again,
+//   tile: where it is, job and done: what it did last ("h", "t", "p" or "w") and when, or null and 0. droneDone: {job:
+//   how many times the drones have done it} (see "Drones")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
@@ -65,7 +69,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null });
+        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -395,6 +399,127 @@
             s.roundAt += CONFIG.marketMs;
         }
 
+        /**
+         * Takes the crop on ripe tile i into the silo, and gives back how many it gave. The combo is the player's, so it's
+         * in the move.
+         */
+        function reap(s, i) {
+            const tile = s.tiles[i];
+            const id = tile.crop;
+            const { count: [least, most] } = CROPS[id];
+            const count = least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more');
+            s.harvests++;
+            s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
+            if (fed(tile, 'tasty')) s.tasty[id] = tasty(s, id) + count;
+
+            const growsBack = fed(tile, 'again') > 0;
+            if (tile.left === 0 || !growsBack) tile.fed = null; // used up, but the one that makes it grow back waits for the last harvest
+            if (tile.left > 0 || growsBack) {
+                setCrop(s, i, id, Math.max(0, tile.left - 1));
+            } else {
+                setCrop(s, i, null, 0);
+                tile.tilled = has(s, 'tiller') > 0;
+            }
+            return count;
+        }
+
+        // ----- Drones (CONFIG.drones). Each one looks for work every `every` ms of its kind: from the tile it's on, through
+        // the tiles in order, it does the first of its jobs that a tile needs: harvest a ripe crop ("h", not a golden one,
+        // and only with room in the silo), till grass ("t"), plant tilled soil again with the crop the player last planted
+        // there ("p", with the player's seeds), or water a growing crop that's dry ("w"). They work as long as their
+        // battery lasts: up to droneBatteryMs after the player's last move.
+        //
+        // A drone that finds nothing to do sleeps until the first moment it could have something, if nothing else changes
+        // (a crop getting ripe or dry, a golden crop fading), and everything that changes the farm (a move, or another
+        // drone's job) wakes them all again. That keeps hours of drones cheap to play again. Its looks stay on its own
+        // beat: next is always that many ms after the time it was bought.
+
+        /** What the drone would do on tile i now ("h", "t", "p" or "w"), or null. */
+        function droneJob(s, drone, i) {
+            const tile = s.tiles[i];
+            let job = null;
+            if (tile.sprinkler) return null;
+            if (tile.crop !== null) {
+                if (isRipe(s, i, s.time)) job = s.golden?.tile !== i && siloCount(s) < siloCap(s) ? 'h' : null;
+                else if (!CROPS[tile.crop].noWater && !isWet(s, i, s.time)) job = 'w';
+            } else if (!tile.tilled) {
+                job = 't';
+            } else if (tile.replant !== null && hasSeed(s, tile.replant)) {
+                job = 'p';
+            }
+            return job !== null && CONFIG.drones[drone.kind].jobs.includes(job) ? job : null;
+        }
+
+        /** The first moment the drone could have work without anything else changing: a crop that gets ripe or dry, or a golden crop that fades. */
+        function droneWake(s, drone) {
+            const { jobs } = CONFIG.drones[drone.kind];
+            const picks = jobs.includes('h') && siloCount(s) < siloCap(s);
+            let wake = Infinity;
+            s.tiles.forEach((tile, i) => {
+                if (!tile || tile.crop === null) return;
+                if (isRipe(s, i, s.time)) {
+                    if (picks && s.golden?.tile === i) wake = Math.min(wake, s.golden.until);
+                    return;
+                }
+                if (picks) wake = Math.min(wake, ripeAt(s, i));
+                const dry = wetEnd(s, i);
+                if (jobs.includes('w') && dry > s.time && dry < Infinity) wake = Math.min(wake, dry);
+            });
+            return wake;
+        }
+
+        /** Moves when the drone looks for work again to the first time on its beat after that time, sooner or later. */
+        function wake(drone, time) {
+            const { every } = CONFIG.drones[drone.kind];
+            drone.next -= every * Math.floor((drone.next - time - 1) / every);
+        }
+
+        /** Drone n looks for work, at its time (s.time). */
+        function droneTurn(s, n) {
+            const drone = s.drones[n];
+            const { every } = CONFIG.drones[drone.kind];
+            for (let k = 0; k < s.tiles.length; k++) {
+                const i = (drone.tile + k) % s.tiles.length;
+                const job = s.tiles[i] ? droneJob(s, drone, i) : null;
+                if (job === null) continue;
+                const tile = s.tiles[i];
+                if (job === 'h') {
+                    reap(s, i);
+                } else if (job === 't') {
+                    tile.tilled = true;
+                } else if (job === 'p') {
+                    s.seeds[tile.replant]--;
+                    setCrop(s, i, tile.replant, CROPS[tile.replant].times ?? 0);
+                } else {
+                    settle(s, i);
+                    tile.wetUntil = s.time + CONFIG.waterMs;
+                }
+                Object.assign(drone, { tile: i, job, done: s.time });
+                s.droneDone[job]++;
+                s.drones.forEach((other, m) => { if (m !== n) wake(other, s.time); });
+                drone.next += every;
+                return;
+            }
+            const until = Math.min(droneWake(s, drone), s.lastAction + CONFIG.droneBatteryMs + 1); // after that it's asleep anyway
+            drone.next += every * Math.max(1, Math.ceil((until - drone.next) / every));
+        }
+
+        /** The drone whose turn is first, by that time and while the batteries last, or -1. The first bought goes first. */
+        function nextDrone(s, to) {
+            const end = Math.min(to, s.lastAction + CONFIG.droneBatteryMs);
+            let first = -1;
+            s.drones.forEach((drone, n) => {
+                if (drone.next <= end && (first === -1 || drone.next < s.drones[first].next)) first = n;
+            });
+            return first;
+        }
+
+        const droneCount = (s, kind) => s.drones.filter((drone) => drone.kind === kind).length;
+        const isDroneOnSale = (s, kind) => s.earned >= CONFIG.drones[kind].unlock;
+
+        /** The price of the next drone of that kind, or null when there are no more. */
+        const droneCost = (s, kind) => CONFIG.drones[kind].costs[droneCount(s, kind)] ?? null;
+
         // ----- The moves. Each gives back what happened, for the page to show, or why it can't be done: {no: 'why'}
 
         const no = (why) => ({ no: why });
@@ -431,6 +556,7 @@
                 if (!hasSeed(s, id)) return no('seeds');
                 s.seeds[id]--;
                 setCrop(s, i, id, crop.times ?? 0);
+                tile.replant = id;
                 return {};
             },
 
@@ -458,32 +584,19 @@
                 if (siloCount(s) >= siloCap(s)) return golden ? { golden } : no('siloFull');
 
                 const id = tile.crop;
-                const { sells, count: [least, most] } = CROPS[id];
-                const count = least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more');
-                s.harvests++;
-                s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
-                if (fed(tile, 'tasty')) s.tasty[id] = tasty(s, id) + count;
-
+                const count = reap(s, i);
                 s.combo.count = s.time < s.combo.until ? s.combo.count + 1 : 0;
                 s.combo.until = s.time + CONFIG.comboMs;
                 const percent = comboPercent(s);
-                const owed = s.rest + sells * count * percent;
+                const owed = s.rest + CROPS[id].sells * count * percent;
                 const coins = Math.floor(owed / 100);
                 s.rest = owed % 100;
                 earn(s, coins);
-
-                const growsBack = fed(tile, 'again') > 0;
-                if (tile.left === 0 || !growsBack) tile.fed = null; // used up, but the one that makes it grow back waits for the last harvest
-                if (tile.left > 0 || growsBack) {
-                    setCrop(s, i, id, Math.max(0, tile.left - 1));
-                } else {
-                    setCrop(s, i, null, 0);
-                    tile.tilled = has(s, 'tiller') > 0;
-                }
                 return { crop: id, count, percent, coins, golden, again: tile.crop !== null };
             },
 
-            // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else. Fertiliser stays in the soil
+            // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else. Fertiliser stays in the soil, and
+            // the drones don't plant there again
             d(s, i) {
                 const tile = s.tiles[i];
                 if (tile?.sprinkler) {
@@ -494,6 +607,7 @@
                 if (!tile || tile.crop === null) return no('cantDig');
                 if (s.golden?.tile === i) nextGolden(s, s.time);
                 setCrop(s, i, null, 0);
+                tile.replant = null;
                 return {};
             },
 
@@ -505,6 +619,7 @@
                 tile.sprinkler = true;
                 tile.tilled = false;
                 tile.fed = null;
+                tile.replant = null;
                 return {};
             },
 
@@ -549,6 +664,17 @@
                 return { coins: -price * count };
             },
 
+            // ["r", kind]: buy the next drone of that kind in the Drone shop. It starts at the first tile, on its own beat
+            r(s, id) {
+                const price = isKey(CONFIG.drones, id) && isDroneOnSale(s, id) ? droneCost(s, id) : null;
+                if (price === null) return no('soldOut');
+                if (s.coins < price) return no('coins');
+                s.coins -= price;
+                s.drones.push({ kind: id, next: s.time + CONFIG.drones[id].every, tile: 0, job: null, done: 0 });
+                s.milestones[id + droneCount(s, id)] = s.played;
+                return { coins: -price };
+            },
+
             // ["b", id]: buy the next one of it in the shop
             b(s, id) {
                 const price = isKey(CONFIG.shop, id) ? cost(s, id) : null;
@@ -577,6 +703,7 @@
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0,
                 growthUntil: 0, priceUntil: 0,
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
+                drones: [], droneDone: { h: 0, t: 0, p: 0, w: 0 },
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
             openTiles(s);
@@ -585,13 +712,25 @@
             return s;
         }
 
-        /**
-         * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones and the
-         * market do, and those two have nothing to do with each other.
-         */
-        function advance(s, to) {
+        /** Golden crops come and fade up to that time. */
+        function goldensBy(s, to) {
             while (s.golden ? s.golden.until <= to : goldenBy(s, to)) {
                 if (s.golden.until <= to) nextGolden(s, s.golden.until); // nobody caught it
+            }
+        }
+
+        /**
+         * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the drones
+         * and the market do. The drones and the golden crops change the same tiles, so they take turns in the order they
+         * happen. The market has nothing to do with either.
+         */
+        function advance(s, to) {
+            for (;;) {
+                const n = nextDrone(s, to);
+                goldensBy(s, n === -1 ? to : s.drones[n].next);
+                if (n === -1) break;
+                s.time = s.drones[n].next;
+                droneTurn(s, n);
             }
             while (s.roundAt <= Math.min(to, s.lastAction + CONFIG.marketAwayMs)) marketRound(s);
             s.time = Math.max(s.time, to);
@@ -601,7 +740,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'b'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'b', 'r'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -618,6 +757,7 @@
             }
             if (s.time - s.lastAction > CONFIG.goldenAwayMs && !s.golden && s.goldenAt <= s.time) nextGolden(s, s.time); // back again
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
+            s.drones.forEach((drone) => wake(drone, s.time)); // something changed, and the batteries are charged again
             s.lastAction = s.time;
             if (isTap) s.tapTime = tapTime;
             return result;
@@ -651,6 +791,7 @@
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe,
+            droneCount, isDroneOnSale, droneCost,
             siloCap, siloCount, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };
