@@ -58,7 +58,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </div>
                     <div class="sol-cover" data-sol-cover hidden>
                         <p>Paused</p>
-                        <button type="button" class="casino-btn casino-btn-primary" data-sol-resume>Carry on</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-sol-resume>Carry on</button>
                     </div>
                 </div>
                 <p class="sol-message" role="status" data-sol-message></p>
@@ -95,7 +95,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <h2 id="sol-result-title">You won!</h2>
                 <p class="sol-result-text" data-sol-result-text></p>
                 <div class="casino-actions">
-                    <button type="button" class="casino-btn casino-btn-primary" data-sol-tool="new">New game</button>
+                    <button type="button" class="btn btn-compact btn-game btn-primary" data-sol-tool="new">New game</button>
                 </div>
             </section>
         </div>
@@ -110,8 +110,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <h2 id="sol-confirm-title">Start a new game?</h2>
                 <p>The game you're playing now will be gone, and it counts as played but not won.</p>
                 <div class="casino-actions">
-                    <button type="submit" class="casino-btn casino-btn-primary" value="yes">New game</button>
-                    <button type="submit" class="casino-btn" value="no">Keep playing</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-primary" value="yes">New game</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-secondary" value="no">Keep playing</button>
                 </div>
             </form>
         </dialog>
