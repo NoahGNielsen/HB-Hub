@@ -1,6 +1,6 @@
 /* The guest games (/play/, assets/php/guestGames/): the "playing as a guest" bar at the top of a game (top.php), the
    text about the game under it and the sign-up popup (bottom.php), and the list of free games (guestGames/index.php).
-   Loaded on top of the game's own stylesheets (and casino.css, for .casino-btn), under the frontpage's top bar
+   Loaded on top of the game's own stylesheets, under the frontpage's top bar
    (homepage.css). */
 
 body.home-body {
@@ -70,7 +70,33 @@ main > .home-crumbs {
   gap: var(--space-2);
 }
 
-.guest-bar-actions .casino-btn {
+/* Match the guest game frame without changing the app's casino controls. */
+:is(.guest-bar, .guest-prompt, .sudoku) .btn {
+  padding: var(--space-2-5) var(--space-4-5);
+  border-width: calc(var(--space-px) * 2);
+  border-radius: var(--radius-control);
+}
+
+:is(.guest-bar, .guest-prompt, .sudoku) .btn-secondary {
+  border-color: transparent;
+  background: var(--background);
+}
+
+:is(.guest-bar, .guest-prompt, .sudoku) .btn-secondary:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--background));
+}
+
+.sudoku > section.card {
+  padding: calc(var(--space-1) * 7) var(--space-8);
+}
+
+@media (max-width: 600px) {
+  .sudoku > section.card {
+    padding: calc(var(--space-4) + var(--space-1-5)) var(--space-4);
+  }
+}
+
+.guest-bar-actions .btn {
   padding: calc(var(--space-2) - var(--space-px)) var(--space-3-5);
   font-size: var(--font-ui);
 }
@@ -121,8 +147,6 @@ main > .home-crumbs {
   padding: 0;
   overflow-y: auto;
   border: none;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
 }
@@ -175,17 +199,13 @@ main > .home-crumbs {
   list-style: none;
 }
 
-.guest-hub-game {
-  padding: var(--space-6);
-  box-sizing: border-box;
+.guest-hub-games > .card {
   display: flex;
   flex-direction: column;
   gap: var(--space-2-5);
-  border-radius: var(--radius);
-  background: var(--secondary);
 }
 
-.guest-hub-game h2 {
+.guest-hub-games > .card h2 {
   margin: 0;
   font-size: var(--guest-card-size);
 }
@@ -199,13 +219,13 @@ main > .home-crumbs {
   text-transform: uppercase;
 }
 
-.guest-hub-game p {
+.guest-hub-games > .card p {
   margin: 0;
   line-height: 1.5;
   opacity: 0.85;
 }
 
-.guest-hub-game .home-btn {
+.guest-hub-games > .card .btn {
   margin-top: auto;
   align-self: flex-start;
 }

@@ -57,7 +57,7 @@ const SUDOKU_GUEST_LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => '
                     <div class="sudoku-board" role="grid" aria-label="Sudoku-bræt" data-sudoku-board></div>
                     <div class="sudoku-cover" data-sudoku-cover hidden>
                         <p data-sudoku-cover-text>Sat på pause</p>
-                        <button type="button" class="casino-btn casino-btn-primary" data-sudoku-resume>Fortsæt</button>
+                        <button type="button" class="btn btn-primary" data-sudoku-resume>Fortsæt</button>
                     </div>
                 </div>
                 <p class="sudoku-message" role="status" data-sudoku-message></p>
@@ -93,17 +93,17 @@ const SUDOKU_GUEST_LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => '
             </div>
         </div>
 
-        <section class="casino-card sudoku-result" aria-labelledby="sudoku-result-title" data-sudoku-result hidden>
+        <section class="card sudoku-result" aria-labelledby="sudoku-result-title" data-sudoku-result hidden>
             <h2 id="sudoku-result-title">Løst!</h2>
             <p class="sudoku-result-text" data-sudoku-result-text></p>
             <div class="casino-actions">
                 <?php foreach (SUDOKU_GUEST_LEVELS as $key => $name): ?>
-                    <button type="button" class="casino-btn<?= $key === 'medium' ? ' casino-btn-primary' : '' ?>" data-sudoku-new="<?= $key ?>">Nyt <?= $name ?>-spil</button>
+                    <button type="button" class="btn <?= $key === 'medium' ? 'btn-primary' : 'btn-secondary' ?>" data-sudoku-new="<?= $key ?>">Nyt <?= $name ?>-spil</button>
                 <?php endforeach; ?>
             </div>
         </section>
 
-        <section class="casino-card casino-rules" aria-labelledby="sudoku-rules-title">
+        <section class="card casino-rules" aria-labelledby="sudoku-rules-title">
             <h2 id="sudoku-rules-title">Sådan spiller du</h2>
             <!-- The rules of this browser-only version, written out here instead of the members' rules.php (which is
                  about their server-checked game and its leaderboard). Change them with sudokuGuest.js -->
@@ -123,8 +123,8 @@ const SUDOKU_GUEST_LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => '
                 <h2 id="sudoku-confirm-title">Start et nyt spil?</h2>
                 <p data-sudoku-confirm-text>Det spil, du er i gang med, forsvinder.</p>
                 <div class="casino-actions">
-                    <button type="submit" class="casino-btn casino-btn-primary" value="yes">Nyt spil</button>
-                    <button type="submit" class="casino-btn" value="no">Spil videre</button>
+                    <button type="submit" class="btn btn-primary" value="yes">Nyt spil</button>
+                    <button type="submit" class="btn btn-secondary" value="no">Spil videre</button>
                 </div>
             </form>
         </dialog>

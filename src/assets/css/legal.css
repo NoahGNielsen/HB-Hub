@@ -268,42 +268,6 @@
   opacity: 0.65;
 }
 
-/* The other legal pages, as pills under the last section */
-.legal-links {
-  margin: calc(var(--space-8) * 2) 0 0;
-  padding-top: var(--space-8);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
-}
-
-.legal-body .legal-links a {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--secondary);
-  color: var(--text);
-  font-size: var(--font-ui);
-  text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.legal-body .legal-links a:hover {
-  background: color-mix(in srgb, var(--accent) 16%, var(--secondary));
-  color: var(--accent);
-}
-
-.legal-body .legal-links .legal-links-home {
-  margin-left: auto;
-  background: var(--accent);
-  color: var(--background);
-}
-
-.legal-body .legal-links .legal-links-home:hover {
-  background: var(--accent-hover);
-  color: var(--background);
-}
-
 /* ---------- Legal pages: smaller screens ---------- */
 @media (max-width: 960px) {
   .legal-layout {
@@ -335,10 +299,6 @@
   .legal-body > section + section {
     margin-top: calc(var(--space-3) * 3);
     padding-top: var(--space-8);
-  }
-
-  .legal-body .legal-links .legal-links-home {
-    margin-left: 0;
   }
 }
 
@@ -438,16 +398,14 @@
   list-style: none;
 }
 
-.credits-card {
+.credits-grid > .card {
   padding: var(--space-6) calc(var(--space-4) + var(--space-1-5)) var(--space-5);
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius);
-  background: var(--secondary);
   transition: transform 0.2s ease;
 }
 
-.credits-card:hover {
+.credits-grid > .card:hover {
   transform: translateY(-4px);
 }
 
@@ -465,13 +423,13 @@
   animation: home-bob 6s ease-in-out infinite;
 }
 
-.credits-card:nth-child(2) .credits-card-icon { --home-tilt: 5deg; animation-delay: -1s; }
-.credits-card:nth-child(3) .credits-card-icon { --home-tilt: -3deg; animation-delay: -2.5s; }
-.credits-card:nth-child(4) .credits-card-icon { --home-tilt: 8deg; animation-delay: -4s; }
-.credits-card:nth-child(5) .credits-card-icon { --home-tilt: 4deg; animation-delay: -0.5s; }
-.credits-card:nth-child(6) .credits-card-icon { --home-tilt: -8deg; animation-delay: -3s; }
-.credits-card:nth-child(7) .credits-card-icon { --home-tilt: 6deg; animation-delay: -5s; }
-.credits-card:nth-child(8) .credits-card-icon { --home-tilt: -4deg; animation-delay: -1.5s; }
+.credits-grid > .card:nth-child(2) .credits-card-icon { --home-tilt: 5deg; animation-delay: -1s; }
+.credits-grid > .card:nth-child(3) .credits-card-icon { --home-tilt: -3deg; animation-delay: -2.5s; }
+.credits-grid > .card:nth-child(4) .credits-card-icon { --home-tilt: 8deg; animation-delay: -4s; }
+.credits-grid > .card:nth-child(5) .credits-card-icon { --home-tilt: 4deg; animation-delay: -0.5s; }
+.credits-grid > .card:nth-child(6) .credits-card-icon { --home-tilt: -8deg; animation-delay: -3s; }
+.credits-grid > .card:nth-child(7) .credits-card-icon { --home-tilt: 6deg; animation-delay: -5s; }
+.credits-grid > .card:nth-child(8) .credits-card-icon { --home-tilt: -4deg; animation-delay: -1.5s; }
 
 .credits-card-icon img {
   width: 30px;
@@ -480,11 +438,11 @@
   transition: scale 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
 
-.credits-card:hover .credits-card-icon img {
+.credits-grid > .card:hover .credits-card-icon img {
   scale: 1.2;
 }
 
-.credits-card h3 {
+.credits-grid > .card h3 {
   margin: var(--space-4) 0 var(--space-1-5);
   font-size: var(--font-lead);
 }
@@ -516,7 +474,6 @@
   align-items: center;
   gap: var(--space-8);
   border-radius: calc(var(--space-1) * 7);
-  background: var(--secondary);
 }
 
 .credits-qr {
@@ -1228,7 +1185,7 @@
 /* The cards slide in as they're scrolled to, like the frontpage's sections */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .credits-card,
+    .credits-grid > .card,
     .credits-library {
       animation: home-reveal linear both;
       animation-timeline: view();

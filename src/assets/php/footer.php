@@ -40,7 +40,7 @@ require_once __DIR__ . '/legalUpdated.php';
         HB Hub bruger cookies til at holde dig logget ind og få siden til at virke. Ved at bruge siden accepterer du
         det og <a href="/legal/terms">vilkårene</a> og <a href="/legal/privacy#cookies">privatlivspolitikken</a>.
     </p>
-    <button type="button" class="cookie-notice-ok" data-cookie-notice-ok>Forstået</button>
+    <button type="button" class="btn btn-compact btn-primary" data-cookie-notice-ok>Forstået</button>
 </aside>
 <aside class="corner-box" data-corner-terms data-terms-updated="<?= htmlspecialchars(HBHUB_TERMS_UPDATED) ?>" data-privacy-updated="<?= htmlspecialchars(HBHUB_PRIVACY_UPDATED) ?>" aria-label="Vilkår og privatlivspolitik opdateret" hidden lang="da">
     <p class="corner-box-text">
@@ -49,7 +49,7 @@ require_once __DIR__ . '/legalUpdated.php';
         er blevet opdateret. Ved at fortsætte med at bruge HB Hub accepterer du
         <span data-corner-legal-them>de nye versioner</span>.
     </p>
-    <button type="button" class="corner-box-ok" data-corner-terms-ok>Forstået</button>
+    <button type="button" class="btn btn-compact btn-primary" data-corner-terms-ok>Forstået</button>
 </aside>
 <script src="/assets/js/cornerBoxes.js?v=<?= filemtime(__DIR__ . '/../js/cornerBoxes.js') ?>" defer></script>
 <?php

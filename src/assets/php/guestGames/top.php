@@ -24,7 +24,7 @@ $guestIsCasino = $guestGame['section'] === 'casino';
         </p>
     <?php endif; ?>
     <div class="guest-bar-actions">
-        <a class="casino-btn" href="<?= htmlspecialchars($guestLinks['login']) ?>">Log ind</a>
-        <a class="casino-btn casino-btn-primary" href="<?= htmlspecialchars($guestLinks['signup']) ?>">Opret gratis konto</a>
+        <a class="btn btn-compact btn-secondary" href="<?= htmlspecialchars($guestLinks['login']) ?>">Log ind</a>
+        <a class="btn btn-compact btn-primary" href="<?= htmlspecialchars($guestLinks['signup']) ?>">Opret gratis konto</a>
     </div>
 </aside>

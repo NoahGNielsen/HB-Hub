@@ -409,14 +409,12 @@
   gap: var(--space-4);
 }
 
-.docs-section-card {
+.docs-sections > .card {
   padding: calc(var(--space-4) + var(--space-1-5)) var(--space-6);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: var(--radius);
-  background: var(--secondary);
 }
 
-.docs-body .docs-section-card h2 {
+.docs-body .docs-sections > .card h2 {
   margin: 0 0 var(--space-3);
   display: flex;
   align-items: center;
@@ -424,26 +422,26 @@
   font-size: var(--docs-subheading-size);
 }
 
-.docs-body .docs-section-card ul {
+.docs-body .docs-sections > .card ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.docs-body .docs-section-card li + li {
+.docs-body .docs-sections > .card li + li {
   margin-top: var(--space-2-5);
 }
 
-.docs-body .docs-section-card a {
+.docs-body .docs-sections > .card a {
   display: block;
   text-decoration: none;
 }
 
-.docs-body .docs-section-card a:hover {
+.docs-body .docs-sections > .card a:hover {
   text-decoration: underline;
 }
 
-.docs-body .docs-section-card li span {
+.docs-body .docs-sections > .card li span {
   display: block;
   font-size: var(--font-ui);
   line-height: 1.5;
@@ -465,7 +463,6 @@
   display: grid;
   gap: calc(var(--space-1) / 2);
   border-radius: var(--radius-md);
-  background: var(--secondary);
   color: var(--text);
   text-decoration: none;
   transition: background-color 0.15s ease;

@@ -528,6 +528,7 @@
   --font-sm: 0.8rem;
   --font-caption: 0.85rem;
   --font-ui: 0.9rem;
+  --font-nav: 0.95rem;
   --font-base: 1rem;
   --font-lead: 1.1rem;
   --font-lg: 1.3rem;
@@ -547,6 +548,8 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+
+  --target-min: 44px;
 
   --radius-sm: 8px;
   --radius-control: 10px;
@@ -603,6 +606,155 @@ html {
 
 html:not(.home) #main-content {
   scroll-margin-top: var(--nav-top-h, 0px);
+}
+
+/* Shared controls. The same classes work on links, buttons and file picker labels. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--target-min);
+  padding: var(--space-3) var(--space-5);
+  border: var(--space-px) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+/* Keep the painted size of compact buttons while extending their touch area equally above and below. */
+.btn-compact,
+.btn-pill {
+  position: relative;
+  min-height: auto;
+}
+
+.btn-compact::after,
+.btn-pill::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  min-height: var(--target-min);
+  height: 100%;
+  transform: translateY(-50%);
+}
+
+.btn[hidden] {
+  display: none;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--background);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-secondary {
+  border-color: var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: rgb(255 255 255 / 5%);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--nav-hover);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: var(--background);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 88%, white);
+}
+
+.btn-pill {
+  padding: calc(var(--space-2-5) - var(--space-px)) var(--space-4-5);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  font-size: var(--font-nav);
+  white-space: nowrap;
+}
+
+.btn-pill.btn-primary {
+  box-shadow: 0 var(--space-1-5) var(--space-5) color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.btn-pill.btn-secondary {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 6%);
+}
+
+.btn-pill.btn-secondary:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+.btn-lg {
+  padding: var(--space-3-5) calc(var(--space-4) + var(--space-2-5));
+  font-size: var(--font-base);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-pill:hover:not(:active, :disabled) {
+    transform: translateY(calc(-1 * var(--space-px)));
+  }
+}
+
+.input {
+  width: 100%;
+  padding: calc(var(--space-3-5) - var(--space-px)) var(--space-3-5);
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input:hover {
+  border-color: var(--border-strong);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.card {
+  padding: var(--space-6);
+  box-sizing: border-box;
+  border-radius: var(--radius);
+  background: var(--secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .input {
+    transition: none;
+  }
 }
 
 /* Site footer (assets/php/footer.php) - pushed to the bottom of the screen when the page is short */
@@ -840,22 +992,13 @@ body:has(> .site-footer) {
   color: var(--accent);
 }
 
-.cookie-notice-ok,
-.corner-box-ok {
+.cookie-notice .btn,
+.corner-box .btn {
   flex: none;
   padding: var(--space-2) var(--space-3-5);
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--background);
-  font: inherit;
   font-weight: 700;
-  cursor: pointer;
-}
-
-.cookie-notice-ok:hover,
-.corner-box-ok:hover {
-  background: var(--accent-hover);
 }
 
 /* "Put HB Hub on your home screen" (assets/php/footer.php + appPrompt.js), shown once on phones after logging in.

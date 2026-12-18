@@ -29,16 +29,16 @@ $guestPrompt = str_replace('{startChips}', number_format(HBHUB_CASINO_START_CHIP
 </section>
 
 <!-- Shown by guestPrompt.js after a while of playing. "Spil videre" (or Escape) closes it until the next time. -->
-<dialog class="guest-prompt" aria-labelledby="guest-prompt-title" data-guest-prompt lang="da">
+<dialog class="card guest-prompt" aria-labelledby="guest-prompt-title" data-guest-prompt lang="da">
     <!-- The dialog itself has no padding, so a click on it (not on this) is a click on the backdrop -->
     <div class="guest-prompt-body">
         <h2 id="guest-prompt-title">Kan du lide <?= htmlspecialchars($guestGame['name']) ?>?</h2>
         <p><?= htmlspecialchars($guestPrompt) ?></p>
         <p class="guest-prompt-hint">En konto er gratis og tager kun et minut.</p>
         <div class="guest-prompt-actions">
-            <button type="button" class="casino-btn" data-guest-prompt-later>Spil videre</button>
-            <a class="casino-btn" href="<?= htmlspecialchars($guestLinks['login']) ?>">Log ind</a>
-            <a class="casino-btn casino-btn-primary" href="<?= htmlspecialchars($guestLinks['signup']) ?>">Opret gratis konto</a>
+            <button type="button" class="btn btn-secondary" data-guest-prompt-later>Spil videre</button>
+            <a class="btn btn-secondary" href="<?= htmlspecialchars($guestLinks['login']) ?>">Log ind</a>
+            <a class="btn btn-primary" href="<?= htmlspecialchars($guestLinks['signup']) ?>">Opret gratis konto</a>
         </div>
     </div>
 </dialog>

@@ -96,7 +96,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
             <p class="credits-section-lead">Alle gratis fra Flaticon. Hver eneste af dem har et job et sted på HB Hub.</p>
             <ul class="credits-grid">
                 <?php foreach (HBHUB_CREDITS_ICONS as $creditsIcon): ?>
-                    <li class="credits-card">
+                    <li class="card">
                         <span class="credits-card-icon"><img src="/assets/images/icons/<?= htmlspecialchars($creditsIcon['file']) ?>" alt="<?= htmlspecialchars($creditsIcon['name']) ?>-ikon" aria-hidden="true" width="28" height="28"></span>
                         <h3><?= htmlspecialchars($creditsIcon['name']) ?></h3>
                         <p class="credits-card-use"><?= htmlspecialchars($creditsIcon['use']) ?></p>
@@ -111,7 +111,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
             <p class="home-kicker credits-kicker">Kode</p>
             <h2 id="credits-code-title">Kodebiblioteker, ingen frameworks.</h2>
             <p class="credits-section-lead">Alt andet på HB Hub er almindelig PHP, HTML, CSS og JavaScript.</p>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <div class="credits-qr" aria-hidden="true">
                     <?php
                     // A made-up 15x15 QR code: the three corner squares are real, the rest is just a pattern
@@ -130,7 +130,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">MIT-licens</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A made-up picture file, squeezed: JPEG XL's logo letters on a card -->
                 <div class="credits-jxl" aria-hidden="true">
                     <span class="credits-jxl-letters">JXL</span>
@@ -146,7 +146,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">Apache 2.0- og BSD 3-Clause-licenser</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A made-up video file, like the JPEG XL one, tilted the other way with its bar played most of the way -->
                 <div class="credits-jxl credits-webm" aria-hidden="true">
                     <span class="credits-jxl-letters">WebM</span>
@@ -161,7 +161,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">Mozilla Public License 2.0</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A corner of a Minesweeper board around a flag: the squares around it open on hover -->
                 <div class="credits-mines" aria-hidden="true">
                     <i class="is-open">1</i><i class="is-open">1</i><i>1</i>
@@ -178,7 +178,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">Ingen licens angivet</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A corner of Tetris' well: a piece above a gap, which drops into it on hover -->
                 <div class="credits-blocks" aria-hidden="true">
                     <i></i><i class="is-coral is-falling"></i><i></i><i></i>
@@ -197,7 +197,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">ISC-licens (angivet i package.json)</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- Slope's own loading logo (assets/games/slopeGame/img/logo.png) on its dark loading screen -->
                 <div class="credits-slope" aria-hidden="true">
                     <img src="/assets/games/slopeGame/img/logo.png" alt="" width="154" height="130">
@@ -211,7 +211,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">Ingen licens angivet</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A made-up view down a dark stone corridor to a doorway glowing red: a simpler copy of Doom's drawing for
                      the Games home (HBHUB_GAMES_HOME_ART in assets/php/games/home.php, without its wall seams and the
                      pistol's sight), tilted like the others -->
@@ -234,7 +234,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">GNU GPL v2 (koden), shareware-udgaven af spildataene, forsidebilledet © id Software</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A wireframe cube on a black card, tilted like the others -->
                 <div class="credits-three" aria-hidden="true">
                     <svg viewBox="0 0 64 64" width="94" height="94">
@@ -247,7 +247,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">MIT-licens</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- Pengeby's own sign from the game (its Danish logo, assets/games/pengebyGame/images/universe/logo_dk.png) on
                      the sky blue of its front page -->
                 <div class="credits-pengeby" aria-hidden="true">
@@ -266,7 +266,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">Ingen licens angivet. Pengeby og al dets grafik, lyd og kode tilhører Danske Bank</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A sprite sheet: a grid of squares on PixiJS' pink, one of them lit -->
                 <div class="credits-pixi" aria-hidden="true">
                     <svg viewBox="0 0 64 64" width="94" height="94">
@@ -284,7 +284,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">MIT-licens</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- An easing curve, slow at both ends, on GSAP's green -->
                 <div class="credits-gsap" aria-hidden="true">
                     <svg viewBox="0 0 64 64" width="94" height="94">
@@ -297,7 +297,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">GreenSocks standardlicens (gratis brug)</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A dollar sign, jQuery's $, on its blue -->
                 <div class="credits-jquery" aria-hidden="true">
                     <svg viewBox="0 0 64 64" width="94" height="94">
@@ -323,7 +323,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
             <p class="home-kicker credits-kicker">Lister</p>
             <h2 id="credits-lists-title">De links, du ikke kan sende.</h2>
             <p class="credits-section-lead">De fleste links i disse lister er blokeret i chatten og i bioer.</p>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A long link squeezed into a short one: the long one blurs away on hover, like it does behind a shortener -->
                 <div class="credits-short" aria-hidden="true">
                     <span class="credits-short-long"><i></i><i></i><i></i></span>
@@ -336,7 +336,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">CC BY-SA 4.0-licens</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A made-up scam address with a "Blocked" stamp on it, which stamps down again on hover -->
                 <div class="credits-scam" aria-hidden="true">
                     <span class="credits-scam-url">free-c0ins.io</span>
@@ -354,7 +354,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
             <p class="home-kicker credits-kicker">Ord</p>
             <h2 id="credits-words-title">Alle de ord, du kan gætte.</h2>
             <p class="credits-section-lead">Wordle tjekker dine gæt mod disse ordbøger. Dagens ord bliver valgt fra dem i hånden.</p>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A guess on a card, its tiles going green on hover like a solved word -->
                 <div class="credits-words" aria-hidden="true">
                     <span class="credits-words-row"><i>w</i><i class="is-present">o</i><i>r</i><i class="is-correct">d</i><i>s</i></span>
@@ -365,7 +365,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">Offentlig ejendom (public domain)</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <div class="credits-words is-danish" aria-hidden="true">
                     <span class="credits-words-row"><i class="is-correct">b</i><i>j</i><i class="is-present">ø</i><i>r</i><i>n</i></span>
                 </div>
@@ -389,7 +389,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
             <p class="home-kicker credits-kicker">Skrifttyper</p>
             <h2 id="credits-fonts-title">Bogstaverne på hver side.</h2>
             <p class="credits-section-lead">Alle ligger på HB Hubs egen server, så din browser ikke behøver at spørge nogen andre efter dem.</p>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A type specimen, going from thin to heavy on hover (Raleway is a variable font) -->
                 <div class="credits-font" aria-hidden="true">
                     <span class="credits-font-letters">Aa</span>
@@ -405,7 +405,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">SIL Open Font License 1.1</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A knight from the chess letters, standing up straight on hover -->
                 <div class="credits-font is-chess" aria-hidden="true">
                     <span class="credits-font-letters">♞</span>
@@ -417,7 +417,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">SIL Open Font License 1.1</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- Handwriting, like the notebook on the frontpage (its @font-face is in homepage.css) -->
                 <div class="credits-font is-hand" aria-hidden="true">
                     <span class="credits-font-letters">Aa</span>
@@ -429,7 +429,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p class="credits-license">SIL Open Font License 1.1</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- Pixel letters, which go chunky on hover, and one of Minesweeper's numbers in its blue -->
                 <div class="credits-font is-pixel" aria-hidden="true">
                     <span class="credits-font-letters">Aa</span>
@@ -440,7 +440,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p>Af codeman38, med bogstaver fra gamle Namco-arkadespil. Tallene på Minesweepers bræt.</p>
                 </div>
             </div>
-            <div class="credits-library">
+            <div class="card credits-library">
                 <!-- A clock's red digits on black, lighting up on hover -->
                 <div class="credits-font is-clock" aria-hidden="true">
                     <span class="credits-font-letters">038</span>

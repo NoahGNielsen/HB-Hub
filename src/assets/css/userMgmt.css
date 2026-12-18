@@ -1,12 +1,11 @@
-/* Onboarding (/onboarding) and login (/login). Login borrows the onboarding-* classes for its fields, errors and
-   buttons, so the two look alike; the header, progress, tiles, picture and strength meter are only on onboarding.
+/* Onboarding (/onboarding) and login (/login). Login borrows the onboarding-* classes for field layout and
+   errors. The header, progress, tiles, picture and strength meter are only on onboarding.
    Login's new password step (after a site admin reset it) borrows the password checklist too. */
 .onboarding,
 .login {
   --auth-title-size: 1.35rem;
   --auth-question-size: 1.4rem;
   --auth-subheading-size: 1.2rem;
-  --auth-nav-size: 0.95rem;
   --discord: #5865f2;
   --discord-hover: #4752c4;
   --ok: #1e9e4a;
@@ -14,7 +13,6 @@
   max-width: 460px;
   margin: calc(var(--space-6) * 2) auto;
   padding: calc(var(--space-6) + var(--space-2-5)) var(--space-8) calc(var(--space-1) * 7);
-  box-sizing: border-box;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: calc(var(--radius) + var(--space-1-5));
   /* A faint orange tint at the top that fades into the card */
@@ -159,39 +157,6 @@
   font-size: var(--font-caption);
   font-weight: 600;
   opacity: 0.85;
-}
-
-.onboarding input[type="text"],
-.onboarding input[type="password"],
-.onboarding textarea,
-.login input {
-  width: 100%;
-  padding: calc(var(--space-3-5) - var(--space-px)) var(--space-3-5);
-  box-sizing: border-box;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.onboarding input[type="text"]:hover,
-.onboarding input[type="password"]:hover,
-.onboarding textarea:hover,
-.login input:hover {
-  border-color: var(--border-strong);
-}
-
-.onboarding textarea {
-  resize: vertical;
-}
-
-.onboarding input:focus,
-.onboarding textarea:focus,
-.login input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 /* Password managers inject icons next to username and password fields - keep them inside this box so they can't shift the layout */
@@ -487,38 +452,12 @@
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.onboarding-btn {
-  display: inline-block;
-  padding: var(--space-3) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+:is(.onboarding, .login) .btn-primary {
+  box-shadow: 0 var(--space-1) var(--space-3-5) color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-.onboarding-btn:hover {
-  border-color: var(--border-strong);
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.onboarding-btn-primary {
+.onboarding .btn-primary {
   margin-left: auto;
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--background);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-.onboarding-btn-primary:hover {
-  border-color: transparent;
-  background: var(--accent-hover);
-}
-
-.onboarding .onboarding-btn-primary {
   min-width: 140px;
 }
 
@@ -536,21 +475,21 @@
   margin: calc(-1 * var(--space-2)) 0 var(--space-5);
 }
 
-.login .onboarding-btn-primary {
+.login .btn-primary {
   flex: 1;
   margin-left: 0;
   transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 /* Bigger hover once there's a password to log in with */
-.login .onboarding-btn-primary.is-ready:hover,
-.login .onboarding-btn-primary.is-ready:focus-visible {
+.login .btn-primary.is-ready:hover,
+.login .btn-primary.is-ready:focus-visible {
   background: var(--accent-hover);
   transform: translateY(-2px);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-.login .onboarding-btn-primary.is-ready:active {
+.login .btn-primary.is-ready:active {
   transform: none;
   box-shadow: none;
 }
@@ -591,7 +530,7 @@
 /* Choosing a new password after a site admin reset it (login.php): who it's for and how long is left */
 .login-reset-intro {
   margin: calc(-1 * var(--space-2-5)) 0 var(--space-4-5);
-  font-size: var(--auth-nav-size);
+  font-size: var(--font-nav);
   opacity: 0.85;
 }
 
@@ -617,12 +556,6 @@
 .login-hash-notice-title {
   color: var(--message-color);
   font-weight: 700;
-}
-
-/* Cancel is a link to the login, drawn as a button */
-.login a.onboarding-btn {
-  text-decoration: none;
-  text-align: center;
 }
 
 /* Link between login and onboarding */
@@ -724,13 +657,13 @@
   .onboarding-tile-face,
   .onboarding-strength-bar,
   .login-forgot p,
-  .login .onboarding-btn-primary {
+  .login .btn-primary {
     animation: none;
     transition: none;
   }
   .onboarding-tile:hover .onboarding-tile-face,
-  .login .onboarding-btn-primary.is-ready:hover,
-  .login .onboarding-btn-primary.is-ready:focus-visible {
+  .login .btn-primary.is-ready:hover,
+  .login .btn-primary.is-ready:focus-visible {
     transform: none;
   }
 }

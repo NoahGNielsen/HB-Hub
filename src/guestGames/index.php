@@ -62,11 +62,11 @@ $playStructuredData = json_encode([
             <?php else: ?>
                 <ul class="guest-hub-games">
                     <?php foreach ($playGames as $playGame): ?>
-                        <li class="guest-hub-game">
+                        <li class="card">
                             <p class="guest-hub-kind"><?= $playKinds[$playGame['section']] ?></p>
                             <h2><?= htmlspecialchars($playGame['name']) ?></h2>
                             <p><?= htmlspecialchars($playGame['card']) ?></p>
-                            <a class="home-btn home-btn-primary" href="<?= htmlspecialchars($playGame['path']) ?>">Spil <?= htmlspecialchars($playGame['name']) ?></a>
+                            <a class="btn btn-pill btn-primary" href="<?= htmlspecialchars($playGame['path']) ?>">Spil <?= htmlspecialchars($playGame['name']) ?></a>
                         </li>
                     <?php endforeach; ?>
                 </ul>

@@ -121,11 +121,11 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
                     </p>
                     <div class="home-hero-actions">
                         <?php if ($homeUser === null): ?>
-                            <a class="home-btn home-btn-primary home-btn-lg" href="/onboarding">Opret konto</a>
-                            <a class="home-btn home-btn-glass home-btn-lg" href="/login">Jeg har allerede en konto</a>
+                            <a class="btn btn-pill btn-primary btn-lg" href="/onboarding">Opret konto</a>
+                            <a class="btn btn-pill btn-secondary btn-lg" href="/login">Jeg har allerede en konto</a>
                         <?php else: ?>
                             <p class="home-welcome">Velkommen tilbage, <?= htmlspecialchars($homeUser['userName']) ?>.</p>
-                            <a class="home-btn home-btn-primary home-btn-lg" href="/chat/">Videre til dine chats</a>
+                            <a class="btn btn-pill btn-primary btn-lg" href="/chat/">Videre til dine chats</a>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -408,14 +408,14 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
                 <h2 id="home-cta-title">Din klasse er her allerede.</h2>
                 <p>Det tager under et minut at oprette en konto, og så misser du ikke det næste spil.</p>
                 <div class="home-hero-actions">
-                    <a class="home-btn home-btn-primary home-btn-lg" href="/onboarding">Opret konto</a>
-                    <a class="home-btn home-btn-glass home-btn-lg" href="/login">Log ind</a>
+                    <a class="btn btn-pill btn-primary btn-lg" href="/onboarding">Opret konto</a>
+                    <a class="btn btn-pill btn-secondary btn-lg" href="/login">Log ind</a>
                 </div>
             <?php else: ?>
                 <h2 id="home-cta-title">Har du misset noget?</h2>
                 <p>Helt sikkert. Kom ind og se, hvad der er sket.</p>
                 <div class="home-hero-actions">
-                    <a class="home-btn home-btn-primary home-btn-lg" href="/chat/">Åbn HB Hub</a>
+                    <a class="btn btn-pill btn-primary btn-lg" href="/chat/">Åbn HB Hub</a>
                 </div>
             <?php endif; ?>
         </section>

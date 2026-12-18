@@ -31,10 +31,10 @@ if ($homeNavUser !== null && $homeNavSectionBase === '/') {
     </nav>
     <div class="home-nav-actions">
         <?php if ($homeNavUser === null): ?>
-            <a class="home-btn home-btn-ghost" href="/login">Log ind</a>
-            <a class="home-btn home-btn-primary" href="/onboarding">Opret konto</a>
+            <a class="btn btn-pill btn-ghost" href="/login">Log ind</a>
+            <a class="btn btn-pill btn-primary" href="/onboarding">Opret konto</a>
         <?php else: ?>
-            <a class="home-btn home-btn-primary" href="/chat/">Åbn HB Hub</a>
+            <a class="btn btn-pill btn-primary" href="/chat/">Åbn HB Hub</a>
             <a class="home-avatar" href="/profile" aria-label="Din profil" title="Din profil">
                 <?php if ($homeNavAvatarSrc !== null): ?>
                     <img src="<?= htmlspecialchars($homeNavAvatarSrc) ?>" alt="">
