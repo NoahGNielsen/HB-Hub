@@ -141,20 +141,20 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
                     </button>
                     <!-- Icons drawn in currentColor, so they follow the theme. matadorGame.js sets the sound button's
                          aria-pressed, which picks the icon shown, and its title. -->
-                    <button type="button" class="casino-btn mt-icon-btn" aria-label="Invite people" title="Invite people"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Invite people" title="Invite people"
                             aria-haspopup="dialog" data-mt-invite hidden>
                         <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>
                         </svg>
                     </button>
-                    <button type="button" class="casino-btn mt-icon-btn" aria-label="Room settings" title="Room settings"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Room settings" title="Room settings"
                             aria-haspopup="dialog" data-mt-settings>
                         <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/>
                             <path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/>
                         </svg>
                     </button>
-                    <button type="button" class="casino-btn mt-icon-btn" aria-label="Sound" title="Sound" aria-pressed="true" data-mt-sound>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Sound" title="Sound" aria-pressed="true" data-mt-sound>
                         <svg class="mt-icon mt-icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
                         </svg>
@@ -163,7 +163,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
                         </svg>
                     </button>
                     <!-- matadorGame.js sets aria-pressed (which picks the icon shown) and the title -->
-                    <button type="button" class="casino-btn mt-icon-btn" aria-label="Pause the game" title="Pause the game" aria-pressed="false"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Pause the game" title="Pause the game" aria-pressed="false"
                             data-mt-pause hidden>
                         <svg class="mt-icon mt-icon-pause" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M9 5v14"/><path d="M15 5v14"/>
@@ -172,12 +172,12 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
                             <path d="M7 4.5v15l12-7.5z"/>
                         </svg>
                     </button>
-                    <button type="button" class="casino-btn mt-icon-btn" aria-label="Save &amp; stop" title="Save &amp; stop" data-mt-save-stop hidden>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Save &amp; stop" title="Save &amp; stop" data-mt-save-stop hidden>
                         <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/>
                         </svg>
                     </button>
-                    <button type="button" class="casino-btn mt-icon-btn" aria-label="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>"
                             title="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>" data-mt-leave>
                         <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
@@ -289,13 +289,13 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
                          the player's own offer is out, it's shown here instead, with a button to take it back. Offers made
                          to the player pop up (the dialog further down). -->
                     <div class="mt-trade-bar" data-mt-trade-bar hidden>
-                        <button type="button" class="casino-btn" aria-haspopup="dialog" data-mt-trade-open>Offer a trade</button>
+                        <button type="button" class="btn btn-compact btn-game btn-secondary" aria-haspopup="dialog" data-mt-trade-open>Offer a trade</button>
                         <div class="mt-trade-out" data-mt-trade-out hidden>
                             <p class="mt-trade-out-text">
                                 <span data-mt-trade-out-text></span>
                                 <span class="mt-trade-out-time" data-mt-trade-out-time></span>
                             </p>
-                            <button type="button" class="casino-btn mt-small-btn" data-mt-trade-take-back>Take it back</button>
+                            <button type="button" class="btn btn-compact btn-game btn-secondary btn-sm" data-mt-trade-take-back>Take it back</button>
                         </div>
                     </div>
                 </section>
@@ -315,7 +315,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
                         <label class="games-visually-hidden" for="mt-chat-text">Message</label>
                         <input type="text" id="mt-chat-text" class="casino-input" maxlength="<?= HBHUB_MATADOR_CHAT_MAX ?>"
                                placeholder="Write a message" autocomplete="off" required data-mt-chat-text data-mentions="[]">
-                        <button type="submit" class="casino-btn casino-btn-primary">Send</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-primary">Send</button>
                     </form>
                 </section>
 
@@ -341,7 +341,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
             <p class="mt-message" role="alert" data-mt-deed-message></p>
             <div class="games-dialog-actions mt-deed-actions" data-mt-deed-actions></div>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-mt-deed-close>Close</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-deed-close>Close</button>
             </div>
         </dialog>
 
@@ -366,8 +366,8 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
             <p class="mt-hint">Properties with houses or hotels in their colour can't be traded until those are sold.</p>
             <p class="mt-message" role="alert" data-mt-trade-message></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-mt-trade-cancel>Cancel</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-mt-trade-send>Send offer</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-trade-cancel>Cancel</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-mt-trade-send>Send offer</button>
             </div>
         </dialog>
 
@@ -377,7 +377,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
         <dialog class="games-dialog mt-offer" aria-labelledby="mt-offer-title" data-mt-offer-dialog>
             <div class="mt-offer-head">
                 <h2 id="mt-offer-title" data-mt-offer-title>Trade offer</h2>
-                <button type="button" class="casino-btn mt-icon-btn mt-offer-minimize" aria-label="Minimize" title="Minimize" data-mt-offer-minimize>
+                <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon mt-offer-minimize" aria-label="Minimize" title="Minimize" data-mt-offer-minimize>
                     <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
                 </button>
             </div>
@@ -394,8 +394,8 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
             <p class="mt-hint" data-mt-offer-time></p>
             <p class="mt-message" role="alert" data-mt-offer-message></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-mt-offer-decline>Decline</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-mt-offer-accept>Accept</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-offer-decline>Decline</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-mt-offer-accept>Accept</button>
             </div>
         </dialog>
 
@@ -410,7 +410,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
             <ul class="mt-invite-list" data-mt-invite-list></ul>
             <p class="mt-hint" role="status" data-mt-invite-status></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-mt-invite-close>Done</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-invite-close>Done</button>
             </div>
         </dialog>
 
@@ -489,8 +489,8 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
                 <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spectatorSetting.php'; ?>
                 <p class="mt-message" role="alert" data-mt-settings-message></p>
                 <div class="games-dialog-actions">
-                    <button type="button" class="casino-btn" data-mt-settings-close>Close</button>
-                    <button type="submit" class="casino-btn casino-btn-primary" value="save" data-mt-settings-save>Save</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-settings-close>Close</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-primary" value="save" data-mt-settings-save>Save</button>
                 </div>
             </form>
         </dialog>
@@ -499,8 +499,8 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
             <h2 id="mt-confirm-title" data-mt-confirm-title></h2>
             <p data-mt-confirm-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-mt-confirm-cancel>Cancel</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-mt-confirm-ok></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-confirm-cancel>Cancel</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-mt-confirm-ok></button>
             </div>
         </dialog>
     </main>

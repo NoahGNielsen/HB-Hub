@@ -65,16 +65,6 @@
 }
 
 /* Invite, Sound, Save & stop and Leave game: icons, with their names in title and aria-label */
-.mt-icon-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .mt-icon {
   width: 20px;
   height: 20px;
@@ -86,10 +76,10 @@
 }
 
 /* The sound and pause buttons show the icon for how it is now (aria-pressed, set by matadorGame.js) */
-.mt-icon-btn[aria-pressed="true"] .mt-icon-sound-off,
-.mt-icon-btn[aria-pressed="false"] .mt-icon-sound-on,
-.mt-icon-btn[aria-pressed="true"] .mt-icon-pause,
-.mt-icon-btn[aria-pressed="false"] .mt-icon-resume {
+.btn-icon[aria-pressed="true"] .mt-icon-sound-off,
+.btn-icon[aria-pressed="false"] .mt-icon-sound-on,
+.btn-icon[aria-pressed="true"] .mt-icon-pause,
+.btn-icon[aria-pressed="false"] .mt-icon-resume {
   display: none;
 }
 
@@ -895,11 +885,6 @@
   margin: 0;
 }
 
-.mt-small-btn {
-  padding: 6px 12px;
-  font-size: 0.85rem;
-}
-
 .mt-hint {
   margin: 0;
   font-size: 0.85rem;
@@ -1003,7 +988,7 @@
   opacity: 0.7;
 }
 
-.mt-player .casino-btn {
+.mt-player .btn {
   margin-left: 26px;
 }
 
