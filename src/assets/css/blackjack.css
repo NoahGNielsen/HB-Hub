@@ -752,13 +752,10 @@
   min-height: 96px;
   margin-top: 16px;
   padding: 20px;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  border-radius: var(--radius);
-  background: var(--secondary);
 }
 
 .bj-message {
@@ -988,11 +985,7 @@
 
 .bj-dialog {
   width: min(420px, calc(100vw - 32px));
-  padding: 24px;
-  box-sizing: border-box;
   border: none;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
 }

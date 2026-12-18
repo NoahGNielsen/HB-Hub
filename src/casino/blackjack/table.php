@@ -125,7 +125,7 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
             <?php endif; ?>
         </section>
 
-        <section class="bj-controls" aria-label="Your moves">
+        <section class="card bj-controls" aria-label="Your moves">
             <p class="bj-message" role="alert" data-bj-message></p>
 
             <div class="bj-panel" data-bj-panel="bet" hidden>
@@ -212,13 +212,13 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
             <?php endif; ?>
         </section>
 
-        <details class="bj-rules casino-card">
+        <details class="bj-rules card card-game">
             <summary>Rules</summary>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/blackjack/rules.php'; ?>
         </details>
 
         <?php if (!$tableIsSolo): ?>
-            <dialog class="bj-dialog bj-invite" aria-labelledby="bj-invite-title" data-bj-invite-dialog>
+            <dialog class="card bj-dialog bj-invite" aria-labelledby="bj-invite-title" data-bj-invite-dialog>
                 <h2 id="bj-invite-title">Invite people</h2>
                 <p>
                     <?php if ($room['roomType'] === HBHUB_BLACKJACK_ROOM_INVITE): ?>
@@ -227,7 +227,7 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
                     They get a notification, and join from the Blackjack page.
                 </p>
                 <label class="casino-label" for="bj-invite-search">Find people</label>
-                <input type="search" id="bj-invite-search" class="casino-input" placeholder="Search by name" autocomplete="off" data-bj-invite-search>
+                <input type="search" id="bj-invite-search" class="input input-compact input-solid" placeholder="Search by name" autocomplete="off" data-bj-invite-search>
                 <ul class="bj-invite-list" data-bj-invite-list></ul>
                 <p class="bj-hint" role="status" data-bj-invite-status></p>
                 <div class="bj-panel-actions">
@@ -236,7 +236,7 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
             </dialog>
         <?php endif; ?>
 
-        <dialog class="bj-dialog" aria-labelledby="bj-leave-title" data-bj-leave-dialog>
+        <dialog class="card bj-dialog" aria-labelledby="bj-leave-title" data-bj-leave-dialog>
             <h2 id="bj-leave-title">Leave the table?</h2>
             <p data-bj-leave-text></p>
             <div class="bj-panel-actions">

@@ -104,7 +104,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
             Everyone's chips are on the <a href="/casino/leaderboard">casino leaderboard</a>.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has played a hand yet. <a href="/casino/blackjack/">Be the first!</a></p>
             <?php else: ?>
