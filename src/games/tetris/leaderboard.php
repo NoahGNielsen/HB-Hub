@@ -100,7 +100,7 @@ function leaderboardSortUrl(array $columns, string $column, string $sort, string
             <?= HBHUB_BLOCKFALL_MAX_PAUSES ?> times only counts as played, like one you leave.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has played Tetris yet. <a href="/games/tetris/">Be the first!</a></p>
             <?php else: ?>

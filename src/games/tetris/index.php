@@ -122,7 +122,7 @@ $blockfallPad = [
             </div>
         </div>
 
-        <section class="casino-card casino-rules" aria-labelledby="blockfall-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="blockfall-rules-title">
             <h2 id="blockfall-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/blockfall/rules.php'; ?>
         </section>
