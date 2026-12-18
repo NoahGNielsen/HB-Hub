@@ -104,7 +104,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
             Fastest win counts shots in a full victory. Win % appears after <?= LEADERBOARD_RANKED_GAMES ?> games.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint"><?= $available ? 'No ranked games yet.' : 'The leaderboard is waiting for the database update.' ?></p>
             <?php else: ?>
