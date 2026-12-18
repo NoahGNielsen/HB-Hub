@@ -57,16 +57,6 @@
 }
 
 /* Invite, Settings, Pause, Sound and Leave game: icons, with their names in title and aria-label */
-.uno-icon-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .uno-icon {
   width: 20px;
   height: 20px;
@@ -78,10 +68,10 @@
 }
 
 /* The sound and pause buttons show the icon for how it is now (aria-pressed, set by unoGame.js) */
-.uno-icon-btn[aria-pressed="true"] .uno-icon-sound-off,
-.uno-icon-btn[aria-pressed="false"] .uno-icon-sound-on,
-.uno-icon-btn[aria-pressed="true"] .uno-icon-pause,
-.uno-icon-btn[aria-pressed="false"] .uno-icon-resume {
+.btn-icon[aria-pressed="true"] .uno-icon-sound-off,
+.btn-icon[aria-pressed="false"] .uno-icon-sound-on,
+.btn-icon[aria-pressed="true"] .uno-icon-pause,
+.btn-icon[aria-pressed="false"] .uno-icon-resume {
   display: none;
 }
 
@@ -402,11 +392,6 @@
   font-size: 0.8rem;
   font-weight: 900;
   font-style: italic;
-}
-
-.uno-small-btn {
-  padding: 6px 12px;
-  font-size: 0.85rem;
 }
 
 /* ----- The table: the draw pile and the top card, on a cloth lit up in the colour to play on */
