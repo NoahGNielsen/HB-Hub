@@ -690,6 +690,29 @@
   opacity: 0.6;
 }
 
+/* The Auto Trader: the field for its percent, and in each of its rows a field for how many to keep, where the shops have
+   their buttons. Those have the buttons' background, as the row has the usual one */
+.farm-setting:has(.farm-trader-percent) {
+  flex-wrap: wrap;
+}
+
+.farm-trader-percent {
+  width: 6em;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-trader-keep {
+  align-items: center;
+  font-weight: 700;
+}
+
+.farm-trader-keep .casino-input {
+  width: 6em;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--text) 10%, var(--background));
+  font-weight: 400;
+}
+
 /* The messages in the corner: the site's (mainStyle.css), a bit longer, as they can hold two sentences */
 .farm .toast {
   --toast-duration: 6s; /* as TOAST_MS in farm.js */
@@ -971,6 +994,10 @@
 
   .farm-packs .casino-btn:only-child {
     grid-column: 1 / -1;
+  }
+
+  .farm-packs.farm-trader-keep {
+    display: flex;
   }
 
   .farm-market :is(th, td) {

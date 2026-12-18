@@ -10,7 +10,7 @@
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
 // the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
-// Fertiliser shop, Drone shop, Market, Stats, Settings, How to play and Playing somewhere else).
+// Fertiliser shop, Drone shop, Market, Auto Trader, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -36,6 +36,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <h1>Growth out of hand</h1>
             <div class="farm-title-actions">
                 <button type="button" class="casino-btn" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert>Market</button>
+                <!-- Once the Auto Trader is bought in the shop (renderTrader() in farm.js) -->
+                <button type="button" class="casino-btn" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden>Auto Trader</button>
                 <button type="button" class="casino-btn" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert>Stats</button>
                 <button type="button" class="casino-btn" data-farm-open="settings" aria-haspopup="dialog">Settings</button>
                 <button type="button" class="casino-btn" data-farm-open="help" aria-haspopup="dialog">How to play</button>
@@ -197,6 +199,36 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-factories" data-farm-factories></div>
                 <h3 class="farm-market-title">Other farms</h3>
                 <ul class="farm-market-list" data-farm-farms></ul>
+            </div>
+        </dialog>
+
+        <dialog class="games-dialog farm-popup" data-farm-popup="trader" aria-labelledby="farm-trader-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-trader-title">Auto Trader</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p>
+                    Every time the market moves, once a minute, the Auto Trader sells your crops and buys seeds and fertiliser
+                    for you. Like the market, it stops <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
+                    move, also with the game closed, and goes on with your next one.
+                </p>
+                <p data-farm-trader-next></p>
+                <h3 class="farm-market-title">Auto sell</h3>
+                <label class="farm-setting"><input type="checkbox" data-farm-trader-selling> Sell crops by itself</label>
+                <label class="farm-setting">
+                    Sell a crop when it pays at least
+                    <input type="number" class="casino-input farm-trader-percent" min="0" max="<?= HBHUB_FARM_TRADER_PERCENT_MOST ?>" step="5" inputmode="numeric" data-farm-trader-sell-at>
+                    % of its usual price
+                </label>
+                <p class="casino-hint">
+                    This goes for every crop in the silo, which shows what each one pays now. Each one sold lowers the price
+                    a bit, so it stops when the price falls under this. The hot crop and a golden crop's better prices count.
+                </p>
+                <h3 class="farm-market-title">Auto buy</h3>
+                <p>It buys what's missing to have this many of each again. 0 buys none.</p>
+                <ul class="farm-list" data-farm-trader-keep></ul>
+                <p class="casino-hint" data-farm-trader-done></p>
             </div>
         </dialog>
 

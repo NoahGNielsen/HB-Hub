@@ -295,24 +295,35 @@
         const priceBonus = (s, crop, at) => 1000 + (hotCrop(at) === crop ? CONFIG.hotBonus : 0) + (s.priceUntil > at ? CONFIG.goldenPriceBonus : 0);
 
         /**
-         * Sells count of them at that time, each one to the factory that pays the most by then, and gives back the coins.
-         * The tasty ones go first, while the price is best. The player doesn't get the coins here, and nothing leaves the
-         * silo: that's the move.
+         * Sells up to count of them at that time, each one to the factory that pays the most by then, and gives back [the
+         * coins, how many were sold]. The tasty ones go first, while the price is best. least: it stops before one whose
+         * price times the player's bonus (both in thousandths, priceBonus()) is under that, so 0 sells them all. The player
+         * doesn't get the coins here, and nothing leaves the silo: that's sold().
          */
-        function sale(s, crop, count, at) {
+        function sale(s, crop, count, at, least = 0) {
             const { sells, fills } = CROPS[crop];
+            const bonus = priceBonus(s, crop, at);
             let thousandths = 0;
-            for (let sold = 0; sold < count; sold++) {
+            let sold = 0;
+            for (; sold < count; sold++) {
                 const n = bestFactory(s, crop);
                 const price = factoryPrice(s, n, crop);
+                if (price * bonus < least) break;
                 thousandths += price + (sold < tasty(s, crop) ? Math.floor(price * CONFIG.tastyBonus / 1000) : 0);
                 deliver(s, n, crop, fills);
             }
-            return Math.floor(sells * thousandths * priceBonus(s, crop, at) / 1000000);
+            return [Math.floor(sells * thousandths * bonus / 1000000), sold];
+        }
+
+        /** Takes count of the crop that sale() sold out of the silo, the tasty ones first, and gives the player the coins. */
+        function sold(s, crop, count, coins) {
+            s.silo[crop] -= count;
+            if (tasty(s, crop) > 0) s.tasty[crop] = Math.max(0, s.tasty[crop] - count);
+            earn(s, coins);
         }
 
         /** What count of them would sell for at that time, without selling them (only here: the server doesn't need it). */
-        const saleValue = (s, crop, count, at) => sale({ ...s, stores: structuredClone(s.stores) }, crop, count, at);
+        const saleValue = (s, crop, count, at) => sale({ ...s, stores: structuredClone(s.stores) }, crop, count, at)[0];
 
         /** The price of the next one of that thing in the shop, or null when there are no more. */
         const cost = (s, id) => CONFIG.shop[id].costs[has(s, id)] ?? null;
@@ -431,6 +442,51 @@
             outbid(s);
             s.rounds++;
             s.roundAt += CONFIG.marketMs;
+        }
+
+        // ----- The Auto Trader ('trader' in the shop). Right after each round of the market it sells what's in the silo of
+        // every crop that pays at least s.sellAt percent of its usual price (null: it sells nothing), with the hot crop and a
+        // golden crop's better prices but not tasty, one at a time, so it stops once its own selling has taken the price
+        // under that. Then it buys what's missing of each seed and fertiliser the player wants kept (s.keep: {id: how
+        // many}), in the order of the shops, as many as the coins go to. s.traded counts what it did: {sold: crops, got:
+        // coins for them, spent: coins on seeds and fertiliser}. It changes the silo, the seeds and the fertiliser the drones
+        // use, so advance() takes the rounds and the drones' turns in the order they happen, and the drones wake when it
+        // did something. As it comes with the market's rounds, it stops when the market does, an hour after the last move.
+
+        const KEEPS = [...CROP_IDS, ...Object.keys(FERTILISERS)]; // what it can keep, in the order it buys them
+
+        /** Whether that seed or fertiliser can be bought now, and so kept by the Auto Trader. */
+        const canKeep = (s, id) => (isKey(CROPS, id) ? isUnlocked(s, id) : isKey(FERTILISERS, id) && isOnSale(s, id));
+
+        /** The Auto Trader's turn, at s.time: sell, then buy. */
+        function trade(s) {
+            if (!has(s, 'trader')) return;
+            let did = false;
+            if (s.sellAt !== null) {
+                for (const id of CROP_IDS) {
+                    if (!(s.silo[id] > 0)) continue;
+                    const [coins, count] = sale(s, id, s.silo[id], s.time, s.sellAt * 10000);
+                    if (count === 0) continue;
+                    sold(s, id, count, coins);
+                    s.traded.sold += count;
+                    s.traded.got += coins;
+                    did = true;
+                }
+            }
+            for (const id of KEEPS) {
+                const isSeed = isKey(CROPS, id);
+                const list = isSeed ? s.seeds : s.fertilisers;
+                const missing = (s.keep[id] ?? 0) - (list[id] ?? 0);
+                if (missing < 1 || !canKeep(s, id)) continue;
+                const price = isSeed ? CROPS[id].seed : FERTILISERS[id].price;
+                const count = price > 0 ? Math.min(missing, Math.floor(s.coins / price)) : missing;
+                if (count === 0) continue;
+                s.coins -= price * count;
+                list[id] = (list[id] ?? 0) + count;
+                s.traded.spent += price * count;
+                did = true;
+            }
+            if (did) s.drones.forEach((drone) => wake(drone, s.time + 1)); // a silo with room, or new seeds or fertiliser, can be work for them
         }
 
         /**
@@ -765,10 +821,8 @@
             // ["v", crop, how many]: sell them from the silo
             v(s, id, count) {
                 if (!isKey(CROPS, id) || !Number.isInteger(count) || count < 1 || count > (s.silo[id] ?? 0)) return no('cantSell');
-                const coins = sale(s, id, count, s.time);
-                s.silo[id] -= count;
-                if (tasty(s, id) > 0) s.tasty[id] = Math.max(0, s.tasty[id] - count);
-                earn(s, coins);
+                const [coins] = sale(s, id, count, s.time);
+                sold(s, id, count, coins);
                 return { coins };
             },
 
@@ -815,6 +869,24 @@
                 return { coins: -price };
             },
 
+            // ["k", seed or fertiliser, how many]: the Auto Trader keeps that many of it from now on, and none with 0
+            k(s, id, count) {
+                if (!has(s, 'trader')) return no('noTrader');
+                if (!canKeep(s, id) || !Number.isInteger(count) || count < 0 || count > CONFIG.traderKeepMost) return no('cantKeep');
+                if (count === 0) delete s.keep[id];
+                else s.keep[id] = count;
+                return {};
+            },
+
+            // ["o", percent]: the Auto Trader sells every crop that pays at least that many percent of its usual price, and
+            // none with null (or nothing, as the server reads a missing one as null)
+            o(s, percent = null) {
+                if (!has(s, 'trader')) return no('noTrader');
+                if (percent !== null && (!Number.isInteger(percent) || percent < 0 || percent > CONFIG.traderPercentMost)) return no('cantSellAt');
+                s.sellAt = percent;
+                return {};
+            },
+
             // ["b", id]: buy the next one of it in the shop
             b(s, id) {
                 const price = isKey(CONFIG.shop, id) ? cost(s, id) : null;
@@ -843,7 +915,8 @@
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
                 growthUntil: 0, priceUntil: 0,
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
-                drones: [], droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 }, chargers: [],
+                drones: [], droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
+                keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
             openTiles(s);
@@ -861,18 +934,26 @@
 
         /**
          * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the drones
-         * and the market do. The drones and the golden crops change the same tiles, so they take turns in the order they
-         * happen. The market has nothing to do with either.
+         * and the market (with the Auto Trader after each round) do. The drones and the golden crops change the same tiles,
+         * and the Auto Trader the silo, seeds and fertiliser the drones use, so they all take turns in the order they
+         * happen. At the same moment the drones go before the market.
          */
         function advance(s, to) {
             for (;;) {
                 const n = nextDrone(s, to);
-                goldensBy(s, n === -1 ? to : s.drones[n].next);
-                if (n === -1) break;
-                s.time = s.drones[n].next;
-                droneTurn(s, n);
+                const droneAt = n === -1 ? Infinity : s.drones[n].next;
+                const roundAt = s.roundAt <= Math.min(to, s.lastAction + CONFIG.marketAwayMs) ? s.roundAt : Infinity;
+                const at = Math.min(droneAt, roundAt);
+                goldensBy(s, at === Infinity ? to : at);
+                if (at === Infinity) break;
+                s.time = at;
+                if (droneAt <= roundAt) {
+                    droneTurn(s, n);
+                } else {
+                    marketRound(s);
+                    trade(s);
+                }
             }
-            while (s.roundAt <= Math.min(to, s.lastAction + CONFIG.marketAwayMs)) marketRound(s);
             s.time = Math.max(s.time, to);
         }
 
@@ -880,7 +961,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'b', 'r', 'e'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'b', 'r', 'k', 'o', 'e'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -931,7 +1012,7 @@
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe, hasWeeds,
-            droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs,
+            droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep,
             siloCap, siloCount, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };

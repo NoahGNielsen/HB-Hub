@@ -68,9 +68,12 @@ const HBHUB_FARM_SHOP = [
     'sprinkler' => ['name' => 'Sprinkler', 'text' => 'Keeps the 8 tiles around it wet. Takes up a tile', 'costs' => [300, 345, 397, 456, 525, 603, 694, 798]],
     'can' => ['name' => 'Big Watering Can', 'text' => 'Waters three tiles in a row', 'costs' => [400]],
     'gloves' => ['name' => 'Gloves', 'text' => 'Your harvest combo grows twice as fast', 'costs' => [600]],
+    // Only the page uses it (REACH in farmScene.js), as the server isn't told where the android stands
+    'arms' => ['name' => 'Long Arms', 'text' => 'Reach the tiles two steps away, not just the ones next to you', 'costs' => [1000]],
     'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100', 'costs' => [1500]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
+    'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertiliser by itself, every time the market moves', 'costs' => [8000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
 ];
 
@@ -112,9 +115,18 @@ const HBHUB_FARM_CHARGERS = [
     'fastCharger' => ['name' => 'Fast Charging Station', 'text' => 'Charges one drone at a time, four times as fast as a Charging Station', 'chargeMs' => 120000, 'unlock' => 10000, 'costs' => [8000, 12000, 18000]],
 ];
 
+// The Auto Trader (the shop's 'trader'; see "The Auto Trader" in farmRules.js). Right after each round of the market it
+// sells what's in the silo of every crop that pays at least the player's sellAt percent of its usual price (the hot crop
+// and a golden crop's better prices count, tasty doesn't), one at a time, so it stops once its own selling has taken the
+// price under that. Then it buys what's missing of each seed and fertiliser the player wants kept (keep), as many as
+// the coins go to. So it works as long as the market moves: until HBHUB_FARM_MARKET_AWAY_MS after the last move.
+// The price and these two are first picks, not tuned with the sim.
+const HBHUB_FARM_TRADER_KEEP_MOST = 1000; // the most of one seed or fertiliser it can keep
+const HBHUB_FARM_TRADER_PERCENT_MOST = 1000; // the highest sellAt
+
 // The order the goal on the page goes through the shop: [what, which one of them]
 const HBHUB_FARM_GOALS = [
-    ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['silo', 1], ['sprinkler', 2],
+    ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['arms', 1], ['silo', 1], ['sprinkler', 2],
     ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['land', 6],
 ];
 
@@ -317,6 +329,8 @@ function hbHubFarmConfig(): array
         'droneCharge' => HBHUB_FARM_DRONE_CHARGE,
         'barnChargeMs' => HBHUB_FARM_BARN_CHARGE_MS,
         'chargers' => HBHUB_FARM_CHARGERS,
+        'traderKeepMost' => HBHUB_FARM_TRADER_KEEP_MOST,
+        'traderPercentMost' => HBHUB_FARM_TRADER_PERCENT_MOST,
         'seedsAtOnce' => HBHUB_FARM_SEEDS_AT_ONCE,
         'waterMs' => HBHUB_FARM_WATER_MS,
         'weeds' => HBHUB_FARM_WEEDS,
@@ -800,21 +814,38 @@ function hbHubFarmPriceBonus(array $state, string $crop, int $at): int
 }
 
 /**
- * Sells $count of them at that time, each one to the factory that pays the most by then, and gives back the coins. The
- * tasty ones go first, while the price is best. The player doesn't get the coins here, and nothing leaves the silo: that's
- * hbHubFarmMoveSell().
+ * Sells up to $count of them at that time, each one to the factory that pays the most by then, and gives back [the coins,
+ * how many were sold]. The tasty ones go first, while the price is best. $least: it stops before one whose price times
+ * the player's bonus (both in thousandths, hbHubFarmPriceBonus()) is under that, so 0 sells them all. The player doesn't
+ * get the coins here, and nothing leaves the silo: that's hbHubFarmSold().
  */
-function hbHubFarmSale(array &$state, string $crop, int $count, int $at): int
+function hbHubFarmSale(array &$state, string $crop, int $count, int $at, int $least = 0): array
 {
     ['sells' => $sells, 'fills' => $fills] = HBHUB_FARM_CROPS[$crop];
+    $bonus = hbHubFarmPriceBonus($state, $crop, $at);
     $thousandths = 0;
     for ($sold = 0; $sold < $count; $sold++) {
         $n = hbHubFarmBestFactory($state, $crop);
         $price = hbHubFarmFactoryPrice($state, $n, $crop);
+        if ($price * $bonus < $least) {
+            break;
+        }
         $thousandths += $price + ($sold < hbHubFarmTasty($state, $crop) ? intdiv($price * HBHUB_FARM_TASTY_BONUS, 1000) : 0);
         hbHubFarmDeliver($state, $n, $crop, $fills);
     }
-    return intdiv($sells * $thousandths * hbHubFarmPriceBonus($state, $crop, $at), 1000000);
+    return [intdiv($sells * $thousandths * $bonus, 1000000), $sold];
+}
+
+/**
+ * Takes $count of the crop that hbHubFarmSale() sold out of the silo, the tasty ones first, and gives the player the coins.
+ */
+function hbHubFarmSold(array &$state, string $crop, int $count, int $coins): void
+{
+    $state['silo'][$crop] -= $count;
+    if (hbHubFarmTasty($state, $crop) > 0) {
+        $state['tasty'][$crop] = max(0, $state['tasty'][$crop] - $count);
+    }
+    hbHubFarmEarn($state, $coins);
 }
 
 /**
@@ -999,6 +1030,66 @@ function hbHubFarmMarketRound(array &$state): void
     hbHubFarmOutbid($state);
     $state['rounds']++;
     $state['roundAt'] += HBHUB_FARM_MARKET_MS;
+}
+
+// ----- The Auto Trader (see "The Auto Trader" in farmRules.js and HBHUB_FARM_TRADER_KEEP_MOST)
+
+/**
+ * Whether that seed or fertiliser can be bought now, and so kept by the Auto Trader.
+ */
+function hbHubFarmCanKeep(array $state, string $id): bool
+{
+    if (isset(HBHUB_FARM_CROPS[$id])) {
+        return hbHubFarmIsUnlocked($state, $id);
+    }
+    return isset(HBHUB_FARM_FERTILISERS[$id]) && $state['earned'] >= HBHUB_FARM_FERTILISERS[$id]['unlock'];
+}
+
+/**
+ * The Auto Trader's turn, right after a round of the market, at $state['time']: sell, then buy. When it did anything,
+ * the drones wake, as a silo with room or new seeds or fertiliser can be work for them.
+ */
+function hbHubFarmTrade(array &$state): void
+{
+    if (hbHubFarmHas($state, 'trader') === 0) {
+        return;
+    }
+    $did = false;
+    if ($state['sellAt'] !== null) {
+        foreach (array_keys(HBHUB_FARM_CROPS) as $id) {
+            if (($state['silo'][$id] ?? 0) < 1) {
+                continue;
+            }
+            [$coins, $count] = hbHubFarmSale($state, $id, $state['silo'][$id], $state['time'], $state['sellAt'] * 10000);
+            if ($count > 0) {
+                hbHubFarmSold($state, $id, $count, $coins);
+                $state['traded']['sold'] += $count;
+                $state['traded']['got'] += $coins;
+                $did = true;
+            }
+        }
+    }
+    foreach ([...array_keys(HBHUB_FARM_CROPS), ...array_keys(HBHUB_FARM_FERTILISERS)] as $id) {
+        $isSeed = isset(HBHUB_FARM_CROPS[$id]);
+        $list = $isSeed ? 'seeds' : 'fertilisers';
+        $missing = ($state['keep'][$id] ?? 0) - ($state[$list][$id] ?? 0);
+        if ($missing < 1 || !hbHubFarmCanKeep($state, $id)) {
+            continue;
+        }
+        $price = $isSeed ? HBHUB_FARM_CROPS[$id]['seed'] : HBHUB_FARM_FERTILISERS[$id]['price'];
+        $count = $price > 0 ? min($missing, intdiv($state['coins'], $price)) : $missing;
+        if ($count > 0) {
+            $state['coins'] -= $price * $count;
+            $state[$list][$id] = ($state[$list][$id] ?? 0) + $count;
+            $state['traded']['spent'] += $price * $count;
+            $did = true;
+        }
+    }
+    if ($did) {
+        foreach (array_keys($state['drones']) as $n) {
+            hbHubFarmWake($state, $n, $state['time'] + 1);
+        }
+    }
 }
 
 /**
@@ -1438,12 +1529,8 @@ function hbHubFarmMoveSell(array &$state, mixed $id, mixed $count): ?string
     if (!is_string($id) || !isset(HBHUB_FARM_CROPS[$id]) || !is_int($count) || $count < 1 || $count > ($state['silo'][$id] ?? 0)) {
         return 'cantSell';
     }
-    $coins = hbHubFarmSale($state, $id, $count, $state['time']);
-    $state['silo'][$id] -= $count;
-    if (hbHubFarmTasty($state, $id) > 0) {
-        $state['tasty'][$id] = max(0, $state['tasty'][$id] - $count);
-    }
-    hbHubFarmEarn($state, $coins);
+    [$coins] = hbHubFarmSale($state, $id, $count, $state['time']);
+    hbHubFarmSold($state, $id, $count, $coins);
     return null;
 }
 
@@ -1521,6 +1608,41 @@ function hbHubFarmMoveBuyCharger(array &$state, mixed $id): ?string
 }
 
 /**
+ * ["k", seed or fertiliser, how many]: the Auto Trader keeps that many of it from now on, and none with 0.
+ */
+function hbHubFarmMoveKeep(array &$state, mixed $id, mixed $count): ?string
+{
+    if (hbHubFarmHas($state, 'trader') === 0) {
+        return 'noTrader';
+    }
+    if (!is_string($id) || !hbHubFarmCanKeep($state, $id) || !is_int($count) || $count < 0 || $count > HBHUB_FARM_TRADER_KEEP_MOST) {
+        return 'cantKeep';
+    }
+    if ($count === 0) {
+        unset($state['keep'][$id]);
+    } else {
+        $state['keep'][$id] = $count;
+    }
+    return null;
+}
+
+/**
+ * ["o", percent]: the Auto Trader sells every crop that pays at least that many percent of its usual price, and none
+ * with null.
+ */
+function hbHubFarmMoveSellAt(array &$state, mixed $percent): ?string
+{
+    if (hbHubFarmHas($state, 'trader') === 0) {
+        return 'noTrader';
+    }
+    if ($percent !== null && (!is_int($percent) || $percent < 0 || $percent > HBHUB_FARM_TRADER_PERCENT_MOST)) {
+        return 'cantSellAt';
+    }
+    $state['sellAt'] = $percent;
+    return null;
+}
+
+/**
  * ["b", id]: buy the next one of it in the shop.
  */
 function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
@@ -1557,7 +1679,8 @@ function hbHubFarmNewState(int $seed, int $now): array
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'sown' => 0,
         'growthUntil' => 0, 'priceUntil' => 0,
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
-        'drones' => [], 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0], 'chargers' => [],
+        'drones' => [], 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
+        'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
     ];
     hbHubFarmOpenTiles($state);
@@ -1579,23 +1702,29 @@ function hbHubFarmGoldensBy(array &$state, int $to): void
 }
 
 /**
- * Plays the game forward to that time. Crops need nothing for it, only the golden ones, the drones and the market do. The
- * drones and the golden crops change the same tiles, so they take turns in the order they happen. The market has nothing
- * to do with either.
+ * Plays the game forward to that time. Crops need nothing for it, only the golden ones, the drones and the market (with
+ * the Auto Trader after each round) do. The drones and the golden crops change the same tiles, and the Auto Trader the
+ * silo, seeds and fertiliser the drones use, so they all take turns in the order they happen. At the same moment the
+ * drones go before the market.
  */
 function hbHubFarmAdvance(array &$state, int $to): void
 {
     while (true) {
         $n = hbHubFarmNextDrone($state, $to);
-        hbHubFarmGoldensBy($state, $n === -1 ? $to : $state['drones'][$n]['next']);
-        if ($n === -1) {
+        $droneAt = $n === -1 ? HBHUB_FARM_NEVER : $state['drones'][$n]['next'];
+        $roundAt = $state['roundAt'] <= min($to, $state['lastAction'] + HBHUB_FARM_MARKET_AWAY_MS) ? $state['roundAt'] : HBHUB_FARM_NEVER;
+        $at = min($droneAt, $roundAt);
+        hbHubFarmGoldensBy($state, $at === HBHUB_FARM_NEVER ? $to : $at);
+        if ($at === HBHUB_FARM_NEVER) {
             break;
         }
-        $state['time'] = $state['drones'][$n]['next'];
-        hbHubFarmDroneTurn($state, $n);
-    }
-    while ($state['roundAt'] <= min($to, $state['lastAction'] + HBHUB_FARM_MARKET_AWAY_MS)) {
-        hbHubFarmMarketRound($state);
+        $state['time'] = $at;
+        if ($droneAt <= $roundAt) {
+            hbHubFarmDroneTurn($state, $n);
+        } else {
+            hbHubFarmMarketRound($state);
+            hbHubFarmTrade($state);
+        }
     }
     $state['time'] = max($state['time'], $to);
 }
@@ -1607,10 +1736,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'b', 'r', 'e'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'b', 'r', 'k', 'o', 'e'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'b', 'r', 'e'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'b', 'r', 'k', 'o', 'e'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -1640,6 +1769,8 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'b' => hbHubFarmMoveBuy($state, $first),
         'r' => hbHubFarmMoveBuyDrone($state, $first),
         'e' => hbHubFarmMoveBuyCharger($state, $first),
+        'k' => hbHubFarmMoveKeep($state, $first, $move[2] ?? null),
+        'o' => hbHubFarmMoveSellAt($state, $first),
     };
     if ($why !== null) {
         $state['played'] = $before;
@@ -1707,6 +1838,7 @@ function hbHubFarmNormalize(array $saved): array
     }
     $state['droneDone'] += $new['droneDone']; // and jobs that are new for the drones
     $state['drones'] = array_map(static fn (array $drone): array => $drone + HBHUB_FARM_CHARGED, $state['drones']); // and their batteries
+    $state['traded'] += $new['traded']; // and what's new that the Auto Trader counts
     foreach ($new['stores'] as $n => $store) { // and the crops each factory uses now
         $state['stores'][$n] = array_intersect_key($state['stores'][$n], $store) + $store;
         foreach ($store as $id => $one) { // and what's new about each
@@ -1729,7 +1861,7 @@ function hbHubFarmNormalize(array $saved): array
  */
 function hbHubFarmView(array $state): array
 {
-    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'milestones'] as $key) {
+    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'milestones', 'keep'] as $key) {
         $state[$key] = (object) $state[$key];
     }
     return $state;

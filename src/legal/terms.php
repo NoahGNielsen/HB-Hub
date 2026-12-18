@@ -306,7 +306,8 @@ function termsNumber(int $number): string
                                 <strong>Growth out of hand:</strong> Spillet kører i én fane ad gangen: åbner du det et nyt sted, stopper det det
                                 gamle. Højst 20 tryk i sekundet tæller, og højst 100 felter i sekundet, når du trækker hen over dem.
                                 Droner, du har købt i spillet, arbejder af sig selv, også når spillet er lukket, men højst 2 timer efter
-                                din sidste handling.
+                                din sidste handling. Auto Trader, hvis du har købt den, sælger afgrøder og køber frø og gødning af sig selv
+                                efter dine indstillinger, også når spillet er lukket, men højst 1 time efter din sidste handling.
                                 Serveren spiller dine handlinger igennem igen, og det, der ikke kunne være sket, tæller ikke. Fremskridt,
                                 der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet
                                 har ingen værdi uden for det og kan ikke veksles til chips. Priser og regler kan ændres, efterhånden som
