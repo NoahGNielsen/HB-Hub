@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser with their shops, the Drone shop, the silo and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser with their shops, the Drone shop, the Auto Trader, the silo and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -873,6 +873,88 @@
         });
     }
 
+    // The Auto Trader ('trader' in the shop, see "The Auto Trader" in farmRules.js): its button by the Market shows once
+    // it's bought, and its popup has what it sells at and how many of each seed and fertiliser it keeps. A change is a
+    // move ("o" and "k"), sent when the field is left or Enter is pressed. Only written while its popup is open, and a
+    // field being typed in is left alone
+
+    const TRADER_SELL_AT = 120; // the percent in the field before one has been chosen
+    let sellAtChoice = null; // the percent in the field, also while selling is off
+
+    /** A whole number from the field, from 0 up to most, or null when it isn't one. */
+    function fieldNumber(field, most) {
+        const value = Math.round(Number(field.value));
+        return field.value.trim() === '' || !Number.isFinite(value) ? null : Math.min(most, Math.max(0, value));
+    }
+
+    function setSellAt() {
+        const field = find('trader-sell-at');
+        sellAtChoice = fieldNumber(field, CONFIG.traderPercentMost) ?? sellAtChoice;
+        field.value = String(sellAtChoice);
+        const sellAt = find('trader-selling').checked ? sellAtChoice : null;
+        if (sellAt !== state.sellAt && act('o', sellAt)) {
+            say(sellAt === null ? 'The Auto Trader sells nothing now.' : `The Auto Trader sells a crop when it pays ${sellAt}% of its usual price or more.`);
+        }
+        render();
+    }
+
+    for (const name of ['trader-selling', 'trader-sell-at']) find(name).addEventListener('change', setSellAt);
+
+    function setKeep(id, field) {
+        const count = fieldNumber(field, CONFIG.traderKeepMost);
+        if (count !== null && count !== (state.keep[id] ?? 0)) act('k', id, count);
+        field.value = String(state.keep[id] ?? 0);
+        render();
+    }
+
+    /** The name of a seed or a fertiliser, as the Auto Trader's rows call it. */
+    const keepName = (id) => (Object.hasOwn(CROPS, id) ? `${CROPS[id].name} seeds` : FERTILISERS[id].name);
+
+    /** One row: as the shops' (makePackRow()), with a field for how many to keep where their buttons are. */
+    function makeKeepRow(id) {
+        const row = make('div', '', 'farm-pack-row');
+        row.append(Object.hasOwn(CROPS, id) ? cropIcon(id) : icon(id), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        const label = make('label', 'Keep ', 'farm-packs farm-trader-keep');
+        const field = document.createElement('input');
+        Object.assign(field, { type: 'number', className: 'casino-input', min: 0, max: CONFIG.traderKeepMost, step: 1, inputMode: 'numeric' });
+        field.setAttribute('aria-label', `How many ${keepName(id)} to keep`);
+        field.addEventListener('change', () => setKeep(id, field));
+        label.append(field);
+        row.append(label);
+        return row;
+    }
+
+    function renderTrader() {
+        const hasTrader = R.has(state, 'trader') > 0;
+        find('trader-open').hidden = !hasTrader;
+        if (!find('trader-keep').closest('dialog').open || !hasTrader) return;
+        const now = clock();
+        sellAtChoice ??= state.sellAt ?? TRADER_SELL_AT;
+        find('trader-selling').checked = state.sellAt !== null;
+        const sellAtField = find('trader-sell-at');
+        if (document.activeElement !== sellAtField) sellAtField.value = String(state.sellAt ?? sellAtChoice);
+
+        const isAwake = state.lastAction + CONFIG.marketAwayMs > now;
+        put('trader-next', isAwake
+            ? `It trades next in ${duration(state.roundAt - now)}, when the market moves.`
+            : 'It waits for your next move, like the market.');
+        const { sold, got, spent } = state.traded;
+        put('trader-done', `So far it has sold ${plural(sold, 'crop')} for ${plural(got, 'coin')} and spent ${plural(spent, 'coin')} on seeds and fertiliser.`);
+
+        const open = [...Object.keys(CROPS), ...Object.keys(FERTILISERS)].filter((id) => R.canKeep(state, id));
+        fillList(find('trader-keep'), open, makeKeepRow, (row, id) => {
+            const isSeed = Object.hasOwn(CROPS, id);
+            const price = isSeed ? CROPS[id].seed : FERTILISERS[id].price;
+            write(row, {
+                'farm-item-name': keepName(id),
+                'farm-pack-own': `You have ${number((isSeed ? state.seeds : state.fertilisers)[id] ?? 0)}`,
+                'farm-item-text': price ? `${plural(price, 'coin')} each` : 'Free',
+            });
+            const field = row.querySelector('input');
+            if (document.activeElement !== field) field.value = String(state.keep[id] ?? 0);
+        });
+    }
+
     const sell = (id) => act('v', id, state.silo[id]);
 
     function renderSilo() {
@@ -1056,6 +1138,7 @@
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
+        trader: ['Auto Trader: open it by the Market to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'trader'],
     };
     let openTips = []; // the ones to show, the newest first
 
@@ -1212,6 +1295,7 @@
         renderSilo();
         renderShop();
         renderMarket();
+        renderTrader();
         renderView();
         renderNote();
     }
@@ -1237,9 +1321,13 @@
             ['Harvested by drones', number(h)], ['Tilled by drones', number(t)], ['Planted by drones', number(p)],
             ['Weeded by drones', number(x)], ['Fertilised by drones', number(f)], ['Watered by drones', number(w)],
         ] : [];
+        const { sold, got, spent } = state.traded;
+        const trader = R.has(state, 'trader') ? [
+            ['Sold by the Auto Trader', `${plural(sold, 'crop')} for ${plural(got, 'coin')}`], ['Spent by the Auto Trader', plural(spent, 'coin')],
+        ] : [];
         const rows = [
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
-            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)], ...drones, ...bought,
+            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)], ...drones, ...trader, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -1253,6 +1341,7 @@
             if (button.dataset.farmOpen === 'stats') renderStats();
             root.querySelector(`[data-farm-popup="${button.dataset.farmOpen}"]`).showModal();
             if (button.dataset.farmOpen === 'market') tipDone('market');
+            if (button.dataset.farmOpen === 'trader') tipDone('trader');
             if (isPlaying) render(); // the Market and the three small shops are only written while they're open
         });
     }
@@ -1497,22 +1586,26 @@
         requestAnimationFrame(frame);
     }
 
-    /** For someone who was away for a while: how long, what the drones did meanwhile, and what's waiting. */
+    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, and what's waiting. */
     function welcomeBack() {
         const now = clock();
         const away = now - state.lastAction;
         const before = { ...state.droneDone };
-        R.advance(state, now); // the drones' work until now, which the server doesn't do until a move comes
+        const traded = { ...state.traded };
+        R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
         const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered']]
             .filter(([job]) => state.droneDone[job] > before[job]).map(([job, verb]) => `${verb} ${plural(state.droneDone[job] - before[job], 'time')}`);
         const drones = did.length ? ` Your drones ${LIST.format(did)}.` : '';
+        const [sold, got, spent] = ['sold', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);
+        const deals = [sold ? `sold ${plural(sold, 'crop')} for ${plural(got, 'coin')}` : '', spent ? `spent ${plural(spent, 'coin')} on seeds and fertiliser` : ''].filter(Boolean);
+        const trader = deals.length ? ` Your Auto Trader ${LIST.format(deals)}.` : '';
         const ripe = state.tiles.filter((tile, i) => tile && R.isRipe(state, i, now)).length;
         const growing = state.tiles.filter((tile) => tile && tile.crop !== null).length - ripe;
         let waiting = 'Your soil is ready for something new.';
         if (ripe) waiting = `${plural(ripe, 'crop')} got ripe while you were away.`;
         else if (growing) waiting = `${plural(growing, 'crop')} ${growing === 1 ? 'is' : 'are'} still growing.`;
-        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
+        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${trader} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
     }
 
     const [leftKeys, left] = readRuns();
