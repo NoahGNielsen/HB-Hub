@@ -133,7 +133,7 @@ $tableSpots = [ // the betting board, in the order it's laid out: [name, what it
             <ol class="bac-seats" data-bac-seats></ol>
         </section>
 
-        <section class="bac-controls" aria-label="Your bets">
+        <section class="card bac-controls" aria-label="Your bets">
             <p class="bac-message" role="alert" data-bac-message></p>
 
             <div class="bac-panel" data-bac-panel="bet" hidden>
@@ -188,13 +188,13 @@ $tableSpots = [ // the betting board, in the order it's laid out: [name, what it
             </div>
         </section>
 
-        <details class="bac-rules casino-card">
+        <details class="bac-rules card card-game">
             <summary>Rules</summary>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/baccarat/rules.php'; ?>
         </details>
 
         <?php if (!$tableIsSolo): ?>
-            <dialog class="bac-dialog bac-invite" aria-labelledby="bac-invite-title" data-bac-invite-dialog>
+            <dialog class="card bac-dialog bac-invite" aria-labelledby="bac-invite-title" data-bac-invite-dialog>
                 <h2 id="bac-invite-title">Invite people</h2>
                 <p>
                     <?php if ($room['roomType'] === HBHUB_BACCARAT_ROOM_INVITE): ?>
@@ -203,7 +203,7 @@ $tableSpots = [ // the betting board, in the order it's laid out: [name, what it
                     They get a notification, and join from the Baccarat page.
                 </p>
                 <label class="casino-label" for="bac-invite-search">Find people</label>
-                <input type="search" id="bac-invite-search" class="casino-input" placeholder="Search by name" autocomplete="off" data-bac-invite-search>
+                <input type="search" id="bac-invite-search" class="input input-compact input-solid" placeholder="Search by name" autocomplete="off" data-bac-invite-search>
                 <ul class="bac-invite-list" data-bac-invite-list></ul>
                 <p class="bac-hint" role="status" data-bac-invite-status></p>
                 <div class="bac-panel-actions">
@@ -212,7 +212,7 @@ $tableSpots = [ // the betting board, in the order it's laid out: [name, what it
             </dialog>
         <?php endif; ?>
 
-        <dialog class="bac-dialog" aria-labelledby="bac-leave-title" data-bac-leave-dialog>
+        <dialog class="card bac-dialog" aria-labelledby="bac-leave-title" data-bac-leave-dialog>
             <h2 id="bac-leave-title">Leave the table?</h2>
             <p data-bac-leave-text></p>
             <div class="bac-panel-actions">
