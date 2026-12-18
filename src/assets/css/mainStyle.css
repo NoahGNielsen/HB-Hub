@@ -729,6 +729,33 @@ html:not(.home) #main-content {
   flex: none;
 }
 
+/* Compact game controls, including dynamically created lobby and table actions. */
+.btn-game {
+  padding: var(--space-2-5) var(--space-4-5);
+  border-width: calc(2 * var(--space-px));
+  border-radius: var(--radius-control);
+}
+
+.btn-game.btn-secondary {
+  border-color: transparent;
+  background: var(--background);
+}
+
+.btn-game.btn-secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8%, var(--background));
+}
+
+.btn-game:where(.btn-icon) {
+  width: calc(var(--target-min) - 2 * var(--space-px));
+  height: calc(var(--target-min) - 2 * var(--space-px));
+  padding: 0;
+}
+
+.btn-game:where(.btn-sm) {
+  padding: var(--space-1-5) var(--space-3);
+  font-size: var(--font-caption);
+}
+
 .btn-pill {
   padding: calc(var(--space-2-5) - var(--space-px)) var(--space-4-5);
   border-radius: var(--radius-pill);

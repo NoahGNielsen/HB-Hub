@@ -352,7 +352,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                     </div>
                     <div class="casino-home-daily-action">
                         <?php // aria-disabled, not disabled: it stays focusable once pressed, and its description says when it's ready ?>
-                        <button type="button" class="casino-btn casino-btn-primary" aria-disabled="<?= $casinoDaily['ready'] ? 'false' : 'true' ?>"
+                        <button type="button" class="btn btn-compact btn-game btn-primary" aria-disabled="<?= $casinoDaily['ready'] ? 'false' : 'true' ?>"
                                 aria-describedby="casino-daily-timer" data-casino-claim>Collect daily chips</button>
                         <p class="casino-home-daily-timer" id="casino-daily-timer" role="timer" data-casino-daily-timer>
                             <?= $casinoDaily['ready'] ? 'Your daily chips are ready.' : 'Next daily chips in ' . casinoCountdown($casinoDaily['seconds']) ?>
@@ -419,7 +419,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
             <section class="casino-card casino-home-top" aria-labelledby="casino-top-title">
                 <div class="casino-home-section-head">
                     <h2 id="casino-top-title">Top players</h2>
-                    <a class="casino-btn" href="/casino/leaderboard">Full leaderboard</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="/casino/leaderboard">Full leaderboard</a>
                 </div>
                 <?php if ($casinoBoard === []): ?>
                     <p class="casino-hint">Nobody has played in the casino yet. Be the first!</p>

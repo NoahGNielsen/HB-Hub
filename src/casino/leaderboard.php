@@ -95,7 +95,7 @@ function leaderboardNetCell(?int $net, string $class = ''): string
 
         <nav class="casino-board-links" aria-label="Each game's leaderboard">
             <?php foreach (LEADERBOARD_GAMES as $name => $url): ?>
-                <a class="casino-btn" href="<?= $url ?>"><?= $name ?></a>
+                <a class="btn btn-compact btn-game btn-secondary" href="<?= $url ?>"><?= $name ?></a>
             <?php endforeach; ?>
         </nav>
 
