@@ -67,6 +67,10 @@
   flex: 1;
 }
 
+.snake-speed select {
+  width: auto;
+}
+
 .snake-speed select,
 .snake-pause {
   padding: 6px 10px;

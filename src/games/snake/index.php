@@ -97,7 +97,7 @@ if ($guestGame === null) {
                 <span class="snake-bar-gap"></span>
                 <label class="snake-speed">
                     <span class="games-visually-hidden">Speed</span>
-                    <select data-snake-speed>
+                    <select class="input" data-snake-speed>
                         <option value="slow">Slow</option>
                         <option value="normal" selected>Normal</option>
                         <option value="fast">Fast</option>
@@ -117,7 +117,7 @@ if ($guestGame === null) {
             </div>
         </div>
 
-        <section class="casino-card casino-rules" aria-labelledby="snake-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="snake-rules-title">
             <h2 id="snake-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/snake/rules.php'; ?>
         </section>

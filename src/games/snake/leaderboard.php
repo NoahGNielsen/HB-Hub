@@ -116,7 +116,7 @@ function leaderboardSortUrl(string $speedKey, string $column, string $sort, stri
             <?php endforeach; ?>
         </nav>
 
-        <section class="casino-card casino-board" aria-label="<?= $speedName ?> leaderboard">
+        <section class="card card-game casino-board" aria-label="<?= $speedName ?> leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has played on <?= $speedName ?> yet. <a href="/games/snake/">Be the first!</a></p>
             <?php else: ?>
