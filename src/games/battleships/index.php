@@ -19,7 +19,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="fleet-page">
         <div id="fleet-lobby" class="lobby lobby-battleships">
-            <a class="lobby-back" href="/games/">&larr; Games</a>
+            <a class="lobby-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
             <header class="lobby-hero">
                 <div class="lobby-hero-icon" aria-hidden="true">
                     <svg viewBox="0 0 64 64" fill="currentColor">
@@ -148,13 +148,10 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
             <div id="fleet-game" hidden>
                 <div class="fleet-status">
                     <button id="fleet-sound" type="button" aria-label="Sound" title="Sound" aria-pressed="true">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M11 5 6 9H2v6h4l5 4V5z"/>
-                            <path class="sound-on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
-                            <path class="sound-off" d="m22 9-6 6m0-6 6 6"/>
-                        </svg>
+                        <?= hbHubIcon('sound-on', 'sound-on') ?>
+                        <?= hbHubIcon('sound-off', 'sound-off') ?>
                     </button>
-                    <a class="casino-back" href="/games/">&larr; Games</a>
+                    <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
                     <h2 aria-live="polite"></h2>
                     <p id="fleet-log"></p>
                     <p id="fleet-shots" aria-live="polite"></p>
@@ -172,7 +169,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                     <div id="fleet-setup">
                         <ul id="fleet-roster"></ul>
                         <div id="fleet-dock">
-                            <button id="fleet-rotate" class="turn-arrow" aria-label="Rotate next ship" title="Rotate next ship (R)" aria-keyshortcuts="R">↻</button>
+                            <button id="fleet-rotate" class="turn-arrow" aria-label="Rotate next ship" title="Rotate next ship (R)" aria-keyshortcuts="R"><?= hbHubIcon('rotate') ?></button>
                             <div id="fleet-sample"></div>
                         </div>
                         <p id="fleet-guide"></p>

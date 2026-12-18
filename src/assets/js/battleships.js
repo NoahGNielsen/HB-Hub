@@ -338,7 +338,7 @@
         const arrow = document.createElement('button');
         arrow.className = 'turn-arrow';
         arrow.dataset.ship = index;
-        arrow.textContent = '↻';
+        arrow.classList.add('ui-rotate');
         arrow.title = 'Rotate ' + sizes[index] + '-square ship (R)';
         arrow.setAttribute('aria-label', arrow.title);
         arrow.setAttribute('aria-keyshortcuts', 'R');
@@ -653,7 +653,8 @@
             const names = sizes.length === 5 ? shipNames : sizes.map(n => n + '-square ship');
             get('roster').replaceChildren(...sizes.map((size, k) => {
                 const item = document.createElement('li');
-                item.textContent = (lines[k] ? '✓ ' : '') + names[k] + ' · ' + size;
+                item.classList.toggle('ui-check', Boolean(lines[k]));
+                item.textContent = names[k] + ' · ' + size;
                 if (k === lines.length) item.setAttribute('aria-current', 'step');
                 return item;
             }));
