@@ -1267,7 +1267,7 @@
 }
 
 /* Narrow phones: the compass goes under the colors */
-@media (max-width: 420px) {
+@media (max-width: 600px) {
   .settings-banner-colors {
     flex-direction: column;
     align-items: stretch;
@@ -1879,7 +1879,7 @@
 }
 
 /* Small screens: the list or a panel, not both. The panel has "‹ Settings" back to the list. */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .settings.settings-page.settings-app {
     margin-top: var(--space-6);
     grid-template-columns: minmax(0, 1fr);
@@ -1965,7 +1965,7 @@
 /* ---------- Smaller screens ---------- */
 
 /* The menu becomes a row of links across the top, under the top bar, that scrolls sideways */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .settings.settings-page {
     --settings-menu-row-h: 56px;
     margin-top: 0;
