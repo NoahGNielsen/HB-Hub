@@ -40,7 +40,7 @@ $slopeGame = hbHubSlopeNew(hbHubDatabase(), (int) $hbHubUser['userId']);
             <h1>Slope</h1>
             <div class="slope-title-actions">
                 <!-- slope.js sets aria-pressed (which picks the icon shown) and the title -->
-                <button type="button" class="casino-btn slope-sound" aria-label="Sound" title="Sound" aria-pressed="true" data-slope-sound>
+                <button type="button" class="btn btn-compact btn-game btn-secondary slope-sound" aria-label="Sound" title="Sound" aria-pressed="true" data-slope-sound>
                     <svg class="slope-sound-icon slope-sound-on" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
                     </svg>
@@ -48,7 +48,7 @@ $slopeGame = hbHubSlopeNew(hbHubDatabase(), (int) $hbHubUser['userId']);
                         <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>
                     </svg>
                 </button>
-                <a class="casino-btn" href="/games/slope/leaderboard">Leaderboard</a>
+                <a class="btn btn-compact btn-game btn-secondary" href="/games/slope/leaderboard">Leaderboard</a>
             </div>
         </div>
         <p class="casino-hint" data-slope-note aria-live="polite" hidden></p>
