@@ -13,7 +13,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">403</p>
         <h1>Adgang nægtet</h1>
         <p class="status-message">Du har ikke tilladelse til at se denne side.<br>Enten er du ikke logget ind, eller din konto har ikke de nødvendige rettigheder.</p>

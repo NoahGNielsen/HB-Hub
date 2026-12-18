@@ -2,10 +2,7 @@
 .status-page {
   max-width: 480px;
   margin: 80px auto;
-  padding: 40px 28px;
-  box-sizing: border-box;
-  border-radius: var(--radius);
-  background: var(--secondary);
+  padding: calc(2 * var(--space-5)) calc(var(--space-4) + var(--space-3));
   text-align: center;
   animation: status-page-in 0.3s ease;
 }
@@ -45,7 +42,7 @@
 @media (max-width: 520px) {
   .status-page {
     margin: 40px 16px;
-    padding: 32px 20px;
+    padding: var(--space-8) var(--space-5);
   }
 }
 

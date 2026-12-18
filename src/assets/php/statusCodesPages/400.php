@@ -13,7 +13,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">400</p>
         <h1>Ugyldig forespørgsel</h1>
         <p class="status-message">Serveren kunne ikke forstå forespørgslen. Tjek adressen, og prøv igen.</p>

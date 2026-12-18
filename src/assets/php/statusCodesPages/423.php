@@ -13,7 +13,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">423</p>
         <h1>Låst</h1>
         <p class="status-message">Det her er låst og kan ikke ændres lige nu. Prøv igen senere.</p>

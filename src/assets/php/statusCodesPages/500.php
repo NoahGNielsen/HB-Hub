@@ -13,7 +13,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">500</p>
         <h1>Noget gik galt</h1>
         <p class="status-message">Noget gik galt hos os. Prøv igen senere.</p>

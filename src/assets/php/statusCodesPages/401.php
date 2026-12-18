@@ -13,7 +13,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">401</p>
         <h1>Ikke logget ind</h1>
         <p class="status-message">Du skal logge ind for at se denne side.</p>

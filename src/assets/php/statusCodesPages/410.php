@@ -13,7 +13,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">410</p>
         <h1>Siden er fjernet</h1>
         <p class="status-message">Denne side er fjernet for altid og kommer ikke tilbage.</p>
