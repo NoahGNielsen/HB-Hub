@@ -223,7 +223,7 @@ function slotsHistoryLabel(array $spin): string
             </div>
         </section>
 
-        <section class="sl-side casino-card" aria-labelledby="sl-history-title">
+        <section class="sl-side card card-game" aria-labelledby="sl-history-title">
             <h2 class="sl-label" id="sl-history-title">Your last spins</h2>
             <ol class="sl-history" data-sl-history>
                 <?php foreach ($slotsHistory as $slotsSpin): ?>
@@ -237,7 +237,7 @@ function slotsHistoryLabel(array $spin): string
             <p class="sl-hint" data-sl-history-empty<?= $slotsHistory !== [] ? ' hidden' : '' ?>>No spins yet.</p>
         </section>
 
-        <details class="sl-rules casino-card">
+        <details class="sl-rules card card-game">
             <summary>Rules and pay table</summary>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/slots/rules.php'; ?>
         </details>
