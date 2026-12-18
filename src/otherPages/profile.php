@@ -128,7 +128,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
         <?php if ($profileBack !== null): ?>
             <a class="profile-back" href="<?= htmlspecialchars($profileBack[0]) ?>">&larr; Back to <?= htmlspecialchars($profileBack[1]) ?></a>
         <?php endif; ?>
-        <article class="profile-card" aria-labelledby="profile-name">
+        <article class="card card-flush" aria-labelledby="profile-name">
             <!-- The banner: a picture, a GIF from Giphy, or the colors they picked as "#a1b2c3 #d4e5f6 90" (profile.js
                  paints them). Without any, the site's own colors from profile.css. -->
             <div class="profile-banner"<?= $profileBannerSrc === null && $profileBannerGif === null && $profileGradient !== null ? ' data-profile-gradient="' . htmlspecialchars(implode(' ', $profileGradient)) . '"' : '' ?>>
@@ -265,7 +265,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
         <?php if ($profileIsOwn): ?>
             <!-- The status popup (the same fields as in settings). data-open opens it straight away, when saving it went wrong. -->
-            <dialog class="profile-dialog" aria-labelledby="profile-status-heading" data-status-dialog<?= $profileStatusError !== null ? ' data-open' : '' ?>>
+            <dialog class="card profile-dialog" aria-labelledby="profile-status-heading" data-status-dialog<?= $profileStatusError !== null ? ' data-open' : '' ?>>
                 <form class="profile-dialog-form" action="/profile" method="post">
                     <input type="hidden" name="action" value="status">
                     <div class="profile-dialog-header">
@@ -275,10 +275,10 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
                     <div class="profile-status-row">
                         <label class="profile-visually-hidden" for="profile-status-emoji">Status emoji</label>
-                        <input type="text" id="profile-status-emoji" class="profile-status-emoji-input" name="statusEmoji" maxlength="16"
+                        <input type="text" id="profile-status-emoji" class="input input-compact profile-status-emoji-input" name="statusEmoji" maxlength="16"
                                placeholder="😀" autocomplete="off" value="<?= htmlspecialchars($profileStatusEmoji) ?>" data-status-emoji>
                         <label class="profile-visually-hidden" for="profile-status-text">Status text</label>
-                        <textarea id="profile-status-text" name="statusText" maxlength="<?= HBHUB_PROFILE_STATUS_TEXT_MAX ?>" rows="2"
+                        <textarea class="input input-compact" id="profile-status-text" name="statusText" maxlength="<?= HBHUB_PROFILE_STATUS_TEXT_MAX ?>" rows="2"
                                   placeholder="What are you up to?" aria-describedby="profile-status-hint" data-status-text
                                   data-max-lines="<?= HBHUB_PROFILE_STATUS_LINES_MAX ?>"><?= htmlspecialchars($profileStatusText) ?></textarea>
                     </div>
@@ -286,7 +286,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
                     <div class="profile-status-clear">
                         <label for="profile-status-clear">Clear after</label>
-                        <select id="profile-status-clear" name="statusClearAfter">
+                        <select class="input input-compact" id="profile-status-clear" name="statusClearAfter">
                             <?= hbHubProfileStatusClearOptions($profileStatus, $profileStatusClearAfter) ?>
                         </select>
                     </div>

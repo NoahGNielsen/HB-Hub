@@ -28,10 +28,8 @@
   opacity: 1;
 }
 
-.profile-card {
+.profile > .card-flush {
   overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--secondary);
 }
 
 /* Without a picture or colors of their own (or without JS), the site's own orange into purple */
@@ -398,10 +396,7 @@ a.profile-status:focus-visible {
   width: min(460px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0;
-  box-sizing: border-box;
   border: none;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
 }
@@ -460,23 +455,12 @@ a.profile-status:focus-visible {
   gap: 8px;
 }
 
-.profile-dialog input[type="text"],
-.profile-dialog select,
-.profile-dialog textarea {
-  padding: 10px 12px;
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
-  border-radius: 10px;
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
+.profile-dialog .input {
+  width: auto;
 }
 
-.profile-dialog input[type="text"]:focus,
-.profile-dialog select:focus,
-.profile-dialog textarea:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+.profile-dialog .input:not(:focus, :hover) {
+  border-color: color-mix(in srgb, var(--text) 16%, transparent);
 }
 
 .profile-dialog input.profile-status-emoji-input {
