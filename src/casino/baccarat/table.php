@@ -88,10 +88,10 @@ $tableSpots = [ // the betting board, in the order it's laid out: [name, what it
                         <strong class="bac-code-value"><?= htmlspecialchars($room['roomCode']) ?></strong>
                         <span class="bac-code-copied" data-bac-code-copied aria-live="polite"></span>
                     </button>
-                    <button type="button" class="casino-btn" data-bac-invite hidden>Invite</button>
-                    <button type="button" class="casino-btn" data-bac-sit-out hidden>Sit out</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bac-invite hidden>Invite</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bac-sit-out hidden>Sit out</button>
                 <?php endif; ?>
-                <button type="button" class="casino-btn" data-bac-leave>Leave table</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-bac-leave>Leave table</button>
             </div>
         </div>
         <?php if ($guestGame !== null): ?>
@@ -161,9 +161,9 @@ $tableSpots = [ // the betting board, in the order it's laid out: [name, what it
                     <?php endif; ?>
                 </div>
                 <div class="bac-panel-actions">
-                    <button type="button" class="casino-btn" data-bac-bet-clear>Clear</button>
-                    <button type="button" class="casino-btn" data-bac-bet-double>&times;2</button>
-                    <button type="button" class="casino-btn casino-btn-primary" data-bac-bet-place>Place bets</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bac-bet-clear>Clear</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bac-bet-double>&times;2</button>
+                    <button type="button" class="btn btn-compact btn-game btn-primary" data-bac-bet-place>Place bets</button>
                 </div>
                 <p class="bac-hint" data-bac-broke hidden>
                     <?php if ($guestGame !== null): ?>
@@ -179,7 +179,7 @@ $tableSpots = [ // the betting board, in the order it's laid out: [name, what it
                 <ul class="bac-bet-list" data-bac-placed-list></ul>
                 <p class="bac-hint" data-bac-placed-hint></p>
                 <div class="bac-panel-actions">
-                    <button type="button" class="casino-btn" data-bac-bet-take-back>Take back</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bac-bet-take-back>Take back</button>
                 </div>
             </div>
 
@@ -207,7 +207,7 @@ $tableSpots = [ // the betting board, in the order it's laid out: [name, what it
                 <ul class="bac-invite-list" data-bac-invite-list></ul>
                 <p class="bac-hint" role="status" data-bac-invite-status></p>
                 <div class="bac-panel-actions">
-                    <button type="button" class="casino-btn" data-bac-invite-close>Done</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bac-invite-close>Done</button>
                 </div>
             </dialog>
         <?php endif; ?>
@@ -216,8 +216,8 @@ $tableSpots = [ // the betting board, in the order it's laid out: [name, what it
             <h2 id="bac-leave-title">Leave the table?</h2>
             <p data-bac-leave-text></p>
             <div class="bac-panel-actions">
-                <button type="button" class="casino-btn" data-bac-leave-cancel>Stay</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-bac-leave-confirm>Leave</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-bac-leave-cancel>Stay</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-bac-leave-confirm>Leave</button>
             </div>
         </dialog>
     </main>
