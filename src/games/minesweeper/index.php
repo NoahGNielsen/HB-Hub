@@ -54,7 +54,7 @@ if ($guestGame === null) {
         <div class="casino-title-row">
             <h1>Minesweeper</h1>
             <?php if ($guestGame === null): ?>
-                <a class="casino-btn" href="/games/minesweeper/leaderboard" data-minesweeper-leaderboard>Leaderboard</a>
+                <a class="btn btn-compact btn-game btn-secondary" href="/games/minesweeper/leaderboard" data-minesweeper-leaderboard>Leaderboard</a>
             <?php endif; ?>
         </div>
         <?php if ($guestGame !== null): ?>

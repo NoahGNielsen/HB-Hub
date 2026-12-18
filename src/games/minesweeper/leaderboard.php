@@ -118,7 +118,7 @@ function leaderboardSortUrl(string $sizeKey, string $column, string $sort, strin
 
         <nav class="casino-board-links" aria-label="Difficulty">
             <?php foreach (HBHUB_MINESWEEPER_SIZES as $info): ?>
-                <a class="casino-btn<?= $info['key'] === $sizeKey ? ' casino-btn-primary' : '' ?>"
+                <a class="btn btn-compact btn-game <?= $info['key'] === $sizeKey ? 'btn-primary' : 'btn-secondary' ?>"
                    href="?<?= htmlspecialchars(http_build_query(['size' => $info['key'], 'sort' => $sort, 'dir' => $dir])) ?>"<?= $info['key'] === $sizeKey ? ' aria-current="page"' : '' ?>><?= $info['name'] ?></a>
             <?php endforeach; ?>
         </nav>
