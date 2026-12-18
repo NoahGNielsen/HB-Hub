@@ -757,7 +757,7 @@
 }
 
 /* One column: the name and buttons, then the board, then the panels */
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
   .ch-layout {
     grid-template-columns: minmax(0, min(900px, max(320px, calc(100dvh - var(--nav-top-h, 60px) - 170px))));
     grid-template-rows: auto;
