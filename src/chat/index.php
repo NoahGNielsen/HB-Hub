@@ -2019,13 +2019,13 @@ function chatPinItem(array $openChat, int $userId, array $pin): void
                                 <p class="chat-pin-text<?= $isLabel ? ' is-deleted' : '' ?>"><?= htmlspecialchars($preview) ?></p>
                                 <span class="chat-pin-bottom">
                                     <span class="chat-pin-by">Pinned by <?= htmlspecialchars($pinnedByName) ?> &middot; <?= chatMessageTime($pin['messagePinnedTimestamp']) ?></span>
-                                    <a class="chat-btn" href="#message-<?= $messageId ?>" data-pin-jump="<?= $messageId ?>">Jump</a>
+                                    <a class="btn btn-compact btn-secondary" href="#message-<?= $messageId ?>" data-pin-jump="<?= $messageId ?>">Jump</a>
                                     <?php if ($canUnpin): ?>
                                         <form action="/chat/" method="post">
                                             <input type="hidden" name="action" value="unpin">
                                             <input type="hidden" name="chat" value="<?= (int) $openChat['chatId'] ?>">
                                             <input type="hidden" name="pins" value="1">
-                                            <button type="submit" class="chat-btn is-danger" name="message" value="<?= $messageId ?>">Unpin</button>
+                                            <button type="submit" class="btn btn-compact btn-secondary is-danger" name="message" value="<?= $messageId ?>">Unpin</button>
                                         </form>
                                     <?php endif; ?>
                                 </span>
@@ -2102,10 +2102,10 @@ function chatRequestItem(array $request): void
                                 </span>
                                 <form class="chat-request-answer" action="/chat/" method="post">
                                     <input type="hidden" name="chat" value="<?= $request['chatId'] ?>">
-                                    <button type="submit" class="chat-btn is-danger" name="action" value="block"
+                                    <button type="submit" class="btn btn-compact btn-secondary is-danger" name="action" value="block"
                                             title="Decline, and stop <?= $isGroup ? 'whoever added you' : 'them' ?> sending you new requests">Block</button>
-                                    <button type="submit" class="chat-btn" name="action" value="decline">Decline</button>
-                                    <button type="submit" class="chat-new-btn" name="action" value="accept">Accept</button>
+                                    <button type="submit" class="btn btn-compact btn-secondary" name="action" value="decline">Decline</button>
+                                    <button type="submit" class="btn btn-compact btn-primary" name="action" value="accept">Accept</button>
                                 </form>
                             </li>
     <?php
@@ -2438,9 +2438,9 @@ if ($isPoll) {
             </form>
 
             <div class="chat-actions">
-                <button type="button" class="chat-new-btn" data-new-chat-open>New chat</button>
+                <button type="button" class="btn btn-compact btn-primary" data-new-chat-open>New chat</button>
                 <!-- Hidden while there are no message requests, chat.js polling shows it when one comes in -->
-                <button type="button" class="chat-requests-btn" data-requests-open
+                <button type="button" class="btn btn-compact btn-icon btn-secondary" data-requests-open
                         aria-label="Message requests (<?= count($chatRequests) ?>)" title="Message requests"<?= $chatRequests === [] ? ' hidden' : '' ?>>
                     <img src="/assets/images/icons/notification.png" alt="">
                     <span class="chat-requests-count" aria-hidden="true" data-requests-count><?= count($chatRequests) > 9 ? '9+' : count($chatRequests) ?></span>
@@ -2506,7 +2506,7 @@ if ($isPoll) {
                         <h2 class="chat-window-title"><?= htmlspecialchars($openChat['chatTitle']) ?></h2>
                     <?php endif; ?>
                     <!-- The pin opens the Pinned messages popup (chat.js), in every chat -->
-                    <button type="button" class="chat-icon-btn chat-pins-btn" aria-label="Pinned messages (<?= count($openChatPins) ?>)"
+                    <button type="button" class="btn btn-compact btn-icon btn-secondary" aria-label="Pinned messages (<?= count($openChatPins) ?>)"
                             title="Pinned messages" aria-haspopup="dialog" data-pins-open>
                         <img src="/assets/images/icons/pin.svg" alt="">
                     </button>
@@ -2514,12 +2514,12 @@ if ($isPoll) {
                         <!-- Groups: the person with a plus opens the Add to chat popup (any member can add people, but not
                              to a class chat), the person button the Members popup (chat.js) -->
                         <?php if ($openChat['chatClassKey'] === null): ?>
-                        <button type="button" class="chat-icon-btn chat-add-btn" aria-label="Add to chat" title="Add to chat"
+                        <button type="button" class="btn btn-compact btn-icon btn-secondary" aria-label="Add to chat" title="Add to chat"
                                 aria-haspopup="dialog" data-add-open>
                             <img src="/assets/images/icons/addUser.svg" alt="">
                         </button>
                         <?php endif; ?>
-                        <button type="button" class="chat-icon-btn chat-members-btn" aria-label="Members (<?= count($openChatMembers) ?>)"
+                        <button type="button" class="btn btn-compact btn-icon btn-secondary" aria-label="Members (<?= count($openChatMembers) ?>)"
                                 title="Members" aria-haspopup="dialog" data-members-open>
                             <img src="/assets/images/icons/members.svg" alt="">
                         </button>
@@ -2611,7 +2611,7 @@ if ($isPoll) {
                          the tickets popup, Files picks some to send. Files is greyed out while new attachments can't be sent.
                          Voice message is coming soon. -->
                     <div class="chat-attach">
-                        <button type="button" class="chat-icon-btn" aria-label="Attach" title="Attach"
+                        <button type="button" class="btn btn-compact btn-icon btn-ghost" aria-label="Attach" title="Attach"
                                 aria-haspopup="menu" aria-expanded="false" aria-controls="chat-attach-menu" data-attach-open>
                             <img src="/assets/images/icons/addFile.svg" alt="">
                         </button>
@@ -2640,7 +2640,7 @@ if ($isPoll) {
                               placeholder="Message <?= htmlspecialchars($openChat['chatTitle']) ?>"></textarea>
                     <!-- Emoji picker: a popup above the button, filled by chat.js. Hidden on phones, which have emoji on their keyboard. -->
                     <div class="chat-emoji">
-                        <button type="button" class="chat-icon-btn" aria-label="Emoji" title="Emoji"
+                        <button type="button" class="btn btn-compact btn-icon btn-ghost" aria-label="Emoji" title="Emoji"
                                 aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-emoji-picker" data-emoji-open>
                             <img src="/assets/images/icons/smiley.svg" alt="">
                         </button>
@@ -2652,11 +2652,11 @@ if ($isPoll) {
                     <?php if ($chatGifsEnabled): ?>
                         <!-- Set by the GIF picker (chat.js), which then sends the form -->
                         <input type="hidden" name="gif" value="" autocomplete="off" data-gif-input>
-                        <button type="button" class="chat-icon-btn" aria-label="Send a GIF" title="GIF" aria-haspopup="dialog" data-gif-open>
+                        <button type="button" class="btn btn-compact btn-icon btn-ghost" aria-label="Send a GIF" title="GIF" aria-haspopup="dialog" data-gif-open>
                             <img src="/assets/images/icons/gif.png" alt="">
                         </button>
                     <?php endif; ?>
-                    <button type="submit" class="chat-send-btn">Send</button>
+                    <button type="submit" class="btn btn-compact btn-primary">Send</button>
                 </form>
             <?php endif; ?>
         </section>
@@ -2686,8 +2686,8 @@ if ($isPoll) {
 
                 <footer class="chat-new-footer">
                     <p class="chat-new-count" data-picked-count></p>
-                    <button type="button" class="chat-btn" data-new-chat-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn" disabled data-new-chat-submit>Start DM</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-new-chat-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary" disabled data-new-chat-submit>Start DM</button>
                 </footer>
             </form>
         </dialog>
@@ -2808,8 +2808,8 @@ if ($isPoll) {
                     <p class="chat-dialog-hint">Enter to save, Shift+Enter for a new line. Right-click the text for formatting.</p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                        <button type="submit" class="chat-new-btn" data-edit-save>Save</button>
+                        <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                        <button type="submit" class="btn btn-compact btn-primary" data-edit-save>Save</button>
                     </footer>
                 </form>
             </dialog>
@@ -2836,8 +2836,8 @@ if ($isPoll) {
                     <p class="chat-dialog-hint is-error" role="alert" hidden data-link-error></p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                        <button type="submit" class="chat-new-btn">Done</button>
+                        <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                        <button type="submit" class="btn btn-compact btn-primary">Done</button>
                     </footer>
                 </form>
             </dialog>
@@ -2858,8 +2858,8 @@ if ($isPoll) {
                     <p class="chat-dialog-quote" data-delete-preview></p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                        <button type="submit" class="chat-new-btn is-danger">Delete message</button>
+                        <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                        <button type="submit" class="btn btn-compact btn-danger">Delete message</button>
                     </footer>
                 </form>
             </dialog>
@@ -2932,20 +2932,20 @@ if ($isPoll) {
                                     <?php endif; ?>
                                     <span class="chat-member-actions">
                                         <?php if (!chatIsMuted($openMembership)): ?>
-                                            <button type="button" class="chat-btn" data-member-nickname-open
+                                            <button type="button" class="btn btn-compact btn-secondary" data-member-nickname-open
                                                     data-member-id="<?= $memberUserId ?>" data-member-username="<?= htmlspecialchars($member['userName']) ?>"
                                                     data-member-nickname="<?= htmlspecialchars($member['memberNickname'] ?? '') ?>"
                                                     aria-label="Give <?= htmlspecialchars($member['memberName']) ?> a nickname">Nickname</button>
                                         <?php endif; ?>
                                         <?php if ($memberCanKick): ?>
                                             <?php if ($memberRole === HBHUB_CHAT_ROLE_MEMBER && $member['userAcknowledgedJoin']): ?>
-                                                <button type="button" class="chat-btn" data-member-action="makeAdmin"
+                                                <button type="button" class="btn btn-compact btn-secondary" data-member-action="makeAdmin"
                                                         data-member-id="<?= $memberUserId ?>" data-member-name="<?= htmlspecialchars($member['memberName']) ?>">Make admin</button>
                                             <?php elseif ($memberRole === HBHUB_CHAT_ROLE_ADMIN): ?>
-                                                <button type="button" class="chat-btn" data-member-action="removeAdmin"
+                                                <button type="button" class="btn btn-compact btn-secondary" data-member-action="removeAdmin"
                                                         data-member-id="<?= $memberUserId ?>" data-member-name="<?= htmlspecialchars($member['memberName']) ?>">Remove admin</button>
                                             <?php endif; ?>
-                                            <button type="button" class="chat-btn is-danger" data-member-action="kick"
+                                            <button type="button" class="btn btn-compact btn-secondary is-danger" data-member-action="kick"
                                                     data-member-id="<?= $memberUserId ?>" data-member-name="<?= htmlspecialchars($member['memberName']) ?>"
                                                     <?= !$member['userAcknowledgedJoin'] ? 'data-member-invited' : '' ?>>Kick</button>
                                         <?php endif; ?>
@@ -2988,8 +2988,8 @@ if ($isPoll) {
 
                         <footer class="chat-new-footer">
                             <p class="chat-new-count" data-picked-count></p>
-                            <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                            <button type="submit" class="chat-new-btn" disabled data-add-submit>Add</button>
+                            <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                            <button type="submit" class="btn btn-compact btn-primary" disabled data-add-submit>Add</button>
                         </footer>
                     </form>
                 </dialog>
@@ -3014,8 +3014,8 @@ if ($isPoll) {
                         <p class="chat-dialog-hint" data-member-nickname-hint></p>
 
                         <footer class="chat-new-footer chat-dialog-footer">
-                            <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                            <button type="submit" class="chat-new-btn">Save</button>
+                            <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                            <button type="submit" class="btn btn-compact btn-primary">Save</button>
                         </footer>
                     </form>
                 </dialog>
@@ -3036,8 +3036,8 @@ if ($isPoll) {
                             <p class="chat-dialog-text" data-member-confirm-text></p>
 
                             <footer class="chat-new-footer chat-dialog-footer">
-                                <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                                <button type="submit" class="chat-new-btn" data-member-confirm-submit></button>
+                                <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                                <button type="submit" class="btn btn-compact btn-primary" data-member-confirm-submit></button>
                             </footer>
                         </form>
                     </dialog>
@@ -3085,8 +3085,8 @@ if ($isPoll) {
                     </details>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-btn" data-dialog-close>Close</button>
-                        <button type="button" class="chat-new-btn" hidden disabled data-tickets-retry>Send now</button>
+                        <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Close</button>
+                        <button type="button" class="btn btn-compact btn-primary" hidden disabled data-tickets-retry>Send now</button>
                     </footer>
                 </div>
             </dialog>
@@ -3143,8 +3143,8 @@ if ($isPoll) {
                 <p class="chat-dialog-text" data-confirm-text></p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn is-danger" data-confirm-submit></button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-danger" data-confirm-submit></button>
                 </footer>
             </form>
         </dialog>
@@ -3161,8 +3161,8 @@ if ($isPoll) {
                 <dl class="chat-info-list" data-file-info-list></dl>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <a class="chat-btn" href="#" download data-file-info-download>Download</a>
-                    <button type="button" class="chat-btn" data-dialog-close>Close</button>
+                    <a class="btn btn-compact btn-secondary" href="#" download data-file-info-download>Download</a>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Close</button>
                 </footer>
             </div>
         </dialog>
@@ -3179,7 +3179,7 @@ if ($isPoll) {
                 <dl class="chat-info-list" hidden data-info-list></dl>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-btn" data-dialog-close>Close</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Close</button>
                 </footer>
             </div>
         </dialog>
@@ -3203,8 +3203,8 @@ if ($isPoll) {
                 <p class="chat-dialog-hint" data-nickname-hint></p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn">Save</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary">Save</button>
                 </footer>
             </form>
         </dialog>
@@ -3228,8 +3228,8 @@ if ($isPoll) {
                 <p class="chat-dialog-hint">Leave it empty to name the group after its members.</p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn">Save</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary">Save</button>
                 </footer>
             </form>
         </dialog>
@@ -3251,14 +3251,14 @@ if ($isPoll) {
                     <span class="chat-icon-preview" data-icon-preview></span>
                     <input type="file" id="chat-icon-file" class="chat-visually-hidden" name="icon"
                            accept="<?= implode(',', HBHUB_CHAT_ICON_TYPES) ?>" data-icon-file>
-                    <label class="chat-btn" for="chat-icon-file">Choose image</label>
+                    <label class="btn btn-compact btn-secondary" for="chat-icon-file">Choose image</label>
                 </div>
                 <p class="chat-dialog-hint" role="status" data-icon-status></p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="submit" class="chat-btn is-danger chat-icon-remove" name="remove" value="1" data-icon-remove>Remove icon</button>
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn" disabled data-icon-save>Save</button>
+                    <button type="submit" class="btn btn-compact btn-secondary is-danger chat-icon-remove" name="remove" value="1" data-icon-remove>Remove icon</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary" disabled data-icon-save>Save</button>
                 </footer>
             </form>
         </dialog>
@@ -3311,9 +3311,9 @@ if ($isPoll) {
                 </div>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="submit" class="chat-btn is-danger chat-icon-remove" name="remove" value="1" data-background-remove>Reset</button>
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn">Save</button>
+                    <button type="submit" class="btn btn-compact btn-secondary is-danger chat-icon-remove" name="remove" value="1" data-background-remove>Reset</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary">Save</button>
                 </footer>
             </form>
         </dialog>
@@ -3333,8 +3333,8 @@ if ($isPoll) {
                 <p class="chat-link-warning-url" data-link-warning-url></p>
 
                 <footer class="chat-new-footer">
-                    <button type="button" class="chat-btn" data-link-warning-close>Stay here</button>
-                    <a class="chat-new-btn" href="#" target="_blank" rel="noopener nofollow ugc" data-link-warning-open>Open link</a>
+                    <button type="button" class="btn btn-compact btn-secondary" data-link-warning-close>Stay here</button>
+                    <a class="btn btn-compact btn-primary" href="#" target="_blank" rel="noopener nofollow ugc" data-link-warning-open>Open link</a>
                 </footer>
             </div>
         </dialog>
@@ -3349,13 +3349,13 @@ if ($isPoll) {
                 <h2 class="chat-viewer-name" id="chat-viewer-name"><span data-viewer-name></span>
                     <span class="chat-viewer-count" hidden data-viewer-count></span></h2>
                 <div class="chat-viewer-zoom" role="group" aria-label="Zoom">
-                    <button type="button" class="chat-viewer-btn is-icon" aria-label="Zoom out" title="Zoom out (-)" data-viewer-zoom-out>&minus;</button>
+                    <button type="button" class="btn btn-compact btn-ghost btn-icon" aria-label="Zoom out" title="Zoom out (-)" data-viewer-zoom-out>&minus;</button>
                     <span class="chat-viewer-zoom-level" title="How big it's shown, next to its real size" data-viewer-zoom-level></span>
-                    <button type="button" class="chat-viewer-btn is-icon" aria-label="Zoom in" title="Zoom in (+)" data-viewer-zoom-in>+</button>
+                    <button type="button" class="btn btn-compact btn-ghost btn-icon" aria-label="Zoom in" title="Zoom in (+)" data-viewer-zoom-in>+</button>
                 </div>
-                <button type="button" class="chat-viewer-btn" aria-expanded="false" aria-controls="chat-viewer-info" data-viewer-info-open>Info</button>
-                <a class="chat-viewer-btn" href="#" download data-viewer-download>Download</a>
-                <button type="button" class="chat-viewer-btn is-icon" aria-label="Close" title="Close (Esc)" autofocus data-viewer-close>&times;</button>
+                <button type="button" class="btn btn-compact btn-ghost" aria-expanded="false" aria-controls="chat-viewer-info" data-viewer-info-open>Info</button>
+                <a class="btn btn-compact btn-ghost" href="#" download data-viewer-download>Download</a>
+                <button type="button" class="btn btn-compact btn-ghost btn-icon" aria-label="Close" title="Close (Esc)" autofocus data-viewer-close>&times;</button>
             </header>
             <div class="chat-viewer-stage" data-viewer-stage></div>
             <button type="button" class="chat-viewer-nav is-prev" aria-label="Previous picture" title="Previous (←)" hidden data-viewer-prev>&lsaquo;</button>
@@ -3379,7 +3379,7 @@ if ($isPoll) {
                 <p class="chat-dialog-text">It hasn't gone through. Take the link out and try again.</p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-new-btn" data-dialog-close>Okay</button>
+                    <button type="button" class="btn btn-compact btn-primary" data-dialog-close>Okay</button>
                 </footer>
             </div>
         </dialog>
@@ -3400,7 +3400,7 @@ if ($isPoll) {
                     </p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-new-btn" data-dialog-close>Okay</button>
+                        <button type="button" class="btn btn-compact btn-primary" data-dialog-close>Okay</button>
                     </footer>
                 </div>
             </dialog>
@@ -3424,7 +3424,7 @@ if ($isPoll) {
                     <p class="chat-dialog-text">It hasn't been given. Change it and try again.</p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-new-btn" data-dialog-close>Okay</button>
+                        <button type="button" class="btn btn-compact btn-primary" data-dialog-close>Okay</button>
                     </footer>
                 </div>
             </dialog>

@@ -646,6 +646,21 @@ html:not(.home) #main-content {
   transform: translateY(-50%);
 }
 
+/* Square icon buttons can be painted smaller than their touch target. */
+.btn-icon {
+  flex: none;
+  width: var(--target-min);
+  aspect-ratio: 1;
+  padding: 0;
+}
+
+.btn-compact.btn-icon::after {
+  inset-inline: auto;
+  left: 50%;
+  width: var(--target-min);
+  transform: translate(-50%, -50%);
+}
+
 .btn[hidden] {
   display: none;
 }
