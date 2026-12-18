@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="settings">
         <h1>Feedback</h1>
 
-        <section class="settings-card" id="feedback" aria-labelledby="feedback-heading">
+        <section class="card settings-card" id="feedback" aria-labelledby="feedback-heading">
             <h2 id="feedback-heading">Tell the admins</h2>
             <p class="settings-intro">
                 Found a bug, have an idea, or is there something you'd like changed? Write it here. Only the site admins
@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
                 <div class="settings-field">
                     <label class="settings-label" for="feedback-message">Your feedback</label>
-                    <textarea id="feedback-message" name="message" maxlength="<?= HBHUB_FEEDBACK_MAX ?>" rows="7" required
+                    <textarea class="input input-compact" id="feedback-message" name="message" maxlength="<?= HBHUB_FEEDBACK_MAX ?>" rows="7" required
                               aria-describedby="feedback-message-hint"><?= htmlspecialchars($feedbackMessage) ?></textarea>
                     <p class="settings-hint" id="feedback-message-hint">
                         Up to <?= number_format(HBHUB_FEEDBACK_MAX) ?> characters. For a bug, it helps to say what you did and what went wrong.
