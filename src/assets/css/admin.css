@@ -4,8 +4,8 @@
 .admin-link:focus-visible,
 .admin-list-link:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: var(--space-0-5);
+  border-radius: var(--radius-xs);
 }
 
 /* A user's or chat's name in a table, going to their admin panel */
@@ -24,14 +24,14 @@
 .admin-header {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 .admin-header-text {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .admin-header h1 {
@@ -39,15 +39,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  font-size: 1.8rem;
+  gap: var(--space-2) var(--space-3);
+  font-size: calc(var(--font-base) * 1.8);
   overflow-wrap: anywhere;
 }
 
 .admin-header-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Download all data: a button that opens a small menu under it with what to take along */
@@ -74,40 +74,40 @@
 
 .admin-export-menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--space-1-5));
   left: 0;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: min(320px, calc(100vw - 32px));
-  padding: 14px;
+  gap: var(--space-2-5);
+  width: min(320px, calc(100vw - var(--space-8)));
+  padding: var(--space-3-5);
   border: 1px solid var(--settings-line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--secondary);
-  box-shadow: 0 8px 24px color-mix(in srgb, #000 25%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--black) 25%, transparent);
 }
 
 .settings-status.admin-status-banned,
 .settings-status.admin-status-deleted {
   background: var(--settings-danger);
-  color: #fff;
+  color: var(--white);
 }
 
 .settings-status.admin-status-locked {
-  background: #e8a317;
-  color: #1a1d23;
+  background: var(--caution);
+  color: var(--playing-card-black);
 }
 
 /* Ghost banned, and the ghosts they left: messages and invites only they can see (assets/php/chat.php) */
 .settings-status.admin-status-ghost {
-  background: #6a4bd6;
-  color: #fff;
+  background: var(--banner-violet);
+  color: var(--white);
 }
 
 /* A deleted account or chat, or a site admin: nothing to change */
 .admin-overview-notice {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 /* Information: label above value, as many columns as fit */
@@ -115,29 +115,29 @@
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 14px 20px;
+  gap: var(--space-3-5) var(--space-5);
 }
 
 .admin-details dt {
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 700;
   opacity: 0.7;
 }
 
 .admin-details dd {
-  margin: 2px 0 0;
+  margin: var(--space-0-5) 0 0;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .admin-details + .settings-label {
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
 }
 
 .admin-bio {
-  margin: 6px 0 0;
-  padding: 10px 14px;
-  border-radius: 10px;
+  margin: var(--space-1-5) 0 0;
+  padding: var(--space-2-5) var(--space-3-5);
+  border-radius: var(--radius-control);
   background: var(--background);
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -145,7 +145,7 @@
 
 /* The bio under the status */
 .admin-bio + .settings-label {
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
 }
 
 /* A user's banner picture over its Remove buttons (an <img>, or the <canvas> jxlImages.js draws it in), cut like on
@@ -154,8 +154,8 @@
   display: block;
   width: 100%;
   aspect-ratio: 3 / 1;
-  margin: 0 0 12px;
-  border-radius: 12px;
+  margin: 0 0 var(--space-3);
+  border-radius: var(--radius-md);
   object-fit: cover;
   background: var(--background);
 }
@@ -177,7 +177,7 @@
 
 .admin-small {
   display: inline-block;
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 500;
   opacity: 0.7;
 }
@@ -189,25 +189,25 @@
 /* Sessions, messages, chats and chips. Scroll sideways on a small screen instead of squashing. */
 .admin-table-wrap {
   overflow-x: auto;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--background);
 }
 
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
 }
 
 .admin-table th,
 .admin-table td {
-  padding: 9px 12px;
+  padding: calc(var(--space-2) + var(--space-px)) var(--space-3);
   text-align: left;
   vertical-align: top;
 }
 
 .admin-table th {
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 700;
   opacity: 0.7;
   white-space: nowrap;
@@ -253,35 +253,35 @@
 /* The reason the admin gave, under what they did in the admin log (admin/log.php) */
 .admin-log-reason {
   display: block;
-  margin-top: 4px;
-  padding-left: 10px;
+  margin-top: var(--space-1);
+  padding-left: var(--space-2-5);
   border-left: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-style: italic;
   opacity: 0.85;
 }
 
 /* The popup before every form is sent: are you sure, and why (admin.js) */
 .admin-reason {
-  width: min(460px, calc(100vw - 32px));
+  width: min(460px, calc(100vw - var(--space-8)));
   border: 1px solid var(--settings-line);
   color: var(--text);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+  box-shadow: 0 20px 60px var(--shadow-strong);
 }
 
 .admin-reason::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: var(--scrim);
 }
 
 .admin-reason-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .admin-reason-title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--font-intro);
   font-weight: 800;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -293,12 +293,12 @@
 }
 
 .admin-messages-actions {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 /* A notice about a change to the chat (a new name, someone kicked), between the messages */
 .admin-messages tr.is-notice td {
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
 }
 
 .admin-notice {
@@ -323,8 +323,8 @@
 
 .admin-sort:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: var(--space-0-5);
+  border-radius: var(--radius-xs);
 }
 
 .admin-sort.is-current {
@@ -338,8 +338,8 @@
 .admin-list-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin-right: 6px;
+  gap: var(--space-2-5);
+  margin-right: var(--space-1-5);
   color: inherit;
   text-decoration: none;
 }
@@ -365,7 +365,7 @@
   border-radius: 50%;
   background: var(--accent);
   color: var(--background);
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   font-weight: 700;
 }
 
@@ -377,10 +377,10 @@
 
 /* Searching the users or chats (the field itself is styled in settings.css) */
 .settings form.admin-search {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .settings .admin-search input[type="search"] {
@@ -390,20 +390,20 @@
 }
 
 .admin-list-count {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2-5);
 }
 
 .admin-pages {
-  margin-top: 16px;
+  margin-top: var(--space-4);
   display: flex;
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .admin-pages-text {
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   font-weight: 600;
   opacity: 0.8;
 }
@@ -415,28 +415,28 @@
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .admin-banned-item {
-  padding: 12px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-radius: 10px;
+  gap: var(--space-2-5);
+  border-radius: var(--radius-control);
   background: var(--background);
 }
 
 .admin-banned-image {
   display: block;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--secondary);
 }
 
 .admin-banned-image:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .admin-banned-image img {
@@ -451,12 +451,12 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 0.85rem;
+  gap: var(--space-1-5);
+  font-size: var(--font-caption);
 }
 
 .admin-banned-details dt {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 700;
   opacity: 0.7;
 }
@@ -478,15 +478,15 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .admin-feedback-item {
-  padding: 14px 16px;
+  padding: var(--space-3-5) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-radius: 10px;
+  gap: var(--space-2-5);
+  border-radius: var(--radius-control);
   background: var(--background);
 }
 
@@ -495,13 +495,13 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .admin-feedback-from {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   overflow-wrap: anywhere;
 }
 
@@ -551,9 +551,9 @@
 .admin-crash-trail,
 .admin-crash-json {
   max-height: 360px;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   overflow: auto;
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   line-height: 1.5;
 }
 
@@ -564,8 +564,8 @@
 }
 
 .admin-crash-json {
-  padding: 10px;
-  border-radius: 8px;
+  padding: var(--space-2-5);
+  border-radius: var(--radius-sm);
   background: var(--secondary);
   white-space: pre;
 }
@@ -573,29 +573,29 @@
 /* A chat's background: the preview, set by admin.js, with two messages on it like Change background in the chat */
 .admin-background-preview {
   height: 132px;
-  padding: 16px;
+  padding: var(--space-4);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
-  border-radius: 12px;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
 }
 
 .admin-bubble {
   align-self: flex-start;
-  padding: 8px 12px;
-  border-radius: 14px 14px 14px 4px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-inset) var(--radius-xs);
   background: var(--secondary);
 }
 
 .admin-bubble.is-own {
   align-self: flex-end;
-  border-radius: 14px 14px 4px 14px;
+  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-xs) var(--radius-inset);
   background: var(--accent);
-  color: #fff;
+  color: var(--white);
 }
 
 .admin-color {
@@ -603,7 +603,7 @@
   height: 44px;
   padding: 0;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: none;
   cursor: pointer;
 }
@@ -615,17 +615,17 @@
 /* Separate rules, as a browser drops a whole rule with another browser's pseudo-element in it */
 .admin-color::-webkit-color-swatch {
   border: 2px solid color-mix(in srgb, var(--text) 15%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 
 .admin-color::-moz-color-swatch {
   border: 2px solid color-mix(in srgb, var(--text) 15%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 
 .admin-color:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* Which way the gradient goes: the radio is hidden, the arrow is the button */
@@ -635,11 +635,11 @@
   border: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .admin-directions legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1-5);
   padding: 0;
 }
 
@@ -653,9 +653,9 @@
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--background);
-  font-size: 1.2rem;
+  font-size: var(--font-subtitle);
   line-height: 1;
 }
 
@@ -670,7 +670,7 @@
 
 .admin-directions input:focus-visible + .admin-direction {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* People (admin/people.php): a person's accounts, one per line in their row */
@@ -680,27 +680,27 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .admin-person-accounts li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--space-1) var(--space-2);
 }
 
 /* A person's page (admin/person.php): the tick box for each account a form changes */
 .admin-person-pick {
   min-width: 0;
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   border: 0;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .admin-person-pick legend {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2-5);
   padding: 0;
 }
 
@@ -712,8 +712,8 @@
    per kind (508s, the server being busy, in amber; what's broken in red), the user agent wrapping instead of making
    the table endless, and the Clear button on its own line */
 .admin-watchdog-subheading {
-  margin: 18px 0 8px;
-  font-size: 0.95rem;
+  margin: var(--space-4-5) 0 var(--space-2);
+  font-size: var(--font-nav);
 }
 
 .admin-watchdog-top,
@@ -725,11 +725,11 @@
 
 .admin-watchdog-top li,
 .admin-watchdog-errors li {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .admin-watchdog-errors {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   list-style: disc;
 }
 
@@ -739,11 +739,11 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: var(--space-2) var(--space-4-5);
 }
 
 .settings-status.admin-watchdog-kind {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   white-space: nowrap;
 }
 
@@ -751,24 +751,24 @@
 .settings-status.admin-watchdog-kind-network,
 .settings-status.admin-watchdog-kind-load {
   background: color-mix(in srgb, var(--settings-danger) 45%, var(--background));
-  color: #fff;
+  color: var(--white);
 }
 
 .settings-status.admin-watchdog-kind-script,
 .settings-status.admin-watchdog-kind-promise,
 .settings-status.admin-watchdog-kind-csp {
   background: var(--settings-danger);
-  color: #fff;
+  color: var(--white);
 }
 
 .settings-status.admin-watchdog-kind-busy {
-  background: #e8a317;
-  color: #1a1d23;
+  background: var(--caution);
+  color: var(--playing-card-black);
 }
 
 .admin-watchdog-message {
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.85em;
+  font-size: var(--font-relative-caption);
   opacity: 0.9;
 }
 
@@ -779,7 +779,7 @@
 }
 
 .admin-watchdog-clear {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 /* The Cosmic Engine page (admin/engine.php): its numbers as label and value side by side, and the cost boxes */
@@ -787,7 +787,7 @@
   margin: 0;
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .admin-engine-numbers dt {
@@ -823,7 +823,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: var(--space-1) var(--space-4);
 }
 
 .admin-dash-header h1 {
@@ -835,8 +835,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  padding: 12px 16px;
+  gap: var(--space-2-5) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--settings-line);
   border-left: 4px solid var(--settings-on);
 }
@@ -847,7 +847,7 @@
 
 .admin-alerts-title {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--font-nav);
   font-weight: 700;
 }
 
@@ -864,7 +864,7 @@
 .admin-alerts-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -873,12 +873,12 @@
 .admin-alert {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px 5px 6px;
-  border-radius: 999px;
+  gap: var(--space-2);
+  padding: calc(var(--space-1) + var(--space-px)) var(--space-3) calc(var(--space-1) + var(--space-px)) var(--space-1-5);
+  border-radius: var(--radius-pill);
   background: var(--background);
   color: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-caption);
   font-weight: 600;
   text-decoration: none;
 }
@@ -889,13 +889,13 @@
 
 .admin-alert:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .admin-alert-count {
   min-width: 1.6em;
-  padding: 1px 7px;
-  border-radius: 999px;
+  padding: var(--space-px) calc(var(--space-1-5) + var(--space-px));
+  border-radius: var(--radius-pill);
   background: var(--secondary);
   font-weight: 800;
   text-align: center;
@@ -916,7 +916,7 @@
 .admin-dash {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .admin-span-4 {
@@ -941,24 +941,24 @@
 
 /* A panel: a smaller card with its title and a tag like "Last 7 days" on one line */
 .admin-panel {
-  --settings-card-pad: 20px;
+  --settings-card-pad: var(--space-5);
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 18px var(--settings-card-pad);
+  padding: var(--space-4-5) var(--settings-card-pad);
 }
 
 .admin-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3-5);
 }
 
 .admin-panel .admin-panel-head h2 {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -966,18 +966,18 @@
 }
 
 .admin-panel-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-pill);
   background: var(--background);
-  font-size: 0.72rem;
+  font-size: var(--font-small-label);
   font-weight: 600;
   opacity: 0.8;
   white-space: nowrap;
 }
 
 .admin-panel-sub {
-  margin: 14px 0 8px;
-  font-size: 0.72rem;
+  margin: var(--space-3-5) 0 var(--space-2);
+  font-size: var(--font-small-label);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -987,15 +987,15 @@
 /* The small print at the bottom of a panel, pushed down so panels side by side end on the same line */
 .admin-panel-foot {
   margin: auto 0 0;
-  padding-top: 12px;
-  font-size: 0.78rem;
+  padding-top: var(--space-3);
+  font-size: var(--font-detail);
   line-height: 1.45;
   opacity: 0.6;
 }
 
 .admin-empty {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-ui);
   opacity: 0.7;
 }
 
@@ -1003,7 +1003,7 @@
 .admin-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1012,17 +1012,17 @@
 .admin-kpi {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--settings-line);
 }
 
 .admin-kpi-label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
+  gap: var(--space-2);
+  font-size: var(--font-sm);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1030,7 +1030,7 @@
 }
 
 .admin-kpi-value {
-  font-size: 2.2rem;
+  font-size: calc(var(--font-base) * 2.2);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -1040,8 +1040,8 @@
 .admin-kpi-note {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 6px;
-  font-size: 0.8rem;
+  gap: var(--space-0-5) var(--space-1-5);
+  font-size: var(--font-sm);
 }
 
 .admin-kpi-note > span:last-child {
@@ -1087,19 +1087,19 @@
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
 }
 
 .admin-stats-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3-5);
 }
 
 .admin-stats > div {
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-control);
   background: var(--background);
 }
 
@@ -1108,14 +1108,14 @@
 }
 
 .admin-stats dt {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   font-weight: 600;
   opacity: 0.7;
 }
 
 .admin-stats dd {
-  margin: 2px 0 0;
-  font-size: 1.25rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-subheading);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -1131,11 +1131,11 @@
 }
 
 .admin-chart-title {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2-5);
 }
 
 .admin-chart-total {
-  font-size: 1.6rem;
+  font-size: var(--font-xl);
   font-weight: 800;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -1144,7 +1144,7 @@
 /* The numbers at the top and middle of the y axis sit over the chart's left edge, on its grid lines */
 .admin-chart-plot {
   position: relative;
-  padding-top: 18px;
+  padding-top: var(--space-4-5);
 }
 
 .admin-chart-max,
@@ -1225,12 +1225,12 @@
 .admin-chart-dates {
   display: flex;
   justify-content: space-between;
-  margin-top: 6px;
+  margin-top: var(--space-1-5);
 }
 
 .admin-chart-table {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: var(--space-2-5);
 }
 
 .admin-chart-table summary {
@@ -1239,7 +1239,7 @@
 
 .admin-chart-table .admin-table-wrap {
   max-height: 260px;
-  margin-top: 8px;
+  margin-top: var(--space-2);
   overflow-y: auto;
 }
 
@@ -1247,7 +1247,7 @@
 .admin-rank {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1261,7 +1261,7 @@
 /* A rank list that's longer than its panel ("Most visited pages"): about six rows show, the rest scroll */
 .admin-rank-scroll {
   max-height: 270px;
-  padding-right: 6px;
+  padding-right: var(--space-1-5);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1269,7 +1269,7 @@
 .admin-rank-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -1277,7 +1277,7 @@
   content: counter(admin-rank);
   width: 1.1em;
   flex-shrink: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-sm);
   font-weight: 700;
   opacity: 0.5;
 }
@@ -1296,7 +1296,7 @@
 
 .admin-rank-value {
   margin-left: auto;
-  padding-left: 8px;
+  padding-left: var(--space-2);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -1305,7 +1305,7 @@
   display: block;
   width: calc(100% - 1.1em - 8px);
   height: 4px;
-  margin: 6px 0 0 calc(1.1em + 8px);
+  margin: var(--space-1-5) 0 0 calc(1.1em + var(--space-2));
 }
 
 .admin-meter-track {
@@ -1347,8 +1347,8 @@
 /* The change from a week before, as a small line under a number in the casino and games panels */
 .admin-delta {
   display: block;
-  margin-top: 1px;
-  font-size: 0.7rem;
+  margin-top: var(--space-px);
+  font-size: var(--font-micro);
   font-weight: 700;
   line-height: 1.2;
   opacity: 0.5;
@@ -1385,7 +1385,7 @@
 .admin-improve {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .admin-improve::before {
@@ -1403,7 +1403,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 16px 20px;
+  gap: var(--space-4) var(--space-5);
 }
 
 .admin-pie-svg {
@@ -1426,10 +1426,10 @@
   display: flex;
   flex: 1 1 150px;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
-  font-size: 0.88rem;
+  font-size: calc(var(--font-base) * 0.88);
   list-style: none;
 }
 
@@ -1437,7 +1437,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .admin-pie-value {
@@ -1469,11 +1469,11 @@
   }
 
   .admin-kpi {
-    padding: 14px 16px;
+    padding: var(--space-3-5) var(--space-4);
   }
 
   .admin-kpi-value {
-    font-size: 1.8rem;
+    font-size: calc(var(--font-base) * 1.8);
   }
 
   .admin-stats-3 {
