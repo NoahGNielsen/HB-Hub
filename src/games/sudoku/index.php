@@ -105,7 +105,7 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
             </div>
         </div>
 
-        <section class="casino-card sudoku-result" aria-labelledby="sudoku-result-title" data-sudoku-result hidden>
+        <section class="card card-game sudoku-result" aria-labelledby="sudoku-result-title" data-sudoku-result hidden>
             <h2 id="sudoku-result-title">Solved!</h2>
             <p class="sudoku-result-text"><span data-sudoku-result-text></span> <a href="/games/sudoku/leaderboard" data-sudoku-result-board>See the leaderboard</a></p>
             <div class="casino-actions">
@@ -115,12 +115,12 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
             </div>
         </section>
 
-        <section class="casino-card casino-rules" aria-labelledby="sudoku-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="sudoku-rules-title">
             <h2 id="sudoku-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/sudoku/rules.php'; ?>
         </section>
 
-        <dialog class="games-dialog" data-sudoku-confirm aria-labelledby="sudoku-confirm-title">
+        <dialog class="card games-dialog" data-sudoku-confirm aria-labelledby="sudoku-confirm-title">
             <form method="dialog">
                 <h2 id="sudoku-confirm-title">Start a new game?</h2>
                 <p data-sudoku-confirm-text>The game you're playing now will be gone.</p>

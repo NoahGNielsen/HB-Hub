@@ -108,7 +108,7 @@ function leaderboardSortUrl(string $levelKey, string $column, string $sort, stri
             <?php endforeach; ?>
         </nav>
 
-        <section class="casino-card casino-board" aria-label="<?= $levelName ?> leaderboard">
+        <section class="card card-game casino-board" aria-label="<?= $levelName ?> leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has solved a <?= $levelName ?> puzzle without a hint yet. <a href="/games/sudoku/">Be the first!</a></p>
             <?php else: ?>
