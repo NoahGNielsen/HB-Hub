@@ -1,8 +1,9 @@
-// Growth out of hand's picture (games/growth-out-of-hand/): the patch, the crops and the android on a canvas, in 2.5D. It only draws what it's
+// Growth out of hand's picture (games/growth-out-of-hand/): the patch, the crops, the android and the drones on a canvas, in 2.5D. It only draws what it's
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars}
+//     The drones (s.drones) fly to the tile each one is on, and bits fly when one has done a job there (see "The drones")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     point: a tile with an arrow over it
 //     tool: what the android holds (hand, can, shovel or sprinkler). still: nothing moves by itself
@@ -79,6 +80,14 @@
     const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
         waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6',
     };
+    const DRONE = { // each kind's body and what hangs under it, the same colours as its icon in icons.svg
+        drone: ['#f0701f', '#c98a4b'], harvestDrone: ['#d9342b', '#b98451'], plantDrone: ['#3f9138', '#c9a06a'],
+        tillDrone: ['#e9c46a', '#c3ccd6'], waterDrone: ['#5fa8d6', '#8fd3ff'],
+    };
+    const DRONE_LIFT = 44; // how high the drones hover over a tile, in world pixels
+    const DRONE_MS = 220; // a drone flying to a tile is two thirds of the way there after this long
+    const DRONE_SPEED = 0.4; // but no faster than this, in world pixels a ms: a bit faster than the android walks
+    const DRONE_BURST_MS = 600; // the bits for a job fly when the drone is there, or after this long
     const GRAINS = [[-37, 0], [-30, -4], [-29, 5], [37, 0], [30, -4], [29, 5], [-7, -17], [7, -17], [0, -20]]; // where they lie on a tile, out by its corners
     const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
     const STAGES = 3; // while it grows, and the ripe one after them
@@ -1092,6 +1101,88 @@
             }
         }
 
+        // ----- The drones: small quadcopters over the tile each one is on (drone.tile), flying from one to the next. When
+        // one has done a job (drone.done changed), bits fly from that tile once it's there. A drone bought while the game is
+        // on the screen flies out of the barn. In drone view they're dots, and with still nothing bobs or spins
+
+        let fleet = null; // where each drone is drawn, in the order of s.drones: {x, y, done, job}; null until the first draw
+        let flown = 0; // when they last moved
+
+        /** Where drone n hovers over tile i, on the ground: a bit apart from the others, so a few on one tile can be told apart. */
+        function hoverOver(i, n) {
+            const [x, y] = placeOf(i);
+            return [x + Math.cos(n * 2.4) * 12, y + Math.sin(n * 2.4) * 6];
+        }
+
+        function flyDrones(s, now, still) {
+            const isFirst = fleet === null;
+            fleet ??= [];
+            fleet.length = Math.min(fleet.length, s.drones.length);
+            const ms = Math.min(200, now - flown);
+            const part = still ? 1 : 1 - Math.exp(-ms / DRONE_MS);
+            flown = now;
+            s.drones.forEach((drone, n) => {
+                const [toX, toY] = hoverOver(drone.tile, n);
+                if (!fleet[n]) {
+                    const [x, y] = isFirst || still ? [toX, toY] : place(-2, R.size(s)[1] - 0.9); // the barn's door
+                    fleet[n] = { x, y, done: drone.done, job: null };
+                }
+                const one = fleet[n];
+                const far = Math.hypot(toX - one.x, toY - one.y);
+                const step = still ? 1 : Math.min(part, DRONE_SPEED * ms / far || 1);
+                one.x += (toX - one.x) * step;
+                one.y += (toY - one.y) * step;
+                if (drone.done !== one.done) { // only the last job, when they come quicker than it flies
+                    Object.assign(one, { done: drone.done, job: drone.job, tile: drone.tile, at: now });
+                }
+                if (one.job && (Math.hypot(toX - one.x, toY - one.y) < 6 || now - one.at > DRONE_BURST_MS)) {
+                    const tile = s.tiles[one.tile];
+                    burst(one.tile, { t: 'soil', w: 'water', p: 'leaf', h: 'fruit' }[one.job], tile?.replant ?? tile?.crop);
+                    one.job = null;
+                }
+            });
+        }
+
+        /** Their shadows, on the ground under them, before the crops are drawn. */
+        function drawDroneShadows(now, still) {
+            if (isDrone()) return;
+            fleet?.forEach((one, n) => {
+                const lift = still ? 0 : Math.sin(now / 260 + n * 1.7);
+                p.blob(one.x, one.y, 13 - lift, 5.5 - lift * 0.4, COLOURS.shadow);
+            });
+        }
+
+        function drawDrones(s, now, still) {
+            const size = Math.max(1, 0.45 / camera.scale);
+            s.drones.forEach((drone, n) => {
+                const one = fleet[n];
+                const [body, under] = DRONE[drone.kind] ?? DRONE.drone;
+                if (isDrone()) { // seen from above: a dot at a size that can be found, like the android's hat
+                    p.blob(one.x, one.y - 6, 8 * size, 8 * size, COLOURS.android);
+                    p.blob(one.x, one.y - 6, 5.5 * size, 5.5 * size, body);
+                    return;
+                }
+                const x = one.x;
+                const y = one.y - DRONE_LIFT + (still ? 0 : Math.sin(now / 260 + n * 1.7) * 2.5);
+                const turn = still ? 0.5 : now / 35 + n;
+                const rotor = ([dx, dy]) => { // an arm out to it, its disc and its blade
+                    const [rx, ry] = [x + dx, y + dy - 4];
+                    p.line(COLOURS.metalDark, 2.5, [x, y], [rx, ry + 1]);
+                    ctx.globalAlpha = 0.45;
+                    p.blob(rx, ry, 8, 3, COLOURS.metal);
+                    ctx.globalAlpha = 1;
+                    p.line(COLOURS.metalDark, 1.6, [rx - Math.cos(turn) * 8, ry - Math.sin(turn) * 3], [rx + Math.cos(turn) * 8, ry + Math.sin(turn) * 3]);
+                };
+                [[0, -7], [-15, 0], [15, 0]].forEach(rotor); // the back three, then the body, then the front one
+                p.box(under, x - 4, y + 3, 8, 6, 2);
+                p.blob(x, y, 9.5, 6, body);
+                p.blob(x - 2.5, y - 2.4, 4.5, 2.2, COLOURS.shine);
+                p.blob(x, y + 2.2, 5, 2.2, COLOURS.visor);
+                p.blob(x + 1.8, y + 2.2, 1.3, 1, COLOURS.water);
+                rotor([0, 7]);
+            });
+        }
+
         /** An arrow over the tile to tap next. */
         function drawArrow(s, tile, now, still) {
             const [x, tileY] = placeOf(tile);
@@ -1141,6 +1232,7 @@
             ctx.lineJoin = 'round';
 
             const [cols, rows] = R.size(s);
+            flyDrones(s, now, still);
             drawSiloLevels(s);
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.fed) drawFertiliser(tile.fed, ...placeOf(i)); });
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
@@ -1155,6 +1247,7 @@
                 ctx.stroke();
                 ctx.setLineDash([]);
             }
+            drawDroneShadows(now, still);
 
             // What stands on the soil, from the back to the front, with the android in between
             const how = { still, bars, tool };
@@ -1172,6 +1265,7 @@
                 }
             }
             if (!androidDrawn) drawAndroid(now, how);
+            drawDrones(s, now, still);
             drawStars();
             drawBits(now, still);
             if (point !== -1) drawArrow(s, point, now, still);
