@@ -134,39 +134,39 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
             </section>
 
             <aside class="ch-side">
-                <section class="ch-panel" aria-label="The game">
+                <section class="card card-panel" aria-label="The game">
                     <p class="ch-status" role="status" data-ch-status>Loading the game…</p>
                     <p class="ch-message" role="alert" data-ch-message></p>
                     <div class="ch-actions" data-ch-actions></div>
                 </section>
 
-                <section class="ch-panel" aria-labelledby="ch-moves-title">
+                <section class="card card-panel" aria-labelledby="ch-moves-title">
                     <h2 class="ch-panel-title" id="ch-moves-title">Moves</h2>
                     <ol class="ch-moves" data-ch-moves></ol>
                     <p class="ch-hint" data-ch-moves-empty>No moves yet.</p>
                 </section>
 
-                <section class="ch-panel" aria-labelledby="ch-chat-title"<?= $isWatching ? ' hidden' : '' ?>>
+                <section class="card card-panel" aria-labelledby="ch-chat-title"<?= $isWatching ? ' hidden' : '' ?>>
                     <h2 class="ch-panel-title" id="ch-chat-title">Chat</h2>
                     <ol class="ch-chat" aria-live="polite" data-ch-chat></ol>
                     <p class="ch-hint" data-ch-chat-empty>Nothing written yet. Say hi!</p>
                     <p class="ch-message" role="alert" data-ch-chat-message></p>
                     <form class="ch-chat-form casino-inline" data-ch-chat-form>
                         <label class="games-visually-hidden" for="ch-chat-text">Message</label>
-                        <input type="text" id="ch-chat-text" class="casino-input" maxlength="<?= HBHUB_CHESS_CHAT_MAX ?>"
+                        <input type="text" id="ch-chat-text" class="input input-compact input-solid" maxlength="<?= HBHUB_CHESS_CHAT_MAX ?>"
                                placeholder="Write a message" autocomplete="off" required data-ch-chat-text data-mentions="[]">
                         <button type="submit" class="btn btn-compact btn-game btn-primary">Send</button>
                     </form>
                 </section>
 
-                <details class="ch-panel ch-rules">
+                <details class="card card-panel ch-rules">
                     <summary class="ch-panel-title">Rules</summary>
                     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/chess/rules.php'; ?>
                 </details>
             </aside>
         </div>
 
-        <dialog class="games-dialog ch-promotion" aria-labelledby="ch-promotion-title" data-ch-promotion>
+        <dialog class="card games-dialog ch-promotion" aria-labelledby="ch-promotion-title" data-ch-promotion>
             <h2 id="ch-promotion-title">Promote your pawn to</h2>
             <div class="ch-promotion-choices" data-ch-promotion-choices></div>
             <div class="games-dialog-actions">
@@ -177,7 +177,7 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
         <!-- The game's settings: the host changes them while no game is being played (waiting for a player, or between
              games), everyone else (and the host during a game) only sees them. chessGame.js fills in the choices from
              the game and sends them as "settings". -->
-        <dialog class="games-dialog ch-settings" aria-labelledby="ch-settings-title" data-ch-settings-dialog>
+        <dialog class="card games-dialog ch-settings" aria-labelledby="ch-settings-title" data-ch-settings-dialog>
             <form method="dialog" data-ch-settings-form>
                 <h2 id="ch-settings-title">Game settings</h2>
                 <p class="ch-hint" data-ch-settings-text></p>
@@ -212,11 +212,11 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
             </form>
         </dialog>
 
-        <dialog class="games-dialog ch-invite" aria-labelledby="ch-invite-title" data-ch-invite-dialog>
+        <dialog class="card games-dialog ch-invite" aria-labelledby="ch-invite-title" data-ch-invite-dialog>
             <h2 id="ch-invite-title">Invite someone</h2>
             <p data-ch-invite-text></p>
             <label class="casino-label" for="ch-invite-search">Find people</label>
-            <input type="search" id="ch-invite-search" class="casino-input" placeholder="Search by name" autocomplete="off" data-ch-invite-search>
+            <input type="search" id="ch-invite-search" class="input input-compact input-solid" placeholder="Search by name" autocomplete="off" data-ch-invite-search>
             <ul class="ch-invite-list" data-ch-invite-list></ul>
             <p class="ch-hint" role="status" data-ch-invite-status></p>
             <div class="games-dialog-actions">
@@ -224,7 +224,7 @@ $gameClockName = HBHUB_CHESS_CLOCK_NAMES[$room['state']['clock']] ?? '';
             </div>
         </dialog>
 
-        <dialog class="games-dialog" aria-labelledby="ch-confirm-title" data-ch-confirm>
+        <dialog class="card games-dialog" aria-labelledby="ch-confirm-title" data-ch-confirm>
             <h2 id="ch-confirm-title" data-ch-confirm-title></h2>
             <p data-ch-confirm-text></p>
             <div class="games-dialog-actions">

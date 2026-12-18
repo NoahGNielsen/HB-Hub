@@ -109,7 +109,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
             board. Fastest mate is the fewest moves a player has checkmated someone in.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has finished a game yet. <a href="/games/chess/">Be the first!</a></p>
             <?php else: ?>
