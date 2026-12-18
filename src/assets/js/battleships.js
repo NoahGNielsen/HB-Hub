@@ -191,7 +191,7 @@
             label.textContent = entry.roomView + (key === 'watch' ? ' · In progress' : ' · 1/2 players');
             info.append(name, label);
             const join = document.createElement('button');
-            join.className = 'casino-btn casino-btn-primary';
+            join.className = 'btn btn-compact btn-game btn-primary';
             join.textContent = key === 'watch' ? 'Watch' : 'Join';
             join.onclick = () => send(key === 'watch' ? 'watch' : 'join', {id: Number(entry.roomId), view: entry.roomView});
             row.append(info, join);

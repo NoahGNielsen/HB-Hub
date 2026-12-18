@@ -140,7 +140,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
                 </ul>
             </div>
             <div class="lobby-hero-actions">
-                <a class="lobby-hero-btn" href="#rules">Rules</a>
+                <a class="btn btn-compact btn-ghost" href="#rules">Rules</a>
             </div>
         </header>
 
@@ -163,10 +163,10 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
                     </div>
                 </div>
                 <div class="lobby-actions">
-                    <a class="casino-btn casino-btn-primary" href="/games/doodle/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
+                    <a class="btn btn-compact btn-game btn-primary" href="/games/doodle/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
                     <form method="post">
                         <input type="hidden" name="action" value="leave">
-                        <button type="submit" class="casino-btn">Leave it</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-secondary">Leave it</button>
                     </form>
                 </div>
             </section>
@@ -186,8 +186,8 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
                                 <input type="text" id="lobby-code" name="code" class="casino-input" maxlength="16" required
                                        autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M"
                                        value="<?= htmlspecialchars($lobbyValues['code']) ?>"<?= isset($lobbyErrors['code']) ? ' aria-describedby="lobby-code-error"' : '' ?>>
-                                <button type="submit" class="casino-btn casino-btn-primary">Join</button>
-                                <button type="submit" class="casino-btn" name="watch" value="1">Watch</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-primary">Join</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-secondary" name="watch" value="1">Watch</button>
                             </div>
                             <?php if (isset($lobbyErrors['code'])): ?>
                                 <p class="casino-error" id="lobby-code-error" role="alert"><?= htmlspecialchars($lobbyErrors['code']) ?></p>
@@ -223,7 +223,7 @@ $lobbyRoom = $lobbySeat !== null ? hbHubDoodleRoom($db, $lobbySeat['roomId']) : 
                             </fieldset>
 
                             <p class="lobby-hint lobby-form-note">You pick the time to draw in the game, and start it once at least <?= HBHUB_DOODLE_MIN_PLAYERS ?> players are in.</p>
-                            <button type="submit" class="casino-btn casino-btn-primary lobby-submit">Open game</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-primary lobby-submit">Open game</button>
                             <?php if (isset($lobbyErrors['create'])): ?>
                                 <p class="casino-error" role="alert"><?= htmlspecialchars($lobbyErrors['create']) ?></p>
                             <?php endif; ?>

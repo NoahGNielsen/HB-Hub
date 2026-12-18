@@ -180,8 +180,8 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                 </ul>
             </div>
             <div class="lobby-hero-actions">
-                <a class="lobby-hero-btn" href="/games/matador/leaderboard">Leaderboard</a>
-                <a class="lobby-hero-btn" href="#rules">Rules</a>
+                <a class="btn btn-compact btn-ghost" href="/games/matador/leaderboard">Leaderboard</a>
+                <a class="btn btn-compact btn-ghost" href="#rules">Rules</a>
             </div>
         </header>
 
@@ -207,10 +207,10 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                     </div>
                 </div>
                 <div class="lobby-actions">
-                    <a class="casino-btn casino-btn-primary" href="/games/matador/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
+                    <a class="btn btn-compact btn-game btn-primary" href="/games/matador/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
                     <form method="post"<?= $lobbyLeaveLoses ? ' data-mt-leave-form' : '' ?>>
                         <input type="hidden" name="action" value="leave">
-                        <button type="submit" class="casino-btn">Leave it</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-secondary">Leave it</button>
                     </form>
                 </div>
             </section>
@@ -237,11 +237,11 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                     <div class="lobby-actions">
                         <form method="post">
                             <input type="hidden" name="action" value="continue">
-                            <button type="submit" class="casino-btn casino-btn-primary"<?= $lobbySave['isPlaying'] || $lobbyRoom !== null ? ' disabled' : '' ?>>Continue it</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-primary"<?= $lobbySave['isPlaying'] || $lobbyRoom !== null ? ' disabled' : '' ?>>Continue it</button>
                         </form>
                         <form method="post" data-mt-delete-save>
                             <input type="hidden" name="action" value="deleteSave">
-                            <button type="submit" class="casino-btn"<?= $lobbySave['isPlaying'] ? ' disabled' : '' ?>>Delete it</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-secondary"<?= $lobbySave['isPlaying'] ? ' disabled' : '' ?>>Delete it</button>
                         </form>
                     </div>
                 <?php endif; ?>
@@ -265,8 +265,8 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                                 <input type="text" id="lobby-code" name="code" class="casino-input" maxlength="16" required
                                        autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M"
                                        value="<?= htmlspecialchars($lobbyValues['code']) ?>"<?= isset($lobbyErrors['code']) ? ' aria-describedby="lobby-code-error"' : '' ?>>
-                                <button type="submit" class="casino-btn casino-btn-primary">Join</button>
-                                <button type="submit" class="casino-btn" name="watch" value="1">Watch</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-primary">Join</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-secondary" name="watch" value="1">Watch</button>
                             </div>
                             <?php if (isset($lobbyErrors['code'])): ?>
                                 <p class="casino-error" id="lobby-code-error" role="alert"><?= htmlspecialchars($lobbyErrors['code']) ?></p>
@@ -308,7 +308,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                                 </p>
                             <?php endif; ?>
 
-                            <button type="submit" class="casino-btn casino-btn-primary lobby-submit">Open game</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-primary lobby-submit">Open game</button>
                             <?php if (isset($lobbyErrors['create'])): ?>
                                 <p class="casino-error" role="alert"><?= htmlspecialchars($lobbyErrors['create']) ?></p>
                             <?php endif; ?>
@@ -352,8 +352,8 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
             <h2 id="lobby-delete-title">Delete your saved game?</h2>
             <p>It can't be continued after this.</p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-mt-delete-cancel>Keep it</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-mt-delete-confirm>Delete</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-delete-cancel>Keep it</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-mt-delete-confirm>Delete</button>
             </div>
         </dialog>
 
@@ -361,8 +361,8 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
             <h2 id="lobby-leave-title">Leave your game?</h2>
             <p>It's being played, so leaving counts as a loss, even if you come back. Your seat is kept for you.</p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-mt-leave-cancel>Stay</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-mt-leave-confirm>Leave</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-leave-cancel>Stay</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-mt-leave-confirm>Leave</button>
             </div>
         </dialog>
     </main>

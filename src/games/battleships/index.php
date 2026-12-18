@@ -35,8 +35,8 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                 </div>
                 <?php if ($fleetAvailable): ?>
                     <div class="lobby-hero-actions">
-                        <a class="lobby-hero-btn" href="/games/battleships/leaderboard">Leaderboard</a>
-                        <a class="lobby-hero-btn" href="#rules">Rules</a>
+                        <a class="btn btn-compact btn-ghost" href="/games/battleships/leaderboard">Leaderboard</a>
+                        <a class="btn btn-compact btn-ghost" href="#rules">Rules</a>
                     </div>
                 <?php endif; ?>
             </header>
@@ -53,8 +53,8 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                             <div class="lobby-code">
                                 <input id="fleet-code" class="casino-input" name="code" maxlength="6" minlength="6" required
                                     autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M">
-                                <button class="casino-btn casino-btn-primary">Join</button>
-                                <button class="casino-btn" value="watch">Watch</button>
+                                <button class="btn btn-compact btn-game btn-primary">Join</button>
+                                <button class="btn btn-compact btn-game btn-secondary" value="watch">Watch</button>
                             </div>
                         </form>
                         <p class="lobby-hint lobby-form-note">The code works for both 2D and 3D games.</p>
@@ -90,7 +90,7 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                                 <input type="checkbox" name="spectators" checked>
                                 <span class="lobby-option-text"><strong>Allow spectators</strong><span class="lobby-hint">Only hits and misses are visible.</span></span>
                             </label>
-                            <button class="casino-btn casino-btn-primary lobby-submit">Open game</button>
+                            <button class="btn btn-compact btn-game btn-primary lobby-submit">Open game</button>
                         </form>
                     </section>
                 </div>
@@ -120,12 +120,12 @@ $fleetAvailable = hbHubBattleshipsAvailable(hbHubDatabase());
                             <li class="lobby-room">
                                 <div class="lobby-room-text"><strong class="lobby-room-name">2D Battleships</strong>
                                     <span class="lobby-hint">Search a single 10 × 10 board.</span></div>
-                                <button class="casino-btn casino-btn-primary" data-ai="2D">Play 2D</button>
+                                <button class="btn btn-compact btn-game btn-primary" data-ai="2D">Play 2D</button>
                             </li>
                             <li class="lobby-room">
                                 <div class="lobby-room-text"><strong class="lobby-room-name">3D Battleships</strong>
                                     <span class="lobby-hint">Search 10 layers and place ships across depths.</span></div>
-                                <button class="casino-btn casino-btn-primary" data-ai="3D">Play 3D</button>
+                                <button class="btn btn-compact btn-game btn-primary" data-ai="3D">Play 3D</button>
                             </li>
                         </ul>
                     </section>

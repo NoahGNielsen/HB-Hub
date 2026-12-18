@@ -136,8 +136,8 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                 </ul>
             </div>
             <div class="lobby-hero-actions">
-                <a class="lobby-hero-btn" href="/games/chess/leaderboard">Leaderboard</a>
-                <a class="lobby-hero-btn" href="#rules">Rules</a>
+                <a class="btn btn-compact btn-ghost" href="/games/chess/leaderboard">Leaderboard</a>
+                <a class="btn btn-compact btn-ghost" href="#rules">Rules</a>
             </div>
         </header>
 
@@ -160,10 +160,10 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                     </div>
                 </div>
                 <div class="lobby-actions">
-                    <a class="casino-btn casino-btn-primary" href="/games/chess/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
+                    <a class="btn btn-compact btn-game btn-primary" href="/games/chess/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
                     <form method="post"<?= $lobbyIsPlaying ? ' data-ch-leave-form' : '' ?>>
                         <input type="hidden" name="action" value="leave">
-                        <button type="submit" class="casino-btn">Leave it</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-secondary">Leave it</button>
                     </form>
                 </div>
             </section>
@@ -183,8 +183,8 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                                 <input type="text" id="lobby-code" name="code" class="casino-input" maxlength="16" required
                                        autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M"
                                        value="<?= htmlspecialchars($lobbyValues['code']) ?>"<?= isset($lobbyErrors['code']) ? ' aria-describedby="lobby-code-error"' : '' ?>>
-                                <button type="submit" class="casino-btn casino-btn-primary">Join</button>
-                                <button type="submit" class="casino-btn" name="watch" value="1">Watch</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-primary">Join</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-secondary" name="watch" value="1">Watch</button>
                             </div>
                             <?php if (isset($lobbyErrors['code'])): ?>
                                 <p class="casino-error" id="lobby-code-error" role="alert"><?= htmlspecialchars($lobbyErrors['code']) ?></p>
@@ -220,7 +220,7 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                             </fieldset>
 
                             <p class="lobby-hint lobby-form-note">You pick the clock and the colours in the game's settings, and start the game once someone has joined.</p>
-                            <button type="submit" class="casino-btn casino-btn-primary lobby-submit">Open game</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-primary lobby-submit">Open game</button>
                             <?php if (isset($lobbyErrors['create'])): ?>
                                 <p class="casino-error" role="alert"><?= htmlspecialchars($lobbyErrors['create']) ?></p>
                             <?php endif; ?>
@@ -264,8 +264,8 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
             <h2 id="lobby-leave-title">Leave your game?</h2>
             <p>It's being played, so leaving loses it (or aborts it, if you haven't both moved yet).</p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-ch-leave-cancel>Stay</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-ch-leave-confirm>Leave</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-ch-leave-cancel>Stay</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-ch-leave-confirm>Leave</button>
             </div>
         </dialog>
     </main>
