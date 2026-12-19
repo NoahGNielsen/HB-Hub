@@ -49,7 +49,7 @@ if ($guestGame === null) {
         <?php if ($guestGame !== null): ?>
             <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
-            <a class="casino-back" href="/games/">&larr; Games</a>
+            <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <?php endif; ?>
         <div class="casino-title-row">
             <h1>Minesweeper</h1>
