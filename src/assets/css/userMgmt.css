@@ -503,7 +503,7 @@
 /* Bigger hover once there's a password to log in with */
 .login .btn-primary.is-ready:hover,
 .login .btn-primary.is-ready:focus-visible {
-  background: var(--accent-hover);
+  background: var(--accent-solid-hover);
   transform: translateY(-2px);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent);
 }
