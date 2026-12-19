@@ -647,8 +647,8 @@
 .credits-short-link {
   padding: calc(var(--space-1-5) - var(--space-px)) var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-ui);
   font-weight: 800;
   letter-spacing: -0.01em;
