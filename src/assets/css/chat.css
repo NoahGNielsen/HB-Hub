@@ -113,15 +113,6 @@ body:has(> .chat) {
   gap: var(--space-2);
 }
 
-.chat .btn-primary {
-  background: var(--accent-solid);
-  color: var(--white);
-}
-
-.chat .btn-primary:hover:not(:disabled) {
-  background: var(--accent-solid-hover);
-}
-
 .chat-actions .btn-primary {
   flex: 1;
   min-width: 0;
@@ -912,7 +903,7 @@ body:has(> .chat) {
   align-items: flex-end;
   justify-content: center;
   border-radius: var(--radius-xs);
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--white);
   font-size: calc(var(--font-base) * 0.58);
   font-weight: 800;
@@ -962,7 +953,7 @@ body:has(> .chat) {
 }
 
 .chat-attachment.is-file:hover .chat-attachment-save {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--white);
 }
 
