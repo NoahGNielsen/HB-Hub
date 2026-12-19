@@ -191,7 +191,7 @@
 
 .rl-history-item.rl-red { background: var(--rl-red); }
 .rl-history-item.rl-black { background: var(--rl-black); }
-.rl-history-item.rl-green { background: var(--rl-green); }
+.rl-history-item.rl-green { background: var(--success-solid); }
 
 /* The table. Lines are the gaps between the cells, so the bets on a line (rl-spot-next and the like) sit 1 px outside
    their cell, on the line's middle. Across: 0 on the left, the numbers in 12 columns of 3 (1 at the bottom left),
@@ -251,7 +251,7 @@
 
 .rl-cell.rl-red { background: var(--rl-red); }
 .rl-cell.rl-black { background: var(--rl-black); }
-.rl-cell.rl-green { background: var(--rl-green); }
+.rl-cell.rl-green { background: var(--success-solid); }
 
 /* Numbers covered by the bet under the pointer, and the number the ball landed on */
 .rl-cell::after {
@@ -554,7 +554,7 @@
 
 /* The chips' colours, the same as at the Blackjack tables. After .rl-chip and .rl-marker, so these win. */
 .rl-chip-10 { --chip-color: #3a7bd5; color: var(--black); }
-.rl-chip-50 { --chip-color: var(--success); color: var(--background); }
+.rl-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .rl-chip-100 { --chip-color: #2f3a4a; }
 .rl-chip-500 { --chip-color: #8e44ad; }
 .rl-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
