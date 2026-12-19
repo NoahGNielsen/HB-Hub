@@ -10,7 +10,6 @@
   --home-gutter: var(--space-5);
   --home-highlight: #ffc37a;
   --home-sender: #ffb27a;
-  --home-red: #e5484d;
   --nav-top-h: 64px; /* the top bar's height, so toasts (mainStyle.css) show up below it */
   margin: 0;
   padding: 0;
@@ -400,7 +399,7 @@ html.home {
 }
 
 .home-msg-avatar-a { background: #3e7bfa; color: var(--background); }
-.home-msg-avatar-b { background: #30a46c; color: var(--background); }
+.home-msg-avatar-b { background: var(--success-solid); color: var(--white); }
 .home-msg-avatar-c { background: #8e5bd1; }
 
 /* Someone typing: three bouncing dots */
@@ -728,8 +727,8 @@ html.home {
   display: grid;
   place-items: center;
   border-radius: var(--radius-pill);
-  background: var(--home-red);
-  color: var(--background);
+  background: var(--badge-red-solid);
+  color: var(--white);
   font-size: var(--font-xs);
   font-weight: 700;
 }
