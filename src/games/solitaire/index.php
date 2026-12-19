@@ -22,7 +22,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games solitaire" data-sol>
-        <a class="casino-back" href="/games/">&larr; Games</a>
+        <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <div class="casino-title-row">
             <h1>Solitaire</h1>
         </div>
@@ -77,15 +77,15 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </dl>
                 <div class="sol-tools">
                     <button type="button" class="sol-tool" data-sol-tool="new">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9 M20 4v5h-5 M20 12a8 8 0 0 1-13.7 5.6L4 15 M4 20v-5h5"/></svg>
+                        <?= hbHubIcon('refresh') ?>
                         <span>New game</span>
                     </button>
                     <button type="button" class="sol-tool" data-sol-tool="undo" aria-keyshortcuts="Control+Z">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+                        <?= hbHubIcon('undo') ?>
                         <span>Undo</span>
                     </button>
                     <button type="button" class="sol-tool" data-sol-tool="finish">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+                        <?= hbHubIcon('check') ?>
                         <span>Finish</span>
                     </button>
                 </div>
