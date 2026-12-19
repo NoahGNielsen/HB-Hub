@@ -523,7 +523,7 @@
 }
 
 .sl-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   width: 42px;
   height: 42px;
   border: 3px dashed rgb(var(--white-rgb) / 80%);
@@ -562,7 +562,7 @@
 .sl-chip-50 { --chip-color: var(--success); color: var(--background); }
 .sl-chip-100 { --chip-color: #2f3a4a; }
 .sl-chip-500 { --chip-color: #8e44ad; }
-.sl-chip-1000 { --chip-color: #f2711c; color: var(--background); }
+.sl-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
 .sl-chip-all-in { --chip-color: #c0392b; font-size: calc(var(--font-base) * 0.6); line-height: 1; }
 
 /* A big round button, like the one on a real machine */
