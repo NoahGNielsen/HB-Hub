@@ -143,45 +143,28 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
                          aria-pressed, which picks the icon shown, and its title. -->
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Invite people" title="Invite people"
                             aria-haspopup="dialog" data-mt-invite hidden>
-                        <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>
-                        </svg>
+                        <?= hbHubIcon('user-plus', 'mt-icon') ?>
                     </button>
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Room settings" title="Room settings"
                             aria-haspopup="dialog" data-mt-settings>
-                        <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/>
-                            <path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/>
-                        </svg>
+                        <?= hbHubIcon('sliders', 'mt-icon') ?>
                     </button>
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Sound" title="Sound" aria-pressed="true" data-mt-sound>
-                        <svg class="mt-icon mt-icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
-                        </svg>
-                        <svg class="mt-icon mt-icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>
-                        </svg>
+                        <?= hbHubIcon('sound-on', 'mt-icon mt-icon-sound-on') ?>
+                        <?= hbHubIcon('sound-off', 'mt-icon mt-icon-sound-off') ?>
                     </button>
                     <!-- matadorGame.js sets aria-pressed (which picks the icon shown) and the title -->
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Pause the game" title="Pause the game" aria-pressed="false"
                             data-mt-pause hidden>
-                        <svg class="mt-icon mt-icon-pause" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M9 5v14"/><path d="M15 5v14"/>
-                        </svg>
-                        <svg class="mt-icon mt-icon-resume" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M7 4.5v15l12-7.5z"/>
-                        </svg>
+                        <?= hbHubIcon('pause', 'mt-icon mt-icon-pause') ?>
+                        <?= hbHubIcon('play', 'mt-icon mt-icon-resume') ?>
                     </button>
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Save &amp; stop" title="Save &amp; stop" data-mt-save-stop hidden>
-                        <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/>
-                        </svg>
+                        <?= hbHubIcon('save', 'mt-icon') ?>
                     </button>
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>"
                             title="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>" data-mt-leave>
-                        <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
-                        </svg>
+                        <?= hbHubIcon('logout', 'mt-icon') ?>
                     </button>
                 </div>
             </div>
@@ -378,7 +361,7 @@ $gameLayout = $room['state']['layout'] ?? null; // Kaos: which field is where (n
             <div class="mt-offer-head">
                 <h2 id="mt-offer-title" data-mt-offer-title>Trade offer</h2>
                 <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon mt-offer-minimize" aria-label="Minimize" title="Minimize" data-mt-offer-minimize>
-                    <svg class="mt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                    <?= hbHubIcon('minus', 'mt-icon') ?>
                 </button>
             </div>
             <div class="mt-offer-sides">

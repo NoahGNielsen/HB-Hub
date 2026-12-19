@@ -158,7 +158,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="lobby lobby-matador" data-mt-lobby data-seated="<?= $lobbyRoom !== null ? '1' : '0' ?>">
-        <a class="lobby-back" href="/games/">&larr; Games</a>
+        <a class="lobby-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <header class="lobby-hero">
             <div class="lobby-hero-icon">
                 <!-- A house and a hotel -->
