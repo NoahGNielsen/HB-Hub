@@ -70,39 +70,24 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
                          buttons' aria-pressed, which picks the icon shown, and their titles. -->
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Invite people" title="Invite people"
                             aria-haspopup="dialog" data-uno-invite hidden>
-                        <svg class="uno-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>
-                        </svg>
+                        <?= hbHubIcon('user-plus', 'uno-icon') ?>
                     </button>
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Game settings" title="Game settings"
                             aria-haspopup="dialog" data-uno-settings>
-                        <svg class="uno-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/>
-                            <path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/>
-                        </svg>
+                        <?= hbHubIcon('sliders', 'uno-icon') ?>
                     </button>
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Pause the game" title="Pause the game" aria-pressed="false"
                             data-uno-pause hidden>
-                        <svg class="uno-icon uno-icon-pause" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M9 5v14"/><path d="M15 5v14"/>
-                        </svg>
-                        <svg class="uno-icon uno-icon-resume" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M7 4.5v15l12-7.5z"/>
-                        </svg>
+                        <?= hbHubIcon('pause', 'uno-icon uno-icon-pause') ?>
+                        <?= hbHubIcon('play', 'uno-icon uno-icon-resume') ?>
                     </button>
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Sound" title="Sound" aria-pressed="true" data-uno-sound>
-                        <svg class="uno-icon uno-icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
-                        </svg>
-                        <svg class="uno-icon uno-icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>
-                        </svg>
+                        <?= hbHubIcon('sound-on', 'uno-icon uno-icon-sound-on') ?>
+                        <?= hbHubIcon('sound-off', 'uno-icon uno-icon-sound-off') ?>
                     </button>
                     <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>"
                             title="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>" data-uno-leave>
-                        <svg class="uno-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
-                        </svg>
+                        <?= hbHubIcon('logout', 'uno-icon') ?>
                     </button>
                 </div>
             </div>
@@ -113,7 +98,7 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
 
                 <div class="uno-table" data-uno-table hidden>
                     <span class="uno-direction" aria-hidden="true" data-uno-direction>
-                        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+                        <?= hbHubIcon('rotate') ?>
                     </span>
                     <button type="button" class="uno-deck" data-uno-deck disabled>
                         <span class="uno-card is-back" aria-hidden="true"></span>
