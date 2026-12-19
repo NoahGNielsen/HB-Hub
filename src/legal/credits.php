@@ -93,13 +93,13 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
         <section class="credits-section" id="icons" aria-labelledby="credits-icons-title">
             <p class="home-kicker credits-kicker">Ikoner</p>
             <h2 id="credits-icons-title">Ikonerne, og hvem der tegnede dem.</h2>
-            <p class="credits-section-lead">Alle gratis fra Flaticon. Hver eneste af dem har et job et sted på HB Hub.</p>
+            <p class="credits-section-lead">HB Hub bruger nu sit eget sæt SVG-ikoner. Her er de oprindelige ikoner fra Flaticon og deres designere.</p>
             <ul class="credits-grid">
                 <?php foreach (HBHUB_CREDITS_ICONS as $creditsIcon): ?>
                     <li class="card">
                         <span class="credits-card-icon"><img src="/assets/images/icons/<?= htmlspecialchars($creditsIcon['file']) ?>" alt="<?= htmlspecialchars($creditsIcon['name']) ?>-ikon" aria-hidden="true" width="28" height="28"></span>
                         <h3><?= htmlspecialchars($creditsIcon['name']) ?></h3>
-                        <p class="credits-card-use"><?= htmlspecialchars($creditsIcon['use']) ?></p>
+                        <p class="credits-card-use">Tidligere brug: <?= htmlspecialchars($creditsIcon['use']) ?></p>
                         <p class="credits-card-by"><a  target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($creditsIcon['href'] . '?utm_source=hbhub.noahgajnielsen.dk') ?>" title="<?= htmlspecialchars($creditsIcon['title']) ?>"><?= htmlspecialchars($creditsIcon['text']) ?></a></p>
                     </li>
                 <?php endforeach; ?>
