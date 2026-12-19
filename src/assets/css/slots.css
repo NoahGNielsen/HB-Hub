@@ -559,7 +559,7 @@
 
 /* The same colours as the chips at the other tables */
 .sl-chip-10 { --chip-color: #3a7bd5; color: var(--black); }
-.sl-chip-50 { --chip-color: var(--success); color: var(--background); }
+.sl-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .sl-chip-100 { --chip-color: #2f3a4a; }
 .sl-chip-500 { --chip-color: #8e44ad; }
 .sl-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
@@ -1177,7 +1177,7 @@
 .sl-line-badge.is-row-1 { top: calc(var(--space-2) + var(--sl-cell) * 1.5); }
 .sl-line-badge.is-row-2 { top: calc(var(--space-2) + var(--sl-cell) * 2.5); }
 .sl-line-badge-1 { --sl-badge: #4fc3f7; }
-.sl-line-badge-2 { --sl-badge: #81e36b; }
+.sl-line-badge-2 { --sl-badge: var(--success-solid); color: var(--white); }
 .sl-line-badge-3 { --sl-badge: #ff7ab8; }
 .sl-line-badge-4 { --sl-badge: #b388ff; }
 
