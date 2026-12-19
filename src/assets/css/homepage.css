@@ -133,8 +133,8 @@ html.home {
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-weight: 700;
   text-decoration: none;
 }
@@ -307,8 +307,8 @@ html.home {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-weight: 800;
 }
 
@@ -592,8 +592,8 @@ html.home {
   margin-left: var(--space-1);
   padding: calc(var(--space-1) / 2) var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: 0.7rem;
   letter-spacing: 0.02em;
 }
@@ -764,8 +764,8 @@ html.home {
 }
 
 .home-inbox-actions span:first-child {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 /* Casino: a half-moon blackjack table, with a roulette wheel in front of one corner and a piece of a Baccarat
@@ -892,8 +892,8 @@ html.home {
   translate: -50% 0;
   padding: 3px 10px;
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-sm);
   font-weight: 800;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
@@ -1153,8 +1153,8 @@ html.home {
   right: 22px;
   padding: 4px 12px;
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-sm);
   font-weight: 800;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
