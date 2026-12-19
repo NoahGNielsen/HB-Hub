@@ -97,8 +97,8 @@
 }
 
 .wordle-mode.is-active {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 /* The board and keyboard */
