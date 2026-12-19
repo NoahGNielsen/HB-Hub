@@ -273,8 +273,8 @@ a.nav-notification.is-unread:focus-visible {
   padding: var(--space-1) var(--space-2-5);
   border: 0;
   border-radius: var(--radius-compact);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font: inherit;
   font-size: var(--font-sm);
   font-weight: 600;
@@ -283,7 +283,7 @@ a.nav-notification.is-unread:focus-visible {
 
 .nav-notification-action:hover,
 .nav-notification-action:focus-visible {
-  background: color-mix(in srgb, var(--accent) 85%, var(--black));
+  background: var(--accent-solid-hover);
 }
 
 .nav-notification-action:disabled {
@@ -715,14 +715,14 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .tasks-task.is-done:not(.is-collected) .tasks-collect {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   cursor: pointer;
   animation: tasks-ready 1.8s ease-in-out infinite;
 }
 
 .tasks-task.is-done:not(.is-collected) .tasks-collect:hover {
-  background: color-mix(in srgb, var(--accent) 85%, var(--black));
+  background: var(--accent-solid-hover);
 }
 
 .tasks-task.is-done:not(.is-collected) .tasks-collect:disabled {
@@ -1230,14 +1230,14 @@ a.nav-notification.is-unread:focus-visible {
 .nav-login {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-weight: 700;
   text-decoration: none;
 }
 
 .nav-login:hover {
-  filter: brightness(1.1);
+  background: var(--accent-solid-hover);
 }
 
 /* Side bar: the same colour as the top bar, so the two make one frame. Each section is an icon in a pill with its
