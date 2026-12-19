@@ -536,6 +536,12 @@
   --shadow: rgb(var(--black-rgb) / 30%);
   --shadow-strong: rgb(var(--black-rgb) / 35%);
   --badge-red: #e5484d;
+
+  /* Darker fills for white labels and avatar initials (at least 4.5:1). */
+  --accent-solid: color-mix(in srgb, var(--accent) 78%, var(--black));
+  --accent-solid-hover: color-mix(in srgb, var(--accent) 70%, var(--black));
+  --badge-red-solid: color-mix(in srgb, var(--badge-red) 90%, var(--black));
+
   --alert-red: #e05252;
   --loss: #d64545;
   --caution: #e8a317;
