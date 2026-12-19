@@ -328,7 +328,7 @@
 }
 
 .settings-status.is-on {
-  background: var(--settings-on);
+  background: var(--success-solid);
   color: var(--white);
 }
 
@@ -1668,7 +1668,7 @@
 }
 
 .settings-tab.is-danger.is-active .settings-tab-icon {
-  background: var(--settings-danger);
+  background: var(--badge-red-solid);
   color: var(--white);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--settings-danger) 35%, transparent);
 }
