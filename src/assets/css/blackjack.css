@@ -482,7 +482,7 @@
 
 /* A tipped chip on its way to the dealer (moved by blackjackTable.js) */
 .bj-tip-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   position: absolute;
   width: 32px;
   height: 32px;
@@ -700,8 +700,8 @@
   margin: 0;
   padding: var(--space-0-75) var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-caption);
   font-weight: 700;
 }
@@ -725,8 +725,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-sm);
 }
 
@@ -752,8 +752,8 @@
 }
 
 .bj-badge.is-host {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 /* What the player can do now */
@@ -822,7 +822,7 @@
 }
 
 .bj-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   width: 54px;
   height: 54px;
   border: 4px dashed rgb(var(--white-rgb) / 80%);
@@ -841,7 +841,7 @@
 .bj-chip-50 { --chip-color: var(--success); color: var(--background); }
 .bj-chip-100 { --chip-color: #2f3a4a; }
 .bj-chip-500 { --chip-color: #8e44ad; }
-.bj-chip-1000 { --chip-color: #f2711c; color: var(--background); }
+.bj-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
 .bj-chip-all-in { --chip-color: #c0392b; font-size: var(--font-micro); line-height: 1; } /* the last few chips, all at once */
 
 .bj-chip:hover:not(:disabled) {
@@ -943,8 +943,8 @@
   gap: var(--space-0-5);
   border: 2px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font: inherit;
   font-size: var(--font-body);
   font-weight: 700;
@@ -957,7 +957,7 @@
 }
 
 .bj-move:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background: var(--accent-solid-hover);
 }
 
 .bj-move:focus-visible {
