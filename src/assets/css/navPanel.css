@@ -141,8 +141,8 @@ body {
   justify-content: center;
   border: 2px solid var(--nav-bg); /* the bar's colour, so it's cut out of the icon */
   border-radius: var(--radius-pill);
-  background: var(--badge-red);
-  color: var(--background);
+  background: var(--badge-red-solid);
+  color: var(--white);
   font-size: calc(var(--font-base) * 0.65);
   font-weight: 700;
   line-height: 1;
@@ -238,8 +238,8 @@ a.nav-notification.is-unread:focus-visible {
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-weight: 700;
 }
 
@@ -1215,8 +1215,8 @@ a.nav-notification.is-unread:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-weight: 700;
 }
 
