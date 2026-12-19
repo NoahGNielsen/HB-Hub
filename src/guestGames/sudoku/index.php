@@ -66,19 +66,19 @@ const SUDOKU_GUEST_LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => '
             <div class="sudoku-controls">
                 <div class="sudoku-tools">
                     <button type="button" class="sudoku-tool" data-sudoku-tool="undo" aria-keyshortcuts="Control+Z">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+                        <?= hbHubIcon('undo') ?>
                         <span>Fortryd</span>
                     </button>
                     <button type="button" class="sudoku-tool" data-sudoku-tool="erase" aria-keyshortcuts="Backspace">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H8l-5-5 10-10 8 8-7 7 M9 9l7 7"/></svg>
+                        <?= hbHubIcon('eraser') ?>
                         <span>Slet</span>
                     </button>
                     <button type="button" class="sudoku-tool" data-sudoku-tool="notes" aria-pressed="false" aria-keyshortcuts="N">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z M14 7l3 3"/></svg>
+                        <?= hbHubIcon('pencil') ?>
                         <span>Noter <b class="sudoku-tool-state" data-sudoku-notes-state>fra</b></span>
                     </button>
                     <button type="button" class="sudoku-tool" data-sudoku-tool="hint">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+                        <?= hbHubIcon('hint') ?>
                         <span>Hint</span>
                     </button>
                 </div>
