@@ -510,8 +510,8 @@
   margin: 0;
   padding: var(--space-0-75) var(--space-2-5);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-sm);
   font-weight: 700;
 }
@@ -535,8 +535,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-sm);
 }
 
@@ -563,8 +563,8 @@
 }
 
 .bac-badge.is-host {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 /* Betting */
@@ -698,8 +698,8 @@
   padding: var(--space-0-5) var(--space-2);
   border: 2px dashed rgb(var(--white-rgb) / 80%);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-caption);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -735,7 +735,7 @@
 }
 
 .bac-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   width: 50px;
   height: 50px;
   border: 4px dashed rgb(var(--white-rgb) / 80%);
@@ -754,7 +754,7 @@
 .bac-chip-50 { --chip-color: var(--success); color: var(--background); }
 .bac-chip-100 { --chip-color: #2f3a4a; }
 .bac-chip-500 { --chip-color: #8e44ad; }
-.bac-chip-1000 { --chip-color: #f2711c; color: var(--background); }
+.bac-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
 .bac-chip-all-in { --chip-color: #c0392b; font-size: var(--font-micro); line-height: 1; } /* the last few chips, all at once */
 
 /* The chip a tap puts down is lifted, with a ring round it */
