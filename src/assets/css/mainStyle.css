@@ -517,7 +517,7 @@
   --border: rgb(var(--white-rgb) / 10%);
   --border-strong: rgb(var(--white-rgb) / 22%);
 
-  /* Use --background for labels on solid orange. */
+  /* Keep the bright accent for details. Use --accent-solid behind white labels. */
   --accent: #f0701f;
   --accent-hover: #ff7921;
   --discord: #5865f2;
@@ -643,8 +643,8 @@ html {
   text-align: center;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-weight: 700;
   text-decoration: none;
   translate: 0 calc(-100% - var(--space-4));
@@ -727,12 +727,12 @@ html:not(.home) #main-content {
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--accent-solid-hover);
 }
 
 .btn-secondary {
@@ -986,14 +986,14 @@ body:has(> .site-footer) {
   display: inline-block;
   padding: var(--space-2-5) var(--space-4-5);
   border-radius: var(--radius-control);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-weight: 600;
   text-decoration: none;
 }
 
 .blocked-link:hover {
-  filter: brightness(1.08);
+  background: var(--accent-solid-hover);
 }
 
 .blocked-link:focus-visible {
