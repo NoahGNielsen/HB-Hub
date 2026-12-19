@@ -7,7 +7,7 @@
   --rl-line: rgb(var(--white-rgb) / 60%);
   --rl-red: var(--playing-card-red);
   --rl-black: var(--playing-card-black);
-  --rl-green: var(--success);
+  --rl-green: var(--success-solid);
   --rl-gold: #e0b84f;
   --rl-win: var(--success);
   --rl-lose: var(--loss);

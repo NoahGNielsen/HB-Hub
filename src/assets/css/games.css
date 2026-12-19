@@ -707,7 +707,7 @@
 .games-skin-sudoku {
   --game-from: #2b5c8a;
   --game-to: #13253d;
-  --game-mark: var(--accent);
+  --game-mark: var(--accent-solid);
 }
 
 .games-skin-sudoku .games-art {

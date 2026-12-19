@@ -23,6 +23,9 @@
 //     fails on the way (no connection, a server error, logged out) is sent again after RETRY_DELAY_MS; one the server
 //     turns away (4xx) waits for the next change. When the page is hidden or closed, what's left is sent at once
 //     (keepalive).
+//   - Each save says which character it's for (made: when its first save was, in data-made on #pengeby-save and in the
+//     answer to each save). One the account doesn't have any more was reset by a site admin: the server turns the save
+//     away (409), and the page loads again with what the account has now, instead of putting the old one back.
 //   - A character from before (in localStorage from when Pengeby saved in the browser) becomes the account's the first
 //     time the game opens, if the account has none yet, and is deleted from the browser once the server has it. If
 //     the account has one already, that's the one that counts, and the browser's is deleted.
@@ -42,6 +45,7 @@
 
     let latest = null; // the newest save as JSON text, what getUserCookie() gives the game; null for no character
     let stored = null; // the save the server has, as JSON text
+    let made = ''; // which character the account has, as far as this page knows; '' for none
     let fromBrowser = false; // latest is the character moved from localStorage, which is deleted once it's stored
     let timer = null;
     let sending = false;
@@ -82,7 +86,7 @@
         fetch(SAVE_URL, {
             method: 'POST',
             headers: { Accept: 'application/json' },
-            body: new URLSearchParams({ action: 'save', user: save }),
+            body: new URLSearchParams({ action: 'save', user: save, made }),
             keepalive,
         })
             .then(async (response) => {
@@ -92,12 +96,20 @@
                     later(RETRY_DELAY_MS);
                     return;
                 }
+                if (response.status === 409) { // reset by a site admin: forget it and load what's there now
+                    latest = null;
+                    stored = null;
+                    location.reload();
+                    return;
+                }
                 if (!response.ok) {
                     stored = save; // turned away (Games blocked, too big): not again until the next change
                     return;
                 }
-                if ((await response.json())?.saved !== true) throw new Error('not saved');
+                const answer = await response.json();
+                if (answer?.saved !== true) throw new Error('not saved');
                 stored = save;
+                made = answer.made;
                 if (moving) {
                     fromBrowser = false;
                     forgetBrowserSave();
@@ -118,8 +130,10 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         // The account's character, or the browser's from before if the account has none
-        latest = asSave(document.getElementById('pengeby-save')?.textContent ?? 'null');
+        const saved = document.getElementById('pengeby-save');
+        latest = asSave(saved?.textContent ?? 'null');
         stored = latest;
+        made = saved?.dataset.made ?? '';
         let browserSave = null;
         try {
             browserSave = localStorage.getItem(LOCAL_KEY);

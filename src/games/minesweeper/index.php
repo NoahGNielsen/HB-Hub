@@ -76,9 +76,9 @@ if ($guestGame === null) {
             </div>
             <section id="footer">
                 <div id="size-btns">
-                    <div class="size-btn"><button type="button" id="size-9"><img src="/assets/games/minesweeper/images/easy.png" alt=""> Easy</button></div>
-                    <div class="size-btn"><button type="button" id="size-16"><img src="/assets/games/minesweeper/images/medium.png" alt=""> Medium</button></div>
-                    <div class="size-btn"><button type="button" id="size-30"><img src="/assets/games/minesweeper/images/hard.png" alt=""> Hard</button></div>
+                    <div><button type="button" id="size-9"><img src="/assets/games/minesweeper/images/easy.png" alt=""> Easy</button></div>
+                    <div><button type="button" id="size-16"><img src="/assets/games/minesweeper/images/medium.png" alt=""> Medium</button></div>
+                    <div><button type="button" id="size-30"><img src="/assets/games/minesweeper/images/hard.png" alt=""> Hard</button></div>
                 </div>
                 <div id="clock"><em>"Shift + Click"</em> or right click to toggle <img src="/assets/games/minesweeper/images/flag.png" alt="a flag"></div>
             </section>

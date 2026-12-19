@@ -157,10 +157,13 @@
             showMessage(view, '');
         }
 
-        // The meter: a step for each task, lit once collected and glowing while it's ready to be
-        view.steps.replaceChildren(...state.tasks.map((task) => {
+        // The meter: as many steps as there are tasks, filled from the left whichever tasks they are: lit for each one
+        // collected, then glowing for each one ready to be
+        const collected = state.tasks.filter((task) => task.collected).length;
+        const ready = state.tasks.filter((task) => task.done && !task.collected).length;
+        view.steps.replaceChildren(...state.tasks.map((task, i) => {
             const step = document.createElement('li');
-            step.className = 'tasks-step' + (task.collected ? ' is-collected' : (task.done ? ' is-done' : ''));
+            step.className = 'tasks-step' + (i < collected ? ' is-collected' : (i < collected + ready ? ' is-done' : ''));
             return step;
         }));
         view.meter.classList.toggle('is-complete', state.bonus.collected);

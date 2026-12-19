@@ -601,7 +601,7 @@
 .admin-bubble.is-own {
   align-self: flex-end;
   border-radius: var(--radius-inset) var(--radius-inset) var(--radius-xs) var(--radius-inset);
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--white);
 }
 

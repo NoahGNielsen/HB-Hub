@@ -367,8 +367,8 @@ html.home {
 
 .home-msg-me p {
   border-radius: var(--radius) var(--radius) 4px var(--radius);
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .home-msg-notice {
@@ -1185,7 +1185,7 @@ html.home {
 }
 
 .home-deed-g1 { --home-deed-colour: #3d6fd6; }
-.home-deed-g5 { --home-deed-colour: #e04848; }
+.home-deed-g5 { --home-deed-colour: var(--badge-red-solid); }
 .home-deed-g8 { --home-deed-colour: #8e5bd1; }
 
 .home-deed:nth-child(1) { transform: translateX(-72px) translateY(20px) rotate(-12deg); }

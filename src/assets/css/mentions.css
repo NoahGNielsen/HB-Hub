@@ -23,12 +23,12 @@ a.chat-mention:hover {
 
 /* On the user's own messages, which are orange already (chat.css) */
 .chat-message.is-own .chat-mention {
-  background: color-mix(in srgb, var(--white) 22%, transparent);
+  background: color-mix(in srgb, var(--black) 22%, transparent);
   color: inherit;
 }
 
 .chat-message.is-own a.chat-mention:hover {
-  background: color-mix(in srgb, var(--white) 34%, transparent);
+  background: color-mix(in srgb, var(--black) 34%, transparent);
 }
 
 /* The list while typing @. A popover, placed by mentions.js, so the browser's own margin and inset for popovers go. */

@@ -13,7 +13,8 @@
 // and ban it), set the gambling block (straight away, without the wait),
 // block Gambling and Games with an admin block they can't lift themselves (or lift it, see block.php),
 // reset the password (they choose the new one on the login page, see passwordReset.php), remove two-factor login, log out every session, add or remove chips, delete messages, delete
-// attachments (one or all, which frees their tickets), add or take away attachment tickets and delete the account.
+// attachments (one or all, which frees their tickets), add or take away attachment tickets, reset their progress in one
+// game or all of them (what each one deletes is in assets/php/games/progress.php) and delete the account.
 // Chips change through hbHubCasinoChange() like in the games, logged with the reason "admin" and the admin's userId,
 // so the chip history shows who did it. Attachments are only listed (name, size, chat, tickets), never opened here.
 // Before any form is sent, admin.js asks for a reason, which goes in the admin log with the action (adminLog.php).
@@ -27,7 +28,7 @@
 // Opening the page, downloading the data and every change are logged in the admin log (assets/php/adminLog.php).
 // Site admins can't be changed here (yourself included), and a deleted account only has its messages left to delete.
 // The side menu (adminPageMenuHtml()) links to the cards in the order they're on the page: Information, then Manage
-// (profile, block, login), Activity (sessions, messages, attachments, chats, casino) and the Danger zone (ghost ban, ban,
+// (profile, block, login), Activity (sessions, messages, attachments, chats, casino, games) and the Danger zone (ghost ban, ban,
 // delete) last.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/admin.php';
@@ -42,6 +43,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/block.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/notifications.php'; // taking back the @mentions in deleted messages
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/loginLimit.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/progress.php'; // what each game has saved, and resetting it
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/urlBlacklist.php'; // IP loggers and other links that can't be in a bio
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/profile.php'; // their banner and status
 $siteConfig = require dirname($_SERVER['DOCUMENT_ROOT']) . '/hbHubSiteConfig.php';
@@ -733,6 +735,22 @@ switch ($adminAction) {
         adminLog($db, $adminId, 'user.tickets', $targetId, null, ['amount' => $ticketsAmount, 'total' => $ticketsTotal]);
         adminRedirect($targetId, $ticketsAmount > 0 ? 'adminTicketsAdded' : 'adminTicketsRevoked', 'attachments');
 
+    case 'resetGames':
+        // One game (a key of HBHUB_GAME_PROGRESS), or all of them. Only the ones that had something saved are logged.
+        $resetGame = $_POST['game'] ?? null;
+        $resetGames = match (true) {
+            $resetGame === 'all' => array_keys(HBHUB_GAME_PROGRESS),
+            is_string($resetGame) && isset(HBHUB_GAME_PROGRESS[$resetGame]) => [$resetGame],
+            default => [],
+        };
+        $db->beginTransaction();
+        $resetGames = hbHubGameProgressReset($db, $targetId, $resetGames);
+        if ($resetGames !== []) {
+            adminLog($db, $adminId, 'user.games', $targetId, null, ['games' => $resetGames] + (hbHubIsDevSite() ? ['testSite' => true] : []));
+        }
+        $db->commit();
+        adminRedirect($targetId, $resetGames !== [] ? 'adminGamesReset' : 'adminGamesNothing', 'games');
+
     case 'deleteAccount':
         // The name is typed in to make sure it's the right account
         $confirmName = is_string($_POST['confirmName'] ?? null) ? trim($_POST['confirmName']) : '';
@@ -766,6 +784,7 @@ $adminActiveSessions = count(array_filter($adminSessions, fn (array $session): b
 $adminChats = adminChats($db, $targetId);
 $adminWallet = adminWallet($db, $targetId);
 $adminTransactions = adminTransactions($db, $targetId, ADMIN_TRANSACTIONS_SHOWN);
+$adminGames = hbHubGameProgress($db, $targetId); // game => how much it has saved, 0 for nothing
 $adminAttachments = adminAttachments($db, $targetId);
 $adminTicketsUsed = array_sum(array_map(fn (array $attachment): int => (int) $attachment['attachmentTickets'], $adminAttachments));
 $adminTicketsExtra = (int) $target['userAttachmentTicketsExtra'];
@@ -804,7 +823,7 @@ $adminMessageCounts = $statement->fetch();
             <?= adminPageMenuHtml('/admin/?list=users', 'All users', $adminAvatarSrc, $target['userName'], adminStatusHtml(adminUserStatus($target)), [
                 'Overview' => ['overview' => 'Information'],
                 'Manage' => $adminCanChange ? ['profile' => 'Profile', 'block' => 'Gambling block', 'security' => 'Login'] : [],
-                'Activity' => ['sessions' => 'Sessions', 'messages' => 'Messages', 'attachments' => 'Attachments', 'chats' => 'Chats', 'casino' => 'Casino'],
+                'Activity' => ['sessions' => 'Sessions', 'messages' => 'Messages', 'attachments' => 'Attachments', 'chats' => 'Chats', 'casino' => 'Casino', 'games' => 'Games'],
                 ADMIN_MENU_DANGER => $adminCanChange
                     ? ['ghost' => $targetIsGhost ? 'Lift ghost ban' : 'Ghost ban', 'ban' => $targetIsBanned ? 'Unban' : 'Ban', 'delete' => 'Delete account']
                     : [],
@@ -1458,6 +1477,64 @@ $adminMessageCounts = $statement->fetch();
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
+                        </div>
+                    <?php endif; ?>
+                </section>
+
+                <!-- What each game has saved about them, to reset -->
+                <section class="settings-card" id="games" aria-labelledby="admin-games-heading">
+                    <div class="settings-card-head">
+                        <div>
+                            <h2 id="admin-games-heading">Games</h2>
+                            <p class="settings-intro">
+                                What each game has saved about them. Resetting one deletes it, so they start from nothing and are off
+                                its leaderboard. This can't be undone.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead><tr><th scope="col">Game</th><th scope="col">Saved</th><th scope="col">What a reset deletes</th><th scope="col"><span class="settings-visually-hidden">Actions</span></th></tr></thead>
+                            <tbody>
+                                <?php foreach (HBHUB_GAME_PROGRESS as $game => $gameProgress): ?>
+                                    <tr>
+                                        <td class="admin-nowrap"><?= htmlspecialchars($gameProgress['name']) ?></td>
+                                        <td class="admin-nowrap">
+                                            <?php if ($adminGames[$game] === 0): ?>
+                                                <span class="admin-muted">Nothing</span>
+                                            <?php else: ?>
+                                                <?= $gameProgress['isSave'] ? 'Saved game' : number_format($adminGames[$game]) . ($adminGames[$game] === 1 ? ' game' : ' games') ?>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><?= htmlspecialchars($gameProgress['deletes']) ?></td>
+                                        <td>
+                                            <?php if ($adminCanChange && $adminGames[$game] > 0): ?>
+                                                <form action="/admin/user?user=<?= $targetId ?>#games" method="post"
+                                                      data-confirm="Reset <?= htmlspecialchars($target['userName']) ?>'s progress in <?= htmlspecialchars($gameProgress['name']) ?>? This can't be undone.">
+                                                    <input type="hidden" name="action" value="resetGames">
+                                                    <input type="hidden" name="game" value="<?= $game ?>">
+                                                    <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm" aria-label="Reset <?= htmlspecialchars($gameProgress['name']) ?>">Reset</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="settings-hint">
+                        Solitaire and Doom only save in the player's browser, so they can't be reset from here. Results of games against
+                        others (like chess and UNO) stay.<?php if (hbHubIsDevSite()): ?>
+                        <strong>This is a test site:</strong> Ore Mining Inc. and Unit 01 only reset the test sites' own saves here (Ore Mining Inc.'s starts as a copy of the real one), but every other game is the real one.<?php endif; ?>
+                    </p>
+                    <?php if ($adminCanChange && array_sum($adminGames) > 0): ?>
+                        <div class="settings-actions admin-messages-actions">
+                            <form action="/admin/user?user=<?= $targetId ?>#games" method="post"
+                                  data-confirm="Reset <?= htmlspecialchars($target['userName']) ?>'s progress in every game? This can't be undone.">
+                                <input type="hidden" name="action" value="resetGames">
+                                <input type="hidden" name="game" value="all">
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline">Reset all games</button>
+                            </form>
                         </div>
                     <?php endif; ?>
                 </section>

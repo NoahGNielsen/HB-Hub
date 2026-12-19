@@ -525,6 +525,12 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.
                         </p>
                         <p>
+                            En side-admin kan <strong>nulstille dine fremskridt</strong> i et eller flere spil, fx efter snyd eller en
+                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Unit 01, Pengeby og Matador og
+                            dine spil i Wordle (undtagen dagens ord), Minesweeper, Sudoku, Color Connect, Snake, Tetris og Slope straks i
+                            de spil, det gælder, og det kan ikke fortrydes. Dine bidrag til Project Starbound bevares.
+                        </p>
+                        <p>
                             Det, der er nødvendigt for, at andres chats og spil fortsat giver mening, bevares uden kobling til dit
                             navn og vises som fra "Deleted User": dine beskeder og reaktioner, spilresultater, chiphistorik, dine
                             bidrag til Project Starbound, din feedback (som gemmes, indtil en side-admin sletter den) og

@@ -36,7 +36,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </p>
                         <p>
                             Mens du er logget ind, fører forsiden og HB Hub-logoet i topbjælken dig direkte til chatten. Vil du se
-                            forsiden alligevel, så dobbeltklik på logoet, mens du er i chatten.
+                            forsiden alligevel, så åbn profilmenuen i chatten og vælg <strong>Front page</strong>.
                         </p>
                         <p>
                             Et par forkerte adgangskoder i træk låser login et stykke tid. Det er forklaret i

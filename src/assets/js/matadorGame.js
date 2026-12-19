@@ -616,7 +616,7 @@
 
     function buttons(...list) {
         const row = document.createElement('div');
-        row.className = 'mt-action-buttons';
+        row.className = 'btn-row';
         row.append(...list);
         return row;
     }

@@ -338,8 +338,8 @@
   margin-right: 12px;
   padding: 2px 8px;
   border-radius: 6px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: 0.75rem;
   font-style: normal;
   font-weight: 800;
@@ -622,9 +622,9 @@
   transform: scale(0.95);
 }
 
-/* No focus ring: after a click, pressing any key makes the browser show it, and Space mines from anywhere anyway */
 .miner-asteroid:focus-visible {
-  outline: none;
+  outline: calc(2 * var(--space-px)) solid var(--accent);
+  outline-offset: var(--space-1);
 }
 
 .miner-asteroid:disabled {
@@ -4547,7 +4547,7 @@
   font-weight: 700;
 }
 
-.miner-anomaly > .casino-btn {
+.miner-anomaly > .btn {
   margin-top: auto;
   width: 100%;
 }
@@ -4559,16 +4559,14 @@
 
 /* "Go again" on a finished Anomaly: dimmed (not as far as a disabled button) so the unfinished ones stand out, and
    lit up again when hovered or focused */
-.miner-anomaly .casino-btn.is-again:not(:disabled) {
-  opacity: 0.6;
+.miner-anomaly .btn.is-again:not(:disabled) {
   filter: saturate(0.35);
   transition: opacity 0.15s ease, filter 0.15s ease;
 }
 
-.miner-anomaly .casino-btn.is-again:not(:disabled):hover,
-.miner-anomaly .casino-btn.is-again:not(:disabled):focus-visible {
-  opacity: 1;
-  filter: brightness(1.08);
+.miner-anomaly .btn.is-again:not(:disabled):hover,
+.miner-anomaly .btn.is-again:not(:disabled):focus-visible {
+  filter: none;
 }
 
 /* The badge: grey until the Anomaly is finished, then lit in the view's colour */
@@ -4656,7 +4654,7 @@
     width: 100%;
   }
 
-  .miner-anomaly-saved-buttons .casino-btn {
+  .miner-anomaly-saved-buttons .btn {
     flex: 1;
   }
 
@@ -5360,9 +5358,14 @@
   color: var(--view);
 }
 
-.miner-prestige-dialog .casino-btn-primary {
+.miner-prestige-dialog .btn-primary {
   background: var(--view);
   color: #14091f;
+}
+
+.miner-prestige-dialog .btn-primary:hover:not(:disabled) {
+  background: var(--view);
+  filter: brightness(1.08);
 }
 
 /* After a crash: may the report be sent? What's in it is the report itself, in a box of its own that scrolls */

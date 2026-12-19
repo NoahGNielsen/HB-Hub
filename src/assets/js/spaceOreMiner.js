@@ -3669,7 +3669,7 @@
             row.append(iconBox('miner-shop-icon', node.icon));
             const info = element('div', 'miner-shop-info');
             info.append(element('span', 'miner-shop-name', node.name), element('span', 'miner-shop-text', node.text));
-            const status = element('span', 'casino-btn miner-shop-btn', isOwned ? 'Had' : 'At bounce ' + node.at);
+            const status = element('span', 'btn btn-compact btn-game btn-secondary miner-shop-btn', isOwned ? 'Had' : 'At bounce ' + node.at);
             status.setAttribute('aria-disabled', 'true');
             row.append(info, status);
             return row;
@@ -3926,7 +3926,7 @@
         const row = element('li', 'miner-shop-item is-' + kind + (isOpen ? '' : ' is-locked'));
         const info = element('div', 'miner-shop-info');
         info.append(element('span', 'miner-shop-name', name), element('span', 'miner-shop-text', text));
-        const button = element('button', 'casino-btn miner-shop-btn');
+        const button = element('button', 'btn btn-compact btn-game btn-secondary miner-shop-btn');
         button.type = 'button';
         if (isOpen) {
             button.dataset.skinsPick = kind;
@@ -6547,7 +6547,7 @@
                 const live = element('span', 'miner-shop-live');
                 live.dataset.shopLive = id;
                 info.append(element('span', 'miner-shop-name', item.name), element('span', 'miner-shop-text', item.text), live);
-                const button = element('button', 'casino-btn miner-shop-btn');
+                const button = element('button', 'btn btn-compact btn-game btn-secondary miner-shop-btn');
                 button.type = 'button';
                 button.dataset.shopItem = id;
                 if (isKept && bought.includes(id)) {
@@ -6560,7 +6560,8 @@
                     button.append(iconBox('miner-shop-cost-icon', 'shard'), document.createTextNode(String(item.cost)));
                     button.setAttribute('aria-label', 'Buy ' + item.name + ' for ' + item.cost + ' Star Shard' + (item.cost === 1 ? '' : 's'));
                     button.disabled = shards < item.cost || (!isKept && inAnomaly) || (item.kind === 'comet' && cometHere());
-                    button.classList.toggle('casino-btn-primary', !button.disabled);
+                    button.classList.toggle('btn-primary', !button.disabled);
+                    button.classList.toggle('btn-secondary', button.disabled);
                 }
                 row.append(info, button);
                 rows[SHOP_LIST_OF[item.kind]].push(row);
@@ -7940,7 +7941,7 @@
                 if (newForEngine(record)) item.append(element('p', 'miner-anomaly-new', 'Not finished for this build yet: full parts.'));
                 // "Go again" (finished, not saved) is dimmed and only lights up on hover, see .is-again in the CSS
                 const isAgain = !isIn && !isSaved && record !== null;
-                const button = element('button', 'casino-btn' + (isIn ? '' : ' casino-btn-primary') + (isAgain ? ' is-again' : ''),
+                const button = element('button', 'btn btn-compact btn-game ' + (isIn ? 'btn-secondary' : 'btn-primary') + (isAgain ? ' is-again' : ''),
                     isIn ? 'You\'re in it' : isSaved ? 'Carry on' : isAgain ? 'Go again' : 'Go in');
                 button.type = 'button';
                 button.dataset.anomalyStart = id;
@@ -7970,11 +7971,11 @@
             main.append(element('p', 'miner-anomaly-name', anomalyName(key) + (anomalyHasLevels(anomaly.mods) ? ', level ' + (anomaly.level ?? 1) : '')), bar,
                 element('p', 'miner-anomaly-state', 'Saved ' + formatClock(anomaly.state.tick - anomaly.started) + ' in, with '
                     + format(have) + ' of ' + format(anomaly.goal) + ' ' + GOAL_STAT_TEXT[stat]));
-            const resume = element('button', 'casino-btn casino-btn-primary', 'Carry on');
+            const resume = element('button', 'btn btn-compact btn-game btn-primary', 'Carry on');
             resume.type = 'button';
             resume.dataset.anomalyStart = key;
             resume.disabled = saveState.anomaly !== null;
-            const drop = element('button', 'casino-btn', 'Throw away');
+            const drop = element('button', 'btn btn-compact btn-game btn-secondary', 'Throw away');
             drop.type = 'button';
             drop.dataset.anomalyDrop = key;
             const buttons = element('div', 'miner-anomaly-saved-buttons');

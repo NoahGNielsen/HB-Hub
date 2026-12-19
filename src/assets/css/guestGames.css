@@ -205,6 +205,16 @@ main > .home-crumbs {
   gap: var(--space-2-5);
 }
 
+/* Exports of the existing games and casino library tiles, keyed by HBHUB_GUEST_GAMES. */
+.guest-hub-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
 .guest-hub-games > .card h2 {
   margin: 0;
   font-size: var(--guest-card-size);

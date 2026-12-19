@@ -23,7 +23,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 
 // The saved character, decoded as objects so an empty {} in it stays one, and written so it can't end the <script>
 $pengebySave = hbHubPengebyLoad(hbHubDatabase(), (int) $hbHubUser['userId']);
-$pengebySaveJson = json_encode($pengebySave === null ? null : json_decode($pengebySave, false),
+$pengebySaveJson = json_encode($pengebySave === null ? null : json_decode($pengebySave['user'], false),
     JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
 
 /** A file of HB Hub's own with its ?v= for the cache, like every page's stylesheets and scripts */
@@ -39,14 +39,14 @@ $pengebyTheme = 'wp-content/themes/pengeby2018/'; // the game's own stylesheets,
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="<?= $pengebyTheme ?>css/normalize.css">
     <link rel="stylesheet" href="<?= $pengebyTheme ?>style.css">
-    <link rel="stylesheet" href="<?= $pengebyTheme ?>gamestyle.css">
+    <link rel="stylesheet" href="<?= $pengebyAsset('/assets/games/pengebyGame/' . $pengebyTheme . 'gamestyle.css') ?>">
     <link rel="stylesheet" href="<?= $pengebyAsset('/assets/css/pengebyFrame.css') ?>">
     <!-- First, before the game's scripts: the settings they read as they load -->
     <script src="<?= $pengebyAsset('/assets/js/pengebyFrame.js') ?>"></script>
 </head>
 <body>
     <!-- Your saved character, for pengebyFrame.js (data only: the CSP doesn't run it, and it doesn't need to) -->
-    <script id="pengeby-save" type="application/json"><?= $pengebySaveJson ?></script>
+    <script id="pengeby-save" type="application/json" data-made="<?= htmlspecialchars($pengebySave['made'] ?? '') ?>"><?= $pengebySaveJson ?></script>
     <!-- Held the front page on pengeby.dk. Empty and hidden here, but game.js still uses it on Android phones, as a
          blue backdrop behind a field you type in -->
     <div id="container"></div>

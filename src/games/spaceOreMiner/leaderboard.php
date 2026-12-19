@@ -383,17 +383,17 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
         <?php if ($board === 'anomalies' || $board === 'echoes'): ?>
             <nav class="miner-board-picks" aria-label="<?= $board === 'echoes' ? 'Echoes' : 'Anomalies' ?>">
                 <?php foreach ($anomalyKeys as $key): ?>
-                    <a class="casino-btn<?= $key === $anomalyKey ? ' casino-btn-primary' : '' ?>" href="?<?= htmlspecialchars(http_build_query(['board' => $board, 'anomaly' => $key])) ?>"<?= $key === $anomalyKey ? ' aria-current="page"' : '' ?>><?= htmlspecialchars(leaderboardAnomalyName($key)) ?></a>
+                    <a class="btn btn-compact btn-game <?= $key === $anomalyKey ? 'btn-primary' : 'btn-secondary' ?>" href="?<?= htmlspecialchars(http_build_query(['board' => $board, 'anomaly' => $key])) ?>"<?= $key === $anomalyKey ? ' aria-current="page"' : '' ?>><?= htmlspecialchars(leaderboardAnomalyName($key)) ?></a>
                 <?php endforeach; ?>
             </nav>
         <?php else: ?>
             <nav class="miner-board-picks" aria-label="Weeks">
                 <?php if ($week > 1): ?>
-                    <a class="casino-btn" href="?board=weekly&amp;week=<?= $week - 1 ?>">&larr; The week before</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="?board=weekly&amp;week=<?= $week - 1 ?>">&larr; The week before</a>
                 <?php endif; ?>
                 <?php if ($week < $thisWeek): ?>
-                    <a class="casino-btn" href="?board=weekly&amp;week=<?= $week + 1 ?>">The week after &rarr;</a>
-                    <a class="casino-btn" href="?board=weekly">This week</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="?board=weekly&amp;week=<?= $week + 1 ?>">The week after &rarr;</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="?board=weekly">This week</a>
                 <?php endif; ?>
             </nav>
         <?php endif; ?>

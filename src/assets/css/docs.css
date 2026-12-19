@@ -271,8 +271,8 @@
 .docs-bubble.is-own {
   justify-self: end;
   border-radius: var(--radius) var(--radius) var(--space-1) var(--radius);
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .docs-body .docs-bubble p,
@@ -357,8 +357,8 @@
 }
 
 .docs-bubble.is-own .docs-mention {
-  background: rgba(255, 255, 255, 0.25);
-  color: #fff;
+  background: color-mix(in srgb, var(--black) 22%, transparent);
+  color: var(--white);
 }
 
 /* ---------- Wordle's coloured letters ---------- */
@@ -394,7 +394,7 @@
 
 .docs-tile.is-correct,
 .docs-tile-word.is-correct {
-  background: var(--success);
+  background: var(--success-solid);
 }
 
 .docs-tile.is-present,

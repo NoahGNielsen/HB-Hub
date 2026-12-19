@@ -104,22 +104,22 @@ if ($guestGame === null && $minerErrorReportsOn) {
         <div class="casino-title-row">
             <h1>Ore Mining Inc.</h1>
             <div class="miner-title-actions">
-                <button type="button" class="casino-btn miner-sound" aria-pressed="true" data-miner-sound>
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-sound" aria-pressed="true" data-miner-sound>
                     <svg class="miner-sound-icon is-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z M16 8.5a5 5 0 0 1 0 7 M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
                     <svg class="miner-sound-icon is-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z M16 9l6 6 M22 9l-6 6"/></svg>
                     <span class="games-visually-hidden">Sound</span>
                 </button>
                 <!-- On phones only the icons show; the words stay for screen readers -->
                 <?php if ($guestGame === null): ?>
-                    <a class="casino-btn miner-title-btn" href="/games/ore-mining-inc/leaderboard"><?= hbHubMinerIcon('podium', 'miner-title-icon') ?> <span class="miner-title-label">Leaderboard</span></a>
+                    <a class="btn btn-compact btn-game btn-secondary miner-title-btn" href="/games/ore-mining-inc/leaderboard"><?= hbHubMinerIcon('podium', 'miner-title-icon') ?> <span class="miner-title-label">Leaderboard</span></a>
                 <?php endif; ?>
-                <button type="button" class="casino-btn miner-title-btn" data-miner-open="stats" aria-haspopup="dialog"><?= hbHubMinerIcon('stats', 'miner-title-icon') ?> <span class="miner-title-label">Stats</span></button>
-                <button type="button" class="casino-btn miner-title-btn" data-miner-open="achievements" aria-haspopup="dialog">
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-title-btn" data-miner-open="stats" aria-haspopup="dialog"><?= hbHubMinerIcon('stats', 'miner-title-icon') ?> <span class="miner-title-label">Stats</span></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-title-btn" data-miner-open="achievements" aria-haspopup="dialog">
                     <?= hbHubMinerIcon('trophy', 'miner-title-icon') ?> <span class="miner-title-label">Achievements</span>
                     <span class="miner-title-count" data-miner-achievement-count>0 / <?= count(HBHUB_MINER_ACHIEVEMENTS) ?></span>
                 </button>
-                <button type="button" class="casino-btn miner-title-btn" data-miner-open="settings" aria-haspopup="dialog"><?= hbHubMinerIcon('gear', 'miner-title-icon') ?> <span class="miner-title-label">Settings</span></button>
-                <button type="button" class="casino-btn miner-title-btn" data-miner-open="help" aria-haspopup="dialog"><?= hbHubMinerIcon('question', 'miner-title-icon') ?> <span class="miner-title-label">How to play</span></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-title-btn" data-miner-open="settings" aria-haspopup="dialog"><?= hbHubMinerIcon('gear', 'miner-title-icon') ?> <span class="miner-title-label">Settings</span></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-title-btn" data-miner-open="help" aria-haspopup="dialog"><?= hbHubMinerIcon('question', 'miner-title-icon') ?> <span class="miner-title-label">How to play</span></button>
             </div>
         </div>
         <?php if ($guestGame !== null): ?>
@@ -167,8 +167,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 <strong data-miner-anomaly-banner-name></strong>
                 <span data-miner-anomaly-banner-info></span>
             </p>
-            <button type="button" class="casino-btn casino-btn-primary" data-miner-anomaly-save>Save and leave</button>
-            <button type="button" class="casino-btn" data-miner-anomaly-leave>Leave</button>
+            <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-anomaly-save>Save and leave</button>
+            <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-anomaly-leave>Leave</button>
         </div>
 
         <!-- Ore: the asteroid stays put, the store next to it scrolls -->
@@ -1024,7 +1024,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <ul class="miner-anomaly-badges" aria-label="Badges" data-miner-anomalies-badges></ul>
                     <p class="miner-prestige-hint" data-miner-anomalies-now></p>
                     <!-- With the Tool Racks perk: the last Anomaly or stack gone into, again (renderAgain()) -->
-                    <button type="button" class="casino-btn casino-btn-primary" data-miner-anomaly-again hidden>Again</button>
+                    <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-anomaly-again hidden>Again</button>
                     <!-- Until the player has earned HBHUB_MINER_ANOMALY_STRANGE Strange Matter, this shows in place of
                          everything under the hero (data-miner-anomalies-open, renderAnomalies()) -->
                     <p class="miner-locked" data-miner-anomalies-locked hidden>
@@ -1109,7 +1109,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <dl class="miner-anomaly-stats" data-miner-weekly-stats></dl>
                     <p class="miner-engine-small" data-miner-weekly-best></p>
                     <div class="miner-anomaly-actions">
-                        <button type="button" class="casino-btn casino-btn-primary" data-miner-weekly-start>Go in</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-weekly-start>Go in</button>
                         <a class="miner-engine-more" href="/games/ore-mining-inc/leaderboard?board=weekly">Fastest this week &rarr;</a>
                     </div>
                     <p class="miner-engine-small">
@@ -1134,7 +1134,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <p class="miner-engine-note" data-miner-stack-text></p>
                     <dl class="miner-anomaly-stats" data-miner-stack-stats hidden></dl>
                     <div class="miner-anomaly-actions">
-                        <button type="button" class="casino-btn casino-btn-primary" data-miner-stack-start disabled>Go in</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-stack-start disabled>Go in</button>
                     </div>
                     <p class="miner-engine-small">
                         Goal: the lowest of theirs. Parts and Afterglows: theirs added up, parts &times;<?= HBHUB_MINER_ANOMALY_STACK ?>
@@ -1616,8 +1616,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             </p>
                             <p class="miner-atom-level" data-miner-electron="level"></p>
                             <div class="miner-atom-actions">
-                                <button type="button" class="casino-btn casino-btn-primary" data-miner-electron-learn hidden>Learn</button>
-                                <button type="button" class="casino-btn" data-miner-electron-excite hidden>Excite</button>
+                                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-electron-learn hidden>Learn</button>
+                                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-electron-excite hidden>Excite</button>
                             </div>
                             <p class="miner-atom-cap" data-miner-electron="cap" hidden>The next energy level needs a new planet</p>
                         </div>
@@ -1796,8 +1796,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
             <h2 id="miner-warp-dialog-title">Warp to a new galaxy?</h2>
             <p data-miner-warp-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-warp-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-warp-confirm>Warp Jump</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-warp-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-warp-confirm>Warp Jump</button>
             </div>
         </dialog>
 
@@ -1805,8 +1805,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
             <h2 id="miner-crunch-dialog-title">Collapse the universe?</h2>
             <p data-miner-crunch-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-crunch-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-crunch-confirm>Big Crunch</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-crunch-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-crunch-confirm>Big Crunch</button>
             </div>
         </dialog>
 
@@ -1814,8 +1814,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
             <h2 id="miner-rip-dialog-title">Tear the multiverse apart?</h2>
             <p data-miner-rip-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-rip-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-rip-confirm>Big Rip</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-rip-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-rip-confirm>Big Rip</button>
             </div>
         </dialog>
 
@@ -1824,8 +1824,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
             <h2 id="miner-bounce-dialog-title">Bounce the multiverse?</h2>
             <p data-miner-bounce-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-bounce-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-bounce-confirm>Big Bounce</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-bounce-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-bounce-confirm>Big Bounce</button>
             </div>
         </dialog>
 
@@ -1833,8 +1833,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
             <h2 id="miner-anomaly-dialog-title" data-miner-anomaly-dialog-title></h2>
             <p data-miner-anomaly-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-anomaly-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-anomaly-confirm></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-anomaly-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-anomaly-confirm></button>
             </div>
         </dialog>
 
@@ -1847,7 +1847,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
             </p>
             <p><a href="/docs/games/ore-mining-inc#hot-keys" target="_blank" rel="noopener">See all the hot keys</a> (opens in a new tab)</p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-keys-close>Got it</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-keys-close>Got it</button>
             </div>
         </dialog>
 
@@ -1856,11 +1856,11 @@ if ($guestGame === null && $minerErrorReportsOn) {
             <p>You opened Ore Mining Inc. in another tab or on another device, so it's stopped here. Your game carries on there.</p>
             <div class="games-dialog-actions">
                 <?php if ($guestGame !== null): ?>
-                    <a class="casino-btn" href="/">Back to HB Hub</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="/">Back to HB Hub</a>
                 <?php else: ?>
-                    <a class="casino-btn" href="/games/">Back to Games</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="/games/">Back to Games</a>
                 <?php endif; ?>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-reload>Play here instead</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-reload>Play here instead</button>
             </div>
         </dialog>
 
@@ -1890,8 +1890,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 <pre class="miner-crash-json" data-miner-crash-json></pre>
             </details>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-crash-skip>Don't send</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-crash-send>Send crash report</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-crash-skip>Don't send</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-crash-send>Send crash report</button>
             </div>
         </dialog>
         <?php endif; ?>

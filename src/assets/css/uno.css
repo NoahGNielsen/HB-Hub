@@ -169,9 +169,9 @@
   -webkit-user-select: none;
 }
 
-.uno-card[data-colour="r"] { --uno-card: var(--uno-red); }
+.uno-card[data-colour="r"] { --uno-card: var(--badge-red-solid); }
 .uno-card[data-colour="y"] { --uno-card: var(--uno-yellow); }
-.uno-card[data-colour="g"] { --uno-card: var(--uno-green); }
+.uno-card[data-colour="g"] { --uno-card: var(--success-solid); }
 .uno-card[data-colour="b"] { --uno-card: var(--uno-blue); }
 
 /* The white oval, tilted. On a wild card it's in the four colours. */
@@ -827,16 +827,6 @@
 .uno-action-text {
   margin: 0;
   line-height: 1.45;
-}
-
-.uno-action-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.uno-action-buttons:empty {
-  display: none;
 }
 
 /* The cards everyone was left with, once the game is over */

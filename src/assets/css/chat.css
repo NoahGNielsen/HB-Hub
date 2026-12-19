@@ -639,7 +639,7 @@ body:has(> .chat) {
 
 .chat-message.is-own .chat-message-bubble {
   border-radius: var(--radius-inset) var(--radius-inset) var(--radius-xs) var(--radius-inset);
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--white);
 }
 
@@ -775,7 +775,7 @@ body:has(> .chat) {
 .chat-message.is-own .chat-attachment-gone {
   margin-left: auto;
   border-radius: var(--radius-inset) var(--radius-inset) var(--radius-xs) var(--radius-inset);
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--white);
 }
 
@@ -968,7 +968,7 @@ body:has(> .chat) {
 .chat-message-meta {
   margin: 0 var(--space-3);
   font-size: var(--font-xs);
-  opacity: 0.6;
+  opacity: 0.75;
 }
 
 /* Reactions under a message (chat.js adds and takes them back): a pill for each emoji with how many reacted with it,
@@ -1331,7 +1331,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 
 .chat-message.has-next:hover > .chat-message-meta,
 .chat-message.has-next:focus-visible > .chat-message-meta {
-  opacity: 0.6;
+  opacity: 0.75;
 }
 
 .chat-messages.has-background .chat-message.has-next:hover > .chat-message-meta,
@@ -2667,7 +2667,6 @@ a.chat-member:focus-visible {
 
 .chat-menu [role="menuitem"]:hover,
 .chat-menu [role="menuitem"]:focus-visible {
-  outline: none;
   background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
@@ -2890,7 +2889,7 @@ a.chat-member:focus-visible {
 .chat-background-preview .chat-message-bubble.is-own {
   align-self: flex-end;
   border-radius: var(--radius-inset) var(--radius-inset) var(--radius-xs) var(--radius-inset);
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--white);
 }
 

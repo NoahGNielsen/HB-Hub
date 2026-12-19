@@ -1,5 +1,5 @@
 <?php
-// The logged in user's profile picture links to their profile. Without a picture it's the first letter of their name,
+// The logged in user's profile picture opens the profile menu. Without a picture it's the first letter of their name,
 // and pages open to visitors (session.php's $hbHubUser is null) get a "Log in" link instead.
 // With browser notifications or the message sound turned on in settings, every page also checks for new messages
 // (notifications.js, with messageSound.js for the sound). Pages that set $navMessageSound to true before including this
@@ -80,10 +80,7 @@ $navFeedbackHref = $navOnFeedback
 ?>
 <a class="skip-link" href="#main-content"><?= $navDanish ? 'Spring til indhold' : 'Skip to content' ?></a>
 <header class="nav-top">
-    <?php // Logged in users' logo goes to the chat (the frontpage would send them there anyway). On the chat itself a
-    // double click goes to the frontpage instead (/?home, navBrand.js), as the redirect would otherwise make it unreachable. ?>
-    <a class="nav-brand" href="<?= $navUser !== null ? '/chat/' : '/' ?>" aria-label="<?= $navUser !== null ? 'HB Hub, chat' : ($navDanish ? 'HB Hub, forside' : 'HB Hub, frontpage') ?>"<?=
-        $navUser !== null && $navSection === 'chat' ? ' data-nav-brand-home="/?home"' : '' ?>>
+    <a class="nav-brand" href="<?= $navUser !== null ? '/chat/' : '/' ?>" aria-label="<?= $navUser !== null ? 'HB Hub, chat' : ($navDanish ? 'HB Hub, forside' : 'HB Hub, frontpage') ?>">
         <span class="nav-brand-mark" aria-hidden="true">HB</span>
         <span class="nav-brand-name">Hub</span>
     </a>
@@ -131,13 +128,18 @@ $navFeedbackHref = $navOnFeedback
         <?php if ($navUser === null): ?>
             <a class="nav-login" href="/login?return=<?= htmlspecialchars(rawurlencode($_SERVER['REQUEST_URI'] ?? '/')) ?>"><?= $navDanish ? 'Log ind' : 'Log in' ?></a>
         <?php else: ?>
-            <a class="btn btn-compact btn-icon nav-profile" href="/profile" aria-label="Your profile" title="Your profile">
+            <button type="button" class="btn btn-compact btn-icon nav-profile" popovertarget="nav-profile-menu"
+                    aria-label="<?= $navDanish ? 'Profilmenu' : 'Profile menu' ?>" title="<?= $navDanish ? 'Profilmenu' : 'Profile menu' ?>">
                 <?php if ($navAvatarSrc !== null): ?>
                     <img class="nav-avatar" src="<?= htmlspecialchars($navAvatarSrc) ?>" alt="">
                 <?php else: ?>
                     <span class="nav-avatar nav-avatar-initial" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($navUser['userName'], 0, 1))) ?></span>
                 <?php endif; ?>
-            </a>
+            </button>
+            <nav id="nav-profile-menu" class="card nav-profile-menu" popover aria-label="<?= $navDanish ? 'Profilmenu' : 'Profile menu' ?>">
+                <a class="btn btn-ghost" href="/profile"><?= $navDanish ? 'Din profil' : 'Your profile' ?></a>
+                <a class="btn btn-ghost" href="/?home"><?= $navDanish ? 'Forside' : 'Front page' ?></a>
+            </nav>
         <?php endif; ?>
     </div>
 </header>
@@ -213,7 +215,4 @@ $navFeedbackHref = $navOnFeedback
 <?php endif; ?>
 <?php if ($navUser !== null): ?>
     <script src="/assets/js/navUpdates.js?v=<?= filemtime(__DIR__ . '/../js/navUpdates.js') ?>" defer></script>
-<?php endif; ?>
-<?php if ($navUser !== null && $navSection === 'chat'): ?>
-    <script src="/assets/js/navBrand.js?v=<?= filemtime(__DIR__ . '/../js/navBrand.js') ?>" defer></script>
 <?php endif; ?>

@@ -10,20 +10,22 @@
 // The server can't check a save: Pengeby is a game for kids with coins that are only good in Pengeby, so it takes
 // the object as the game sends it, as long as it's a JSON object no bigger than HBHUB_PENGEBY_SAVE_MAX_BYTES (a
 // character with everything bought is a few KB). One row per user in HBHub-PengebySaves, deleted with the account
-// (hbHubDeleteAccount() in assets/php/account.php).
+// (hbHubDeleteAccount() in assets/php/account.php) or when a site admin resets it (games/progress.php).
 
 const HBHUB_PENGEBY_SAVE_MAX_BYTES = 65536; // saveUser in HBHub-PengebySaves, as sent; far above any real character
 const HBHUB_PENGEBY_SAVE_MAX_DEPTH = 32; // how deep the JSON may nest (the game's own object goes 3 or 4 deep)
 
 /**
- * The user's saved character as the JSON text the game wrote, or null when they have none yet.
+ * The user's saved character: ['user' => the JSON text the game wrote, 'made' => when its first save was, which the page
+ * sends back with each save (hbHubPengebySave())], or null when they have none yet.
+ *
+ * @return ?array{user: string, made: string}
  */
-function hbHubPengebyLoad(PDO $db, int $userId): ?string
+function hbHubPengebyLoad(PDO $db, int $userId): ?array
 {
-    $statement = $db->prepare('SELECT saveUser FROM `HBHub-PengebySaves` WHERE userId = ?');
+    $statement = $db->prepare('SELECT saveUser AS user, saveCreatedTimestamp AS made FROM `HBHub-PengebySaves` WHERE userId = ?');
     $statement->execute([$userId]);
-    $save = $statement->fetchColumn();
-    return is_string($save) ? $save : null;
+    return $statement->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
 /**
@@ -43,13 +45,35 @@ function hbHubPengebyIsSave(string $json): bool
 }
 
 /**
- * Saves the character (already checked with hbHubPengebyIsSave()), over the one there was. One row, so a single
- * upsert needs no lock.
+ * Saves the character (already checked with hbHubPengebyIsSave()), over the one there was, and returns its 'made'
+ * (hbHubPengebyLoad()). $made is that of the character the page has, or '' when it had none. If the account's isn't that
+ * one any more, a site admin has reset it since (games/progress.php): nothing is saved, so a page left open can't bring
+ * the old one back, not even over a new one made in another tab, and null is returned.
  */
-function hbHubPengebySave(PDO $db, int $userId, string $json): void
+function hbHubPengebySave(PDO $db, int $userId, string $json, string $made): ?string
 {
-    $db->prepare('INSERT INTO `HBHub-PengebySaves` (userId, saveUser, saveCreatedTimestamp, saveUpdatedTimestamp)
-            VALUES (?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
-            ON DUPLICATE KEY UPDATE saveUser = VALUES(saveUser), saveUpdatedTimestamp = VALUES(saveUpdatedTimestamp)')
-        ->execute([$userId, $json]);
+    $db->beginTransaction();
+    try {
+        $select = $db->prepare('SELECT saveCreatedTimestamp FROM `HBHub-PengebySaves` WHERE userId = ? FOR UPDATE');
+        if ($made !== '') {
+            $select->execute([$userId]);
+            if ($select->fetchColumn() !== $made) {
+                $db->rollBack();
+                return null;
+            }
+        }
+        $db->prepare('INSERT INTO `HBHub-PengebySaves` (userId, saveUser, saveCreatedTimestamp, saveUpdatedTimestamp)
+                VALUES (?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
+                ON DUPLICATE KEY UPDATE saveUser = VALUES(saveUser), saveUpdatedTimestamp = VALUES(saveUpdatedTimestamp)')
+            ->execute([$userId, $json]);
+        $select->execute([$userId]);
+        $made = $select->fetchColumn();
+        $db->commit();
+        return $made;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
 }

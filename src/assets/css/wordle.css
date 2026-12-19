@@ -161,13 +161,10 @@
   color: var(--white);
 }
 
-.wordle-key.is-correct {
-  --wordle-tile: var(--success-solid);
-}
-
+.wordle-key.is-correct,
 .wordle-tile.is-correct,
 .wordle-rule-tile.is-correct {
-  --wordle-tile: var(--wordle-correct);
+  --wordle-tile: var(--success-solid);
 }
 
 .wordle-tile.is-present,

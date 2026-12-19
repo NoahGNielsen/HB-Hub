@@ -585,8 +585,8 @@ function hbHubTasksRowHtml(?array $task): string
  * at the top of the casino home (casino/tasksSection.php). From the top:
  * - the countdown to the next round and the streak (hbHubTasksStreak()) side by side, or with $titleHtml (the casino
  *   home's card) the title with the streak in the corner across from it, and the countdown under them
- * - the round's meter: a step for each task (lit once collected, glowing while ready to be) leading to the bonus's chip
- *   at the end, and the words under it (hbHubTasksGoalText())
+ * - the round's meter: as many steps as tasks, filled from the left (lit for each one collected, then glowing for each
+ *   one ready to be) leading to the bonus's chip at the end, and the words under it (hbHubTasksGoalText())
  * - a row for each task (hbHubTasksRowHtml()), and an empty one in a <template> for tasks.js to copy for a new round
  * - a line for what Collect did
  * With $state null (the panel, which loads the tasks when it's opened, like the bell does) it's empty and says
@@ -597,9 +597,13 @@ function hbHubTasksRowHtml(?array $task): string
  */
 function hbHubTasksViewHtml(?array $state, string $titleHtml = ''): string
 {
+    // The steps fill from the left whichever tasks they are: first the collected ones, then the ones ready to be
+    $tasks = $state['tasks'] ?? [];
+    $collected = count(array_filter($tasks, fn(array $task): bool => $task['collected']));
+    $ready = count(array_filter($tasks, fn(array $task): bool => $task['done'] && !$task['collected']));
     $steps = '';
-    foreach ($state['tasks'] ?? [] as $task) {
-        $steps .= '<li class="tasks-step' . ($task['collected'] ? ' is-collected' : ($task['done'] ? ' is-done' : '')) . '"></li>';
+    for ($i = 0; $i < count($tasks); $i++) {
+        $steps .= '<li class="tasks-step' . ($i < $collected ? ' is-collected' : ($i < $collected + $ready ? ' is-done' : '')) . '"></li>';
     }
     $bonusCollected = $state['bonus']['collected'] ?? false;
 

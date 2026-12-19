@@ -744,7 +744,7 @@
 
 .credits-words-row .is-correct,
 .credits-library:hover .credits-words-row i {
-  background: var(--success);
+  background: var(--success-solid);
 }
 
 .credits-library:hover .credits-words-row i:nth-child(2) { transition-delay: 0.08s; }

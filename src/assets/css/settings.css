@@ -1085,7 +1085,6 @@
 .settings-banner-gif:hover,
 .settings-banner-gif:focus-visible {
   border-color: var(--accent);
-  outline: none;
 }
 
 .settings-banner-gif img {

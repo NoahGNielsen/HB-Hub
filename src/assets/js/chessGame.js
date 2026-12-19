@@ -607,7 +607,7 @@
 
     function row(...list) {
         const element = document.createElement('div');
-        element.className = 'ch-action-buttons';
+        element.className = 'btn-row';
         element.append(...list);
         return element;
     }

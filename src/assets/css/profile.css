@@ -336,6 +336,10 @@ a.profile-status:focus-visible {
   font-weight: 700;
 }
 
+.profile-medal-1 { color: var(--gold); }
+.profile-medal-2 { color: var(--primary); }
+.profile-medal-3 { color: var(--accent); }
+
 .profile-badge.is-admin {
   border-color: var(--accent);
   background: var(--accent-solid);

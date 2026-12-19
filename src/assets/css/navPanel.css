@@ -1186,6 +1186,21 @@ a.nav-notification.is-unread:focus-visible {
   white-space: nowrap;
 }
 
+.nav-profile-menu {
+  position: fixed;
+  inset: var(--nav-top-h) var(--space-3) auto auto;
+  margin: 0;
+  padding: var(--space-2);
+  border: var(--space-px) solid var(--border);
+  color: var(--text);
+  box-shadow: 0 var(--space-2) var(--space-6) var(--shadow);
+}
+
+.nav-profile-menu .btn {
+  display: flex;
+  justify-content: flex-start;
+}
+
 .nav-profile {
   margin-left: var(--space-1);
   text-decoration: none;

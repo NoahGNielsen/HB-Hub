@@ -537,13 +537,13 @@
   --shadow-strong: rgb(var(--black-rgb) / 35%);
   --badge-red: #e5484d;
 
-  /* Darker fills for white labels and avatar initials (at least 4.5:1). */
-  --accent-solid: color-mix(in srgb, var(--accent) 78%, var(--black));
-  --accent-solid-hover: color-mix(in srgb, var(--accent) 70%, var(--black));
-  --badge-red-solid: color-mix(in srgb, var(--badge-red) 90%, var(--black));
-  --danger-solid: color-mix(in srgb, var(--danger) 75%, var(--black));
-  --danger-solid-hover: color-mix(in srgb, var(--danger) 66%, var(--black));
-  --success-solid: color-mix(in srgb, var(--success) 78%, var(--black));
+  /* WCAG 2.1 contrast against white, computed from the sRGB mixes below. */
+  --accent-solid: color-mix(in srgb, var(--accent) 75%, var(--black)); /* 4.97:1 */
+  --accent-solid-hover: color-mix(in srgb, var(--accent) 68%, var(--black)); /* 5.82:1 */
+  --badge-red-solid: color-mix(in srgb, var(--badge-red) 87%, var(--black)); /* 4.98:1 */
+  --danger-solid: color-mix(in srgb, var(--danger) 72%, var(--black)); /* 5.03:1 */
+  --danger-solid-hover: color-mix(in srgb, var(--danger) 65%, var(--black)); /* 5.92:1 */
+  --success-solid: color-mix(in srgb, var(--success) 76%, var(--black)); /* 5.16:1 */
 
   --alert-red: #e05252;
   --loss: #d64545;
@@ -658,7 +658,7 @@ html {
 }
 
 /* A default keyboard ring for controls without their own focus treatment. */
-:is(a[href], button, input, select, textarea, summary, [role="button"], [tabindex="0"]):focus-visible {
+:where(a[href], button, input, select, textarea, summary, [role="button"], [role="menuitem"], [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: var(--space-0-75);
 }
@@ -783,6 +783,16 @@ html:not(.home) #main-content {
 
 .btn-discord .discord-logo {
   flex: none;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.btn-row:empty {
+  display: none;
 }
 
 /* Compact game controls, including dynamically created lobby and table actions. */

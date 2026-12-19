@@ -61,8 +61,9 @@ $playStructuredData = json_encode([
                 <p class="guest-hub-text">Der er ingen gratis spil at spille lige nu. Kom tilbage senere.</p>
             <?php else: ?>
                 <ul class="guest-hub-games">
-                    <?php foreach ($playGames as $playGame): ?>
+                    <?php foreach ($playGames as $key => $playGame): ?>
                         <li class="card">
+                            <img class="guest-hub-cover" src="/assets/images/games/play/<?= htmlspecialchars($key) ?>.webp" width="640" height="360" alt="" loading="lazy">
                             <p class="guest-hub-kind"><?= $playKinds[$playGame['section']] ?></p>
                             <h2><?= htmlspecialchars($playGame['name']) ?></h2>
                             <p><?= htmlspecialchars($playGame['card']) ?></p>
