@@ -86,7 +86,7 @@ const HBHUB_FARM_SHOP = [
     'gloves' => ['name' => 'Gloves', 'text' => 'Your harvest combo grows twice as fast', 'costs' => [600]],
     // Only the page uses it (REACH in farmScene.js), as the server isn't told where the android stands
     'arms' => ['name' => 'Long Arms', 'text' => 'Reach the tiles two steps away, not just the ones next to you', 'costs' => [1000]],
-    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100', 'costs' => [1500]],
+    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, and 1,000 with the second one', 'costs' => [1500, 15000]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
     'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertiliser and sprinklers instead of 300', 'costs' => [3000]],
@@ -166,7 +166,7 @@ const HBHUB_FARM_CONTRACT_WAIT = [2, 6];
 // The order the goal on the page goes through the shop: [what, which one of them]
 const HBHUB_FARM_GOALS = [
     ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['arms', 1], ['silo', 1], ['sprinkler', 2],
-    ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['land', 6],
+    ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['silo', 2], ['land', 6],
     ['land', 7], ['land', 8], ['land', 9], ['land', 10], ['land', 11], ['land', 12], ['land', 13], ['land', 14],
 ];
 
@@ -179,7 +179,7 @@ const HBHUB_FARM_WATER_MS = 60000; // how long watered soil stays wet
 const HBHUB_FARM_WEEDS = [5, 49];
 const HBHUB_FARM_WEEDS_AFTER = 250;
 const HBHUB_FARM_WEEDY_HARVEST = 500;
-const HBHUB_FARM_SILO = [100, 250]; // crops it holds, before and after the bigger silo
+const HBHUB_FARM_SILO = [100, 250, 1000]; // crops it holds, before the bigger silo and after the 1st and 2nd one
 // What the barn holds before and after the Bigger Barn: seeds, fertiliser and the sprinklers not put down, all counted
 // together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
 const HBHUB_FARM_BARN = [300, 1000];

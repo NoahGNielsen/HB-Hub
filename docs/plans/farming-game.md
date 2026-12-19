@@ -104,7 +104,7 @@ The game is drawn in 2.5D. You can scroll between the two views at any time, fro
 | Compost Bin | 4,000 | Turns crop scraps (free, from every harvest) into Compost (see §6) |
 | Hand Tiller | 15,000 | Tiles re-till themselves after a harvest |
 | Patch expansion | 100 → ×3 each to 20,000 (6×6), then 30,000 → about ×1.35 each to 240,000 | +1 row or column, 14 times, up to 10×10 (18 Dec 2026: was 6 times, up to 6×6) |
-| Bigger silo | 1,500 | Holds 250 crops instead of 100 |
+| Bigger silo | 1,500, then 15,000 | Holds 250 crops instead of 100, then 1,000 (18 Dec 2026: the second one moved here from Era 3) |
 
 Sprinklers can be bought several times, costing 15% more each (like Ore Mining Inc.'s buildings). The rest are bought once.
 
@@ -121,7 +121,7 @@ Sprinklers can be bought several times, costing 15% more each (like Ore Mining I
   evening of playing.
 - Workers are little characters that walk between tiles. **The walking is only for show**: the rules treat a worker
   as "N actions a minute on field X", which keeps the server replay simple (see §10).
-- A second field opens (25,000), and a silo for 1,000 crops (15,000), so you can't hand-farm everything anymore: workers become a must.
+- A second field opens (25,000), so you can't hand-farm everything anymore: workers become a must.
 
 ### Era 4: Big machines
 
