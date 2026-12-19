@@ -97,7 +97,7 @@
 
 .settings-status.admin-status-banned,
 .settings-status.admin-status-deleted {
-  background: var(--settings-danger);
+  background: var(--badge-red-solid);
   color: var(--white);
 }
 
@@ -764,7 +764,7 @@
 .settings-status.admin-watchdog-kind-script,
 .settings-status.admin-watchdog-kind-promise,
 .settings-status.admin-watchdog-kind-csp {
-  background: var(--settings-danger);
+  background: var(--badge-red-solid);
   color: var(--white);
 }
 
