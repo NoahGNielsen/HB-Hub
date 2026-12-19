@@ -113,6 +113,15 @@ body:has(> .chat) {
   gap: var(--space-2);
 }
 
+.chat .btn-primary {
+  background: var(--accent-solid);
+  color: var(--white);
+}
+
+.chat .btn-primary:hover:not(:disabled) {
+  background: var(--accent-solid-hover);
+}
+
 .chat-actions .btn-primary {
   flex: 1;
   min-width: 0;
@@ -149,8 +158,8 @@ body:has(> .chat) {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-micro);
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
@@ -353,8 +362,8 @@ body:has(> .chat) {
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-weight: 700;
 }
 
@@ -1642,8 +1651,8 @@ a.chat-message-reply:hover .chat-message-reply-text {
   padding: var(--space-0-5) calc(var(--space-1-5) + var(--space-px));
   box-sizing: border-box;
   border-radius: calc(var(--radius-xs) - var(--space-px));
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-micro);
   font-weight: 800;
   line-height: 1.3;
@@ -2473,8 +2482,8 @@ a.chat-member:focus-visible {
 
 /* An admin of the whole site stands out more than a group admin */
 .chat-member-badge.is-site-admin {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 /* The group owner, between a group admin and a site admin */
@@ -3039,8 +3048,8 @@ a.chat-member:focus-visible {
 }
 
 .chat-direction input:checked + .chat-direction-arrow {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .chat-direction input:focus-visible + .chat-direction-arrow {
@@ -3202,8 +3211,8 @@ a.chat-member:focus-visible {
 }
 
 .chat-viewer-bar .btn[aria-expanded="true"] {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .chat-viewer-bar .btn:disabled {
