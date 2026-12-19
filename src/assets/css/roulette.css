@@ -363,7 +363,7 @@
 
 /* A bet's chips on the table (roulette.js) */
 .rl-marker {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   position: absolute;
   top: 50%;
   left: 50%;
@@ -518,7 +518,7 @@
 }
 
 .rl-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   width: 54px;
   height: 54px;
   border: 4px dashed rgb(var(--white-rgb) / 80%);
@@ -557,7 +557,7 @@
 .rl-chip-50 { --chip-color: var(--success); color: var(--background); }
 .rl-chip-100 { --chip-color: #2f3a4a; }
 .rl-chip-500 { --chip-color: #8e44ad; }
-.rl-chip-1000 { --chip-color: #f2711c; color: var(--background); }
+.rl-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
 .rl-chip-all-in { --chip-color: #c0392b; font-size: var(--font-micro); line-height: 1; } /* the last few chips, all at once */
 
 .rl-bet-line {
