@@ -370,8 +370,8 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-ui);
   font-weight: 700;
 }
@@ -671,8 +671,8 @@
 }
 
 .admin-directions input:checked + .admin-direction {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .admin-directions input:focus-visible + .admin-direction {
@@ -918,8 +918,8 @@
 }
 
 .admin-alert.is-hot .admin-alert-count {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .admin-alert.is-zero {
