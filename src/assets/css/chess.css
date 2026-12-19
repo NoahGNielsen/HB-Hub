@@ -284,7 +284,7 @@
 }
 
 .ch-clock.is-running.is-low {
-  background: var(--ch-red);
+  background: var(--badge-red-solid);
   color: var(--white);
 }
 
