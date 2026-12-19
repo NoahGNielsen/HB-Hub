@@ -989,8 +989,8 @@
 .mt-badge {
   padding: var(--space-px) var(--space-1-5);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-micro);
   font-weight: 700;
   vertical-align: middle;
