@@ -103,7 +103,7 @@ if ($mode === 'random') {
         <?php if ($guestGame !== null): ?>
             <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
-            <a class="casino-back" href="/games/">&larr; Games</a>
+            <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <?php endif; ?>
         <div class="casino-title-row">
             <h1>Wordle</h1>
@@ -178,7 +178,7 @@ if ($mode === 'random') {
                         <?php endforeach; ?>
                         <?php if ($index === 2): ?>
                             <button type="button" class="wordle-key is-wide" data-key="Backspace" aria-label="Delete">
-                                <svg class="wordle-key-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z M13 9l6 6 M19 9l-6 6"/></svg>
+                                <?= hbHubIcon('backspace', 'wordle-key-icon') ?>
                             </button>
                         <?php endif; ?>
                     </div>
