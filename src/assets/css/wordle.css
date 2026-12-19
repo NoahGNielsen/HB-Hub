@@ -63,10 +63,12 @@
 }
 
 .wordle-language-status.is-won {
+  color: var(--white);
   background: color-mix(in srgb, var(--wordle-correct) 30%, transparent);
 }
 
 .wordle-language-status.is-lost {
+  color: var(--white);
   background: color-mix(in srgb, var(--casino-down) 28%, transparent);
 }
 
@@ -159,8 +161,11 @@
   color: var(--white);
 }
 
+.wordle-key.is-correct {
+  --wordle-tile: var(--success-solid);
+}
+
 .wordle-tile.is-correct,
-.wordle-key.is-correct,
 .wordle-rule-tile.is-correct {
   --wordle-tile: var(--wordle-correct);
 }
