@@ -478,8 +478,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-sm);
 }
 
@@ -953,9 +953,9 @@
 }
 
 .casino-calendar-day.is-ready {
-  --chip: var(--accent);
+  --chip: var(--accent-solid);
   --chip-ring: rgb(var(--white-rgb) / 55%);
-  --chip-text: var(--ink); /* dark on the orange: white is under 3:1 */
+  --chip-text: var(--white);
 }
 
 .casino-calendar-day.is-ready .casino-calendar-chip {
@@ -1251,8 +1251,8 @@
   translate: -50% 0;
   padding: var(--space-0-75) var(--space-2-5);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-sm);
   font-weight: 800;
   box-shadow: 0 4px 10px var(--shadow);
