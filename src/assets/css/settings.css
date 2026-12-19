@@ -139,8 +139,8 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-lead);
   font-weight: 700;
 }
@@ -244,8 +244,8 @@
 }
 
 .settings-menu-count.is-new {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -739,8 +739,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--avatar-font-md);
   font-weight: 700;
 }
@@ -1262,8 +1262,8 @@
 }
 
 .settings-direction input:checked + .settings-direction-arrow {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .settings-direction input:focus-visible + .settings-direction-arrow {
@@ -1479,8 +1479,8 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-title);
   font-weight: 700;
 }
@@ -1607,8 +1607,8 @@
 }
 
 .settings-tab.is-active .settings-tab-icon {
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
@@ -2046,14 +2046,14 @@
 
   .settings-menu-link.is-active,
   .settings-menu-link[aria-current="page"] {
-    background: var(--accent);
-    color: var(--background);
+    background: var(--accent-solid);
+    color: var(--white);
   }
 
   .settings-menu-link.is-active .settings-menu-count,
   .settings-menu-link[aria-current="page"] .settings-menu-count {
     background: rgb(var(--black-rgb) / 12%);
-    color: var(--background);
+    color: var(--white);
   }
 
   .settings-content {
