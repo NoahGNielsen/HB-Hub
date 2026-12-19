@@ -670,13 +670,13 @@
 
 .bj-hand.is-win .bj-hand-result,
 .bj-hand.is-blackjack .bj-hand-result {
-  background: var(--bj-win);
+  background: var(--success-solid);
   color: var(--white);
 }
 
 .bj-hand.is-lose .bj-hand-result,
 .bj-hand.is-bust .bj-hand-result {
-  background: var(--bj-lose);
+  background: var(--badge-red-solid);
   color: var(--white);
 }
 
@@ -838,7 +838,7 @@
 }
 
 .bj-chip-10 { --chip-color: #3a7bd5; color: var(--black); }
-.bj-chip-50 { --chip-color: var(--success); color: var(--background); }
+.bj-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .bj-chip-100 { --chip-color: #2f3a4a; }
 .bj-chip-500 { --chip-color: #8e44ad; }
 .bj-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
