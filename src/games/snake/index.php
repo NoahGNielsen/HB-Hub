@@ -57,7 +57,7 @@ if ($guestGame === null) {
         <?php if ($guestGame !== null): ?>
             <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
-            <a class="casino-back" href="/games/">&larr; Games</a>
+            <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <?php endif; ?>
         <div class="casino-title-row">
             <h1>Snake</h1>
@@ -79,18 +79,12 @@ if ($guestGame === null) {
         <div class="snake-frame">
             <div class="snake-bar">
                 <span class="snake-count" title="Apples eaten">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path class="snake-icon-apple" d="M12 7C14 5 20 5 20 12C20 17 16 21 14 21C13 21 12.5 20.5 12 20.5C11.5 20.5 11 21 10 21C8 21 4 17 4 12C4 5 10 5 12 7Z"/>
-                        <path class="snake-icon-stem" d="M12 7Q12 4 13.5 2.5"/>
-                        <path class="snake-icon-leaf" d="M13 4.5Q15 1.5 19 2.5Q17 5.5 13 4.5Z"/>
-                    </svg>
+                    <?= hbHubIcon('apple') ?>
                     <span class="games-visually-hidden">Score:</span>
                     <span data-snake-score>0</span>
                 </span>
                 <span class="snake-count" title="Your best at this speed">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path class="snake-icon-trophy" d="M7 3H17V5H21V8C21 11 19 13 16.5 13.5C15.8 15 14.5 16 13 16.3V19H17V21H7V19H11V16.3C9.5 16 8.2 15 7.5 13.5C5 13 3 11 3 8V5H7ZM5 7V8C5 9.6 6 10.9 7.2 11.4C7.1 10.9 7 10.5 7 10V7ZM19 7H17V10C17 10.5 16.9 10.9 16.8 11.4C18 10.9 19 9.6 19 8Z"/>
-                    </svg>
+                    <?= hbHubIcon('trophy') ?>
                     <span class="games-visually-hidden">Best:</span>
                     <span data-snake-best>0</span>
                 </span>

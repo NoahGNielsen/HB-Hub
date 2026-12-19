@@ -100,7 +100,7 @@ function leaderboardSortUrl(string $speedKey, string $column, string $sort, stri
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard games">
-        <a class="casino-back" href="/games/snake/">&larr; Snake</a>
+        <a class="casino-back" href="/games/snake/"><?= hbHubIcon('arrow-left') ?> Snake</a>
         <h1>Snake leaderboard</h1>
         <p class="casino-intro">
             Normal and Fast have a leaderboard each (Slow doesn't): the most apples eaten in one game. HB Hub's server plays every
@@ -128,7 +128,7 @@ function leaderboardSortUrl(string $speedKey, string $column, string $sort, stri
                                 <?php foreach (LEADERBOARD_COLUMNS as $column => [$heading]): ?>
                                     <th scope="col"<?= $column === $sort ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
                                         <a class="casino-sort<?= $column === $sort ? ' is-active' : '' ?>" href="<?= htmlspecialchars(leaderboardSortUrl($speedKey, $column, $sort, $dir)) ?>">
-                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? ($dir === 'asc' ? '↑' : '↓') : '' ?></span>
+                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? hbHubIcon($dir === 'asc' ? 'arrow-up' : 'arrow-down') : '' ?></span>
                                         </a>
                                     </th>
                                 <?php endforeach; ?>
