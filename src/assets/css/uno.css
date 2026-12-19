@@ -387,8 +387,8 @@
   flex: none;
   padding: var(--space-0-75) var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--uno-red);
-  color: var(--uno-yellow);
+  background: var(--badge-red-solid);
+  color: var(--white);
   font-size: var(--font-sm);
   font-weight: 900;
   font-style: italic;
@@ -575,8 +575,8 @@
   z-index: 2;
   padding: var(--space-2-5) var(--space-6);
   border-radius: var(--radius-pill);
-  background: var(--uno-red);
-  color: var(--uno-yellow);
+  background: var(--badge-red-solid);
+  color: var(--white);
   font-size: var(--font-display);
   font-weight: 900;
   font-style: italic;
@@ -660,8 +660,8 @@
   padding: var(--space-2) var(--space-4-5);
   border: 3px solid var(--white);
   border-radius: var(--radius-pill);
-  background: var(--uno-red);
-  color: var(--uno-yellow);
+  background: var(--badge-red-solid);
+  color: var(--white);
   font: inherit;
   font-size: var(--font-lead);
   font-weight: 900;
@@ -987,9 +987,9 @@
   box-shadow: 0 2px 8px var(--shadow);
 }
 
-.uno-colour-choice.is-r { background: var(--uno-red); }
+.uno-colour-choice.is-r { background: var(--badge-red-solid); }
 .uno-colour-choice.is-y { background: var(--uno-yellow); }
-.uno-colour-choice.is-g { background: var(--uno-green); }
+.uno-colour-choice.is-g { background: var(--success-solid); }
 .uno-colour-choice.is-b { background: var(--uno-blue); }
 
 .uno-colour-choice:hover,
