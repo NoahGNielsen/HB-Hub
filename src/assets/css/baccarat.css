@@ -331,7 +331,7 @@
   margin: 0;
   padding: var(--space-1-5) var(--space-5);
   border-radius: var(--radius-pill);
-  background: var(--bac-tie);
+  background: var(--success-solid);
   color: var(--white);
   font-size: var(--font-lead);
   font-weight: 800;
@@ -453,7 +453,7 @@
 }
 
 .bac-bet {
-  --side: var(--bac-tie);
+  --side: var(--success-solid);
   padding: var(--space-0-5) var(--space-2);
   border: 2px solid var(--side);
   border-radius: var(--radius-pill);
@@ -479,7 +479,6 @@
 .bac-bet.is-playerPair,
 .bac-bet.is-bankerPair {
   background: transparent;
-  color: color-mix(in srgb, var(--side) 80%, var(--text));
 }
 
 .bac-bet.is-won {
@@ -651,7 +650,7 @@
   border: 3px solid var(--side);
   border-radius: var(--radius-inset);
   background: color-mix(in srgb, var(--side) 14%, var(--background));
-  color: var(--text);
+  color: var(--white);
   font: inherit;
   cursor: pointer;
   transition: transform 0.1s ease;
@@ -688,7 +687,6 @@
 
 .bac-spot-pays {
   font-size: var(--font-xs);
-  opacity: 0.8;
 }
 
 /* The chips on a spot, like a stack in the middle of it */
@@ -751,7 +749,7 @@
 }
 
 .bac-chip-10 { --chip-color: #5b6b82; }
-.bac-chip-50 { --chip-color: var(--success); color: var(--background); }
+.bac-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .bac-chip-100 { --chip-color: #2f3a4a; }
 .bac-chip-500 { --chip-color: #8e44ad; }
 .bac-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
