@@ -30,8 +30,8 @@
 //   barn's, 1, 2... the charging stations), or -1 when it's out working, and chargeFrom and chargedAt: when it starts
 //   charging there and when its battery is full. droneDone: {job: how many times the drones have done it}. chargers: the
 //   charging stations bought, in the order they were (see "Drones")
-// - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). contracts, contracted: the Contracts board and what
-//   came of it (see "Contracts")
+// - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
+//   contracts to choose from, the one the player took and what came of them (see "Contracts")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
@@ -481,7 +481,7 @@
             let did = false;
             if (s.sellAt !== null) {
                 for (const id of CROP_IDS) {
-                    const spare = (s.silo[id] ?? 0) - contractsNeed(s, id); // what the contracts still need stays
+                    const spare = (s.silo[id] ?? 0) - contractNeeds(s, id); // what the contract still needs stays
                     if (spare < 1) continue;
                     const [coins, count] = sale(s, id, spare, s.time, s.sellAt * 10000);
                     if (count === 0) continue;
@@ -507,26 +507,25 @@
             if (did) s.drones.forEach((drone) => wake(drone, s.time + 1)); // a silo with room, or new seeds or fertiliser, can be work for them
         }
 
-        // ----- Contracts ('truck' in the shop; the numbers are explained at HBHUB_FARM_CONTRACT_SLOTS in farm.php). The
-        // truck gives contractSlots places on the Contracts board, s.contracts. Each one has a contract, {factory, wants,
-        // got, pays, until}: the factory's number, {crop: how many it orders}, {crop: how many have been delivered}, the
-        // coins it pays once got is all of wants, and the round of the market it runs out at. Or it waits for one, {wait:
-        // the round a new one comes at}. The player delivers from the silo (the move "y"), as much as there is, so a
-        // contract can be filled bit by bit, or turns it down (the move "n"), and what was delivered for it is gone. After
-        // each round of the market, before the Auto Trader, the ones that ran out are missed and the empty places get a new
-        // one when their wait is over, so they stand still with the market. The Auto Trader doesn't sell what the contracts
-        // still need. s.contracted counts them: {made, done, missed, turnedDown, got: coins from them}, where made is also
-        // what a new one's luck is worked out from.
+        // ----- Contracts ('truck' in the shop; the numbers are explained at HBHUB_FARM_CONTRACT_OFFERS in farm.php). With
+        // the truck, the factories offer contractOffers contracts at a time, s.offers, each {factory, wants, pays}: the
+        // factory's number, {crop: how many it orders} and the coins it pays in all. They stay until the player takes one
+        // of them (the move "a"): it becomes s.contract, with {got, until} more: {crop: how many have been delivered} and
+        // the round of the market it runs out at, the others are gone, and contractUpfront of its coins are paid at once.
+        // The player delivers from the silo (the move "y"), as much as there is, so it can be filled bit by bit, and the
+        // rest is paid once got is all of wants. Breaking it (the move "n") costs contractFine, and one that runs out only
+        // has to pay back the upfront part. Either way what was delivered is gone. After it's over, s.offersAt is the round
+        // the next offers come at. That's looked at after each round of the market, before the Auto Trader, so it all
+        // stands still with the market. The Auto Trader doesn't sell what the contract still needs. s.contracted counts
+        // them: {made, done, missed, broken, got: coins from the done ones, fines: coins paid for the broken ones}, where
+        // made is how many have been drawn, which a new one's luck is worked out from.
 
         /** The crops a contract from factory n can ask for now, in the order it uses them: the ones the player can plant that aren't too slow. */
         const contractCrops = (s, n) => CONFIG.factories[n].uses.filter((id) => isUnlocked(s, id) && CROPS[id].grow <= CONFIG.contractGrowMost);
 
-        /**
-         * Puts a new contract in place slot of the board: from a factory that has crops to ask for (wheat is always open,
-         * so there is one), with 1 to contractKinds of them.
-         */
-        function newContract(s, slot) {
-            const { made } = s.contracted;
+        /** Draws a contract: from a factory that has crops to ask for (wheat is always open, so there is one), with 1 to contractKinds of them. */
+        function newOffer(s) {
+            const made = s.contracted.made++;
             const factories = CONFIG.factories.flatMap((factory, n) => (contractCrops(s, n).length ? [n] : []));
             const n = factories[roll(s.seed, made, SALT_CONTRACT, factories.length)];
             const crops = contractCrops(s, n);
@@ -543,34 +542,56 @@
                 wants[id] = tiles * Math.floor((fewest + mostCount) / 2);
                 worth += sells * wants[id];
             }
-            s.contracts[slot] = {
-                factory: n, wants, got: Object.fromEntries(Object.keys(wants).map((id) => [id, 0])),
-                pays: Math.floor(worth * CONFIG.contractPay / 1000), until: s.rounds + CONFIG.contractRounds,
-            };
-            s.contracted.made++;
+            return { factory: n, wants, pays: Math.floor(worth * CONFIG.contractPay / 1000) };
         }
 
-        /** Empties place slot of the board until a new contract comes, contractWait rounds from now. */
-        function contractWait(s, slot) {
+        /**
+         * The next contracts to choose from. One that asks for the same crops as another is drawn again, up to 10 times for
+         * each in all: with only a few crops open there aren't that many different ones.
+         */
+        function newOffers(s) {
+            s.offers = [];
+            const asked = [];
+            for (let tries = 1; s.offers.length < CONFIG.contractOffers; tries++) {
+                const offer = newOffer(s);
+                const crops = Object.keys(offer.wants).sort().join();
+                if (asked.includes(crops) && tries <= CONFIG.contractOffers * 10) continue;
+                asked.push(crops);
+                s.offers.push(offer);
+            }
+        }
+
+        /** What a contract pays when it's taken, which is paid back if it runs out. */
+        const contractUpfront = ({ pays }) => Math.floor(pays * CONFIG.contractUpfront / 1000);
+
+        /** What it costs to break a contract. */
+        const contractFine = ({ pays }) => Math.floor(pays * CONFIG.contractFine / 1000);
+
+        /** The contract is over: new offers come contractWait rounds from now. */
+        function contractOver(s) {
             const [least, most] = CONFIG.contractWait;
-            const luck = s.contracted.made * CONFIG.contractSlots + slot;
-            s.contracts[slot] = { wait: s.rounds + least + roll(s.seed, luck, SALT_CONTRACT_WAIT, most - least + 1) };
+            s.contract = null;
+            s.offersAt = s.rounds + least + roll(s.seed, s.contracted.made, SALT_CONTRACT_WAIT, most - least + 1);
         }
 
-        /** After a round of the market: the contracts that ran out are missed, and the empty places whose wait is over get a new one, in the board's order. */
-        function contractsRound(s) {
-            s.contracts.forEach((contract, slot) => {
-                if ('wait' in contract) {
-                    if (contract.wait <= s.rounds) newContract(s, slot);
-                } else if (contract.until <= s.rounds) {
-                    s.contracted.missed++;
-                    contractWait(s, slot);
-                }
-            });
+        /**
+         * After a round of the market: a contract that ran out is missed and its upfront part is paid back, as far as the
+         * coins go, or new offers come when the wait for them is over.
+         */
+        function contractRound(s) {
+            if (!has(s, 'truck')) return;
+            if (s.contract) {
+                if (s.contract.until > s.rounds) return;
+                s.coins = Math.max(0, s.coins - contractUpfront(s.contract));
+                s.contracted.missed++;
+                contractOver(s);
+            } else if (!s.offers.length && s.offersAt <= s.rounds) {
+                newOffers(s);
+            }
         }
 
-        /** How many of the crop the contracts on the board still need. */
-        const contractsNeed = (s, crop) => s.contracts.reduce((need, { wants, got }) => need + (wants && isKey(wants, crop) ? wants[crop] - got[crop] : 0), 0);
+        /** How many of the crop the contract still needs. */
+        const contractNeeds = (s, crop) => (s.contract && isKey(s.contract.wants, crop) ? s.contract.wants[crop] - s.contract.got[crop] : 0);
 
         /**
          * Takes the crop on ripe tile i into the silo, and gives back how many it gave. The combo is the player's, so it's
@@ -981,11 +1002,22 @@
                 return {};
             },
 
-            // ["y", place]: deliver what the silo has of what that contract still needs, the plain crops before the tasty
-            // ones. When that was the last of it, the contract pays
-            y(s, slot) {
-                const contract = Number.isInteger(slot) ? s.contracts[slot] : undefined;
-                if (!contract?.wants) return no('noContract');
+            // ["a", number]: take that one of the offers. The upfront part is paid now, but only counts as earned once the
+            // contract is done. The other offers are gone
+            a(s, n) {
+                const offer = Number.isInteger(n) ? s.offers[n] : undefined;
+                if (!offer) return no('noOffer');
+                s.contract = { ...offer, got: Object.fromEntries(Object.keys(offer.wants).map((id) => [id, 0])), until: s.rounds + CONFIG.contractRounds };
+                s.offers = [];
+                s.coins += contractUpfront(offer);
+                return { coins: contractUpfront(offer) };
+            },
+
+            // ["y"]: deliver what the silo has of what the contract still needs, the plain crops before the tasty ones.
+            // When that was the last of it, the contract pays the rest
+            y(s) {
+                const { contract } = s;
+                if (!contract) return no('noContract');
                 const gave = {};
                 for (const [id, wants] of Object.entries(contract.wants)) {
                     const count = Math.min(wants - contract.got[id], s.silo[id] ?? 0);
@@ -997,25 +1029,29 @@
                 }
                 if (!Object.keys(gave).length) return no('nothingToDeliver');
                 const isDone = Object.keys(contract.wants).every((id) => contract.got[id] === contract.wants[id]);
-                if (isDone) {
-                    earn(s, contract.pays);
-                    s.contracted.done++;
-                    s.contracted.got += contract.pays;
-                    contractWait(s, slot);
-                }
-                return { gave, isDone, coins: isDone ? contract.pays : 0 };
+                if (!isDone) return { gave, isDone, coins: 0 };
+                earn(s, contract.pays);
+                s.coins -= contractUpfront(contract); // paid when it was taken
+                s.contracted.done++;
+                s.contracted.got += contract.pays;
+                contractOver(s);
+                return { gave, isDone, coins: contract.pays - contractUpfront(contract) };
             },
 
-            // ["n", place]: turn that contract down. What was delivered for it is gone, and a new one comes later
-            n(s, slot) {
-                if (!Number.isInteger(slot) || !s.contracts[slot]?.wants) return no('noContract');
-                s.contracted.turnedDown++;
-                contractWait(s, slot);
-                return {};
+            // ["n"]: break the contract, for the fine. What was delivered for it is gone
+            n(s) {
+                if (!s.contract) return no('noContract');
+                const fine = contractFine(s.contract);
+                if (s.coins < fine) return no('coins');
+                s.coins -= fine;
+                s.contracted.broken++;
+                s.contracted.fines += fine;
+                contractOver(s);
+                return { coins: -fine };
             },
 
             // ["b", id]: buy the next one of it in the shop. A sprinkler goes in the barn until it's put down, and the
-            // truck fills the Contracts board
+            // truck brings the first contracts to choose from
             b(s, id) {
                 const price = isKey(CONFIG.shop, id) ? cost(s, id) : null;
                 if (price === null) return no('soldOut');
@@ -1025,7 +1061,7 @@
                 s.bought[id] = has(s, id) + 1;
                 s.milestones[id + s.bought[id]] = s.played;
                 if (id === 'land') openTiles(s);
-                if (id === 'truck') for (let slot = 0; slot < CONFIG.contractSlots; slot++) newContract(s, slot);
+                if (id === 'truck') newOffers(s);
                 return { coins: -price };
             },
         };
@@ -1047,7 +1083,7 @@
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
-                contracts: [], contracted: { made: 0, done: 0, missed: 0, turnedDown: 0, got: 0 },
+                offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
             openTiles(s);
@@ -1082,7 +1118,7 @@
                     droneTurn(s, n);
                 } else {
                     marketRound(s);
-                    contractsRound(s);
+                    contractRound(s);
                     trade(s);
                 }
             }
@@ -1093,7 +1129,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e', 'y', 'n'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e', 'a', 'y', 'n'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -1144,7 +1180,7 @@
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe, hasWeeds,
-            droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractsNeed,
+            droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };

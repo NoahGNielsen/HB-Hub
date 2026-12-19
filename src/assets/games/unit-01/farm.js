@@ -127,8 +127,9 @@
         cantPlace: 'A sprinkler needs a tile with nothing growing on it.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
-        noContract: 'That contract is gone. A new one comes in a few minutes.',
-        nothingToDeliver: 'Your silo has none of what that contract still needs.',
+        noOffer: 'That contract is gone.',
+        noContract: 'That contract is gone. New ones come in a few minutes.',
+        nothingToDeliver: 'Your silo has none of what the contract still needs.',
     };
 
     /** Says it on the line by the tools, for a few seconds. */
@@ -1011,89 +1012,117 @@
     }
 
     // Contracts ('truck' in the shop, see "Contracts" in farmRules.js): its button by the Market shows once the truck is
-    // bought, and its popup has a row for each place on the board, like the shops' rows: the factory, what it pays, what it
-    // ordered with how much is in, how long it has left, and Deliver and Turn down where their buttons are. A place that
-    // waits for a new contract says when it comes. Only written while the popup is open
+    // bought. Its popup has a list of rows like the shops': one for each contract to choose from, with a Take button, or only
+    // the one the player took, with how much is in, how long it has left, and Deliver and Break. While there are neither, it
+    // has one that says when the next ones come. Only written while the popup is open
 
-    const CONTRACT_BUTTONS = [['y', 'Deliver'], ['n', 'Turn down']];
+    const CONTRACT_BUTTONS = { offer: [['a', 'Take']], taken: [['y', 'Deliver'], ['n', 'Break']], wait: [] }; // [move, label] in each kind of row
+
+    let missedBefore = null; // how many contracts had run out the last time render() looked, to tell when one does
 
     /** When the market's round number `round` is, as far as can be told now: null while the market stands still. */
     function roundTime(round, now) {
         return state.lastAction + CONFIG.marketAwayMs > now ? state.roundAt + (round - state.rounds - 1) * CONFIG.marketMs : null;
     }
 
-    /** "5/12 corn, 30/30 wheat and 0/8 potato": what the contract ordered, and how much of it is in. */
+    /** "12 corn, 30 wheat and 8 potato", or "5/12 corn, ..." with how much of it is in once it's taken. */
     function contractText({ wants, got }) {
         return LIST.format(Object.keys(CROPS).filter((id) => Object.hasOwn(wants, id))
-            .map((id) => `${number(got[id])}/${number(wants[id])} ${CROPS[id].name.toLowerCase()}`));
+            .map((id) => `${got ? `${number(got[id])}/` : ''}${number(wants[id])} ${CROPS[id].name.toLowerCase()}`));
     }
 
     /** Whether the silo has anything that contract still needs. */
     const canDeliver = ({ wants, got }) => Object.keys(wants).some((id) => got[id] < wants[id] && state.silo[id] > 0);
 
-    function contractMove(kind, slot) {
-        const { factory, pays } = state.contracts[slot];
-        const result = act(kind, slot);
-        const name = CONFIG.factories[factory]?.name; // as the Market's tables call them
-        if (result && kind === 'n') say(`You turned down the contract from ${name}. A new one comes in a few minutes.`);
+    function contractMove(kind, n) {
+        const contract = kind === 'a' ? state.offers[n] : state.contract;
+        if (!contract) return;
+        const name = CONFIG.factories[contract.factory].name; // as the Market's tables call them
+        if (kind === 'n' && !confirm(`Break the contract from ${name}? It costs a fine of ${plural(R.contractFine(contract), 'coin')}, and what you delivered is gone.`)) return;
+        const result = act(...(kind === 'a' ? [kind, n] : [kind]));
+        if (result && kind === 'a') say(`You took the contract from ${name} and got ${plural(result.coins, 'coin')} upfront.`);
+        if (result && kind === 'n') say(`You broke the contract from ${name} and paid a fine of ${plural(-result.coins, 'coin')}. New ones come in a few minutes.`);
         if (result && kind === 'y') {
             const gave = LIST.format(Object.keys(CROPS).filter((id) => result.gave[id]).map((id) => `${number(result.gave[id])} ${CROPS[id].name.toLowerCase()}`));
-            if (result.isDone) say(`The contract from ${name} is done! You got ${plural(pays, 'coin')}.`);
+            if (result.isDone) say(`The contract from ${name} is done! You got the last ${plural(result.coins, 'coin')}.`);
             else say(`You delivered ${gave} to ${name}.`);
         }
         render();
     }
 
-    /** One row: as the shops' (makePackRow()), with Deliver and Turn down where their buttons are. */
+    /** One row: as the shops' (makePackRow()), with the buttons for that kind of row. key: the kind, the offer's number and the factory. */
     function makeContractRow(key) {
-        const [slot, factory] = key.split(':');
+        const [kind, n, factory] = key.split(':');
         const row = make('div', '', 'farm-pack-row');
-        row.append(icon(factory === 'wait' ? 'truck' : CONFIG.factories[factory].icon), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        row.append(icon(kind === 'wait' ? 'truck' : CONFIG.factories[factory].icon), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        row.classList.toggle('is-locked', kind === 'wait');
+        if (!CONTRACT_BUTTONS[kind].length) return row;
         const packs = make('div', '', 'farm-packs farm-contract-packs');
-        for (const [kind, label] of CONTRACT_BUTTONS) {
+        for (const [move, label] of CONTRACT_BUTTONS[kind]) {
             const button = make('button', label, 'casino-btn');
             button.type = 'button';
-            button.dataset.kind = kind;
-            button.addEventListener('click', () => contractMove(kind, Number(slot)));
+            button.dataset.kind = move;
+            button.addEventListener('click', () => contractMove(move, Number(n)));
             packs.append(button);
         }
         row.append(packs);
         return row;
     }
 
+    function writeOffer(row, offer) {
+        const name = CONFIG.factories[offer.factory].name;
+        write(row, {
+            'farm-item-name': name,
+            'farm-pack-own': `Pays ${plural(offer.pays, 'coin')}`,
+            'farm-item-text': `${contractText(offer)} · ${number(R.contractUpfront(offer))} upfront`,
+        });
+        row.querySelector('button').setAttribute('aria-label', `Take the contract from ${name} for ${contractText(offer)}`);
+    }
+
+    function writeContract(row, contract, now) {
+        const name = CONFIG.factories[contract.factory].name;
+        const at = roundTime(contract.until, now);
+        const fine = R.contractFine(contract);
+        write(row, {
+            'farm-item-name': name,
+            'farm-pack-own': `Pays ${plural(contract.pays - R.contractUpfront(contract), 'coin')} more`,
+            'farm-item-text': `${contractText(contract)} · ${at === null ? 'waits with the market' : `${duration(at - now)} left`} · ${plural(fine, 'coin')} to break`,
+        });
+        const [deliver, stop] = row.querySelectorAll('button');
+        deliver.disabled = !canDeliver(contract);
+        deliver.setAttribute('aria-label', `Deliver to ${name}`);
+        stop.disabled = state.coins < fine;
+        stop.setAttribute('aria-label', `Break the contract from ${name} for a fine of ${plural(fine, 'coin')}`);
+    }
+
+    function writeNoContract(row, now) {
+        const at = roundTime(Math.max(state.offersAt, state.rounds + 1), now); // a game from before the offers has no round for them yet
+        write(row, {
+            'farm-item-name': 'Waiting for new contracts',
+            'farm-pack-own': '',
+            'farm-item-text': at === null ? 'They wait for your next move, like the market.' : `They come in about ${duration(Math.ceil((at - now) / 60000) * 60000)}.`,
+        });
+    }
+
     function renderContracts() {
         const hasTruck = R.has(state, 'truck') > 0;
         find('contracts-open').hidden = !hasTruck;
+        const { done, missed, broken, got, fines } = state.contracted;
+        if (missedBefore !== null && missed > missedBefore) toast('Your contract ran out, and what you got upfront was paid back.');
+        missedBefore = missed;
         if (!find('contracts').closest('dialog').open || !hasTruck) return;
         const now = clock();
+        const { offers, contract } = state;
         put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}`);
-        const { done, missed, turnedDown, got } = state.contracted;
-        put('contracts-done', `So far you have done ${plural(done, 'contract')} for ${plural(got, 'coin')}, missed ${number(missed)} and turned down ${number(turnedDown)}.`);
-        // A place gets a new row when it gets a contract from another factory, so the row's picture is the right one
-        fillList(find('contracts'), state.contracts.map((one, slot) => `${slot}:${one.wants ? one.factory : 'wait'}`), makeContractRow, (row, key) => {
-            const contract = state.contracts[Number(key.split(':')[0])];
-            const isWaiting = !contract.wants;
-            const at = roundTime(isWaiting ? contract.wait : contract.until, now);
-            row.classList.toggle('is-locked', isWaiting);
-            row.querySelector('.farm-packs').hidden = isWaiting;
-            if (isWaiting) {
-                write(row, {
-                    'farm-item-name': 'Waiting for a contract',
-                    'farm-pack-own': '',
-                    'farm-item-text': at === null ? 'It waits for your next move, like the market.' : `A new one comes in about ${duration(Math.ceil((at - now) / 60000) * 60000)}.`,
-                });
-                return;
-            }
-            const name = CONFIG.factories[contract.factory].name;
-            write(row, {
-                'farm-item-name': name,
-                'farm-pack-own': `Pays ${plural(contract.pays, 'coin')}`,
-                'farm-item-text': `${contractText(contract)} · ${at === null ? 'waits with the market' : `${duration(at - now)} left`}`,
-            });
-            for (const button of row.querySelectorAll('button')) {
-                if (button.dataset.kind === 'y') button.disabled = !canDeliver(contract);
-                button.setAttribute('aria-label', button.dataset.kind === 'y' ? `Deliver to ${name}` : `Turn down the contract from ${name}`);
-            }
+        put('contracts-title', offers.length ? 'Choose a contract' : 'Your contract');
+        put('contracts-done', `So far you have done ${plural(done, 'contract')} for ${plural(got, 'coin')}, missed ${number(missed)} and broken ${number(broken)} for ${plural(fines, 'coin')} in fines.`);
+        let keys = ['wait:0:0'];
+        if (contract) keys = [`taken:0:${contract.factory}`];
+        else if (offers.length) keys = offers.map(({ factory }, n) => `offer:${n}:${factory}`); // another factory gets a new row, so its picture is the right one
+        fillList(find('contracts'), keys, makeContractRow, (row, key) => {
+            if (contract) writeContract(row, contract, now);
+            else if (offers.length) writeOffer(row, offers[Number(key.split(':')[1])]);
+            else writeNoContract(row, now);
         });
     }
 
@@ -1361,7 +1390,7 @@
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
         trader: ['Auto Trader: open it by the Market to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'trader'],
-        truck: ['Truck: open Contracts by the Market to see what the factories have ordered. They pay more than the market for it.', 'contracts', 'contracts'],
+        truck: ['Truck: open Contracts by the Market and take one of the orders there. You get part of the money right away.', 'contracts', 'contracts'],
     };
     let openTips = []; // the ones to show, the newest first
 
@@ -1553,7 +1582,7 @@
         ] : [];
         const contracted = state.contracted;
         const contracts = R.has(state, 'truck') ? [
-            ['Contracts done', `${number(contracted.done)} for ${plural(contracted.got, 'coin')}`], ['Contracts missed', number(contracted.missed)], ['Contracts turned down', number(contracted.turnedDown)],
+            ['Contracts done', `${number(contracted.done)} for ${plural(contracted.got, 'coin')}`], ['Contracts missed', number(contracted.missed)], ['Contracts broken', `${number(contracted.broken)} for ${plural(contracted.fines, 'coin')} in fines`],
         ] : [];
         const rows = [
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
@@ -1817,7 +1846,7 @@
         requestAnimationFrame(frame);
     }
 
-    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, which contracts ran out, and what's waiting. */
+    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, whether the contract ran out, and what's waiting. */
     function welcomeBack() {
         const now = clock();
         const away = now - state.lastAction;
@@ -1832,8 +1861,7 @@
         const [sold, got, spent] = ['sold', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);
         const deals = [sold ? `sold ${plural(sold, 'crop')} for ${plural(got, 'coin')}` : '', spent ? `spent ${plural(spent, 'coin')} on seeds and fertiliser` : ''].filter(Boolean);
         const trader = deals.length ? ` Your Auto Trader ${LIST.format(deals)}.` : '';
-        const ranOut = state.contracted.missed - missed;
-        const contracts = ranOut ? ` ${ranOut === 1 ? 'A contract' : `${number(ranOut)} contracts`} ran out.` : '';
+        const contracts = state.contracted.missed > missed ? ' Your contract ran out, and what you got upfront was paid back.' : '';
         const ripe = state.tiles.filter((tile, i) => tile && R.isRipe(state, i, now)).length;
         const growing = state.tiles.filter((tile) => tile && tile.crop !== null).length - ripe;
         let waiting = 'Your soil is ready for something new.';

@@ -142,19 +142,24 @@ const HBHUB_FARM_CHARGERS = [
 const HBHUB_FARM_TRADER_KEEP_MOST = 1000; // the most of one seed or fertiliser it can keep
 const HBHUB_FARM_TRADER_PERCENT_MOST = 1000; // the highest sellAt
 
-// Contracts (the shop's 'truck'; see "Contracts" in farmRules.js). The truck gives CONTRACT_SLOTS places on the Contracts
-// board, each with a contract from one of the factories, or waiting for one. A contract asks for 1 to CONTRACT_KINDS of
-// the crops that factory uses, only ones the player can plant and that are ripe within CONTRACT_GROW_MOST, and of each
-// as many as CONTRACT_TILES thousandths of the farm's tiles give ([least, most], a crop's middle count for each tile).
-// It pays CONTRACT_PAY thousandths of their usual price once all of it is delivered, and the market's price doesn't count.
-// It lasts CONTRACT_ROUNDS rounds of the market, and when it's done, missed or turned down, the next one comes
-// CONTRACT_WAIT ([fewest, most]) rounds later. Counted in rounds, they stand still with the market. All first picks, not
+// Contracts (the shop's 'truck'; see "Contracts" in farmRules.js). The factories offer CONTRACT_OFFERS different contracts
+// at a time, and the player takes one of them: there's only ever one going, and no new offers until one is taken. A
+// contract asks for 1 to CONTRACT_KINDS of the crops that factory uses, only ones the player can plant and that are ripe
+// within CONTRACT_GROW_MOST, and of each as many as CONTRACT_TILES thousandths of the farm's tiles give ([least, most], a
+// crop's middle count for each tile). It pays CONTRACT_PAY thousandths of their usual price, and the market's price
+// doesn't count: CONTRACT_UPFRONT thousandths of that when it's taken, and the rest once all of it is delivered. Breaking
+// it costs a fine of CONTRACT_FINE thousandths of what it pays in all, and the upfront part is kept. It lasts
+// CONTRACT_ROUNDS rounds of the market, and one that runs out costs no fine, but the upfront part is paid back. The next
+// offers come CONTRACT_WAIT ([fewest, most]) rounds after it's done, missed or broken. Counted in rounds, it all stands
+// still with the market. The offers, the upfront part and the fine are the owner's numbers, the rest are first picks, not
 // tuned with the sim.
-const HBHUB_FARM_CONTRACT_SLOTS = 3;
+const HBHUB_FARM_CONTRACT_OFFERS = 9;
 const HBHUB_FARM_CONTRACT_KINDS = 3;
 const HBHUB_FARM_CONTRACT_GROW_MOST = 1800000;
 const HBHUB_FARM_CONTRACT_TILES = [250, 750];
 const HBHUB_FARM_CONTRACT_PAY = 1800;
+const HBHUB_FARM_CONTRACT_UPFRONT = 150;
+const HBHUB_FARM_CONTRACT_FINE = 450;
 const HBHUB_FARM_CONTRACT_ROUNDS = 45;
 const HBHUB_FARM_CONTRACT_WAIT = [2, 6];
 
@@ -374,11 +379,13 @@ function hbHubFarmConfig(): array
         'chargers' => HBHUB_FARM_CHARGERS,
         'traderKeepMost' => HBHUB_FARM_TRADER_KEEP_MOST,
         'traderPercentMost' => HBHUB_FARM_TRADER_PERCENT_MOST,
-        'contractSlots' => HBHUB_FARM_CONTRACT_SLOTS,
+        'contractOffers' => HBHUB_FARM_CONTRACT_OFFERS,
         'contractKinds' => HBHUB_FARM_CONTRACT_KINDS,
         'contractGrowMost' => HBHUB_FARM_CONTRACT_GROW_MOST,
         'contractTiles' => HBHUB_FARM_CONTRACT_TILES,
         'contractPay' => HBHUB_FARM_CONTRACT_PAY,
+        'contractUpfront' => HBHUB_FARM_CONTRACT_UPFRONT,
+        'contractFine' => HBHUB_FARM_CONTRACT_FINE,
         'contractRounds' => HBHUB_FARM_CONTRACT_ROUNDS,
         'contractWait' => HBHUB_FARM_CONTRACT_WAIT,
         'seedsAtOnce' => HBHUB_FARM_SEEDS_AT_ONCE,
@@ -1128,7 +1135,7 @@ function hbHubFarmTrade(array &$state): void
     $did = false;
     if ($state['sellAt'] !== null) {
         foreach (array_keys(HBHUB_FARM_CROPS) as $id) {
-            $spare = ($state['silo'][$id] ?? 0) - hbHubFarmContractsNeed($state, $id); // what the contracts still need stays
+            $spare = ($state['silo'][$id] ?? 0) - hbHubFarmContractNeeds($state, $id); // what the contract still needs stays
             if ($spare < 1) {
                 continue;
             }
@@ -1164,7 +1171,7 @@ function hbHubFarmTrade(array &$state): void
     }
 }
 
-// ----- Contracts (see "Contracts" in farmRules.js and HBHUB_FARM_CONTRACT_SLOTS)
+// ----- Contracts (see "Contracts" in farmRules.js and HBHUB_FARM_CONTRACT_OFFERS)
 
 /**
  * The crops a contract from factory $n can ask for now, in the order it uses them: the ones the player can plant that
@@ -1177,12 +1184,12 @@ function hbHubFarmContractCrops(array $state, int $n): array
 }
 
 /**
- * Puts a new contract in place $slot of the board: from a factory that has crops to ask for (wheat is always open, so
- * there is one), with 1 to HBHUB_FARM_CONTRACT_KINDS of them.
+ * Draws a contract: from a factory that has crops to ask for (wheat is always open, so there is one), with 1 to
+ * HBHUB_FARM_CONTRACT_KINDS of them.
  */
-function hbHubFarmNewContract(array &$state, int $slot): void
+function hbHubFarmNewOffer(array &$state): array
 {
-    $made = $state['contracted']['made'];
+    $made = $state['contracted']['made']++;
     $factories = array_values(array_filter(array_keys(HBHUB_FARM_FACTORIES), static fn (int $n): bool => hbHubFarmContractCrops($state, $n) !== []));
     $n = $factories[hbHubFarmRoll($state['seed'], $made, HBHUB_FARM_SALT_CONTRACT, count($factories))];
     $crops = hbHubFarmContractCrops($state, $n);
@@ -1199,53 +1206,81 @@ function hbHubFarmNewContract(array &$state, int $slot): void
         $wants[$id] = $tiles * intdiv($fewest + $mostCount, 2);
         $worth += $sells * $wants[$id];
     }
-    $state['contracts'][$slot] = [
-        'factory' => $n, 'wants' => $wants, 'got' => array_fill_keys(array_keys($wants), 0),
-        'pays' => intdiv($worth * HBHUB_FARM_CONTRACT_PAY, 1000), 'until' => $state['rounds'] + HBHUB_FARM_CONTRACT_ROUNDS,
-    ];
-    $state['contracted']['made']++;
+    return ['factory' => $n, 'wants' => $wants, 'pays' => intdiv($worth * HBHUB_FARM_CONTRACT_PAY, 1000)];
 }
 
 /**
- * Empties place $slot of the board until a new contract comes, HBHUB_FARM_CONTRACT_WAIT rounds from now.
+ * The next contracts to choose from. One that asks for the same crops as another is drawn again, up to 10 times for each
+ * in all: with only a few crops open there aren't that many different ones.
  */
-function hbHubFarmContractWait(array &$state, int $slot): void
+function hbHubFarmNewOffers(array &$state): void
+{
+    $state['offers'] = [];
+    $asked = [];
+    for ($tries = 1; count($state['offers']) < HBHUB_FARM_CONTRACT_OFFERS; $tries++) {
+        $offer = hbHubFarmNewOffer($state);
+        $crops = array_keys($offer['wants']);
+        sort($crops);
+        if (in_array($crops, $asked, true) && $tries <= HBHUB_FARM_CONTRACT_OFFERS * 10) {
+            continue;
+        }
+        $asked[] = $crops;
+        $state['offers'][] = $offer;
+    }
+}
+
+/**
+ * What a contract pays when it's taken, which is paid back if it runs out.
+ */
+function hbHubFarmContractUpfront(array $contract): int
+{
+    return intdiv($contract['pays'] * HBHUB_FARM_CONTRACT_UPFRONT, 1000);
+}
+
+/**
+ * What it costs to break a contract.
+ */
+function hbHubFarmContractFine(array $contract): int
+{
+    return intdiv($contract['pays'] * HBHUB_FARM_CONTRACT_FINE, 1000);
+}
+
+/**
+ * The contract is over: new offers come HBHUB_FARM_CONTRACT_WAIT rounds from now.
+ */
+function hbHubFarmContractOver(array &$state): void
 {
     [$least, $most] = HBHUB_FARM_CONTRACT_WAIT;
-    $luck = $state['contracted']['made'] * HBHUB_FARM_CONTRACT_SLOTS + $slot;
-    $state['contracts'][$slot] = ['wait' => $state['rounds'] + $least + hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_CONTRACT_WAIT, $most - $least + 1)];
+    $state['contract'] = null;
+    $state['offersAt'] = $state['rounds'] + $least + hbHubFarmRoll($state['seed'], $state['contracted']['made'], HBHUB_FARM_SALT_CONTRACT_WAIT, $most - $least + 1);
 }
 
 /**
- * After a round of the market: the contracts that ran out are missed, and the empty places whose wait is over get a
- * new one, in the board's order.
+ * After a round of the market: a contract that ran out is missed and its upfront part is paid back, as far as the coins
+ * go, or new offers come when the wait for them is over.
  */
-function hbHubFarmContractsRound(array &$state): void
+function hbHubFarmContractRound(array &$state): void
 {
-    foreach ($state['contracts'] as $slot => $contract) {
-        if (isset($contract['wait'])) {
-            if ($contract['wait'] <= $state['rounds']) {
-                hbHubFarmNewContract($state, $slot);
-            }
-        } elseif ($contract['until'] <= $state['rounds']) {
+    if (hbHubFarmHas($state, 'truck') === 0) {
+        return;
+    }
+    if ($state['contract'] !== null) {
+        if ($state['contract']['until'] <= $state['rounds']) {
+            $state['coins'] = max(0, $state['coins'] - hbHubFarmContractUpfront($state['contract']));
             $state['contracted']['missed']++;
-            hbHubFarmContractWait($state, $slot);
+            hbHubFarmContractOver($state);
         }
+    } elseif ($state['offers'] === [] && $state['offersAt'] <= $state['rounds']) {
+        hbHubFarmNewOffers($state);
     }
 }
 
 /**
- * How many of the crop the contracts on the board still need.
+ * How many of the crop the contract still needs.
  */
-function hbHubFarmContractsNeed(array $state, string $crop): int
+function hbHubFarmContractNeeds(array $state, string $crop): int
 {
-    $need = 0;
-    foreach ($state['contracts'] as $contract) {
-        if (isset($contract['wants'][$crop])) {
-            $need += $contract['wants'][$crop] - $contract['got'][$crop];
-        }
-    }
-    return $need;
+    return ($state['contract']['wants'][$crop] ?? 0) - ($state['contract']['got'][$crop] ?? 0);
 }
 
 /**
@@ -1819,18 +1854,34 @@ function hbHubFarmMoveSellAt(array &$state, mixed $percent): ?string
 }
 
 /**
- * ["y", place]: deliver what the silo has of what that contract still needs, the plain crops before the tasty ones. When
- * that was the last of it, the contract pays.
+ * ["a", number]: take that one of the offers. The upfront part is paid now, but only counts as earned once the contract is
+ * done. The other offers are gone.
  */
-function hbHubFarmMoveDeliver(array &$state, mixed $slot): ?string
+function hbHubFarmMoveTakeContract(array &$state, mixed $n): ?string
 {
-    $contract = is_int($slot) ? $state['contracts'][$slot] ?? null : null;
-    if (!isset($contract['wants'])) {
+    $offer = is_int($n) ? $state['offers'][$n] ?? null : null;
+    if ($offer === null) {
+        return 'noOffer';
+    }
+    $state['contract'] = $offer + ['got' => array_fill_keys(array_keys($offer['wants']), 0), 'until' => $state['rounds'] + HBHUB_FARM_CONTRACT_ROUNDS];
+    $state['offers'] = [];
+    $state['coins'] += hbHubFarmContractUpfront($offer);
+    return null;
+}
+
+/**
+ * ["y"]: deliver what the silo has of what the contract still needs, the plain crops before the tasty ones. When that was
+ * the last of it, the contract pays the rest.
+ */
+function hbHubFarmMoveDeliver(array &$state): ?string
+{
+    $contract = $state['contract'];
+    if ($contract === null) {
         return 'noContract';
     }
     $gave = 0;
     foreach ($contract['wants'] as $id => $wants) {
-        $count = min($wants - $state['contracts'][$slot]['got'][$id], $state['silo'][$id] ?? 0);
+        $count = min($wants - $contract['got'][$id], $state['silo'][$id] ?? 0);
         if ($count < 1) {
             continue;
         }
@@ -1838,37 +1889,44 @@ function hbHubFarmMoveDeliver(array &$state, mixed $slot): ?string
         if (hbHubFarmTasty($state, $id) > $state['silo'][$id]) {
             $state['tasty'][$id] = $state['silo'][$id];
         }
-        $state['contracts'][$slot]['got'][$id] += $count;
+        $state['contract']['got'][$id] += $count;
         $gave += $count;
     }
     if ($gave === 0) {
         return 'nothingToDeliver';
     }
-    if ($state['contracts'][$slot]['got'] === $contract['wants']) {
+    if ($state['contract']['got'] === $contract['wants']) {
         hbHubFarmEarn($state, $contract['pays']);
+        $state['coins'] -= hbHubFarmContractUpfront($contract); // paid when it was taken
         $state['contracted']['done']++;
         $state['contracted']['got'] += $contract['pays'];
-        hbHubFarmContractWait($state, $slot);
+        hbHubFarmContractOver($state);
     }
     return null;
 }
 
 /**
- * ["n", place]: turn that contract down. What was delivered for it is gone, and a new one comes later.
+ * ["n"]: break the contract, for the fine. What was delivered for it is gone.
  */
-function hbHubFarmMoveTurnDown(array &$state, mixed $slot): ?string
+function hbHubFarmMoveBreakContract(array &$state): ?string
 {
-    if (!is_int($slot) || !isset($state['contracts'][$slot]['wants'])) {
+    if ($state['contract'] === null) {
         return 'noContract';
     }
-    $state['contracted']['turnedDown']++;
-    hbHubFarmContractWait($state, $slot);
+    $fine = hbHubFarmContractFine($state['contract']);
+    if ($state['coins'] < $fine) {
+        return 'coins';
+    }
+    $state['coins'] -= $fine;
+    $state['contracted']['broken']++;
+    $state['contracted']['fines'] += $fine;
+    hbHubFarmContractOver($state);
     return null;
 }
 
 /**
- * ["b", id]: buy the next one of it in the shop. A sprinkler goes in the barn until it's put down, and the truck fills
- * the Contracts board.
+ * ["b", id]: buy the next one of it in the shop. A sprinkler goes in the barn until it's put down, and the truck brings
+ * the first contracts to choose from.
  */
 function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
 {
@@ -1889,9 +1947,7 @@ function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
         hbHubFarmOpenTiles($state);
     }
     if ($id === 'truck') {
-        for ($slot = 0; $slot < HBHUB_FARM_CONTRACT_SLOTS; $slot++) {
-            hbHubFarmNewContract($state, $slot);
-        }
+        hbHubFarmNewOffers($state);
     }
     return null;
 }
@@ -1914,7 +1970,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
         'drones' => [], 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
-        'contracts' => [], 'contracted' => ['made' => 0, 'done' => 0, 'missed' => 0, 'turnedDown' => 0, 'got' => 0],
+        'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
     ];
     hbHubFarmOpenTiles($state);
@@ -1957,7 +2013,7 @@ function hbHubFarmAdvance(array &$state, int $to): void
             hbHubFarmDroneTurn($state, $n);
         } else {
             hbHubFarmMarketRound($state);
-            hbHubFarmContractsRound($state);
+            hbHubFarmContractRound($state);
             hbHubFarmTrade($state);
         }
     }
@@ -1971,10 +2027,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e', 'y', 'n'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e', 'a', 'y', 'n'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e', 'y', 'n'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e', 'a', 'y', 'n'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -2007,8 +2063,9 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'e' => hbHubFarmMoveBuyCharger($state, $first),
         'k' => hbHubFarmMoveKeep($state, $first, $move[2] ?? null),
         'o' => hbHubFarmMoveSellAt($state, $first),
-        'y' => hbHubFarmMoveDeliver($state, $first),
-        'n' => hbHubFarmMoveTurnDown($state, $first),
+        'a' => hbHubFarmMoveTakeContract($state, $first),
+        'y' => hbHubFarmMoveDeliver($state),
+        'n' => hbHubFarmMoveBreakContract($state),
     };
     if ($why !== null) {
         $state['played'] = $before;
@@ -2077,7 +2134,7 @@ function hbHubFarmNormalize(array $saved): array
     $state['droneDone'] += $new['droneDone']; // and jobs that are new for the drones
     $state['drones'] = array_map(static fn (array $drone): array => $drone + HBHUB_FARM_CHARGED, $state['drones']); // and their batteries
     $state['traded'] += $new['traded']; // and what's new that the Auto Trader counts
-    $state['contracted'] += $new['contracted']; // and the contracts
+    $state['contracted'] = array_intersect_key($state['contracted'], $new['contracted']) + $new['contracted']; // and the contracts
     foreach ($new['stores'] as $n => $store) { // and the crops each factory uses now
         $state['stores'][$n] = array_intersect_key($state['stores'][$n], $store) + $store;
         foreach ($store as $id => $one) { // and what's new about each
