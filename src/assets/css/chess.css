@@ -274,7 +274,7 @@
 }
 
 .ch-clock.is-running {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--white);
   opacity: 1;
 }
