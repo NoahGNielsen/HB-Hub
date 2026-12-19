@@ -762,8 +762,8 @@
   height: 22px;
   padding: 0 var(--space-1);
   border-radius: calc(var(--radius-control) + var(--space-px));
-  background: var(--accent);
-  color: var(--background);
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: var(--font-sm);
   line-height: 22px;
   text-align: center;
