@@ -315,6 +315,8 @@ function termsNumber(int $number): string
                                 leveret til en kontrakt, der løber ud eller bliver brudt, får du ikke tilbage, og dit omdømme hos
                                 fabrikken falder. Dit omdømme hos en fabrik falder også af sig selv, når du har spillet et stykke tid
                                 uden at gennemføre en kontrakt for den. Tid væk fra spillet tæller ikke.
+                                Har du købt nogle af spillets andre gårde, får du en del af det, de sælger for, mens markedet bevæger sig,
+                                også når spillet er lukket, men højst 1 time efter din sidste handling. En købt gård kan ikke sælges igen.
                                 Serveren spiller dine handlinger igennem igen, og det, der ikke kunne være sket, tæller ikke. Fremskridt,
                                 der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet
                                 har ingen værdi uden for det og kan ikke veksles til chips. Priser og regler kan ændres, efterhånden som

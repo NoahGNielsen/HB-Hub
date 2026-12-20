@@ -322,6 +322,23 @@ const HBHUB_FARM_FARM_LOAD = 520;
 const HBHUB_FARM_FARM_ROUNDS = 5;
 const HBHUB_FARM_FARM_LEAST = 400;
 
+// Buying out the other farms (see "Buying farms" in farmRules.js). Once BUYOUT_UNLOCK coins have been earned in all, each of
+// the farms above can be bought. BUYOUT_COSTS: the price of the 1st, 2nd, 3rd... one bought, whichever farm it is, one for
+// each farm, so every one costs more than the last. A bought farm goes on as before, picking its own crop and bringing it
+// to the factory that pays the most, and pays the player COMMISSION ten-thousandths of what each of its loads sells for: as
+// many of the crop as FARM_LOAD fills, at what that factory pays right before the load lowers its price. Like for the farms
+// themselves, only the market's price counts, not the hot crop or the golden crops. As it comes with the market's rounds,
+// it stands still with the market. A load is worth about 4,000 coins at the usual prices (from 208 for wheat to 20,800 for
+// winter squash), and in 20 games of 10 hours a bought farm paid 17,800 an hour of play on average (10,300 to 27,500), so
+// the first one pays for itself in about 28 hours and the last ones never do. The 17.25% and that buying one is very
+// expensive are the owner's; the prices and the unlock are first picks, not tuned with the sim.
+const HBHUB_FARM_BUYOUT_UNLOCK = 250000;
+const HBHUB_FARM_BUYOUT_COSTS = [
+    500000, 750000, 1100000, 1700000, 2500000, 3800000, 5700000, 8500000, 13000000, 19000000, 29000000, 43000000, 65000000,
+    97000000, 146000000,
+];
+const HBHUB_FARM_COMMISSION = 1725; // ten-thousandths of what a load sells for, so 17.25%
+
 // The hot crop of the day sells for twice as much, whichever factory buys it; it changes at midnight UTC, the same for
 // everyone.
 const HBHUB_FARM_HOT_SEED = 1;
@@ -484,6 +501,9 @@ function hbHubFarmConfig(): array
         'farmLoad' => HBHUB_FARM_FARM_LOAD,
         'farmRounds' => HBHUB_FARM_FARM_ROUNDS,
         'farmLeast' => HBHUB_FARM_FARM_LEAST,
+        'buyoutUnlock' => HBHUB_FARM_BUYOUT_UNLOCK,
+        'buyoutCosts' => HBHUB_FARM_BUYOUT_COSTS,
+        'commission' => HBHUB_FARM_COMMISSION,
         'hotSeed' => HBHUB_FARM_HOT_SEED,
         'hotBonus' => HBHUB_FARM_HOT_BONUS,
         'goldenWait' => HBHUB_FARM_GOLDEN_WAIT,
@@ -1160,14 +1180,63 @@ function hbHubFarmMarketRound(array &$state): void
     }
 
     foreach ($state['farms'] as $n => $id) {
-        if (($state['rounds'] + $n) % HBHUB_FARM_FARM_HARVEST === 0) {
-            hbHubFarmDeliver($state, hbHubFarmBestFactory($state, $id), $id, HBHUB_FARM_FARM_LOAD);
+        if (($state['rounds'] + $n) % HBHUB_FARM_FARM_HARVEST !== 0) {
+            continue;
         }
+        $factory = hbHubFarmBestFactory($state, $id);
+        foreach ($state['owned'] as $k => ['farm' => $farm]) {
+            if ($farm === $n) { // the player's part, at the price from before the load lowers it
+                $coins = hbHubFarmCommissionOf(hbHubFarmLoadWorth($id, hbHubFarmFactoryPrice($state, $factory, $id)));
+                $state['owned'][$k]['got'] += $coins;
+                hbHubFarmEarn($state, $coins);
+            }
+        }
+        hbHubFarmDeliver($state, $factory, $id, HBHUB_FARM_FARM_LOAD);
     }
 
     hbHubFarmOutbid($state);
     $state['rounds']++;
     $state['roundAt'] += HBHUB_FARM_MARKET_MS;
+}
+
+// ----- Buying farms (see "Buying farms" in farmRules.js and HBHUB_FARM_BUYOUT_UNLOCK)
+
+/**
+ * Whether the player has bought farm $n (its number in HBHUB_FARM_FARMS).
+ */
+function hbHubFarmIsFarmOwned(array $state, int $n): bool
+{
+    return in_array($n, array_column($state['owned'], 'farm'), true);
+}
+
+function hbHubFarmIsBuyoutOpen(array $state): bool
+{
+    return $state['earned'] >= HBHUB_FARM_BUYOUT_UNLOCK;
+}
+
+/**
+ * The price of the next farm bought, or null when there are no more.
+ */
+function hbHubFarmBuyoutCost(array $state): ?int
+{
+    return HBHUB_FARM_BUYOUT_COSTS[count($state['owned'])] ?? null;
+}
+
+/**
+ * What a load of the crop sells for at that price, in thousandths of its usual one: as many of them as HBHUB_FARM_FARM_LOAD fills.
+ */
+function hbHubFarmLoadWorth(string $crop, int $price): int
+{
+    ['sells' => $sells, 'fills' => $fills] = HBHUB_FARM_CROPS[$crop];
+    return intdiv($sells * intdiv(HBHUB_FARM_FARM_LOAD, $fills) * $price, 1000);
+}
+
+/**
+ * The player's part of what a bought farm's load sold for.
+ */
+function hbHubFarmCommissionOf(int $worth): int
+{
+    return intdiv($worth * HBHUB_FARM_COMMISSION, 10000);
 }
 
 // ----- The Auto Trader (see "The Auto Trader" in farmRules.js and HBHUB_FARM_TRADER_KEEP_MOST)
@@ -2106,6 +2175,28 @@ function hbHubFarmMoveBuyCharger(array &$state, mixed $id): ?string
 }
 
 /**
+ * ["q", farm]: buy that one of the other farms (its number in HBHUB_FARM_FARMS). It goes on as before, and pays a commission
+ * on each of its loads from now on.
+ */
+function hbHubFarmMoveBuyFarm(array &$state, mixed $n): ?string
+{
+    if (!is_int($n) || !isset(HBHUB_FARM_FARMS[$n]) || hbHubFarmIsFarmOwned($state, $n)) {
+        return 'cantBuyFarm';
+    }
+    $price = hbHubFarmIsBuyoutOpen($state) ? hbHubFarmBuyoutCost($state) : null;
+    if ($price === null) {
+        return 'soldOut';
+    }
+    if ($state['coins'] < $price) {
+        return 'coins';
+    }
+    $state['coins'] -= $price;
+    $state['owned'][] = ['farm' => $n, 'paid' => $price, 'got' => 0];
+    $state['milestones']['buyout' . count($state['owned'])] = $state['played'];
+    return null;
+}
+
+/**
  * ["k", seed or fertiliser, how many]: the Auto Trader keeps that many of it from now on, and none with 0.
  */
 function hbHubFarmMoveKeep(array &$state, mixed $id, mixed $count): ?string
@@ -2260,7 +2351,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
-        'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]),
+        'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]), 'owned' => [],
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
     ];
     hbHubFarmOpenTiles($state);
@@ -2317,10 +2408,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -2360,6 +2451,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'y' => hbHubFarmMoveDeliver($state),
         'n' => hbHubFarmMoveBreakContract($state),
         'l' => hbHubFarmMovePlan($state, $first, $move[2] ?? null, $move[3] ?? null),
+        'q' => hbHubFarmMoveBuyFarm($state, $first),
     };
     if ($why !== null) {
         $state['played'] = $before;

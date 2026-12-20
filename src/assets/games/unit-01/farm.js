@@ -134,6 +134,7 @@
         noContract: 'That contract is gone. New ones come in a few minutes.',
         noDrone: 'That drone is gone.',
         nothingToDeliver: 'Your silo has none of what the contract still needs.',
+        cantBuyFarm: 'That farm is yours already.',
     };
 
     /** Says it on the line by the tools, for a few seconds. */
@@ -1593,6 +1594,69 @@
             (row, key) => writeReputation(row, Number(key.split(':')[1])));
     }
 
+    // Buying farms (see "Buying farms" in farmRules.js): its button by the Market shows once they can be bought. Its popup
+    // has a row for each of the other farms, like the shops': what it sells and what one of its loads pays the player now,
+    // with a Buy button for the price of the next one, or what it has paid since it was bought. All farms cost the same, the
+    // next price, so that's in the row too. Only written while the popup is open
+
+    const COMMISSION = `${CONFIG.commission / 100}%`; // 17.25%
+
+    /** What a load from farm n would pay the player now, at the best price for the crop it sells. */
+    const loadPays = (n) => R.commissionOf(R.loadWorth(state.farms[n], R.marketPrice(state, state.farms[n])));
+
+    function buyFarm(n) {
+        const result = act('q', n);
+        if (result) say(`You bought ${CONFIG.farms[n].name} for ${plural(-result.coins, 'coin')}. From now on you get ${COMMISSION} of what each of its loads sells for.`);
+        render();
+    }
+
+    /** One farm's row: its picture, name, price or "Yours", what it sells and pays, and the Buy button. key: its number in CONFIG.farms. */
+    function makeBuyoutRow(key) {
+        const n = Number(key);
+        const row = make('div', '', 'farm-pack-row');
+        row.append(icon(CONFIG.farms[n].icon), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        const packs = make('div', '', 'farm-packs');
+        const button = make('button', 'Buy', 'casino-btn');
+        button.type = 'button';
+        button.addEventListener('click', () => buyFarm(n));
+        packs.append(button);
+        row.append(packs);
+        return row;
+    }
+
+    function renderBuyout() {
+        const isOpen = R.isBuyoutOpen(state);
+        const opener = find('buyout-open');
+        if (isOpen && opener.hidden) openTip('buyout');
+        opener.hidden = !isOpen;
+        if (!find('buyout').closest('dialog').open || !isOpen) return;
+        const price = R.buyoutCost(state);
+        put('buyout-coins', plural(state.coins, 'coin'));
+        fillList(find('buyout'), CONFIG.farms.map((farm, n) => String(n)), makeBuyoutRow, (row, key) => {
+            const n = Number(key);
+            const { name } = CONFIG.farms[n];
+            const owned = state.owned.find((one) => one.farm === n);
+            const crop = CROPS[state.farms[n]].name.toLowerCase();
+            write(row, {
+                'farm-item-name': name,
+                'farm-pack-own': owned ? 'Yours' : plural(price, 'coin'),
+                'farm-item-text': owned
+                    ? `Sells ${crop} · has paid you ${plural(owned.got, 'coin')} · a load pays you about ${plural(loadPays(n), 'coin')} now`
+                    : `Sells ${crop} · a load would pay you about ${plural(loadPays(n), 'coin')} now`,
+            });
+            row.querySelector('.farm-packs').hidden = Boolean(owned); // so with every farm bought, there's no price left to show
+            if (owned) return;
+            const button = row.querySelector('button');
+            button.disabled = state.coins < price;
+            button.setAttribute('aria-label', `Buy ${name} for ${plural(price, 'coin')}`);
+        });
+        const got = state.owned.reduce((sum, one) => sum + one.got, 0);
+        const count = state.owned.length;
+        put('buyout-done', count
+            ? `So far ${count === 1 ? 'your farm has' : `your ${number(count)} farms have`} paid you ${plural(got, 'coin')}.`
+            : 'You don\'t own any of them yet.');
+    }
+
     const sell = (id) => act('v', id, state.silo[id]);
 
     function renderSilo() {
@@ -1784,7 +1848,7 @@
             table.append(caption, top, body);
             return table;
         });
-        fillRows('farms', CONFIG.farms.map(({ name, icon: picture }, n) => [name, picture, `sells ${named([state.farms[n]])}`]), (farm) => line(farm));
+        fillRows('farms', CONFIG.farms.map(({ name, icon: picture }, n) => [name, picture, `sells ${named([state.farms[n]])}${R.isFarmOwned(state, n) ? ' · yours' : ''}`]), (farm) => line(farm));
     }
 
     function buy(id) {
@@ -1861,6 +1925,7 @@
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
         plan: ['Drone plan: open it by the Market to draw what your drones plant where, and where they stay away.', 'plan', 'plan'],
         truck: ['Truck: open Contracts by the Market and take one of the orders there. You get part of the money right away.', 'contracts', 'contracts'],
+        buyout: ['You can buy the other farms now. Open Farms by the Market to see what each one would pay you.', 'buyout', 'buyout'],
     };
     let openTips = []; // the ones to show, the newest first
 
@@ -2022,6 +2087,7 @@
         renderDrones();
         renderTrader();
         renderContracts();
+        renderBuyout();
         renderPlan();
         renderView();
         renderNote();
@@ -2040,7 +2106,7 @@
         // Sorted, as the server gives them back in any order
         const bought = Object.entries(state.milestones).sort(([, a], [, b]) => a - b).flatMap(([milestone, played]) => {
             const [, id, count] = milestone.match(/^(\D+)(\d+)$/); // "sprinkler2", or a drone's: "harvestDrone2", or a charger's
-            const item = SHOP[id] ?? DRONES[id] ?? CHARGERS[id];
+            const item = SHOP[id] ?? DRONES[id] ?? CHARGERS[id] ?? (id === 'buyout' ? { name: 'Other farm', costs: CONFIG.buyoutCosts } : null);
             return item ? [[item.name + (item.costs.length > 1 ? ` ${count}` : ''), `after ${playingTime(played)}`]] : [];
         });
         const { h, t, p, x, f, w } = state.droneDone;
@@ -2056,9 +2122,13 @@
         const contracts = R.has(state, 'truck') ? [
             ['Contracts done', `${number(contracted.done)} for ${plural(contracted.got, 'coin')}`], ['Contracts missed', number(contracted.missed)], ['Contracts broken', `${number(contracted.broken)} for ${plural(contracted.fines, 'coin')} in fines`],
         ] : [];
+        const owned = state.owned.length ? [
+            ['Farms bought', `${number(state.owned.length)} for ${plural(state.owned.reduce((sum, one) => sum + one.paid, 0), 'coin')}`],
+            ['Paid by your farms', plural(state.owned.reduce((sum, one) => sum + one.got, 0), 'coin')],
+        ] : [];
         const rows = [
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
-            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)], ...drones, ...trader, ...contracts, ...bought,
+            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)], ...drones, ...trader, ...contracts, ...owned, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -2075,6 +2145,7 @@
             if (button.dataset.farmOpen === 'trader') tipDone('trader');
             if (button.dataset.farmOpen === 'drones') tipDone('drones');
             if (button.dataset.farmOpen === 'contracts') tipDone('contracts');
+            if (button.dataset.farmOpen === 'buyout') tipDone('buyout');
             if (isPlaying) render(); // the Market and the three small shops are only written while they're open
         });
     }
@@ -2331,7 +2402,7 @@
         requestAnimationFrame(frame);
     }
 
-    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, whether the contract ran out, and what's waiting. */
+    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, what the farms paid, whether the contract ran out, and what's waiting. */
     function welcomeBack() {
         const now = clock();
         const away = now - state.lastAction;
@@ -2339,6 +2410,7 @@
         const traded = { ...state.traded };
         const { missed } = state.contracted;
         const factory = state.contract?.factory;
+        const paidBefore = state.owned.reduce((sum, one) => sum + one.got, 0);
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
         const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered']]
@@ -2347,13 +2419,15 @@
         const [sold, got, spent] = ['sold', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);
         const deals = [sold ? `sold ${plural(sold, 'crop')} for ${plural(got, 'coin')}` : '', spent ? `spent ${plural(spent, 'coin')} on seeds and fertiliser` : ''].filter(Boolean);
         const trader = deals.length ? ` Your Auto Trader ${LIST.format(deals)}.` : '';
+        const paid = state.owned.reduce((sum, one) => sum + one.got, 0) - paidBefore;
+        const farms = paid ? ` Your farms paid you ${plural(paid, 'coin')}.` : '';
         const contracts = state.contracted.missed > missed ? ` Your contract ran out, and what you got upfront was paid back.${ranOut(factory)}` : '';
         const ripe = state.tiles.filter((tile, i) => tile && R.isRipe(state, i, now)).length;
         const growing = state.tiles.filter((tile) => tile && tile.crop !== null).length - ripe;
         let waiting = 'Your soil is ready for something new.';
         if (ripe) waiting = `${plural(ripe, 'crop')} got ripe while you were away.`;
         else if (growing) waiting = `${plural(growing, 'crop')} ${growing === 1 ? 'is' : 'are'} still growing.`;
-        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${trader}${contracts} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
+        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${trader}${farms}${contracts} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
     }
 
     const [leftKeys, left] = readRuns();

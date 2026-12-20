@@ -38,6 +38,8 @@
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
+// - owned: the other farms the player has bought, in the order they were: {farm, paid, got}, its number in CONFIG.farms,
+//   what it cost and the coins its commission has paid so far (see "Buying farms")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
@@ -459,13 +461,39 @@
                 s.farms[n] = CROP_IDS[chances.findIndex((chance) => (left -= chance) < 0)];
             });
             s.farms.forEach((id, n) => {
-                if ((s.rounds + n) % CONFIG.farmHarvest === 0) deliver(s, bestFactory(s, id), id, CONFIG.farmLoad);
+                if ((s.rounds + n) % CONFIG.farmHarvest !== 0) return;
+                const factory = bestFactory(s, id);
+                const owned = s.owned.find((one) => one.farm === n);
+                if (owned) { // the player's part, at the price from before the load lowers it
+                    const coins = commissionOf(loadWorth(id, factoryPrice(s, factory, id)));
+                    owned.got += coins;
+                    earn(s, coins);
+                }
+                deliver(s, factory, id, CONFIG.farmLoad);
             });
 
             outbid(s);
             s.rounds++;
             s.roundAt += CONFIG.marketMs;
         }
+
+        // ----- Buying farms (the move "q"; the numbers are explained at HBHUB_FARM_BUYOUT_UNLOCK in farm.php). Once the
+        // player has earned buyoutUnlock in all, the other farms can be bought, each for the next of buyoutCosts, and s.owned
+        // has the ones that are. A bought farm goes on as before: it picks its crop and brings its loads to the factory that
+        // pays the most, like the others. For each load the player gets commission ten-thousandths of what it sells for, in
+        // marketRound(), so it stands still with the market. The coins count as earned, as they're the farm's harvest.
+
+        const isFarmOwned = (s, n) => s.owned.some((one) => one.farm === n);
+        const isBuyoutOpen = (s) => s.earned >= CONFIG.buyoutUnlock;
+
+        /** The price of the next farm bought, or null when there are no more. */
+        const buyoutCost = (s) => CONFIG.buyoutCosts[s.owned.length] ?? null;
+
+        /** What a load of the crop sells for at that price, in thousandths of its usual one: as many of them as farmLoad fills. */
+        const loadWorth = (crop, price) => Math.floor(CROPS[crop].sells * Math.floor(CONFIG.farmLoad / CROPS[crop].fills) * price / 1000);
+
+        /** The player's part of what a bought farm's load sold for. */
+        const commissionOf = (worth) => Math.floor(worth * CONFIG.commission / 10000);
 
         // ----- The Auto Trader ('trader' in the shop). Right after each round of the market it sells what's in the silo of
         // every crop that pays at least s.sellAt percent of its usual price (null: it sells nothing), with the hot crop and a
@@ -1121,6 +1149,19 @@
                 return {};
             },
 
+            // ["q", farm]: buy that one of the other farms (its number in CONFIG.farms). It goes on as before, and pays a
+            // commission on each of its loads from now on
+            q(s, n) {
+                if (!Number.isInteger(n) || !CONFIG.farms[n] || isFarmOwned(s, n)) return no('cantBuyFarm');
+                const price = isBuyoutOpen(s) ? buyoutCost(s) : null;
+                if (price === null) return no('soldOut');
+                if (s.coins < price) return no('coins');
+                s.coins -= price;
+                s.owned.push({ farm: n, paid: price, got: 0 });
+                s.milestones[`buyout${s.owned.length}`] = s.played;
+                return { coins: -price };
+            },
+
             // ["e", kind]: buy the next charging station of that kind in the Drone shop. The drones in line for a charger choose again
             e(s, id) {
                 const price = isKey(CONFIG.chargers, id) && isChargerOnSale(s, id) ? chargerCost(s, id) : null;
@@ -1235,7 +1276,7 @@
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, missed: 0, broken: 0, got: 0, fines: 0 },
-                reputation: CONFIG.factories.map(() => [0, 0]),
+                reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
             openTiles(s);
@@ -1281,7 +1322,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -1334,6 +1375,7 @@
             needs, grownAt, ripeAt, isRipe, hasWeeds, cropFor, fertiliserFor,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
+            isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };

@@ -40,6 +40,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <button type="button" class="casino-btn" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden>Auto Trader</button>
                 <!-- Once the Truck is bought in the shop (renderContracts() in farm.js) -->
                 <button type="button" class="casino-btn" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden>Contracts</button>
+                <!-- Once enough has been earned to buy the other farms (renderBuyout() in farm.js) -->
+                <button type="button" class="casino-btn" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden>Farms</button>
                 <!-- Once there's a drone (renderDrones() in farm.js) -->
                 <button type="button" class="casino-btn" data-farm-open="drones" data-farm-hint="drones" data-farm-drones-open aria-haspopup="dialog" data-farm-waits inert hidden>Drones</button>
                 <!-- Once there's a drone (renderPlan() in farm.js). No popup: the plan is drawn on the farm itself -->
@@ -348,6 +350,30 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <p class="casino-hint" data-farm-contracts-done></p>
                 <h3 class="farm-market-title">Reputation</h3>
                 <ul class="farm-list" data-farm-contracts-reputation></ul>
+            </div>
+        </dialog>
+
+        <!-- The other farms, to buy once enough has been earned (see "Buying farms" in farmRules.js): what each sells and would pay, or has paid -->
+        <dialog class="games-dialog farm-popup" data-farm-popup="buyout" aria-labelledby="farm-buyout-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-buyout-title">Other farms</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p>
+                    The <?= count(HBHUB_FARM_FARMS) ?> other farms each sell one crop, a load every
+                    <?= HBHUB_FARM_FARM_HARVEST ?> minutes to the factory that pays the most. Buy one, and it goes on as before,
+                    but you get <?= HBHUB_FARM_COMMISSION / 100 ?>% of what each of its loads sells for. They don't come cheap:
+                    the first costs <?= number_format(HBHUB_FARM_BUYOUT_COSTS[0]) ?> coins, and each one after it costs more.
+                </p>
+                <p>
+                    Like the market, they stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
+                    move, also with the game closed, and go on with your next one.
+                </p>
+                <p class="farm-popup-coins">You have <span data-farm-buyout-coins></span></p>
+                <h3 class="farm-market-title">Farms</h3>
+                <ul class="farm-list" data-farm-buyout></ul>
+                <p class="casino-hint" data-farm-buyout-done></p>
             </div>
         </dialog>
 
