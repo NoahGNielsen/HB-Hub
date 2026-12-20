@@ -1547,7 +1547,8 @@
         return row;
     }
 
-    function writeReputation(row, n, now) {
+    /** A factory's row. Its reputation falls with playing time (state.played), which only moves with the player's moves, so it's said in that. */
+    function writeReputation(row, n) {
         const known = R.reputation(state, n);
         const [was, at] = state.reputation[n];
         const pay = CONFIG.contractPay + Math.floor(known * CONFIG.reputationPay / 1000);
@@ -1555,11 +1556,9 @@
         const does = bigger >= 10 ? `Contracts ${percentDown(bigger)} bigger and longer, paying ${percentDown(pay)}` : `Contracts paying ${percentDown(pay)}`;
         let falls = ''; // nothing to fall from at 0
         if (known > 0) {
-            const fallsAt = state.rounds < at ? roundTime(at + 1, now) : null; // the first round it's lower after
-            const emptyAt = roundTime(at + Math.ceil(was * CONFIG.reputationFall / 1000), now);
-            if (emptyAt === null) falls = ' · waits with the market';
-            else if (fallsAt !== null) falls = ` · starts falling in ${duration(fallsAt - now)}`;
-            else falls = ` · empty in ${duration(emptyAt - now)}`;
+            const minutes = (ms) => duration(Math.ceil(ms / 60000) * 60000);
+            const emptyAt = at + Math.ceil(was * CONFIG.reputationFallMs / 1000);
+            falls = state.played < at ? ` · starts falling after ${minutes(at - state.played)} of play` : ` · empty after ${minutes(emptyAt - state.played)} of play`;
         }
         write(row, {
             'farm-item-name': CONFIG.factories[n].name,
@@ -1591,7 +1590,7 @@
             else writeNoContract(row, now);
         });
         fillList(find('contracts-reputation'), CONFIG.factories.map((factory, n) => `reputation:${n}`), makeReputationRow,
-            (row, key) => writeReputation(row, Number(key.split(':')[1]), now));
+            (row, key) => writeReputation(row, Number(key.split(':')[1])));
     }
 
     const sell = (id) => act('v', id, state.silo[id]);

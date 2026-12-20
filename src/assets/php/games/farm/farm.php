@@ -199,15 +199,16 @@ const HBHUB_FARM_CONTRACT_ROUNDS = 45;
 const HBHUB_FARM_CONTRACT_WAIT = [2, 6];
 // Reputation: each factory has its own, in thousandths of a full one, and its contracts grow with it (see "Reputation" in
 // farmRules.js). Each contract done for a factory adds REPUTATION_STEP, and breaking one or letting it run out takes off
-// REPUTATION_LOSS. After REPUTATION_WAIT rounds without a contract done for it (8 hours of play, as the rounds stand still
-// with the market), it falls by a full one in REPUTATION_FALL rounds (12 hours), so half full is empty in 6. At full, its
+// REPUTATION_LOSS. After REPUTATION_WAIT_MS of playing time without a contract done for it (8 hours), it falls by a full
+// one in REPUTATION_FALL_MS more (12 hours), so half full is empty in 6. Playing time is 'played', so time away doesn't count
+// (a break between two moves counts as HBHUB_FARM_PLAYED_GAP_MS at most). At full, its
 // contracts ask for REPUTATION_SIZE thousandths more of each crop and last that much longer, and pay REPUTATION_PAY
 // thousandths of the usual price more, in between as far as it's full. The 8 and 12 hours are the owner's, the rest are
 // first picks, not tuned with the sim.
 const HBHUB_FARM_REPUTATION_STEP = 100;
 const HBHUB_FARM_REPUTATION_LOSS = 200;
-const HBHUB_FARM_REPUTATION_WAIT = 480;
-const HBHUB_FARM_REPUTATION_FALL = 720;
+const HBHUB_FARM_REPUTATION_WAIT_MS = 28800000;
+const HBHUB_FARM_REPUTATION_FALL_MS = 43200000;
 const HBHUB_FARM_REPUTATION_SIZE = 1000;
 const HBHUB_FARM_REPUTATION_PAY = 700;
 
@@ -443,8 +444,8 @@ function hbHubFarmConfig(): array
         'contractWait' => HBHUB_FARM_CONTRACT_WAIT,
         'reputationStep' => HBHUB_FARM_REPUTATION_STEP,
         'reputationLoss' => HBHUB_FARM_REPUTATION_LOSS,
-        'reputationWait' => HBHUB_FARM_REPUTATION_WAIT,
-        'reputationFall' => HBHUB_FARM_REPUTATION_FALL,
+        'reputationWaitMs' => HBHUB_FARM_REPUTATION_WAIT_MS,
+        'reputationFallMs' => HBHUB_FARM_REPUTATION_FALL_MS,
         'reputationSize' => HBHUB_FARM_REPUTATION_SIZE,
         'reputationPay' => HBHUB_FARM_REPUTATION_PAY,
         'seedsAtOnce' => HBHUB_FARM_SEEDS_AT_ONCE,
@@ -1339,18 +1340,18 @@ function hbHubFarmContractRound(array &$state): void
 }
 
 /**
- * How full factory $n's reputation is now, in thousandths of a full one: what it was from its round at on (the round it
- * starts falling at, or the last time it changed), less what it has fallen since.
+ * How full factory $n's reputation is now, in thousandths of a full one: what it was from the playing time at on (when it
+ * starts falling, or the last time it changed), less what it has fallen in the playing time since.
  */
 function hbHubFarmReputation(array $state, int $n): int
 {
     [$was, $at] = $state['reputation'][$n];
-    return max(0, $was - intdiv(max(0, $state['rounds'] - $at) * 1000, HBHUB_FARM_REPUTATION_FALL));
+    return max(0, $was - intdiv(max(0, $state['played'] - $at) * 1000, HBHUB_FARM_REPUTATION_FALL_MS));
 }
 
 /**
  * Adds $by to factory $n's reputation (under 0 takes it off), from what it is now. Going up is a contract done for it, so
- * it waits HBHUB_FARM_REPUTATION_WAIT rounds again before it falls. Going down keeps what's left of that wait, or it
+ * it waits HBHUB_FARM_REPUTATION_WAIT_MS of playing time again before it falls. Going down keeps what's left of that wait, or it
  * falls on from the new number.
  */
 function hbHubFarmReputationAdd(array &$state, int $n, int $by): void
@@ -1358,8 +1359,8 @@ function hbHubFarmReputationAdd(array &$state, int $n, int $by): void
     $now = hbHubFarmReputation($state, $n);
     $at = $state['reputation'][$n][1];
     $state['reputation'][$n] = $by > 0
-        ? [min(1000, $now + $by), $state['rounds'] + HBHUB_FARM_REPUTATION_WAIT]
-        : [max(0, $now + $by), max($at, $state['rounds'])];
+        ? [min(1000, $now + $by), $state['played'] + HBHUB_FARM_REPUTATION_WAIT_MS]
+        : [max(0, $now + $by), max($at, $state['played'])];
 }
 
 /**

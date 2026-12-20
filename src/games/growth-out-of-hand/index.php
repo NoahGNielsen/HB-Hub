@@ -334,12 +334,13 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     contracts get: at 100% they're <?= intdiv(HBHUB_FARM_REPUTATION_SIZE, 10) ?>% bigger, last that much longer
                     and pay <?= intdiv(HBHUB_FARM_CONTRACT_PAY + HBHUB_FARM_REPUTATION_PAY, 10) ?>%. Breaking one or letting it run
                     out takes <?= intdiv(HBHUB_FARM_REPUTATION_LOSS, 10) ?>% off. After
-                    <?= intdiv(HBHUB_FARM_REPUTATION_WAIT, 60) ?> hours of play without a contract done for a factory, its
-                    reputation starts falling, from 100% to empty in <?= intdiv(HBHUB_FARM_REPUTATION_FALL, 60) ?> hours.
+                    <?= intdiv(HBHUB_FARM_REPUTATION_WAIT_MS, 3600000) ?> hours of playing without a contract done for a
+                    factory, its reputation starts falling, from 100% to empty in
+                    <?= intdiv(HBHUB_FARM_REPUTATION_FALL_MS, 3600000) ?> more hours of playing. Time away from the game doesn't count.
                 </p>
                 <p>
-                    Like the market, contracts and reputation stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour
-                    after your last move. The Auto Trader doesn't sell what yours still needs.
+                    Like the market, contracts stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
+                    move. The Auto Trader doesn't sell what yours still needs.
                 </p>
                 <p class="farm-popup-coins">In the silo: <span data-farm-contracts-silo></span></p>
                 <h3 class="farm-market-title" data-farm-contracts-title></h3>

@@ -313,8 +313,8 @@ function termsNumber(int $number): string
                                 tid, koster det en bøde i spillets mønter. Den løber ud, mens markedet bevæger sig, også når spillet er
                                 lukket, men højst 1 time efter din sidste handling, og så bliver forskuddet trukket tilbage. Det, du har
                                 leveret til en kontrakt, der løber ud eller bliver brudt, får du ikke tilbage, og dit omdømme hos
-                                fabrikken falder. Dit omdømme hos en fabrik falder også af sig selv, når du ikke har gennemført en
-                                kontrakt for den i et stykke tid, mens markedet bevæger sig.
+                                fabrikken falder. Dit omdømme hos en fabrik falder også af sig selv, når du har spillet et stykke tid
+                                uden at gennemføre en kontrakt for den. Tid væk fra spillet tæller ikke.
                                 Serveren spiller dine handlinger igennem igen, og det, der ikke kunne være sket, tæller ikke. Fremskridt,
                                 der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet
                                 har ingen værdi uden for det og kan ikke veksles til chips. Priser og regler kan ændres, efterhånden som

@@ -37,7 +37,7 @@
 //   charging stations bought, in the order they were (see "Drones")
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
-//   factory's, [thousandths of a full one, the round it falls from] (see "Reputation")
+//   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
@@ -528,27 +528,27 @@
         // made is how many have been drawn, which a new one's luck is worked out from.
         //
         // Reputation (the numbers are explained at HBHUB_FARM_REPUTATION_STEP in farm.php): each factory has its own,
-        // s.reputation[n] = [was, at]: how full it was, in thousandths, from round at on, the round it starts falling at
-        // (or the last time it went down, when it was already falling). It goes up with each contract done for that
-        // factory, and down when one of its contracts is broken or runs out. Its contracts are drawn bigger, longer and
-        // better paid the fuller it is, so an offer keeps what it was drawn with. As it's counted in rounds, it stands
-        // still with the market.
+        // s.reputation[n] = [was, at]: how full it was, in thousandths, from s.played = at on, the playing time it starts
+        // falling at (or the last time it went down, when it was already falling). It goes up with each contract done for
+        // that factory, and down when one of its contracts is broken or runs out. Its contracts are drawn bigger, longer
+        // and better paid the fuller it is, so an offer keeps what it was drawn with. As it's counted in playing time, it
+        // only falls while the player plays: time away doesn't count.
 
-        /** How full factory n's reputation is now, in thousandths of a full one: what it was from round at on, less what it has fallen since. */
+        /** How full factory n's reputation is now, in thousandths of a full one: what it was from playing time at on, less what it has fallen since. */
         function reputation(s, n) {
             const [was, at] = s.reputation[n];
-            return Math.max(0, was - Math.floor(Math.max(0, s.rounds - at) * 1000 / CONFIG.reputationFall));
+            return Math.max(0, was - Math.floor(Math.max(0, s.played - at) * 1000 / CONFIG.reputationFallMs));
         }
 
         /**
          * Adds by to factory n's reputation (under 0 takes it off), from what it is now. Going up is a contract done for
-         * it, so it waits reputationWait rounds again before it falls. Going down keeps what's left of that wait, or it
+         * it, so it waits reputationWaitMs of playing time again before it falls. Going down keeps what's left of that wait, or it
          * falls on from the new number.
          */
         function addReputation(s, n, by) {
             const now = reputation(s, n);
             const at = s.reputation[n][1];
-            s.reputation[n] = by > 0 ? [Math.min(1000, now + by), s.rounds + CONFIG.reputationWait] : [Math.max(0, now + by), Math.max(at, s.rounds)];
+            s.reputation[n] = by > 0 ? [Math.min(1000, now + by), s.played + CONFIG.reputationWaitMs] : [Math.max(0, now + by), Math.max(at, s.played)];
         }
 
         /** The crops a contract from factory n can ask for now, in the order it uses them: the ones the player can plant that aren't too slow. */
