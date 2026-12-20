@@ -88,6 +88,9 @@ const HBHUB_FARM_SHOP = [
     'arms' => ['name' => 'Long Arms', 'text' => 'Reach the tiles two steps away, not just the ones next to you', 'costs' => [1000]],
     'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, and 1,000 with the second one', 'costs' => [1500, 15000]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
+    // Only the page uses this one too (see "Walking" in farm.js): each tile is an ordinary move. It needs a keyboard, so it isn't
+    // one of the goals below
+    'grip' => ['name' => 'Steady Grip', 'text' => 'Hold Space while you walk to use your tool on every tile you step on', 'costs' => [2500]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
     'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertiliser and sprinklers instead of 300', 'costs' => [3000]],
     'truck' => ['name' => 'Truck', 'text' => 'Opens Contracts: the factories order crops from you and pay extra for them', 'costs' => [5000]],

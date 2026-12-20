@@ -12,8 +12,8 @@
 // button always waters. On a touch screen it counts when the finger goes up again, since it may turn into a drag (which
 // moves the picture) or a pinch (which zooms). With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
 // planted, fertilised or harvested does the same to every tile on the way. In drone view the hands can't reach: only golden crops
-// and sprinklers work there, and a tap on anything else goes down to it. With the keyboard, Enter uses the tool on the tile
-// the android stands on.
+// and sprinklers work there, and a tap on anything else goes down to it. With the keyboard, Enter or Space uses the tool on
+// the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on.
 //
 // The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and in android view
 // only the tiles close to it can be worked on. That's only checked here: the server isn't told where the android is.
@@ -467,7 +467,7 @@
     }
 
     // ----- Walking: WASD and the arrow keys, the way they point on the screen, or the stick on a touch screen. Enter and Space
-    // use the tool on the tile the android stands on, + and - zoom. The keys work right away on the page, and from the tools
+    // use the tool on the tile the android stands on (and on the next ones while Space is held, with the Steady Grip), + and - zoom. The keys work right away on the page, and from the tools
     // and the seeds, so those can be changed without finding the way back. For someone who can't see the farm, what's on the
     // tile is said when the android stops there
 
@@ -478,6 +478,7 @@
     const keys = find('keys');
     const held = new Set(); // the ones that are down now
     let stickWay = [0, 0]; // how far the stick is pushed, up to 1 each way
+    let gripTile = null; // with the Steady Grip, while Space is down: the last tile the android stepped on, or else null
 
     function steer() {
         // Two keys for the same way (W and up) count as one
@@ -488,14 +489,40 @@
 
     function letGo() {
         held.clear();
+        gripTile = null;
         steer();
+    }
+
+    /** Whether the chosen tool can do something on that tile. When not, holding Space goes past it without a word. */
+    function worksOn(tile) {
+        const { crop, tilled, sprinkler } = state.tiles[tile];
+        if (state.golden?.tile === tile && tool !== 'shovel') return true; // every other tool harvests it, see use()
+        if (tool === 'can') return tilled;
+        if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
+        if (tool === 'shovel') return sprinkler || crop !== null;
+        if (tool === 'sprinkler') return !sprinkler && crop === null;
+        return dragged(tile) !== null; // the hand and the fertiliser
+    }
+
+    /** Space is held with the Steady Grip: uses the tool when the android has stepped on another tile. */
+    function gripStep() {
+        const tile = scene.standsOn();
+        if (tile === gripTile) return;
+        gripTile = tile;
+        if (scene.isDrone() || !worksOn(tile)) return; // in drone view it would zoom in
+        const before = tool;
+        use(tile);
+        tipDone('grip');
+        if (tool !== before) gripTile = null; // that was the last one, and the hand shouldn't go on by itself
     }
 
     document.addEventListener('keydown', (event) => {
         if (!isPlaying || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
         const isHere = event.target === keys;
         const isOnPage = event.target === document.body;
-        if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-tool], [data-farm-seeds], [data-farm-fertilisers], [data-farm-open$="Shop"]'))) {
+        if (event.key === ' ' && gripTile !== null) {
+            event.preventDefault(); // still held: it doesn't scroll, or press a button that was clicked meanwhile
+        } else if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-tool], [data-farm-seeds], [data-farm-fertilisers], [data-farm-open$="Shop"]'))) {
             event.preventDefault(); // the page stays where it is
             if (!isHere && !isOnPage) keys.focus({ preventScroll: true }); // so Space doesn't press that button again
             held.add(event.code);
@@ -506,12 +533,19 @@
             if (event.repeat) return;
             isByKeys = true;
             mouse = null; // until it moves again
-            use(scene.standsOn());
+            const tile = scene.standsOn();
+            const before = tool;
+            use(tile);
+            if (event.key === ' ' && R.has(state, 'grip') && tool === before) gripTile = tile; // goes on in gripStep()
         } else if (isHere && (event.key === '+' || event.key === '-')) {
             find(event.key === '+' ? 'zoom-in' : 'zoom-out').click();
         }
     });
     document.addEventListener('keyup', (event) => {
+        if (event.key === ' ' && gripTile !== null) {
+            event.preventDefault();
+            gripTile = null;
+        }
         if (!held.delete(event.code)) return;
         steer();
         if (!isPlaying || held.size || mouse || document.activeElement !== keys) return;
@@ -1386,6 +1420,7 @@
         silo: ['Your silo holds more now, so you can wait for better prices.', 'v'],
         barn: ['Your barn holds more now, so you can keep more seeds, fertiliser and sprinklers.', 'g'],
         seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row. It works with fertiliser too.', 'dragPlant'],
+        grip: ['Steady Grip: hold Space and walk. The tool you have chosen is used on every tile you step on.', 'grip'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
@@ -1808,6 +1843,7 @@
             // Holding down and walking goes on to the tiles that come under the finger or close enough
             for (const finger of fingers.values()) if (finger.does) dragFrom(finger.x, finger.y, finger);
         }
+        if (gripTile !== null) gripStep();
         if (isInView && (!still || isDirty || time - painted > STILL_MS)) {
             painted = time;
             isDirty = false;

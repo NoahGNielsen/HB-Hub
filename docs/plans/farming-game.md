@@ -91,7 +91,8 @@ The game is drawn in 2.5D. You can scroll between the two views at any time, fro
   dry crops grow at half speed), click to **harvest** when it sparkles.
 - **You can't get stuck:** wheat seeds are free, so there's always something to plant with 0 coins.
 - Tool upgrades: **Better Hoe** (150, tills 2 tiles), **Big Watering Can** (400, waters a row of 3), **Gloves** (600,
-  harvest combo grows faster), **Long Arms** (1,000, reach the tiles two steps away; added 18 Dec 2026).
+  harvest combo grows faster), **Long Arms** (1,000, reach the tiles two steps away; added 18 Dec 2026), **Steady Grip**
+  (2,500, hold Space while walking to use the chosen tool on every tile you step on; added 20 Dec 2026).
 - Goal on screen: "Earn 300 coins to buy your first Sprinkler".
 
 ### Era 2: Small machines
