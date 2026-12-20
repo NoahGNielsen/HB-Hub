@@ -16,7 +16,7 @@
 // the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on.
 //
 // The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and in android view
-// only the tiles close to it can be worked on. That's only checked here: the server isn't told where the android is.
+// only the tiles close to it can be worked on. In drone view the same keys move the camera instead. That's only checked here: the server isn't told where the android is.
 //
 // With a drone, the Drone plan button swaps the tools and the seeds for the plan's brushes, and a drag on the canvas then marks
 // an area of tiles for the drones instead of working on them (see "The drone plan").
@@ -504,7 +504,8 @@
     // ----- Walking: WASD and the arrow keys, the way they point on the screen, or the stick on a touch screen. Enter and Space
     // use the tool on the tile the android stands on (and on the next ones while Space is held, with the Steady Grip), + and - zoom. The keys work right away on the page, and from the tools
     // and the seeds, so those can be changed without finding the way back. For someone who can't see the farm, what's on the
-    // tile is said when the android stops there
+    // tile is said when the android stops there. In drone view the keys and the stick move the camera instead (walk() in
+    // farmScene.js), as a drag may be drawing the drone plan, and they work on the tile under the cross in the middle
 
     const WALK_KEYS = { // by where they are on the keyboard
         KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
@@ -514,6 +515,9 @@
     const held = new Set(); // the ones that are down now
     let stickWay = [0, 0]; // how far the stick is pushed, up to 1 each way
     let gripTile = null; // with the Steady Grip, while Space is down: the last tile the android stepped on, or else null
+
+    /** The tile the keys work on: the one the android stands on, or in drone view the one in the middle of the picture. */
+    const keyTile = () => scene.isDrone() ? scene.middleTile(state) : scene.standsOn();
 
     function steer() {
         // Two keys for the same way (W and up) count as one
@@ -568,7 +572,7 @@
             if (event.repeat) return;
             isByKeys = true;
             mouse = null; // until it moves again
-            const tile = scene.standsOn();
+            const tile = keyTile();
             const before = tool;
             use(tile);
             if (event.key === ' ' && !isPlanning && R.has(state, 'grip') && tool === before) gripTile = tile; // goes on in gripStep()
@@ -584,7 +588,7 @@
         if (!held.delete(event.code)) return;
         steer();
         if (!isPlaying || held.size || mouse || document.activeElement !== keys) return;
-        const tile = scene.standsOn();
+        const tile = keyTile();
         R.advance(state, clock());
         const there = isPlanning ? describePlan(tile) || 'Nothing is planned here.' : describe(tile);
         say(`Row ${Math.floor(tile / CONFIG.stride) + 1}, column ${tile % CONFIG.stride + 1}. ${there}`);
@@ -2231,13 +2235,22 @@
             isDirty = true;
             // Holding down and walking goes on to the tiles that come under the finger or close enough
             for (const finger of fingers.values()) if (finger.does) dragFrom(finger.x, finger.y, finger);
+            // and in drone view the keys move the farm under a drag that's drawing the plan, so its area grows with it
+            const planFinger = planDrag && fingers.get(planDrag.id);
+            if (planFinger) {
+                const to = scene.nearestTile(state, planFinger.x, planFinger.y);
+                if (to !== planDrag.to) {
+                    planDrag.to = to;
+                    renderNote();
+                }
+            }
         }
         if (gripTile !== null) gripStep();
         if (isInView && (!still || isDirty || time - painted > STILL_MS)) {
             painted = time;
             isDirty = false;
             const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
-            const tile = hover === -1 && isByKeys ? scene.standsOn() : hover;
+            const tile = hover === -1 && isByKeys ? keyTile() : hover;
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
             scene.draw(state, now, { hover: tile, area: areaOf(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan });
         }

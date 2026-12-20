@@ -20,8 +20,10 @@
 //   lookAt(tile)                   android view over that tile
 //   isDrone()                      whether it's zoomed out to drone view
 //   stand(s), steer(x, y)          puts the android in the middle of the patch, and which way it walks from now on: right and
-//                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it
-//   isWalking(), standsOn()        whether it walks, and the tile it stands on
+//                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it. In drone view
+//                                  it stands still and the camera moves that way instead
+//   isWalking(), standsOn()        whether it walks (or in drone view the camera moves), and the tile it stands on
+//   middleTile(s)                  the tile in the middle of the picture, which the keys work on in drone view
 //   distance(tile), canReach(tile) how many tiles away the middle of that tile is, and whether it's close enough to work on
 //                                  (everything is in drone view, and further with Long Arms in the game drawn last)
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
@@ -50,6 +52,7 @@
     const FLOAT_MS = 1000;
     const WORK_MS = 320; // one swing with a tool
     const WALK = 0.26; // world pixels a ms to the side, and half of it up and down, as the ground is seen at an angle: 4 tiles a second
+    const PAN = 0.6; // CSS pixels a ms the keys and the stick move the camera in drone view, the same at every zoom
     // Tiles, without and with Long Arms ('arms' in HBHUB_FARM_SHOP): the one it stands on and all eight around it, less a far
     // corner or two when it stands near the edge of its tile, and with them the ring of tiles around those too, less the corners
     const REACH = [1.75, 2.75];
@@ -426,6 +429,17 @@
         function pan(x, y) {
             goTo(keepInside({ x: camera.x - x / camera.scale, y: camera.y - y / camera.scale, scale: camera.scale }), false);
         }
+
+        /**
+         * Moves the camera that many CSS pixels right and down, the way the keys point. Unlike pan() it doesn't stop a zoom
+         * that's gliding: where it's going moves along too.
+         */
+        function slide(x, y) {
+            for (const at of [camera, target]) if (at) keepInside(Object.assign(at, { x: at.x + x / at.scale, y: at.y + y / at.scale }));
+        }
+
+        /** The tile under the cross in the middle of drone view (or the nearest one), which the keys work on there. */
+        const middleTile = (s) => nearestTile(s, view.width / 2, view.height / 2);
 
         function lookAt(tile) {
             const [x, y] = placeOf(tile);
@@ -1074,10 +1088,19 @@
 
         const isWalking = () => android.goX !== 0 || android.goY !== 0;
 
-        /** Walks on from the last frame. It stays on the patch, and slides along the edge of it. */
+        /**
+         * Walks on from the last frame. It stays on the patch, and slides along the edge of it. In drone view its hands can't
+         * reach anything anyway, and a drag on the canvas may be drawing the drone plan, so the keys and the stick move the
+         * camera instead (see slide()), and the android stays where it is.
+         */
         function walk(now) {
             if (!isWalking()) return;
-            const far = WALK * Math.min(100, Math.max(0, now - drawn));
+            const time = Math.min(100, Math.max(0, now - drawn));
+            if (isDrone()) {
+                slide(android.goX * PAN * time, android.goY * PAN * time);
+                return;
+            }
+            const far = WALK * time;
             const spot = spotOf({ x: android.x + android.goX * far, y: android.y + android.goY * far / 2 });
             const [col, row] = spot.map((at, n) => Math.min(patch[n] - 1 + PATCH_EDGE, Math.max(-PATCH_EDGE, at)));
             [android.x, android.y] = place(col, row);
@@ -1457,6 +1480,6 @@
             if (isDrone()) drawFrame(ratio);
         }
 
-        return { draw, resize, tileAt, nearestTile, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, distance, canReach, face, work, float, burst };
+        return { draw, resize, tileAt, nearestTile, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst };
     };
 })();
