@@ -2,16 +2,20 @@
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
-//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars}
+//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars, plan}
 //     The drones (s.drones) fly to the tile each one is on, and bits fly when one has done a job there, or to the charger
 //     they're at (see "The drones")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     point: a tile with an arrow over it
 //     tool: what the android holds (hand, can, shovel, weeder or sprinkler). still: nothing moves by itself
 //     bars: whether growing crops have their bar
+//     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
+//     are being dragged over and what they'd get, as in the move "l" in farmRules.js
 //   resize()                       the canvas has another size on the page
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
-//   fit(s, glide)                  the whole patch in the middle, in android view. glide: moves there instead of jumping
+//   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
+//   fit(s, glide, isWhole)         the whole patch in the middle, in android view. glide: moves there instead of jumping. isWhole:
+//                                  all of a big patch, however small that makes it
 //   zoom(factor, x, y, glide), pan(x, y)      moves the camera, zooming around that point
 //   lookAt(tile)                   android view over that tile
 //   isDrone()                      whether it's zoomed out to drone view
@@ -74,6 +78,7 @@
         arrow: '#f0701f', arrowEdge: '#ffffff', shadow: 'rgba(0, 0, 0, 0.22)', frame: 'rgba(255, 255, 255, 0.55)',
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
         weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
+        plan: 'rgba(16, 32, 58, 0.42)', zone: '#e5484d', zoneFill: 'rgba(229, 72, 77, 0.3)',
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
     const FRUIT = { // each crop's ripe colour and its shaded side
@@ -398,13 +403,13 @@
             target = null;
         }
 
-        function fit(s, isGliding = false) {
+        function fit(s, isGliding = false, isWhole = false) {
             resize();
             measure(s);
             goTo({
                 x: (edge[0] + edge[2]) / 2,
                 y: (edge[1] + edge[3]) / 2 - TILE_H / 4,
-                scale: Math.min(SCALE_FIT, Math.max(SCALE_DRONE, whole)),
+                scale: Math.min(SCALE_FIT, Math.max(isWhole ? SCALE_MIN : SCALE_DRONE, whole)),
             }, isGliding);
         }
 
@@ -440,10 +445,19 @@
             if (at.x !== x || at.y !== y) goTo(at, true);
         }
 
-        function tileAt(s, x, y) {
+        /** The column and row at a point on the canvas, also outside the patch. */
+        function cellAt(x, y) {
             const [worldX, worldY] = toWorld(x, y);
-            const col = Math.floor(worldX / TILE_W + worldY / TILE_H + 0.5);
-            const row = Math.floor(worldY / TILE_H - worldX / TILE_W + 0.5);
+            return [Math.floor(worldX / TILE_W + worldY / TILE_H + 0.5), Math.floor(worldY / TILE_H - worldX / TILE_W + 0.5)];
+        }
+
+        function nearestTile(s, x, y) {
+            const [col, row] = cellAt(x, y).map((at, n) => Math.min(R.size(s)[n] - 1, Math.max(0, at)));
+            return row * STRIDE + col;
+        }
+
+        function tileAt(s, x, y) {
+            const [col, row] = cellAt(x, y);
             if (col < 0 || row < 0 || col >= STRIDE || row >= STRIDE) return -1;
             return s.tiles[row * STRIDE + col] ? row * STRIDE + col : -1;
         }
@@ -1204,7 +1218,7 @@
                 if (one.job && (Math.hypot(toX - one.x, toY - one.y) < 6 || now - one.at > DRONE_BURST_MS)) {
                     const tile = s.tiles[one.tile];
                     const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser' }[one.job];
-                    burst(one.tile, kind, kind === 'fertiliser' ? tile?.fed ?? tile?.refeed : tile?.replant ?? tile?.crop);
+                    burst(one.tile, kind, kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? R.cropFor(tile));
                     one.job = null;
                 }
             });
@@ -1261,6 +1275,92 @@
             });
         }
 
+        // ----- The drone plan (the plan option): what the drones are told to do on each tile instead of what's there now. A
+        // planned crop stands there ripe on a tile in its colour, and a planned fertiliser is a sack in its own. What the player
+        // only put there by hand, which the drones do again without a plan, is faint. A no-work zone has red stripes, with a
+        // dot in the colour of each kind of drone it's for, and none when it's for all of them
+
+        const KINDS = Object.keys(CONFIG.drones).length;
+
+        function drawZone(x, y) {
+            const picture = pictureOf('zone', SOIL_BOX, (brush) => {
+                const b = pen(brush);
+                const corners = [[0, -TILE_H / 2 + 1], [TILE_W / 2 - 2, 0], [0, TILE_H / 2 - 1], [-TILE_W / 2 + 2, 0]];
+                b.shape(COLOURS.zoneFill, ...corners);
+                brush.save();
+                brush.clip(); // to the shape it just filled
+                for (let at = -TILE_W; at <= TILE_W; at += 18) b.line(COLOURS.zone, 4, [at - TILE_H / 2, TILE_H / 2], [at + TILE_H / 2, -TILE_H / 2]);
+                brush.restore();
+                b.line(COLOURS.zone, 2.5, ...corners, corners[0]);
+            });
+            copyPicture(ctx, lens, picture, SOIL_BOX, x, y);
+        }
+
+        /** The dots of the drones a zone is for, three in a row, at the front of the tile. */
+        function drawZoneDots(avoid, x, y) {
+            const size = Math.max(5, 3.4 / camera.scale); // so they can be told apart on a big farm on a phone
+            const rows = Math.ceil(avoid.length / 3);
+            avoid.forEach((kind, n) => {
+                const row = Math.floor(n / 3);
+                const across = Math.min(3, avoid.length - row * 3);
+                const at = [x + (n % 3 - (across - 1) / 2) * size * 2.3, y + 8 + (row - (rows - 1) / 2) * size * 2];
+                p.blob(...at, size, size, COLOURS.android);
+                p.blob(...at, size * 0.7, size * 0.7, (DRONE[kind] ?? DRONE.drone)[0]);
+            });
+        }
+
+        /** A small sack of that fertiliser, at the tile's right corner. */
+        function drawSack(id, x, y) {
+            const size = Math.max(1, 0.62 / camera.scale);
+            const [left, top] = [x + 27 - 7 * size, y - 10 * size];
+            p.box(COLOURS.visor, left - 1.5 * size, top - 1.5 * size, 17 * size, 19 * size, 4 * size);
+            p.box(FERTILISER[id] ?? COLOURS.metal, left, top, 14 * size, 16 * size, 3 * size);
+            p.line(COLOURS.visor, 1.8 * size, [left + 1.5 * size, top + 4 * size], [left + 12.5 * size, top + 4 * size]);
+        }
+
+        function drawPlan(s, { area, what, value }, hover, now, still) {
+            const tiles = s.tiles.map((tile, i) => (tile && area.includes(i) ? { ...tile, [what]: value } : tile));
+            const each = (paint) => tiles.forEach((tile, i) => { if (tile) paint(tile, ...placeOf(i), i); });
+            const faintly = (isFaint, paint) => {
+                ctx.globalAlpha = isFaint ? 0.4 : 1;
+                paint();
+                ctx.globalAlpha = 1;
+            };
+            each(({ planCrop, sprinkler, avoid }, x, y) => {
+                fillDiamond(x, y, 0.97, COLOURS.plan);
+                if (sprinkler) return;
+                if (planCrop) fillDiamond(x, y, 0.97, FRUIT[planCrop][0], 0.4);
+                if (avoid.length) drawZone(x, y);
+            });
+            if (area.length) {
+                const [cols, rows] = [area.map((i) => i % STRIDE), area.map((i) => Math.floor(i / STRIDE))];
+                const [left, right, top, bottom] = [Math.min(...cols) - 0.5, Math.max(...cols) + 0.5, Math.min(...rows) - 0.5, Math.max(...rows) + 0.5];
+                const corners = [corner(left, top), corner(right, top), corner(right, bottom), corner(left, bottom)];
+                p.shape(COLOURS.area, ...corners);
+                p.line(COLOURS.outline, Math.max(3, 2 / camera.scale), ...corners, corners[0]);
+            } else if (hover !== -1) {
+                diamond(...placeOf(hover), 0.96);
+                ctx.strokeStyle = COLOURS.outline;
+                ctx.lineWidth = Math.max(3, 2 / camera.scale);
+                ctx.stroke();
+            }
+            each((tile, x, y, i) => { // row by row is also from the back to the front
+                const crop = R.cropFor(tile);
+                if (tile.sprinkler) {
+                    drawSprinkler(x, y, now, still);
+                } else if (crop) {
+                    const picture = pictureOf(`${crop} ${STAGES} false ${i % 2}`, BOX, (brush) => paintCrop(brush, crop, STAGES, false, i % 2)); // as in drawCrop()
+                    faintly(!tile.planCrop, () => copyPicture(ctx, lens, picture, BOX, x, y));
+                }
+            });
+            each((tile, x, y) => {
+                const id = R.fertiliserFor(tile);
+                if (tile.sprinkler) return;
+                if (id) faintly(!tile.planFed, () => drawSack(id, x, y));
+                if (tile.avoid.length < KINDS) drawZoneDots(tile.avoid, x, y);
+            });
+        }
+
         /** An arrow over the tile to tap next. */
         function drawArrow(s, tile, now, still) {
             const [x, tileY] = placeOf(tile);
@@ -1287,7 +1387,7 @@
             }
         }
 
-        function draw(s, now, { hover = -1, area = [], point = -1, tool = 'hand', still = false, bars = true } = {}) {
+        function draw(s, now, { hover = -1, area = [], point = -1, tool = 'hand', still = false, bars = true, plan = null } = {}) {
             const ratio = hbHubEffects.canvasRatio();
             const width = Math.round(view.width * ratio);
             const height = Math.round(view.height * ratio);
@@ -1312,6 +1412,12 @@
             const [cols, rows] = R.size(s);
             flyDrones(s, now, still);
             drawSiloLevels(s);
+            if (plan) { // without the drones and the android, as they'd be in the way
+                bits = [];
+                drawPlan(s, plan, hover, now, still);
+                drawFrame(ratio);
+                return;
+            }
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.fed) drawFertiliser(tile.fed, ...placeOf(i)); });
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
@@ -1351,6 +1457,6 @@
             if (isDrone()) drawFrame(ratio);
         }
 
-        return { draw, resize, tileAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, distance, canReach, face, work, float, burst };
+        return { draw, resize, tileAt, nearestTile, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, distance, canReach, face, work, float, burst };
     };
 })();

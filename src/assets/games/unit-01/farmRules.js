@@ -9,10 +9,11 @@
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
 //   The seeds, the fertiliser and the sprinklers not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed, replant, refeed, weeds, weedsAt}. crop is an id or null, left how many
+//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
 //   replant the crop the player last planted there, which the drones plant again, or null, refeed the same for the
-//   fertiliser the player last put there, and weeds and weedsAt whether
+//   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
+//   the kinds of drones that don't work there, [] for none (see "The drone plan"), and weeds and weedsAt whether
 //   and when weeds come up around the crop (see "Weeds")
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
@@ -90,7 +91,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, weeds: NO_WEEDS, weedsAt: 0 });
+        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0 });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -624,9 +625,9 @@
 
         // ----- Drones (CONFIG.drones). Each one looks for work every `every` ms of its kind: from the tile it's on, through
         // the tiles in order, it does the first of its jobs that a tile needs: harvest a ripe crop ("h", not a golden one,
-        // and only with room in the silo), till grass ("t"), plant tilled soil again with the crop the player last planted
-        // there ("p", with the player's seeds), pull weeds ("x"), put the fertiliser the player last put on a tile there
-        // again once it has none ("f", with the player's fertiliser, on tilled soil or a crop that isn't ripe yet), or water
+        // and only with room in the silo), till grass ("t"), plant tilled soil with the crop the plan has for it, or else the one the player last
+        // planted there ("p", with the player's seeds), pull weeds ("x"), put the plan's fertiliser, or else the one the player
+        // last put there, on a tile once it has none ("f", with the player's fertiliser, on tilled soil or a crop that isn't ripe yet), or water
         // a growing crop that's dry ("w"). They work in their shift: up to droneShiftMs after the player's last move.
         //
         // They run on electricity: each job uses one charge of a drone's battery, and a full one has droneCharge. After the
@@ -642,24 +643,33 @@
         // hours of drones cheap to play again. Its looks stay on its own beat: next is always that many ms after the time
         // it was bought.
 
-        /**
-         * Whether the Fertiliser Drone can put the fertiliser last put on that tile there again, but for a ripe crop: it
-         * has none now, and the player has one of it.
-         */
-        const canRefeed = (s, tile) => tile.tilled && tile.fed === null && tile.refeed !== null && (s.fertilisers[tile.refeed] ?? 0) > 0;
+        // The drone plan (the move "l"): what the player wants on each tile, however it looks now. planCrop and planFed go
+        // before what the player last planted and put there by hand, and stay until the plan is changed: planting something
+        // else, digging or a sprinkler doesn't touch them. A drone whose kind is in avoid never works on that tile, which is
+        // a no-work zone for it. Only the drones look at the plan: the player can do anything anywhere.
+
+        const cropFor = (tile) => tile.planCrop ?? tile.replant; // what the drones plant there, or null
+        const fertiliserFor = (tile) => tile.planFed ?? tile.refeed; // and what the Fertiliser Drone puts there
 
         /**
-         * What tile i has for a drone with those jobs now: the job it would do there ("h", "t", "p", "x", "f" or "w"), or
+         * Whether the Fertiliser Drone can put its fertiliser (fertiliserFor()) on that tile, but for a ripe crop: it has
+         * none now, and the player has one of it.
+         */
+        const canRefeed = (s, tile) => tile.tilled && tile.fed === null && fertiliserFor(tile) !== null && (s.fertilisers[fertiliserFor(tile)] ?? 0) > 0;
+
+        /**
+         * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f" or "w"), or
          * else the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming
          * up, the golden crop on it fading), Infinity for never. room: whether the silo has room for a harvest. On a crop
          * the jobs come in the order h, x, f, w, and on empty soil t, p, f.
          */
-        function droneLook(s, jobs, i, room) {
+        function droneLook(s, kind, i, room) {
             const tile = s.tiles[i];
-            if (!tile || tile.sprinkler) return Infinity;
+            if (!tile || tile.sprinkler || tile.avoid.includes(kind)) return Infinity;
+            const { jobs } = CONFIG.drones[kind];
             if (tile.crop === null) {
                 for (const job of jobs) {
-                    if (job === 't' ? !tile.tilled : job === 'p' ? tile.tilled && tile.replant !== null && hasSeed(s, tile.replant) : job === 'f' && canRefeed(s, tile)) return job;
+                    if (job === 't' ? !tile.tilled : job === 'p' ? tile.tilled && cropFor(tile) !== null && hasSeed(s, cropFor(tile)) : job === 'f' && canRefeed(s, tile)) return job;
                 }
                 return Infinity;
             }
@@ -742,13 +752,12 @@
         function droneTurn(s, n) {
             const drone = s.drones[n];
             if (drone.plug !== -1) Object.assign(drone, { plug: -1, charge: droneBattery(drone) }); // back from a charger: wake() doesn't wake it before it's full
-            const { jobs } = CONFIG.drones[drone.kind];
             const every = droneEvery(drone);
             const room = siloCount(s) < siloCap(s);
             let until = s.lastAction + CONFIG.droneShiftMs + 1; // after that it's asleep anyway
             for (let k = 0; k < s.tiles.length; k++) {
                 const i = (drone.tile + k) % s.tiles.length;
-                const job = droneLook(s, jobs, i, room);
+                const job = droneLook(s, drone.kind, i, room);
                 if (typeof job === 'number') {
                     until = Math.min(until, job);
                     continue;
@@ -759,15 +768,17 @@
                 } else if (job === 't') {
                     tile.tilled = true;
                 } else if (job === 'p') {
-                    s.seeds[tile.replant]--;
-                    setCrop(s, i, tile.replant, CROPS[tile.replant].times ?? 0);
+                    const id = cropFor(tile);
+                    s.seeds[id]--;
+                    setCrop(s, i, id, CROPS[id].times ?? 0);
                 } else if (job === 'x') {
                     settle(s, i);
                     tile.weeds = NO_WEEDS;
                 } else if (job === 'f') {
                     settle(s, i);
-                    s.fertilisers[tile.refeed]--;
-                    tile.fed = tile.refeed;
+                    const id = fertiliserFor(tile);
+                    s.fertilisers[id]--;
+                    tile.fed = id;
                 } else {
                     settle(s, i);
                     tile.wetUntil = s.time + CONFIG.waterMs;
@@ -782,7 +793,7 @@
                 const looks = {}; // the same for every drone of a kind
                 s.drones.forEach((other, m) => { // the others this tile has work for now, or sooner than they'd look
                     if (m === n || other.plug !== -1) return;
-                    const look = looks[other.kind] ??= droneLook(s, CONFIG.drones[other.kind].jobs, i, roomNow);
+                    const look = looks[other.kind] ??= droneLook(s, other.kind, i, roomNow);
                     const at = typeof look === 'number' ? look : s.time + 1;
                     if (at < other.next) wake(other, at);
                 });
@@ -917,7 +928,7 @@
             },
 
             // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else (it goes in the barn, also a full
-            // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again
+            // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it
             d(s, i) {
                 const tile = s.tiles[i];
                 if (tile?.sprinkler) {
@@ -1054,6 +1065,27 @@
                 s.coins -= price;
                 drone.skin = skin;
                 return { coins: -price };
+            },
+
+            // ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan"). what: "planCrop" with a crop
+            // that's open, "planFed" with a fertiliser that's on sale, or "avoid" with a list of the kinds of drones that
+            // don't work there. null, or [] for avoid, takes that part of the plan away
+            l(s, tiles, what, value = null) {
+                if (!s.drones.length) return no('noDrones');
+                if (!Array.isArray(tiles) || !tiles.length || tiles.length > STRIDE * STRIDE || !tiles.every((i) => Number.isInteger(i) && s.tiles[i])) return no('cantPlan');
+                let plan = value;
+                if (what === 'planCrop') {
+                    if (value !== null && !(isKey(CROPS, value) && isUnlocked(s, value))) return no('cantPlan');
+                } else if (what === 'planFed') {
+                    if (value !== null && !(isKey(FERTILISERS, value) && isOnSale(s, value))) return no('cantPlan');
+                } else if (what === 'avoid' && Array.isArray(value)) {
+                    plan = Object.keys(CONFIG.drones).filter((kind) => value.includes(kind)); // always in the same order
+                    if (plan.length !== value.length) return no('cantPlan');
+                } else {
+                    return no('cantPlan');
+                }
+                for (const i of tiles) s.tiles[i][what] = plan;
+                return {};
             },
 
             // ["e", kind]: buy the next charging station of that kind in the Drone shop. The drones in line for a charger choose again
@@ -1213,7 +1245,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -1263,7 +1295,7 @@
         return {
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
-            needs, grownAt, ripeAt, isRipe, hasWeeds,
+            needs, grownAt, ripeAt, isRipe, hasWeeds, cropFor, fertiliserFor,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,

@@ -100,10 +100,11 @@ const HBHUB_FARM_SHOP = [
 
 // What the Drone shop sells, in the order they open in. Drones work by themselves, on their own, every `every` ms: from the
 // tile they're on, through the tiles in order, each does the first of its jobs a tile needs. jobs: h harvests a ripe crop
-// (not a golden one, and only with room in the silo), t tills grass, p plants tilled soil again with the crop the player
-// last planted there (with the player's seeds, and never where the player dug it up), x pulls weeds, f puts the fertiliser
-// the player last put on a tile there again once it has none (with the player's fertiliser, on tilled soil or a crop that
-// isn't ripe, and never where the player dug it up), w waters a growing crop that's dry. The Farm Drone does h, t, p and w;
+// (not a golden one, and only with room in the silo), t tills grass, p plants tilled soil with the crop the player
+// planned for it, or else last planted there and didn't dig up (with the player's seeds), x pulls weeds, f puts the
+// fertiliser the player planned for a tile, or else last put there, on it once it has none (with the player's fertiliser, on
+// tilled soil or a crop that isn't ripe), w waters a growing crop that's dry. None of them works on a tile where the plan
+// keeps its kind away (see "The drone plan" in farmRules.js). The Farm Drone does h, t, p and w;
 // the others only one, but twice as fast. A player taps a lot faster than any of them. Each job uses one charge of the
 // drone's battery (HBHUB_FARM_DRONE_CHARGE below).
 // unlock: coins earned in all before it's on sale. costs: the price of the 1st, 2nd... one of that kind, and there are no
@@ -116,7 +117,7 @@ const HBHUB_FARM_DRONES = [
     'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, twice as fast as a Farm Drone', 'jobs' => ['t'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
-    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts back the fertiliser you last put on that tile', 'jobs' => ['f'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250]],
+    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself', 'jobs' => ['f'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250]],
 ];
 // The drones' shift: how long they go on after the player's last move, also with the game closed. Then they wait until the
 // next move. Like the draft's 2-hour shifts: a night away isn't worth more than an evening of playing, and it's never more
@@ -532,7 +533,7 @@ function hbHubFarmRoll(int $seed, int $counter, int $salt, int $below): int
 
 function hbHubFarmNewTile(): array
 {
-    return ['tilled' => false, 'sprinkler' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0];
+    return ['tilled' => false, 'sprinkler' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0];
 }
 
 /**
@@ -1365,29 +1366,49 @@ function hbHubFarmFloorDiv(int $a, int $b): int
 }
 
 /**
- * Whether the Fertiliser Drone can put the fertiliser last put on tile $i there again, but for a ripe crop: it has none
- * now, and the player has one of it.
+ * What the drones plant on that tile: the crop in the plan (see "The drone plan" in farmRules.js), or else the one the
+ * player last planted there, or null.
  */
-function hbHubFarmCanRefeed(array $state, array $tile): bool
+function hbHubFarmCropFor(array $tile): ?string
 {
-    return $tile['tilled'] && $tile['fed'] === null && $tile['refeed'] !== null && ($state['fertilisers'][$tile['refeed']] ?? 0) > 0;
+    return $tile['planCrop'] ?? $tile['replant'];
 }
 
 /**
- * What tile $i has for a drone with those jobs now: the job it would do there ('h', 't', 'p', 'x', 'f' or 'w'), or else
+ * What the Fertiliser Drone puts on that tile: as hbHubFarmCropFor(), but the fertiliser.
+ */
+function hbHubFarmFertiliserFor(array $tile): ?string
+{
+    return $tile['planFed'] ?? $tile['refeed'];
+}
+
+/**
+ * Whether the Fertiliser Drone can put its fertiliser (hbHubFarmFertiliserFor()) on that tile, but for a ripe crop: it has
+ * none now, and the player has one of it.
+ */
+function hbHubFarmCanRefeed(array $state, array $tile): bool
+{
+    $id = hbHubFarmFertiliserFor($tile);
+    return $tile['tilled'] && $tile['fed'] === null && $id !== null && ($state['fertilisers'][$id] ?? 0) > 0;
+}
+
+/**
+ * What tile $i has for a drone of that kind now: the job it would do there ('h', 't', 'p', 'x', 'f' or 'w'), or else
  * the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming up, the
  * golden crop on it fading), HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest. On a crop the
  * jobs come in the order h, x, f, w, and on empty soil t, p, f.
  */
-function hbHubFarmDroneLook(array $state, array $jobs, int $i, bool $room): string|int
+function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room): string|int
 {
     $tile = $state['tiles'][$i];
-    if ($tile === null || $tile['sprinkler']) {
+    if ($tile === null || $tile['sprinkler'] || in_array($kind, $tile['avoid'], true)) {
         return HBHUB_FARM_NEVER;
     }
+    $jobs = HBHUB_FARM_DRONES[$kind]['jobs'];
     if ($tile['crop'] === null) {
+        $plant = hbHubFarmCropFor($tile);
         foreach ($jobs as $job) {
-            if ($job === 't' ? !$tile['tilled'] : ($job === 'p' ? $tile['tilled'] && $tile['replant'] !== null && hbHubFarmHasSeed($state, $tile['replant']) : $job === 'f' && hbHubFarmCanRefeed($state, $tile))) {
+            if ($job === 't' ? !$tile['tilled'] : ($job === 'p' ? $tile['tilled'] && $plant !== null && hbHubFarmHasSeed($state, $plant) : $job === 'f' && hbHubFarmCanRefeed($state, $tile))) {
                 return $job;
             }
         }
@@ -1522,14 +1543,13 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
         $state['drones'][$n] = ['plug' => -1, 'charge' => hbHubFarmDroneBattery($state['drones'][$n])] + $state['drones'][$n];
     }
     $drone = $state['drones'][$n];
-    $jobs = HBHUB_FARM_DRONES[$drone['kind']]['jobs'];
     $every = hbHubFarmDroneEvery($drone);
     $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
     $until = $state['lastAction'] + HBHUB_FARM_DRONE_SHIFT_MS + 1; // after that it's asleep anyway
     $tiles = count($state['tiles']);
     for ($k = 0; $k < $tiles; $k++) {
         $i = ($drone['tile'] + $k) % $tiles;
-        $job = hbHubFarmDroneLook($state, $jobs, $i, $room);
+        $job = hbHubFarmDroneLook($state, $drone['kind'], $i, $room);
         if (is_int($job)) {
             $until = min($until, $job);
             continue;
@@ -1539,14 +1559,14 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
         } elseif ($job === 't') {
             $state['tiles'][$i]['tilled'] = true;
         } elseif ($job === 'p') {
-            $id = $state['tiles'][$i]['replant'];
+            $id = hbHubFarmCropFor($state['tiles'][$i]);
             $state['seeds'][$id]--;
             hbHubFarmSetCrop($state, $i, $id, HBHUB_FARM_CROPS[$id]['times'] ?? 0);
         } elseif ($job === 'x') {
             hbHubFarmSettle($state, $i);
             $state['tiles'][$i]['weeds'] = HBHUB_FARM_NO_WEEDS;
         } elseif ($job === 'f') {
-            $id = $state['tiles'][$i]['refeed'];
+            $id = hbHubFarmFertiliserFor($state['tiles'][$i]);
             hbHubFarmSettle($state, $i);
             $state['fertilisers'][$id]--;
             $state['tiles'][$i]['fed'] = $id;
@@ -1566,7 +1586,7 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             if ($m === $n || $other['plug'] !== -1) {
                 continue;
             }
-            $look = $looks[$other['kind']] ??= hbHubFarmDroneLook($state, HBHUB_FARM_DRONES[$other['kind']]['jobs'], $i, $roomNow);
+            $look = $looks[$other['kind']] ??= hbHubFarmDroneLook($state, $other['kind'], $i, $roomNow);
             $at = is_int($look) ? $look : $state['time'] + 1;
             if ($at < $other['next']) {
                 hbHubFarmWake($state, $m, $at);
@@ -1704,7 +1724,7 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
 
 /**
  * ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else (it goes in the barn, also a full one).
- * Fertiliser stays in the soil, and the drones don't plant or fertilise there again.
+ * Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it.
  */
 function hbHubFarmMoveDig(array &$state, int $i): ?string
 {
@@ -1981,6 +2001,43 @@ function hbHubFarmMovePaintDrone(array &$state, mixed $no, mixed $skin): ?string
 }
 
 /**
+ * ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan" in farmRules.js). $what: 'planCrop' with
+ * a crop that's open, 'planFed' with a fertiliser that's on sale, or 'avoid' with a list of the kinds of drones that don't
+ * work there. null, or [] for avoid, takes that part of the plan away.
+ */
+function hbHubFarmMovePlan(array &$state, mixed $tiles, mixed $what, mixed $value): ?string
+{
+    if (!$state['drones']) {
+        return 'noDrones';
+    }
+    if (!is_array($tiles) || !array_is_list($tiles) || !$tiles || count($tiles) > HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE
+        || !array_all($tiles, static fn (mixed $i): bool => is_int($i) && isset($state['tiles'][$i]))) {
+        return 'cantPlan';
+    }
+    if ($what === 'planCrop') {
+        if ($value !== null && !(is_string($value) && isset(HBHUB_FARM_CROPS[$value]) && hbHubFarmIsUnlocked($state, $value))) {
+            return 'cantPlan';
+        }
+    } elseif ($what === 'planFed') {
+        if ($value !== null && !(is_string($value) && isset(HBHUB_FARM_FERTILISERS[$value]) && $state['earned'] >= HBHUB_FARM_FERTILISERS[$value]['unlock'])) {
+            return 'cantPlan';
+        }
+    } elseif ($what === 'avoid' && is_array($value) && array_is_list($value)) {
+        $kinds = array_values(array_filter(array_keys(HBHUB_FARM_DRONES), static fn (string $kind): bool => in_array($kind, $value, true))); // always in the same order
+        if (count($kinds) !== count($value)) {
+            return 'cantPlan';
+        }
+        $value = $kinds;
+    } else {
+        return 'cantPlan';
+    }
+    foreach ($tiles as $i) {
+        $state['tiles'][$i][$what] = $value;
+    }
+    return null;
+}
+
+/**
  * ["e", kind]: buy the next charging station of that kind in the Drone shop. The drones in line for a charger choose again.
  */
 function hbHubFarmMoveBuyCharger(array &$state, mixed $id): ?string
@@ -2209,10 +2266,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -2251,6 +2308,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'a' => hbHubFarmMoveTakeContract($state, $first),
         'y' => hbHubFarmMoveDeliver($state),
         'n' => hbHubFarmMoveBreakContract($state),
+        'l' => hbHubFarmMovePlan($state, $first, $move[2] ?? null, $move[3] ?? null),
     };
     if ($why !== null) {
         $state['played'] = $before;

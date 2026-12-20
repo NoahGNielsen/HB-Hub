@@ -18,6 +18,9 @@
 // The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and in android view
 // only the tiles close to it can be worked on. That's only checked here: the server isn't told where the android is.
 //
+// With a drone, the Drone plan button swaps the tools and the seeds for the plan's brushes, and a drag on the canvas then marks
+// an area of tiles for the drones instead of working on them (see "The drone plan").
+//
 // What the player is told goes in three places: the line by the tools (data-farm-note) says what just happened, what's on
 // a tile and what to do next (see "Tips"), the site's .toast in the corner what's worth more than that (a golden crop, a
 // new crop or drone, welcome back and what the drones did meanwhile), and the line on the picture (data-farm-status) only that the loading or saving has trouble.
@@ -264,6 +267,10 @@
     function use(tile, withTool = tool) {
         R.advance(state, clock()); // so a golden crop is there or gone when it's asked about
         isDirty = true;
+        if (isPlanning) {
+            planTiles([tile], false);
+            return;
+        }
         const isGolden = state.golden?.tile === tile;
         if (scene.isDrone() && !isGolden && withTool !== 'sprinkler' && !state.tiles[tile].sprinkler) {
             scene.lookAt(tile);
@@ -350,7 +357,7 @@
 
     /** The tiles the tool would water from that one: all around a sprinkler, or the big can's three in a row. */
     function areaOf(tile) {
-        if (tile === -1 || !scene.canReach(tile)) return [];
+        if (tile === -1 || isPlanning || !scene.canReach(tile)) return [];
         const around = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => [cols, rows]));
         let reach = [];
         if (tool === 'sprinkler' || state.tiles[tile].sprinkler) reach = around;
@@ -393,6 +400,16 @@
         isByKeys = false;
         isDirty = true;
         const isMouse = event.pointerType === 'mouse';
+        if (isPlanning) {
+            if (isMouse && event.button !== 0 && event.button !== 2) return;
+            canvas.setPointerCapture(event.pointerId);
+            // A second finger is there to zoom, and a drag from outside the farm moves the picture
+            planDrag = fingers.size === 0 && tile !== -1 ? { id: event.pointerId, from: tile, to: tile, isErasing: isMouse && event.button === 2 } : null;
+            fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, moved: false, does: null, isDone: false });
+            if (planDrag) message.until = 0; // the line says what the drag will do
+            renderNote();
+            return;
+        }
         if (isMouse && event.button === 2 && tile !== -1) use(tile, 'can');
         if (isMouse && event.button !== 0) return;
         canvas.setPointerCapture(event.pointerId);
@@ -415,6 +432,11 @@
             dragFrom(lastX, lastY, finger);
             return;
         }
+        if (planDrag?.id === event.pointerId) {
+            planDrag.to = scene.nearestTile(state, x, y);
+            renderNote();
+            return;
+        }
         if (Math.hypot(x - finger.fromX, y - finger.fromY) > MOVED) finger.moved = true;
         if (!finger.moved || finger.isDone) return;
         const other = [...fingers.values()].find((one) => one !== finger);
@@ -433,11 +455,22 @@
     canvas.addEventListener('pointerup', (event) => {
         const finger = fingers.get(event.pointerId);
         fingers.delete(event.pointerId);
+        if (isPlanning) {
+            if (planDrag?.id !== event.pointerId) return;
+            const { isErasing } = planDrag;
+            const tiles = planArea();
+            planDrag = null;
+            planTiles(tiles, isErasing);
+            return;
+        }
         if (!finger || finger.moved || finger.isDone) return;
         const tile = scene.tileAt(state, finger.x, finger.y);
         if (tile !== -1) use(tile);
     });
-    canvas.addEventListener('pointercancel', (event) => fingers.delete(event.pointerId));
+    canvas.addEventListener('pointercancel', (event) => {
+        fingers.delete(event.pointerId);
+        if (planDrag?.id === event.pointerId) planDrag = null;
+    });
     canvas.addEventListener('pointerleave', () => {
         mouse = null;
         isDirty = true;
@@ -464,7 +497,8 @@
 
     function renderView() {
         isDirty = true;
-        put('view', scene.isDrone() ? 'Drone view' : 'Android view');
+        const view = scene.isDrone() ? 'Drone view' : 'Android view';
+        put('view', isPlanning ? 'Drone plan' : view);
     }
 
     // ----- Walking: WASD and the arrow keys, the way they point on the screen, or the stick on a touch screen. Enter and Space
@@ -523,7 +557,7 @@
         const isOnPage = event.target === document.body;
         if (event.key === ' ' && gripTile !== null) {
             event.preventDefault(); // still held: it doesn't scroll, or press a button that was clicked meanwhile
-        } else if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-tool], [data-farm-seeds], [data-farm-fertilisers], [data-farm-open$="Shop"]'))) {
+        } else if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-tool], [data-farm-seeds], [data-farm-fertilisers], [data-farm-open$="Shop"], [data-farm-plan-open], [data-farm-plan-layer], [data-farm-plan-brushes]'))) {
             event.preventDefault(); // the page stays where it is
             if (!isHere && !isOnPage) keys.focus({ preventScroll: true }); // so Space doesn't press that button again
             held.add(event.code);
@@ -537,7 +571,7 @@
             const tile = scene.standsOn();
             const before = tool;
             use(tile);
-            if (event.key === ' ' && R.has(state, 'grip') && tool === before) gripTile = tile; // goes on in gripStep()
+            if (event.key === ' ' && !isPlanning && R.has(state, 'grip') && tool === before) gripTile = tile; // goes on in gripStep()
         } else if (isHere && (event.key === '+' || event.key === '-')) {
             find(event.key === '+' ? 'zoom-in' : 'zoom-out').click();
         }
@@ -552,7 +586,8 @@
         if (!isPlaying || held.size || mouse || document.activeElement !== keys) return;
         const tile = scene.standsOn();
         R.advance(state, clock());
-        say(`Row ${Math.floor(tile / CONFIG.stride) + 1}, column ${tile % CONFIG.stride + 1}. ${describe(tile)}`);
+        const there = isPlanning ? describePlan(tile) || 'Nothing is planned here.' : describe(tile);
+        say(`Row ${Math.floor(tile / CONFIG.stride) + 1}, column ${tile % CONFIG.stride + 1}. ${there}`);
         render();
     });
     addEventListener('blur', letGo); // a key that goes up in another window is never heard of here
@@ -598,6 +633,7 @@
     const toolButtons = [...root.querySelectorAll('[data-farm-tool]')];
 
     function setTool(name) {
+        setPlanning(false); // it's there to be used
         tool = name;
         if (['can', 'shovel', 'weeder', 'fertiliser'].includes(name)) openTip(name);
         render();
@@ -607,6 +643,7 @@
 
     document.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
+        if (isPlanning) return; // there are no tools to see then
         const button = toolButtons[Number(event.key) - 1];
         if (isPlaying && button && !button.hidden) setTool(button.dataset.farmTool);
         if (isPlaying && event.key === '6') nextFertiliser();
@@ -769,7 +806,7 @@
         for (const id of open) if (openFertilisers && !openFertilisers.includes(id)) toast(`New in the Fertiliser shop: ${FERTILISERS[id].name}! ${FERTILISERS[id].text}.`);
         openFertilisers = open;
         const left = fertilisersLeft();
-        find('fertiliser-row').hidden = left.length === 0;
+        find('fertiliser-row').hidden = left.length === 0 || isPlanning;
         fillList(find('fertilisers'), left, (id) => makeButton('farm-fertiliser', icon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseFertiliser(id)), (button, id) => {
             button.title = `${FERTILISERS[id].text} (6)`;
             button.setAttribute('aria-pressed', String(tool === 'fertiliser' && fertiliser === id));
@@ -878,6 +915,7 @@
                 let how = ` ${DRONES[id].text}.`;
                 if (jobs.includes('p')) how = ' On each tile it plants the crop you last planted there again, with your seeds.';
                 else if (jobs.includes('f')) how = ' On each tile it puts the fertiliser you last put there again after the harvest, from yours.';
+                openTip('plan');
                 toast(`Your first drone is at work!${how} It works until ${duration(CONFIG.droneShiftMs)} after your last move, and charges in the barn after ${number(CONFIG.droneCharge)} jobs.`);
                 openTip('drones');
             }
@@ -964,6 +1002,195 @@
         button.setAttribute('aria-label', `Buy ${aOrAn(name)} for ${plural(price, 'coin')}`);
         if (button.textContent !== label) button.textContent = label;
     }
+
+    // ----- The drone plan (see "The drone plan" in farmRules.js): what the drones plant and fertilise on each tile, and where
+    // they don't work. The Drone plan button by the Market shows once there's a drone. While planning, the picture shows the
+    // plan (drawPlan() in farmScene.js), and the tools and seeds make way for the three parts of it (data-farm-plan-layer)
+    // and the brushes for the chosen one. A drag on the farm marks the tiles from corner to corner, and letting go plans all
+    // of them in one move ("l"). The right mouse button clears them instead, and Enter does the tile the android stands on.
+    // A drag from outside the farm, or two fingers, moves the picture
+
+    const ALL_DRONES = Object.keys(DRONES);
+    let isPlanning = false;
+    let planDrag = null; // the drag that marks tiles now: {id: its pointerId, from, to: the tiles in two of its corners, isErasing}
+    let layer = 'planCrop'; // the part of the plan being drawn: planCrop, planFed or avoid, as on the tiles
+    // The brush in each of them: an id, or null to clear. For avoid, the kinds of drones to keep out
+    const brushes = { planCrop: 'wheat', planFed: Object.keys(FERTILISERS)[0], avoid: ALL_DRONES };
+
+    const isForAll = (kinds) => kinds.length === ALL_DRONES.length;
+    const droneNames = (kinds) => LIST.format(kinds.map((id) => `${DRONES[id].name}s`)); // "Farm Drones and Water Drones"
+    const hasDroneFor = (job) => state.drones.some(({ kind }) => DRONES[kind].jobs.includes(job));
+    const planName = (id) => (layer === 'planCrop' ? CROPS[id].name.toLowerCase() : FERTILISERS[id].name);
+
+    /** What the brush puts on the tiles, as the move "l" takes it. */
+    function brushValue(isErasing = false) {
+        const brush = isErasing ? null : brushes[layer];
+        return brush === null && layer === 'avoid' ? [] : brush;
+    }
+
+    /** The tiles in the drag now: all of them from one corner to the other. */
+    function planArea() {
+        if (!planDrag) return [];
+        const span = (one, other) => [Math.min(one, other), Math.max(one, other)];
+        const [left, right] = span(planDrag.from % CONFIG.stride, planDrag.to % CONFIG.stride);
+        const [top, bottom] = span(Math.floor(planDrag.from / CONFIG.stride), Math.floor(planDrag.to / CONFIG.stride));
+        return state.tiles.flatMap((tile, i) => {
+            const [col, row] = [i % CONFIG.stride, Math.floor(i / CONFIG.stride)];
+            return tile && col >= left && col <= right && row >= top && row <= bottom ? [i] : [];
+        });
+    }
+
+    function planTiles(tiles, isErasing) {
+        const value = brushValue(isErasing);
+        isDirty = true;
+        if (act('l', tiles, layer, value)) {
+            const where = plural(tiles.length, 'tile');
+            if (layer === 'avoid') {
+                if (value.length) say(`${isForAll(value) ? 'All drones' : droneNames(value)} stay away from ${where} now.`);
+                else say(`Every drone can work on ${where} now.`);
+            } else if (value === null) {
+                say(`Took the ${layer === 'planCrop' ? 'crop' : 'fertiliser'} off the plan on ${where}.`);
+            } else if (layer === 'planCrop') {
+                say(`The drones plant ${planName(value)} on ${where} now.${R.hasSeed(state, value) ? '' : ' You have no seeds for it: get some in the Seed shop.'}`);
+            } else {
+                say(`The drones put ${planName(value)} on ${where} now.${state.fertilisers[value] > 0 ? '' : ' You have none of it: buy some in the Fertiliser shop.'}`);
+            }
+        }
+        render();
+    }
+
+    /** What the drones are told about that tile, or '' when it's nothing. */
+    function describePlan(tile) {
+        const { sprinkler, planCrop, planFed, replant, refeed, avoid } = state.tiles[tile];
+        if (sprinkler) return 'A sprinkler stands here, so the drones leave this tile alone.';
+        const names = (crop, fed) => LIST.format([crop ? CROPS[crop].name.toLowerCase() : '', fed ? FERTILISERS[fed].name : ''].filter(Boolean));
+        const planned = names(planCrop, planFed);
+        const byHand = names(planCrop ? null : replant, planFed ? null : refeed);
+        let zone = '';
+        if (avoid.length) zone = isForAll(avoid) ? 'No drones work here.' : `These don't work here: ${droneNames(avoid)}.`;
+        return [planned ? `Planned: ${planned}.` : '', byHand ? `Not planned, but put here by you last: ${byHand}.` : '', zone].filter(Boolean).join(' ');
+    }
+
+    /** The line by the brushes when nothing else is said there: the drag, the tile under the mouse, or how the brush works. */
+    function planHint() {
+        const brush = brushes[layer];
+        if (planDrag) {
+            const value = brushValue(planDrag.isErasing);
+            const where = plural(planArea().length, 'tile');
+            if (value === null || value.length === 0) return `Let go to clear ${where}.`;
+            return `Let go to ${layer === 'avoid' ? 'make a no-work zone of' : `plan ${planName(value)} on`} ${where}.`;
+        }
+        const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
+        const there = hover === -1 ? '' : describePlan(hover);
+        if (there) return there;
+        if (layer === 'avoid') {
+            if (brush === null) return 'Drag over a no-work zone to let the drones back in.';
+            if (isForAll(brush)) return 'Drag over the tiles where no drones should work. You can still work there yourself.';
+            const isFarmDroneLeft = !brush.includes('drone') && R.droneCount(state, 'drone') > 0 && brush.some((id) => DRONES.drone.jobs.includes(DRONES[id].jobs[0]));
+            return `Drag over the tiles where ${droneNames(brush)} shouldn't work.${isFarmDroneLeft ? ' Your Farm Drones do that job too, so choose them as well to stop it.' : ''}`;
+        }
+        if (layer === 'planCrop') {
+            if (brush === null) return 'Drag to take crops off the plan. The drones then plant what you last planted there yourself.';
+            return hasDroneFor('p') ? `Drag over the tiles where the drones should plant ${planName(brush)}.` : 'You have no drone that plants yet. A Farm Drone or a Planter Drone does.';
+        }
+        if (brush === null) return 'Drag to take fertiliser off the plan. The drones then use what you last put there yourself.';
+        return hasDroneFor('f') ? `Drag over the tiles that should always get ${planName(brush)}.` : 'Only a Fertiliser Drone puts fertiliser down, and you have none yet. You can plan for it already.';
+    }
+
+    /** Chooses a brush: an id, "all" or "clear". One kind of drone joins the others that are chosen, or leaves them again. */
+    function chooseBrush(id) {
+        if (id === 'clear') {
+            brushes[layer] = null;
+        } else if (layer !== 'avoid') {
+            brushes[layer] = id;
+        } else {
+            const before = brushes.avoid === null || isForAll(brushes.avoid) ? [] : brushes.avoid;
+            const kinds = id === 'all' ? [] : ALL_DRONES.filter((kind) => (kind === id) !== before.includes(kind));
+            brushes.avoid = kinds.length ? kinds : ALL_DRONES;
+        }
+        message.until = 0; // so the line says how this one works
+        render();
+    }
+
+    /** One brush: its picture, name and how many the player has. key: the part of the plan, then the id, "all" or "clear". */
+    function makeBrush(key) {
+        const id = key.split(':')[1];
+        const picture = Object.hasOwn(CROPS, id) ? cropIcon(id) : icon({ clear: 'eraser', all: 'noWork' }[id] ?? id);
+        return makeButton('farm-fertiliser', picture, ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseBrush(id));
+    }
+
+    /** A brush's [name, how many the player has, whether it's chosen]. */
+    function brushText(id) {
+        const brush = brushes[layer];
+        if (id === 'clear') return [layer === 'avoid' ? 'Clear zone' : 'Clear', '', brush === null];
+        if (id === 'all') return ['All drones', '', brush !== null && isForAll(brush)];
+        if (layer === 'planCrop') return [CROPS[id].name, plural(state.seeds[id] ?? 0, 'seed'), brush === id];
+        if (layer === 'planFed') return [FERTILISERS[id].name, `${number(state.fertilisers[id] ?? 0)} left`, brush === id];
+        return [DRONES[id].name, `You have ${number(R.droneCount(state, id))}`, brush !== null && !isForAll(brush) && brush.includes(id)];
+    }
+
+    function renderPlan() {
+        find('plan-open').hidden = state.drones.length === 0;
+        if (!isPlanning) return;
+        if (state.drones.length === 0) { // the last one was sold, so there's nobody to plan for
+            setPlanning(false);
+            return;
+        }
+        for (const button of layerButtons) button.setAttribute('aria-pressed', String(button.dataset.farmPlanLayer === layer));
+        const open = {
+            planCrop: Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)),
+            planFed: Object.keys(FERTILISERS).filter((id) => R.isOnSale(state, id)),
+            avoid: ['all', ...ALL_DRONES.filter((id) => R.isDroneOnSale(state, id))],
+        }[layer];
+        fillList(find('plan-brushes'), [...open, 'clear'].map((id) => `${layer}:${id}`), makeBrush, (button, key) => {
+            const [name, count, isChosen] = brushText(key.split(':')[1]);
+            button.setAttribute('aria-pressed', String(isChosen));
+            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': count });
+        });
+    }
+
+    function setPlanning(isOn) {
+        if (isOn === isPlanning) return;
+        isPlanning = isOn;
+        planDrag = null;
+        gripTile = null; // the grip is for the tools
+        message.until = 0;
+        root.classList.toggle('is-planning', isOn);
+        find('plan-open').setAttribute('aria-pressed', String(isOn));
+        for (const name of ['tools', 'seed-row']) find(name).hidden = isOn;
+        for (const name of ['plan-tools', 'plan']) find(name).hidden = !isOn;
+        if (isOn) {
+            tipDone('plan');
+            if (R.isUnlocked(state, seed)) brushes.planCrop = seed; // what's in the hand is most likely what's planned first
+            if (fertiliser) brushes.planFed = fertiliser;
+        }
+        scene.fit(state, true, isOn);
+        render();
+    }
+
+    const layerButtons = [...root.querySelectorAll('[data-farm-plan-layer]')];
+    for (const button of layerButtons) {
+        button.addEventListener('click', () => {
+            layer = button.dataset.farmPlanLayer;
+            message.until = 0;
+            render();
+        });
+    }
+    find('plan-open').addEventListener('click', () => setPlanning(!isPlanning));
+    find('plan-done').addEventListener('click', () => {
+        setPlanning(false);
+        find('plan-open').focus({ preventScroll: true }); // the button that was pressed is gone
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !isPlanning || document.querySelector('dialog[open]')) return;
+        if (!planDrag) {
+            setPlanning(false);
+            return;
+        }
+        planDrag = null; // nothing is planned when it's let go now
+        renderNote();
+        isDirty = true;
+    });
 
     // Your drones: its button by the Market shows while there's a drone. Its popup has a card for each drone, and how the
     // chosen one is doing, with its upgrades, its skins and selling it (the moves "u", "i" and "z", see "One drone" in
@@ -1519,7 +1746,7 @@
                 openTip('market');
                 setTool('sprinkler');
             }
-            if (id === 'land') scene.fit(state, true);
+            if (id === 'land') scene.fit(state, true, isPlanning);
             if (!goal()) toast('That was the last goal so far. Well done!');
         }
         render();
@@ -1583,6 +1810,7 @@
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
         trader: ['Auto Trader: open it by the Market to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'trader'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
+        plan: ['Drone plan: open it by the Market to draw what your drones plant where, and where they stay away.', 'plan', 'plan'],
         truck: ['Truck: open Contracts by the Market and take one of the orders there. You get part of the money right away.', 'contracts', 'contracts'],
     };
     let openTips = []; // the ones to show, the newest first
@@ -1707,7 +1935,7 @@
     let step = { text: '' }; // what nextStep() gave the last time
 
     function renderNote() {
-        step = nextStep();
+        step = isPlanning ? { text: planHint() } : nextStep();
         if ((step.tile ?? -1) !== -1 && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
         put('note', message.until > clock() ? message.text : step.text);
         for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === step.press);
@@ -1745,6 +1973,7 @@
         renderDrones();
         renderTrader();
         renderContracts();
+        renderPlan();
         renderView();
         renderNote();
     }
@@ -2009,7 +2238,8 @@
             isDirty = false;
             const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
             const tile = hover === -1 && isByKeys ? scene.standsOn() : hover;
-            scene.draw(state, now, { hover: tile, area: areaOf(tile), point: step.tile ?? -1, tool, still, bars: settings.bars });
+            const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
+            scene.draw(state, now, { hover: tile, area: areaOf(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan });
         }
         if (time - rendered > RENDER_MS) {
             rendered = time;
@@ -2030,13 +2260,14 @@
             isDirty = true;
             if (canvas.clientWidth === fitted) return;
             fitted = canvas.clientWidth;
-            scene.fit(state);
+            scene.fit(state, false, isPlanning);
             renderView();
         }).observe(canvas);
         new IntersectionObserver((entries) => { isInView = entries.at(-1).isIntersecting; }).observe(canvas);
         scene.fit(state);
         scene.stand(state);
         welcomeBack();
+        if (state.drones.length) openTip('plan');
         if (R.has(state, 'sprinkler')) openTip('market'); // before that, someone new has enough to look at
         render();
         requestAnimationFrame(frame);

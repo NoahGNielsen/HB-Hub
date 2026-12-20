@@ -483,6 +483,31 @@
   scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent;
 }
 
+/* The drone plan: its brushes are cards like the fertiliser's, where the seeds are when it isn't open. As high as the seeds,
+   so the page doesn't jump. On touch screens the stick goes away, as it would be over the tiles to drag on */
+.farm-plan {
+  min-height: 114px;
+}
+
+.farm-plan .casino-hint {
+  margin: 8px 0 0;
+}
+
+.farm.is-planning .farm-canvas {
+  cursor: crosshair;
+}
+
+.farm-title-actions .casino-btn[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .farm.is-planning .farm-stick,
+  .farm-plan-mouse {
+    display: none;
+  }
+}
+
 /* Cards side by side, each with its picture and the hot crop's tag on top */
 .farm-seed {
   width: 100%;

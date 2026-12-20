@@ -8,7 +8,7 @@
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
-// farm on data-farm-canvas (with the drones), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
+// farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
 // the barn, the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
 // Fertiliser shop, Throw out, Drone shop, Your drones, Market, Auto Trader, Contracts, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
@@ -42,6 +42,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <button type="button" class="casino-btn" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden>Contracts</button>
                 <!-- Once there's a drone (renderDrones() in farm.js) -->
                 <button type="button" class="casino-btn" data-farm-open="drones" data-farm-hint="drones" data-farm-drones-open aria-haspopup="dialog" data-farm-waits inert hidden>Drones</button>
+                <!-- Once there's a drone (renderPlan() in farm.js). No popup: the plan is drawn on the farm itself -->
+                <button type="button" class="casino-btn" aria-pressed="false" data-farm-plan-open data-farm-hint="plan" data-farm-waits inert hidden>Drone plan</button>
                 <button type="button" class="casino-btn" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert>Stats</button>
                 <button type="button" class="casino-btn" data-farm-open="settings" aria-haspopup="dialog">Settings</button>
                 <button type="button" class="casino-btn" data-farm-open="help" aria-haspopup="dialog">How to play</button>
@@ -86,18 +88,34 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <p class="farm-status" role="status" data-farm-status>Loading your farm…</p>
                 </div>
                 <div class="farm-controls">
-                    <div class="farm-tools" role="group" aria-label="Tools" data-farm-waits inert>
+                    <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
                         <button type="button" class="farm-tool" aria-pressed="true" aria-keyshortcuts="1" title="Till, plant and harvest (1)" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> Hand</button>
                         <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
                         <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop or a sprinkler (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
                         <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
                         <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="5" title="Put down a sprinkler (5)" data-farm-tool="sprinkler" data-farm-hint="sprinkler" hidden><?= hbHubFarmIcon('sprinkler') ?> <span>Sprinkler (<span data-farm-spare>0</span>)</span></button>
                     </div>
+                    <!-- The parts of the drone plan, instead of the tools while planning (see "The drone plan" in farm.js) -->
+                    <div class="farm-tools" role="group" aria-label="Drone plan" data-farm-plan-tools hidden>
+                        <button type="button" class="farm-tool" aria-pressed="true" data-farm-plan-layer="planCrop"><?= hbHubFarmIcon('seedBag') ?> Crops</button>
+                        <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="planFed"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser</button>
+                        <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="avoid"><?= hbHubFarmIcon('noWork') ?> No-work zones</button>
+                        <button type="button" class="casino-btn casino-btn-primary" data-farm-plan-done>Done</button>
+                    </div>
                     <!-- What just happened, what's on the tile, or what to do next -->
                     <p class="farm-note" aria-live="polite" data-farm-note></p>
                 </div>
-                <h3 class="games-visually-hidden">Seeds</h3>
-                <div class="farm-seed-row" data-farm-waits inert>
+                <!-- The brushes for the chosen part of the drone plan -->
+                <div class="farm-plan" data-farm-plan hidden>
+                    <h3 class="games-visually-hidden">What to plan</h3>
+                    <ul class="farm-fertilisers" data-farm-plan-brushes></ul>
+                    <p class="casino-hint">
+                        Crops and fertiliser that look faint aren't planned: you put them there yourself last, and the drones do
+                        the same again. <span class="farm-plan-mouse">Drag with the right mouse button to clear.</span>
+                    </p>
+                </div>
+                <div class="farm-seed-row" data-farm-seed-row data-farm-waits inert>
+                    <h3 class="games-visually-hidden">Seeds</h3>
                     <div class="farm-shop-btns">
                         <button type="button" class="casino-btn farm-shop-btn" data-farm-open="seedShop" data-farm-hint="seedShop" aria-haspopup="dialog"><?= hbHubFarmIcon('seedBag') ?> Seed shop</button>
                         <button type="button" class="casino-btn farm-shop-btn" data-farm-open="fertiliserShop" aria-haspopup="dialog"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser shop</button>
@@ -189,7 +207,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <p>
                     Drones work the farm by themselves. On a tile where you planted a crop by hand, they plant the same crop again
                     with your seeds, and the fertiliser you put there by hand again with yours. Digging a crop up makes them
-                    forget that tile. They work until <?= intdiv(HBHUB_FARM_DRONE_SHIFT_MS, 3600000) ?> hours after your last
+                    forget that tile. With <strong>Drone plan</strong>, by the Market, you draw what goes where yourself, and
+                    where they stay away. They work until <?= intdiv(HBHUB_FARM_DRONE_SHIFT_MS, 3600000) ?> hours after your last
                     move, also with the game closed.
                 </p>
                 <p>
