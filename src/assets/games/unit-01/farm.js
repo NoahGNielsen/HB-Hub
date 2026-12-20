@@ -47,6 +47,7 @@
     const LONG_MS = 1800000; // a crop that takes longer than this is one to plant before leaving
     const AWAY_MS = 600000; // gone for longer than this gets a welcome back
     const LIST = new Intl.ListFormat('en-GB'); // "wheat, corn and onion"
+    const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }); // "14:30", in this computer's time zone
     const STEADY = 20; // thousandths a price can have moved since the last round and still be called steady
     const PACKS = [1, 10, 100]; // how many each button in the Seed shop and the Fertiliser shop buys (the Drone shop has one button), up to HBHUB_FARM_SEEDS_AT_ONCE in farm.php for the seeds
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
@@ -1710,6 +1711,54 @@
         put('barn-text', `${LIST.format(parts)}.${more}`);
     }
 
+    // ----- The weather (see "Weather" in farmRules.js): the corner of the picture says what it is now, for how long, and
+    // when the next CONFIG.forecastMs change it, and a toast says what it does when it turns to sun, rain or drought
+
+    const WEATHER = CONFIG.weather;
+
+    const SPELL_MOST = 86400000; // how far forecast() looks for the end of a spell: never that far, but then it can't go on for ever
+
+    /** The spells of weather from now until the forecast's end: [{kind, until}], the first one the weather now. Each one goes on until it really ends, also past the forecast. */
+    function forecast(now) {
+        const spells = [];
+        for (let at = now; at < now + CONFIG.forecastMs || spells.length === 0;) {
+            const kind = R.weatherOf(at);
+            let until = R.weatherEnd(at);
+            while (R.weatherOf(until) === kind && until < now + SPELL_MOST) until = R.weatherEnd(until);
+            spells.push({ kind, until });
+            at = until;
+        }
+        return spells;
+    }
+
+    let shownWeather = null; // the weather when it was last written, to tell when it turns
+
+    /** The time left, in whole minutes as it's on the picture all the time: "25 min", "1 h 5 min". */
+    const minutesLeft = (ms) => duration(Math.max(60000, Math.ceil(ms / 60000) * 60000));
+
+    function renderWeather() {
+        const time = clock();
+        const [now, ...later] = forecast(time);
+        const { name, text } = WEATHER[now.kind];
+        const head = find('weather-now');
+        if (head.dataset.shows !== now.kind) {
+            head.dataset.shows = now.kind;
+            head.replaceChildren(icon(now.kind), make('span', name), make('span', '', 'farm-weather-left'));
+            head.title = text;
+        }
+        const left = head.querySelector('.farm-weather-left');
+        const leftText = minutesLeft(now.until - time);
+        if (left.textContent !== leftText) left.textContent = leftText;
+        fillRows('forecast', later.map(({ kind }, n) => [n ? later[n - 1].until : now.until, kind]), ([at, kind]) => {
+            const item = make('li', '');
+            item.title = `${WEATHER[kind].name} from ${CLOCK.format(at)}`;
+            item.append(icon(kind), make('span', `${WEATHER[kind].name} from `, 'games-visually-hidden'), CLOCK.format(at));
+            return item;
+        });
+        if (shownWeather !== null && shownWeather !== now.kind && now.kind !== 'clear') toast(`${name}: ${text.toLowerCase()} until ${CLOCK.format(now.until)}.`);
+        shownWeather = now.kind;
+    }
+
     // ----- Throwing out of the barn (the Throw out popup, the move "j"): a row for each seed and fertiliser in it, like the
     // Auto Trader's rows, with buttons where their field is. Only written while the popup is open
 
@@ -2081,6 +2130,7 @@
         renderDroneShop();
         renderSilo();
         renderBarn();
+        renderWeather();
         renderBarnPopup();
         renderShop();
         renderMarket();

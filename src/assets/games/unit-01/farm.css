@@ -270,6 +270,58 @@
   display: none;
 }
 
+/* The weather, in the other top corner: now and for how long, then the time of each change, each with its icon */
+.farm-weather {
+  max-width: calc(100% - 16px);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 6px 12px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--secondary) 85%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.farm-weather-now,
+.farm-forecast,
+.farm-forecast li {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.farm-weather-now {
+  gap: 6px;
+}
+
+.farm-weather-left,
+.farm-forecast {
+  opacity: 0.75;
+}
+
+.farm-forecast {
+  gap: 12px;
+  list-style: none;
+}
+
+.farm-weather .farm-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.farm-weather:has(.farm-weather-now:empty) {
+  display: none; /* until the game is there */
+}
+
 /* Loading and saving, on the picture so nothing moves when it comes and goes */
 .farm-status {
   max-width: calc(100% - 68px); /* beside the zoom buttons */
@@ -1058,6 +1110,19 @@
   .casino.farm {
     --farm-gap: 10px;
     padding-inline: 10px;
+  }
+
+  /* The weather has the top to itself with only its next change, so it's one line, and the boosts go under it */
+  .farm-weather {
+    flex-wrap: nowrap;
+  }
+
+  .farm-forecast li:nth-child(n + 2) {
+    display: none;
+  }
+
+  .farm-buffs {
+    top: 48px;
   }
 
   .farm-field,

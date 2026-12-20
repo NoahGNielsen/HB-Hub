@@ -9,7 +9,7 @@
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
-// the barn, the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
+// the barn, the weather, the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
 // Fertiliser shop, Throw out, Drone shop, Your drones, Market, Auto Trader, Contracts, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
@@ -73,6 +73,11 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <canvas class="farm-canvas" role="img" aria-label="Your farm, seen from above at an angle" data-farm-canvas></canvas>
                         </div>
                         <p class="farm-buffs" data-farm-buffs></p>
+                        <!-- The weather now and when it changes, the same for everyone (see "Weather" in farmRules.js) -->
+                        <section class="farm-weather" aria-label="Weather">
+                            <p class="farm-weather-now" data-farm-weather-now></p>
+                            <ol class="farm-forecast" aria-label="Forecast" data-farm-forecast></ol>
+                        </section>
                         <!-- Walks the android. Only on touch screens (farm.css), as a computer has the keys -->
                         <div class="farm-stick" aria-hidden="true" data-farm-stick><div class="farm-stick-knob" data-farm-stick-knob></div></div>
                         <div class="farm-zoom" role="group" aria-label="Zoom the farm">

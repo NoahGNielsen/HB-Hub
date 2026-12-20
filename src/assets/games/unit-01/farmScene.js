@@ -31,6 +31,9 @@
 //   float(tile, text, isGolden)    a text flying up from a tile
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, gold, fruit (of that crop) or fertiliser (of that kind)
 //
+// Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
+// or a drought's haze, on the screen and not in the world, so it's the same at every zoom (see "The weather").
+//
 // The world is in its own pixels: a tile is a diamond TILE_W wide and TILE_H high, and tile 0 is at 0, 0 with the columns
 // going down to the right and the rows down to the left. The camera is the world point in the middle and how many CSS
 // pixels a world pixel is.
@@ -70,6 +73,8 @@
         side: '#5b3d28', sideDark: '#432c1d', sideGrass: '#447f3d', sideGrassDark: '#366a33',
         leaf: '#63c04e', leafDark: '#3f9138', leafLight: '#8fdc6e', stem: '#4f9a3f', old: '#b9b04a',
         golden: '#ffd84a', goldenDark: '#e0a81f', goldenLeaf: '#f3e08a', sparkle: '#fffbe0',
+        rain: 'rgba(200, 225, 250, 0.6)', rainTint: 'rgba(40, 60, 90, 0.22)', sunGlow: 'rgba(255, 225, 120, 0.45)', sunTint: 'rgba(255, 235, 160, 0.1)',
+        droughtTint: 'rgba(225, 140, 50, 0.2)', droughtGlow: 'rgba(255, 160, 60, 0.3)',
         unripe: '#9cc75c', unripeDark: '#6e993d', petal: '#f3eefc', squashFlower: '#ffc93c', shine: 'rgba(255, 255, 255, 0.55)',
         water: '#8fd3ff', waterDark: '#5fa8d6', waterLight: '#c9ebff', metal: '#c3ccd6', metalDark: '#6e7a88',
         android: '#f1f4f8', androidShade: '#c5cdd8', androidDark: '#8794a4', visor: '#1b2530', eye: '#ff9445', light: '#f0701f', number: '#dc2626',
@@ -1398,6 +1403,57 @@
         }
 
         /** Drone view's frame: the corners of a camera picture. */
+        // ----- The weather, drawn on the screen over everything else. Rain is RAIN_DENSITY streaks to each CSS pixel, each
+        // falling RAIN_FALL CSS pixels a ms (faster or slower by up to a third), and standing still with still. With the
+        // plain meadow (maxPerformance) there's only the tint
+
+        const RAIN_DENSITY = 1 / 4500;
+        const RAIN_FALL = 0.9;
+        const RAIN_LENGTH = 14;
+
+        function drawWeather(now, still, ratio) {
+            const kind = R.weatherOf(now);
+            if (kind === 'clear') return;
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            const { width, height } = view;
+            const tint = (colour) => {
+                ctx.fillStyle = colour;
+                ctx.fillRect(0, 0, width, height);
+            };
+            const glow = (colour, x, y) => {
+                const light = ctx.createRadialGradient(x, y, 0, x, y, Math.hypot(width, height) * 0.7);
+                light.addColorStop(0, colour);
+                light.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                tint(light);
+            };
+            if (kind === 'sun') {
+                tint(COLOURS.sunTint);
+                glow(COLOURS.sunGlow, 0, 0);
+                return;
+            }
+            if (kind === 'drought') {
+                tint(COLOURS.droughtTint);
+                glow(COLOURS.droughtGlow, width / 2, 0);
+                return;
+            }
+            tint(COLOURS.rainTint);
+            if (hbHubEffects.level === 'maxPerformance') return;
+            const time = still ? 0 : now;
+            ctx.strokeStyle = COLOURS.rain;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            const count = Math.round(width * height * RAIN_DENSITY);
+            for (let n = 0; n < count; n++) {
+                const luck = R.random(1, n, 1); // where it falls, the same each frame
+                const speed = RAIN_FALL * (0.67 + 0.67 * R.random(1, n, 2));
+                const y = (luck * 7919 * RAIN_LENGTH + time * speed) % (height + RAIN_LENGTH) - RAIN_LENGTH;
+                const x = R.random(1, n, 3) * (width + height * 0.2) - y * 0.2; // slanting a bit, as with a little wind
+                ctx.moveTo(x, y);
+                ctx.lineTo(x - RAIN_LENGTH * 0.2, y + RAIN_LENGTH);
+            }
+            ctx.stroke();
+        }
+
         function drawFrame(ratio) {
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             const { width, height } = view;
@@ -1477,6 +1533,7 @@
             drawBits(now, still);
             if (point !== -1) drawArrow(s, point, now, still);
             drawFloats(now, still);
+            drawWeather(now, still, ratio);
             if (isDrone()) drawFrame(ratio);
         }
 
