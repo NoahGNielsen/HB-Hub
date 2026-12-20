@@ -241,7 +241,7 @@ const HBHUB_FARM_FACTORIES = [
     ['name' => 'Salad Bar', 'icon' => 'saladBar', 'uses' => ['radish', 'tomato', 'carrot', 'lettuce', 'onion', 'cabbage']],
     ['name' => 'Animal Feed', 'icon' => 'animalFeed', 'uses' => ['corn', 'potato', 'radish', 'squash', 'cabbage', 'peanut']],
     ['name' => 'Ready Meals', 'icon' => 'readyMeals', 'uses' => ['wheat', 'squash', 'radish', 'lettuce', 'peanut', 'chili']],
-    ['name' => 'Kebab Shop', 'icon' => 'silo', 'uses' => ['wheat', 'tomato', 'lettuce', 'onion', 'cabbage', 'chili']], // no drawing of its own yet
+    ['name' => 'Kebab Shop', 'icon' => 'kebabShop', 'uses' => ['wheat', 'tomato', 'lettuce', 'onion', 'cabbage', 'chili']],
 ];
 const HBHUB_FARM_FACTORY_NEEDS = 3;
 const HBHUB_FARM_FACTORY_ROUNDS = 8;
