@@ -208,6 +208,32 @@ const HBHUB_FARM_GOALS = [
 const HBHUB_FARM_SEEDS_AT_ONCE = 100; // the most seeds one purchase gives, as the free ones have no price to stop it
 const HBHUB_FARM_WATER_MS = 60000; // how long watered soil stays wet
 
+// Weather (see "Weather" in farmRules.js), the same for everyone, like the hot crop. The time is cut into WEATHER_MS pieces,
+// and each one draws its weather from the chances below (in 100, in this order), or keeps the one of the piece before it
+// WEATHER_STAY times in 100, up to WEATHER_SPELL pieces back. So it comes in spells of about an hour, and the page shows what
+// the next FORECAST_MS bring (text: what it does, on the page). Rain keeps every tile wet until it's over, and then they dry as if they were watered right then.
+// In a drought watered soil dries DROUGHT_DRY times as fast. In the sun crops grow SUN_SPEED more each ms, where a wet one grows
+// by 2 (so 1 is 50% faster when wet, as Quick Grow). Sprinklers and Water Gel keep a tile wet in a drought too. Rain and sun
+// stop WEATHER_AWAY_MS after the last move, as the server would play every piece when someone comes back after months,
+// and go on with the next move. The id is also the name of its icon in icons.svg, and its look on the farm is in
+// farmScene.js. The chances follow the draft (docs/plans/farming-game.md, "Events and weather": rain a few times a day, sun
+// often, drought sometimes), and the sun is +50% instead of its +25%, as growing is in whole numbers. The rest are my
+// first picks, not tuned with the sim.
+const HBHUB_FARM_WEATHER = [
+    'clear' => ['name' => 'Cloudy', 'text' => 'The crops grow as usual', 'chance' => 55],
+    'sun' => ['name' => 'Sunny', 'text' => 'The crops grow 50% faster', 'chance' => 25],
+    'rain' => ['name' => 'Rain', 'text' => 'Every tile is watered', 'chance' => 10],
+    'drought' => ['name' => 'Drought', 'text' => 'Watered soil dries twice as fast', 'chance' => 10],
+];
+const HBHUB_FARM_WEATHER_MS = 1800000;
+const HBHUB_FARM_WEATHER_STAY = 50;
+const HBHUB_FARM_WEATHER_SPELL = 3;
+const HBHUB_FARM_WEATHER_SEED = 1;
+const HBHUB_FARM_WEATHER_AWAY_MS = 43200000;
+const HBHUB_FARM_FORECAST_MS = 14400000; // only for the page
+const HBHUB_FARM_DROUGHT_DRY = 2;
+const HBHUB_FARM_SUN_SPEED = 1;
+
 // Weeds (see "Weeds" in farmRules.js): the chance in percent that they come up around a crop, [without fertiliser on its
 // tile, with]. They come up WEEDS_AFTER thousandths of the crop's growing time after it started, drink its water so it
 // grows as if it was dry, and leave WEEDY_HARVEST thousandths of its harvest, until the Weeder pulls them.
@@ -369,6 +395,8 @@ const HBHUB_FARM_SALT_CONTRACT_KINDS = 16;
 const HBHUB_FARM_SALT_CONTRACT_CROP = 17;
 const HBHUB_FARM_SALT_CONTRACT_SIZE = 18;
 const HBHUB_FARM_SALT_CONTRACT_WAIT = 19;
+const HBHUB_FARM_SALT_WEATHER = 20;
+const HBHUB_FARM_SALT_WEATHER_STAY = 21;
 const HBHUB_FARM_NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll
 const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
 
@@ -430,6 +458,15 @@ function hbHubFarmConfig(): array
         'contractWait' => HBHUB_FARM_CONTRACT_WAIT,
         'seedsAtOnce' => HBHUB_FARM_SEEDS_AT_ONCE,
         'waterMs' => HBHUB_FARM_WATER_MS,
+        'weather' => HBHUB_FARM_WEATHER,
+        'weatherMs' => HBHUB_FARM_WEATHER_MS,
+        'weatherStay' => HBHUB_FARM_WEATHER_STAY,
+        'weatherSpell' => HBHUB_FARM_WEATHER_SPELL,
+        'weatherSeed' => HBHUB_FARM_WEATHER_SEED,
+        'weatherAwayMs' => HBHUB_FARM_WEATHER_AWAY_MS,
+        'forecastMs' => HBHUB_FARM_FORECAST_MS,
+        'droughtDry' => HBHUB_FARM_DROUGHT_DRY,
+        'sunSpeed' => HBHUB_FARM_SUN_SPEED,
         'weeds' => HBHUB_FARM_WEEDS,
         'weedsAfter' => HBHUB_FARM_WEEDS_AFTER,
         'weedyHarvest' => HBHUB_FARM_WEEDY_HARVEST,
@@ -545,14 +582,16 @@ function hbHubFarmHas(array $state, string $id): int
 }
 
 /**
- * Makes the tiles that are part of the patch now.
+ * Makes the tiles that are part of the patch now. In the rain they're as wet as the others.
  */
 function hbHubFarmOpenTiles(array &$state): void
 {
     [$cols, $rows] = HBHUB_FARM_SIZES[hbHubFarmHas($state, 'land')];
+    $isRain = $state['weatherAt'] > $state['time'] && hbHubFarmWeatherOf($state['time']) === 'rain';
+    $wet = $isRain ? hbHubFarmDryAt(hbHubFarmWeatherEnd($state['time']), HBHUB_FARM_WATER_MS) : 0;
     for ($row = 0; $row < $rows; $row++) {
         for ($col = 0; $col < $cols; $col++) {
-            $state['tiles'][$row * HBHUB_FARM_STRIDE + $col] ??= hbHubFarmNewTile();
+            $state['tiles'][$row * HBHUB_FARM_STRIDE + $col] ??= array_replace(hbHubFarmNewTile(), ['wetUntil' => $wet]);
         }
     }
 }
@@ -659,10 +698,12 @@ function hbHubFarmWetGrowthEnd(array $state, int $i): int
 function hbHubFarmGrownAt(array $state, int $i, int $at): int
 {
     $tile = $state['tiles'][$i];
-    // How much of the time since tile.at was before the crop stopped growing as a wet one and before the growth boost ended
+    // How much of the time since tile.at was before the crop stopped growing as a wet one, before the growth boost ended
+    // and before the sun went in
     $wet = max(0, min($at, hbHubFarmWetGrowthEnd($state, $i)) - $tile['at']);
     $boost = max(0, min($at, $state['growthUntil']) - $tile['at']);
-    $grown = $tile['grown'] + (1 + hbHubFarmFed($tile, 'speed')) * ($at - $tile['at']) + $wet + HBHUB_FARM_GROWTH_EXTRA * $boost;
+    $sun = max(0, min($at, $state['sunUntil']) - $tile['at']);
+    $grown = $tile['grown'] + (1 + hbHubFarmFed($tile, 'speed')) * ($at - $tile['at']) + $wet + HBHUB_FARM_GROWTH_EXTRA * $boost + HBHUB_FARM_SUN_SPEED * $sun;
     return min(hbHubFarmNeeds($tile), $grown);
 }
 
@@ -675,12 +716,13 @@ function hbHubFarmRipeAt(array $state, int $i, ?int $wet = null): int
     $tile = $state['tiles'][$i];
     $wet ??= hbHubFarmWetGrowthEnd($state, $i);
     $boost = $state['growthUntil'];
+    $sun = $state['sunUntil'];
     $left = hbHubFarmNeeds($tile) - $tile['grown'];
     $at = $tile['at'];
     $base = 1 + hbHubFarmFed($tile, 'speed');
     while ($left > 0) {
-        $speed = $base + ($at < $wet ? 1 : 0) + ($at < $boost ? HBHUB_FARM_GROWTH_EXTRA : 0);
-        $next = min($at < $wet ? $wet : HBHUB_FARM_NEVER, $at < $boost ? $boost : HBHUB_FARM_NEVER);
+        $speed = $base + ($at < $wet ? 1 : 0) + ($at < $boost ? HBHUB_FARM_GROWTH_EXTRA : 0) + ($at < $sun ? HBHUB_FARM_SUN_SPEED : 0);
+        $next = min($at < $wet ? $wet : HBHUB_FARM_NEVER, $at < $boost ? $boost : HBHUB_FARM_NEVER, $at < $sun ? $sun : HBHUB_FARM_NEVER);
         if ($left <= $speed * ($next - $at)) {
             return $at + intdiv($left + $speed - 1, $speed);
         }
@@ -735,6 +777,90 @@ function hbHubFarmSetCrop(array &$state, int $i, ?string $crop, int $left): void
     $state['tiles'][$i]['weeds'] = hbHubFarmRoll($state['seed'], $state['sown'], HBHUB_FARM_SALT_WEEDS, 100);
     $state['tiles'][$i]['weedsAt'] = $state['time'] + intdiv(intdiv(hbHubFarmNeeds($state['tiles'][$i]), 2) * HBHUB_FARM_WEEDS_AFTER, 1000);
     $state['sown']++;
+}
+
+// ----- Weather (see "Weather" in farmRules.js)
+
+/**
+ * The weather at that time: an id of HBHUB_FARM_WEATHER. A piece keeps the weather of the one before it
+ * HBHUB_FARM_WEATHER_STAY times in 100, up to HBHUB_FARM_WEATHER_SPELL pieces back.
+ */
+function hbHubFarmWeatherOf(int $at): string
+{
+    $piece = intdiv($at, HBHUB_FARM_WEATHER_MS);
+    for ($back = 0; $back < HBHUB_FARM_WEATHER_SPELL && hbHubFarmRoll(HBHUB_FARM_WEATHER_SEED, $piece, HBHUB_FARM_SALT_WEATHER_STAY, 100) < HBHUB_FARM_WEATHER_STAY; $back++) {
+        $piece--;
+    }
+    $left = hbHubFarmRoll(HBHUB_FARM_WEATHER_SEED, $piece, HBHUB_FARM_SALT_WEATHER, 100);
+    foreach (HBHUB_FARM_WEATHER as $id => ['chance' => $chance]) {
+        $left -= $chance;
+        if ($left < 0) {
+            return $id;
+        }
+    }
+    return array_key_last(HBHUB_FARM_WEATHER); // the chances add up to 100, so it never gets here
+}
+
+/**
+ * When the piece of weather at that time is over: the start of the next one.
+ */
+function hbHubFarmWeatherEnd(int $at): int
+{
+    return (intdiv($at, HBHUB_FARM_WEATHER_MS) + 1) * HBHUB_FARM_WEATHER_MS;
+}
+
+/**
+ * When soil that's wet for $ms from that time dries, with a drought taking it HBHUB_FARM_DROUGHT_DRY times as fast.
+ */
+function hbHubFarmDryAt(int $from, int $ms): int
+{
+    $at = $from;
+    $left = $ms;
+    while (true) {
+        $end = hbHubFarmWeatherEnd($at);
+        $speed = hbHubFarmWeatherOf($at) === 'drought' ? HBHUB_FARM_DROUGHT_DRY : 1;
+        if ($left <= $speed * ($end - $at)) {
+            return $at + intdiv($left + $speed - 1, $speed);
+        }
+        $left -= $speed * ($end - $at);
+        $at = $end;
+    }
+}
+
+/**
+ * Waters tile $i now. Soil that's wetter already, from the rain, stays so.
+ */
+function hbHubFarmWater(array &$state, int $i): void
+{
+    hbHubFarmSettle($state, $i);
+    $state['tiles'][$i]['wetUntil'] = max($state['tiles'][$i]['wetUntil'], hbHubFarmDryAt($state['time'], HBHUB_FARM_WATER_MS));
+}
+
+/**
+ * The weather's turn at the state's time: the start of a piece, or the first move after it stood still.
+ */
+function hbHubFarmWeatherTurn(array &$state): void
+{
+    $kind = hbHubFarmWeatherOf($state['time']);
+    $end = hbHubFarmWeatherEnd($state['time']);
+    $state['weatherAt'] = $end;
+    if ($kind !== 'rain' && $kind !== 'sun') {
+        return;
+    }
+    hbHubFarmSettleAll($state);
+    if ($kind === 'sun') {
+        $state['sunUntil'] = $end;
+    } else {
+        $wet = hbHubFarmDryAt($end, HBHUB_FARM_WATER_MS);
+        foreach ($state['tiles'] as $i => $tile) {
+            if ($tile !== null) {
+                $state['tiles'][$i]['wetUntil'] = max($tile['wetUntil'], $wet);
+            }
+        }
+    }
+    foreach (array_keys($state['drones']) as $n) {
+        hbHubFarmWake($state, $n, $state['time'] + 1); // crops can be ripe sooner
+    }
 }
 
 // ----- Golden crops
@@ -1571,8 +1697,7 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             $state['fertilisers'][$id]--;
             $state['tiles'][$i]['fed'] = $id;
         } else {
-            hbHubFarmSettle($state, $i);
-            $state['tiles'][$i]['wetUntil'] = $state['time'] + HBHUB_FARM_WATER_MS;
+            hbHubFarmWater($state, $i);
         }
         $state['drones'][$n] = ['tile' => $i, 'job' => $job, 'done' => $state['time'], 'next' => $drone['next'] + $every, 'charge' => $drone['charge'] - 1] + $drone;
         $state['drones'][$n]['did'][$job]++;
@@ -1689,8 +1814,7 @@ function hbHubFarmMoveWater(array &$state, int $i): ?string
         }
     }
     foreach ($tiles as $n) {
-        hbHubFarmSettle($state, $n);
-        $state['tiles'][$n]['wetUntil'] = $state['time'] + HBHUB_FARM_WATER_MS;
+        hbHubFarmWater($state, $n);
     }
     return null;
 }
@@ -2205,7 +2329,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'sown' => 0,
-        'growthUntil' => 0, 'priceUntil' => 0,
+        'growthUntil' => 0, 'priceUntil' => 0, 'weatherAt' => 0, 'sunUntil' => 0,
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
         'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
@@ -2215,6 +2339,7 @@ function hbHubFarmNewState(int $seed, int $now): array
     hbHubFarmOpenTiles($state);
     hbHubFarmOpenMarket($state);
     hbHubFarmNextGolden($state, $now);
+    hbHubFarmWeatherTurn($state);
     return $state;
 }
 
@@ -2231,10 +2356,10 @@ function hbHubFarmGoldensBy(array &$state, int $to): void
 }
 
 /**
- * Plays the game forward to that time. Crops need nothing for it, only the golden ones, the drones and the market (with
- * the Auto Trader after each round) do. The drones and the golden crops change the same tiles, and the Auto Trader the
- * silo, seeds and fertiliser the drones use, so they all take turns in the order they happen. At the same moment the
- * drones go before the market.
+ * Plays the game forward to that time. Crops need nothing for it, only the golden ones, the drones, the market (with the
+ * Auto Trader after each round) and the weather do. The drones and the golden crops change the same tiles, the Auto
+ * Trader the silo, seeds and fertiliser the drones use, and the weather how fast the crops grow, so they all take turns
+ * in the order they happen. At the same moment the drones go first, then the market.
  */
 function hbHubFarmAdvance(array &$state, int $to): void
 {
@@ -2242,18 +2367,21 @@ function hbHubFarmAdvance(array &$state, int $to): void
         $n = hbHubFarmNextDrone($state, $to);
         $droneAt = $n === -1 ? HBHUB_FARM_NEVER : $state['drones'][$n]['next'];
         $roundAt = $state['roundAt'] <= min($to, $state['lastAction'] + HBHUB_FARM_MARKET_AWAY_MS) ? $state['roundAt'] : HBHUB_FARM_NEVER;
-        $at = min($droneAt, $roundAt);
+        $weatherAt = $state['weatherAt'] <= min($to, $state['lastAction'] + HBHUB_FARM_WEATHER_AWAY_MS) ? $state['weatherAt'] : HBHUB_FARM_NEVER;
+        $at = min($droneAt, $roundAt, $weatherAt);
         hbHubFarmGoldensBy($state, $at === HBHUB_FARM_NEVER ? $to : $at);
         if ($at === HBHUB_FARM_NEVER) {
             break;
         }
         $state['time'] = $at;
-        if ($droneAt <= $roundAt) {
+        if ($droneAt === $at) {
             hbHubFarmDroneTurn($state, $n);
-        } else {
+        } elseif ($roundAt === $at) {
             hbHubFarmMarketRound($state);
             hbHubFarmContractRound($state);
             hbHubFarmTrade($state);
+        } else {
+            hbHubFarmWeatherTurn($state);
         }
     }
     $state['time'] = max($state['time'], $to);
@@ -2320,6 +2448,9 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
     if ($state['roundAt'] <= $state['time']) {
         $state['roundAt'] = $state['time'] + HBHUB_FARM_MARKET_MS; // the market stood still, and goes on from here
     }
+    if ($state['weatherAt'] <= $state['time']) {
+        hbHubFarmWeatherTurn($state); // and so did the weather
+    }
     foreach (array_keys($state['drones']) as $n) {
         hbHubFarmWake($state, $n, $state['time'] + 1); // something changed, and a new shift starts
     }
@@ -2375,6 +2506,9 @@ function hbHubFarmNormalize(array $saved): array
         $state[$key] += $new[$key]; // ones that are new in the market
     }
     $state['droneDone'] += $new['droneDone']; // and jobs that are new for the drones
+    if (!isset($saved['weatherAt'])) {
+        $state['sunUntil'] = 0; // from before the weather: its crops weren't settled when this sun came out, so it starts with the next piece
+    }
     $state['dronesMade'] = max([$state['dronesMade'], ...array_column($state['drones'], 'no')]);
     $counts = [];
     foreach ($state['drones'] as $n => $drone) { // and what's new about each drone. Before they could be sold, the first one of a kind had its first price

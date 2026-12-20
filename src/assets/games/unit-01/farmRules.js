@@ -19,6 +19,7 @@
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
 //   many crops have started growing, which the weeds' luck is worked out from
 // - growthUntil, priceUntil: the golden crops' two boosts
+// - weatherAt: when the weather is looked at next, sunUntil: until when the sun makes the crops grow faster (see "Weather")
 // - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
 //   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift]}:
 //   how full its storage is, how much it wants on top since it has waited, what it pays over its own price to outbid the
@@ -65,12 +66,15 @@
     const SALT_CONTRACT_CROP = 17;
     const SALT_CONTRACT_SIZE = 18;
     const SALT_CONTRACT_WAIT = 19;
+    const SALT_WEATHER = 20;
+    const SALT_WEATHER_STAY = 21;
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
     globalThis.hbHubFarmRules = (CONFIG) => {
         const CROPS = CONFIG.crops;
         const CROP_IDS = Object.keys(CROPS);
         const FERTILISERS = CONFIG.fertilisers;
+        const WEATHER = CONFIG.weather;
         const STRIDE = CONFIG.stride;
 
         // ----- Luck
@@ -95,11 +99,12 @@
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
-        /** Makes the tiles that are part of the patch now. */
+        /** Makes the tiles that are part of the patch now. In the rain they're as wet as the others (see "Weather"). */
         function openTiles(s) {
             const [cols, rows] = size(s);
+            const wet = s.weatherAt > s.time && weatherOf(s.time) === 'rain' ? dryAt(weatherEnd(s.time), CONFIG.waterMs) : 0;
             for (let row = 0; row < rows; row++) {
-                for (let col = 0; col < cols; col++) s.tiles[row * STRIDE + col] ??= newTile();
+                for (let col = 0; col < cols; col++) s.tiles[row * STRIDE + col] ??= { ...newTile(), wetUntil: wet };
             }
         }
 
@@ -131,8 +136,8 @@
         const sprinklersPlaced = (s) => s.tiles.filter((tile) => tile?.sprinkler).length;
         const sprinklersSpare = (s) => has(s, 'sprinkler') - sprinklersPlaced(s);
 
-        // ----- Growing. A crop grows by 1 each ms, by 1 more while it's wet, by GROWTH_EXTRA more during a growth boost and
-        // by what a fertiliser for it gives, and is ripe at twice its growing time (so in that time when it's wet). A tile only keeps how far it was
+        // ----- Growing. A crop grows by 1 each ms, by 1 more while it's wet, by GROWTH_EXTRA more during a growth boost, by
+        // sunSpeed more in the sun (see "Weather") and by what a fertiliser for it gives, and is ripe at twice its growing time (so in that time when it's wet). A tile only keeps how far it was
         // at one moment, and the rest is worked out from there, so anything that changes the speed settles it first.
 
         const GROWTH_EXTRA = (CONFIG.goldenGrowth - 1) * 2;
@@ -164,7 +169,7 @@
         function grownAt(s, i, at) {
             const tile = s.tiles[i];
             const during = (until) => Math.max(0, Math.min(at, until) - tile.at); // how much of the time since tile.at was before until
-            const grown = tile.grown + (1 + fed(tile, 'speed')) * (at - tile.at) + during(wetGrowthEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil);
+            const grown = tile.grown + (1 + fed(tile, 'speed')) * (at - tile.at) + during(wetGrowthEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil) + CONFIG.sunSpeed * during(s.sunUntil);
             return Math.min(needs(tile), grown);
         }
 
@@ -175,8 +180,8 @@
             let at = tile.at;
             const base = 1 + fed(tile, 'speed');
             while (left > 0) {
-                const speed = base + (at < wet ? 1 : 0) + (at < s.growthUntil ? GROWTH_EXTRA : 0);
-                const next = Math.min(at < wet ? wet : Infinity, at < s.growthUntil ? s.growthUntil : Infinity);
+                const speed = base + (at < wet ? 1 : 0) + (at < s.growthUntil ? GROWTH_EXTRA : 0) + (at < s.sunUntil ? CONFIG.sunSpeed : 0);
+                const next = Math.min(at < wet ? wet : Infinity, at < s.growthUntil ? s.growthUntil : Infinity, at < s.sunUntil ? s.sunUntil : Infinity);
                 if (left <= speed * (next - at)) return at + Math.ceil(left / speed);
                 left -= speed * (next - at);
                 at = next;
@@ -202,6 +207,67 @@
             s.tiles[i].weeds = roll(s.seed, s.sown, SALT_WEEDS, 100);
             s.tiles[i].weedsAt = s.time + Math.floor(needs(s.tiles[i]) / 2 * CONFIG.weedsAfter / 1000);
             s.sown++;
+        }
+
+        // ----- Weather (the numbers are explained at HBHUB_FARM_WEATHER in farm.php). It's the same for everyone, like the hot
+        // crop: the time is cut into weatherMs pieces, and each one has its weather by luck, or else the one before it, so it
+        // comes in spells. So the page can show what's coming. Three kinds do something:
+        // - Drought: watered soil dries droughtDry times as fast. That's worked out when it's watered (dryAt()), as the
+        //   weather to come is known, so nothing has to happen when one starts.
+        // - Rain: every tile is wet until the rain is over, and then dries as if it was watered right then. At the start of
+        //   each piece of rain (weatherTurn()) every tile gets that, and a tile that's new then gets it too (openTiles()).
+        // - Sun: crops grow sunSpeed more each ms. At the start of each sunny piece the crops are settled and sunUntil is
+        //   set to its end, which grownAt() and ripeAt() count like the growth boost.
+        // Rain and sun change how fast crops grow, so advance() takes each piece's start in turn with the drones and the
+        // market, and wakes the drones. It stands still weatherAwayMs after the last move (a year away would be 17,520 turns),
+        // and goes on from the next move with the weather then.
+
+        const WEATHER_IDS = Object.keys(WEATHER);
+
+        /** The weather at that time: an id of CONFIG.weather. A piece keeps the weather of the one before it weatherStay times in 100, up to weatherSpell pieces back. */
+        function weatherOf(at) {
+            let piece = Math.floor(at / CONFIG.weatherMs);
+            for (let back = 0; back < CONFIG.weatherSpell && roll(CONFIG.weatherSeed, piece, SALT_WEATHER_STAY, 100) < CONFIG.weatherStay; back++) piece--;
+            let left = roll(CONFIG.weatherSeed, piece, SALT_WEATHER, 100);
+            return WEATHER_IDS.find((id) => (left -= WEATHER[id].chance) < 0);
+        }
+
+        /** When the piece of weather at that time is over: the start of the next one. */
+        const weatherEnd = (at) => (Math.floor(at / CONFIG.weatherMs) + 1) * CONFIG.weatherMs;
+
+        /** When soil that's wet for ms from that time dries, with a drought taking it droughtDry times as fast. */
+        function dryAt(from, ms) {
+            let at = from;
+            let left = ms;
+            for (;;) {
+                const end = weatherEnd(at);
+                const speed = weatherOf(at) === 'drought' ? CONFIG.droughtDry : 1;
+                if (left <= speed * (end - at)) return at + Math.ceil(left / speed);
+                left -= speed * (end - at);
+                at = end;
+            }
+        }
+
+        /** Waters tile i now. Soil that's wetter already, from the rain, stays so. */
+        function water(s, i) {
+            settle(s, i);
+            s.tiles[i].wetUntil = Math.max(s.tiles[i].wetUntil, dryAt(s.time, CONFIG.waterMs));
+        }
+
+        /** The weather's turn at s.time: the start of a piece, or the first move after it stood still. */
+        function weatherTurn(s) {
+            const kind = weatherOf(s.time);
+            const end = weatherEnd(s.time);
+            s.weatherAt = end;
+            if (kind !== 'rain' && kind !== 'sun') return;
+            settleAll(s);
+            if (kind === 'sun') {
+                s.sunUntil = end;
+            } else {
+                const wet = dryAt(end, CONFIG.waterMs);
+                for (const tile of s.tiles) if (tile) tile.wetUntil = Math.max(tile.wetUntil, wet);
+            }
+            s.drones.forEach((drone) => wake(drone, s.time + 1)); // crops can be ripe sooner
         }
 
         // ----- Golden crops
@@ -780,8 +846,7 @@
                     s.fertilisers[id]--;
                     tile.fed = id;
                 } else {
-                    settle(s, i);
-                    tile.wetUntil = s.time + CONFIG.waterMs;
+                    water(s, i);
                 }
                 Object.assign(drone, { tile: i, job, done: s.time });
                 drone.did[job]++;
@@ -900,10 +965,7 @@
                         if (n !== -1 && s.tiles[n].tilled) tiles.push(n);
                     }
                 }
-                for (const n of tiles) {
-                    settle(s, n);
-                    s.tiles[n].wetUntil = s.time + CONFIG.waterMs;
-                }
+                for (const n of tiles) water(s, n);
                 return { tiles };
             },
 
@@ -1195,7 +1257,7 @@
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
-                growthUntil: 0, priceUntil: 0,
+                growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
@@ -1205,6 +1267,7 @@
             openTiles(s);
             openMarket(s);
             nextGolden(s, now);
+            weatherTurn(s);
             return s;
         }
 
@@ -1216,26 +1279,29 @@
         }
 
         /**
-         * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the drones
-         * and the market (with the Auto Trader after each round) do. The drones and the golden crops change the same tiles,
-         * and the Auto Trader the silo, seeds and fertiliser the drones use, so they all take turns in the order they
-         * happen. At the same moment the drones go before the market.
+         * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the drones,
+         * the market (with the Auto Trader after each round) and the weather do. The drones and the golden crops change the
+         * same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather how fast the crops grow,
+         * so they all take turns in the order they happen. At the same moment the drones go first, then the market.
          */
         function advance(s, to) {
             for (;;) {
                 const n = nextDrone(s, to);
                 const droneAt = n === -1 ? Infinity : s.drones[n].next;
                 const roundAt = s.roundAt <= Math.min(to, s.lastAction + CONFIG.marketAwayMs) ? s.roundAt : Infinity;
-                const at = Math.min(droneAt, roundAt);
+                const weatherAt = s.weatherAt <= Math.min(to, s.lastAction + CONFIG.weatherAwayMs) ? s.weatherAt : Infinity;
+                const at = Math.min(droneAt, roundAt, weatherAt);
                 goldensBy(s, at === Infinity ? to : at);
                 if (at === Infinity) break;
                 s.time = at;
-                if (droneAt <= roundAt) {
+                if (droneAt === at) {
                     droneTurn(s, n);
-                } else {
+                } else if (roundAt === at) {
                     marketRound(s);
                     contractRound(s);
                     trade(s);
+                } else {
+                    weatherTurn(s);
                 }
             }
             s.time = Math.max(s.time, to);
@@ -1262,6 +1328,7 @@
             }
             if (s.time - s.lastAction > CONFIG.goldenAwayMs && !s.golden && s.goldenAt <= s.time) nextGolden(s, s.time); // back again
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
+            if (s.weatherAt <= s.time) weatherTurn(s); // and so did the weather
             s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and a new shift starts
             s.lastAction = s.time;
             if (isTap) s.tapTime = tapTime;
@@ -1295,7 +1362,7 @@
         return {
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
-            needs, grownAt, ripeAt, isRipe, hasWeeds, cropFor, fertiliserFor,
+            needs, grownAt, ripeAt, isRipe, hasWeeds, cropFor, fertiliserFor, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
