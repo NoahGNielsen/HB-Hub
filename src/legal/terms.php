@@ -312,7 +312,9 @@ function termsNumber(int $number): string
                                 Tager du en kontrakt, som kræver en købt Truck, får du en del af mønterne på forskud. Bryder du den før
                                 tid, koster det en bøde i spillets mønter. Den løber ud, mens markedet bevæger sig, også når spillet er
                                 lukket, men højst 1 time efter din sidste handling, og så bliver forskuddet trukket tilbage. Det, du har
-                                leveret til en kontrakt, der løber ud eller bliver brudt, får du ikke tilbage.
+                                leveret til en kontrakt, der løber ud eller bliver brudt, får du ikke tilbage, og dit omdømme hos
+                                fabrikken falder. Dit omdømme hos en fabrik falder også af sig selv, når du ikke har gennemført en
+                                kontrakt for den i et stykke tid, mens markedet bevæger sig.
                                 Serveren spiller dine handlinger igennem igen, og det, der ikke kunne være sket, tæller ikke. Fremskridt,
                                 der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet
                                 har ingen værdi uden for det og kan ikke veksles til chips. Priser og regler kan ændres, efterhånden som

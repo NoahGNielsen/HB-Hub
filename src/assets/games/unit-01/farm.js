@@ -1436,11 +1436,13 @@
     // Contracts ('truck' in the shop, see "Contracts" in farmRules.js): its button by the Market shows once the truck is
     // bought. Its popup has a list of rows like the shops': one for each contract to choose from, with a Take button, or only
     // the one the player took, with how much is in, how long it has left, and Deliver and Break. While there are neither, it
-    // has one that says when the next ones come. Only written while the popup is open
+    // has one that says when the next ones come. Under it, a row for each factory with its reputation (see "Reputation" in
+    // farmRules.js): a bar, what it does to its contracts and when it falls. Only written while the popup is open
 
     const CONTRACT_BUTTONS = { offer: [['a', 'Take']], taken: [['y', 'Deliver'], ['n', 'Break']], wait: [] }; // [move, label] in each kind of row
 
     let missedBefore = null; // how many contracts had run out the last time render() looked, to tell when one does
+    let lastFactory = null; // the factory of the contract render() last saw, to name it when it has run out
 
     /** When the market's round number `round` is, as far as can be told now: null while the market stands still. */
     function roundTime(round, now) {
@@ -1453,6 +1455,12 @@
             .map((id) => `${got ? `${number(got[id])}/` : ''}${number(wants[id])} ${CROPS[id].name.toLowerCase()}`));
     }
 
+    /** Thousandths as a percent, rounded down, so a reputation is only 100% when it's full. */
+    const percentDown = (thousandths) => `${Math.floor(thousandths / 10)}%`;
+
+    /** What a contract from factory n running out did to its reputation, for the messages, or nothing when it isn't known. */
+    const ranOut = (n) => (n === null || n === undefined ? '' : ` Your reputation with ${CONFIG.factories[n].name} is ${percentDown(R.reputation(state, n))} now.`);
+
     /** Whether the silo has anything that contract still needs. */
     const canDeliver = ({ wants, got }) => Object.keys(wants).some((id) => got[id] < wants[id] && state.silo[id] > 0);
 
@@ -1460,13 +1468,14 @@
         const contract = kind === 'a' ? state.offers[n] : state.contract;
         if (!contract) return;
         const name = CONFIG.factories[contract.factory].name; // as the Market's tables call them
-        if (kind === 'n' && !confirm(`Break the contract from ${name}? It costs a fine of ${plural(R.contractFine(contract), 'coin')}, and what you delivered is gone.`)) return;
+        if (kind === 'n' && !confirm(`Break the contract from ${name}? It costs a fine of ${plural(R.contractFine(contract), 'coin')} and takes ${percentDown(CONFIG.reputationLoss)} off your reputation there, and what you delivered is gone.`)) return;
         const result = act(...(kind === 'a' ? [kind, n] : [kind]));
+        const known = () => percentDown(R.reputation(state, contract.factory)); // after the move
         if (result && kind === 'a') say(`You took the contract from ${name} and got ${plural(result.coins, 'coin')} upfront.`);
-        if (result && kind === 'n') say(`You broke the contract from ${name} and paid a fine of ${plural(-result.coins, 'coin')}. New ones come in a few minutes.`);
+        if (result && kind === 'n') say(`You broke the contract from ${name} and paid a fine of ${plural(-result.coins, 'coin')}. Your reputation there fell to ${known()}. New ones come in a few minutes.`);
         if (result && kind === 'y') {
             const gave = LIST.format(Object.keys(CROPS).filter((id) => result.gave[id]).map((id) => `${number(result.gave[id])} ${CROPS[id].name.toLowerCase()}`));
-            if (result.isDone) say(`The contract from ${name} is done! You got the last ${plural(result.coins, 'coin')}.`);
+            if (result.isDone) say(`The contract from ${name} is done! You got the last ${plural(result.coins, 'coin')}, and your reputation there is ${known()} now.`);
             else say(`You delivered ${gave} to ${name}.`);
         }
         render();
@@ -1496,7 +1505,7 @@
         write(row, {
             'farm-item-name': name,
             'farm-pack-own': `Pays ${plural(offer.pays, 'coin')}`,
-            'farm-item-text': `${contractText(offer)} · ${number(R.contractUpfront(offer))} upfront`,
+            'farm-item-text': `${contractText(offer)} · ${number(R.contractUpfront(offer))} upfront · ${plural(offer.rounds, 'minute')}`,
         });
         row.querySelector('button').setAttribute('aria-label', `Take the contract from ${name} for ${contractText(offer)}`);
     }
@@ -1526,12 +1535,47 @@
         });
     }
 
+    /** A factory's reputation row: its picture, name and number, what it does, and the bar under them. key: "reputation:" and the factory. */
+    function makeReputationRow(key) {
+        const n = Number(key.split(':')[1]);
+        const row = make('div', '', 'farm-pack-row farm-reputation-row');
+        row.append(icon(CONFIG.factories[n].icon), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        const bar = make('div', '', 'farm-bar');
+        bar.setAttribute('aria-hidden', 'true'); // the number says it
+        bar.append(make('div', '', 'farm-bar-fill'));
+        row.append(bar);
+        return row;
+    }
+
+    function writeReputation(row, n, now) {
+        const known = R.reputation(state, n);
+        const [was, at] = state.reputation[n];
+        const pay = CONFIG.contractPay + Math.floor(known * CONFIG.reputationPay / 1000);
+        const bigger = Math.floor(known * CONFIG.reputationSize / 1000);
+        const does = bigger >= 10 ? `Contracts ${percentDown(bigger)} bigger and longer, paying ${percentDown(pay)}` : `Contracts paying ${percentDown(pay)}`;
+        let falls = ''; // nothing to fall from at 0
+        if (known > 0) {
+            const fallsAt = state.rounds < at ? roundTime(at + 1, now) : null; // the first round it's lower after
+            const emptyAt = roundTime(at + Math.ceil(was * CONFIG.reputationFall / 1000), now);
+            if (emptyAt === null) falls = ' · waits with the market';
+            else if (fallsAt !== null) falls = ` · starts falling in ${duration(fallsAt - now)}`;
+            else falls = ` · empty in ${duration(emptyAt - now)}`;
+        }
+        write(row, {
+            'farm-item-name': CONFIG.factories[n].name,
+            'farm-pack-own': percentDown(known),
+            'farm-item-text': does + falls,
+        });
+        row.querySelector('.farm-bar-fill').style.width = `${known / 10}%`;
+    }
+
     function renderContracts() {
         const hasTruck = R.has(state, 'truck') > 0;
         find('contracts-open').hidden = !hasTruck;
         const { done, missed, broken, got, fines } = state.contracted;
-        if (missedBefore !== null && missed > missedBefore) toast('Your contract ran out, and what you got upfront was paid back.');
+        if (missedBefore !== null && missed > missedBefore) toast(`Your contract ran out, and what you got upfront was paid back.${ranOut(lastFactory)}`);
         missedBefore = missed;
+        lastFactory = state.contract?.factory ?? lastFactory;
         if (!find('contracts').closest('dialog').open || !hasTruck) return;
         const now = clock();
         const { offers, contract } = state;
@@ -1546,6 +1590,8 @@
             else if (offers.length) writeOffer(row, offers[Number(key.split(':')[1])]);
             else writeNoContract(row, now);
         });
+        fillList(find('contracts-reputation'), CONFIG.factories.map((factory, n) => `reputation:${n}`), makeReputationRow,
+            (row, key) => writeReputation(row, Number(key.split(':')[1]), now));
     }
 
     const sell = (id) => act('v', id, state.silo[id]);
@@ -2293,6 +2339,7 @@
         const before = { ...state.droneDone };
         const traded = { ...state.traded };
         const { missed } = state.contracted;
+        const factory = state.contract?.factory;
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
         const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered']]
@@ -2301,7 +2348,7 @@
         const [sold, got, spent] = ['sold', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);
         const deals = [sold ? `sold ${plural(sold, 'crop')} for ${plural(got, 'coin')}` : '', spent ? `spent ${plural(spent, 'coin')} on seeds and fertiliser` : ''].filter(Boolean);
         const trader = deals.length ? ` Your Auto Trader ${LIST.format(deals)}.` : '';
-        const contracts = state.contracted.missed > missed ? ' Your contract ran out, and what you got upfront was paid back.' : '';
+        const contracts = state.contracted.missed > missed ? ` Your contract ran out, and what you got upfront was paid back.${ranOut(factory)}` : '';
         const ripe = state.tiles.filter((tile, i) => tile && R.isRipe(state, i, now)).length;
         const growing = state.tiles.filter((tile) => tile && tile.crop !== null).length - ripe;
         let waiting = 'Your soil is ready for something new.';

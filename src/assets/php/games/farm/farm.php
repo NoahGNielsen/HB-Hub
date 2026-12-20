@@ -197,6 +197,19 @@ const HBHUB_FARM_CONTRACT_UPFRONT = 150;
 const HBHUB_FARM_CONTRACT_FINE = 450;
 const HBHUB_FARM_CONTRACT_ROUNDS = 45;
 const HBHUB_FARM_CONTRACT_WAIT = [2, 6];
+// Reputation: each factory has its own, in thousandths of a full one, and its contracts grow with it (see "Reputation" in
+// farmRules.js). Each contract done for a factory adds REPUTATION_STEP, and breaking one or letting it run out takes off
+// REPUTATION_LOSS. After REPUTATION_WAIT rounds without a contract done for it (8 hours of play, as the rounds stand still
+// with the market), it falls by a full one in REPUTATION_FALL rounds (12 hours), so half full is empty in 6. At full, its
+// contracts ask for REPUTATION_SIZE thousandths more of each crop and last that much longer, and pay REPUTATION_PAY
+// thousandths of the usual price more, in between as far as it's full. The 8 and 12 hours are the owner's, the rest are
+// first picks, not tuned with the sim.
+const HBHUB_FARM_REPUTATION_STEP = 100;
+const HBHUB_FARM_REPUTATION_LOSS = 200;
+const HBHUB_FARM_REPUTATION_WAIT = 480;
+const HBHUB_FARM_REPUTATION_FALL = 720;
+const HBHUB_FARM_REPUTATION_SIZE = 1000;
+const HBHUB_FARM_REPUTATION_PAY = 700;
 
 // The order the goal on the page goes through the shop: [what, which one of them]
 const HBHUB_FARM_GOALS = [
@@ -428,6 +441,12 @@ function hbHubFarmConfig(): array
         'contractFine' => HBHUB_FARM_CONTRACT_FINE,
         'contractRounds' => HBHUB_FARM_CONTRACT_ROUNDS,
         'contractWait' => HBHUB_FARM_CONTRACT_WAIT,
+        'reputationStep' => HBHUB_FARM_REPUTATION_STEP,
+        'reputationLoss' => HBHUB_FARM_REPUTATION_LOSS,
+        'reputationWait' => HBHUB_FARM_REPUTATION_WAIT,
+        'reputationFall' => HBHUB_FARM_REPUTATION_FALL,
+        'reputationSize' => HBHUB_FARM_REPUTATION_SIZE,
+        'reputationPay' => HBHUB_FARM_REPUTATION_PAY,
         'seedsAtOnce' => HBHUB_FARM_SEEDS_AT_ONCE,
         'waterMs' => HBHUB_FARM_WATER_MS,
         'weeds' => HBHUB_FARM_WEEDS,
@@ -1225,7 +1244,7 @@ function hbHubFarmContractCrops(array $state, int $n): array
 
 /**
  * Draws a contract: from a factory that has crops to ask for (wheat is always open, so there is one), with 1 to
- * HBHUB_FARM_CONTRACT_KINDS of them.
+ * HBHUB_FARM_CONTRACT_KINDS of them, as big, as long and as well paid as that factory's reputation makes it.
  */
 function hbHubFarmNewOffer(array &$state): array
 {
@@ -1236,17 +1255,20 @@ function hbHubFarmNewOffer(array &$state): array
     $kinds = 1 + hbHubFarmRoll($state['seed'], $made, HBHUB_FARM_SALT_CONTRACT_KINDS, min(HBHUB_FARM_CONTRACT_KINDS, count($crops)));
     [$cols, $rows] = HBHUB_FARM_SIZES[hbHubFarmHas($state, 'land')];
     [$least, $most] = HBHUB_FARM_CONTRACT_TILES;
+    $known = hbHubFarmReputation($state, $n);
+    $big = 1000 + intdiv($known * HBHUB_FARM_REPUTATION_SIZE, 1000); // thousandths of a contract with no reputation
     $wants = [];
     $worth = 0;
     for ($k = 0; $k < $kinds; $k++) {
         $luck = $made * HBHUB_FARM_CONTRACT_KINDS + $k;
         $id = array_splice($crops, hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_CONTRACT_CROP, count($crops)), 1)[0];
-        $tiles = max(1, intdiv($cols * $rows * ($least + hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_CONTRACT_SIZE, $most - $least + 1)), 1000));
+        $tiles = max(1, intdiv($cols * $rows * ($least + hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_CONTRACT_SIZE, $most - $least + 1)) * $big, 1000000));
         ['count' => [$fewest, $mostCount], 'sells' => $sells] = HBHUB_FARM_CROPS[$id];
         $wants[$id] = $tiles * intdiv($fewest + $mostCount, 2);
         $worth += $sells * $wants[$id];
     }
-    return ['factory' => $n, 'wants' => $wants, 'pays' => intdiv($worth * HBHUB_FARM_CONTRACT_PAY, 1000)];
+    $pay = HBHUB_FARM_CONTRACT_PAY + intdiv($known * HBHUB_FARM_REPUTATION_PAY, 1000);
+    return ['factory' => $n, 'wants' => $wants, 'pays' => intdiv($worth * $pay, 1000), 'rounds' => intdiv(HBHUB_FARM_CONTRACT_ROUNDS * $big, 1000)];
 }
 
 /**
@@ -1308,11 +1330,36 @@ function hbHubFarmContractRound(array &$state): void
         if ($state['contract']['until'] <= $state['rounds']) {
             $state['coins'] = max(0, $state['coins'] - hbHubFarmContractUpfront($state['contract']));
             $state['contracted']['missed']++;
+            hbHubFarmReputationAdd($state, $state['contract']['factory'], -HBHUB_FARM_REPUTATION_LOSS);
             hbHubFarmContractOver($state);
         }
     } elseif ($state['offers'] === [] && $state['offersAt'] <= $state['rounds']) {
         hbHubFarmNewOffers($state);
     }
+}
+
+/**
+ * How full factory $n's reputation is now, in thousandths of a full one: what it was from its round at on (the round it
+ * starts falling at, or the last time it changed), less what it has fallen since.
+ */
+function hbHubFarmReputation(array $state, int $n): int
+{
+    [$was, $at] = $state['reputation'][$n];
+    return max(0, $was - intdiv(max(0, $state['rounds'] - $at) * 1000, HBHUB_FARM_REPUTATION_FALL));
+}
+
+/**
+ * Adds $by to factory $n's reputation (under 0 takes it off), from what it is now. Going up is a contract done for it, so
+ * it waits HBHUB_FARM_REPUTATION_WAIT rounds again before it falls. Going down keeps what's left of that wait, or it
+ * falls on from the new number.
+ */
+function hbHubFarmReputationAdd(array &$state, int $n, int $by): void
+{
+    $now = hbHubFarmReputation($state, $n);
+    $at = $state['reputation'][$n][1];
+    $state['reputation'][$n] = $by > 0
+        ? [min(1000, $now + $by), $state['rounds'] + HBHUB_FARM_REPUTATION_WAIT]
+        : [max(0, $now + $by), max($at, $state['rounds'])];
 }
 
 /**
@@ -2102,7 +2149,7 @@ function hbHubFarmMoveTakeContract(array &$state, mixed $n): ?string
     if ($offer === null) {
         return 'noOffer';
     }
-    $state['contract'] = $offer + ['got' => array_fill_keys(array_keys($offer['wants']), 0), 'until' => $state['rounds'] + HBHUB_FARM_CONTRACT_ROUNDS];
+    $state['contract'] = $offer + ['got' => array_fill_keys(array_keys($offer['wants']), 0), 'until' => $state['rounds'] + $offer['rounds']];
     $state['offers'] = [];
     $state['coins'] += hbHubFarmContractUpfront($offer);
     return null;
@@ -2139,6 +2186,7 @@ function hbHubFarmMoveDeliver(array &$state): ?string
         $state['coins'] -= hbHubFarmContractUpfront($contract); // paid when it was taken
         $state['contracted']['done']++;
         $state['contracted']['got'] += $contract['pays'];
+        hbHubFarmReputationAdd($state, $contract['factory'], HBHUB_FARM_REPUTATION_STEP);
         hbHubFarmContractOver($state);
     }
     return null;
@@ -2159,6 +2207,7 @@ function hbHubFarmMoveBreakContract(array &$state): ?string
     $state['coins'] -= $fine;
     $state['contracted']['broken']++;
     $state['contracted']['fines'] += $fine;
+    hbHubFarmReputationAdd($state, $state['contract']['factory'], -HBHUB_FARM_REPUTATION_LOSS);
     hbHubFarmContractOver($state);
     return null;
 }
@@ -2210,6 +2259,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
+        'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]),
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
     ];
     hbHubFarmOpenTiles($state);
@@ -2389,6 +2439,8 @@ function hbHubFarmNormalize(array $saved): array
     }
     $state['traded'] += $new['traded']; // and what's new that the Auto Trader counts
     $state['contracted'] = array_intersect_key($state['contracted'], $new['contracted']) + $new['contracted']; // and the contracts
+    $state['offers'] = array_map(static fn (array $offer): array => $offer + ['rounds' => HBHUB_FARM_CONTRACT_ROUNDS], $state['offers']); // drawn before reputation
+    $state['reputation'] += $new['reputation']; // and factories that are new
     foreach ($new['stores'] as $n => $store) { // and the crops each factory uses now
         $state['stores'][$n] = array_intersect_key($state['stores'][$n], $store) + $store;
         foreach ($store as $id => $one) { // and what's new about each

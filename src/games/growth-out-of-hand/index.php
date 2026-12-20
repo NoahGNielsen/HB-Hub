@@ -309,7 +309,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The factories' orders, once the Truck is bought (see "Contracts" in farmRules.js): the ones to choose from, or the one that was taken -->
+        <!-- The factories' orders, once the Truck is bought (see "Contracts" in farmRules.js): the ones to choose from, or the one that was taken, and each factory's reputation -->
         <dialog class="games-dialog farm-popup" data-farm-popup="contracts" aria-labelledby="farm-contracts-title">
             <div class="farm-popup-body">
                 <div class="farm-popup-head">
@@ -317,25 +317,36 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
                 </div>
                 <p>
-                    The factories order crops from you here, and pay <?= intdiv(HBHUB_FARM_CONTRACT_PAY, 10) ?>% of their usual
-                    price for them, whatever the market pays. Choose one of <?= HBHUB_FARM_CONTRACT_OFFERS ?> contracts. You get
+                    The factories order crops from you here, and pay at least <?= intdiv(HBHUB_FARM_CONTRACT_PAY, 10) ?>% of their
+                    usual price for them, whatever the market pays. Choose one of <?= HBHUB_FARM_CONTRACT_OFFERS ?> contracts. You get
                     <?= intdiv(HBHUB_FARM_CONTRACT_UPFRONT, 10) ?>% of the money upfront, and the rest once all of it is
                     delivered from your silo, a bit at a time if you want.
                 </p>
                 <p>
-                    You have one contract at a time, for <?= HBHUB_FARM_CONTRACT_ROUNDS ?> minutes. Breaking it costs a fine of
+                    You have one contract at a time, for <?= HBHUB_FARM_CONTRACT_ROUNDS ?> minutes or more. Breaking it costs a fine of
                     <?= intdiv(HBHUB_FARM_CONTRACT_FINE, 10) ?>% of what it pays in all. If it runs out, you only pay back what
                     you got upfront. Either way, what you delivered is gone. New ones come
                     <?= HBHUB_FARM_CONTRACT_WAIT[0] ?>-<?= HBHUB_FARM_CONTRACT_WAIT[1] ?> minutes after a contract ends.
                 </p>
                 <p>
-                    Like the market, contracts stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
-                    move. The Auto Trader doesn't sell what yours still needs.
+                    Each factory has its own reputation. Every contract you do for one adds
+                    <?= intdiv(HBHUB_FARM_REPUTATION_STEP, 10) ?>%, and the higher it is, the bigger and better paid its
+                    contracts get: at 100% they're <?= intdiv(HBHUB_FARM_REPUTATION_SIZE, 10) ?>% bigger, last that much longer
+                    and pay <?= intdiv(HBHUB_FARM_CONTRACT_PAY + HBHUB_FARM_REPUTATION_PAY, 10) ?>%. Breaking one or letting it run
+                    out takes <?= intdiv(HBHUB_FARM_REPUTATION_LOSS, 10) ?>% off. After
+                    <?= intdiv(HBHUB_FARM_REPUTATION_WAIT, 60) ?> hours of play without a contract done for a factory, its
+                    reputation starts falling, from 100% to empty in <?= intdiv(HBHUB_FARM_REPUTATION_FALL, 60) ?> hours.
+                </p>
+                <p>
+                    Like the market, contracts and reputation stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour
+                    after your last move. The Auto Trader doesn't sell what yours still needs.
                 </p>
                 <p class="farm-popup-coins">In the silo: <span data-farm-contracts-silo></span></p>
                 <h3 class="farm-market-title" data-farm-contracts-title></h3>
                 <ul class="farm-list" data-farm-contracts></ul>
                 <p class="casino-hint" data-farm-contracts-done></p>
+                <h3 class="farm-market-title">Reputation</h3>
+                <ul class="farm-list" data-farm-contracts-reputation></ul>
             </div>
         </dialog>
 

@@ -702,6 +702,18 @@
   grid-column: 2 / 4;
 }
 
+/* A factory's reputation in Contracts: its bar under the text, in the buttons' colour as the row has the usual one, and the
+   icon in the middle of all three lines */
+.farm-reputation-row .farm-bar {
+  margin-top: 4px;
+  grid-column: 2 / 4;
+  background: color-mix(in srgb, var(--text) 10%, var(--background));
+}
+
+.farm-reputation-row .farm-icon {
+  grid-row: 1 / 4;
+}
+
 .farm-packs {
   grid-area: 1 / 4 / 3 / 5;
   display: flex;

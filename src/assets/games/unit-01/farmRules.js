@@ -36,7 +36,8 @@
 //   dronesMade: how many have been bought, also the sold ones. droneDone: {job: how many times the drones have done it}. chargers: the
 //   charging stations bought, in the order they were (see "Drones")
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
-//   contracts to choose from, the one the player took and what came of them (see "Contracts")
+//   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
+//   factory's, [thousandths of a full one, the round it falls from] (see "Reputation")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
@@ -513,10 +514,11 @@
         }
 
         // ----- Contracts ('truck' in the shop; the numbers are explained at HBHUB_FARM_CONTRACT_OFFERS in farm.php). With
-        // the truck, the factories offer contractOffers contracts at a time, s.offers, each {factory, wants, pays}: the
-        // factory's number, {crop: how many it orders} and the coins it pays in all. They stay until the player takes one
-        // of them (the move "a"): it becomes s.contract, with {got, until} more: {crop: how many have been delivered} and
-        // the round of the market it runs out at, the others are gone, and contractUpfront of its coins are paid at once.
+        // the truck, the factories offer contractOffers contracts at a time, s.offers, each {factory, wants, pays, rounds}:
+        // the factory's number, {crop: how many it orders}, the coins it pays in all and how many rounds it lasts. They stay
+        // until the player takes one of them (the move "a"): it becomes s.contract, with {got, until} more: {crop: how many
+        // have been delivered} and the round of the market it runs out at, the others are gone, and contractUpfront of its
+        // coins are paid at once.
         // The player delivers from the silo (the move "y"), as much as there is, so it can be filled bit by bit, and the
         // rest is paid once got is all of wants. Breaking it (the move "n") costs contractFine, and one that runs out only
         // has to pay back the upfront part. Either way what was delivered is gone. After it's over, s.offersAt is the round
@@ -524,11 +526,38 @@
         // stands still with the market. The Auto Trader doesn't sell what the contract still needs. s.contracted counts
         // them: {made, done, missed, broken, got: coins from the done ones, fines: coins paid for the broken ones}, where
         // made is how many have been drawn, which a new one's luck is worked out from.
+        //
+        // Reputation (the numbers are explained at HBHUB_FARM_REPUTATION_STEP in farm.php): each factory has its own,
+        // s.reputation[n] = [was, at]: how full it was, in thousandths, from round at on, the round it starts falling at
+        // (or the last time it went down, when it was already falling). It goes up with each contract done for that
+        // factory, and down when one of its contracts is broken or runs out. Its contracts are drawn bigger, longer and
+        // better paid the fuller it is, so an offer keeps what it was drawn with. As it's counted in rounds, it stands
+        // still with the market.
+
+        /** How full factory n's reputation is now, in thousandths of a full one: what it was from round at on, less what it has fallen since. */
+        function reputation(s, n) {
+            const [was, at] = s.reputation[n];
+            return Math.max(0, was - Math.floor(Math.max(0, s.rounds - at) * 1000 / CONFIG.reputationFall));
+        }
+
+        /**
+         * Adds by to factory n's reputation (under 0 takes it off), from what it is now. Going up is a contract done for
+         * it, so it waits reputationWait rounds again before it falls. Going down keeps what's left of that wait, or it
+         * falls on from the new number.
+         */
+        function addReputation(s, n, by) {
+            const now = reputation(s, n);
+            const at = s.reputation[n][1];
+            s.reputation[n] = by > 0 ? [Math.min(1000, now + by), s.rounds + CONFIG.reputationWait] : [Math.max(0, now + by), Math.max(at, s.rounds)];
+        }
 
         /** The crops a contract from factory n can ask for now, in the order it uses them: the ones the player can plant that aren't too slow. */
         const contractCrops = (s, n) => CONFIG.factories[n].uses.filter((id) => isUnlocked(s, id) && CROPS[id].grow <= CONFIG.contractGrowMost);
 
-        /** Draws a contract: from a factory that has crops to ask for (wheat is always open, so there is one), with 1 to contractKinds of them. */
+        /**
+         * Draws a contract: from a factory that has crops to ask for (wheat is always open, so there is one), with 1 to
+         * contractKinds of them, as big, as long and as well paid as that factory's reputation makes it.
+         */
         function newOffer(s) {
             const made = s.contracted.made++;
             const factories = CONFIG.factories.flatMap((factory, n) => (contractCrops(s, n).length ? [n] : []));
@@ -537,17 +566,20 @@
             const kinds = 1 + roll(s.seed, made, SALT_CONTRACT_KINDS, Math.min(CONFIG.contractKinds, crops.length));
             const [cols, rows] = size(s);
             const [least, most] = CONFIG.contractTiles;
+            const known = reputation(s, n);
+            const big = 1000 + Math.floor(known * CONFIG.reputationSize / 1000); // thousandths of a contract with no reputation
             const wants = {};
             let worth = 0;
             for (let k = 0; k < kinds; k++) {
                 const luck = made * CONFIG.contractKinds + k;
                 const [id] = crops.splice(roll(s.seed, luck, SALT_CONTRACT_CROP, crops.length), 1);
-                const tiles = Math.max(1, Math.floor(cols * rows * (least + roll(s.seed, luck, SALT_CONTRACT_SIZE, most - least + 1)) / 1000));
+                const tiles = Math.max(1, Math.floor(cols * rows * (least + roll(s.seed, luck, SALT_CONTRACT_SIZE, most - least + 1)) * big / 1000000));
                 const { count: [fewest, mostCount], sells } = CROPS[id];
                 wants[id] = tiles * Math.floor((fewest + mostCount) / 2);
                 worth += sells * wants[id];
             }
-            return { factory: n, wants, pays: Math.floor(worth * CONFIG.contractPay / 1000) };
+            const pay = CONFIG.contractPay + Math.floor(known * CONFIG.reputationPay / 1000);
+            return { factory: n, wants, pays: Math.floor(worth * pay / 1000), rounds: Math.floor(CONFIG.contractRounds * big / 1000) };
         }
 
         /**
@@ -589,6 +621,7 @@
                 if (s.contract.until > s.rounds) return;
                 s.coins = Math.max(0, s.coins - contractUpfront(s.contract));
                 s.contracted.missed++;
+                addReputation(s, s.contract.factory, -CONFIG.reputationLoss);
                 contractOver(s);
             } else if (!s.offers.length && s.offersAt <= s.rounds) {
                 newOffers(s);
@@ -1123,7 +1156,7 @@
             a(s, n) {
                 const offer = Number.isInteger(n) ? s.offers[n] : undefined;
                 if (!offer) return no('noOffer');
-                s.contract = { ...offer, got: Object.fromEntries(Object.keys(offer.wants).map((id) => [id, 0])), until: s.rounds + CONFIG.contractRounds };
+                s.contract = { ...offer, got: Object.fromEntries(Object.keys(offer.wants).map((id) => [id, 0])), until: s.rounds + offer.rounds };
                 s.offers = [];
                 s.coins += contractUpfront(offer);
                 return { coins: contractUpfront(offer) };
@@ -1150,6 +1183,7 @@
                 s.coins -= contractUpfront(contract); // paid when it was taken
                 s.contracted.done++;
                 s.contracted.got += contract.pays;
+                addReputation(s, contract.factory, CONFIG.reputationStep);
                 contractOver(s);
                 return { gave, isDone, coins: contract.pays - contractUpfront(contract) };
             },
@@ -1162,6 +1196,7 @@
                 s.coins -= fine;
                 s.contracted.broken++;
                 s.contracted.fines += fine;
+                addReputation(s, s.contract.factory, -CONFIG.reputationLoss);
                 contractOver(s);
                 return { coins: -fine };
             },
@@ -1200,6 +1235,7 @@
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, missed: 0, broken: 0, got: 0, fines: 0 },
+                reputation: CONFIG.factories.map(() => [0, 0]),
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
             openTiles(s);
@@ -1297,7 +1333,7 @@
             has, size, beside, sprinkled, isWet, sprinklersSpare,
             needs, grownAt, ripeAt, isRipe, hasWeeds, cropFor, fertiliserFor,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
-            droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine,
+            droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };
