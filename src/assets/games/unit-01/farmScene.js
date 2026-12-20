@@ -84,12 +84,12 @@
     const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
         waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6',
     };
-    const DRONE = { // each kind's body and what hangs under it, the same colours as its icon in icons.svg
+    const DRONE = { // each kind's body (when it isn't painted: CONFIG.droneSkins) and what hangs under it, the same colours as its icon in icons.svg
         drone: ['#f0701f', '#c98a4b'], harvestDrone: ['#d9342b', '#b98451'], plantDrone: ['#3f9138', '#c9a06a'],
         tillDrone: ['#e9c46a', '#c3ccd6'], waterDrone: ['#5fa8d6', '#8fd3ff'], weedDrone: ['#8358bd', '#3d6b26'], feedDrone: ['#d93a64', '#e6e2d6'],
     };
     const DRONE_LIFT = 44; // how high the drones hover over a tile, in world pixels
-    const DRONE_MS = 220; // a drone flying to a tile is two thirds of the way there after this long
+    const DRONE_MS = 220; // a drone flying to a tile is two thirds of the way there after this long, and sooner with better blades
     const DRONE_SPEED = 0.4; // but no faster than this, in world pixels a ms: a bit faster than the android walks
     const DRONE_BURST_MS = 600; // the bits for a job fly when the drone is there, or after this long
     const GRAINS = [[-37, 0], [-30, -4], [-29, 5], [37, 0], [30, -4], [29, 5], [-7, -17], [7, -17], [0, -20]]; // where they lie on a tile, out by its corners
@@ -1163,34 +1163,36 @@
         // air around it while others charge there, then lands on the pad with its rotors still, or goes into the barn for
         // the barn's plug. In drone view they're dots, and with still nothing bobs or spins
 
-        let fleet = null; // where each drone is drawn, in the order of s.drones: {x, y, done, job, landed, inside}; null until the first draw
+        let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, job, landed, inside}; null until the first draw
         let flown = 0; // when they last moved
 
-        /** Where drone n hovers over tile i, on the ground: a bit apart from the others, so a few on one tile can be told apart. */
-        function hoverOver(i, n) {
+        /** Where the drone with that number hovers over tile i, on the ground: a bit apart from the others, so a few on one tile can be told apart. */
+        function hoverOver(i, no) {
             const [x, y] = placeOf(i);
-            return [x + Math.cos(n * 2.4) * 12, y + Math.sin(n * 2.4) * 6];
+            return [x + Math.cos(no * 2.4) * 12, y + Math.sin(no * 2.4) * 6];
         }
 
         function flyDrones(s, now, still) {
             const isFirst = fleet === null;
-            fleet ??= [];
-            fleet.length = Math.min(fleet.length, s.drones.length);
+            const before = fleet ?? [];
+            fleet = s.drones.map(({ no }) => before.find((one) => one.no === no)); // one that was sold is gone, and the rest stay where they are
             const ms = Math.min(200, now - flown);
-            const part = still ? 1 : 1 - Math.exp(-ms / DRONE_MS);
             flown = now;
             s.drones.forEach((drone, n) => {
+                const { no } = drone;
+                const quick = 100 / R.droneLevel(drone, 'blades');
+                const part = still ? 1 : 1 - Math.exp(-ms * quick / DRONE_MS);
                 const charging = drone.plug !== -1 && drone.chargeFrom <= now;
-                const [toX, toY] = drone.plug === -1 ? hoverOver(drone.tile, n)
+                const [toX, toY] = drone.plug === -1 ? hoverOver(drone.tile, no)
                     : charging ? plugPlace(s, drone.plug)
-                    : plugPlace(s, drone.plug).map((at, way) => at + [Math.cos(n * 2.4) * 30, Math.sin(n * 2.4) * 14][way]); // in line
+                    : plugPlace(s, drone.plug).map((at, way) => at + [Math.cos(no * 2.4) * 30, Math.sin(no * 2.4) * 14][way]); // in line
                 if (!fleet[n]) {
                     const [x, y] = isFirst || still ? [toX, toY] : place(-2, R.size(s)[1] - 0.9); // the barn's door
-                    fleet[n] = { x, y, done: drone.done, job: null };
+                    fleet[n] = { no, x, y, done: drone.done, job: null };
                 }
                 const one = fleet[n];
                 const far = Math.hypot(toX - one.x, toY - one.y);
-                const step = still ? 1 : Math.min(part, DRONE_SPEED * ms / far || 1);
+                const step = still ? 1 : Math.min(part, DRONE_SPEED * quick * ms / far || 1);
                 one.x += (toX - one.x) * step;
                 one.y += (toY - one.y) * step;
                 const isThere = Math.hypot(toX - one.x, toY - one.y) < 6;
@@ -1211,11 +1213,17 @@
         /** Their shadows, on the ground under them, before the crops are drawn. */
         function drawDroneShadows(now, still) {
             if (isDrone()) return;
-            fleet?.forEach((one, n) => {
+            fleet?.forEach((one) => {
                 if (one.inside) return;
-                const lift = still || one.landed ? 0 : Math.sin(now / 260 + n * 1.7);
+                const lift = still || one.landed ? 0 : Math.sin(now / 260 + one.no * 1.7);
                 p.blob(one.x, one.y, 13 - lift, 5.5 - lift * 0.4, COLOURS.shadow);
             });
+        }
+
+        /** What a skin has painted on the body, at x, y: stripes over it or spots on it. */
+        function drawMarks({ pattern, mark }, x, y) {
+            if (pattern === 'stripes') for (const [dx, up] of [[-6, 4], [0, 5.2], [6, 4]]) p.line(mark, 2, [x + dx, y - up], [x + dx, y + up]);
+            if (pattern === 'spots') for (const [dx, dy] of [[-4, -3.6], [4, -3.6], [-7, 0], [7, 0], [-4.5, 3.6], [4.5, 3.6]]) p.blob(x + dx, y + dy, 1.5, 1.1, mark);
         }
 
         function drawDrones(s, now, still) {
@@ -1223,14 +1231,16 @@
             s.drones.forEach((drone, n) => {
                 const one = fleet[n];
                 if (one.inside) return; // charging in the barn
-                const [body, under] = DRONE[drone.kind] ?? DRONE.drone;
+                const [own, under] = DRONE[drone.kind] ?? DRONE.drone;
+                const skin = CONFIG.droneSkins[drone.skin]; // undefined for its own colour
+                const body = skin?.body ?? own;
                 if (isDrone()) { // seen from above: a dot at a size that can be found, like the android's hat
                     p.blob(one.x, one.y - 6, 8 * size, 8 * size, COLOURS.android);
                     p.blob(one.x, one.y - 6, 5.5 * size, 5.5 * size, body);
                     return;
                 }
                 const x = one.x;
-                const y = one.landed ? one.y - 12 : one.y - DRONE_LIFT + (still ? 0 : Math.sin(now / 260 + n * 1.7) * 2.5);
+                const y = one.landed ? one.y - 12 : one.y - DRONE_LIFT + (still ? 0 : Math.sin(now / 260 + one.no * 1.7) * 2.5);
                 const turn = still || one.landed ? 0.5 : now / 35 + n;
                 const rotor = ([dx, dy]) => { // an arm out to it, its disc and its blade
                     const [rx, ry] = [x + dx, y + dy - 4];
@@ -1243,6 +1253,7 @@
                 [[0, -7], [-15, 0], [15, 0]].forEach(rotor); // the back three, then the body, then the front one
                 p.box(under, x - 4, y + 3, 8, 6, 2);
                 p.blob(x, y, 9.5, 6, body);
+                if (skin) drawMarks(skin, x, y);
                 p.blob(x - 2.5, y - 2.4, 4.5, 2.2, COLOURS.shine);
                 p.blob(x, y + 2.2, 5, 2.2, COLOURS.visor);
                 p.blob(x + 1.8, y + 2.2, 1.3, 1, COLOURS.water);

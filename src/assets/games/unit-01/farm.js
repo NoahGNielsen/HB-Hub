@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser with their shops, the Drone shop, the Auto Trader, Contracts, the silo, the barn (and throwing things out of it) and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser with their shops, the Drone shop, Your drones, the Auto Trader, Contracts, the silo, the barn (and throwing things out of it) and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -129,6 +129,7 @@
         noWeeds: 'There are no weeds here to pull.',
         noOffer: 'That contract is gone.',
         noContract: 'That contract is gone. New ones come in a few minutes.',
+        noDrone: 'That drone is gone.',
         nothingToDeliver: 'Your silo has none of what the contract still needs.',
     };
 
@@ -835,7 +836,7 @@
     let openDrones = null; // the ones the Drone shop sold the last time it was drawn, to tell about a new one
 
     function buyDrone(id) {
-        const isFirst = state.drones.length === 0;
+        const isFirst = state.dronesMade === 0;
         if (act('r', id)) {
             say(`You got ${aOrAn(DRONES[id].name)}. It starts work in a moment.`);
             if (isFirst) {
@@ -844,6 +845,7 @@
                 if (jobs.includes('p')) how = ' On each tile it plants the crop you last planted there again, with your seeds.';
                 else if (jobs.includes('f')) how = ' On each tile it puts the fertiliser you last put there again after the harvest, from yours.';
                 toast(`Your first drone is at work!${how} It works until ${duration(CONFIG.droneShiftMs)} after your last move, and charges in the barn after ${number(CONFIG.droneCharge)} jobs.`);
+                openTip('drones');
             }
         }
         render();
@@ -867,7 +869,7 @@
         const out = state.drones.filter((drone) => drone.plug === -1);
         const charging = state.drones.filter((drone) => drone.plug !== -1 && drone.chargeFrom <= now).length;
         const waiting = state.drones.length - out.length - charging;
-        const full = out.length ? Math.round(out.reduce((total, drone) => total + drone.charge, 0) / out.length / CONFIG.droneCharge * 100) : 0;
+        const full = out.length ? Math.round(out.reduce((total, drone) => total + drone.charge / R.droneBattery(drone), 0) / out.length * 100) : 0;
         const parts = [
             out.length ? `${plural(out.length, 'drone')} out working, with ${full}% left on average` : '',
             charging ? `${number(charging)} charging` : '',
@@ -927,6 +929,161 @@
         button.title = plural(price, 'coin');
         button.setAttribute('aria-label', `Buy ${aOrAn(name)} for ${plural(price, 'coin')}`);
         if (button.textContent !== label) button.textContent = label;
+    }
+
+    // Your drones: its button by the Market shows while there's a drone. Its popup has a card for each drone, and how the
+    // chosen one is doing, with its upgrades, its skins and selling it (the moves "u", "i" and "z", see "One drone" in
+    // farmRules.js). Only written while it's open
+
+    const UPGRADES = CONFIG.droneUpgrades;
+    const SKINS = CONFIG.droneSkins;
+    const JOBS = [['h', 'Harvested'], ['t', 'Tilled'], ['p', 'Planted'], ['x', 'Weeded'], ['f', 'Fertilised'], ['w', 'Watered']]; // in the order they're shown
+    let chosenDrone = null; // the number of the one that's shown
+
+    const droneName = (drone) => `${DRONES[drone.kind].name} #${drone.no}`;
+    const theDrone = () => state.drones.find((drone) => drone.no === chosenDrone);
+
+    /** 1.5 s: a time that's shorter than duration() can tell apart. */
+    const shortTime = (ms) => `${number(Math.round(ms / 10) / 100)} s`;
+
+    /** A drone's icon, painted in that skin (null for its own colour). */
+    function droneIcon(kind, skin) {
+        const svg = icon(kind);
+        const { body, pattern, mark } = SKINS[skin] ?? {};
+        if (body) svg.style.setProperty('--drone-body', body);
+        if (pattern) {
+            svg.style.setProperty('--drone-mark', mark);
+            svg.append(icon(pattern === 'stripes' ? 'droneStripes' : 'droneSpots').firstChild);
+        }
+        return svg;
+    }
+
+    /**
+     * What a drone is doing: [how full its battery is, 0 to 1, a few words for its card, the line by its picture].
+     */
+    function droneDoing(drone, now) {
+        const { plug, chargeFrom, chargedAt } = drone;
+        if (plug === -1) {
+            const left = drone.charge / R.droneBattery(drone);
+            const isResting = state.lastAction + CONFIG.droneShiftMs <= now;
+            return [left, `${Math.round(left * 100)}%`, isResting ? 'Its shift is over. Your next move starts another.' : 'Out working.'];
+        }
+        const where = plug === 0 ? 'the barn' : `a ${CHARGERS[state.chargers[plug - 1]].name}`;
+        if (chargeFrom > now) return [0, 'In line', `In line to charge in ${where}. Its turn is in ${duration(chargeFrom - now)}.`];
+        if (chargedAt <= now) return [1, '100%', 'Fully charged, and out again in a moment or with your next move.'];
+        const full = (now - chargeFrom) / (chargedAt - chargeFrom);
+        return [full, `Charging ${Math.floor(full * 100)}%`, `Charging in ${where}. Full in ${duration(chargedAt - now)}.`];
+    }
+
+    /** What that level of an upgrade gives the drone. */
+    function upgradeGives(drone, id, level) {
+        const percent = UPGRADES[id].levels[level];
+        if (id === 'battery') return plural(Math.floor(CONFIG.droneCharge * percent / 100), 'job');
+        return shortTime(DRONES[drone.kind].every / 2 * percent / 100);
+    }
+
+    function upgradeText(drone, id) {
+        const level = drone.upgrades[id];
+        const what = { battery: 'on a full battery', blades: 'of flying for each job', tools: 'of work on each job' }[id];
+        const next = level + 1 < UPGRADES[id].levels.length ? `, ${upgradeGives(drone, id, level + 1)} with the next level` : '. That\'s the best there is';
+        return `${upgradeGives(drone, id, level)} ${what}${next}`;
+    }
+
+    function upgradeDrone(id) {
+        const drone = theDrone();
+        if (drone && act('u', drone.no, id)) say(`${droneName(drone)} got: ${UPGRADES[id].name}.`);
+        render();
+    }
+
+    /** skin: null for its own colour. */
+    function paintDrone(skin) {
+        const drone = theDrone();
+        if (drone && drone.skin !== skin && act('i', drone.no, skin)) say(`${droneName(drone)} is painted: ${SKINS[skin]?.name ?? 'its own colour'}.`);
+        render();
+    }
+
+    find('drone-sell').addEventListener('click', () => {
+        const drone = theDrone();
+        if (!drone || !confirm(`Sell ${droneName(drone)} for ${plural(R.droneValue(state, drone), 'coin')}? Its upgrades and its skin go with it.`)) return;
+        const n = state.drones.indexOf(drone);
+        const result = act('z', drone.no);
+        if (result) {
+            say(`You sold ${droneName(drone)} for ${plural(result.coins, 'coin')}.`);
+            chosenDrone = (state.drones[n] ?? state.drones.at(-1))?.no ?? null; // the one after it, so a few can be sold in a row
+        }
+        render();
+    });
+
+    function renderDrones() {
+        find('drones-open').hidden = state.drones.length === 0;
+        const popup = find('drones').closest('dialog');
+        if (!popup.open) return;
+        if (state.drones.length === 0) { // the last one was sold
+            popup.close();
+            return;
+        }
+        const now = clock();
+        const drone = theDrone() ?? state.drones[0];
+        const { kind, no } = drone;
+        chosenDrone = no;
+        put('drones-coins', plural(state.coins, 'coin'));
+        fillList(find('drones'), state.drones.map((one) => `${one.no}:${one.skin}`), (key) => { // painted, it gets a new card with a new picture
+            const one = state.drones.find((other) => other.no === parseInt(key, 10));
+            return makeButton('farm-fertiliser', droneIcon(one.kind, one.skin), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => {
+                chosenDrone = one.no;
+                render();
+            });
+        }, (button, key) => {
+            const one = state.drones.find((other) => other.no === parseInt(key, 10));
+            button.setAttribute('aria-pressed', String(one === drone));
+            write(button, { 'farm-fertiliser-name': droneName(one), 'farm-fertiliser-count': droneDoing(one, now)[1] });
+        });
+
+        const [battery, , doing] = droneDoing(drone, now);
+        fillRows('drone-picture', [[kind, drone.skin]], ([id, skin]) => droneIcon(id, skin));
+        put('drone-name', droneName(drone));
+        put('drone-status', doing);
+        find('drone-fill').style.width = `${battery * 100}%`;
+        const did = JOBS.filter(([job]) => Object.hasOwn(drone.did, job));
+        const full = R.droneBattery(drone);
+        const rows = [
+            ['Jobs done', number(R.sumOf(drone.did))],
+            ...(did.length > 1 ? did.map(([job, label]) => [label, number(drone.did[job])]) : []),
+            ['Last job', drone.job ? `${JOBS.find(([job]) => job === drone.job)[1]} ${duration(now - drone.done)} ago` : 'None yet'],
+            ['Battery', `${number(Math.floor(battery * full))} / ${plural(full, 'job')}`],
+            ['One job takes', shortTime(R.droneEvery(drone))],
+            ['Bought', `after ${playingTime(drone.since)}`],
+        ];
+        fillRows('drone-stats', rows.flat(), (text, n) => make(n % 2 ? 'dd' : 'dt', text));
+
+        fillList(find('drone-upgrades'), Object.keys(UPGRADES), (id) => makePackRow(icon(id), 0, () => UPGRADES[id].name, () => upgradeDrone(id), [1]), (row, id) => {
+            const price = R.upgradeCost(drone, id);
+            const button = row.querySelector('button');
+            write(row, { 'farm-item-name': UPGRADES[id].name, 'farm-pack-own': `Level ${drone.upgrades[id]} of ${UPGRADES[id].costs.length}`, 'farm-item-text': upgradeText(drone, id) });
+            row.querySelector('.farm-packs').hidden = price === null;
+            if (price === null) return;
+            const label = `Buy for ${plural(price, 'coin')}`;
+            button.disabled = state.coins < price;
+            button.title = plural(price, 'coin');
+            button.setAttribute('aria-label', `${label}: ${UPGRADES[id].name} for ${droneName(drone)}`);
+            if (button.textContent !== label) button.textContent = label;
+        });
+
+        const skinOf = (key) => key.split(':')[1] || null;
+        fillList(find('drone-skins'), [null, ...Object.keys(SKINS)].map((skin) => `${kind}:${skin ?? ''}`), (key) => makeButton('farm-fertiliser', droneIcon(kind, skinOf(key)),
+            ['farm-fertiliser-name', 'farm-fertiliser-count'], () => paintDrone(skinOf(key))), (button, key) => {
+            const skin = skinOf(key);
+            const isOn = drone.skin === skin;
+            const cost = SKINS[skin]?.cost ?? 0;
+            button.disabled = !isOn && state.coins < cost;
+            button.setAttribute('aria-pressed', String(isOn));
+            write(button, { 'farm-fertiliser-name': SKINS[skin]?.name ?? 'Own colour', 'farm-fertiliser-count': isOn ? 'On now' : cost ? plural(cost, 'coin') : 'Free' });
+        });
+
+        const percent = R.droneWorth(state, drone);
+        const drops = percent > CONFIG.droneValueLeast ? `It drops 1% for every ${duration(CONFIG.droneValueStepMs)} you play, down to ${CONFIG.droneValueLeast}%.` : 'It doesn\'t drop any more.';
+        put('drone-worth', `It's worth ${percent}% of the ${plural(drone.paid, 'coin')} you paid for it and its upgrades. ${drops}`);
+        put('drone-sell', `Sell for ${plural(R.droneValue(state, drone), 'coin')}`);
     }
 
     // The Auto Trader ('trader' in the shop, see "The Auto Trader" in farmRules.js): its button by the Market shows once
@@ -1390,6 +1547,7 @@
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
         trader: ['Auto Trader: open it by the Market to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'trader'],
+        drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
         truck: ['Truck: open Contracts by the Market and take one of the orders there. You get part of the money right away.', 'contracts', 'contracts'],
     };
     let openTips = []; // the ones to show, the newest first
@@ -1549,6 +1707,7 @@
         renderBarnPopup();
         renderShop();
         renderMarket();
+        renderDrones();
         renderTrader();
         renderContracts();
         renderView();
@@ -1572,7 +1731,7 @@
             return item ? [[item.name + (item.costs.length > 1 ? ` ${count}` : ''), `after ${playingTime(played)}`]] : [];
         });
         const { h, t, p, x, f, w } = state.droneDone;
-        const drones = state.drones.length ? [
+        const drones = state.dronesMade ? [
             ['Harvested by drones', number(h)], ['Tilled by drones', number(t)], ['Planted by drones', number(p)],
             ['Weeded by drones', number(x)], ['Fertilised by drones', number(f)], ['Watered by drones', number(w)],
         ] : [];
@@ -1601,6 +1760,7 @@
             root.querySelector(`[data-farm-popup="${button.dataset.farmOpen}"]`).showModal();
             if (button.dataset.farmOpen === 'market') tipDone('market');
             if (button.dataset.farmOpen === 'trader') tipDone('trader');
+            if (button.dataset.farmOpen === 'drones') tipDone('drones');
             if (button.dataset.farmOpen === 'contracts') tipDone('contracts');
             if (isPlaying) render(); // the Market and the three small shops are only written while they're open
         });

@@ -10,7 +10,7 @@
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
 // the barn, the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
-// Fertiliser shop, Throw out, Drone shop, Market, Auto Trader, Contracts, Stats, Settings, How to play and Playing somewhere else).
+// Fertiliser shop, Throw out, Drone shop, Your drones, Market, Auto Trader, Contracts, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -40,6 +40,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <button type="button" class="casino-btn" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden>Auto Trader</button>
                 <!-- Once the Truck is bought in the shop (renderContracts() in farm.js) -->
                 <button type="button" class="casino-btn" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden>Contracts</button>
+                <!-- Once there's a drone (renderDrones() in farm.js) -->
+                <button type="button" class="casino-btn" data-farm-open="drones" data-farm-hint="drones" data-farm-drones-open aria-haspopup="dialog" data-farm-waits inert hidden>Drones</button>
                 <button type="button" class="casino-btn" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert>Stats</button>
                 <button type="button" class="casino-btn" data-farm-open="settings" aria-haspopup="dialog">Settings</button>
                 <button type="button" class="casino-btn" data-farm-open="help" aria-haspopup="dialog">How to play</button>
@@ -194,7 +196,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     They run on electricity. A full battery does <?= number_format(HBHUB_FARM_DRONE_CHARGE) ?> jobs, and then the
                     drone flies off to charge. The plug in the barn charges one drone at a time, in
                     <?= intdiv(HBHUB_FARM_BARN_CHARGE_MS, 60000) ?> minutes, and the others wait in line. Charging stations
-                    charge more of them at once, and faster.
+                    charge more of them at once, and faster. Once you have a drone, <strong>Drones</strong> at the top of the
+                    page is where you upgrade, paint and sell it.
                 </p>
                 <p data-farm-drone-shift hidden></p>
                 <p data-farm-drone-power hidden></p>
@@ -202,6 +205,34 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <ul class="farm-list" data-farm-drone-shop></ul>
                 <h3 class="farm-popup-subtitle">Charging stations</h3>
                 <ul class="farm-list" data-farm-charger-shop></ul>
+            </div>
+        </dialog>
+
+        <!-- One drone at a time: how it's doing, its upgrades and skins, and selling it (see "One drone" in farmRules.js) -->
+        <dialog class="games-dialog farm-popup" data-farm-popup="drones" aria-labelledby="farm-drones-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-drones-title">Your drones</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p class="farm-popup-coins">You have <span data-farm-drones-coins></span></p>
+                <ul class="farm-fertilisers farm-drones" aria-label="Choose a drone" data-farm-drones></ul>
+                <div class="farm-drone-head">
+                    <div data-farm-drone-picture></div>
+                    <div>
+                        <h3 data-farm-drone-name></h3>
+                        <p data-farm-drone-status></p>
+                    </div>
+                </div>
+                <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-drone-fill></div></div>
+                <dl class="farm-stats farm-drone-stats" data-farm-drone-stats></dl>
+                <h3 class="farm-popup-subtitle">Upgrades</h3>
+                <ul class="farm-list" data-farm-drone-upgrades></ul>
+                <h3 class="farm-popup-subtitle">Skins</h3>
+                <ul class="farm-fertilisers farm-drone-skins" data-farm-drone-skins></ul>
+                <h3 class="farm-popup-subtitle">Sell</h3>
+                <p data-farm-drone-worth></p>
+                <button type="button" class="casino-btn farm-drone-sell" data-farm-drone-sell></button>
             </div>
         </dialog>
 

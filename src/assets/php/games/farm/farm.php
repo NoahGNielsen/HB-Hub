@@ -133,6 +133,37 @@ const HBHUB_FARM_CHARGERS = [
     'fastCharger' => ['name' => 'Fast Charging Station', 'text' => 'Charges one drone at a time, four times as fast as a Charging Station', 'chargeMs' => 120000, 'unlock' => 10000, 'costs' => [8000, 12000, 18000]],
 ];
 
+// What can be done with one drone in the Drones popup (see "One drone" in farmRules.js). The numbers are first picks, not
+// tuned with the sim yet.
+// Upgrades: each is bought one level at a time for that drone only. levels: percent of what a new drone has at level 0, 1,
+// 2...: battery is how many jobs a full one does, blades how long it flies for a job and tools how long it works on it,
+// which are half of its `every` each. costs: what each level costs, in percent of the first price of that kind of drone.
+// The id is also the name of its icon in icons.svg.
+const HBHUB_FARM_DRONE_UPGRADES = [
+    'battery' => ['name' => 'Better Battery', 'levels' => [100, 150, 200, 300], 'costs' => [30, 60, 120]],
+    'blades' => ['name' => 'Faster Blades', 'levels' => [100, 80, 65, 50], 'costs' => [50, 100, 200]],
+    'tools' => ['name' => 'Better Tools', 'levels' => [100, 80, 65, 50], 'costs' => [50, 100, 200]],
+];
+// Selling: a drone is worth START percent of what was paid for it and its upgrades, 1 percent less for each STEP_MS the
+// player has played since it was bought, and never less than LEAST percent. Time away doesn't count. It's always less than
+// was paid, so buying and selling can't make coins.
+const HBHUB_FARM_DRONE_VALUE_START = 80;
+const HBHUB_FARM_DRONE_VALUE_LEAST = 20;
+const HBHUB_FARM_DRONE_VALUE_STEP_MS = 300000;
+// Skins: only how it looks. cost: each time a drone is painted in it (its own colour again is free). body: its colour, and
+// pattern and mark what's painted on it and in which colour: 'stripes' or 'spots', as drawn by farmScene.js and in
+// icons.svg ("droneStripes").
+const HBHUB_FARM_DRONE_SKINS = [
+    'snow' => ['name' => 'Snow', 'cost' => 500, 'body' => '#f1f4f8'],
+    'midnight' => ['name' => 'Midnight', 'cost' => 500, 'body' => '#4a5aa0'],
+    'bubblegum' => ['name' => 'Bubblegum', 'cost' => 500, 'body' => '#f58ac0'],
+    'mint' => ['name' => 'Mint', 'cost' => 500, 'body' => '#7fe0c0'],
+    'bumblebee' => ['name' => 'Bumblebee', 'cost' => 2000, 'body' => '#ffc93c', 'pattern' => 'stripes', 'mark' => '#1b2530'],
+    'ladybird' => ['name' => 'Ladybird', 'cost' => 2000, 'body' => '#e0342b', 'pattern' => 'spots', 'mark' => '#1b2530'],
+    'candyCane' => ['name' => 'Candy Cane', 'cost' => 2000, 'body' => '#f1f4f8', 'pattern' => 'stripes', 'mark' => '#e0342b'],
+    'gold' => ['name' => 'Solid Gold', 'cost' => 25000, 'body' => '#ffd84a', 'pattern' => 'spots', 'mark' => '#fffbe0'],
+];
+
 // The Auto Trader (the shop's 'trader'; see "The Auto Trader" in farmRules.js). Right after each round of the market it
 // sells what's in the silo of every crop that pays at least the player's sellAt percent of its usual price (the hot crop
 // and a golden crop's better prices count, tasty doesn't), one at a time, so it stops once its own selling has taken the
@@ -377,6 +408,11 @@ function hbHubFarmConfig(): array
         'droneCharge' => HBHUB_FARM_DRONE_CHARGE,
         'barnChargeMs' => HBHUB_FARM_BARN_CHARGE_MS,
         'chargers' => HBHUB_FARM_CHARGERS,
+        'droneUpgrades' => HBHUB_FARM_DRONE_UPGRADES,
+        'droneValueStart' => HBHUB_FARM_DRONE_VALUE_START,
+        'droneValueLeast' => HBHUB_FARM_DRONE_VALUE_LEAST,
+        'droneValueStepMs' => HBHUB_FARM_DRONE_VALUE_STEP_MS,
+        'droneSkins' => HBHUB_FARM_DRONE_SKINS,
         'traderKeepMost' => HBHUB_FARM_TRADER_KEEP_MOST,
         'traderPercentMost' => HBHUB_FARM_TRADER_PERCENT_MOST,
         'contractOffers' => HBHUB_FARM_CONTRACT_OFFERS,
@@ -1388,13 +1424,40 @@ function hbHubFarmDroneLook(array $state, array $jobs, int $i, bool $room): stri
 }
 
 /**
+ * What the drone's level of that upgrade gives, in percent of what a new one has.
+ */
+function hbHubFarmDroneLevel(array $drone, string $upgrade): int
+{
+    return HBHUB_FARM_DRONE_UPGRADES[$upgrade]['levels'][$drone['upgrades'][$upgrade]];
+}
+
+/**
+ * How long a job takes the drone: half of it is the flying, which the blades make shorter, and half the work, which the
+ * tools do.
+ */
+function hbHubFarmDroneEvery(array $drone): int
+{
+    $flying = intdiv(HBHUB_FARM_DRONES[$drone['kind']]['every'], 2);
+    $working = HBHUB_FARM_DRONES[$drone['kind']]['every'] - $flying;
+    return intdiv($flying * hbHubFarmDroneLevel($drone, 'blades') + $working * hbHubFarmDroneLevel($drone, 'tools'), 100);
+}
+
+/**
+ * How many jobs its battery does when it's full.
+ */
+function hbHubFarmDroneBattery(array $drone): int
+{
+    return intdiv(HBHUB_FARM_DRONE_CHARGE * hbHubFarmDroneLevel($drone, 'battery'), 100);
+}
+
+/**
  * Moves when drone $n looks for work again to the first time on its beat at or after that time, sooner or later. A drone
  * at a charger isn't woken before its battery is full.
  */
 function hbHubFarmWake(array &$state, int $n, int $time): void
 {
     $drone = $state['drones'][$n];
-    $every = HBHUB_FARM_DRONES[$drone['kind']]['every'];
+    $every = hbHubFarmDroneEvery($drone);
     $at = $drone['plug'] === -1 ? $time : max($time, $drone['chargedAt']);
     $state['drones'][$n]['next'] -= $every * hbHubFarmFloorDiv($drone['next'] - $at, $every);
 }
@@ -1432,7 +1495,8 @@ function hbHubFarmPlugIn(array &$state, int $n): void
 }
 
 /**
- * After a new charger is bought: the drones still in line for one choose again, in the order they'd have started.
+ * After a new charger is bought or a drone is sold: the drones still in line for a charger choose again, in the order
+ * they'd have started.
  */
 function hbHubFarmReplug(array &$state): void
 {
@@ -1452,10 +1516,11 @@ function hbHubFarmReplug(array &$state): void
 function hbHubFarmDroneTurn(array &$state, int $n): void
 {
     if ($state['drones'][$n]['plug'] !== -1) { // back from a charger: hbHubFarmWake() doesn't wake it before it's full
-        $state['drones'][$n] = ['plug' => -1, 'charge' => HBHUB_FARM_DRONE_CHARGE] + $state['drones'][$n];
+        $state['drones'][$n] = ['plug' => -1, 'charge' => hbHubFarmDroneBattery($state['drones'][$n])] + $state['drones'][$n];
     }
     $drone = $state['drones'][$n];
-    ['jobs' => $jobs, 'every' => $every] = HBHUB_FARM_DRONES[$drone['kind']];
+    $jobs = HBHUB_FARM_DRONES[$drone['kind']]['jobs'];
+    $every = hbHubFarmDroneEvery($drone);
     $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
     $until = $state['lastAction'] + HBHUB_FARM_DRONE_SHIFT_MS + 1; // after that it's asleep anyway
     $tiles = count($state['tiles']);
@@ -1487,16 +1552,18 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             $state['tiles'][$i]['wetUntil'] = $state['time'] + HBHUB_FARM_WATER_MS;
         }
         $state['drones'][$n] = ['tile' => $i, 'job' => $job, 'done' => $state['time'], 'next' => $drone['next'] + $every, 'charge' => $drone['charge'] - 1] + $drone;
+        $state['drones'][$n]['did'][$job]++;
         $state['droneDone'][$job]++;
         if ($drone['charge'] === 1) { // that was the last of it
             hbHubFarmPlugIn($state, $n);
         }
         $roomNow = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
+        $looks = []; // the same for every drone of a kind
         foreach ($state['drones'] as $m => $other) { // the others this tile has work for now, or sooner than they'd look
             if ($m === $n || $other['plug'] !== -1) {
                 continue;
             }
-            $look = hbHubFarmDroneLook($state, HBHUB_FARM_DRONES[$other['kind']]['jobs'], $i, $roomNow);
+            $look = $looks[$other['kind']] ??= hbHubFarmDroneLook($state, HBHUB_FARM_DRONES[$other['kind']]['jobs'], $i, $roomNow);
             $at = is_int($look) ? $look : $state['time'] + 1;
             if ($at < $other['next']) {
                 hbHubFarmWake($state, $m, $at);
@@ -1523,7 +1590,7 @@ function hbHubFarmNextDrone(array $state, int $to): int
 }
 
 /**
- * How many drones of that kind have been bought.
+ * How many drones of that kind the player has.
  */
 function hbHubFarmDroneCount(array $state, string $kind): int
 {
@@ -1793,8 +1860,120 @@ function hbHubFarmMoveBuyDrone(array &$state, mixed $id): ?string
         return 'coins';
     }
     $state['coins'] -= $price;
-    $state['drones'][] = ['kind' => $id, 'next' => $state['time'] + $drone['every'], 'tile' => 0, 'job' => null, 'done' => 0] + HBHUB_FARM_CHARGED;
-    $state['milestones'][$id . hbHubFarmDroneCount($state, $id)] = $state['played'];
+    $state['drones'][] = ['kind' => $id, 'next' => $state['time'] + $drone['every'], 'tile' => 0, 'job' => null, 'done' => 0]
+        + hbHubFarmNewDrone($id, ++$state['dronesMade'], $price, $state['played']);
+    $state['milestones'][$id . hbHubFarmDroneCount($state, $id)] ??= $state['played']; // not again after one was sold
+    return null;
+}
+
+/**
+ * What's new about a drone: no is its own number, paid what it cost and since the playing time it was bought at.
+ */
+function hbHubFarmNewDrone(string $kind, int $no, int $paid, int $since): array
+{
+    return [
+        'no' => $no, 'paid' => $paid, 'since' => $since, 'skin' => null,
+        'did' => array_fill_keys(HBHUB_FARM_DRONES[$kind]['jobs'], 0),
+        'upgrades' => array_fill_keys(array_keys(HBHUB_FARM_DRONE_UPGRADES), 0),
+    ] + HBHUB_FARM_CHARGED;
+}
+
+/**
+ * Where in the list the drone with that number is, or null.
+ */
+function hbHubFarmFindDrone(array $state, mixed $no): ?int
+{
+    $n = is_int($no) ? array_search($no, array_column($state['drones'], 'no'), true) : false;
+    return $n === false ? null : $n;
+}
+
+/**
+ * How many percent of what was paid for the drone it's worth now.
+ */
+function hbHubFarmDroneWorth(array $state, array $drone): int
+{
+    return max(HBHUB_FARM_DRONE_VALUE_LEAST, HBHUB_FARM_DRONE_VALUE_START - intdiv($state['played'] - $drone['since'], HBHUB_FARM_DRONE_VALUE_STEP_MS));
+}
+
+/**
+ * What selling the drone gives now.
+ */
+function hbHubFarmDroneValue(array $state, array $drone): int
+{
+    return intdiv($drone['paid'] * hbHubFarmDroneWorth($state, $drone), 100);
+}
+
+/**
+ * What the drone's next level of that upgrade costs, or null when there are no more.
+ */
+function hbHubFarmUpgradeCost(array $drone, string $upgrade): ?int
+{
+    $percent = HBHUB_FARM_DRONE_UPGRADES[$upgrade]['costs'][$drone['upgrades'][$upgrade]] ?? null;
+    return $percent === null ? null : intdiv(HBHUB_FARM_DRONES[$drone['kind']]['costs'][0] * $percent, 100);
+}
+
+/**
+ * ["z", number]: sell that drone. The drones in line for a charger choose again, as it may have been before them.
+ */
+function hbHubFarmMoveSellDrone(array &$state, mixed $no): ?string
+{
+    $n = hbHubFarmFindDrone($state, $no);
+    if ($n === null) {
+        return 'noDrone';
+    }
+    $state['coins'] += hbHubFarmDroneValue($state, $state['drones'][$n]);
+    array_splice($state['drones'], $n, 1);
+    hbHubFarmReplug($state);
+    return null;
+}
+
+/**
+ * ["u", number, upgrade]: give that drone the next level of it. A better battery comes with the extra jobs charged, but a
+ * drone at a charger gets them once it's full.
+ */
+function hbHubFarmMoveUpgradeDrone(array &$state, mixed $no, mixed $upgrade): ?string
+{
+    $n = hbHubFarmFindDrone($state, $no);
+    if ($n === null) {
+        return 'noDrone';
+    }
+    $drone = $state['drones'][$n];
+    $price = is_string($upgrade) && isset(HBHUB_FARM_DRONE_UPGRADES[$upgrade]) ? hbHubFarmUpgradeCost($drone, $upgrade) : null;
+    if ($price === null) {
+        return 'soldOut';
+    }
+    if ($state['coins'] < $price) {
+        return 'coins';
+    }
+    $state['coins'] -= $price;
+    $before = hbHubFarmDroneBattery($drone);
+    $drone['upgrades'][$upgrade]++;
+    $drone['paid'] += $price;
+    if ($drone['plug'] === -1) {
+        $drone['charge'] += hbHubFarmDroneBattery($drone) - $before;
+    }
+    $state['drones'][$n] = $drone;
+    return null;
+}
+
+/**
+ * ["i", number, skin]: paint that drone, or back in its own colour with null.
+ */
+function hbHubFarmMovePaintDrone(array &$state, mixed $no, mixed $skin): ?string
+{
+    $n = hbHubFarmFindDrone($state, $no);
+    if ($n === null) {
+        return 'noDrone';
+    }
+    if (($skin !== null && (!is_string($skin) || !isset(HBHUB_FARM_DRONE_SKINS[$skin]))) || $skin === $state['drones'][$n]['skin']) {
+        return 'cantPaint';
+    }
+    $price = $skin === null ? 0 : HBHUB_FARM_DRONE_SKINS[$skin]['cost'];
+    if ($state['coins'] < $price) {
+        return 'coins';
+    }
+    $state['coins'] -= $price;
+    $state['drones'][$n]['skin'] = $skin;
     return null;
 }
 
@@ -1968,7 +2147,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'sown' => 0,
         'growthUntil' => 0, 'priceUntil' => 0,
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
-        'drones' => [], 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
+        'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
@@ -2027,10 +2206,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e', 'a', 'y', 'n'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'k', 'o', 'e', 'a', 'y', 'n'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -2060,6 +2239,9 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'j' => hbHubFarmMoveThrowOut($state, $first, $move[2] ?? null),
         'b' => hbHubFarmMoveBuy($state, $first),
         'r' => hbHubFarmMoveBuyDrone($state, $first),
+        'z' => hbHubFarmMoveSellDrone($state, $first),
+        'u' => hbHubFarmMoveUpgradeDrone($state, $first, $move[2] ?? null),
+        'i' => hbHubFarmMovePaintDrone($state, $first, $move[2] ?? null),
         'e' => hbHubFarmMoveBuyCharger($state, $first),
         'k' => hbHubFarmMoveKeep($state, $first, $move[2] ?? null),
         'o' => hbHubFarmMoveSellAt($state, $first),
@@ -2132,7 +2314,18 @@ function hbHubFarmNormalize(array $saved): array
         $state[$key] += $new[$key]; // ones that are new in the market
     }
     $state['droneDone'] += $new['droneDone']; // and jobs that are new for the drones
-    $state['drones'] = array_map(static fn (array $drone): array => $drone + HBHUB_FARM_CHARGED, $state['drones']); // and their batteries
+    $state['dronesMade'] = max([$state['dronesMade'], ...array_column($state['drones'], 'no')]);
+    $counts = [];
+    foreach ($state['drones'] as $n => $drone) { // and what's new about each drone. Before they could be sold, the first one of a kind had its first price
+        $kind = $drone['kind'];
+        $nth = $counts[$kind] = ($counts[$kind] ?? 0) + 1;
+        $costs = HBHUB_FARM_DRONES[$kind]['costs'];
+        $fresh = hbHubFarmNewDrone($kind, $drone['no'] ?? ++$state['dronesMade'], $costs[$nth - 1] ?? $costs[0], $state['milestones'][$kind . $nth] ?? $state['played']);
+        $drone += $fresh;
+        $drone['did'] += $fresh['did'];
+        $drone['upgrades'] += $fresh['upgrades'];
+        $state['drones'][$n] = $drone;
+    }
     $state['traded'] += $new['traded']; // and what's new that the Auto Trader counts
     $state['contracted'] = array_intersect_key($state['contracted'], $new['contracted']) + $new['contracted']; // and the contracts
     foreach ($new['stores'] as $n => $store) { // and the crops each factory uses now
