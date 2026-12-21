@@ -1077,6 +1077,11 @@
   opacity: 1;
 }
 
+/* The up/down triangle is filled in, like the ▲/▼ it replaced, not just an outline. */
+.admin-trend .ui-icon {
+  fill: currentColor;
+}
+
 .admin-live-dot {
   width: 8px;
   height: 8px;
