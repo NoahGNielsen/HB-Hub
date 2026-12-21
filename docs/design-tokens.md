@@ -63,6 +63,8 @@ Font sizes use increasing step numbers. At 16 px per rem the ten sizes range fro
 
 ## Changes larger than 2 px
 
+These measurements describe commit `3468155`. The profile initial subsequently returned to 52 px at a 16 px root using `calc(var(--font-10) * 1.25)`. The comparison screenshots below preserve the original migration.
+
 Each row compares a single length at a 16 px root. For two-axis gaps the changed value is the column gap. The UNO table changes its top padding. The lobby changes both gap axes in its base rule. The casino hint and settings card use horizontal padding. The slots machine changes only its bottom corners. The settings card padding also affects its divider, except where mobile or admin styles override it. The UNO direction arrow uses its own dimensions for centring, so its position stays the same.
 
 | File | Selector | Property | Before | After |

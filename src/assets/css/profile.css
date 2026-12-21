@@ -115,7 +115,7 @@
   justify-content: center;
   background: var(--accent-solid);
   color: var(--white);
-  font-size: var(--font-10);
+  font-size: calc(var(--font-10) * 1.25);
   font-weight: 700;
 }
 
