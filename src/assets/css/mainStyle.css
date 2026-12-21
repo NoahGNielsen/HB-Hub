@@ -539,10 +539,11 @@
 
   /* WCAG 2.1 contrast against white, computed from the sRGB mixes below. The orange fills are the site's own bright
      orange on purpose (the owner's choice, 22 Dec 2026: the darker one looked wrong), so white on them is about
-     3:1, not 4.5:1; the hover darkens it a little, like the orange buttons always did. */
+     3:1, not 4.5:1; the hover darkens it a little, like the orange buttons always did. The red counts and badges are
+     the bright red for the same reason (owner, 22 Dec 2026), so white on them is about 3.9:1. */
   --accent-solid: var(--accent); /* 2.98:1 */
   --accent-solid-hover: color-mix(in srgb, var(--accent) 85%, var(--black)); /* 4.02:1 */
-  --badge-red-solid: color-mix(in srgb, var(--badge-red) 87%, var(--black)); /* 4.98:1 */
+  --badge-red-solid: var(--badge-red); /* 3.91:1 */
   --danger-solid: color-mix(in srgb, var(--danger) 72%, var(--black)); /* 5.03:1 */
   --danger-solid-hover: color-mix(in srgb, var(--danger) 65%, var(--black)); /* 5.92:1 */
   --success-solid: color-mix(in srgb, var(--success) 76%, var(--black)); /* 5.16:1 */
