@@ -216,6 +216,45 @@
             s.sown++;
         }
 
+        // ----- Giant pumpkins. Nine tiles of a crop with `giant` (the pumpkin) in a 3x3 square grow into one giant: it can
+        // only be harvested once all nine are ripe (readyAt()), harvesting any of them harvests all nine (gather()), and
+        // each of them gives `giant` times as many. A golden crop on one of them is caught with it, and the drones leave it
+        // alone while it's there, as they do a golden crop. The squares are looked for from the top left, a row at a time,
+        // and a tile is only in the first one it fits in, so a bigger field of them is cut into whole giants and the rest
+        // grow on their own. Only what's planted counts, not how far it is, so a giant is the same from the 9th planted to
+        // its harvest, and nothing about it is saved: it's worked out from the tiles each time.
+
+        /** The 9 tiles of the square with that tile in its top left corner, a row at a time. */
+        const giantSquare = (corner) => [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => corner + row * STRIDE + col));
+
+        /** For each tile, the top left tile of the giant it's part of, or -1. */
+        function giants(s) {
+            const of = s.tiles.map(() => -1);
+            s.tiles.forEach((tile, corner) => {
+                if (!tile || tile.crop === null || !CROPS[tile.crop].giant || corner % STRIDE > STRIDE - 3) return;
+                const square = giantSquare(corner);
+                if (square.every((n) => s.tiles[n]?.crop === tile.crop && of[n] === -1)) for (const n of square) of[n] = corner;
+            });
+            return of;
+        }
+
+        /** The tiles of the giant that tile i is part of, or null. of: giants(), when it's known already. */
+        function giantOf(s, i, of = giants(s)) {
+            return of[i] === -1 ? null : giantSquare(of[i]);
+        }
+
+        /** The first ms the crop on tile i can be harvested, if nothing changes until then: when it's ripe, and all of its giant too. */
+        function readyAt(s, i, of = giants(s)) {
+            const giant = giantOf(s, i, of);
+            return giant ? Math.max(...giant.map((n) => ripeAt(s, n))) : ripeAt(s, i);
+        }
+
+        /** Whether the crop on tile i can be harvested at that time. */
+        function isReady(s, i, at) {
+            const giant = giantOf(s, i);
+            return giant ? giant.every((n) => isRipe(s, n, at)) : isRipe(s, i, at);
+        }
+
         // ----- Weather (the numbers are explained at HBHUB_FARM_WEATHER in farm.php). It's the same for everyone, like the hot
         // crop: the time is cut into weatherMs pieces, and each one has its weather by luck, or else the one before it, so it
         // comes in spells. So the page can show what's coming. Three kinds do something:
@@ -287,17 +326,21 @@
         }
 
         /**
-         * Turns a ripe tile golden when one is due by that time. Nothing ripe then means the first one to get ripe. None
-         * come once the player has been away for goldenAwayMs (apply() starts them again).
+         * Turns a ripe tile golden when one is due by that time. Nothing ripe then means the first one to get ripe. A tile
+         * of a giant pumpkin is ripe once the whole giant is (readyAt()). None come once the player has been away for
+         * goldenAwayMs (apply() starts them again).
          */
         function goldenBy(s, time) {
             const to = Math.min(time, s.lastAction + CONFIG.goldenAwayMs);
             if (s.goldenAt > to) return false;
+            const of = giants(s);
+            const alone = s.tiles.map((tile, i) => (tile && tile.crop !== null ? ripeAt(s, i) : Infinity)); // each worked out once
             const ripe = [];
             let at = Infinity;
             s.tiles.forEach((tile, i) => {
                 if (!tile || tile.crop === null) return;
-                const since = Math.max(s.goldenAt, ripeAt(s, i));
+                const giant = giantOf(s, i, of);
+                const since = Math.max(s.goldenAt, giant ? Math.max(...giant.map((n) => alone[n])) : alone[i]);
                 ripe.push([i, since]);
                 at = Math.min(at, since);
             });
@@ -349,7 +392,8 @@
         // can shoo it away before then (the move "m") for a few coins. Otherwise it eats the crop then (peck(), which
         // advance() does at that time, as it changes the tile): it's gone as if it was harvested, but nothing goes in the
         // silo. If the crop has been harvested or dug up before that, the crow only flies off (hasCrow() is false then). The
-        // next one is due crowWait after that, whichever way it left.
+        // next one is due crowWait after that, whichever way it left. A giant pumpkin is too big for a crow: none land on
+        // one, and one sitting on a pumpkin that has become part of a giant since only flies off too (inGiant()).
 
         /** Sets when the next crow is due, counted from that time. */
         function nextCrow(s, from) {
@@ -358,15 +402,19 @@
             s.crowAt = from + least + roll(s.seed, s.crows, SALT_CROW_WAIT, most - least + 1);
         }
 
+        /** Whether tile i is part of a giant pumpkin. look: {of}, giants() once it's needed, kept for the next tile. */
+        const inGiant = (s, i, look = {}) => Boolean(CROPS[s.tiles[i].crop].giant) && (look.of ??= giants(s))[i] !== -1;
+
         /** Lands a crow on a ripe tile when one is due by that time. Nothing ripe then means the first one to get ripe. */
         function crowBy(s, time) {
             if (s.crow || has(s, 'scarecrow')) return;
             const to = Math.min(time, s.lastAction + CONFIG.crowAwayMs);
             if (s.crowAt > to) return;
             const ripe = [];
+            const look = {};
             let at = Infinity;
             s.tiles.forEach((tile, i) => {
-                if (!tile || tile.crop === null) return;
+                if (!tile || tile.crop === null || inGiant(s, i, look)) return;
                 const since = Math.max(s.crowAt, ripeAt(s, i));
                 ripe.push([i, since]);
                 at = Math.min(at, since);
@@ -378,7 +426,7 @@
         }
 
         /** Whether a crow sits on tile i at that time, on a crop it can eat. */
-        const hasCrow = (s, i, at) => s.crow?.tile === i && s.crow.until > at && isRipe(s, i, at);
+        const hasCrow = (s, i, at) => s.crow?.tile === i && s.crow.until > at && isRipe(s, i, at) && !inGiant(s, i);
 
         /** What shooing the crow off tile i pays: crowShare thousandths of what its crop sells for, and at least crowLeast. */
         function crowCoins(s, i) {
@@ -390,7 +438,7 @@
         function peck(s) {
             const i = s.crow.tile;
             nextCrow(s, s.time);
-            if (!isRipe(s, i, s.time)) return; // harvested or dug up already
+            if (!isRipe(s, i, s.time) || inGiant(s, i)) return; // harvested, dug up or part of a giant already
             s.pecked++;
             if (s.golden?.tile === i) nextGolden(s, s.time);
             harvested(s, i);
@@ -784,14 +832,14 @@
         const contractNeeds = (s, crop) => (s.contract && isKey(s.contract.wants, crop) ? s.contract.wants[crop] - s.contract.got[crop] : 0);
 
         /**
-         * Takes the crop on ripe tile i into the silo, and gives back how many it gave. The combo is the player's, so it's
-         * in the move.
+         * Takes the crop on ripe tile i into the silo, and gives back how many it gave. times: how many times as many it
+         * gives (a giant pumpkin's tiles), before the weeds take their part. The combo is the player's, so it's in the move.
          */
-        function reap(s, i) {
+        function reap(s, i, times = 1) {
             const tile = s.tiles[i];
             const id = tile.crop;
             const { count: [least, most] } = CROPS[id];
-            let count = least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more');
+            let count = (least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more')) * times;
             if (hasWeeds(s, i, s.time)) count = Math.floor((count * CONFIG.weedyHarvest + roll(s.seed, s.harvests, SALT_WEEDY_HARVEST, 1000)) / 1000);
             s.harvests++;
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
@@ -815,6 +863,18 @@
                 setCrop(s, i, null, 0);
                 tile.tilled = has(s, 'tiller') > 0;
             }
+        }
+
+        /**
+         * Harvests tile i, which can be harvested (isReady()), and with it the rest of its giant pumpkin: gives back the
+         * tiles harvested, how many they gave in all, and whether it was a giant.
+         */
+        function gather(s, i) {
+            const giant = giantOf(s, i);
+            const tiles = giant ?? [i];
+            let count = 0;
+            for (const n of tiles) count += reap(s, n, giant ? CROPS[s.tiles[n].crop].giant : 1);
+            return { tiles, count, giant: giant !== null };
         }
 
         // ----- Drones (CONFIG.drones). Each one looks for work every `every` ms of its kind: from the tile it's on, through
@@ -852,12 +912,33 @@
         const canRefeed = (s, tile) => tile.tilled && tile.fed === null && fertiliserFor(tile) !== null && (s.fertilisers[fertiliserFor(tile)] ?? 0) > 0;
 
         /**
+         * Whether a drone that does only that job can pass that tile by without droneLook(): only when it would find
+         * nothing there, now or later. It's the same, only much quicker on a big farm, where a Weeder or Fertiliser Drone
+         * goes through thousands of tiles for each job.
+         */
+        function droneSkips(s, tile, job, room) {
+            if (job === 'h') return tile.crop === null || !room;
+            if (job === 't') return tile.crop !== null || tile.tilled;
+            if (job === 'p') return tile.crop !== null || !tile.tilled || cropFor(tile) === null || !hasSeed(s, cropFor(tile));
+            if (job === 'x') return !weedsDue(tile);
+            if (job === 'f') return !canRefeed(s, tile);
+            return tile.crop === null; // w
+        }
+
+        /**
+         * What droneLook() works out once for all the tiles, until a drone's job changes one: of: giants(), and ready: when
+         * each giant can be harvested, by its top left tile. Both are filled in once a giant's crop is looked at, so a farm
+         * without them doesn't look for giants.
+         */
+        const lookOf = () => ({ of: null, ready: {} });
+
+        /**
          * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f" or "w"), or
          * else the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming
-         * up, the golden crop on it fading), Infinity for never. room: whether the silo has room for a harvest. On a crop
-         * the jobs come in the order h, x, f, w, and on empty soil t, p, f.
+         * up, the golden crop on it or its giant fading), Infinity for never. room: whether the silo has room for a harvest.
+         * look: lookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f.
          */
-        function droneLook(s, kind, i, room) {
+        function droneLook(s, kind, i, room, look) {
             const tile = s.tiles[i];
             if (!tile || tile.sprinkler || tile.avoid.includes(kind)) return Infinity;
             const { jobs } = CONFIG.drones[kind];
@@ -878,8 +959,10 @@
                 soil = wetEnd(s, i); // worked out once, as it's the slow part
                 ripe = ripeAt(s, i, weeds ? Math.min(soil, tile.weedsAt) : soil); // ripe now when that's not later (the same as isRipe(), and quicker)
                 if (picks) {
-                    if (ripe > s.time) next = ripe;
-                    else if (s.golden?.tile === i) next = s.golden.until;
+                    const corner = CROPS[tile.crop].giant ? (look.of ??= giants(s))[i] : -1; // a giant is ready when the last of its tiles is ripe
+                    const ready = corner === -1 ? ripe : look.ready[corner] ??= Math.max(...giantSquare(corner).map((n) => ripeAt(s, n)));
+                    if (ready > s.time) next = ready;
+                    else if (s.golden && (s.golden.tile === i || (corner !== -1 && look.of[s.golden.tile] === corner))) next = s.golden.until;
                     else return 'h';
                 }
             }
@@ -948,17 +1031,30 @@
             if (drone.plug !== -1) Object.assign(drone, { plug: -1, charge: droneBattery(drone) }); // back from a charger: wake() doesn't wake it before it's full
             const every = droneEvery(drone);
             const room = siloCount(s) < siloCap(s);
+            const look = lookOf();
             let until = s.lastAction + CONFIG.droneShiftMs + 1; // after that it's asleep anyway
-            for (let k = 0; k < s.tiles.length; k++) {
-                const i = (drone.tile + k) % s.tiles.length;
-                const job = droneLook(s, drone.kind, i, room);
+            // Through the patch a row at a time, from the drone's tile (or the first one after it), and round again from
+            // the top: the tiles in the order of their numbers, but without going past the ones that aren't part of it
+            const [cols, rows] = size(s);
+            const open = cols * rows;
+            const [col, row] = [drone.tile % STRIDE, Math.floor(drone.tile / STRIDE)];
+            const start = row >= rows ? 0 : (row * cols + Math.min(col, cols)) % open;
+            const { jobs } = CONFIG.drones[drone.kind];
+            const only = jobs.length === 1 ? jobs[0] : null; // a drone with one job passes most tiles by (droneSkips())
+            for (let k = 0; k < open; k++) {
+                const spot = (start + k) % open;
+                const i = Math.floor(spot / cols) * STRIDE + spot % cols;
+                if (only !== null && droneSkips(s, s.tiles[i], only, room)) continue;
+                const job = droneLook(s, drone.kind, i, room, look);
                 if (typeof job === 'number') {
                     until = Math.min(until, job);
                     continue;
                 }
                 const tile = s.tiles[i];
+                // A giant pumpkin's crop planted or harvested can change which tiles are giants and when they're ready, also on other tiles
+                const isGiant = (job === 'h' || job === 'p') && Boolean(CROPS[job === 'h' ? tile.crop : cropFor(tile)].giant);
                 if (job === 'h') {
-                    reap(s, i);
+                    gather(s, i);
                 } else if (job === 't') {
                     tile.tilled = true;
                 } else if (job === 'p') {
@@ -983,11 +1079,12 @@
                 drone.charge--;
                 if (drone.charge === 0) plugIn(s, n); // that was the last of it
                 const roomNow = siloCount(s) < siloCap(s);
+                const lookNow = lookOf();
                 const looks = {}; // the same for every drone of a kind
-                s.drones.forEach((other, m) => { // the others this tile has work for now, or sooner than they'd look
+                s.drones.forEach((other, m) => { // the others this tile has work for now, or sooner than they'd look, and all of them after a giant's
                     if (m === n || other.plug !== -1) return;
-                    const look = looks[other.kind] ??= droneLook(s, other.kind, i, roomNow);
-                    const at = typeof look === 'number' ? look : s.time + 1;
+                    const found = isGiant ? s.time + 1 : looks[other.kind] ??= droneLook(s, other.kind, i, roomNow, lookNow);
+                    const at = typeof found === 'number' ? found : s.time + 1;
                     if (at < other.next) wake(other, at);
                 });
                 return;
@@ -1097,16 +1194,18 @@
                 return { tiles };
             },
 
-            // ["h", tile]: harvest it, and catch the golden crop if it's there. A full silo stops the harvest, not the catch
+            // ["h", tile]: harvest it, or all of its giant pumpkin, and catch the golden crop if it's there. A full silo stops
+            // the harvest, not the catch. A giant is one harvest for the combo
             h(s, i) {
                 const tile = s.tiles[i];
-                if (!tile || !isRipe(s, i, s.time)) return no('notRipe');
-                const golden = s.golden?.tile === i ? catchGolden(s) : null;
+                if (!tile || !isReady(s, i, s.time)) return no('notRipe');
+                const giant = giantOf(s, i);
+                const golden = s.golden && (giant ?? [i]).includes(s.golden.tile) ? catchGolden(s) : null;
                 if (siloCount(s) >= siloCap(s)) return golden ? { golden } : no('siloFull');
 
                 const id = tile.crop;
-                const weedy = hasWeeds(s, i, s.time);
-                const count = reap(s, i);
+                const weedy = (giant ?? [i]).some((n) => hasWeeds(s, n, s.time));
+                const { tiles, count } = gather(s, i);
                 s.combo.count = s.time < s.combo.until ? s.combo.count + 1 : 0;
                 s.combo.until = s.time + CONFIG.comboMs;
                 const percent = comboPercent(s);
@@ -1114,7 +1213,7 @@
                 const coins = Math.floor(owed / 100);
                 s.rest = owed % 100;
                 earn(s, coins);
-                return { crop: id, count, percent, coins, golden, weedy, again: tile.crop !== null };
+                return { crop: id, count, percent, coins, golden, weedy, again: tile.crop !== null, tiles, giant: giant !== null };
             },
 
             // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else (it goes in the barn, also a full
@@ -1527,7 +1626,7 @@
         return {
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
-            needs, grownAt, ripeAt, isRipe, hasWeeds, hasCrow, crowCoins, cropFor, fertiliserFor, weatherOf, weatherEnd, dryAt,
+            needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, hasWeeds, hasCrow, crowCoins, cropFor, fertiliserFor, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,

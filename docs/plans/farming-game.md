@@ -104,7 +104,7 @@ The game is drawn in 2.5D. You can scroll between the two views at any time, fro
 | Wheelbarrow | 4,000 | Harvest a whole row by dragging |
 | Compost Bin | 4,000 | Turns crop scraps (free, from every harvest) into Compost (see §6) |
 | Hand Tiller | 15,000 | Tiles re-till themselves after a harvest |
-| Patch expansion | 100 → ×3 each to 20,000 (6×6), then 30,000 → about ×1.35 each to 240,000 | +1 row or column, 14 times, up to 10×10 (18 Dec 2026: was 6 times, up to 6×6) |
+| Patch expansion | 100 → ×3 each to 20,000 (6×6), then 30,000 → about ×1.35 each to 240,000 (10×10), then 300,000 → ×1.045 each to 23.4 million | +1 row or column, 114 times, up to 60×60 (21 Dec 2026: was 14 times, up to 10×10; 18 Dec 2026: was 6 times, up to 6×6) |
 | Bigger silo | 1,500, then 15,000 | Holds 250 crops instead of 100, then 1,000 (18 Dec 2026: the second one moved here from Era 3) |
 
 Sprinklers can be bought several times, costing 15% more each (like Ore Mining Inc.'s buildings). The rest are bought once.
@@ -199,7 +199,7 @@ its seed costs when it's sold raw, so nobody loses money by planting the wrong t
 | Peanut | 25,000 earned | 60 | 3 min | 25 ×(1-9) | A gamble, and it fills the silo |
 | Chili | 40,000 earned | 120 | 4 min | 36 | **Regrows** every 45 s, 10 times: good for combos |
 | Strawberry | Era 3 | 80 | 3 min | 70 | Regrows every 90 s, 5 times; **hand-only** |
-| Pumpkin | Era 3 | 150 | 6 min | 360 | A full 3×3 of pumpkins can merge into a **Giant Pumpkin** (5% chance, ×15) |
+| Pumpkin | 60,000 earned | 150 | 6 min | 360 | A full 3×3 of pumpkins always grows into a **Giant Pumpkin**: harvested at once, ×2 on each tile (built 21 Dec 2026; the draft had a 5% chance of ×15) |
 | Beans | Era 4 | 30 | 2 min | 50 | Grain; restores soil (+10) |
 | Grapes | Era 4 | 500 | 10 min | 350 | Regrows every 5 min, 8 times; **hand-only**; pressed into juice |
 | Coffee | Era 5 | 2,000 | 20 min | 3,600 | Worth more roasted |
