@@ -300,12 +300,18 @@ until the parity test passes and saves from the release before still load.
 | Release | Contents |
 |---|---|
 | 3a | A check of the prices all the way to prestige with the real rules, then tractor, combine, pivot, sprayer, the big silo, the driver rule, Bunk Beds and 10×10 fields |
-| 3b | Processing, weather, crows, pests and storms |
+| 3b | Processing, pests and storms (weather and crows came early) |
 
 - **Weather was built early, in Dec 2026**, before phase 2: rain waters every tile, drought dries watered soil twice as fast and
   sun makes watered crops grow 50% faster (the draft says 25%, but growing is in whole numbers). It's the same for everyone (the draft has it per save), and the corner of
   the farm shows the forecast for the next 4 hours. The rules are under "Weather" in
   [farmRules.js](../../src/assets/games/unit-01/farmRules.js) and `HBHUB_FARM_WEATHER` in
+  [farm.php](../../src/assets/php/games/farm/farm.php).
+- **Crows were built early too, in Dec 2026**, as the draft has them (every few minutes in the hand era, click to shoo for a
+  little reward): one at a time lands on a ripe crop every 2-4 minutes and eats it after 8 seconds, shooing gives 25% of the
+  harvest's worth, and they stop 10 minutes after the last move. The draft has no way to stop them, so the **Scarecrow**
+  (1,200 coins, a goal after Long Arms) is new and keeps them away for good. All untuned first picks. The rules are under
+  "Crows" in [farmRules.js](../../src/assets/games/unit-01/farmRules.js) and `HBHUB_FARM_CROW_*` in
   [farm.php](../../src/assets/php/games/farm/farm.php).
 - A field sown by a tractor is saved as one batch, not as 100 tiles. That keeps the save small and the replay fast.
 - **Gate:** players keep hiring after they buy a tractor.

@@ -11,8 +11,8 @@
 // On the canvas, a tap uses the chosen tool on the tile. With a mouse it counts when the button goes down, and the right
 // button always waters. On a touch screen it counts when the finger goes up again, since it may turn into a drag (which
 // moves the picture) or a pinch (which zooms). With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
-// planted, fertilised or harvested does the same to every tile on the way. In drone view the hands can't reach: only golden crops
-// and sprinklers work there, and a tap on anything else goes down to it. With the keyboard, Enter or Space uses the tool on
+// planted, fertilised or harvested does the same to every tile on the way. In drone view the hands can't reach: only golden crops,
+// crows and sprinklers work there, and a tap on anything else goes down to it. A tap on a crow shoos it with any tool, from anywhere. With the keyboard, Enter or Space uses the tool on
 // the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on.
 //
 // The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and in android view
@@ -131,6 +131,7 @@
         cantPlace: 'A sprinkler needs a tile with nothing growing on it.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
+        noCrow: 'The crow has flown off already.',
         noOffer: 'That contract is gone.',
         noContract: 'That contract is gone. New ones come in a few minutes.',
         noDrone: 'That drone is gone.',
@@ -214,6 +215,22 @@
         if (result.weedy) say(`The weeds took ${result.count ? 'part' : 'all'} of that harvest. Pull them with the Weeder before you harvest.`);
     }
 
+    /** Shoos the crow off that tile (see "Crows" in farmRules.js). */
+    function shoo(tile) {
+        const result = act('m', tile);
+        if (!result) return;
+        scene.float(tile, `+${number(result.coins)}`);
+        say(`Shoo! The crow flew off, and you got ${plural(result.coins, 'coin')}.`);
+    }
+
+    const scarecrowHint = () => (R.has(state, 'scarecrow') ? '' : ' A Scarecrow from the shop keeps them away.');
+
+    /** A crow ate the crop on that tile: crop is what grew there. */
+    function pecked(tile, crop) {
+        scene.burst(tile, 'leaf');
+        say(`A crow ate your ${CROPS[crop].name.toLowerCase()}! Tap a crow to shoo it away before it eats.${scarecrowHint()}`);
+    }
+
     /** What the hand does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
     function handMove(tile) {
         const { crop, tilled, sprinkler } = state.tiles[tile];
@@ -236,6 +253,7 @@
         const isWet = R.isWet(state, tile, now);
         const added = fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '';
         if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : 'Grass. It can be tilled.';
+        if (R.hasCrow(state, tile, now)) return `${CROPS[crop].name}: a crow is about to eat it! Tap it to shoo it away.`;
         if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
         const weeds = R.hasWeeds(state, tile, now) ? ' Weeds are growing around it: they drink its water and take half the harvest. Pull them with the Weeder.' : '';
         if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}`;
@@ -271,6 +289,14 @@
         isDirty = true;
         if (isPlanning) {
             planTiles([tile], false);
+            return;
+        }
+        // A crow is shooed with whatever is in the hand, from anywhere and in drone view too: a shout carries further than the arms
+        if (R.hasCrow(state, tile, clock())) {
+            scene.face(tile);
+            scene.work('hand');
+            shoo(tile);
+            render();
             return;
         }
         const isGolden = state.golden?.tile === tile;
@@ -537,7 +563,8 @@
     /** Whether the chosen tool can do something on that tile. When not, holding Space goes past it without a word. */
     function worksOn(tile) {
         const { crop, tilled, sprinkler } = state.tiles[tile];
-        if (state.golden?.tile === tile && tool !== 'shovel') return true; // every other tool harvests it, see use()
+        if (R.hasCrow(state, tile, clock())) return true; // every tool shoos it, see use()
+        if (state.golden?.tile === tile && tool !== 'shovel') return true; // every other tool harvests it
         if (tool === 'can') return tilled;
         if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
         if (tool === 'shovel') return sprinkler || crop !== null;
@@ -1964,6 +1991,7 @@
         bigCan: ['Big Watering Can: it now also waters the tile on each side.', 'w'],
         gloves: ['Gloves: your combo grows twice as fast now. Harvest quickly one after another.', 'h'],
         arms: ['Long Arms: you reach the tiles two steps away now, so you can work on more of the farm without walking.', 'h'],
+        scarecrow: ['Scarecrow: no more crows come to eat your crops, so you can leave the ripe ones for a while.', 'h'],
         silo: ['Your silo holds more now, so you can wait for better prices.', 'v'],
         barn: ['Your barn holds more now, so you can keep more seeds, fertiliser and sprinklers.', 'g'],
         seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row. It works with fertiliser too.', 'dragPlant'],
@@ -2006,7 +2034,7 @@
 
     const closestDry = (now) => closestTile((tile, i) => tile.crop !== null && !CROPS[tile.crop].noWater && !R.isWet(state, i, now));
 
-    /** What to do next: {text, tile: the one to tap, press: the data-farm-hint of the button to press}. */
+    /** What to do next: {text, tile: the one to tap, press: the data-farm-hint of the button to press, anywhere: the tile can be tapped from afar}. */
     function nextStep() {
         const isNew = settings.tips && !Object.hasOwn(state.milestones, 'sprinkler2') && closestTile((tile) => tile.sprinkler) === -1;
         if (tool === 'sprinkler') {
@@ -2014,6 +2042,9 @@
         }
         if (R.siloCount(state) >= R.siloCap(state)) return { text: REFUSED.siloFull, press: 'sell' };
         if (!settings.tips) return { text: '' };
+        if (state.crow && state.shooed === 0 && R.hasCrow(state, state.crow.tile, clock())) {
+            return { text: 'A crow! Tap it to shoo it away before it eats your crop. You can do it from anywhere.', tile: state.crow.tile, anywhere: true };
+        }
         if (state.golden && state.caught === 0) return { text: 'A golden crop! Tap it before it fades.', tile: state.golden.tile };
         const weedy = settings.seen.includes('weeder') ? -1 : closestTile((tile, i) => R.hasWeeds(state, i, clock()));
         if (weedy !== -1) {
@@ -2100,7 +2131,7 @@
 
     function renderNote() {
         step = isPlanning ? { text: planHint() } : nextStep();
-        if ((step.tile ?? -1) !== -1 && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
+        if ((step.tile ?? -1) !== -1 && !step.anywhere && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
         put('note', message.until > clock() ? message.text : step.text);
         for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === step.press);
     }
@@ -2179,7 +2210,8 @@
         ] : [];
         const rows = [
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
-            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)], ...drones, ...trader, ...contracts, ...owned, ...bought,
+            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)],
+            ['Crows shooed', number(state.shooed)], ['Crops eaten by crows', number(state.pecked)], ...drones, ...trader, ...contracts, ...owned, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -2393,10 +2425,20 @@
     let rendered = 0;
     let painted = 0;
     let isInView = true; // on a phone the farm can be scrolled out of view, and then it isn't drawn
+    let crowSeen = { pecked: 0, tile: -1, crop: null }; // the crow as the last frame saw it, to tell when it ate something
+
+    /** Says so when a crow ate a crop since the last frame, which can be in any R.advance(), and remembers where it sits now. */
+    function watchCrow() {
+        if (state.pecked > crowSeen.pecked && crowSeen.crop !== null) pecked(crowSeen.tile, crowSeen.crop);
+        const tile = state.crow?.tile ?? -1;
+        crowSeen = { pecked: state.pecked, tile, crop: tile === -1 ? null : state.tiles[tile].crop };
+    }
+
     function frame(time) {
         if (!isPlaying) return;
         const now = clock();
         R.advance(state, now);
+        watchCrow();
         const still = hbHubEffects.reducedMotion.matches;
         if (scene.isWalking()) {
             isDirty = true;
@@ -2447,6 +2489,7 @@
         scene.fit(state);
         scene.stand(state);
         welcomeBack();
+        crowSeen = { pecked: state.pecked, tile: -1, crop: null }; // one that ate while the page was closed isn't news
         if (state.drones.length) openTip('plan');
         if (R.has(state, 'sprinkler')) openTip('market'); // before that, someone new has enough to look at
         render();

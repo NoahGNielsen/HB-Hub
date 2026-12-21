@@ -19,6 +19,8 @@
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
 //   many crops have started growing, which the weeds' luck is worked out from
 // - growthUntil, priceUntil: the golden crops' two boosts
+// - crow: {tile, until} or null. crowAt: when the next one is due. crows: how many have come, which their luck is worked
+//   out from. shooed and pecked: how many were shooed away and how many ate a crop (see "Crows")
 // - weatherAt: when the weather is looked at next, sunUntil: until when the sun makes the crops grow faster (see "Weather")
 // - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
 //   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift]}:
@@ -71,6 +73,8 @@
     const SALT_CONTRACT_WAIT = 19;
     const SALT_WEATHER = 20;
     const SALT_WEATHER_STAY = 21;
+    const SALT_CROW_WAIT = 22;
+    const SALT_CROW_TILE = 23;
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
     globalThis.hbHubFarmRules = (CONFIG) => {
@@ -337,6 +341,60 @@
             }
             nextGolden(s, s.time);
             return { kind, coins };
+        }
+
+        // ----- Crows (the numbers are explained at HBHUB_FARM_CROW_WAIT in farm.php). Like the golden crops, one lands on a
+        // ripe tile when it's due (crowBy()), at crowAt or the first moment after it that something is ripe, and none come
+        // once the player has been away for crowAwayMs or has the scarecrow. It sits there until crow.until, and the player
+        // can shoo it away before then (the move "m") for a few coins. Otherwise it eats the crop then (peck(), which
+        // advance() does at that time, as it changes the tile): it's gone as if it was harvested, but nothing goes in the
+        // silo. If the crop has been harvested or dug up before that, the crow only flies off (hasCrow() is false then). The
+        // next one is due crowWait after that, whichever way it left.
+
+        /** Sets when the next crow is due, counted from that time. */
+        function nextCrow(s, from) {
+            const [least, most] = CONFIG.crowWait;
+            s.crow = null;
+            s.crowAt = from + least + roll(s.seed, s.crows, SALT_CROW_WAIT, most - least + 1);
+        }
+
+        /** Lands a crow on a ripe tile when one is due by that time. Nothing ripe then means the first one to get ripe. */
+        function crowBy(s, time) {
+            if (s.crow || has(s, 'scarecrow')) return;
+            const to = Math.min(time, s.lastAction + CONFIG.crowAwayMs);
+            if (s.crowAt > to) return;
+            const ripe = [];
+            let at = Infinity;
+            s.tiles.forEach((tile, i) => {
+                if (!tile || tile.crop === null) return;
+                const since = Math.max(s.crowAt, ripeAt(s, i));
+                ripe.push([i, since]);
+                at = Math.min(at, since);
+            });
+            if (at > to) return;
+            const tiles = ripe.filter(([, since]) => since <= at);
+            s.crow = { tile: tiles[roll(s.seed, s.crows, SALT_CROW_TILE, tiles.length)][0], until: at + CONFIG.crowMs };
+            s.crows++;
+        }
+
+        /** Whether a crow sits on tile i at that time, on a crop it can eat. */
+        const hasCrow = (s, i, at) => s.crow?.tile === i && s.crow.until > at && isRipe(s, i, at);
+
+        /** What shooing the crow off tile i pays: crowShare thousandths of what its crop sells for, and at least crowLeast. */
+        function crowCoins(s, i) {
+            const { sells, count: [least, most] } = CROPS[s.tiles[i].crop];
+            return Math.max(CONFIG.crowLeast, Math.floor(sells * Math.floor((least + most) / 2) * CONFIG.crowShare / 1000));
+        }
+
+        /** At crow.until: the crow eats the crop it sits on, and a golden one with it. */
+        function peck(s) {
+            const i = s.crow.tile;
+            nextCrow(s, s.time);
+            if (!isRipe(s, i, s.time)) return; // harvested or dug up already
+            s.pecked++;
+            if (s.golden?.tile === i) nextGolden(s, s.time);
+            harvested(s, i);
+            s.drones.forEach((drone) => wake(drone, s.time + 1)); // the tile can be work for them now
         }
 
         // ----- Coins, the silo and selling
@@ -738,7 +796,17 @@
             s.harvests++;
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
             if (fed(tile, 'tasty')) s.tasty[id] = tasty(s, id) + count;
+            harvested(s, i);
+            return count;
+        }
 
+        /**
+         * Tile i once its crop has been taken, by a harvest or a crow: it grows back when it can, or else the tile is empty,
+         * and tilled again with the Hand Tiller.
+         */
+        function harvested(s, i) {
+            const tile = s.tiles[i];
+            const id = tile.crop;
             const growsBack = fed(tile, 'again') > 0;
             if (tile.left === 0 || !growsBack) tile.fed = null; // used up, but the one that makes it grow back waits for the last harvest
             if (tile.left > 0 || growsBack) {
@@ -747,7 +815,6 @@
                 setCrop(s, i, null, 0);
                 tile.tilled = has(s, 'tiller') > 0;
             }
-            return count;
         }
 
         // ----- Drones (CONFIG.drones). Each one looks for work every `every` ms of its kind: from the tile it's on, through
@@ -1067,6 +1134,16 @@
                 return {};
             },
 
+            // ["m", tile]: shoo the crow away from it, for a few coins (see "Crows")
+            m(s, i) {
+                if (!hasCrow(s, i, s.time)) return no('noCrow');
+                const coins = crowCoins(s, i);
+                earn(s, coins);
+                s.shooed++;
+                nextCrow(s, s.time);
+                return { coins };
+            },
+
             // ["x", tile]: pull the weeds with the Weeder
             x(s, i) {
                 if (!s.tiles[i] || !hasWeeds(s, i, s.time)) return no('noWeeds');
@@ -1304,8 +1381,8 @@
                 return { coins: -fine };
             },
 
-            // ["b", id]: buy the next one of it in the shop. A sprinkler goes in the barn until it's put down, and the
-            // truck brings the first contracts to choose from
+            // ["b", id]: buy the next one of it in the shop. A sprinkler goes in the barn until it's put down, the truck
+            // brings the first contracts to choose from, and the scarecrow scares off a crow that's there
             b(s, id) {
                 const price = isKey(CONFIG.shop, id) ? cost(s, id) : null;
                 if (price === null) return no('soldOut');
@@ -1316,6 +1393,7 @@
                 s.milestones[id + s.bought[id]] = s.played;
                 if (id === 'land') openTiles(s);
                 if (id === 'truck') newOffers(s);
+                if (id === 'scarecrow') s.crow = null;
                 return { coins: -price };
             },
         };
@@ -1334,6 +1412,7 @@
                 combo: { count: 0, until: 0 },
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
                 growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
+                crow: null, crowAt: 0, crows: 0, shooed: 0, pecked: 0,
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
@@ -1344,6 +1423,7 @@
             openTiles(s);
             openMarket(s);
             nextGolden(s, now);
+            nextCrow(s, now + CONFIG.crowFirstMs);
             weatherTurn(s);
             return s;
         }
@@ -1356,10 +1436,12 @@
         }
 
         /**
-         * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the drones,
-         * the market (with the Auto Trader after each round) and the weather do. The drones and the golden crops change the
-         * same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather how fast the crops grow,
-         * so they all take turns in the order they happen. At the same moment the drones go first, then the market.
+         * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the crows,
+         * the drones, the market (with the Auto Trader after each round) and the weather do. The drones, the crows and the
+         * golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
+         * how fast the crops grow, so they all take turns in the order they happen. A crow lands before anything else
+         * happens (that only says where it is), and eats the crop at its time like the others. At the same moment the
+         * drones go first, then the crow, then the market.
          */
         function advance(s, to) {
             for (;;) {
@@ -1367,12 +1449,17 @@
                 const droneAt = n === -1 ? Infinity : s.drones[n].next;
                 const roundAt = s.roundAt <= Math.min(to, s.lastAction + CONFIG.marketAwayMs) ? s.roundAt : Infinity;
                 const weatherAt = s.weatherAt <= Math.min(to, s.lastAction + CONFIG.weatherAwayMs) ? s.weatherAt : Infinity;
-                const at = Math.min(droneAt, roundAt, weatherAt);
+                const next = Math.min(droneAt, roundAt, weatherAt);
+                crowBy(s, next === Infinity ? to : next);
+                const peckAt = s.crow && s.crow.until <= to ? s.crow.until : Infinity;
+                const at = Math.min(next, peckAt);
                 goldensBy(s, at === Infinity ? to : at);
                 if (at === Infinity) break;
                 s.time = at;
                 if (droneAt === at) {
                     droneTurn(s, n);
+                } else if (peckAt === at) {
+                    peck(s);
                 } else if (roundAt === at) {
                     marketRound(s);
                     contractRound(s);
@@ -1404,6 +1491,7 @@
                 return result;
             }
             if (s.time - s.lastAction > CONFIG.goldenAwayMs && !s.golden && s.goldenAt <= s.time) nextGolden(s, s.time); // back again
+            if (s.time - s.lastAction > CONFIG.crowAwayMs && !s.crow && s.crowAt <= s.time) nextCrow(s, s.time); // and so are the crows
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
             if (s.weatherAt <= s.time) weatherTurn(s); // and so did the weather
             s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and a new shift starts
@@ -1439,7 +1527,7 @@
         return {
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, sprinklersSpare,
-            needs, grownAt, ripeAt, isRipe, hasWeeds, cropFor, fertiliserFor, weatherOf, weatherEnd, dryAt,
+            needs, grownAt, ripeAt, isRipe, hasWeeds, hasCrow, crowCoins, cropFor, fertiliserFor, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,

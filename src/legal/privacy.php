@@ -275,7 +275,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li>
                                 Growth out of hand: dit gemte spil, dvs. dine mønter, dine frø, din gødning, din mark og det, der gror på den, dine droner (hvad hver af dem har lavet, dens opgraderinger og udseende, hvad du har betalt for den, og hvornår du købte den) og hvor mange du har købt, din plan for dem (hvad de skal så og gøde med, og hvor de ikke må arbejde), dine indstillinger til Auto Trader og hvad den har solgt og købt, de kontrakter, du kan vælge imellem, den, du har taget, og hvad du har leveret til den, hvor mange kontrakter du har gennemført, brudt og ikke nået, og hvad du har fået og betalt i bøder for dem, dit omdømme hos hver fabrik, hvilke af spillets andre gårde du har købt, hvad du betalte for dem, og hvad de har givet dig i kommission, din silo og dit
                                 marked (hvad spillets computerstyrede gårde sælger, og hvad fabrikkerne har på lager, mangler og betaler), hvad
-                                du har købt, antal høstede planter og guldplanter, hvor længe du har spillet, og hvor lang spilletid der
+                                du har købt, antal høstede planter og guldplanter, hvor mange krager du har jaget væk, og hvor mange planter de har spist, hvor længe du har spillet, og hvor lang spilletid der
                                 var gået ved hvert køb (så vi kan se, om spillet har den rette fart), hvornår du startede og sidst gemte,
                                 antallet af nylige gemninger (for at forhindre overbelastning) og et tilfældigt id for fanen. Mens du
                                 spiller, sendes dine handlinger og deres tidspunkter hvert 30. sekund, og når siden skjules eller lukkes,

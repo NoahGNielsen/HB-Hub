@@ -4,7 +4,8 @@
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars, plan}
 //     The drones (s.drones) fly to the tile each one is on, and bits fly when one has done a job there, or to the charger
-//     they're at (see "The drones")
+//     they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away, and the Scarecrow stands by
+//     the patch once it's bought (see "The crows and the scarecrow")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     point: a tile with an arrow over it
 //     tool: what the android holds (hand, can, shovel, weeder or sprinkler). still: nothing moves by itself
@@ -87,6 +88,7 @@
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
         weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
         plan: 'rgba(16, 32, 58, 0.42)', zone: '#e5484d', zoneFill: 'rgba(229, 72, 77, 0.3)',
+        crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
     const FRUIT = { // each crop's ripe colour and its shaded side
@@ -1141,6 +1143,122 @@
             android.workAt = drawn;
         }
 
+        // ----- The crows and the scarecrow (see "Crows" in farmRules.js). The crow sitting on a crop (R.hasCrow()) pecks at it,
+        // with a red bar for the time it has left. It flies in to its tile when it lands, and away when it's shooed, eats
+        // the crop or finds it harvested: that's only drawn, from what changed since the last frame. In drone view it's
+        // a dark dot in a red ring. The Scarecrow ('scarecrow' in HBHUB_FARM_SHOP) stands on the grass by the patch's right
+        // front corner, in front of every tile, so it's drawn after them
+
+        const CROW_FLY_MS = 600; // flying in to its tile, or away from it
+        let crowShown = { crows: -1, tile: -1, landed: 0 }; // the crow drawn last: which one (s.crows) and since when it's flying in
+        let crowsGone = []; // the ones flying away: {x, y, left, born}
+
+        /** Where a crow on tile i stands, and which way it looks: to the right on every second tile. */
+        const crowSpot = (i) => {
+            const [x, y] = placeOf(i);
+            return [x + 8, y - 4, i % 2 ? 1 : -1];
+        };
+
+        /** A crow standing at x, y, looking that way (1 is right). It pecks now and then, or flaps its wings when flying. */
+        function drawCrow(x, y, way, now, still, isFlying = false) {
+            const dip = !still && !isFlying && (now % 900) < 160 ? 4 : 0; // a peck
+            if (!isFlying) {
+                p.blob(x, y + 1, 11, 3.5, COLOURS.shadow);
+                p.line(COLOURS.beak, 1.4, [x - 2 * way, y - 6], [x - 2 * way, y], [x - 4 * way, y]);
+                p.line(COLOURS.beak, 1.4, [x + 2 * way, y - 6], [x + 2 * way, y], [x, y]);
+            }
+            p.shape(COLOURS.crow, [x - 9 * way, y - 10], [x - 19 * way, y - 7], [x - 17 * way, y - 12]); // the tail
+            p.blob(x, y - 10, 11, 6.5, COLOURS.crow, -0.25 * way);
+            const [headX, headY] = [x + 9 * way, y - 16 + dip];
+            p.blob(headX, headY, 5.5, 5, COLOURS.crow);
+            p.shape(COLOURS.beak, [headX + 4 * way, headY - 1.5], [headX + 11 * way, headY + 1 + dip / 2], [headX + 4 * way, headY + 2]);
+            p.blob(headX + 2 * way, headY - 1.5, 1.2, 1.2, COLOURS.android);
+            if (isFlying) {
+                const up = still ? 0 : Math.sin(now / 45) * 9;
+                for (const side of [-1, 1]) p.shape(COLOURS.crow, [x - 4, y - 12], [x + 4, y - 12], [x + side * 3, y - 14 - 14 + up]);
+            }
+        }
+
+        /**
+         * Works out, before the tiles are drawn, which crow sits where now, and starts the flight away of one that left
+         * since the last frame. Gives back the one sitting, or null.
+         */
+        function watchCrows(s, now) {
+            const sits = s.crow && R.hasCrow(s, s.crow.tile, now) ? s.crow : null;
+            if (crowShown.tile !== -1 && (!sits || s.crows !== crowShown.crows)) { // it left
+                const [x, y, way] = crowSpot(crowShown.tile);
+                crowsGone.push({ x, y, left: way, born: now });
+                crowShown = { crows: -1, tile: -1, landed: 0 };
+            }
+            if (sits && crowShown.tile === -1) crowShown = { crows: s.crows, tile: sits.tile, landed: now };
+            crowsGone = crowsGone.filter((one) => now - one.born < CROW_FLY_MS * 1.5);
+            return sits;
+        }
+
+        /** How far the crow sitting there is in flying in, from 0 to 1 when it has landed. */
+        const landedPart = (now, still) => (still ? 1 : Math.min(1, (now - crowShown.landed) / CROW_FLY_MS));
+
+        /** The crow that sits on tile i, once it has landed, with its time left. Drawn with its tile, over the crop. */
+        function drawSittingCrow(sits, now, still) {
+            if (isDrone() || landedPart(now, still) < 1) return;
+            const [x, y, way] = crowSpot(sits.tile);
+            drawCrow(x, y, way, now, still);
+            drawBar(x - 8, y + 18, (sits.until - now) / CONFIG.crowMs, COLOURS.zone);
+        }
+
+        /** In the air, after everything on the ground: the crow flying in and the ones flying away. In drone view the ring. */
+        function drawFlyingCrows(sits, now, still) {
+            if (isDrone()) {
+                crowsGone = [];
+                if (!sits) return;
+                const [x, y] = placeOf(sits.tile);
+                diamond(x, y, 0.75 + (still ? 0 : 0.12 * Math.sin(now / 120)));
+                ctx.strokeStyle = COLOURS.zone;
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                p.blob(x, y, 9, 6, COLOURS.crow);
+                return;
+            }
+            if (still) crowsGone = [];
+            for (const one of crowsGone) {
+                const part = (now - one.born) / (CROW_FLY_MS * 1.5);
+                drawCrow(one.x - one.left * part * 260, one.y - part * 220, -one.left, now, still, true);
+            }
+            const part = landedPart(now, still);
+            if (!sits || part === 1) return;
+            const [x, y, way] = crowSpot(sits.tile);
+            drawCrow(x + way * (1 - part) * 260, y - (1 - part) * 220, way, now, still, true);
+        }
+
+        /** The scarecrow, when there is one: a post with a straw head and hat, and its arms out in a patched shirt. */
+        function drawScarecrow(s, now, still) {
+            if (!R.has(s, 'scarecrow')) return;
+            const [cols, rows] = R.size(s);
+            const [x, y] = place(cols + 0.55, rows - 1.2);
+            const sway = still ? 0 : Math.sin(now / 900) * 1.5;
+            const top = (up) => [x + sway * up / 60, y - up]; // the higher, the more it sways
+            p.blob(x, y + 2, 18, 6, COLOURS.shadow);
+            p.line(COLOURS.woodDark, 5, [x, y], top(62));
+            p.line(COLOURS.wood, 3, [x - 0.8, y], top(62));
+            p.line(COLOURS.woodDark, 4, top(44).map((n, k) => n - [24, 0][k]), top(44).map((n, k) => n + [24, 0][k])); // the arms' stick
+            p.shape(COLOURS.band, top(50).map((n, k) => n - [8, 0][k]), top(50).map((n, k) => n + [8, 0][k]), top(24).map((n, k) => n + [9, 0][k]), top(24).map((n, k) => n - [9, 0][k]));
+            p.shape(COLOURS.band, top(48), top(48).map((n, k) => n + [24, 4][k]), top(42).map((n, k) => n + [24, 0][k]), top(40));
+            p.shape(COLOURS.band, top(48), top(48).map((n, k) => n - [24, -4][k]), top(42).map((n, k) => n - [24, 0][k]), top(40));
+            p.box(COLOURS.woodLight, ...top(38).map((n, k) => n - [3, 0][k]), 6, 6, 1); // a patch
+            for (const side of [-1, 1]) { // straw out of the sleeves
+                const [endX, endY] = top(44);
+                for (const turn of [-0.5, 0, 0.5]) p.line(COLOURS.straw, 1.6, [endX + side * 23, endY], [endX + side * (29 + Math.cos(turn) * 2), endY + turn * 7]);
+            }
+            const [headX, headY] = top(60);
+            p.blob(headX, headY, 8, 8.5, COLOURS.straw);
+            p.blob(headX - 2.5, headY - 1, 1.3, 1.3, COLOURS.woodDark);
+            p.blob(headX + 2.5, headY - 1, 1.3, 1.3, COLOURS.woodDark);
+            p.line(COLOURS.strawDark, 1.4, [headX - 3, headY + 3.5], [headX + 3, headY + 3.5]);
+            p.blob(headX, headY - 7, 13, 3.2, COLOURS.trunk); // the hat's brim
+            p.box(COLOURS.trunk, headX - 7, headY - 17, 14, 10, 3);
+            p.box(COLOURS.band, headX - 7, headY - 10, 14, 2.5, 1);
+        }
+
         // ----- What flies up from the tiles
 
         function float(tile, text, isGolden = false) {
@@ -1514,6 +1632,7 @@
 
             // What stands on the soil, from the back to the front, with the android in between
             const how = { still, bars, tool };
+            const crow = watchCrows(s, now);
             let androidDrawn = false;
             for (let depth = 0; depth <= cols + rows - 2; depth++) {
                 if (!androidDrawn && android.y < depth * TILE_H / 2) {
@@ -1525,9 +1644,12 @@
                     const [x, y] = place(col, depth - col);
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
                     else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, how);
+                    if (crow?.tile === i) drawSittingCrow(crow, now, still);
                 }
             }
             if (!androidDrawn) drawAndroid(now, how);
+            drawScarecrow(s, now, still);
+            drawFlyingCrows(crow, now, still);
             drawDrones(s, now, still);
             drawStars();
             drawBits(now, still);
