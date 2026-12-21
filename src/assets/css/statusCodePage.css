@@ -9,7 +9,7 @@
 
 .status-code {
   margin: 0;
-  font-size: clamp(calc(var(--font-base) * 4.5), 20vw, calc(var(--font-base) * 7));
+  font-size: clamp(calc(var(--font-5) * 4.5), 20vw, calc(var(--font-5) * 7));
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -17,8 +17,8 @@
 }
 
 .status-page h1 {
-  margin: var(--space-3) 0 var(--space-2-5);
-  font-size: var(--font-xl);
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-8);
   font-weight: 700;
 }
 

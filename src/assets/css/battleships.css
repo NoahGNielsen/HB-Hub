@@ -33,7 +33,7 @@
 }
 .fleet-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 #fleet:has(#fleet-game[hidden]), #fleet-lobby[hidden] { display: none; }
-#fleet p { max-width: 65ch; margin: var(--font-base) auto; color: var(--fleet-text); line-height: 1.5; }
+#fleet p { max-width: 65ch; margin: var(--font-5) auto; color: var(--fleet-text); line-height: 1.5; }
 #fleet button {
     background: var(--fleet-button);
     color: var(--white);
@@ -41,15 +41,15 @@
     cursor: pointer;
     padding: .8em;
     border: 1px solid var(--fleet-button-edge);
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-md);
 }
 #fleet .sea {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
-    gap: var(--space-0-75);
+    gap: var(--space-0-5);
     background: #051729;
-    padding: var(--space-1-5);
-    border-radius: var(--radius-control);
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
     max-width: 400px;
     margin: auto;
 }
@@ -79,7 +79,7 @@
 #fleet button:enabled:is(:hover, :focus-visible) { background: var(--fleet-button-hover); color: var(--fleet-button-label); }
 #fleet button:disabled { opacity: .48; cursor: default; }
 #fleet [hidden], #fleet-error:empty { display: none; }
-#fleet-setup button { margin: calc(var(--font-base) * 0.25); }
+#fleet-setup button { margin: calc(var(--font-5) * 0.25); }
 #fleet .sea > * { min-width: 0; width: 100%; box-sizing: border-box; }
 
 #fleet .sea.chart {
@@ -89,7 +89,7 @@
     padding: 0;
     width: calc(100% - 2rem);
     max-width: 460px;
-    margin: calc(var(--font-base) * 2) auto var(--font-base);
+    margin: calc(var(--font-5) * 2) auto var(--font-5);
     left: .5rem;
     background: linear-gradient(145deg, #176883, #0b395a);
     box-shadow: 0 0 0 3px #081c32, 0 12px 28px #04122677;
@@ -99,15 +99,15 @@
     border: 1px solid #082b4580;
     border-radius: 0;
     background: transparent;
-    font-size: clamp(var(--font-sm), 2vw, var(--font-lead));
+    font-size: clamp(var(--font-2), 2vw, var(--font-6));
 }
 #fleet .chart > [data-col]::before, #fleet .chart > [data-row]::after {
     position: absolute;
     color: #b7d7e7;
-    font: 600 var(--font-xs) system-ui;
+    font: 600 var(--font-1) system-ui;
 }
-#fleet .chart > [data-col]::before { content: attr(data-col); bottom: calc(100% + var(--space-1-5)); left: 50%; transform: translateX(-50%); }
-#fleet .chart > [data-row]::after { content: attr(data-row); right: calc(100% + calc(var(--space-1-5) + var(--space-px))); top: 50%; transform: translateY(-50%); }
+#fleet .chart > [data-col]::before { content: attr(data-col); bottom: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%); }
+#fleet .chart > [data-row]::after { content: attr(data-row); right: calc(100% + calc(var(--space-1) + var(--space-px))); top: 50%; transform: translateY(-50%); }
 #fleet .chart > .ship { background: #53ebd41f; }
 #fleet .chart > .vessel {
     position: absolute;
@@ -150,27 +150,27 @@
     .fleet-fire { animation: none; }
 }
 #fleet-host { margin-top: var(--space-3); }
-#fleet-host label { display: flex; align-items: center; gap: var(--space-1-5); cursor: pointer; }
+#fleet-host label { display: flex; align-items: center; gap: var(--space-1); cursor: pointer; }
 #fleet-invite { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
 #fleet-invite input { min-width: 0; flex: 1; }
 #fleet-result { text-align: center; background: linear-gradient(145deg,var(--fleet-win-start),var(--fleet-win-end)); color: var(--white); }
-#fleet-result h2 { font-size: var(--font-heading); color: var(--fleet-win-label); }
+#fleet-result h2 { font-size: var(--font-9); color: var(--fleet-win-label); }
 #fleet-result.defeat { background: linear-gradient(145deg,var(--fleet-defeat-start),var(--fleet-defeat-end)); }
 #fleet-result.defeat h2 { color: var(--fleet-defeat-label); }
 #fleet #fleet-return { background: var(--accent-solid); color: var(--white); }
 #fleet .sea > .snap-cell { box-shadow: inset 0 0 0 3px #70ffe4; background: #70ffe455; }
-#fleet-shots { white-space: pre-line; font-size: var(--font-ui); }
+#fleet-shots { white-space: pre-line; font-size: var(--font-4); }
 #fleet-roster {
     display: flex;
     flex-wrap: wrap;
     list-style: none;
-    gap: var(--space-1-5);
+    gap: var(--space-1);
     padding: 0;
-    margin: 0 0 var(--space-3-5);
+    margin: 0 0 var(--space-3);
 }
-#fleet-roster li { font-size: calc(var(--font-base) * 0.82); padding: calc(var(--space-1) + var(--space-px)) var(--space-2); border-radius: var(--radius-compact); background: var(--fleet-surface); color: var(--fleet-roster-text); }
+#fleet-roster li { font-size: calc(var(--font-5) * 0.82); padding: calc(var(--space-1) + var(--space-px)) var(--space-2); border-radius: var(--radius-sm); background: var(--fleet-surface); color: var(--fleet-roster-text); }
 #fleet-roster [aria-current] { background: #70ffe4; color: var(--fleet-surface); }
-#fleet-snap { min-height: 1.4em; font-size: var(--font-caption); font-weight: bold; }
+#fleet-snap { min-height: 1.4em; font-size: var(--font-3); font-weight: bold; }
 #fleet .depth-picker {
     display: flex;
     align-items: center;
@@ -189,10 +189,10 @@
 }
 #fleet .depth-picker button {
     padding: .5em 0;
-    border-radius: var(--radius-compact);
+    border-radius: var(--radius-sm);
     background: #102f48;
     border-color: var(--fleet-option-edge);
-    font-size: var(--font-ui);
+    font-size: var(--font-4);
 }
 #fleet .depth-picker .explored { box-shadow: inset 0 -3px var(--fleet-option-text); }
 #fleet .depth-picker .occupied { box-shadow: inset 0 -3px #70ffe4; }
@@ -309,7 +309,7 @@
     .fleet-fx { display: none; }
 }
 #fleet .fleet-status :is(h2, p, a), #fleet-game h3 { margin: 0 0 var(--space-2); }
-#fleet .fleet-status h2 { font-size: calc(var(--font-base) * 1.45); }
+#fleet .fleet-status h2 { font-size: calc(var(--font-5) * 1.45); }
 #fleet #fleet-notice { color: var(--fleet-notice); }
 #fleet-maps {
     grid-area: board;
@@ -324,22 +324,22 @@
     margin-bottom: 0;
 }
 #fleet #fleet-maps:has(.depth-picker) .sea { max-width: max(320px, calc(var(--board) - 220px)); }
-#fleet #fleet-maps .sea > :is(button, span) { font-size: clamp(var(--font-caption), 3cqi, calc(var(--font-base) * 1.65)); }
-.fleet-side { grid-area: side; display: grid; gap: var(--space-3-5); min-width: 0; }
+#fleet #fleet-maps .sea > :is(button, span) { font-size: clamp(var(--font-3), 3cqi, calc(var(--font-5) * 1.65)); }
+.fleet-side { grid-area: side; display: grid; gap: var(--space-3); min-width: 0; }
 .fleet-side > :is(div, details) {
-    padding: var(--space-4-5);
+    padding: var(--space-4);
     background: var(--secondary);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
 }
 #fleet-defense:empty { display: none; }
 #fleet-defense { text-align: center; }
-#fleet #fleet-defense .sea > * { font-size: var(--font-sm); }
-#fleet .fleet-side p { font-size: var(--font-ui); color: inherit; }
+#fleet #fleet-defense .sea > * { font-size: var(--font-2); }
+#fleet .fleet-side p { font-size: var(--font-4); color: inherit; }
 .fleet-side summary { cursor: pointer; font-weight: bold; }
 #fleet kbd { border: 1px solid var(--fleet-key-edge); border-radius: var(--radius-xs); padding: 0 var(--space-1); }
 #fleet #fleet-ready:enabled { background: var(--accent-solid); border-color: var(--accent); color: var(--white); font-weight: bold; }
 #fleet #fleet-exit { background: transparent; color: inherit; border-color: var(--fleet-exit-edge); }
-#fleet-dock { text-align: center; padding: var(--space-2-5) 0; background: var(--fleet-surface); border-radius: var(--radius-md); }
+#fleet-dock { text-align: center; padding: var(--space-2) 0; background: var(--fleet-surface); border-radius: var(--radius-md); }
 #fleet-sample svg { display: block; margin: auto; }
 #fleet .turn-arrow, #fleet .sea > button.turn-arrow {
     display: inline-grid;
@@ -369,6 +369,6 @@
         grid-template-areas: "status" "board" "side";
         grid-template-rows: auto;
     }
-    #fleet .fleet-status h2 { font-size: var(--font-intro); }
+    #fleet .fleet-status h2 { font-size: var(--font-6); }
     #fleet #fleet-maps:has(.depth-picker) .sea { max-width: 100%; }
 }

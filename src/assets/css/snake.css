@@ -14,7 +14,7 @@
 .snake-note {
   margin: var(--space-4) 0 0;
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--casino-down) 14%, var(--secondary));
   font-weight: 600;
 }
@@ -22,13 +22,13 @@
 .snake-frame {
   margin: var(--space-5) 0 var(--space-6);
   overflow: hidden;
-  border-radius: var(--radius, var(--radius-inset));
+  border-radius: var(--radius-lg, var(--radius-md));
   background: var(--snake-frame-color);
   box-shadow: 0 10px 28px var(--shadow-soft);
 }
 
 .snake-bar {
-  padding: var(--space-2-5) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -40,8 +40,8 @@
 .snake-count {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--font-lg);
+  gap: var(--space-1);
+  font-size: var(--font-7);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -80,7 +80,7 @@
 
 .snake-speed select,
 .snake-pause {
-  padding: var(--space-1-5) var(--space-2-5);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid rgb(var(--white-rgb) / 28%);
   border-radius: var(--radius-sm);
   background: rgb(var(--white-rgb) / 12%);
@@ -115,7 +115,7 @@
   position: relative;
   aspect-ratio: 20 / 12;
   overflow: hidden;
-  border-radius: clamp(var(--radius-compact), 1.2vw, var(--radius-md));
+  border-radius: clamp(var(--radius-sm), 1.2vw, var(--radius-md));
   background: #ebc464;
   touch-action: none; /* swipes steer the snake instead of scrolling */
   user-select: none;
@@ -150,7 +150,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   background: var(--snake-overlay);
   color: var(--white);
   text-align: center;
@@ -170,7 +170,7 @@
 }
 
 .snake-cover-title {
-  font-size: clamp(var(--font-title), 4vw, calc(var(--font-base) * 2.2));
+  font-size: clamp(var(--font-8), 4vw, calc(var(--font-5) * 2.2));
   font-weight: 800;
 }
 
@@ -195,11 +195,11 @@
 @media (max-width: 600px) {
   .snake-bar {
     padding: var(--space-2) var(--space-3);
-    gap: var(--space-1-5) var(--space-3-5);
+    gap: var(--space-1) var(--space-3);
   }
 
   .snake-count {
-    font-size: var(--font-lead);
+    font-size: var(--font-6);
   }
 
   .snake-count svg {
@@ -208,6 +208,6 @@
   }
 
   .snake-cover-text {
-    font-size: var(--font-ui);
+    font-size: var(--font-4);
   }
 }

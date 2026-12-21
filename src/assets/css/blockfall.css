@@ -16,7 +16,7 @@
 .blockfall-note {
   margin: var(--space-4) 0 0;
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--casino-down) 14%, var(--secondary));
   font-weight: 600;
 }
@@ -24,32 +24,32 @@
 .blockfall-frame {
   margin: var(--space-5) 0 var(--space-6);
   overflow: hidden;
-  border-radius: var(--radius, var(--radius-inset));
+  border-radius: var(--radius-lg, var(--radius-md));
   background: linear-gradient(180deg, var(--blockfall-start), var(--blockfall-end));
   box-shadow: 0 10px 28px var(--shadow);
   color: var(--white);
 }
 
 .blockfall-bar {
-  padding: var(--space-2-5) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4-5);
+  gap: var(--space-2) var(--space-4);
   background: var(--blockfall-toolbar);
 }
 
 .blockfall-stat {
   display: inline-flex;
   align-items: baseline;
-  gap: var(--space-1-5);
-  font-size: var(--font-intro);
+  gap: var(--space-1);
+  font-size: var(--font-6);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .blockfall-stat-name {
-  font-size: var(--font-small-label);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -61,7 +61,7 @@
 }
 
 .blockfall-pause {
-  padding: var(--space-1-5) var(--space-2-5);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid rgb(var(--white-rgb) / 28%);
   border-radius: var(--radius-sm);
   background: rgb(var(--white-rgb) / 12%);
@@ -82,7 +82,7 @@
 
 /* The hold piece, the well and the next pieces side by side. The well is as tall as the screen leaves room for */
 .blockfall-field {
-  padding: clamp(var(--space-2-5), 2.5vw, var(--space-6));
+  padding: clamp(var(--space-2), 2.5vw, var(--space-6));
   display: grid;
   grid-template-columns: minmax(44px, 96px) auto minmax(44px, 96px);
   justify-content: center;
@@ -95,8 +95,8 @@
 }
 
 .blockfall-side-name {
-  margin: 0 0 var(--space-1-5);
-  font-size: var(--font-small-label);
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -108,7 +108,7 @@
 .blockfall-next {
   display: block;
   width: 100%;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: rgb(var(--white-rgb) / 6%);
 }
 
@@ -125,7 +125,7 @@
   width: clamp(170px, calc((100svh - 240px) / 2), 340px);
   aspect-ratio: 1 / 2;
   overflow: hidden;
-  border-radius: clamp(var(--radius-compact), 1.2vw, var(--radius-md));
+  border-radius: clamp(var(--radius-sm), 1.2vw, var(--radius-md));
   background: var(--blockfall-well-bg);
   box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 12%), 0 0 0 4px var(--shadow-soft);
   user-select: none;
@@ -148,7 +148,7 @@
   padding: 0 var(--space-2);
   text-align: center;
   white-space: pre-line; /* "Full clear!" goes on a line of its own */
-  font-size: clamp(var(--font-lead), 3.5vw, var(--font-xl));
+  font-size: clamp(var(--font-6), 3.5vw, var(--font-8));
   font-weight: 800;
   text-shadow: 0 2px 8px rgb(var(--black-rgb) / 60%);
   opacity: 0;
@@ -171,12 +171,12 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  padding: var(--space-3-5);
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   background: var(--blockfall-overlay);
   text-align: center;
 }
@@ -191,14 +191,14 @@
 }
 
 .blockfall-cover-title {
-  font-size: clamp(var(--font-lg), 4vw, var(--font-heading));
+  font-size: clamp(var(--font-7), 4vw, var(--font-9));
   font-weight: 800;
 }
 
 .blockfall-cover-text {
   max-width: 26ch;
   line-height: 1.4;
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
 }
 
 /* A little shake when the well tops out */
@@ -218,7 +218,7 @@
    touch screen (a computer has the keys) */
 .blockfall-pad {
   display: none;
-  padding: 0 clamp(var(--space-2-5), 2.5vw, var(--space-6)) clamp(var(--space-3), 2.5vw, var(--space-6));
+  padding: 0 clamp(var(--space-2), 2.5vw, var(--space-6)) clamp(var(--space-3), 2.5vw, var(--space-6));
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-2);
   max-width: 420px;
@@ -245,7 +245,7 @@
   background: var(--border);
   color: var(--white);
   font: inherit;
-  font-size: var(--font-title);
+  font-size: var(--font-8);
   font-weight: 700;
   -webkit-tap-highlight-color: transparent;
 }
@@ -255,7 +255,7 @@
 }
 
 .blockfall-key[data-blockfall-key="H"] {
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
 }
 
 /* The second row: left, then soft drop across the middle two, then right */
@@ -266,14 +266,14 @@
 @media (max-width: 600px) {
   .blockfall-bar {
     padding: var(--space-2) var(--space-3);
-    gap: var(--space-1-5) var(--space-3);
+    gap: var(--space-1) var(--space-3);
   }
 
   .blockfall-stat {
-    font-size: var(--font-base);
+    font-size: var(--font-5);
   }
 
   .blockfall-cover-text {
-    font-size: var(--font-caption);
+    font-size: var(--font-3);
   }
 }

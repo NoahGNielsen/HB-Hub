@@ -49,13 +49,13 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-2);
-  padding: var(--space-1-5);
-  border-radius: var(--radius);
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
   background: var(--secondary);
 }
 
 .cc-level {
-  padding: var(--space-2-5) var(--space-3);
+  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -93,7 +93,7 @@
 }
 
 .cc-level-best {
-  font-size: var(--font-detail);
+  font-size: var(--font-2);
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
@@ -105,7 +105,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--space-5) var(--space-7);
+  gap: var(--space-5) var(--space-6);
 }
 
 .cc-main {
@@ -138,7 +138,7 @@
   background: var(--secondary);
   color: inherit;
   font: inherit;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 600;
   cursor: pointer;
 }
@@ -167,7 +167,7 @@
   display: grid;
   gap: var(--space-px);
   border: 3px solid var(--cc-line);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--cc-line);
   user-select: none;
@@ -317,7 +317,7 @@
   justify-content: center;
   gap: var(--space-3);
   padding: var(--space-5);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--background) 80%, transparent);
   text-align: center;
 }
@@ -328,7 +328,7 @@
 
 .cc-cover p {
   margin: 0;
-  font-size: var(--font-subtitle);
+  font-size: var(--font-7);
   font-weight: 700;
 }
 
@@ -344,7 +344,7 @@
   flex: 0 1 300px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3-5);
+  gap: var(--space-3);
   margin-top: calc(var(--space-8) + var(--space-0-5)); /* level with the board, under the bar */
 }
 
@@ -352,23 +352,23 @@
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .cc-stat {
-  padding: var(--space-2-5) var(--space-3);
-  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--secondary);
 }
 
 .cc-stat dt {
-  font-size: var(--font-detail);
+  font-size: var(--font-2);
   opacity: 0.7;
 }
 
 .cc-stat dd {
   margin: var(--space-0-5) 0 0;
-  font-size: var(--font-title);
+  font-size: var(--font-8);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -376,7 +376,7 @@
 .cc-tools {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .cc-tool {
@@ -386,11 +386,11 @@
   align-items: center;
   gap: var(--space-1);
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--secondary);
   color: inherit;
   font: inherit;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 600;
   cursor: pointer;
 }
@@ -421,7 +421,7 @@
 .cc-tool-state {
   font-weight: 800;
   text-transform: uppercase;
-  font-size: var(--font-micro);
+  font-size: var(--font-1);
 }
 
 .cc-tool:disabled {
@@ -444,7 +444,7 @@
 }
 
 .color-connect .casino-rules kbd {
-  padding: var(--space-px) var(--space-1-5);
+  padding: var(--space-px) var(--space-1);
   border: 1px solid var(--cc-line);
   border-radius: calc(var(--radius-xs) + var(--space-px));
   background: var(--background);

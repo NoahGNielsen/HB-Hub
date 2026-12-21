@@ -35,7 +35,7 @@
 
 .rl-title {
   margin: 0 0 var(--space-0-5);
-  font-size: calc(var(--font-base) * 1.75);
+  font-size: calc(var(--font-5) * 1.75);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -43,7 +43,7 @@
 .rl-meta,
 .rl-hint {
   margin: 0;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -56,7 +56,7 @@
   grid-template-columns: var(--rl-wheel-size) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-6);
-  border-radius: calc(var(--radius) + var(--space-3));
+  border-radius: calc(var(--radius-lg) + var(--space-3));
   background: radial-gradient(ellipse at 30% 50%, color-mix(in srgb, var(--accent) 12%, var(--secondary)), var(--secondary) 70%);
 }
 
@@ -124,12 +124,12 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .rl-result {
   margin: 0;
-  font-size: var(--font-section);
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -153,8 +153,8 @@
 }
 
 .rl-label {
-  margin: var(--space-1-5) 0 0;
-  font-size: var(--font-caption);
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-3);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -166,7 +166,7 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   list-style: none;
 }
 
@@ -198,7 +198,7 @@
    the columns' bets on the right, the dozens and the even-money bets underneath. */
 .rl-board-wrap {
   padding: var(--space-3);
-  border-radius: calc(var(--radius) + var(--space-3));
+  border-radius: calc(var(--radius-lg) + var(--space-3));
   background: var(--rl-felt);
 }
 
@@ -275,7 +275,7 @@
 }
 
 .rl-number {
-  font-size: var(--font-body);
+  font-size: var(--font-5);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -305,7 +305,7 @@
 
 .rl-spot-fill:focus-visible {
   outline: 3px solid var(--rl-gold);
-  outline-offset: calc(-1 * var(--space-0-75));
+  outline-offset: calc(-1 * var(--space-0-5));
 }
 
 /* The bets on a line or a corner: above the numbers' own buttons, the corners above the lines */
@@ -330,7 +330,7 @@
   content: '';
   position: absolute;
   inset: var(--space-1);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: rgb(var(--white-rgb) / 85%);
   opacity: 0;
 }
@@ -344,12 +344,12 @@
 /* Across: right = the next row of 3 (n + 3), up = the next number in its row (n + 1) */
 .rl-spot-next   { inset: 18% calc(-1 * var(--space-2)) 18% auto; width: 14px; height: auto; }
 .rl-spot-side   { inset: calc(-1 * var(--space-2)) 18% auto 18%; width: auto; height: 14px; }
-.rl-spot-corner { inset: calc(-1 * var(--space-2-5) - var(--space-px)) calc(-1 * var(--space-2-5) - var(--space-px)) auto auto; }
+.rl-spot-corner { inset: calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)) auto auto; }
 .rl-spot-street { inset: auto 18% calc(-1 * var(--space-2)) 18%; width: auto; height: 14px; }
-.rl-spot-line   { inset: auto calc(-1 * var(--space-2-5) - var(--space-px)) calc(-1 * var(--space-2-5) - var(--space-px)) auto; }
+.rl-spot-line   { inset: auto calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)) auto; }
 .rl-spot-zero   { inset: 18% auto 18% calc(-1 * var(--space-2)); width: 14px; height: auto; }
-.rl-spot-trio   { inset: calc(-1 * var(--space-2-5) - var(--space-px)) auto auto calc(-1 * var(--space-2-5) - var(--space-px)); }
-.rl-spot-four   { inset: auto auto calc(-1 * var(--space-2-5) - var(--space-px)) calc(-1 * var(--space-2-5) - var(--space-px)); }
+.rl-spot-trio   { inset: calc(-1 * var(--space-2) - var(--space-px)) auto auto calc(-1 * var(--space-2) - var(--space-px)); }
+.rl-spot-four   { inset: auto auto calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)); }
 
 .rl-diamond {
   width: 22px;
@@ -378,7 +378,7 @@
   background: var(--chip-color);
   box-shadow: 0 2px 4px var(--scrim);
   color: var(--white);
-  font-size: calc(var(--font-base) * 0.62);
+  font-size: calc(var(--font-5) * 0.62);
   font-weight: 800;
   line-height: 1;
   transform: translate(-50%, -50%);
@@ -404,7 +404,7 @@
   height: 22px;
   border-style: solid;
   border-color: rgb(var(--white-rgb) / 55%);
-  font-size: calc(var(--font-base) * 0.55);
+  font-size: calc(var(--font-5) * 0.55);
   transform: translate(-95%, -95%);
   animation-name: rl-marker-others;
 }
@@ -449,7 +449,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   cursor: default;
 }
 
@@ -514,7 +514,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 .rl-chip {
@@ -527,7 +527,7 @@
   box-shadow: 0 2px 6px var(--shadow), 0 0 0 3px var(--chip-color);
   color: var(--white);
   font: inherit;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   font-weight: 800;
   cursor: pointer;
   transition: transform 0.1s ease;
@@ -558,7 +558,7 @@
 .rl-chip-100 { --chip-color: #2f3a4a; }
 .rl-chip-500 { --chip-color: #8e44ad; }
 .rl-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
-.rl-chip-all-in { --chip-color: #c0392b; font-size: var(--font-micro); line-height: 1; } /* the last few chips, all at once */
+.rl-chip-all-in { --chip-color: #c0392b; font-size: var(--font-1); line-height: 1; } /* the last few chips, all at once */
 
 .rl-bet-line {
   margin: 0;
@@ -566,7 +566,7 @@
 }
 
 .rl-bet-amount {
-  font-size: var(--font-intro);
+  font-size: var(--font-6);
   font-variant-numeric: tabular-nums;
 }
 
@@ -574,7 +574,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 .rl-spin {
@@ -637,24 +637,24 @@
   }
 
   .rl-top {
-    gap: var(--space-3-5);
-    padding: var(--space-3) var(--space-3-5);
-    border-radius: var(--radius-xl);
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3);
+    border-radius: var(--radius-lg);
   }
 
   .rl-result {
-    font-size: var(--font-intro);
+    font-size: var(--font-6);
   }
 
   .rl-history-item {
     width: 28px;
     height: 28px;
-    font-size: var(--font-caption);
+    font-size: var(--font-3);
   }
 
   .rl-board-wrap {
-    padding: var(--space-2-5);
-    border-radius: var(--radius-xl);
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
   }
 
   .rl-board {
@@ -699,33 +699,33 @@
 
   .rl-spot-next   { inset: auto 18% calc(-1 * var(--space-2)) 18%; width: auto; height: 14px; }
   .rl-spot-side   { inset: 18% calc(-1 * var(--space-2)) 18% auto; width: 14px; height: auto; }
-  .rl-spot-corner { inset: auto calc(-1 * var(--space-2-5) - var(--space-px)) calc(-1 * var(--space-2-5) - var(--space-px)) auto; }
+  .rl-spot-corner { inset: auto calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)) auto; }
   .rl-spot-street { inset: 18% auto 18% calc(-1 * var(--space-2)); width: 14px; height: auto; }
-  .rl-spot-line   { inset: auto auto calc(-1 * var(--space-2-5) - var(--space-px)) calc(-1 * var(--space-2-5) - var(--space-px)); }
+  .rl-spot-line   { inset: auto auto calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)); }
   .rl-spot-zero   { inset: calc(-1 * var(--space-2)) 18% auto 18%; width: auto; height: 14px; }
-  .rl-spot-trio   { inset: calc(-1 * var(--space-2-5) - var(--space-px)) calc(-1 * var(--space-2-5) - var(--space-px)) auto auto; }
-  .rl-spot-four   { inset: calc(-1 * var(--space-2-5) - var(--space-px)) auto auto calc(-1 * var(--space-2-5) - var(--space-px)); }
+  .rl-spot-trio   { inset: calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)) auto auto; }
+  .rl-spot-four   { inset: calc(-1 * var(--space-2) - var(--space-px)) auto auto calc(-1 * var(--space-2) - var(--space-px)); }
 
   .rl-marker {
     width: 24px;
     height: 24px;
-    font-size: calc(var(--font-base) * 0.55);
+    font-size: calc(var(--font-5) * 0.55);
   }
 
   .rl-marker-others {
     width: 18px;
     height: 18px;
-    font-size: calc(var(--font-base) * 0.45);
+    font-size: calc(var(--font-5) * 0.45);
   }
 
   .rl-chip {
     width: 42px;
     height: 42px;
-    font-size: var(--font-detail);
+    font-size: var(--font-2);
   }
 
   .rl-controls {
-    gap: var(--space-2-5);
+    gap: var(--space-2);
   }
 }
 

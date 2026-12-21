@@ -49,7 +49,7 @@ body:has(> .chat) {
 
 .chat ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 22%, transparent) padding-box;
 }
 
@@ -89,14 +89,14 @@ body:has(> .chat) {
 /* Sidebar */
 .chat-sidebar {
   padding: var(--space-3);
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 /* Preserve the compact shape in chat. Shared variants supply colors, focus and disabled states. */
 .chat .btn {
-  padding: var(--space-2-5) var(--space-4-5);
+  padding: var(--space-2) var(--space-4);
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
 }
 
 .chat .btn-secondary {
@@ -149,23 +149,23 @@ body:has(> .chat) {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--accent-solid);
   color: var(--white);
-  font-size: var(--font-micro);
+  font-size: var(--font-1);
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
 .chat-requests-count {
   position: absolute;
-  top: calc(-1 * var(--space-1-5) - var(--space-px));
-  right: calc(-1 * var(--space-1-5) - var(--space-px));
+  top: calc(-1 * var(--space-1) - var(--space-px));
+  right: calc(-1 * var(--space-1) - var(--space-px));
 }
 
 .chat-list-heading {
-  margin: var(--space-1-5) var(--space-1) 0;
-  font-size: var(--font-sm);
+  margin: var(--space-1) var(--space-1) 0;
+  font-size: var(--font-2);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -185,7 +185,7 @@ body:has(> .chat) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2-5);
+  padding: var(--space-2);
   border-radius: var(--radius-md);
   color: inherit;
   text-decoration: none;
@@ -232,7 +232,7 @@ body:has(> .chat) {
 
 .chat-list-time,
 .chat-list-preview {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.7;
 }
 
@@ -279,7 +279,7 @@ body:has(> .chat) {
 
 .chat-list-empty {
   margin: var(--space-1);
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   opacity: 0.7;
 }
 
@@ -288,7 +288,7 @@ body:has(> .chat) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding-top: var(--space-2-5);
+  padding-top: var(--space-2);
   border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
@@ -403,7 +403,7 @@ body:has(> .chat) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-lead);
+  font-size: var(--font-6);
 }
 
 .chat-back {
@@ -411,7 +411,7 @@ body:has(> .chat) {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   color: inherit;
-  font-size: var(--font-lg);
+  font-size: var(--font-7);
   text-decoration: none;
 }
 
@@ -429,7 +429,7 @@ body:has(> .chat) {
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   list-style: none;
 }
 
@@ -441,7 +441,7 @@ body:has(> .chat) {
 /* At the top while there are older messages to load (chat.js loads them when scrolling up to it) */
 .chat-messages-older {
   align-self: center;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.7;
 }
 
@@ -459,15 +459,15 @@ body:has(> .chat) {
   left: var(--space-4);
   max-width: calc(100% - var(--space-8));
   margin: 0;
-  padding: var(--space-0-75) var(--space-2-5);
+  padding: var(--space-0-5) var(--space-2);
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--background) 85%, transparent);
   color: var(--primary);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   pointer-events: none;
 }
 
@@ -485,7 +485,7 @@ body:has(> .chat) {
 .chat-typing-dots {
   flex: none;
   display: inline-flex;
-  gap: var(--space-0-75);
+  gap: var(--space-0-5);
 }
 
 .chat-typing-dots span {
@@ -529,7 +529,7 @@ body:has(> .chat) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  row-gap: var(--space-0-75);
+  row-gap: var(--space-0-5);
 }
 
 .chat-message.is-own {
@@ -541,15 +541,15 @@ body:has(> .chat) {
   margin: 0 var(--space-3) 0 var(--space-1);
   display: flex;
   align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--font-sm);
+  gap: var(--space-1);
+  font-size: var(--font-2);
   font-weight: 600;
 }
 
 /* Profile pictures (and the sender's name) that go to the person's profile */
 .chat-profile-link {
   flex: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   color: inherit;
   text-decoration: none;
 }
@@ -567,7 +567,7 @@ body:has(> .chat) {
 .chat-window-profile {
   flex: 0 1 auto;
   min-width: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -615,16 +615,16 @@ body:has(> .chat) {
 }
 
 .chat .chat-window-rename-form input {
-  padding: var(--space-0-5) var(--space-1-5);
+  padding: var(--space-0-5) var(--space-1);
   border-radius: var(--radius-sm);
-  font-size: var(--font-lead);
+  font-size: var(--font-6);
   font-weight: 700;
 }
 
 .chat-avatar.is-small {
   width: 22px;
   height: 22px;
-  font-size: var(--font-micro);
+  font-size: var(--font-1);
 }
 
 /* Never wider than the message, so a code block with long lines scrolls inside it instead */
@@ -632,13 +632,13 @@ body:has(> .chat) {
   max-width: 100%;
   padding: var(--space-2) var(--space-3);
   box-sizing: border-box;
-  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-inset) var(--radius-xs);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: var(--background);
   overflow-wrap: anywhere;
 }
 
 .chat-message.is-own .chat-message-bubble {
-  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-xs) var(--radius-inset);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-xs) var(--radius-md);
   background: var(--accent-solid);
   color: var(--white);
 }
@@ -665,7 +665,7 @@ body:has(> .chat) {
 
 /* Formatting in a message (assets/php/chatFormat.php): headings, lists and code, a little apart from the text around them */
 .chat-message-text > * + * {
-  margin-top: var(--space-1-5);
+  margin-top: var(--space-1);
 }
 
 .chat-message-heading {
@@ -674,15 +674,15 @@ body:has(> .chat) {
 }
 
 .chat-message-heading.is-level-1 {
-  font-size: var(--font-title);
+  font-size: var(--font-8);
 }
 
 .chat-message-heading.is-level-2 {
-  font-size: var(--font-subtitle);
+  font-size: var(--font-7);
 }
 
 .chat-message-heading.is-level-3 {
-  font-size: var(--font-body);
+  font-size: var(--font-5);
 }
 
 .chat-message-list {
@@ -712,7 +712,7 @@ body:has(> .chat) {
 /* A code block keeps its spaces and line breaks, and scrolls sideways when a line is too long for the bubble */
 .chat-message-codeblock {
   margin: 0;
-  padding: var(--space-2) var(--space-2-5);
+  padding: var(--space-2) var(--space-2);
   overflow-x: auto;
   white-space: pre;
   overflow-wrap: normal;
@@ -740,7 +740,7 @@ body:has(> .chat) {
   padding: 0;
   background: transparent;
   color: inherit;
-  font-size: calc(var(--font-base) * 2.5);
+  font-size: calc(var(--font-5) * 2.5);
   line-height: 1.2;
 }
 
@@ -767,14 +767,14 @@ body:has(> .chat) {
   margin-top: var(--space-1);
   padding: var(--space-2) var(--space-3);
   box-sizing: border-box;
-  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-inset) var(--radius-xs);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: var(--background);
 }
 
 .chat-message.is-own .chat-message-bubble.has-attachment .chat-message-text,
 .chat-message.is-own .chat-attachment-gone {
   margin-left: auto;
-  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-xs) var(--radius-inset);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-xs) var(--radius-md);
   background: var(--accent-solid);
   color: var(--white);
 }
@@ -808,7 +808,7 @@ body:has(> .chat) {
   width: auto;
   min-width: 120px;
   max-width: 100%;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   object-fit: contain;
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
@@ -819,7 +819,7 @@ body:has(> .chat) {
   width: 480px;
   max-width: 100%;
   max-height: 360px;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--black);
 }
 
@@ -838,9 +838,9 @@ body:has(> .chat) {
    in the picture viewer and File info (and when pointed at). A JPEG XL <canvas> fills its tile the same way. */
 .chat-attachment-gallery {
   display: grid;
-  gap: var(--space-0-75);
+  gap: var(--space-0-5);
   overflow: hidden;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
 }
 
 .chat-attachment-gallery.is-cols-2 {
@@ -877,12 +877,12 @@ body:has(> .chat) {
 .chat-attachment.is-file {
   display: flex;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   min-width: 220px;
   max-width: 340px;
-  padding: var(--space-2) var(--space-2-5);
+  padding: var(--space-2) var(--space-2);
   box-sizing: border-box;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--background);
   color: var(--text);
   text-decoration: none;
@@ -898,7 +898,7 @@ body:has(> .chat) {
   position: relative;
   width: 34px;
   height: 42px;
-  padding-bottom: var(--space-1-5);
+  padding-bottom: var(--space-1);
   box-sizing: border-box;
   display: flex;
   align-items: flex-end;
@@ -906,7 +906,7 @@ body:has(> .chat) {
   border-radius: var(--radius-xs);
   background: var(--accent-solid);
   color: var(--white);
-  font-size: calc(var(--font-base) * 0.58);
+  font-size: calc(var(--font-5) * 0.58);
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1;
@@ -967,7 +967,7 @@ body:has(> .chat) {
 
 .chat-message-meta {
   margin: 0 var(--space-3);
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   opacity: 0.75;
 }
 
@@ -994,11 +994,11 @@ body:has(> .chat) {
   gap: calc(var(--space-1) + var(--space-px));
   padding: var(--space-0-5) calc(var(--space-2) + var(--space-px));
   border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--background);
   color: var(--text);
   font: inherit;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
   line-height: 1.5;
   cursor: pointer;
@@ -1020,7 +1020,7 @@ body:has(> .chat) {
 
 .chat-reaction-emoji {
   font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   font-weight: 400;
 }
 
@@ -1071,7 +1071,7 @@ body:has(> .chat) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-0-75);
+  gap: var(--space-0-5);
   color: inherit;
   text-decoration: none;
 }
@@ -1081,8 +1081,8 @@ body:has(> .chat) {
 }
 
 .chat-message-reply-label {
-  margin: 0 var(--space-1-5);
-  font-size: var(--font-xs);
+  margin: 0 var(--space-1);
+  font-size: var(--font-1);
   opacity: 0.65;
 }
 
@@ -1110,10 +1110,10 @@ body:has(> .chat) {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  border-radius: var(--radius-inset);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: color-mix(in srgb, var(--text) 55%, transparent);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -1137,9 +1137,9 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-messages-unread {
   display: flex;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   color: var(--accent);
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1163,15 +1163,15 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-notice-text {
   display: inline-block;
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 7%, transparent);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   overflow-wrap: anywhere;
 }
 
 .chat-notice-time {
   margin-left: var(--space-1);
-  font-size: var(--font-micro);
+  font-size: var(--font-1);
   opacity: 0.6;
 }
 
@@ -1191,8 +1191,8 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-message[data-message-pinned] > .chat-message-bubble::after {
   content: "";
   position: absolute;
-  top: calc(-1 * var(--space-1-5) - var(--space-px));
-  right: calc(-1 * var(--space-1-5) - var(--space-px));
+  top: calc(-1 * var(--space-1) - var(--space-px));
+  right: calc(-1 * var(--space-1) - var(--space-px));
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -1214,7 +1214,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-message.is-own[data-message-pinned] > .chat-message-bubble::before,
 .chat-message.is-own[data-message-pinned] > .chat-message-bubble::after {
   right: auto;
-  left: calc(-1 * var(--space-1-5) - var(--space-px));
+  left: calc(-1 * var(--space-1) - var(--space-px));
 }
 
 /* A GIF's bubble cuts off what sticks out of it, so a pinned one rounds the GIF itself instead */
@@ -1243,7 +1243,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-messages.has-background .chat-messages-older,
 .chat-messages.has-background .chat-messages-unread span {
   padding: var(--space-0-5) var(--space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--secondary) 85%, transparent);
 }
 
@@ -1268,7 +1268,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
    group: 3px apart instead of 10, the sender's name only on the first, and the bubble's corner on the sender's side
    squared off where it meets the one above. */
 .chat-message.is-grouped {
-  margin-top: calc(-1 * var(--space-1-5) - var(--space-px));
+  margin-top: calc(-1 * var(--space-1) - var(--space-px));
 }
 
 .chat-message.is-grouped > .chat-message-sender {
@@ -1280,7 +1280,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 }
 
 .chat-message.is-own.is-grouped .chat-message-bubble {
-  border-top-left-radius: var(--radius-inset);
+  border-top-left-radius: var(--radius-md);
   border-top-right-radius: var(--radius-xs);
 }
 
@@ -1343,7 +1343,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
@@ -1447,7 +1447,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   width: 340px;
   visibility: hidden;
   pointer-events: none;
-  font-size: var(--font-section);
+  font-size: var(--font-8);
   line-height: 1;
 }
 
@@ -1456,7 +1456,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   flex: none;
   display: flex;
   gap: var(--space-0-5);
-  padding: var(--space-1-5);
+  padding: var(--space-1);
   border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
@@ -1466,7 +1466,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  font-size: var(--font-intro);
+  font-size: var(--font-6);
   line-height: 1.4;
   cursor: pointer;
   opacity: 0.55;
@@ -1498,7 +1498,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   padding: var(--space-2) var(--space-1) var(--space-1);
   background: var(--background);
   font-family: inherit;
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1516,7 +1516,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  font-size: var(--font-section);
+  font-size: var(--font-8);
   line-height: 1;
   cursor: pointer;
 }
@@ -1531,12 +1531,12 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
   box-sizing: border-box;
   border-left: 3px solid var(--accent);
-  border-radius: var(--radius-xs) var(--radius-control) var(--radius-control) var(--radius-xs);
+  border-radius: var(--radius-xs) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: var(--background);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
 }
 
 .chat-composer-reply-text {
@@ -1550,7 +1550,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   flex: none;
   width: 30px;
   height: 30px;
-  font-size: var(--font-lg);
+  font-size: var(--font-7);
 }
 
 /* Attachments waiting to be sent (chat.js): a tray of its own above the text box, like Replying to. A row of tiles that
@@ -1562,13 +1562,13 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-2-5) var(--space-2-5) var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2);
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
   border-radius: var(--radius-md);
   background: var(--background);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
 }
 
 .chat-tray[hidden],
@@ -1640,12 +1640,12 @@ a.chat-message-reply:hover .chat-message-reply-text {
   left: calc(var(--space-1) + var(--space-px));
   bottom: calc(var(--space-1) + var(--space-px));
   min-width: 22px;
-  padding: var(--space-0-5) calc(var(--space-1-5) + var(--space-px));
+  padding: var(--space-0-5) calc(var(--space-1) + var(--space-px));
   box-sizing: border-box;
   border-radius: calc(var(--radius-xs) - var(--space-px));
   background: var(--accent-solid);
   color: var(--white);
-  font-size: var(--font-micro);
+  font-size: var(--font-1);
   font-weight: 800;
   line-height: 1.3;
   text-align: center;
@@ -1664,7 +1664,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 
 .chat-tray-name {
   overflow: hidden;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1672,7 +1672,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 
 .chat-tray-info {
   overflow: hidden;
-  font-size: var(--font-small-label);
+  font-size: var(--font-1);
   opacity: 0.7;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1698,7 +1698,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   background: rgb(var(--black-rgb) / 60%);
   color: var(--white);
   font: inherit;
-  font-size: var(--font-body);
+  font-size: var(--font-5);
   line-height: 1;
   cursor: pointer;
 }
@@ -1733,7 +1733,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: calc(var(--font-base) * 1.8);
+  font-size: calc(var(--font-5) * 1.8);
   font-weight: 300;
   line-height: 1;
   cursor: pointer;
@@ -1750,7 +1750,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1-5) var(--space-3-5);
+  gap: var(--space-1) var(--space-3);
 }
 
 .chat-tray-status {
@@ -1768,7 +1768,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-tray-keep {
   display: flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   cursor: pointer;
 }
 
@@ -1784,7 +1784,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-tray-clear {
   padding: var(--space-1) var(--space-2);
   border: none;
-  border-radius: var(--radius-compact);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1820,7 +1820,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: grid;
   place-items: center;
   border: 2px dashed var(--accent);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--secondary) 88%, transparent);
   pointer-events: none;
   animation: chat-menu-in 0.12s ease;
@@ -1841,7 +1841,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 
 .chat-drop-text strong {
   color: var(--accent);
-  font-size: var(--font-title);
+  font-size: var(--font-8);
 }
 
 /* Your attachments popup: why it opened (when a file needs more tickets than are free), how many tickets are free with a
@@ -1851,7 +1851,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 }
 
 .chat-tickets-needed {
-  padding: var(--space-3) var(--space-3-5);
+  padding: var(--space-3) var(--space-3);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-xs) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
@@ -1860,9 +1860,9 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-tickets-summary {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
-  padding: var(--space-3-5) var(--space-4);
-  border-radius: var(--radius-inset);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -1878,7 +1878,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-tickets-count strong {
   margin-right: var(--space-0-5);
   color: var(--accent);
-  font-size: calc(var(--font-base) * 1.9);
+  font-size: calc(var(--font-5) * 1.9);
   line-height: 1;
 }
 
@@ -1915,7 +1915,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-tickets-meter.is-bar {
   height: 10px;
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
@@ -1944,7 +1944,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 }
 
 .chat-tickets-list:empty + .chat-new-status {
-  padding: var(--space-4-5) 0;
+  padding: var(--space-4) 0;
   text-align: center;
 }
 
@@ -1954,7 +1954,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   align-items: center;
   gap: var(--space-3);
   min-height: 60px;
-  padding-right: var(--space-2-5);
+  padding-right: var(--space-2);
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--background);
@@ -1975,12 +1975,12 @@ a.chat-message-reply:hover .chat-message-reply-text {
 }
 
 .chat-ticket-stub strong {
-  font-size: var(--font-subheading);
+  font-size: var(--font-7);
   line-height: 1.1;
 }
 
 .chat-ticket-stub span {
-  font-size: calc(var(--font-base) * 0.65);
+  font-size: calc(var(--font-5) * 0.65);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1992,7 +1992,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
-  padding: var(--space-2-5) 0;
+  padding: var(--space-2) 0;
 }
 
 .chat-ticket-name {
@@ -2003,15 +2003,15 @@ a.chat-message-reply:hover .chat-message-reply-text {
 }
 
 .chat-ticket-info {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.75;
   overflow-wrap: anywhere;
 }
 
 .chat-ticket .btn {
   flex: none;
-  padding: var(--space-2) var(--space-3-5);
-  font-size: var(--font-ui);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-4);
 }
 
 .chat-ticket .btn-secondary {
@@ -2029,7 +2029,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 
 .chat-tickets-rules {
   flex: none;
-  padding: var(--space-3) var(--space-3-5);
+  padding: var(--space-3) var(--space-3);
   border: 1px dashed color-mix(in srgb, var(--text) 20%, transparent);
   border-radius: var(--radius-md);
   line-height: 1.5;
@@ -2050,7 +2050,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 }
 
 .chat-tickets-rules strong {
-  font-size: var(--font-micro);
+  font-size: var(--font-1);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -2059,7 +2059,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-tickets-rules-less {
   display: flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2116,7 +2116,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 
   .chat-ticket .btn {
     max-width: calc(3 * var(--space-8) - var(--space-1));
-    padding: var(--space-2) var(--space-2-5);
+    padding: var(--space-2) var(--space-2);
     line-height: 1.2;
   }
 }
@@ -2182,7 +2182,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 
 .chat-new-header h2 {
   margin: 0;
-  font-size: var(--font-lg);
+  font-size: var(--font-7);
 }
 
 .chat-new-close {
@@ -2193,7 +2193,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   border-radius: 50%;
   background: transparent;
   color: inherit;
-  font-size: var(--font-section);
+  font-size: var(--font-8);
   line-height: 1;
   cursor: pointer;
 }
@@ -2205,7 +2205,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-new-picked {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   max-height: 88px;
   margin: 0;
   padding: 0;
@@ -2221,10 +2221,10 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2-5);
-  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 600;
 }
 
@@ -2236,7 +2236,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   border-radius: 50%;
   background: transparent;
   color: inherit;
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   line-height: 1;
   cursor: pointer;
 }
@@ -2262,7 +2262,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-2-5);
+  padding: var(--space-2) var(--space-2);
   border-radius: var(--radius-md);
   cursor: pointer;
 }
@@ -2290,7 +2290,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-new-user .chat-avatar {
   width: 34px;
   height: 34px;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
 }
 
 .chat-new-user-name {
@@ -2304,7 +2304,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 
 .chat-new-status {
   margin: 0;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   opacity: 0.7;
 }
 
@@ -2315,11 +2315,11 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-new-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .chat-new-group label {
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   font-weight: 600;
 }
 
@@ -2331,13 +2331,13 @@ a.chat-message-reply:hover .chat-message-reply-text {
 .chat-new-footer {
   display: flex;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 .chat-new-count {
   flex: 1;
   margin: 0;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   opacity: 0.75;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -2359,7 +2359,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-2-5) var(--space-3);
+  gap: var(--space-2) var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -2393,7 +2393,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
 
 /* "In the group" next to someone the Add to chat popup can't add */
 .chat-new-user-note {
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   opacity: 0.8;
 }
 
@@ -2427,7 +2427,7 @@ a.chat-message-reply:hover .chat-message-reply-text {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-2-5);
+  padding: var(--space-2) var(--space-2);
   border-radius: var(--radius-md);
   color: inherit;
   text-decoration: none;
@@ -2464,9 +2464,9 @@ a.chat-member:focus-visible {
 .chat-member-badge {
   flex: none;
   padding: var(--space-0-5) var(--space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--accent) 20%, transparent);
-  font-size: var(--font-micro);
+  font-size: var(--font-1);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -2487,12 +2487,12 @@ a.chat-member:focus-visible {
 .chat-member-actions {
   flex: none;
   display: flex;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .chat-member-actions .btn-secondary {
-  padding: var(--space-1-5) var(--space-3);
-  font-size: var(--font-caption);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-3);
 }
 
 /* Phones: the buttons go under the member when they don't fit next to them, so the name isn't squeezed to nothing */
@@ -2537,8 +2537,8 @@ a.chat-member:focus-visible {
 .chat-pin {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
-  padding: var(--space-2-5) var(--space-3);
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--background);
 }
@@ -2555,13 +2555,13 @@ a.chat-member:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 700;
 }
 
 .chat-pin-time,
 .chat-pin-by {
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   opacity: 0.6;
 }
 
@@ -2590,7 +2590,7 @@ a.chat-member:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .chat-pin-by {
@@ -2603,9 +2603,9 @@ a.chat-member:focus-visible {
 }
 
 .chat-pin-bottom .btn-secondary {
-  padding: var(--space-1-5) var(--space-3);
+  padding: var(--space-1) var(--space-3);
   background: var(--secondary);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
 }
 
 /* Link warning popup */
@@ -2616,11 +2616,11 @@ a.chat-member:focus-visible {
 
 .chat-link-warning-url {
   margin: 0;
-  padding: var(--space-2-5) var(--space-3);
-  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
   font-family: ui-monospace, monospace;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   overflow-wrap: anywhere;
 }
 
@@ -2637,7 +2637,7 @@ a.chat-member:focus-visible {
   position: fixed;
   z-index: 50;
   min-width: 210px;
-  padding: var(--space-1-5);
+  padding: var(--space-1);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -2658,7 +2658,7 @@ a.chat-member:focus-visible {
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
   font-weight: 600;
   text-align: left;
   text-decoration: none; /* Admin panel is a link */
@@ -2690,10 +2690,10 @@ a.chat-member:focus-visible {
 
 .chat-menu-soon {
   margin-left: auto;
-  padding: var(--space-0-5) calc(var(--space-1-5) + var(--space-px));
-  border-radius: var(--radius-pill);
+  padding: var(--space-0-5) calc(var(--space-1) + var(--space-px));
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--accent) 20%, transparent);
-  font-size: var(--font-micro);
+  font-size: var(--font-1);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -2710,9 +2710,9 @@ a.chat-member:focus-visible {
   flex: 1;
   justify-content: center;
   min-width: 34px;
-  padding: var(--space-1-5) 0;
+  padding: var(--space-1) 0;
   font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-  font-size: var(--font-lg);
+  font-size: var(--font-7);
   font-weight: 400;
   line-height: 1.2;
 }
@@ -2745,13 +2745,13 @@ a.chat-member:focus-visible {
 }
 
 .chat-format-menu [role="menuitem"] {
-  padding: calc(var(--space-1-5) + var(--space-px)) var(--space-3);
+  padding: calc(var(--space-1) + var(--space-px)) var(--space-3);
 }
 
 .chat-menu-shortcut {
   margin-left: auto;
   font: inherit;
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 600;
   opacity: 0.55;
 }
@@ -2764,7 +2764,7 @@ a.chat-member:focus-visible {
 
 .chat-menu-arrow {
   margin-left: auto;
-  font-size: var(--font-lead);
+  font-size: var(--font-6);
   line-height: 1;
   opacity: 0.6;
 }
@@ -2784,7 +2784,7 @@ a.chat-member:focus-visible {
 
 .chat-dialog-hint {
   margin: 0;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   opacity: 0.75;
   overflow-wrap: anywhere;
 }
@@ -2833,10 +2833,10 @@ a.chat-member:focus-visible {
 .chat-dialog-quote {
   max-height: 160px;
   margin: 0;
-  padding: var(--space-2-5) var(--space-3);
+  padding: var(--space-2) var(--space-3);
   overflow-y: auto;
   border-left: 3px solid var(--accent);
-  border-radius: var(--radius-xs) var(--radius-control) var(--radius-control) var(--radius-xs);
+  border-radius: var(--radius-xs) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: var(--background);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -2855,7 +2855,7 @@ a.chat-member:focus-visible {
 .chat-icon-preview .chat-avatar {
   width: 72px;
   height: 72px;
-  font-size: calc(var(--font-base) * 1.8);
+  font-size: calc(var(--font-5) * 1.8);
 }
 
 .chat-icon-pick label {
@@ -2879,7 +2879,7 @@ a.chat-member:focus-visible {
   gap: var(--space-2);
   border-radius: var(--radius-md);
   background: var(--background);
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
 }
 
 .chat-background-preview .chat-message-bubble {
@@ -2888,7 +2888,7 @@ a.chat-member:focus-visible {
 
 .chat-background-preview .chat-message-bubble.is-own {
   align-self: flex-end;
-  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-xs) var(--radius-inset);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-xs) var(--radius-md);
   background: var(--accent-solid);
   color: var(--white);
 }
@@ -2962,7 +2962,7 @@ a.chat-member:focus-visible {
 }
 
 .chat-swatch-name {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.65;
 }
 
@@ -3014,7 +3014,7 @@ a.chat-member:focus-visible {
   height: 100%;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--background);
   color: color-mix(in srgb, var(--text) 75%, transparent);
   transition: background 0.15s ease, color 0.15s ease;
@@ -3113,7 +3113,7 @@ a.chat-member:focus-visible {
 /* "Powered by GIPHY", at the bottom even when there are no results */
 .chat-gif-attribution {
   margin: auto 0 0;
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-align: right;
@@ -3152,7 +3152,7 @@ a.chat-member:focus-visible {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2-5) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   background: linear-gradient(rgb(var(--black-rgb) / 60%), transparent);
 }
 
@@ -3161,7 +3161,7 @@ a.chat-member:focus-visible {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3175,7 +3175,7 @@ a.chat-member:focus-visible {
 
 .chat-viewer-zoom-level {
   min-width: 3.5em;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -3183,17 +3183,17 @@ a.chat-member:focus-visible {
 .chat-viewer-bar .btn {
   flex: none;
   height: calc(var(--space-8) + var(--space-1));
-  padding: 0 var(--space-3-5);
-  border-radius: var(--radius-pill);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
   background: rgb(var(--white-rgb) / 12%);
   color: inherit;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
 }
 
 .chat-viewer-bar .btn.btn-icon {
   width: calc(var(--space-8) + var(--space-1));
   padding: 0;
-  font-size: calc(var(--font-base) * 1.4);
+  font-size: calc(var(--font-5) * 1.4);
   line-height: 1;
 }
 
@@ -3251,7 +3251,7 @@ a.chat-member:focus-visible {
 /* Which of the message's pictures it is ("2 of 4"), after its name */
 .chat-viewer-count {
   margin-left: var(--space-2);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 400;
   opacity: 0.7;
 }
@@ -3276,7 +3276,7 @@ a.chat-member:focus-visible {
   background: rgb(var(--black-rgb) / 45%);
   color: var(--white);
   font: inherit;
-  font-size: calc(var(--font-base) * 2.2);
+  font-size: calc(var(--font-5) * 2.2);
   line-height: 1;
   cursor: pointer;
 }
@@ -3304,15 +3304,15 @@ a.chat-member:focus-visible {
   right: var(--space-4);
   width: min(320px, calc(100vw - var(--space-8)));
   margin: 0;
-  padding: var(--space-3-5) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-1-5) var(--space-3-5);
-  border-radius: var(--radius);
+  gap: var(--space-1) var(--space-3);
+  border-radius: var(--radius-lg);
   background: var(--viewer-info-bg);
   box-shadow: 0 12px 36px rgb(var(--black-rgb) / 45%);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
 }
 
 .chat-viewer-info[hidden] {
@@ -3337,7 +3337,7 @@ a.chat-member:focus-visible {
   .chat-viewer-bar {
     flex-wrap: wrap;
     padding: var(--space-2);
-    gap: var(--space-1-5);
+    gap: var(--space-1);
   }
 
   .chat-viewer-name {
@@ -3365,7 +3365,7 @@ a.chat-member:focus-visible {
     width: 40px;
     height: 40px;
     margin-top: calc(-1 * var(--space-5));
-    font-size: calc(var(--font-base) * 1.8);
+    font-size: calc(var(--font-5) * 1.8);
   }
 
   .chat-viewer-nav.is-prev {

@@ -37,7 +37,7 @@
 
 .uno-title {
   margin: 0 0 var(--space-1);
-  font-size: var(--font-xl);
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -45,7 +45,7 @@
 
 .uno-meta {
   margin: 0;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -77,12 +77,12 @@
 
 /* The join code: a click copies it */
 .uno-code {
-  padding: var(--space-2) var(--space-3-5);
+  padding: var(--space-2) var(--space-3);
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-2);
   border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -99,7 +99,7 @@
 }
 
 .uno-code-label {
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -107,13 +107,13 @@
 }
 
 .uno-code-value {
-  font-size: var(--font-body);
+  font-size: var(--font-5);
   letter-spacing: 0.12em;
 }
 
 .uno-code-copied {
   color: var(--uno-ok);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -140,7 +140,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3-5);
+  gap: var(--space-3);
 }
 
 /* ----- A card */
@@ -306,7 +306,7 @@
   display: flex;
   flex: 1 1 180px;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   border: 2px solid transparent;
   border-radius: var(--radius-md);
   background: var(--secondary);
@@ -365,7 +365,7 @@
 }
 
 .uno-player-status {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.75;
 }
 
@@ -378,18 +378,18 @@
   display: inline-flex;
   align-items: center;
   gap: calc(var(--space-1) + var(--space-px));
-  font-size: var(--font-lead);
+  font-size: var(--font-6);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .uno-badge {
   flex: none;
-  padding: var(--space-0-75) var(--space-2);
-  border-radius: var(--radius-pill);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--badge-red-solid);
   color: var(--white);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 900;
   font-style: italic;
 }
@@ -400,15 +400,15 @@
   --uno-current: var(--accent);
   position: relative;
   min-height: 250px;
-  padding: var(--space-7) var(--space-4) var(--space-5);
+  padding: var(--space-6) var(--space-4) var(--space-5);
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-4-5) var(--space-10);
+  gap: var(--space-4) var(--space-10);
   overflow: hidden;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--uno-current) 38%, var(--secondary)) 0%, var(--secondary) 72%);
   transition: background 0.4s;
 }
@@ -425,7 +425,7 @@
   left: 50%;
   width: 220px;
   height: 220px;
-  margin: calc(-1 * var(--space-2-5) * 11) 0 0 calc(-1 * var(--space-2-5) * 11);
+  translate: -50% -50%;
   opacity: 0.18;
   pointer-events: none;
 }
@@ -507,20 +507,20 @@
 
 .uno-deck:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: var(--space-1-5);
+  outline-offset: var(--space-1);
 }
 
 .uno-deck-count {
   position: absolute;
-  right: calc(-1 * var(--space-2-5));
-  bottom: calc(-1 * var(--space-2-5));
+  right: calc(-1 * var(--space-2));
+  bottom: calc(-1 * var(--space-2));
   min-width: 28px;
-  padding: var(--space-1) var(--space-1-5);
+  padding: var(--space-1) var(--space-1);
   box-sizing: border-box;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--background);
   color: var(--text);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -573,11 +573,11 @@
   top: 50%;
   left: 50%;
   z-index: 2;
-  padding: var(--space-2-5) var(--space-6);
-  border-radius: var(--radius-pill);
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-full);
   background: var(--badge-red-solid);
   color: var(--white);
-  font-size: var(--font-display);
+  font-size: var(--font-10);
   font-weight: 900;
   font-style: italic;
   white-space: nowrap;
@@ -611,7 +611,7 @@
 .uno-timer {
   height: 8px;
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
@@ -644,7 +644,7 @@
 
 .uno-hand-title {
   margin: 0;
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
@@ -657,13 +657,13 @@
 
 /* UNO!: pressed in before playing the second-to-last card, and pulsing once there's one card left without it */
 .uno-call {
-  padding: var(--space-2) var(--space-4-5);
+  padding: var(--space-2) var(--space-4);
   border: 3px solid var(--white);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--badge-red-solid);
   color: var(--white);
   font: inherit;
-  font-size: var(--font-lead);
+  font-size: var(--font-6);
   font-weight: 900;
   font-style: italic;
   cursor: pointer;
@@ -682,7 +682,7 @@
 
 .uno-call:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: var(--space-0-75);
+  outline-offset: var(--space-0-5);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -704,7 +704,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-2);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--secondary);
 }
 
@@ -761,10 +761,10 @@
   min-width: 22px;
   height: 22px;
   padding: 0 var(--space-1);
-  border-radius: calc(var(--radius-control) + var(--space-px));
+  border-radius: calc(var(--radius-md) + var(--space-px));
   background: var(--accent-solid);
   color: var(--white);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   line-height: 22px;
   text-align: center;
 }
@@ -780,14 +780,14 @@
 }
 
 .uno-panel-title {
-  margin: 0 0 var(--space-2-5);
-  font-size: var(--font-base);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
 .uno-hint {
   margin: 0;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   line-height: 1.45;
   opacity: 0.75;
 }
@@ -797,16 +797,16 @@
 }
 
 .uno-status {
-  margin: 0 0 var(--space-2-5);
-  font-size: var(--font-body);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
   font-weight: 700;
   line-height: 1.4;
 }
 
 .uno-message {
-  margin: 0 0 var(--space-2-5);
+  margin: 0 0 var(--space-2);
   color: var(--uno-warning);
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   font-weight: 600;
 }
 
@@ -817,7 +817,7 @@
 .uno-actions {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 .uno-actions:empty {
@@ -870,7 +870,7 @@
   flex-direction: column;
   gap: var(--space-1);
   list-style: none;
-  font-size: calc(var(--font-base) * 0.88);
+  font-size: calc(var(--font-5) * 0.88);
   line-height: 1.4;
 }
 
@@ -879,8 +879,8 @@
 }
 
 .uno-log li {
-  padding: var(--space-0-75) var(--space-2);
-  border-radius: var(--radius-compact);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-sm);
 }
 
 .uno-log li:last-child {
@@ -891,14 +891,14 @@
 /* The chat, the newest last */
 .uno-chat {
   max-height: 240px;
-  margin: 0 0 var(--space-2-5);
+  margin: 0 0 var(--space-2);
   padding: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   list-style: none;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   line-height: 1.4;
 }
 
@@ -907,8 +907,8 @@
 }
 
 .uno-chat-item {
-  padding: var(--space-1-5) var(--space-2-5);
-  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
   overflow-wrap: anywhere;
 }
@@ -916,8 +916,8 @@
 .uno-chat-head {
   display: flex;
   align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--font-sm);
+  gap: var(--space-1);
+  font-size: var(--font-2);
 }
 
 .uno-chat-name {
@@ -941,7 +941,7 @@
 }
 
 .uno-chat-form {
-  margin-top: var(--space-2-5);
+  margin-top: var(--space-2);
 }
 
 /* The rules: a small box under the panels, opened with a click */
@@ -951,9 +951,9 @@
 }
 
 .uno-rules .casino-rule-list {
-  margin-top: var(--space-2-5);
-  font-size: var(--font-caption);
-  gap: var(--space-1-5);
+  margin-top: var(--space-2);
+  font-size: var(--font-3);
+  gap: var(--space-1);
   line-height: 1.45;
 }
 
@@ -961,16 +961,16 @@
 .uno-colour-choices {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 .uno-colour-choice {
   min-height: 72px;
   border: 3px solid var(--white);
-  border-radius: var(--radius-inset);
+  border-radius: var(--radius-md);
   color: var(--white);
   font: inherit;
-  font-size: var(--font-lead);
+  font-size: var(--font-6);
   font-weight: 800;
   text-shadow: 0 1px 2px rgb(var(--black-rgb) / 60%);
   cursor: pointer;
@@ -1008,7 +1008,7 @@
 }
 
 .uno-invite-user {
-  padding: var(--space-1-5) 0;
+  padding: var(--space-1) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1018,7 +1018,7 @@
 
 /* The game's settings */
 .uno-settings .casino-choices {
-  margin: var(--space-3-5) 0;
+  margin: var(--space-3) 0;
 }
 
 .uno-settings .casino-choices:disabled .casino-choice {
@@ -1044,12 +1044,12 @@
   }
 
   .uno-title {
-    font-size: var(--font-lg);
+    font-size: var(--font-7);
   }
 
   .uno-player {
     flex-basis: 140px;
-    padding: var(--space-1-5) var(--space-2);
+    padding: var(--space-1) var(--space-2);
     gap: var(--space-2);
   }
 
@@ -1060,7 +1060,7 @@
 
   .uno-table {
     min-height: 200px;
-    gap: var(--space-3-5) var(--space-7);
+    gap: var(--space-3) var(--space-6);
   }
 
   .uno-deck,
@@ -1069,10 +1069,10 @@
   }
 
   .uno-hand {
-    gap: var(--space-1-5);
+    gap: var(--space-1);
   }
 
   .uno-shout {
-    font-size: calc(var(--font-base) * 1.8);
+    font-size: calc(var(--font-5) * 1.8);
   }
 }

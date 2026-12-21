@@ -40,7 +40,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  font-size: calc(var(--font-base) * 1.8);
+  font-size: calc(var(--font-5) * 1.8);
   overflow-wrap: anywhere;
 }
 
@@ -81,16 +81,16 @@
 
 .admin-export-menu {
   position: absolute;
-  top: calc(100% + var(--space-1-5));
+  top: calc(100% + var(--space-1));
   left: 0;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   width: min(320px, calc(100vw - var(--space-8)));
-  padding: var(--space-3-5);
+  padding: var(--space-3);
   border: 1px solid var(--settings-line);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--secondary);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--black) 25%, transparent);
 }
@@ -122,11 +122,11 @@
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--space-3-5) var(--space-5);
+  gap: var(--space-3) var(--space-5);
 }
 
 .admin-details dt {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
   opacity: 0.7;
 }
@@ -142,9 +142,9 @@
 }
 
 .admin-bio {
-  margin: var(--space-1-5) 0 0;
-  padding: var(--space-2-5) var(--space-3-5);
-  border-radius: var(--radius-control);
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -184,7 +184,7 @@
 
 .admin-small {
   display: inline-block;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 500;
   opacity: 0.7;
 }
@@ -196,14 +196,14 @@
 /* Sessions, messages, chats and chips. Scroll sideways on a small screen instead of squashing. */
 .admin-table-wrap {
   overflow-x: auto;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
 }
 
 .admin-table th,
@@ -214,7 +214,7 @@
 }
 
 .admin-table th {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
   opacity: 0.7;
   white-space: nowrap;
@@ -261,9 +261,9 @@
 .admin-log-reason {
   display: block;
   margin-top: var(--space-1);
-  padding-left: var(--space-2-5);
+  padding-left: var(--space-2);
   border-left: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-style: italic;
   opacity: 0.85;
 }
@@ -288,7 +288,7 @@
 
 .admin-reason-title {
   margin: 0;
-  font-size: var(--font-intro);
+  font-size: var(--font-6);
   font-weight: 800;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -305,7 +305,7 @@
 
 /* A notice about a change to the chat (a new name, someone kicked), between the messages */
 .admin-messages tr.is-notice td {
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
 }
 
 .admin-notice {
@@ -345,8 +345,8 @@
 .admin-list-link {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2-5);
-  margin-right: var(--space-1-5);
+  gap: var(--space-2);
+  margin-right: var(--space-1);
   color: inherit;
   text-decoration: none;
 }
@@ -372,7 +372,7 @@
   border-radius: 50%;
   background: var(--accent-solid);
   color: var(--white);
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   font-weight: 700;
 }
 
@@ -397,7 +397,7 @@
 }
 
 .admin-list-count {
-  margin-bottom: var(--space-2-5);
+  margin-bottom: var(--space-2);
 }
 
 .admin-pages {
@@ -410,7 +410,7 @@
 }
 
 .admin-pages-text {
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   font-weight: 600;
   opacity: 0.8;
 }
@@ -429,8 +429,8 @@
   padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
-  border-radius: var(--radius-control);
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -458,12 +458,12 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
-  font-size: var(--font-caption);
+  gap: var(--space-1);
+  font-size: var(--font-3);
 }
 
 .admin-banned-details dt {
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 700;
   opacity: 0.7;
 }
@@ -489,11 +489,11 @@
 }
 
 .admin-feedback-item {
-  padding: var(--space-3-5) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
-  border-radius: var(--radius-control);
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -560,7 +560,7 @@
   max-height: 360px;
   margin: var(--space-2) 0 0;
   overflow: auto;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   line-height: 1.5;
 }
 
@@ -571,7 +571,7 @@
 }
 
 .admin-crash-json {
-  padding: var(--space-2-5);
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--secondary);
   white-space: pre;
@@ -588,19 +588,19 @@
   gap: var(--space-2);
   border-radius: var(--radius-md);
   background: var(--background);
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
 }
 
 .admin-bubble {
   align-self: flex-start;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-inset) var(--radius-xs);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: var(--secondary);
 }
 
 .admin-bubble.is-own {
   align-self: flex-end;
-  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-xs) var(--radius-inset);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-xs) var(--radius-md);
   background: var(--accent-solid);
   color: var(--white);
 }
@@ -610,7 +610,7 @@
   height: 44px;
   padding: 0;
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: none;
   cursor: pointer;
 }
@@ -622,12 +622,12 @@
 /* Separate rules, as a browser drops a whole rule with another browser's pseudo-element in it */
 .admin-color::-webkit-color-swatch {
   border: 2px solid color-mix(in srgb, var(--text) 15%, transparent);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
 }
 
 .admin-color::-moz-color-swatch {
   border: 2px solid color-mix(in srgb, var(--text) 15%, transparent);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
 }
 
 .admin-color:focus-visible {
@@ -642,11 +642,11 @@
   border: none;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .admin-directions legend {
-  margin-bottom: var(--space-1-5);
+  margin-bottom: var(--space-1);
   padding: 0;
 }
 
@@ -660,9 +660,9 @@
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--background);
-  font-size: var(--font-subtitle);
+  font-size: var(--font-7);
   line-height: 1;
 }
 
@@ -687,7 +687,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .admin-person-accounts li {
@@ -703,11 +703,11 @@
   margin: var(--space-4) 0 0;
   padding: 0;
   border: 0;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 .admin-person-pick legend {
-  margin-bottom: var(--space-2-5);
+  margin-bottom: var(--space-2);
   padding: 0;
 }
 
@@ -719,8 +719,8 @@
    per kind (508s, the server being busy, in amber; what's broken in red), the user agent wrapping instead of making
    the table endless, and the Clear button on its own line */
 .admin-watchdog-subheading {
-  margin: var(--space-4-5) 0 var(--space-2);
-  font-size: var(--font-nav);
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-5);
 }
 
 .admin-watchdog-top,
@@ -746,11 +746,11 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4-5);
+  gap: var(--space-2) var(--space-4);
 }
 
 .settings-status.admin-watchdog-kind {
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   white-space: nowrap;
 }
 
@@ -808,7 +808,7 @@
 .admin-engine-cost {
   width: 8em;
   box-sizing: content-box;
-  padding: var(--space-1-5) var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--secondary);
   border-radius: var(--radius-sm);
 }
@@ -842,7 +842,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2-5) var(--space-4);
+  gap: var(--space-2) var(--space-4);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--settings-line);
   border-left: 4px solid var(--settings-on);
@@ -854,7 +854,7 @@
 
 .admin-alerts-title {
   margin: 0;
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
@@ -888,11 +888,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: calc(var(--space-1) + var(--space-px)) var(--space-3) calc(var(--space-1) + var(--space-px)) var(--space-1-5);
-  border-radius: var(--radius-pill);
+  padding: calc(var(--space-1) + var(--space-px)) var(--space-3) calc(var(--space-1) + var(--space-px)) var(--space-1);
+  border-radius: var(--radius-full);
   background: var(--background);
   color: inherit;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 600;
   text-decoration: none;
 }
@@ -908,8 +908,8 @@
 
 .admin-alert-count {
   min-width: 1.6em;
-  padding: var(--space-px) calc(var(--space-1-5) + var(--space-px));
-  border-radius: var(--radius-pill);
+  padding: var(--space-px) calc(var(--space-1) + var(--space-px));
+  border-radius: var(--radius-full);
   background: var(--secondary);
   font-weight: 800;
   text-align: center;
@@ -959,7 +959,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--space-4-5) var(--settings-card-pad);
+  padding: var(--space-4) var(--settings-card-pad);
 }
 
 .admin-panel-head {
@@ -967,12 +967,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-3-5);
+  margin-bottom: var(--space-3);
 }
 
 .admin-panel .admin-panel-head h2 {
   margin: 0;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -981,17 +981,17 @@
 
 .admin-panel-tag {
   padding: var(--space-0-5) var(--space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--background);
-  font-size: var(--font-small-label);
+  font-size: var(--font-1);
   font-weight: 600;
   opacity: 0.8;
   white-space: nowrap;
 }
 
 .admin-panel-sub {
-  margin: var(--space-3-5) 0 var(--space-2);
-  font-size: var(--font-small-label);
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1002,14 +1002,14 @@
 .admin-panel-foot {
   margin: auto 0 0;
   padding-top: var(--space-3);
-  font-size: var(--font-detail);
+  font-size: var(--font-2);
   line-height: 1.45;
   opacity: 0.6;
 }
 
 .admin-empty {
   margin: 0;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   opacity: 0.7;
 }
 
@@ -1036,7 +1036,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1044,7 +1044,7 @@
 }
 
 .admin-kpi-value {
-  font-size: calc(var(--font-base) * 2.2);
+  font-size: calc(var(--font-5) * 2.2);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -1054,8 +1054,8 @@
 .admin-kpi-note {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-0-5) var(--space-1-5);
-  font-size: var(--font-sm);
+  gap: var(--space-0-5) var(--space-1);
+  font-size: var(--font-2);
 }
 
 .admin-kpi-note > span:last-child {
@@ -1107,13 +1107,13 @@
 
 .admin-stats-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: var(--space-3-5);
+  margin-bottom: var(--space-3);
 }
 
 .admin-stats > div {
   min-width: 0;
-  padding: var(--space-2-5) var(--space-3);
-  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -1122,14 +1122,14 @@
 }
 
 .admin-stats dt {
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 600;
   opacity: 0.7;
 }
 
 .admin-stats dd {
   margin: var(--space-0-5) 0 0;
-  font-size: var(--font-subheading);
+  font-size: var(--font-7);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -1145,11 +1145,11 @@
 }
 
 .admin-chart-title {
-  margin-bottom: var(--space-2-5);
+  margin-bottom: var(--space-2);
 }
 
 .admin-chart-total {
-  font-size: var(--font-xl);
+  font-size: var(--font-8);
   font-weight: 800;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -1158,7 +1158,7 @@
 /* The numbers at the top and middle of the y axis sit over the chart's left edge, on its grid lines */
 .admin-chart-plot {
   position: relative;
-  padding-top: var(--space-4-5);
+  padding-top: var(--space-4);
 }
 
 .admin-chart-max,
@@ -1239,12 +1239,12 @@
 .admin-chart-dates {
   display: flex;
   justify-content: space-between;
-  margin-top: var(--space-1-5);
+  margin-top: var(--space-1);
 }
 
 .admin-chart-table {
   margin-top: auto;
-  padding-top: var(--space-2-5);
+  padding-top: var(--space-2);
 }
 
 .admin-chart-table summary {
@@ -1275,7 +1275,7 @@
 /* A rank list that's longer than its panel ("Most visited pages"): about six rows show, the rest scroll */
 .admin-rank-scroll {
   max-height: 270px;
-  padding-right: var(--space-1-5);
+  padding-right: var(--space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1291,7 +1291,7 @@
   content: counter(admin-rank);
   width: 1.1em;
   flex-shrink: 0;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
   opacity: 0.5;
 }
@@ -1319,7 +1319,7 @@
   display: block;
   width: calc(100% - 1.1em - 8px);
   height: 4px;
-  margin: var(--space-1-5) 0 0 calc(1.1em + var(--space-2));
+  margin: var(--space-1) 0 0 calc(1.1em + var(--space-2));
 }
 
 .admin-meter-track {
@@ -1362,7 +1362,7 @@
 .admin-delta {
   display: block;
   margin-top: var(--space-px);
-  font-size: var(--font-micro);
+  font-size: var(--font-1);
   font-weight: 700;
   line-height: 1.2;
   opacity: 0.5;
@@ -1399,7 +1399,7 @@
 .admin-improve {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .admin-improve::before {
@@ -1443,7 +1443,7 @@
   gap: var(--space-2);
   margin: 0;
   padding: 0;
-  font-size: calc(var(--font-base) * 0.88);
+  font-size: calc(var(--font-5) * 0.88);
   list-style: none;
 }
 
@@ -1483,11 +1483,11 @@
   }
 
   .admin-kpi {
-    padding: var(--space-3-5) var(--space-4);
+    padding: var(--space-3) var(--space-4);
   }
 
   .admin-kpi-value {
-    font-size: calc(var(--font-base) * 1.8);
+    font-size: calc(var(--font-5) * 1.8);
   }
 
   .admin-stats-3 {

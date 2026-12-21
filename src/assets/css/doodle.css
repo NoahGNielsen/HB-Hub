@@ -36,7 +36,7 @@
 
 .doodle-title {
   margin: 0 0 var(--space-1);
-  font-size: var(--font-xl);
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -44,7 +44,7 @@
 
 .doodle-meta {
   margin: 0;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -57,12 +57,12 @@
 
 /* The join code: a click copies it */
 .doodle-code {
-  padding: var(--space-2) var(--space-3-5);
+  padding: var(--space-2) var(--space-3);
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-2);
   border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -79,7 +79,7 @@
 }
 
 .doodle-code-label {
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -87,13 +87,13 @@
 }
 
 .doodle-code-value {
-  font-size: var(--font-body);
+  font-size: var(--font-5);
   letter-spacing: 0.12em;
 }
 
 .doodle-code-copied {
   color: var(--doodle-ok);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -119,14 +119,14 @@
 }
 
 .doodle-panel-title {
-  margin: 0 0 var(--space-2-5);
-  font-size: var(--font-body);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
 .doodle-hint {
   margin: 0;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   line-height: 1.45;
   opacity: 0.8;
 }
@@ -144,11 +144,11 @@
 /* ----- Waiting for players */
 
 .doodle-host-controls {
-  margin-top: var(--space-3-5);
+  margin-top: var(--space-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 /* ----- The game's settings: the icon button at the top, and its dialog */
@@ -164,7 +164,7 @@
 }
 
 .doodle-settings .casino-choices {
-  margin: var(--space-3-5) 0;
+  margin: var(--space-3) 0;
 }
 
 .doodle-settings .casino-choices:disabled .casino-choice {
@@ -183,7 +183,7 @@
 }
 
 .doodle-step {
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 700;
   opacity: 0.7;
 }
@@ -192,7 +192,7 @@
   height: 8px;
   margin: var(--space-1) 0 var(--space-4);
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
@@ -210,11 +210,11 @@
 }
 
 .doodle-prompt {
-  margin-bottom: var(--space-3-5);
+  margin-bottom: var(--space-3);
 }
 
 .doodle-prompt-label {
-  margin: 0 0 var(--space-1-5);
+  margin: 0 0 var(--space-1);
   font-weight: 600;
   opacity: 0.8;
 }
@@ -223,10 +223,10 @@
 .doodle-prompt-text {
   margin: 0;
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--doodle-yellow);
   color: var(--ink);
-  font-size: var(--font-lg);
+  font-size: var(--font-7);
   font-weight: 800;
   overflow-wrap: anywhere;
 }
@@ -246,7 +246,7 @@
   height: auto;
   aspect-ratio: 4 / 3;
   display: block;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent);
 }
@@ -291,7 +291,7 @@
 .doodle-keys-hint {
   flex-basis: 100%;
   margin: 0;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.7;
 }
 
@@ -307,7 +307,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3) var(--space-4-5);
+  gap: var(--space-3) var(--space-4);
 }
 
 .doodle-tool-list,
@@ -317,7 +317,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 /* The tools and the pen sizes get a row of their own above the colours, with a thin line and some room between them */
@@ -326,11 +326,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3) var(--space-7);
+  gap: var(--space-3) var(--space-6);
 }
 
 .doodle-sizes {
-  padding-left: var(--space-7);
+  padding-left: var(--space-6);
   border-left: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
 }
 
@@ -444,8 +444,8 @@
 
 .doodle-done {
   margin: 0;
-  padding: var(--space-4-5);
-  border-radius: var(--radius-control);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--doodle-ok) 14%, transparent);
   font-weight: 600;
   text-align: center;
@@ -458,7 +458,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3-5);
+  gap: var(--space-3);
   list-style: none;
 }
 
@@ -468,19 +468,19 @@
 
 .doodle-chain-by {
   margin: 0 0 var(--space-1);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 700;
   opacity: 0.75;
 }
 
 .doodle-chain-text {
   margin: 0;
-  padding: var(--space-2-5) var(--space-3-5);
+  padding: var(--space-2) var(--space-3);
   display: inline-block;
-  border-radius: var(--radius-inset) var(--radius-inset) var(--radius-inset) var(--radius-xs);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: var(--doodle-yellow);
   color: var(--ink);
-  font-size: var(--font-intro);
+  font-size: var(--font-6);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -515,7 +515,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 /* ----- The players */
@@ -525,16 +525,16 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   list-style: none;
 }
 
 .doodle-player {
-  padding: var(--space-1-5) var(--space-2);
+  padding: var(--space-1) var(--space-2);
   display: flex;
   align-items: center;
-  gap: var(--space-2-5);
-  border-radius: var(--radius-control);
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
 }
 
 .doodle-player.is-you {
@@ -577,7 +577,7 @@
 }
 
 .doodle-player-status {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.75;
 }
 
@@ -588,7 +588,7 @@
 .doodle-player-tick {
   flex: none;
   color: var(--doodle-ok);
-  font-size: var(--font-subtitle);
+  font-size: var(--font-7);
   font-weight: 800;
 }
 
@@ -617,7 +617,7 @@
 
 @media (max-width: 600px) {
   .doodle-panel {
-    padding: var(--space-3-5);
+    padding: var(--space-3);
   }
 
   .doodle-colour {

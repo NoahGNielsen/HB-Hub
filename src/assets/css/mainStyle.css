@@ -556,65 +556,39 @@
   --playing-card-black: #1a1d23;
   --ink: #1d1f24;
 
-  /* Type scale. */
-  --font-micro: 0.7rem;
-  --font-small-label: 0.72rem;
-  --font-xs: 0.75rem;
-  --font-detail: 0.78rem;
-  --font-sm: 0.8rem;
-  --font-caption: 0.85rem;
-  --font-ui: 0.9rem;
-  --font-nav: 0.95rem;
-  --font-base: 1rem;
-  --font-body: 1.05rem;
-  --font-lead: 1.1rem;
-  --font-intro: 1.15rem;
-  --font-subtitle: 1.2rem;
-  --font-subheading: 1.25rem;
-  --font-lg: 1.3rem;
-  --font-title: 1.4rem;
-  --font-section: 1.5rem;
-  --font-xl: 1.6rem;
-  --font-heading: 2rem;
-  --font-display: 2.6rem;
+  /* Type steps increase with size. The relative step scales with its parent. */
+  --font-1: 0.75rem;
+  --font-2: 0.8rem;
+  --font-3: 0.85rem;
+  --font-4: 0.9rem;
+  --font-5: 1rem;
+  --font-6: 1.125rem;
+  --font-7: 1.25rem;
+  --font-8: 1.5rem;
+  --font-9: 2rem;
+  --font-10: 2.6rem;
   --font-relative-caption: 0.85em;
-
-  /* Initials scale with fixed avatar diameters. */
-  --avatar-font-sm: 30px;
-  --avatar-font-md: 40px;
-  --avatar-font-lg: 52px;
 
   /* Spacing steps use a four-pixel unit. */
   --space-px: 1px;
   --space-0-5: 2px;
-  --space-0-75: 3px;
   --space-1: 4px;
-  --space-1-5: 6px;
   --space-2: 8px;
-  --space-2-5: 10px;
   --space-3: 12px;
-  --space-3-5: 14px;
   --space-4: 16px;
-  --space-4-5: 18px;
   --space-5: 20px;
   --space-6: 24px;
-  --space-7: 28px;
   --space-8: 32px;
   --space-10: 40px;
-  --space-11: 44px;
   --space-12: 48px;
 
   --target-min: 44px;
 
   --radius-xs: 4px;
-  --radius-compact: 6px;
   --radius-sm: 8px;
-  --radius-control: 10px;
   --radius-md: 12px;
-  --radius-inset: 14px;
-  --radius: 16px;
-  --radius-xl: 20px;
-  --radius-pill: 999px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
 }
 
 /* On html too, not only body: on a slow PC the browser can show a bit of the page it hasn't drawn yet (switching the
@@ -660,7 +634,7 @@ html {
 /* A default keyboard ring for controls without their own focus treatment. */
 :where(a[href], button, input, select, textarea, summary, [role="button"], [role="menuitem"], [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: var(--space-0-75);
+  outline-offset: var(--space-0-5);
 }
 
 html:not(.home) #main-content {
@@ -797,9 +771,9 @@ html:not(.home) #main-content {
 
 /* Compact game controls, including dynamically created lobby and table actions. */
 .btn-game {
-  padding: var(--space-2-5) var(--space-4-5);
+  padding: var(--space-2) var(--space-4);
   border-width: calc(2 * var(--space-px));
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
 }
 
 .btn-game.btn-secondary {
@@ -818,20 +792,20 @@ html:not(.home) #main-content {
 }
 
 .btn-game:where(.btn-sm) {
-  padding: var(--space-1-5) var(--space-3);
-  font-size: var(--font-caption);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-3);
 }
 
 .btn-pill {
-  padding: calc(var(--space-2-5) - var(--space-px)) var(--space-4-5);
-  border-radius: var(--radius-pill);
+  padding: calc(var(--space-2) - var(--space-px)) var(--space-4);
+  border-radius: var(--radius-full);
   font-weight: 700;
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
   white-space: nowrap;
 }
 
 .btn-pill.btn-primary {
-  box-shadow: 0 var(--space-1-5) var(--space-5) color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: 0 var(--space-1) var(--space-5) color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .btn-pill.btn-secondary {
@@ -844,8 +818,8 @@ html:not(.home) #main-content {
 }
 
 .btn-lg {
-  padding: var(--space-3-5) calc(var(--space-4) + var(--space-2-5));
-  font-size: var(--font-base);
+  padding: var(--space-3) calc(var(--space-4) + var(--space-2));
+  font-size: var(--font-5);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -856,7 +830,7 @@ html:not(.home) #main-content {
 
 .input {
   width: 100%;
-  padding: calc(var(--space-3-5) - var(--space-px)) var(--space-3-5);
+  padding: calc(var(--space-3) - var(--space-px)) var(--space-3);
   box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -881,8 +855,8 @@ textarea.input {
 
 /* Compact fields in the app. Forms on public pages keep the larger padding. */
 .input-compact {
-  padding: var(--space-2-5) var(--space-3);
-  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
 }
 
 .input-solid {
@@ -897,7 +871,7 @@ textarea.input {
 .card {
   padding: var(--space-6);
   box-sizing: border-box;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--secondary);
 }
 
@@ -906,7 +880,7 @@ textarea.input {
 }
 
 .card-panel {
-  padding: var(--space-4-5) var(--space-5);
+  padding: var(--space-4) var(--space-5);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -933,7 +907,7 @@ body:has(> .site-footer) {
   align-items: center;
   justify-content: center;
   gap: var(--space-2) var(--space-6);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
 }
 
 .site-footer-links {
@@ -985,7 +959,7 @@ body:has(> .site-footer) {
 
 .blocked h1 {
   margin: 0 0 var(--space-3);
-  font-size: var(--font-xl);
+  font-size: var(--font-8);
 }
 
 .blocked p {
@@ -996,8 +970,8 @@ body:has(> .site-footer) {
 
 .blocked-link {
   display: inline-block;
-  padding: var(--space-2-5) var(--space-4-5);
-  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
   background: var(--accent-solid);
   color: var(--white);
   font-weight: 600;
@@ -1031,7 +1005,7 @@ body:has(> .site-footer) {
   align-items: center;
   gap: var(--space-3);
   max-width: min(360px, calc(100vw - var(--space-8)));
-  padding: var(--space-3-5) var(--space-4-5) var(--space-4-5);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   border-radius: var(--radius-md);
   overflow: hidden;
   color: var(--text);
@@ -1118,9 +1092,9 @@ body:has(> .site-footer) {
   z-index: 190;
   display: flex;
   align-items: center;
-  gap: var(--space-3-5);
+  gap: var(--space-3);
   max-width: min(420px, calc(100vw - var(--space-8)));
-  padding: var(--space-3-5) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   color: var(--text);
   box-shadow: 0 8px 24px var(--shadow-soft);
@@ -1135,7 +1109,7 @@ body:has(> .site-footer) {
 .cookie-notice-text,
 .corner-box-text {
   margin: 0;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   line-height: 1.4;
 }
 
@@ -1147,7 +1121,7 @@ body:has(> .site-footer) {
 .cookie-notice .btn,
 .corner-box .btn {
   flex: none;
-  padding: var(--space-2) var(--space-3-5);
+  padding: var(--space-2) var(--space-3);
   border: none;
   border-radius: var(--radius-sm);
   font-weight: 700;
@@ -1177,13 +1151,13 @@ body:has(> .site-footer) {
 
 .app-prompt-icon {
   display: block;
-  margin: 0 auto var(--space-3-5);
-  border-radius: var(--radius-inset);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-md);
 }
 
 .app-prompt h2 {
-  margin: 0 0 var(--space-2-5);
-  font-size: var(--font-subheading);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-7);
 }
 
 .app-prompt p {
@@ -1192,10 +1166,10 @@ body:has(> .site-footer) {
 }
 
 .app-prompt-how {
-  padding: var(--space-2-5) var(--space-3);
-  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
 }
 
 .app-prompt-how[hidden] {
@@ -1211,7 +1185,7 @@ body:has(> .site-footer) {
 }
 
 .app-prompt-actions .btn {
-  padding: var(--space-2-5) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   font-weight: 700;
 }

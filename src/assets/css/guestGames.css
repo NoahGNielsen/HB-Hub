@@ -37,9 +37,9 @@ main > .home-crumbs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2-5) var(--space-4);
+  gap: var(--space-2) var(--space-4);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--accent) 8%, var(--secondary));
 }
 
@@ -54,7 +54,7 @@ main > .home-crumbs {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -72,9 +72,9 @@ main > .home-crumbs {
 
 /* Match the guest game frame without changing the app's casino controls. */
 :is(.guest-bar, .guest-prompt, .sudoku) .btn {
-  padding: var(--space-2-5) var(--space-4-5);
+  padding: var(--space-2) var(--space-4);
   border-width: calc(var(--space-px) * 2);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
 }
 
 :is(.guest-bar, .guest-prompt, .sudoku) .btn-secondary {
@@ -92,13 +92,13 @@ main > .home-crumbs {
 
 @media (max-width: 600px) {
   .sudoku > section.card {
-    padding: calc(var(--space-4) + var(--space-1-5)) var(--space-4);
+    padding: calc(var(--space-4) + var(--space-1)) var(--space-4);
   }
 }
 
 .guest-bar-actions .btn {
-  padding: calc(var(--space-2) - var(--space-px)) var(--space-3-5);
-  font-size: var(--font-ui);
+  padding: calc(var(--space-2) - var(--space-px)) var(--space-3);
+  font-size: var(--font-4);
 }
 
 /* ---------- Under the game ---------- */
@@ -112,7 +112,7 @@ main > .home-crumbs {
 
 .guest-about h2 {
   margin: 0 0 var(--space-3);
-  font-size: var(--font-lg);
+  font-size: var(--font-7);
 }
 
 .guest-about p {
@@ -126,7 +126,7 @@ main > .home-crumbs {
 
 .guest-about-more {
   margin: var(--space-6) 0 var(--space-2);
-  font-size: var(--font-base);
+  font-size: var(--font-5);
 }
 
 .guest-about-games {
@@ -160,8 +160,8 @@ main > .home-crumbs {
 }
 
 .guest-prompt h2 {
-  margin: 0 0 var(--space-2-5);
-  font-size: var(--font-lg);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-7);
 }
 
 .guest-prompt p {
@@ -170,7 +170,7 @@ main > .home-crumbs {
 }
 
 .guest-prompt-hint {
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   opacity: 0.7;
 }
 
@@ -202,7 +202,7 @@ main > .home-crumbs {
 .guest-hub-games > .card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 
 /* Exports of the existing games and casino library tiles, keyed by HBHUB_GUEST_GAMES. */
@@ -223,7 +223,7 @@ main > .home-crumbs {
 .guest-hub-kind {
   margin: 0;
   color: var(--accent);
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -247,7 +247,7 @@ main > .home-crumbs {
 
 .guest-hub-text h2 {
   margin: 0 0 var(--space-3);
-  font-size: var(--font-lg);
+  font-size: var(--font-7);
 }
 
 .guest-hub-text p {

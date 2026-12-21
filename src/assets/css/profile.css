@@ -89,7 +89,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   margin-top: calc(var(--profile-avatar) / -2);
-  margin-bottom: var(--space-3-5);
+  margin-bottom: var(--space-3);
 }
 
 .profile-avatar-wrap {
@@ -115,14 +115,14 @@
   justify-content: center;
   background: var(--accent-solid);
   color: var(--white);
-  font-size: var(--avatar-font-lg);
+  font-size: var(--font-10);
   font-weight: 700;
 }
 
 .profile-status-dot {
   position: absolute;
-  right: var(--space-2-5);
-  bottom: var(--space-2-5);
+  right: var(--space-2);
+  bottom: var(--space-2);
   width: 26px;
   height: 26px;
   box-sizing: border-box;
@@ -148,11 +148,11 @@
   bottom: calc(100% + var(--space-2));
   left: 50%;
   transform: translateX(-50%);
-  padding: calc(var(--space-1) + var(--space-px)) var(--space-2-5);
+  padding: calc(var(--space-1) + var(--space-px)) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--background);
   color: var(--text);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
@@ -175,7 +175,7 @@
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-2);
-  padding-bottom: var(--space-1-5);
+  padding-bottom: var(--space-1);
 }
 
 .profile-actions form {
@@ -184,7 +184,7 @@
 
 .profile .btn {
   gap: var(--space-2);
-  padding: calc(var(--space-2-5) - var(--space-px)) var(--space-4);
+  padding: calc(var(--space-2) - var(--space-px)) var(--space-4);
   border-width: calc(2 * var(--space-px));
   box-shadow: none;
 }
@@ -241,7 +241,7 @@
 
 .profile-name {
   margin: 0 0 var(--space-1);
-  font-size: var(--font-heading);
+  font-size: var(--font-9);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -255,18 +255,18 @@
   max-width: max-content;
   display: flex;
   align-items: center;
-  gap: var(--space-2-5);
-  margin: 0 0 var(--space-1-5) var(--space-1);
-  padding: var(--space-2) var(--space-3-5);
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1) var(--space-1);
+  padding: var(--space-2) var(--space-3);
   box-sizing: border-box;
-  border-radius: var(--radius-inset);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
 .profile-status::before {
   content: "";
   position: absolute;
-  left: calc(-1 * var(--space-1-5) - var(--space-px));
+  left: calc(-1 * var(--space-1) - var(--space-px));
   top: 50%;
   width: 14px;
   height: 14px;
@@ -299,7 +299,7 @@ a.profile-status:focus-visible {
 
 .profile-status-emoji {
   flex: none;
-  font-size: var(--font-title);
+  font-size: var(--font-8);
   line-height: 1;
 }
 
@@ -327,12 +327,12 @@ a.profile-status:focus-visible {
 .profile-badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   padding: calc(var(--space-1) + var(--space-px)) var(--space-3);
   border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--background);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 700;
 }
 
@@ -367,7 +367,7 @@ a.profile-status:focus-visible {
 
 .profile-section h2 {
   margin: 0 0 var(--space-2);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -390,7 +390,7 @@ a.profile-status:focus-visible {
   margin: var(--space-6) 0 0;
   padding-top: var(--space-4);
   border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   opacity: 0.6;
 }
 
@@ -426,7 +426,7 @@ a.profile-status:focus-visible {
 
 .profile-dialog-header h2 {
   margin: 0;
-  font-size: var(--font-lg);
+  font-size: var(--font-7);
 }
 
 .profile-dialog-close {
@@ -437,7 +437,7 @@ a.profile-status:focus-visible {
   border-radius: 50%;
   background: transparent;
   color: inherit;
-  font-size: var(--font-section);
+  font-size: var(--font-8);
   line-height: 1;
   cursor: pointer;
 }
@@ -473,7 +473,7 @@ a.profile-status:focus-visible {
   height: 52px;
   padding: 0;
   text-align: center;
-  font-size: var(--font-section);
+  font-size: var(--font-8);
 }
 
 .profile-dialog textarea {
@@ -497,7 +497,7 @@ a.profile-status:focus-visible {
   border-radius: var(--radius-sm);
   background: var(--background);
   color: var(--text);
-  font-size: var(--font-intro);
+  font-size: var(--font-6);
   cursor: pointer;
 }
 
@@ -508,8 +508,8 @@ a.profile-status:focus-visible {
 .profile-status-clear {
   display: flex;
   align-items: center;
-  gap: var(--space-2-5);
-  font-size: var(--font-ui);
+  gap: var(--space-2);
+  font-size: var(--font-4);
 }
 
 .profile-status-clear select {
@@ -518,14 +518,14 @@ a.profile-status:focus-visible {
 
 .profile-dialog-hint {
   margin: 0;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   opacity: 0.7;
 }
 
 .profile-dialog-error {
   margin: 0;
   color: var(--profile-danger);
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   font-weight: 600;
 }
 
@@ -566,7 +566,7 @@ a.profile-status:focus-visible {
   height: auto;
   max-width: calc(100vw - var(--space-8));
   max-height: calc(100dvh - var(--space-8));
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   box-shadow: 0 16px 48px var(--scrim);
 }
 
@@ -578,8 +578,8 @@ a.profile-status:focus-visible {
 
 .profile-viewer-close {
   position: absolute;
-  top: var(--space-2-5);
-  right: var(--space-2-5);
+  top: var(--space-2);
+  right: var(--space-2);
   width: 36px;
   height: 36px;
   padding: 0;
@@ -587,7 +587,7 @@ a.profile-status:focus-visible {
   border-radius: 50%;
   background: rgb(var(--black-rgb) / 60%);
   color: var(--white);
-  font-size: var(--font-section);
+  font-size: var(--font-8);
   line-height: 1;
   cursor: pointer;
 }
@@ -613,15 +613,15 @@ a.profile-status:focus-visible {
 @media (max-width: 600px) {
   .profile {
     --profile-avatar: 104px;
-    --profile-pad: var(--space-4-5);
+    --profile-pad: var(--space-4);
     margin: var(--space-4) auto;
   }
 
   .profile-name {
-    font-size: var(--font-xl);
+    font-size: var(--font-8);
   }
 
   .profile .btn {
-    padding: var(--space-2) calc(var(--space-3-5) - var(--space-px));
+    padding: var(--space-2) calc(var(--space-3) - var(--space-px));
   }
 }

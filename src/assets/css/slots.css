@@ -44,15 +44,15 @@
     "machine side"
     "rules rules";
   align-items: start;
-  gap: 0 var(--space-11); /* room for the lever sticking out of the machine's right side */
+  gap: 0 var(--space-12); /* room for the lever sticking out of the machine's right side */
 }
 
 .sl [hidden] {
   display: none !important;
 }
 
-.sl > .casino-back { grid-area: back; justify-self: start; margin-bottom: var(--space-1-5); }
-.sl > .home-crumbs { grid-area: back; margin-bottom: var(--space-1-5); } /* the guest Slots' breadcrumbs, in the back link's place */
+.sl > .casino-back { grid-area: back; justify-self: start; margin-bottom: var(--space-1); }
+.sl > .home-crumbs { grid-area: back; margin-bottom: var(--space-1); } /* the guest Slots' breadcrumbs, in the back link's place */
 .sl-header { grid-area: header; }
 .sl-machine { grid-area: machine; }
 .sl-side { grid-area: side; }
@@ -76,7 +76,7 @@
 
 /* The Sound button: an icon, showing whether the sound is on (aria-pressed, set by slots.js) */
 .sl-header .sl-sound {
-  padding: 0 var(--space-2-5);
+  padding: 0 var(--space-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -99,14 +99,14 @@
 
 .sl-title {
   margin: 0;
-  font-size: var(--font-xl);
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .sl-hint {
   margin: 0;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -115,7 +115,7 @@
   position: relative;
   padding: 0 var(--space-5) var(--space-4);
   box-sizing: border-box;
-  border-radius: calc(var(--radius) + var(--space-3)) calc(var(--radius) + var(--space-3)) var(--radius-xl) var(--radius-xl);
+  border-radius: calc(var(--radius-lg) + var(--space-3)) calc(var(--radius-lg) + var(--space-3)) var(--radius-lg) var(--radius-lg);
   background:
     radial-gradient(ellipse 80% 50% at 50% 0%, rgb(var(--white-rgb) / 16%), transparent 70%),
     linear-gradient(170deg, var(--sl-cabinet), var(--sl-cabinet-dark));
@@ -129,8 +129,8 @@
   padding: var(--space-2) var(--space-5);
   display: flex;
   align-items: center;
-  gap: var(--space-3-5);
-  border-radius: calc(var(--radius) + var(--space-3)) calc(var(--radius) + var(--space-3)) 0 0;
+  gap: var(--space-3);
+  border-radius: calc(var(--radius-lg) + var(--space-3)) calc(var(--radius-lg) + var(--space-3)) 0 0;
   background: linear-gradient(180deg, #20090d, #3d0d15);
   border-bottom: 3px solid var(--sl-gold);
 }
@@ -138,7 +138,7 @@
 .sl-marquee-text {
   flex: none;
   color: var(--sl-gold);
-  font-size: var(--font-lg);
+  font-size: var(--font-7);
   font-weight: 900;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -233,7 +233,7 @@
   border-radius: 50%;
   background: rgb(var(--black-rgb) / 45%);
   color: color-mix(in srgb, var(--sl-gold) 70%, var(--white));
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 800;
   transition: background 0.2s ease, transform 0.2s ease;
 }
@@ -259,7 +259,7 @@
 .sl-window {
   position: relative;
   padding: var(--space-2);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: linear-gradient(180deg, #1a0408, #3a0c14);
   box-shadow: inset 0 0 0 3px var(--sl-gold), inset 0 6px 18px rgb(var(--black-rgb) / 60%);
 }
@@ -267,14 +267,14 @@
 .sl-reels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .sl-reel {
   position: relative;
   height: calc(var(--sl-cell) * 3);
   overflow: hidden;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--sl-reel-bg);
 }
 
@@ -401,7 +401,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-0-5) var(--space-3-5);
+  gap: var(--space-0-5) var(--space-3);
   border-radius: var(--radius-md);
   background: rgb(var(--black-rgb) / 45%);
   text-align: center;
@@ -429,13 +429,13 @@
 .sl-win {
   margin: 0;
   color: var(--sl-gold);
-  font-size: var(--font-xl);
+  font-size: var(--font-8);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 
 .sl-win.is-big {
-  font-size: calc(var(--font-base) * 2.2);
+  font-size: calc(var(--font-5) * 2.2);
   text-shadow: 0 0 18px color-mix(in srgb, var(--sl-gold) 70%, transparent);
   animation: sl-big 0.6s ease;
 }
@@ -484,7 +484,7 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  font-size: var(--font-subtitle);
+  font-size: var(--font-7);
   line-height: 1;
 }
 
@@ -498,7 +498,7 @@
 }
 
 .sl-bet-label {
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -506,12 +506,12 @@
 }
 
 .sl-bet-amount {
-  font-size: var(--font-section);
+  font-size: var(--font-8);
   font-variant-numeric: tabular-nums;
 }
 
 .sl-bet-per-line {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.7;
 }
 
@@ -532,7 +532,7 @@
   box-shadow: 0 2px 6px var(--shadow), 0 0 0 3px var(--chip-color);
   color: var(--white);
   font: inherit;
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 800;
   cursor: pointer;
   transition: transform 0.1s ease;
@@ -549,7 +549,7 @@
 
 .sl-chip:focus-visible {
   outline: 2px solid var(--sl-gold);
-  outline-offset: calc(var(--space-1-5) + var(--space-px));
+  outline-offset: calc(var(--space-1) + var(--space-px));
 }
 
 .sl-chip:disabled {
@@ -563,7 +563,7 @@
 .sl-chip-100 { --chip-color: #2f3a4a; }
 .sl-chip-500 { --chip-color: #8e44ad; }
 .sl-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
-.sl-chip-all-in { --chip-color: #c0392b; font-size: calc(var(--font-base) * 0.6); line-height: 1; }
+.sl-chip-all-in { --chip-color: #c0392b; font-size: calc(var(--font-5) * 0.6); line-height: 1; }
 
 /* A big round button, like the one on a real machine */
 .sl-spin {
@@ -571,7 +571,7 @@
   height: 104px;
   padding: 0;
   border-radius: 50%;
-  font-size: var(--font-subtitle);
+  font-size: var(--font-7);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -662,7 +662,7 @@
   z-index: 2;
   pointer-events: none;
   color: var(--sl-gold);
-  font-size: clamp(var(--font-xl), calc(var(--sl-cell) * 0.5), calc(var(--font-base) * 3));
+  font-size: clamp(var(--font-8), calc(var(--sl-cell) * 0.5), calc(var(--font-5) * 3));
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -686,7 +686,7 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
@@ -733,7 +733,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font-size: clamp(calc(var(--font-base) * 2.4), 9vw, calc(var(--font-base) * 4.2));
+  font-size: clamp(calc(var(--font-5) * 2.4), 9vw, calc(var(--font-5) * 4.2));
   font-weight: 900;
   font-style: italic;
   letter-spacing: 0.02em;
@@ -768,7 +768,7 @@
 .sl-banner-amount {
   position: relative;
   color: var(--white);
-  font-size: clamp(var(--font-xl), 6vw, var(--font-display));
+  font-size: clamp(var(--font-8), 6vw, var(--font-10));
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 3px 0 var(--black), 0 0 18px var(--sl-gold);
@@ -942,7 +942,7 @@
   position: absolute;
   inset: var(--space-2);
   z-index: 2;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   pointer-events: none;
   background:
     linear-gradient(115deg, transparent 40%, rgb(var(--white-rgb) / 28%) 48%, var(--nav-hover) 52%, transparent 58%) -150% 0 / 250% 100% no-repeat,
@@ -1161,11 +1161,11 @@
   right: var(--space-0-5);
   top: calc(var(--space-2) + var(--sl-cell) * 0.5);
   z-index: 3;
-  padding: var(--space-0-5) var(--space-2-5);
-  border-radius: var(--radius-pill);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--sl-badge);
   color: #2a070c;
-  font-size: clamp(var(--font-sm), calc(var(--sl-cell) * 0.2), var(--font-intro));
+  font-size: clamp(var(--font-2), calc(var(--sl-cell) * 0.2), var(--font-6));
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1266,7 +1266,7 @@
 
 .sl .sl-label {
   margin: 0 0 var(--space-3);
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
@@ -1276,16 +1276,16 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .sl-history-item {
-  padding: var(--space-1-5) var(--space-2-5);
+  padding: var(--space-1) var(--space-2);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2-5);
-  border-radius: var(--radius-control);
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -1315,13 +1315,13 @@
 }
 
 .sl-history-symbols {
-  font-size: var(--font-subtitle);
+  font-size: var(--font-7);
   letter-spacing: 0.1em;
   white-space: nowrap;
 }
 
 .sl-history-net {
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1348,7 +1348,7 @@
 .sl .casino-pay-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
 }
 
 .sl .casino-pay-table th,
@@ -1359,14 +1359,14 @@
 }
 
 .sl .casino-pay-table th {
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   opacity: 0.7;
 }
 
 .casino-pay-symbols {
-  margin-right: var(--space-1-5);
+  margin-right: var(--space-1);
   letter-spacing: 0.05em;
 }
 
@@ -1415,13 +1415,13 @@
   }
 
   .sl-title {
-    font-size: calc(var(--font-base) * 1.35);
+    font-size: calc(var(--font-5) * 1.35);
   }
 
 
   .sl-header .btn {
-    padding: var(--space-1-5) var(--space-3);
-    font-size: var(--font-caption);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--font-3);
   }
 
   .sl-deck {
@@ -1429,7 +1429,7 @@
     grid-template-areas:
       "bet spin"
       "chips chips";
-    gap: var(--space-2-5) var(--space-4);
+    gap: var(--space-2) var(--space-4);
   }
 
   .sl-spin {
@@ -1437,19 +1437,19 @@
     min-width: 110px;
     height: 52px;
     padding: 0 calc(var(--space-5) + var(--space-0-5));
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-full);
   }
 
   .sl-machine {
-    padding: 0 var(--space-2-5) var(--space-3-5);
+    padding: 0 var(--space-2) var(--space-3);
   }
 
   .sl-marquee {
-    margin: 0 calc(-1 * var(--space-2-5)) var(--space-3-5);
+    margin: 0 calc(-1 * var(--space-2)) var(--space-3);
   }
 
   .sl-marquee-text {
-    font-size: var(--font-lead);
+    font-size: var(--font-6);
   }
 
   /* The cabinet's sides are too thin for bulbs */
@@ -1465,7 +1465,7 @@
   .sl-line-number {
     width: 20px;
     height: 20px;
-    font-size: calc(var(--font-base) * 0.65);
+    font-size: calc(var(--font-5) * 0.65);
   }
 }
 

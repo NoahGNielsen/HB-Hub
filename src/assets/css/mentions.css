@@ -4,7 +4,7 @@
 
 /* @Name in a message. The user's own is brighter. */
 .chat-mention {
-  padding: 0 var(--space-0-75);
+  padding: 0 var(--space-0-5);
   border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent);
@@ -40,7 +40,7 @@ a.chat-mention:hover {
   max-width: min(320px, calc(100vw - var(--space-4)));
   max-height: 260px;
   margin: 0;
-  padding: var(--space-1-5);
+  padding: var(--space-1);
   box-sizing: border-box;
   overflow-y: auto;
   list-style: none;
@@ -52,7 +52,7 @@ a.chat-mention:hover {
 }
 
 .mentions-option {
-  padding: var(--space-2) var(--space-2-5);
+  padding: var(--space-2) var(--space-2);
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
@@ -76,5 +76,5 @@ a.chat-mention:hover {
 .mentions-username {
   flex: none;
   color: color-mix(in srgb, var(--text) 60%, transparent);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
 }

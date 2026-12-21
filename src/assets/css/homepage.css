@@ -86,7 +86,7 @@ html.home {
   border-radius: calc(var(--space-3) - var(--space-px));
   background: var(--accent);
   color: #fff;
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
   font-weight: 900;
   letter-spacing: 0;
   transform: rotate(-6deg);
@@ -104,11 +104,11 @@ html.home {
 }
 
 .home-nav-links a {
-  padding: var(--space-2) var(--space-3-5);
-  border-radius: var(--radius-pill);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
   color: var(--nav-text);
   font-weight: 600;
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
   text-decoration: none;
   opacity: 0.8;
 }
@@ -151,8 +151,8 @@ html.home {
 
 /* ---------- Breadcrumbs (breadcrumbs.php): above the title on the docs, the legal pages and the free games ---------- */
 .home-crumbs {
-  margin: 0 0 var(--space-4-5);
-  font-size: var(--font-ui);
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-4);
   font-weight: 700;
 }
 
@@ -237,8 +237,8 @@ html.home {
 }
 
 .home-hero h1 {
-  margin: 0 0 calc(var(--space-4) + var(--space-1-5));
-  font-size: clamp(var(--font-display), 6vw, 4.6rem);
+  margin: 0 0 calc(var(--space-4) + var(--space-1));
+  font-size: clamp(var(--font-10), 6vw, 4.6rem);
   font-weight: 850;
   line-height: 1.02;
   letter-spacing: -0.035em;
@@ -296,7 +296,7 @@ html.home {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3-5) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -318,7 +318,7 @@ html.home {
 
 .home-chat-sub {
   margin: calc(var(--space-1) / 2) 0 0;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.55;
 }
 
@@ -327,7 +327,7 @@ html.home {
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   list-style: none;
 }
 
@@ -348,9 +348,9 @@ html.home {
   max-width: 78%;
   margin: 0;
   padding: 9px 13px;
-  border-radius: var(--radius) var(--radius) var(--radius) 4px;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
   background: #262d39;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   line-height: 1.35;
 }
 
@@ -358,7 +358,7 @@ html.home {
   display: block;
   margin-bottom: calc(var(--space-1) / 2);
   color: var(--home-sender);
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
 }
 
 .home-msg-me {
@@ -366,7 +366,7 @@ html.home {
 }
 
 .home-msg-me p {
-  border-radius: var(--radius) var(--radius) 4px var(--radius);
+  border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);
   background: var(--accent-solid);
   color: var(--white);
 }
@@ -378,9 +378,9 @@ html.home {
 .home-msg-notice p {
   max-width: none;
   padding: 5px var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: rgba(255, 255, 255, 0.05);
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   opacity: 0.7;
 }
 
@@ -394,7 +394,7 @@ html.home {
   border-radius: 50%;
   background: #5b6577;
   color: #fff;
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 800;
 }
 
@@ -514,7 +514,7 @@ html.home {
 }
 
 .home-stats div {
-  padding: calc(var(--space-4) + var(--space-2-5)) 0 calc(var(--space-5) + var(--space-2-5));
+  padding: calc(var(--space-4) + var(--space-2)) 0 calc(var(--space-5) + var(--space-2));
   display: flex;
   flex-direction: column-reverse;
   gap: var(--space-1);
@@ -526,13 +526,13 @@ html.home {
 }
 
 .home-stats dt {
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   opacity: 0.6;
 }
 
 .home-stats dd {
   margin: 0;
-  font-size: var(--font-heading);
+  font-size: var(--font-9);
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -562,11 +562,11 @@ html.home {
   align-items: center;
   gap: var(--space-2);
   margin: 0 0 var(--space-4);
-  padding: var(--space-1-5) var(--space-3-5) var(--space-1-5) var(--space-2-5);
-  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -582,7 +582,7 @@ html.home {
 .home-feature .home-kicker {
   padding: 0;
   background: none;
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -590,7 +590,7 @@ html.home {
 .home-soon {
   margin-left: var(--space-1);
   padding: calc(var(--space-1) / 2) var(--space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--accent-solid);
   color: var(--white);
   font-size: 0.7rem;
@@ -601,14 +601,14 @@ html.home {
 .home-safety h2,
 .home-cta h2 {
   margin: 0 0 var(--space-4);
-  font-size: clamp(var(--font-heading), 4vw, 2.9rem);
+  font-size: clamp(var(--font-9), 4vw, 2.9rem);
   font-weight: 850;
   line-height: 1.08;
   letter-spacing: -0.03em;
 }
 
 .home-feature-text > p {
-  margin: 0 0 calc(var(--space-4) + var(--space-1-5));
+  margin: 0 0 calc(var(--space-4) + var(--space-1));
   font-size: var(--home-action-size);
   line-height: 1.65;
   opacity: 0.8;
@@ -618,7 +618,7 @@ html.home {
   margin: 0 0 calc(var(--space-1) * 7);
   padding: 0;
   display: grid;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   list-style: none;
 }
 
@@ -673,7 +673,7 @@ html.home {
 /* Chat: an inbox */
 .home-inbox {
   margin: 0;
-  padding: var(--space-2-5);
+  padding: var(--space-2);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
@@ -699,14 +699,14 @@ html.home {
 .home-inbox-avatar {
   width: 44px;
   height: 44px;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
 }
 
 .home-inbox-text {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   white-space: nowrap;
   text-overflow: ellipsis;
   opacity: 0.85;
@@ -715,27 +715,27 @@ html.home {
 .home-inbox-text b {
   display: block;
   margin-bottom: calc(var(--space-1) / 2);
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   opacity: 1;
 }
 
 .home-inbox-count {
   min-width: 22px;
   height: 22px;
-  padding: 0 var(--space-1-5);
+  padding: 0 var(--space-1);
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--badge-red-solid);
   color: var(--white);
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   font-weight: 700;
 }
 
 .home-inbox-request {
   flex-wrap: wrap;
-  margin-top: var(--space-1-5);
+  margin-top: var(--space-1);
   border: 2px dashed color-mix(in srgb, var(--text) 18%, transparent);
 }
 
@@ -751,14 +751,14 @@ html.home {
 .home-inbox-actions {
   margin-left: auto;
   display: flex;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .home-inbox-actions span {
-  padding: var(--space-1-5) var(--space-2-5);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text) 10%, transparent);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -825,7 +825,7 @@ html.home {
 }
 
 .home-hand-dealer .home-card-corner {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
 }
 
 .home-hand-dealer .home-card-pip {
@@ -890,10 +890,10 @@ html.home {
   z-index: 1;
   translate: -50% 0;
   padding: 3px 10px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--accent-solid);
   color: var(--white);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 800;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
 }
@@ -1020,7 +1020,7 @@ html.home {
   border-radius: 10px;
   background: color-mix(in srgb, var(--home-side) 16%, transparent);
   color: color-mix(in srgb, var(--home-side) 55%, #fff);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 800;
   letter-spacing: 0.16em;
   line-height: 1.1;
@@ -1151,10 +1151,10 @@ html.home {
   top: -14px;
   right: 22px;
   padding: 4px 12px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--accent-solid);
   color: var(--white);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 800;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
 }
@@ -1221,7 +1221,7 @@ html.home {
   margin: 0 3px;
   display: grid;
   gap: 5px;
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
 }
 
 .home-deed dl div {
@@ -1288,7 +1288,7 @@ html.home {
 .home-safety-list li {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
-  column-gap: var(--space-3-5);
+  column-gap: var(--space-3);
   padding: var(--space-6) 0;
   border-top: 1px solid var(--nav-hover);
 }
@@ -1305,14 +1305,14 @@ html.home {
 }
 
 .home-safety-list h3 {
-  margin: var(--space-px) 0 var(--space-1-5);
-  font-size: var(--font-lead);
+  margin: var(--space-px) 0 var(--space-1);
+  font-size: var(--font-6);
   line-height: 1.3;
 }
 
 .home-safety-list p {
   margin: 0;
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
   line-height: 1.6;
   opacity: 0.75;
 }
@@ -1431,7 +1431,7 @@ html.home {
 
 .home-cta p {
   margin: 0 0 calc(var(--space-1) * 7);
-  font-size: var(--font-lead);
+  font-size: var(--font-6);
   opacity: 0.75;
 }
 
@@ -1576,7 +1576,7 @@ html.home {
   }
 
   .home-nav .btn {
-    padding: var(--space-2) var(--space-3-5);
+    padding: var(--space-2) var(--space-3);
   }
 
   .home-hero {
@@ -1626,7 +1626,7 @@ html.home {
   }
 
   .home-stats dd {
-    font-size: var(--font-xl);
+    font-size: var(--font-8);
   }
 
   .home-inbox {
@@ -1651,7 +1651,7 @@ html.home {
   .home-felt-player .home-card {
     width: 72px;
     height: 102px;
-    padding: var(--space-1-5);
+    padding: var(--space-1);
   }
 
   .home-felt-player .home-card-pip {
@@ -1663,8 +1663,8 @@ html.home {
   }
 
   .home-felt-player {
-    margin-bottom: var(--space-3-5);
-    gap: var(--space-1-5);
+    margin-bottom: var(--space-3);
+    gap: var(--space-1);
   }
 
   .home-bet {
@@ -1748,7 +1748,7 @@ html.home {
   }
 
   .home-deed-band b {
-    font-size: var(--font-xs);
+    font-size: var(--font-1);
   }
 
   .home-deed dl {
@@ -1759,8 +1759,8 @@ html.home {
 
   .home-deed-price {
     margin-top: var(--space-2);
-    padding-top: var(--space-1-5);
-    font-size: var(--font-xs);
+    padding-top: var(--space-1);
+    font-size: var(--font-1);
   }
 
   /* The fan stays put, as there's no hover on a phone and no room to spread out */

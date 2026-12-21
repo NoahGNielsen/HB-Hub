@@ -15,18 +15,18 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
-  padding: var(--space-1-5);
-  border-radius: var(--radius);
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
   background: var(--secondary);
 }
 
 .wordle-language {
-  padding: var(--space-2-5) var(--space-3-5);
+  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-1) var(--space-2-5);
+  gap: var(--space-1) var(--space-2);
   border-radius: var(--radius-md);
   color: inherit;
   text-decoration: none;
@@ -52,8 +52,8 @@
 
 .wordle-language-status {
   padding: var(--space-0-5) var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--font-detail);
+  border-radius: var(--radius-full);
+  font-size: var(--font-2);
   font-weight: 600;
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
@@ -74,15 +74,15 @@
 
 /* Daily word or random words, above the language tabs */
 .wordle-modes {
-  margin-bottom: var(--space-2-5);
+  margin-bottom: var(--space-2);
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .wordle-mode {
-  padding: var(--space-1-5) var(--space-3-5);
-  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
   color: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -126,13 +126,13 @@
   width: min(330px, 100%);
   display: grid;
   grid-template-rows: repeat(6, auto);
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .wordle-row {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .wordle-tile {
@@ -141,8 +141,8 @@
   place-items: center;
   box-sizing: border-box;
   border: 2px solid var(--wordle-empty-border);
-  border-radius: var(--radius-compact);
-  font-size: clamp(var(--font-title), 7vw, var(--font-heading));
+  border-radius: var(--radius-sm);
+  font-size: clamp(var(--font-8), 7vw, var(--font-9));
   font-weight: 800;
   line-height: 1;
   text-transform: uppercase;
@@ -249,7 +249,7 @@
   width: min(520px, 100%);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .wordle-keyboard-row {
@@ -265,11 +265,11 @@
   height: 54px;
   padding: 0;
   border: none;
-  border-radius: var(--radius-compact);
+  border-radius: var(--radius-sm);
   background: var(--wordle-key);
   color: var(--text);
   font: inherit;
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   font-weight: 700;
   text-transform: uppercase;
   cursor: pointer;
@@ -289,7 +289,7 @@
 .wordle-key.is-wide {
   flex-grow: 1.6;
   max-width: 72px;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
 }
 
 .wordle-key.is-correct,
@@ -326,7 +326,7 @@
 }
 
 .wordle-next {
-  margin-top: var(--space-3-5);
+  margin-top: var(--space-3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -353,20 +353,20 @@
 }
 
 .wordle-numbers dt {
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   opacity: 0.75;
 }
 
 .wordle-numbers dd {
   margin: 0;
-  font-size: var(--font-heading);
+  font-size: var(--font-9);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .wordle-distribution-title {
-  margin: 0 0 var(--space-2-5);
-  font-size: var(--font-base);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
 }
 
 .wordle-distribution {
@@ -375,7 +375,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .wordle-distribution li {
@@ -415,7 +415,7 @@
 }
 
 .wordle-rule-tile {
-  padding: 0 var(--space-1-5);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
   background: var(--wordle-tile);
   color: var(--white);
@@ -434,7 +434,7 @@
 
   .wordle-key {
     height: 50px;
-    font-size: var(--font-ui);
+    font-size: var(--font-4);
   }
 
   .wordle-keyboard-row {

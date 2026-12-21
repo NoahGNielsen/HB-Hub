@@ -36,7 +36,7 @@ body {
   right: 0;
   z-index: 101;
   height: var(--nav-top-h);
-  padding: 0 var(--space-3-5); /* puts the logo right above the side bar's icons */
+  padding: 0 var(--space-3); /* puts the logo right above the side bar's icons */
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -52,7 +52,7 @@ body {
   gap: var(--space-2);
   color: var(--nav-text);
   text-decoration: none;
-  font-size: calc(var(--font-base) * 1.35);
+  font-size: calc(var(--font-5) * 1.35);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -62,10 +62,10 @@ body {
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: calc(var(--radius-control) + var(--space-px));
+  border-radius: calc(var(--radius-md) + var(--space-px));
   background: var(--accent);
   color: var(--white);
-  font-size: var(--font-nav);
+  font-size: var(--font-5);
   font-weight: 900;
   letter-spacing: 0;
   transform: rotate(-6deg);
@@ -140,10 +140,10 @@ body {
   align-items: center;
   justify-content: center;
   border: 2px solid var(--nav-bg); /* the bar's colour, so it's cut out of the icon */
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--badge-red-solid);
   color: var(--white);
-  font-size: calc(var(--font-base) * 0.65);
+  font-size: calc(var(--font-5) * 0.65);
   font-weight: 700;
   line-height: 1;
   pointer-events: none;
@@ -162,7 +162,7 @@ body {
 .nav-notifications-panel {
   box-sizing: content-box;
   position: absolute;
-  top: calc(100% + var(--space-2-5));
+  top: calc(100% + var(--space-2));
   right: 0;
   width: 360px;
   max-height: min(480px, calc(100vh - var(--nav-top-h) - var(--space-6)));
@@ -171,7 +171,7 @@ body {
   flex-direction: column;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  border-radius: var(--radius-inset);
+  border-radius: var(--radius-md);
   color: var(--text);
   box-shadow: 0 12px 32px var(--shadow);
   animation: nav-notifications-in 0.12s ease;
@@ -183,14 +183,14 @@ body {
 
 .nav-notifications-title {
   margin: 0;
-  padding: var(--space-3-5) var(--space-4) var(--space-2-5);
-  font-size: var(--font-base);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
 .nav-notifications-list {
   margin: 0;
-  padding: 0 var(--space-1-5) var(--space-1-5);
+  padding: 0 var(--space-1) var(--space-1);
   overflow-y: auto;
   list-style: none;
 }
@@ -198,18 +198,18 @@ body {
 .nav-notifications-empty {
   margin: 0;
   padding: var(--space-2) var(--space-4) var(--space-5);
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   opacity: 0.7;
 }
 
 .nav-notification {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-2-5);
-  padding: var(--space-2-5);
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   color: inherit;
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   line-height: 1.35;
   text-decoration: none;
 }
@@ -263,20 +263,20 @@ a.nav-notification.is-unread:focus-visible {
 .nav-notification-time {
   display: block;
   margin-top: var(--space-0-5);
-  font-size: var(--font-xs);
+  font-size: var(--font-1);
   opacity: 0.65;
 }
 
 /* The button some notifications have, like Undo kick (notificationBell.js) */
 .nav-notification-action {
-  margin-top: var(--space-1-5);
-  padding: var(--space-1) var(--space-2-5);
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border: 0;
-  border-radius: var(--radius-compact);
+  border-radius: var(--radius-sm);
   background: var(--accent-solid);
   color: var(--white);
   font: inherit;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 600;
   cursor: pointer;
 }
@@ -355,7 +355,7 @@ a.nav-notification.is-unread:focus-visible {
 
 .nav-tasks-more {
   color: var(--accent);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -426,12 +426,12 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .tasks-head + .tasks-timer {
-  margin-top: calc(-1 * var(--space-1-5)); /* closer to the title than the gap between the rest */
+  margin-top: calc(-1 * var(--space-1)); /* closer to the title than the gap between the rest */
 }
 
 .tasks-timer {
   margin: 0;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 700;
   opacity: 0.75;
 }
@@ -439,14 +439,14 @@ a.nav-notification.is-unread:focus-visible {
 /* The streak: grey until there is one, orange after, and its flame flickers while today hasn't counted yet */
 .tasks-streak {
   margin: 0;
-  padding: var(--space-0-75) var(--space-2-5) var(--space-0-75) calc(var(--space-1-5) + var(--space-px));
+  padding: var(--space-0-5) var(--space-2) var(--space-0-5) calc(var(--space-1) + var(--space-px));
   display: inline-flex;
   align-items: center;
   gap: calc(var(--space-1) + var(--space-px));
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: color-mix(in srgb, var(--text) 65%, transparent);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 700;
 }
 
@@ -494,7 +494,7 @@ a.nav-notification.is-unread:focus-visible {
 .tasks-step {
   flex: 1;
   height: 8px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 10%, transparent);
   transition: background 0.3s ease;
 }
@@ -510,14 +510,14 @@ a.nav-notification.is-unread:focus-visible {
 
 /* The bonus at the end of the meter: dashed and greyed while it's still to get, gold once it's collected */
 .tasks-meter-bonus {
-  padding: var(--space-0-75) calc(var(--space-2) + var(--space-px)) var(--space-0-75) var(--space-1);
+  padding: var(--space-0-5) calc(var(--space-2) + var(--space-px)) var(--space-0-5) var(--space-1);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   border: 1px dashed color-mix(in srgb, var(--tasks-gold) 55%, transparent);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   color: var(--tasks-gold);
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -547,7 +547,7 @@ a.nav-notification.is-unread:focus-visible {
 .tasks-goal {
   margin: calc(-1 * var(--space-1)) 0 0;
   color: color-mix(in srgb, var(--text) 75%, transparent);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 600;
 }
 
@@ -561,7 +561,7 @@ a.nav-notification.is-unread:focus-visible {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   list-style: none;
 }
 
@@ -582,7 +582,7 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .tasks-task {
-  padding: var(--space-2-5) var(--space-2-5) var(--space-2-5) var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2);
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
@@ -672,7 +672,7 @@ a.nav-notification.is-unread:focus-visible {
 
 .tasks-task-meta {
   color: color-mix(in srgb, var(--text) 60%, transparent);
-  font-size: var(--font-small-label);
+  font-size: var(--font-1);
   font-weight: 700;
 }
 
@@ -703,13 +703,13 @@ a.nav-notification.is-unread:focus-visible {
 /* The button: just what the task gives while it's under way, Collect with it in the accent colour once it's done, and
    green once collected. Its word is only read out (tasks-sr-only) while it isn't Collect. */
 .tasks-collect {
-  padding: calc(var(--space-1-5) + var(--space-px)) var(--space-3);
+  padding: calc(var(--space-1) + var(--space-px)) var(--space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: color-mix(in srgb, var(--text) 75%, transparent);
   font: inherit;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -756,7 +756,7 @@ a.nav-notification.is-unread:focus-visible {
 .tasks-message {
   margin: 0;
   color: var(--tasks-up);
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 600;
 }
 
@@ -782,7 +782,7 @@ a.nav-notification.is-unread:focus-visible {
   position: fixed;
   z-index: 1000;
   color: var(--tasks-gold);
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   font-weight: 900;
   font-variant-numeric: lining-nums;
   text-shadow: 0 2px 6px var(--scrim);
@@ -791,7 +791,7 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .tasks-float.is-big {
-  font-size: var(--font-section);
+  font-size: var(--font-8);
 }
 
 @keyframes tasks-ready {
@@ -850,11 +850,11 @@ a.nav-notification.is-unread:focus-visible {
 /* The user's chips, on casino pages ($navCasinoChips in navPanel.php, kept up to date by casino.js) */
 .nav-chips {
   margin-right: var(--space-1);
-  padding: var(--space-1-5) var(--space-3) var(--space-1-5) var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   display: flex;
   align-items: center;
-  gap: var(--space-1-5);
-  border-radius: var(--radius-pill);
+  gap: var(--space-1);
+  border-radius: var(--radius-full);
   background: var(--nav-hover);
   color: var(--nav-text);
   font-weight: 700;
@@ -901,10 +901,10 @@ a.nav-notification.is-unread:focus-visible {
     "action action action"
     "message message message";
   align-items: center;
-  column-gap: var(--space-3-5);
+  column-gap: var(--space-3);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--casino-gold) 55%, transparent);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background:
     radial-gradient(130% 120% at 0% 0%, color-mix(in srgb, var(--casino-gold) 22%, transparent), transparent 55%),
     var(--secondary);
@@ -944,7 +944,7 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .casino-bonus-pop-badge::after {
-  inset: var(--space-0-75);
+  inset: var(--space-0-5);
   background: radial-gradient(circle at 35% 30%, var(--bonus-center), var(--bonus-edge) 70%);
 }
 
@@ -963,7 +963,7 @@ a.nav-notification.is-unread:focus-visible {
 .casino-bonus-pop-title {
   margin: 0;
   color: var(--casino-gold);
-  font-size: var(--font-small-label);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -971,7 +971,7 @@ a.nav-notification.is-unread:focus-visible {
 
 .casino-bonus-pop-amount {
   margin: var(--space-0-5) 0 0;
-  font-size: var(--font-xl);
+  font-size: var(--font-8);
   font-weight: 800;
   line-height: 1.1;
   font-variant-numeric: tabular-nums lining-nums;
@@ -979,7 +979,7 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .casino-bonus-pop-unit {
-  font-size: var(--font-ui);
+  font-size: var(--font-4);
   font-weight: 600;
   opacity: 0.7;
 }
@@ -989,14 +989,14 @@ a.nav-notification.is-unread:focus-visible {
   align-self: start;
   width: 28px;
   height: 28px;
-  margin: calc(-1 * var(--space-1-5)) calc(-1 * var(--space-1-5)) 0 0;
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0 0;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: var(--font-subtitle);
+  font-size: var(--font-7);
   line-height: 1;
   opacity: 0.6;
   cursor: pointer;
@@ -1012,14 +1012,14 @@ a.nav-notification.is-unread:focus-visible {
   grid-area: action;
   position: relative;
   overflow: hidden;
-  margin-top: var(--space-3-5);
-  padding: calc(var(--space-2-5) + var(--space-px)) var(--space-4);
+  margin-top: var(--space-3);
+  padding: calc(var(--space-2) + var(--space-px)) var(--space-4);
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: linear-gradient(180deg, var(--bonus-highlight), var(--casino-gold) 45%, var(--casino-gold-deep));
   color: var(--bonus-label);
   font: inherit;
-  font-size: var(--font-base);
+  font-size: var(--font-5);
   font-weight: 800;
   letter-spacing: 0.02em;
   box-shadow: 0 4px 0 var(--bonus-shadow), 0 6px 14px var(--shadow-strong);
@@ -1067,8 +1067,8 @@ a.nav-notification.is-unread:focus-visible {
 /* What went wrong under the button, or "You collected ..." in its place (casino.js) */
 .casino-bonus-pop-message {
   grid-area: message;
-  margin: var(--space-2-5) 0 0;
-  font-size: var(--font-caption);
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-3);
   line-height: 1.4;
 }
 
@@ -1093,9 +1093,9 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .casino-bonus-pop.is-collected .casino-bonus-pop-message {
-  margin-top: var(--space-3-5);
-  padding: var(--space-2-5) var(--space-3);
-  border-radius: var(--radius-control);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--casino-gold) 12%, transparent);
   animation: casino-bonus-pop-fade 0.3s ease;
 }
@@ -1244,7 +1244,7 @@ a.nav-notification.is-unread:focus-visible {
 /* Pages open to visitors, when not logged in */
 .nav-login {
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   background: var(--accent-solid);
   color: var(--white);
   font-weight: 700;
@@ -1264,12 +1264,12 @@ a.nav-notification.is-unread:focus-visible {
   bottom: 0;
   z-index: 100;
   width: var(--nav-side-w);
-  padding: var(--space-1-5) 0 var(--space-3);
+  padding: var(--space-1) 0 var(--space-3);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   background: var(--nav-bg);
 }
 
@@ -1279,9 +1279,9 @@ a.nav-notification.is-unread:focus-visible {
   position: absolute;
   top: 0;
   left: 100%;
-  width: var(--radius);
-  height: var(--radius);
-  background: radial-gradient(circle at 100% 100%, transparent var(--radius), var(--nav-bg) var(--radius));
+  width: var(--radius-lg);
+  height: var(--radius-lg);
+  background: radial-gradient(circle at 100% 100%, transparent var(--radius-lg), var(--nav-bg) var(--radius-lg));
   pointer-events: none;
 }
 
@@ -1307,7 +1307,7 @@ a.nav-notification.is-unread:focus-visible {
   height: var(--nav-pill-h);
   display: grid;
   place-items: center;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -1337,7 +1337,7 @@ a.nav-notification.is-unread:focus-visible {
 }
 
 .nav-side-label {
-  font-size: calc(var(--font-base) * 0.68);
+  font-size: calc(var(--font-5) * 0.68);
   font-weight: 600;
   letter-spacing: 0.01em;
   opacity: 0.7;
@@ -1411,8 +1411,8 @@ a.nav-notification.is-unread:focus-visible {
 
   .nav-chips {
     margin-right: 0;
-    padding: var(--space-1) var(--space-2-5) var(--space-1) var(--space-1-5);
-    font-size: var(--font-ui);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+    font-size: var(--font-4);
   }
 
   .nav-chips-icon {

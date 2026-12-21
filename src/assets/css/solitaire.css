@@ -19,7 +19,7 @@
 
 .solitaire {
   --sol-line: color-mix(in srgb, var(--text) 10%, var(--background));
-  --sol-gap: var(--space-1-5);
+  --sol-gap: var(--space-1);
   --sol-felt-from: #1d8a57; /* the casino's felt (the Blackjack tile's, casino.css) */
   --sol-felt-to: #0a3a24;
 }
@@ -45,7 +45,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--space-5) var(--space-7);
+  gap: var(--space-5) var(--space-6);
 }
 
 .sol-main {
@@ -150,7 +150,7 @@ html:has(.sol-play.is-fills-window) {
   background: var(--secondary);
   color: inherit;
   font: inherit;
-  font-size: var(--font-caption);
+  font-size: var(--font-3);
   font-weight: 600;
   cursor: pointer;
 }
@@ -188,7 +188,7 @@ html:has(.sol-play.is-fills-window) {
   flex-direction: column;
   gap: var(--space-4);
   border: 3px solid color-mix(in srgb, var(--sol-felt-to) 70%, var(--black));
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background:
     radial-gradient(ellipse 90% 70% at 50% 0%, rgb(var(--white-rgb) / 14%), transparent 70%),
     linear-gradient(160deg, var(--sol-felt-from), var(--sol-felt-to));
@@ -341,15 +341,15 @@ html:has(.sol-play.is-fills-window) {
   border: 3px solid var(--sol-card-face);
   background: var(--sol-back);
   outline: 1px solid rgb(var(--white-rgb) / 55%);
-  outline-offset: calc(-1 * var(--space-1-5));
+  outline-offset: calc(-1 * var(--space-1));
 }
 
 /* The stock with more than one card in it: a second card's edge under the top one */
 .sol-stock.is-deep::before {
   content: "";
   position: absolute;
-  top: var(--space-0-75);
-  left: var(--space-0-75);
+  top: var(--space-0-5);
+  left: var(--space-0-5);
   width: var(--sol-card-w);
   height: var(--sol-card-h);
   box-sizing: border-box;
@@ -385,7 +385,7 @@ button.sol-card:focus-visible {
   border-radius: inherit;
   background: var(--sol-back);
   outline: 1px solid rgb(var(--white-rgb) / 55%);
-  outline-offset: calc(-1 * var(--space-1-5));
+  outline-offset: calc(-1 * var(--space-1));
   opacity: 0;
   animation: sol-turn-cover 0.3s both;
 }
@@ -510,7 +510,7 @@ button.sol-slot:focus-visible {
   justify-content: center;
   gap: var(--space-3);
   padding: var(--space-5);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--background) 80%, transparent);
   text-align: center;
 }
@@ -521,7 +521,7 @@ button.sol-slot:focus-visible {
 
 .sol-cover p {
   margin: 0;
-  font-size: var(--font-subtitle);
+  font-size: var(--font-7);
   font-weight: 700;
 }
 
@@ -537,7 +537,7 @@ button.sol-slot:focus-visible {
   flex: 0 1 260px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3-5);
+  gap: var(--space-3);
   margin-top: calc(var(--space-8) + var(--space-0-5)); /* level with the table, under the bar */
 }
 
@@ -545,23 +545,23 @@ button.sol-slot:focus-visible {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .sol-stat {
-  padding: var(--space-2-5) var(--space-3);
-  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--secondary);
 }
 
 .sol-stat dt {
-  font-size: var(--font-detail);
+  font-size: var(--font-2);
   opacity: 0.7;
 }
 
 .sol-stat dd {
   margin: var(--space-0-5) 0 0;
-  font-size: var(--font-title);
+  font-size: var(--font-8);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -569,7 +569,7 @@ button.sol-slot:focus-visible {
 .sol-tools {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .sol-tool {
@@ -579,11 +579,11 @@ button.sol-slot:focus-visible {
   align-items: center;
   gap: var(--space-1);
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: var(--secondary);
   color: inherit;
   font: inherit;
-  font-size: var(--font-sm);
+  font-size: var(--font-2);
   font-weight: 600;
   cursor: pointer;
 }
@@ -628,7 +628,7 @@ button.sol-slot:focus-visible {
 }
 
 .solitaire .casino-rules kbd {
-  padding: var(--space-px) var(--space-1-5);
+  padding: var(--space-px) var(--space-1);
   border: 1px solid var(--sol-line);
   border-radius: calc(var(--radius-xs) + var(--space-px));
   background: var(--background);

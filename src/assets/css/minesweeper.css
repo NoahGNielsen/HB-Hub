@@ -6,7 +6,7 @@
    overflow keeps the bar at the bottom inside the corners; the Hard board scrolls sideways inside it on its own. */
 .minesweeper-game {
   margin: 0 0 var(--space-6);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -15,7 +15,7 @@
 .minesweeper-result {
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--casino-up) 14%, var(--secondary));
   font-weight: 600;
 }
