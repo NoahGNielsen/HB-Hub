@@ -106,6 +106,7 @@
 .miner-menus {
   margin: 8px 0 12px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
