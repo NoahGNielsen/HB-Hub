@@ -93,6 +93,7 @@
         radish: ['#ee4f77', '#bb2f55'], wheat: ['#f0c552', '#c8962f'], carrot: ['#ff9436', '#d96f1c'], potato: ['#d9b27c', '#ab8250'],
         squash: ['#f0953a', '#c26a1d'], corn: ['#ffe066', '#dcae2c'], tomato: ['#ee4534', '#b92a20'],
         lettuce: ['#a6e06a', '#6fae3f'], onion: ['#f2e3c2', '#c9a56a'], cabbage: ['#9fd8c0', '#62a58a'], peanut: ['#d8a866', '#a3743a'], chili: ['#ff5a2a', '#c23410'],
+        pumpkin: ['#f57c1f', '#c4520e'],
     };
     const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
         waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6',
@@ -110,6 +111,8 @@
     const WEEDS = [[-34, 2, 1], [33, -1, 0.85], [11, 15, 1.1]]; // where weeds come up on a tile, between the plants: [x, y, size]
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
+    const GIANT_BOX = { left: -130, top: -110, width: 260, height: 175 }; // and a giant pumpkin's, around the middle of its 3x3
+    const ONE_PLANT = ['squash', 'pumpkin']; // the crops with one big plant on a tile, instead of four
 
     /** The small shapes everything is made of, on that canvas. */
     function pen(ctx) {
@@ -183,6 +186,28 @@
             p.blob(x - 0.4, y - 0.5, 3.2, 2.9, c.fruit);
             p.blob(x - 1.4, y - 1.6, 0.9, 0.7, COLOURS.shine);
         }
+    }
+
+    /** The pumpkin's vine and its four big leaves around 0, 0, that wide. */
+    function vine(p, c, wide) {
+        p.bend(c.stem, 2.4, [-30 * wide, 4], [-12, -12 * wide], [2, 0]);
+        p.bend(c.stem, 2.4, [30 * wide, 3], [14, 12 * wide], [-2, 0]);
+        for (const [x, y, size, colour] of [[-27, 3, 1, c.leaf], [-15, -8, 1.05, c.leafLight], [14, -9, 1, c.leaf], [28, 2, 0.95, c.leafLight]]) {
+            p.blob(x * wide, y, 8.5 * size, 6 * size, c.leafDark);
+            p.blob(x * wide, y - 1.3, 7.4 * size, 5 * size, colour);
+            p.line(c.leafDark, 1, [x * wide - 4 * size, y - 1], [x * wide + 4 * size, y - 1.4]);
+        }
+    }
+
+    /** A pumpkin standing at 0, 0, that big (1 on a tile): green while it isn't ripe, with its ribs, a shine and a curly stem. */
+    function pumpkinFruit(p, c, size, ripe) {
+        const [fruit, dark] = ripe ? [c.fruit, c.fruitDark] : [COLOURS.unripe, COLOURS.unripeDark];
+        p.blob(0, -12 * size + 1, 16 * size, 14 * size, dark);
+        for (const [x, half] of [[-9, 6.5], [9, 6.5], [-4, 6.5], [4.5, 6.5], [0, 5.5]]) p.blob(x * size, -13 * size, half * size, 13 * size, fruit);
+        for (const x of [-8, -3, 3, 8]) p.bend(dark, 1.4, [x * 0.5 * size, -26 * size], [x * 1.45 * size, -13 * size], [x * 0.7 * size, 0]);
+        p.blob(-6.5 * size, -19 * size, 2.8 * size, 2 * size, COLOURS.shine, -0.6);
+        p.line(c.leafDark, 4.4 * size, [0, -24 * size], [1.5 * size, -31 * size]);
+        p.bend(c.stem, 1.3, [1.5 * size, -29 * size], [9 * size, -35 * size], [6 * size, -26 * size]);
     }
 
     const PLANTS = {
@@ -288,6 +313,16 @@
             leaf(-16, 8, 0.85, c.leaf);
             leaf(17, 8, 0.8, c.leafLight);
         },
+        pumpkin(p, stage, c) { // one round one on the tile, rounder and taller than the squash, on a vine with a curly tendril
+            if (stage === 0) return sprout(p, c, 1.8);
+            vine(p, c, [0, 0.6, 1, 1][stage]);
+            if (stage === 1) {
+                for (const turn of [-1.2, -0.6, 0, 0.6, 1.2]) p.leaf(0, -1, 9, 4, turn, COLOURS.squashFlower);
+                p.blob(0, -3, 2.2, 1.8, COLOURS.goldenDark);
+                return;
+            }
+            pumpkinFruit(p, c, stage === 3 ? 1 : 0.55, stage === 3);
+        },
         corn(p, stage, c) {
             const ripe = stage === 3;
             const tall = [8, 17, 29, 33][stage];
@@ -337,12 +372,12 @@
         const colours = golden
             ? { fruit, fruitDark, leaf: goldenLeaf, leafDark: fruitDark, leafLight: COLOURS.sparkle, stem: fruitDark, old: goldenLeaf }
             : { fruit, fruitDark, leaf, leafDark, leafLight, stem, old };
-        const spots = crop === 'squash' ? [[0, 3]] : SPOTS;
+        const spots = ONE_PLANT.includes(crop) ? [[0, 3]] : SPOTS;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         spots.forEach(([x, y], n) => {
             const flip = (n + variant) % 2 ? -1 : 1;
-            const wide = crop === 'squash' ? 20 : 5 + stage * 1.6;
+            const wide = ONE_PLANT.includes(crop) ? 20 : 5 + stage * 1.6;
             p.blob(x, y + 4, wide, wide * 0.42, COLOURS.shadow);
             ctx.save();
             ctx.translate(x + flip * 1.5, y + 4);
@@ -350,6 +385,27 @@
             (PLANTS[crop] ?? plainPlant)(p, stage, colours);
             ctx.restore();
         });
+    }
+
+    /** A giant pumpkin around 0, 0, the middle of its 3x3, on a vine over the nine tiles (see "Giant pumpkins" in farmRules.js). */
+    function paintGiant(ctx, golden) {
+        const p = pen(ctx);
+        const [fruit, fruitDark] = golden ? [COLOURS.golden, COLOURS.goldenDark] : FRUIT.pumpkin;
+        const c = golden
+            ? { fruit, fruitDark, leaf: COLOURS.goldenLeaf, leafDark: fruitDark, leafLight: COLOURS.sparkle, stem: fruitDark }
+            : { fruit, fruitDark, leaf: COLOURS.leaf, leafDark: COLOURS.leafDark, leafLight: COLOURS.leafLight, stem: COLOURS.stem };
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        p.blob(0, 10, 96, 38, COLOURS.shadow);
+        ctx.save();
+        ctx.scale(3, 2.4);
+        vine(p, c, 1);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(0, 16);
+        ctx.scale(3.4, 3.4);
+        pumpkinFruit(p, c, 1, true);
+        ctx.restore();
     }
 
     globalThis.hbHubFarmScene = (canvas, R, CONFIG) => {
@@ -852,10 +908,55 @@
             stars = [];
         }
 
-        function drawCrop(s, i, x, y, now, { still, bars }) {
+        /**
+         * How far the giant pumpkin with that top left tile is at that time: the part of the way of its slowest tile, so the
+         * nine grow as one and it's ripe once all of them are.
+         */
+        function giantPart(s, corner, now) {
+            let part = 1;
+            for (let row = 0; row < 3; row++) {
+                for (let col = 0; col < 3; col++) {
+                    const n = corner + row * STRIDE + col;
+                    part = Math.min(part, R.grownAt(s, n, now) / R.needs(s.tiles[n]));
+                }
+            }
+            return part;
+        }
+
+        /** A ripe giant pumpkin, drawn on the middle tile of its 3x3 at x, y. corner: its top left tile. */
+        function drawGiant(s, corner, x, y, now, { still, giants }) {
+            const golden = s.golden !== null && giants[s.golden.tile] === corner;
+            const square = [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => corner + row * STRIDE + col));
+            if (isDrone()) {
+                fillDiamond(x, y, 2.9, golden ? COLOURS.golden : COLOURS.leafLight, golden && !still ? 0.75 + 0.25 * Math.sin(now / 120) : 1);
+                fillDiamond(x, y, 1.7, golden ? COLOURS.goldenDark : FRUIT.pumpkin[0]);
+                return;
+            }
+            if (golden) fillDiamond(x, y, 2.9, COLOURS.golden, still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120));
+            for (const n of square) if (R.hasWeeds(s, n, now)) drawWeeds(...placeOf(n)); // under it, so the front ones show
+            const bob = still ? 0 : Math.abs(Math.sin(now / 480 + corner)) * 3;
+            copyPicture(ctx, lens, pictureOf(`giant ${golden}`, GIANT_BOX, (brush) => paintGiant(brush, golden)), GIANT_BOX, x, y - bob);
+            if (golden) {
+                drawBar(x, y + 40, (s.golden.until - now) / CONFIG.goldenMs, COLOURS.golden);
+            } else {
+                const twinkle = (n) => (still ? 0 : 3 * Math.sin(now / 240 + corner + n * 2));
+                stars.push([x + 62, y - 80, 7 + twinkle(0)], [x - 58, y - 52, 6 + twinkle(1)], [x + 36, y - 14, 5 + twinkle(2)]);
+            }
+        }
+
+        function drawCrop(s, i, x, y, now, how) {
+            const { still, bars, giants, giantParts } = how;
             const tile = s.tiles[i];
+            const corner = giants[i];
+            if (corner !== -1) { // part of a giant pumpkin: it's drawn once it's ripe, on its middle tile, and grows as one till then
+                giantParts[corner] ??= giantPart(s, corner, now);
+                if (giantParts[corner] >= 1) {
+                    if (i === corner + STRIDE + 1) drawGiant(s, corner, x, y, now, how);
+                    return;
+                }
+            }
             const golden = s.golden?.tile === i;
-            const grown = R.grownAt(s, i, now) / R.needs(tile);
+            const grown = corner === -1 ? R.grownAt(s, i, now) / R.needs(tile) : giantParts[corner];
             const ripe = grown >= 1;
             const pulse = still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120);
             if (isDrone()) {
@@ -1513,7 +1614,7 @@
             drawDroneShadows(now, still);
 
             // What stands on the soil, from the back to the front, with the android in between
-            const how = { still, bars, tool };
+            const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
             let androidDrawn = false;
             for (let depth = 0; depth <= cols + rows - 2; depth++) {
                 if (!androidDrawn && android.y < depth * TILE_H / 2) {
