@@ -72,12 +72,15 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <div class="farm-view" tabindex="0" role="application" aria-label="Your farm. The arrow keys walk, and Enter uses the chosen tool on the tile you stand on." data-farm-keys>
                             <canvas class="farm-canvas" role="img" aria-label="Your farm, seen from above at an angle" data-farm-canvas></canvas>
                         </div>
-                        <p class="farm-buffs" data-farm-buffs></p>
-                        <!-- The weather now and when it changes, the same for everyone (see "Weather" in farmRules.js) -->
-                        <section class="farm-weather" aria-label="Weather">
-                            <p class="farm-weather-now" data-farm-weather-now></p>
-                            <ol class="farm-forecast" aria-label="Forecast" data-farm-forecast></ol>
-                        </section>
+                        <!-- The top of the picture: the boosts on the left and the weather on the right, or the weather over the boosts when they don't fit side by side (farm.css) -->
+                        <div class="farm-picture-top">
+                            <p class="farm-buffs" data-farm-buffs></p>
+                            <!-- The weather now and when it changes, the same for everyone (see "Weather" in farmRules.js) -->
+                            <section class="farm-weather" aria-label="Weather">
+                                <p class="farm-weather-now" data-farm-weather-now></p>
+                                <ol class="farm-forecast" aria-label="Forecast" data-farm-forecast></ol>
+                            </section>
+                        </div>
                         <!-- Walks the android. Only on touch screens (farm.css), as a computer has the keys -->
                         <div class="farm-stick" aria-hidden="true" data-farm-stick><div class="farm-stick-knob" data-farm-stick-knob></div></div>
                         <div class="farm-zoom" role="group" aria-label="Zoom the farm">

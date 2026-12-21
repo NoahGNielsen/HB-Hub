@@ -252,10 +252,21 @@
   pointer-events: none;
 }
 
-.farm-buffs {
+/* The top of the picture: the boosts on the left and the weather on the right. When they don't fit side by side, the
+   weather wraps onto its own line, and wrap-reverse puts that line on top, so the boosts go under it and never behind it */
+.farm-picture-top {
   position: absolute;
   top: 8px;
   left: 8px;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.farm-buffs {
   margin: 0;
   padding: 6px 12px;
   border-radius: 10px;
@@ -272,10 +283,7 @@
 
 /* The weather, in the other top corner: now and for how long, then the time of each change, each with its icon */
 .farm-weather {
-  max-width: calc(100% - 16px);
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  margin-left: auto; /* to the right, also on a line of its own */
   padding: 6px 12px;
   box-sizing: border-box;
   border-radius: 10px;
@@ -286,7 +294,7 @@
   gap: 4px 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  pointer-events: none;
+  pointer-events: auto; /* unlike the other overlays, so its tooltips say what the weather does (the help says to hover it) */
 }
 
 .farm-weather-now,
@@ -309,8 +317,13 @@
 }
 
 .farm-forecast {
-  gap: 12px;
+  flex-wrap: wrap; /* a long forecast goes on to a next line, and never spills off the picture */
+  gap: 4px 12px;
   list-style: none;
+}
+
+.farm-forecast:empty {
+  display: none; /* no change in the time it looks ahead, so no gap after the weather now either */
 }
 
 .farm-weather .farm-icon {
@@ -1112,17 +1125,13 @@
     padding-inline: 10px;
   }
 
-  /* The weather has the top to itself with only its next change, so it's one line, and the boosts go under it */
+  /* The weather shows only its next change, so it's one line (the boosts go under it when they don't fit beside it) */
   .farm-weather {
     flex-wrap: nowrap;
   }
 
   .farm-forecast li:nth-child(n + 2) {
     display: none;
-  }
-
-  .farm-buffs {
-    top: 48px;
   }
 
   .farm-field,

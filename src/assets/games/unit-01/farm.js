@@ -207,9 +207,17 @@
             scene.float(tile, short, true);
             scene.burst(tile, 'gold');
             toast(long);
+        } else if (result.giant) { // all nine of it
+            scene.float(result.tiles[4], `Giant! +${result.count}`, true);
+            for (const n of result.tiles) scene.burst(n, 'fruit', result.crop);
         } else {
             scene.float(tile, `+${result.count}`);
             scene.burst(tile, 'fruit', result.crop);
+        }
+        if (result.giant && !settings.seen.includes('giant')) {
+            const name = CROPS[result.crop].name.toLowerCase();
+            toast(`A giant ${name}! Each of its nine tiles gives twice as many as a ${name} on its own: you got ${plural(result.count, name)}.`);
+            see('giant');
         }
         if (result.weedy) say(`The weeds took ${result.count ? 'part' : 'all'} of that harvest. Pull them with the Weeder before you harvest.`);
     }
@@ -218,7 +226,7 @@
     function handMove(tile) {
         const { crop, tilled, sprinkler } = state.tiles[tile];
         if (sprinkler) return null;
-        if (crop !== null) return R.isRipe(state, tile, clock()) ? ['h'] : null;
+        if (crop !== null) return R.isReady(state, tile, clock()) ? ['h'] : null;
         return tilled ? ['p', seed] : ['t'];
     }
 
@@ -238,9 +246,17 @@
         if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : 'Grass. It can be tilled.';
         if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
         const weeds = R.hasWeeds(state, tile, now) ? ' Weeds are growing around it: they drink its water and take half the harvest. Pull them with the Weeder.' : '';
-        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}`;
+        const giant = R.giantOf(state, tile);
+        if (giant) { // the nine of them are one, ripe once all of them are
+            const name = `Giant ${CROPS[crop].name.toLowerCase()}`;
+            if (R.isReady(state, tile, now)) return `${name}: ripe. Harvest it to get all nine tiles at once, with twice as many from each.${weeds}`;
+            const waits = R.isRipe(state, tile, now) ? ' This tile is ripe, and waits for the rest of it.' : '';
+            return `${name}: ripe in ${duration(R.readyAt(state, tile) - now)}, once all nine tiles are.${waits}${weeds}${added}`;
+        }
+        const alone = CROPS[crop].giant ? ` Plant nine of them in a 3×3 square and they grow into a giant one, with twice as many from each tile.` : '';
+        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}${alone}`;
         const isThirsty = !CROPS[crop].noWater && !isWet && !weeds;
-        return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It only grows at half speed while it is dry.' : ''}${weeds}${added}`;
+        return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It only grows at half speed while it is dry.' : ''}${weeds}${added}${alone}`;
     }
 
     const HOW_TO_WALK = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'the stick on the farm' : 'WASD or the arrow keys'; // as in farm.css
@@ -1743,15 +1759,16 @@
         const head = find('weather-now');
         if (head.dataset.shows !== now.kind) {
             head.dataset.shows = now.kind;
-            head.replaceChildren(icon(now.kind), make('span', name), make('span', '', 'farm-weather-left'));
+            // what it does is the tooltip (the pill takes the mouse for it, farm.css), and read out to screen readers
+            head.replaceChildren(icon(now.kind), make('span', name), make('span', `: ${text.toLowerCase()}, `, 'games-visually-hidden'), make('span', '', 'farm-weather-left'));
             head.title = text;
         }
         const left = head.querySelector('.farm-weather-left');
-        const leftText = minutesLeft(now.until - time);
+        const leftText = `for ${minutesLeft(now.until - time)}`; // "for", as the boosts beside it
         if (left.textContent !== leftText) left.textContent = leftText;
         fillRows('forecast', later.map(({ kind }, n) => [n ? later[n - 1].until : now.until, kind]), ([at, kind]) => {
             const item = make('li', '');
-            item.title = `${WEATHER[kind].name} from ${CLOCK.format(at)}`;
+            item.title = `${WEATHER[kind].name} from ${CLOCK.format(at)}: ${WEATHER[kind].text.toLowerCase()}`;
             item.append(icon(kind), make('span', `${WEATHER[kind].name} from `, 'games-visually-hidden'), CLOCK.format(at));
             return item;
         });
@@ -2032,7 +2049,7 @@
         const now = clock();
         const bare = closestTile((tile) => tile.tilled && tile.crop === null);
         const grass = closestTile((tile) => !tile.tilled);
-        const ripe = closestTile((tile, i) => R.isRipe(state, i, now));
+        const ripe = closestTile((tile, i) => R.isReady(state, i, now));
         const dry = closestDry(now);
         if (closestTile((tile) => tile.crop !== null) === -1) {
             if (bare === -1) return withTool('hand', grass, 'Tap a tile to till the soil.', 'Choose the hand to till the soil.');
@@ -2064,7 +2081,7 @@
         if (state.coins < radishCoins && worth >= radishCoins) {
             return { text: `Your crops are in the silo. Sell them, ${hasRadish ? 'so you can buy better seeds' : 'and the coins you earn open new crops'}.`, press: 'sell' };
         }
-        if (closestTile((tile, i) => R.isRipe(state, i, now)) !== -1) {
+        if (closestTile((tile, i) => R.isReady(state, i, now)) !== -1) {
             if (tool !== 'hand') return { text: 'Ripe crops sparkle. Choose the hand to harvest.', press: 'hand' };
             if (state.harvests < 12) return { text: 'Harvest quickly one after another for a combo: it pays extra.' };
         } else if (state.harvests < 12) {
@@ -2472,7 +2489,7 @@
         const paid = state.owned.reduce((sum, one) => sum + one.got, 0) - paidBefore;
         const farms = paid ? ` Your farms paid you ${plural(paid, 'coin')}.` : '';
         const contracts = state.contracted.missed > missed ? ` Your contract ran out, and what you got upfront was paid back.${ranOut(factory)}` : '';
-        const ripe = state.tiles.filter((tile, i) => tile && R.isRipe(state, i, now)).length;
+        const ripe = state.tiles.filter((tile, i) => tile && R.isReady(state, i, now)).length;
         const growing = state.tiles.filter((tile) => tile && tile.crop !== null).length - ripe;
         let waiting = 'Your soil is ready for something new.';
         if (ripe) waiting = `${plural(ripe, 'crop')} got ripe while you were away.`;

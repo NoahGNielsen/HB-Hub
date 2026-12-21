@@ -40,7 +40,8 @@ const HBHUB_FARM_SIZES = [ // [columns, rows] after 0, 1, 2... expansions: one f
 // id => unlock: coins earned in all before it can be planted. seed: what one seed costs in the Seed shop
 // (0 is free, but they're still taken there before planting). grow: ms to ripe while wet (dry crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
 // thousandths of a factory's storage one of them takes up. regrow and times: ripe again after that long, that many times.
-// noWater: always grows at full speed. The order is the one they're shown in, and the hot crop is picked from it, so a new
+// noWater: always grows at full speed. giant: nine of them in a 3x3 square grow into one giant, which is harvested all at
+// once and gives this many times as many on each tile (see "Giant pumpkins" in farmRules.js). The order is the one they're shown in, and the hot crop is picked from it, so a new
 // crop changes which one is hot. They're listed in the order they open in, which the page counts on. The id is also the name
 // of its icon in icons.svg, unless it has an icon: the ones without a drawing of their own yet borrow the Seed Bag's.
 const HBHUB_FARM_CROPS = [
@@ -56,6 +57,7 @@ const HBHUB_FARM_CROPS = [
     'tomato' => ['name' => 'Tomato', 'unlock' => 15000, 'seed' => 40, 'grow' => 120000, 'sells' => 35, 'count' => [1, 1], 'fills' => 10, 'regrow' => 60000, 'times' => 5],
     'peanut' => ['name' => 'Peanut', 'icon' => 'seedBag', 'unlock' => 25000, 'seed' => 60, 'grow' => 180000, 'sells' => 25, 'count' => [1, 9], 'fills' => 5],
     'chili' => ['name' => 'Chili', 'icon' => 'seedBag', 'unlock' => 40000, 'seed' => 120, 'grow' => 240000, 'sells' => 36, 'count' => [1, 1], 'fills' => 10, 'regrow' => 45000, 'times' => 10],
+    'pumpkin' => ['name' => 'Pumpkin', 'icon' => 'seedBag', 'unlock' => 60000, 'seed' => 150, 'grow' => 360000, 'sells' => 360, 'count' => [1, 1], 'fills' => 20, 'giant' => 2],
 ];
 
 // What the Fertiliser shop sells, in the order they open in. id => unlock: coins earned in all before it can be bought. price:
@@ -108,7 +110,7 @@ const HBHUB_FARM_SHOP = [
     'gloves' => ['name' => 'Gloves', 'text' => 'Your harvest combo grows twice as fast', 'costs' => [600]],
     // Only the page uses it (REACH in farmScene.js), as the server isn't told where the android stands
     'arms' => ['name' => 'Long Arms', 'text' => 'Reach the tiles two steps away, not just the ones next to you', 'costs' => [1000]],
-    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, and 1,000 with the second one', 'costs' => [1500, 15000]],
+    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, then 1,000, 2,500 and 8,000 with the next ones', 'costs' => [1500, 15000, 50000, 150000]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
     // Only the page uses this one too (see "Walking" in farm.js): each tile is an ordinary move. It needs a keyboard, so it isn't
     // one of the goals below
@@ -239,7 +241,7 @@ const HBHUB_FARM_REPUTATION_PAY = 700;
 const HBHUB_FARM_GOALS = [
     ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['arms', 1], ['silo', 1], ['sprinkler', 2],
     ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['silo', 2], ['land', 6],
-    ['land', 7], ['land', 8], ['land', 9], ['land', 10], ['land', 11], ['land', 12], ['land', 13], ['land', 14],
+    ['land', 7], ['land', 8], ['silo', 3], ['land', 9], ['land', 10], ['land', 11], ['land', 12], ['silo', 4], ['land', 13], ['land', 14],
 ];
 
 const HBHUB_FARM_SEEDS_AT_ONCE = 100; // the most seeds one purchase gives, as the free ones have no price to stop it
@@ -277,7 +279,7 @@ const HBHUB_FARM_SUN_SPEED = 1;
 const HBHUB_FARM_WEEDS = [5, 49];
 const HBHUB_FARM_WEEDS_AFTER = 250;
 const HBHUB_FARM_WEEDY_HARVEST = 500;
-const HBHUB_FARM_SILO = [100, 250, 1000]; // crops it holds, before the bigger silo and after the 1st and 2nd one
+const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000]; // crops it holds, before the bigger silo and after each one bought (the 3rd's and 4th's 50,000 and 150,000 coins are first picks, not tuned with the sim)
 // What the barn holds before and after the Bigger Barn: seeds, fertiliser and the sprinklers not put down, all counted
 // together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
 const HBHUB_FARM_BARN = [300, 1000];
@@ -328,17 +330,17 @@ const HBHUB_FARM_PRICE_MOST = 1800;
 // The factories. Each one always makes something with FACTORY_NEEDS of the crops it uses, and changes one of them about once
 // every FACTORY_ROUNDS rounds. FACTORY_USES: how many thousandths of what it has of a crop it uses up in a round, [of the
 // others, of those]. Every crop is in as many factories as the others (4), so none of them pays better in the long run:
-// keep it that way with a new crop, and keep FACTORY_NEEDS at half of what a factory uses. There can be MARKET_STRIDE
-// storages in all (crops times 4). Their number is what the save knows them by, so new ones go at the end. icon: its name in
-// icons.svg, like the farms' below.
+// keep it that way with a new crop, and keep FACTORY_NEEDS at about half of what a factory uses (the pumpkin made four of
+// them use 7). There can be MARKET_STRIDE storages in all (crops times 4). Their number is what the save knows them by, so
+// new ones go at the end. icon: its name in icons.svg, like the farms' below.
 const HBHUB_FARM_FACTORIES = [
-    ['name' => 'Bakery', 'icon' => 'bakery', 'uses' => ['wheat', 'corn', 'carrot', 'squash', 'onion', 'peanut']],
-    ['name' => 'Soup Factory', 'icon' => 'soupFactory', 'uses' => ['carrot', 'potato', 'tomato', 'squash', 'onion', 'cabbage']],
+    ['name' => 'Bakery', 'icon' => 'bakery', 'uses' => ['wheat', 'corn', 'carrot', 'squash', 'onion', 'peanut', 'pumpkin']],
+    ['name' => 'Soup Factory', 'icon' => 'soupFactory', 'uses' => ['carrot', 'potato', 'tomato', 'squash', 'onion', 'cabbage', 'pumpkin']],
     ['name' => 'Pizza Factory', 'icon' => 'pizzaFactory', 'uses' => ['wheat', 'tomato', 'corn', 'potato', 'lettuce', 'chili']],
     ['name' => 'Crisp Factory', 'icon' => 'crispFactory', 'uses' => ['potato', 'radish', 'carrot', 'corn', 'peanut', 'chili']],
     ['name' => 'Salad Bar', 'icon' => 'saladBar', 'uses' => ['radish', 'tomato', 'carrot', 'lettuce', 'onion', 'cabbage']],
-    ['name' => 'Animal Feed', 'icon' => 'animalFeed', 'uses' => ['corn', 'potato', 'radish', 'squash', 'cabbage', 'peanut']],
-    ['name' => 'Ready Meals', 'icon' => 'readyMeals', 'uses' => ['wheat', 'squash', 'radish', 'lettuce', 'peanut', 'chili']],
+    ['name' => 'Animal Feed', 'icon' => 'animalFeed', 'uses' => ['corn', 'potato', 'radish', 'squash', 'cabbage', 'peanut', 'pumpkin']],
+    ['name' => 'Ready Meals', 'icon' => 'readyMeals', 'uses' => ['wheat', 'squash', 'radish', 'lettuce', 'peanut', 'chili', 'pumpkin']],
     ['name' => 'Kebab Shop', 'icon' => 'kebabShop', 'uses' => ['wheat', 'tomato', 'lettuce', 'onion', 'cabbage', 'chili']],
 ];
 const HBHUB_FARM_FACTORY_NEEDS = 3;
@@ -852,6 +854,67 @@ function hbHubFarmSetCrop(array &$state, int $i, ?string $crop, int $left): void
     $state['sown']++;
 }
 
+// ----- Giant pumpkins (see "Giant pumpkins" in farmRules.js and 'giant' in HBHUB_FARM_CROPS)
+
+/**
+ * The 9 tiles of the square with that tile in its top left corner, a row at a time.
+ */
+function hbHubFarmGiantSquare(int $corner): array
+{
+    $square = [];
+    for ($row = 0; $row < 3; $row++) {
+        for ($col = 0; $col < 3; $col++) {
+            $square[] = $corner + $row * HBHUB_FARM_STRIDE + $col;
+        }
+    }
+    return $square;
+}
+
+/**
+ * For each tile, the top left tile of the giant it's part of, or -1.
+ */
+function hbHubFarmGiants(array $state): array
+{
+    $of = array_fill_keys(array_keys($state['tiles']), -1);
+    foreach ($state['tiles'] as $corner => $tile) {
+        if ($tile === null || $tile['crop'] === null || !isset(HBHUB_FARM_CROPS[$tile['crop']]['giant']) || $corner % HBHUB_FARM_STRIDE > HBHUB_FARM_STRIDE - 3) {
+            continue;
+        }
+        $square = hbHubFarmGiantSquare($corner);
+        foreach ($square as $n) {
+            if (($state['tiles'][$n]['crop'] ?? null) !== $tile['crop'] || $of[$n] !== -1) {
+                continue 2;
+            }
+        }
+        foreach ($square as $n) {
+            $of[$n] = $corner;
+        }
+    }
+    return $of;
+}
+
+/**
+ * The tiles of the giant that tile $i is part of, or null. $of: hbHubFarmGiants(), when it's known already.
+ */
+function hbHubFarmGiantOf(array $state, int $i, ?array $of = null): ?array
+{
+    $of ??= hbHubFarmGiants($state);
+    return $of[$i] === -1 ? null : hbHubFarmGiantSquare($of[$i]);
+}
+
+/**
+ * Whether the crop on tile $i can be harvested at that time: it's ripe, and all of its giant too.
+ */
+function hbHubFarmIsReady(array $state, int $i, int $at): bool
+{
+    foreach (hbHubFarmGiantOf($state, $i) ?? [$i] as $n) {
+        if (!hbHubFarmIsRipe($state, $n, $at)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // ----- Weather (see "Weather" in farmRules.js)
 
 /**
@@ -949,8 +1012,9 @@ function hbHubFarmNextGolden(array &$state, int $from): void
 }
 
 /**
- * Turns a ripe tile golden when one is due by that time. Nothing ripe then means the first one to get ripe. None come
- * once the player has been away for HBHUB_FARM_GOLDEN_AWAY_MS (hbHubFarmApply() starts them again).
+ * Turns a ripe tile golden when one is due by that time. Nothing ripe then means the first one to get ripe. A tile of a
+ * giant pumpkin is ripe once the whole giant is. None come once the player has been away for HBHUB_FARM_GOLDEN_AWAY_MS
+ * (hbHubFarmApply() starts them again).
  */
 function hbHubFarmGoldenBy(array &$state, int $time): bool
 {
@@ -958,11 +1022,17 @@ function hbHubFarmGoldenBy(array &$state, int $time): bool
     if ($state['goldenAt'] > $to) {
         return false;
     }
-    $ripe = []; // tile => since when
+    $of = hbHubFarmGiants($state);
+    $alone = []; // tile => when it's ripe itself, each worked out once
     foreach ($state['tiles'] as $i => $tile) {
         if ($tile !== null && $tile['crop'] !== null) {
-            $ripe[$i] = max($state['goldenAt'], hbHubFarmRipeAt($state, $i));
+            $alone[$i] = hbHubFarmRipeAt($state, $i);
         }
+    }
+    $ripe = []; // tile => since when
+    foreach ($alone as $i => $at) {
+        $giant = hbHubFarmGiantOf($state, $i, $of);
+        $ripe[$i] = max($state['goldenAt'], $giant === null ? $at : max(array_map(static fn (int $n): int => $alone[$n], $giant)));
     }
     if ($ripe === [] || min($ripe) > $to) {
         return false;
@@ -1600,14 +1670,15 @@ function hbHubFarmContractNeeds(array $state, string $crop): int
 }
 
 /**
- * Takes the crop on ripe tile $i into the silo, and gives back how many it gave. The combo is the player's, so it's in
+ * Takes the crop on ripe tile $i into the silo, and gives back how many it gave. $times: how many times as many it gives
+ * (a giant pumpkin's tiles), before the weeds take their part. The combo is the player's, so it's in
  * hbHubFarmMoveHarvest().
  */
-function hbHubFarmReap(array &$state, int $i): int
+function hbHubFarmReap(array &$state, int $i, int $times = 1): int
 {
     ['crop' => $id, 'left' => $left] = $state['tiles'][$i];
     [$least, $most] = HBHUB_FARM_CROPS[$id]['count'];
-    $count = $least + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_COUNT, $most - $least + 1) + hbHubFarmFed($state['tiles'][$i], 'more');
+    $count = ($least + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_COUNT, $most - $least + 1) + hbHubFarmFed($state['tiles'][$i], 'more')) * $times;
     if (hbHubFarmHasWeeds($state, $i, $state['time'])) {
         $count = intdiv($count * HBHUB_FARM_WEEDY_HARVEST + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_WEEDY_HARVEST, 1000), 1000);
     }
@@ -1626,6 +1697,20 @@ function hbHubFarmReap(array &$state, int $i): int
     } else {
         hbHubFarmSetCrop($state, $i, null, 0);
         $state['tiles'][$i]['tilled'] = hbHubFarmHas($state, 'tiller') > 0;
+    }
+    return $count;
+}
+
+/**
+ * Harvests tile $i, which can be harvested (hbHubFarmIsReady()), and with it the rest of its giant pumpkin: gives back how
+ * many they gave in all.
+ */
+function hbHubFarmGather(array &$state, int $i): int
+{
+    $giant = hbHubFarmGiantOf($state, $i);
+    $count = 0;
+    foreach ($giant ?? [$i] as $n) {
+        $count += hbHubFarmReap($state, $n, $giant === null ? 1 : HBHUB_FARM_CROPS[$state['tiles'][$n]['crop']]['giant']);
     }
     return $count;
 }
@@ -1669,12 +1754,22 @@ function hbHubFarmCanRefeed(array $state, array $tile): bool
 }
 
 /**
+ * What hbHubFarmDroneLook() works out once for all the tiles, until a drone's job changes one: of: hbHubFarmGiants(), and
+ * ready: when each giant can be harvested, by its top left tile. Both are filled in once a giant's crop is looked at, so
+ * a farm without them doesn't look for giants.
+ */
+function hbHubFarmLookOf(): array
+{
+    return ['of' => null, 'ready' => []];
+}
+
+/**
  * What tile $i has for a drone of that kind now: the job it would do there ('h', 't', 'p', 'x', 'f' or 'w'), or else
  * the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming up, the
- * golden crop on it fading), HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest. On a crop the
- * jobs come in the order h, x, f, w, and on empty soil t, p, f.
+ * golden crop on it or its giant fading), HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest.
+ * $look: hbHubFarmLookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f.
  */
-function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room): string|int
+function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, array &$look): string|int
 {
     $tile = $state['tiles'][$i];
     if ($tile === null || $tile['sprinkler'] || in_array($kind, $tile['avoid'], true)) {
@@ -1699,9 +1794,12 @@ function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room): str
         $soil = hbHubFarmWetEnd($state, $i); // worked out once, as it's the slow part
         $ripe = hbHubFarmRipeAt($state, $i, $weeds ? min($soil, $tile['weedsAt']) : $soil); // ripe now when that's not later (the same as hbHubFarmIsRipe(), and quicker)
         if ($picks) {
-            if ($ripe > $state['time']) {
-                $next = $ripe;
-            } elseif (($state['golden']['tile'] ?? null) === $i) {
+            $corner = isset(HBHUB_FARM_CROPS[$tile['crop']]['giant']) ? ($look['of'] ??= hbHubFarmGiants($state))[$i] : -1; // a giant is ready when the last of its tiles is ripe
+            $ready = $corner === -1 ? $ripe : $look['ready'][$corner] ??= max(array_map(static fn (int $n): int => hbHubFarmRipeAt($state, $n), hbHubFarmGiantSquare($corner)));
+            $goldenTile = $state['golden']['tile'] ?? null;
+            if ($ready > $state['time']) {
+                $next = $ready;
+            } elseif ($goldenTile !== null && ($goldenTile === $i || ($corner !== -1 && $look['of'][$goldenTile] === $corner))) {
                 $next = $state['golden']['until'];
             } else {
                 return 'h';
@@ -1838,6 +1936,7 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
     $drone = $state['drones'][$n];
     $every = hbHubFarmDroneEvery($drone);
     $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
+    $look = hbHubFarmLookOf();
     $until = $state['lastAction'] + HBHUB_FARM_DRONE_SHIFT_MS + 1; // after that it's asleep anyway
     // Through the patch a row at a time, from the drone's tile (or the first one after it), and round again from the top:
     // the tiles in the order of their numbers, but without going past the ones that aren't part of it
@@ -1853,13 +1952,15 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
         if ($only !== null && hbHubFarmDroneSkips($state, $state['tiles'][$i], $only, $room)) {
             continue;
         }
-        $job = hbHubFarmDroneLook($state, $drone['kind'], $i, $room);
+        $job = hbHubFarmDroneLook($state, $drone['kind'], $i, $room, $look);
         if (is_int($job)) {
             $until = min($until, $job);
             continue;
         }
+        // A giant pumpkin's crop planted or harvested can change which tiles are giants and when they're ready, also on other tiles
+        $isGiant = ($job === 'h' || $job === 'p') && isset(HBHUB_FARM_CROPS[$job === 'h' ? $state['tiles'][$i]['crop'] : hbHubFarmCropFor($state['tiles'][$i])]['giant']);
         if ($job === 'h') {
-            hbHubFarmReap($state, $i);
+            hbHubFarmGather($state, $i);
         } elseif ($job === 't') {
             $state['tiles'][$i]['tilled'] = true;
         } elseif ($job === 'p') {
@@ -1884,13 +1985,14 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             hbHubFarmPlugIn($state, $n);
         }
         $roomNow = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
+        $lookNow = hbHubFarmLookOf();
         $looks = []; // the same for every drone of a kind
-        foreach ($state['drones'] as $m => $other) { // the others this tile has work for now, or sooner than they'd look
+        foreach ($state['drones'] as $m => $other) { // the others this tile has work for now, or sooner than they'd look, and all of them after a giant's
             if ($m === $n || $other['plug'] !== -1) {
                 continue;
             }
-            $look = $looks[$other['kind']] ??= hbHubFarmDroneLook($state, $other['kind'], $i, $roomNow);
-            $at = is_int($look) ? $look : $state['time'] + 1;
+            $found = $isGiant ? $state['time'] + 1 : ($looks[$other['kind']] ??= hbHubFarmDroneLook($state, $other['kind'], $i, $roomNow, $lookNow));
+            $at = is_int($found) ? $found : $state['time'] + 1;
             if ($at < $other['next']) {
                 hbHubFarmWake($state, $m, $at);
             }
@@ -1998,14 +2100,15 @@ function hbHubFarmMoveWater(array &$state, int $i): ?string
 }
 
 /**
- * ["h", tile]: harvest it, and catch the golden crop if it's there. A full silo stops the harvest, not the catch.
+ * ["h", tile]: harvest it, or all of its giant pumpkin, and catch the golden crop if it's there. A full silo stops the
+ * harvest, not the catch. A giant is one harvest for the combo.
  */
 function hbHubFarmMoveHarvest(array &$state, int $i): ?string
 {
-    if (!isset($state['tiles'][$i]) || !hbHubFarmIsRipe($state, $i, $state['time'])) {
+    if (!isset($state['tiles'][$i]) || !hbHubFarmIsReady($state, $i, $state['time'])) {
         return 'notRipe';
     }
-    $isGolden = ($state['golden']['tile'] ?? null) === $i;
+    $isGolden = $state['golden'] !== null && in_array($state['golden']['tile'], hbHubFarmGiantOf($state, $i) ?? [$i], true);
     if ($isGolden) {
         hbHubFarmCatchGolden($state);
     }
@@ -2014,7 +2117,7 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
     }
 
     $sells = HBHUB_FARM_CROPS[$state['tiles'][$i]['crop']]['sells'];
-    $count = hbHubFarmReap($state, $i);
+    $count = hbHubFarmGather($state, $i);
 
     $state['combo']['count'] = $state['time'] < $state['combo']['until'] ? $state['combo']['count'] + 1 : 0;
     $state['combo']['until'] = $state['time'] + HBHUB_FARM_COMBO_MS;
