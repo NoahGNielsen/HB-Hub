@@ -62,7 +62,7 @@ body {
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: calc(var(--radius-md) + var(--space-px));
+  border-radius: calc(var(--radius-md) - var(--space-px)); /* 11px, like the frontpage logo */
   background: var(--accent);
   color: var(--white);
   font-size: var(--font-5);

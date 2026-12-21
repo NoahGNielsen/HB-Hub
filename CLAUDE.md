@@ -1,4 +1,4 @@
-Last updated 13/12-26
+Last updated 22/12-26
 # CLAUDE.md
 
 ## Rules (from the project owner)
@@ -133,7 +133,7 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 
 - Use the shared tokens in `src/assets/css/mainStyle.css` for colors, sizes, spacing and radii. Never hardcode hex colors or pixel values in UI rules. Keep illustration details local.
 - The [type, radius and spacing scales](docs/design-tokens.md) are closed. Adding a token requires approval from both August and Noah. Otherwise use the nearest existing step. Name tokens by size and keep the minimum touch target separate from spacing.
-- Use `--background` and `--secondary` for surfaces, `--text` and `--primary` for text, and `--accent` for bright highlights. Use `--white` for labels on orange, red and green buttons, avatars and badges. Pair it with `--accent-solid`, `--danger-solid` or `--success-solid`. Use `--badge-red-solid` for red counts and badges. Use `--accent-solid-hover` and `--danger-solid-hover` for the corresponding button hover states. Check text contrast of at least 4.5:1 in every state.
+- Use `--background` and `--secondary` for surfaces, `--text` and `--primary` for text, and `--accent` for bright highlights. Use `--white` for labels on orange, red and green buttons, avatars and badges. Pair it with `--accent-solid`, `--danger-solid` or `--success-solid`. Use `--badge-red-solid` for red counts and badges. Use `--accent-solid-hover` and `--danger-solid-hover` for the corresponding button hover states. Check text contrast of at least 4.5:1 in every state, except white on the orange: `--accent-solid` is the bright `--accent` itself (about 3:1) because the owner wants the site's own orange on avatars, buttons and badges, so don't darken it again.
 - Use only these max-width breakpoints for shared layouts. Use 600px for compact spacing and forms, 760px for the navigation and 960px for a single column. Write them literally in media queries because CSS custom properties cannot supply the condition.
 - Give touch targets at least 44 × 44 px. Give every interactive element a visible `:focus-visible` style. Keep the skip link first in the tab order and respect `prefers-reduced-motion`.
 - Use SVG icons from one consistent set. Do not introduce PNG or emoji icons.
