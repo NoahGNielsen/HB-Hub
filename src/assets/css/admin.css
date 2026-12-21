@@ -1205,13 +1205,15 @@
   fill: transparent;
 }
 
+/* The site's own orange, not a mix of it with the grey (that came out a dull brown); today's bar and the one under
+   the mouse are its hover shade */
 .admin-chart-bar {
-  fill: color-mix(in srgb, var(--accent) 55%, var(--secondary));
+  fill: var(--accent);
 }
 
 .admin-chart-day.is-today .admin-chart-bar,
 .admin-chart-day:hover .admin-chart-bar {
-  fill: var(--accent);
+  fill: var(--accent-hover);
 }
 
 .admin-chart-day:hover .admin-chart-hit {
