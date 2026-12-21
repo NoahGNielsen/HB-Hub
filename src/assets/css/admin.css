@@ -864,7 +864,8 @@
   width: 1em;
   height: 1em;
   margin-right: var(--space-1);
-  vertical-align: middle;
+  /* Centred on the capitals rather than on the small letters (which is what middle does, and left it sitting low) */
+  vertical-align: -0.15em;
   background: currentColor;
   mask: url("/assets/images/icons/check.svg") center / contain no-repeat;
   color: var(--settings-on);
