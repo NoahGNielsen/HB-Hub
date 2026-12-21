@@ -1743,15 +1743,16 @@
         const head = find('weather-now');
         if (head.dataset.shows !== now.kind) {
             head.dataset.shows = now.kind;
-            head.replaceChildren(icon(now.kind), make('span', name), make('span', '', 'farm-weather-left'));
+            // what it does is the tooltip (the pill takes the mouse for it, farm.css), and read out to screen readers
+            head.replaceChildren(icon(now.kind), make('span', name), make('span', `: ${text.toLowerCase()}, `, 'games-visually-hidden'), make('span', '', 'farm-weather-left'));
             head.title = text;
         }
         const left = head.querySelector('.farm-weather-left');
-        const leftText = minutesLeft(now.until - time);
+        const leftText = `for ${minutesLeft(now.until - time)}`; // "for", as the boosts beside it
         if (left.textContent !== leftText) left.textContent = leftText;
         fillRows('forecast', later.map(({ kind }, n) => [n ? later[n - 1].until : now.until, kind]), ([at, kind]) => {
             const item = make('li', '');
-            item.title = `${WEATHER[kind].name} from ${CLOCK.format(at)}`;
+            item.title = `${WEATHER[kind].name} from ${CLOCK.format(at)}: ${WEATHER[kind].text.toLowerCase()}`;
             item.append(icon(kind), make('span', `${WEATHER[kind].name} from `, 'games-visually-hidden'), CLOCK.format(at));
             return item;
         });

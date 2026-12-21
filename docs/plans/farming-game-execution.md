@@ -302,6 +302,11 @@ until the parity test passes and saves from the release before still load.
 | 3a | A check of the prices all the way to prestige with the real rules, then tractor, combine, pivot, sprayer, the big silo, the driver rule, Bunk Beds and 10×10 fields |
 | 3b | Processing, weather, crows, pests and storms |
 
+- **Weather was built early, in Dec 2026**, before phase 2: rain waters every tile, drought dries watered soil twice as fast and
+  sun makes watered crops grow 50% faster (the draft says 25%, but growing is in whole numbers). It's the same for everyone (the draft has it per save), and the corner of
+  the farm shows the forecast for the next 4 hours. The rules are under "Weather" in
+  [farmRules.js](../../src/assets/games/unit-01/farmRules.js) and `HBHUB_FARM_WEATHER` in
+  [farm.php](../../src/assets/php/games/farm/farm.php).
 - A field sown by a tractor is saved as one batch, not as 100 tiles. That keeps the save small and the replay fast.
 - **Gate:** players keep hiring after they buy a tractor.
 
