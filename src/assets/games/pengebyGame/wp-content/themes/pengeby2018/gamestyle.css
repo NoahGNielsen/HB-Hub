@@ -109,6 +109,16 @@ img {
     transform: none;
 }
 
+.play-btn {
+    display: none;
+    position: absolute;
+    left: calc(50% + 50px);
+    bottom: 30px;
+    z-index: 1100;
+    transform: none;
+    cursor: pointer;
+}
+
 .sign {
     position: absolute;
     left: calc(50% - 136px);
@@ -129,7 +139,11 @@ img {
     #container {
         width: 100%;
     }
-    /*.bubble{
+    /*.play-btn{
+        right: 10px;
+        transform: none;
+    }
+    .bubble{
         display: none;
     }
 
@@ -154,7 +168,15 @@ img {
     #top-nav a {
         padding: 0 10px;
     }
-    /*.sign {
+    /*.play-btn{
+        transform: matrix(0.5, 0, 0, 0.5, 0, 0);
+        right: -70px;
+        top: 150px;
+    }
+
+    
+
+    .sign { 
         left: calc(50% - 50px);
         transform-origin: 0% 0% 0px;
         transform: matrix(0.60, 0, 0, 0.60, 0, 0);
@@ -186,6 +208,7 @@ img {
 
   	.sign { right: 338px; bottom: 397px; width: 240px; height: auto; }
 	.bubble { left: 100px; bottom: 110px;  }
+	.play-btn{ bottom: 0px; right: 100px;}
 	
 }
 
@@ -199,5 +222,6 @@ img {
 
   	.bubble { left: 80px; bottom: 350px;  }
   	.sign { right: 325px; bottom: 675px; width: 300px; height: auto; }
+  	.play-btn{ bottom: 140px; right: 90px;}
 }
 */

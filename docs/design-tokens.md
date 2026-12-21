@@ -63,13 +63,14 @@ Font sizes use increasing step numbers. At 16 px per rem the ten sizes range fro
 
 ## Changes larger than 2 px
 
-Each row compares a single length at a 16 px root. For two-axis gaps the changed value is the column gap. The casino hint and settings card use horizontal padding. The slots machine changes only its bottom corners. The settings card padding also affects its divider, except where mobile or admin styles override it. The UNO direction arrow uses its own dimensions for centring, so its position stays the same.
+Each row compares a single length at a 16 px root. For two-axis gaps the changed value is the column gap. The UNO table changes its top padding. The lobby changes both gap axes in its base rule. The casino hint and settings card use horizontal padding. The slots machine changes only its bottom corners. The settings card padding also affects its divider, except where mobile or admin styles override it. The UNO direction arrow uses its own dimensions for centring, so its position stays the same.
 
 | File | Selector | Property | Before | After |
 |---|---|---|---:|---:|
 | blackjack.css | `.bj-banner`  | `border-radius` | 20 px | 16 px |
 | casino.css | `.casino-board > .casino-hint`  | `padding` | 28 px | 24 px |
-| casino.css | `.casino-table th:last-child, .casino-table td:last-child`  | `padding-right` | 28 px | 24 px |
+| casino.css | `.casino-table th:last-child` | `padding-right` | 28 px | 24 px |
+| casino.css | `.casino-table td:last-child` | `padding-right` | 28 px | 24 px |
 | casino.css | `.casino-art-baccarat`  | `border-radius` | 20 px | 16 px |
 | colorConnect.css | `.cc-play`  | `gap` | 28 px | 24 px |
 | doodle.css | `.doodle-tool-row`  | `gap` | 28 px | 24 px |
@@ -103,3 +104,20 @@ Chrome screenshots compare the same CSS selectors on `70a7d52` and after migrati
 ![Profile initial, settings card, divider and avatar](design-tokens/account.png)
 
 ![Solitaire and UNO](design-tokens/tables.png)
+
+## Ten component comparisons at both widths
+
+These 40 Chrome screenshots use the stylesheets from `70a7d52` and `3468155` with identical sample markup. They are full-width crops of isolated components at 375 × 812 and 1280 × 900. Each link opens an original PNG. The measurements come from computed styles at each width. The selection covers the largest type change, prominent rounded surfaces and frequently visible changes to gaps and padding. Mobile overrides keep some values unchanged or reduce the difference.
+
+| Component | Selector | Measured property | 375 px | 1280 px |
+|---|---|---|---|---|
+| Profile | `.profile-avatar-initial` | `font-size` | [Before](design-tokens/comparison/profile-375-70a7d52.png) / [After](design-tokens/comparison/profile-375-3468155.png) 52px → 41.6px | [Before](design-tokens/comparison/profile-1280-70a7d52.png) / [After](design-tokens/comparison/profile-1280-3468155.png) 52px → 41.6px |
+| Blackjack | `.bj-banner` | `border-top-left-radius` | [Before](design-tokens/comparison/blackjack-375-70a7d52.png) / [After](design-tokens/comparison/blackjack-375-3468155.png) 20px → 16px | [Before](design-tokens/comparison/blackjack-1280-70a7d52.png) / [After](design-tokens/comparison/blackjack-1280-3468155.png) 20px → 16px |
+| Baccarat | `.casino-art-baccarat` | `border-top-left-radius` | [Before](design-tokens/comparison/baccarat-375-70a7d52.png) / [After](design-tokens/comparison/baccarat-375-3468155.png) 20px → 16px | [Before](design-tokens/comparison/baccarat-1280-70a7d52.png) / [After](design-tokens/comparison/baccarat-1280-3468155.png) 20px → 16px |
+| Leaderboard | `.casino-board > .casino-hint` | `padding-left` | [Before](design-tokens/comparison/leaderboard-375-70a7d52.png) / [After](design-tokens/comparison/leaderboard-375-3468155.png) 16px → 16px | [Before](design-tokens/comparison/leaderboard-1280-70a7d52.png) / [After](design-tokens/comparison/leaderboard-1280-3468155.png) 28px → 24px |
+| Doodle | `.doodle-tool-row` | `column-gap` | [Before](design-tokens/comparison/doodle-375-70a7d52.png) / [After](design-tokens/comparison/doodle-375-3468155.png) 28px → 24px | [Before](design-tokens/comparison/doodle-1280-70a7d52.png) / [After](design-tokens/comparison/doodle-1280-3468155.png) 28px → 24px |
+| Lobby | `.lobby-hero` | `column-gap` | [Before](design-tokens/comparison/lobby-375-70a7d52.png) / [After](design-tokens/comparison/lobby-375-3468155.png) 18px → 16px | [Before](design-tokens/comparison/lobby-1280-70a7d52.png) / [After](design-tokens/comparison/lobby-1280-3468155.png) 28px → 24px |
+| Matador | `.mt-board-area .games-zoom` | `margin-top` | [Before](design-tokens/comparison/matador-375-70a7d52.png) / [After](design-tokens/comparison/matador-375-3468155.png) 12px → 12px | [Before](design-tokens/comparison/matador-1280-70a7d52.png) / [After](design-tokens/comparison/matador-1280-3468155.png) 28px → 24px |
+| Settings | `.settings-card` | `padding-left` | [Before](design-tokens/comparison/settings-375-70a7d52.png) / [After](design-tokens/comparison/settings-375-3468155.png) 16px → 16px | [Before](design-tokens/comparison/settings-1280-70a7d52.png) / [After](design-tokens/comparison/settings-1280-3468155.png) 28px → 24px |
+| UNO | `.uno-table` | `padding-top` | [Before](design-tokens/comparison/uno-375-70a7d52.png) / [After](design-tokens/comparison/uno-375-3468155.png) 28px → 24px | [Before](design-tokens/comparison/uno-1280-70a7d52.png) / [After](design-tokens/comparison/uno-1280-3468155.png) 28px → 24px |
+| Color Connect | `.cc-play` | `column-gap` | [Before](design-tokens/comparison/color-connect-375-70a7d52.png) / [After](design-tokens/comparison/color-connect-375-3468155.png) 28px → 24px | [Before](design-tokens/comparison/color-connect-1280-70a7d52.png) / [After](design-tokens/comparison/color-connect-1280-3468155.png) 28px → 24px |
