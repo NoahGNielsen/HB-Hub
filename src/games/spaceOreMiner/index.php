@@ -39,13 +39,13 @@ if ($guestGame === null) {
     hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 }
 
-const MINER_VIEWS = [ // ?view= => [the menu's text (HTML), its address after the game's own]
+const MINER_VIEWS = [ // ?view= => [the menu's text, its address after the game's own]
     'ore' => ['Ore', ''],
     'darkMatter' => ['Dark Matter', '?view=darkMatter'],
     'antimatter' => ['Antimatter', '?view=antimatter'],
     'strangeMatter' => ['Strange Matter', '?view=strangeMatter'],
     'bigBounce' => ['Big Bounce', '?view=bigBounce'],
-    'starbound' => ['<span class="miner-menu-long">Project </span>Starbound', '?view=starbound'], // just "Starbound" in the bar on small screens
+    'starbound' => ['Project Starbound', '?view=starbound'],
     'anomalies' => ['Anomalies', '?view=anomalies'],
     'milkyWay' => ['Milky Way', '?view=milkyWay'],
     'shop' => ['Shard Shop', '?view=shop'],

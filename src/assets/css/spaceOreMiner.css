@@ -186,11 +186,6 @@
   white-space: nowrap;
 }
 
-/* "Project " in front of Starbound, only where the menu is a column with room for it (below) */
-.miner-menu-long {
-  display: none;
-}
-
 .miner-menu-count {
   color: var(--miner-view-colour);
   font-variant-numeric: tabular-nums;
@@ -261,10 +256,6 @@
 
   .miner-menus .miner-menu {
     flex-direction: column;
-  }
-
-  .miner-menu-long {
-    display: inline;
   }
 
   /* The name with the amount under it, so long numbers fit */
@@ -5634,9 +5625,47 @@
 
 /* Under each other: the asteroid's card as small as it can be on top, the store under it taking the rest */
 @media (max-width: 860px) {
+  /* Let names wrap at spaces, then move whole tabs to the next line if needed. */
+  .miner-menu {
+    flex-wrap: wrap;
+  }
+
+  .miner-menu-link {
+    flex-basis: min-content;
+    flex-direction: column;
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+    box-sizing: border-box;
+    gap: var(--space-1);
+    padding: var(--space-1) 0;
+    text-align: center;
+  }
+
+  .miner-menu-text {
+    overflow: visible;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .miner-menus .miner-menu-news {
+    top: 0;
+    right: 0;
+  }
+
+  /* Let the page grow on short screens so wrapped tabs never squeeze out the store. */
+  .casino.miner[data-view="ore"],
+  .miner[data-view="ore"] :is(.miner-body, .miner-stage, .miner-layout) {
+    min-height: min-content;
+  }
+
+  /* The store scrolls internally. Its full list must not set the page height. */
+  .miner-store {
+    contain: size;
+  }
+
   .miner-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(calc(3 * var(--target-min)), 1fr);
   }
 
   .miner-field {
@@ -5686,7 +5715,6 @@
 
   .casino.miner[data-view="ore"] {
     height: calc(100dvh - var(--nav-top-h) - 68px); /* above the bottom bar */
-    min-height: 560px;
   }
 
   .miner h1 {
@@ -5716,12 +5744,10 @@
   }
 
   .miner-menu-link {
-    padding: 8px 6px;
-    gap: 4px;
-    font-size: 0.9rem;
+    font-size: var(--font-caption);
   }
 
-  /* Four views don't fit with their numbers too, and each view shows its own anyway */
+  /* Each view already shows its own amount. */
   .miner-menu-count {
     display: none;
   }
