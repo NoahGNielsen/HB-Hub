@@ -553,7 +553,7 @@
 }
 
 /* The chips' colours, the same as at the Blackjack tables. After .rl-chip and .rl-marker, so these win. */
-.rl-chip-10 { --chip-color: #3a7bd5; color: var(--black); }
+.rl-chip-10 { --chip-color: #3473cc; color: var(--white); }
 .rl-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .rl-chip-100 { --chip-color: #2f3a4a; }
 .rl-chip-500 { --chip-color: #8e44ad; }

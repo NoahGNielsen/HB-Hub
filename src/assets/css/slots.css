@@ -558,7 +558,7 @@
 }
 
 /* The same colours as the chips at the other tables */
-.sl-chip-10 { --chip-color: #3a7bd5; color: var(--black); }
+.sl-chip-10 { --chip-color: #3473cc; color: var(--white); }
 .sl-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .sl-chip-100 { --chip-color: #2f3a4a; }
 .sl-chip-500 { --chip-color: #8e44ad; }

@@ -837,7 +837,7 @@
   transition: transform 0.1s ease;
 }
 
-.bj-chip-10 { --chip-color: #3a7bd5; color: var(--black); }
+.bj-chip-10 { --chip-color: #3473cc; color: var(--white); }
 .bj-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .bj-chip-100 { --chip-color: #2f3a4a; }
 .bj-chip-500 { --chip-color: #8e44ad; }
