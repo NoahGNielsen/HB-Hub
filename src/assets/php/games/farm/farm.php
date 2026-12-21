@@ -15,15 +15,26 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../devSite.php';
 
-const HBHUB_FARM_VERSION = 1; // of the save's shape (version in it)
+const HBHUB_FARM_VERSION = 2; // of the save's shape (version in it). 2: tiles numbered with a stride of 60, not 10 (hbHubFarmRenumber())
 
 // A tile's number is row * HBHUB_FARM_STRIDE + column, also while the patch is smaller, so a tile keeps its number when
-// the patch grows. 10x10 is the biggest a field gets, so HBHUB_FARM_SIZES can't go past it without numbering every saved
-// tile again.
-const HBHUB_FARM_STRIDE = 10;
+// the patch grows. 60x60 is the biggest the farm gets, so HBHUB_FARM_SIZES can't go past it without numbering every saved
+// tile again, as hbHubFarmRenumber() does for the saves from when it was 10x10 (before version 2).
+const HBHUB_FARM_STRIDE = 60;
+const HBHUB_FARM_OLD_STRIDE = 10; // in the saves from before version 2
 const HBHUB_FARM_SIZES = [ // [columns, rows] after 0, 1, 2... expansions: one for each of More Land's costs
     [3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5], [6, 6],
     [7, 6], [7, 7], [8, 7], [8, 8], [9, 8], [9, 9], [10, 9], [10, 10],
+    [11, 10], [11, 11], [12, 11], [12, 12], [13, 12], [13, 13], [14, 13], [14, 14], [15, 14], [15, 15],
+    [16, 15], [16, 16], [17, 16], [17, 17], [18, 17], [18, 18], [19, 18], [19, 19], [20, 19], [20, 20],
+    [21, 20], [21, 21], [22, 21], [22, 22], [23, 22], [23, 23], [24, 23], [24, 24], [25, 24], [25, 25],
+    [26, 25], [26, 26], [27, 26], [27, 27], [28, 27], [28, 28], [29, 28], [29, 29], [30, 29], [30, 30],
+    [31, 30], [31, 31], [32, 31], [32, 32], [33, 32], [33, 33], [34, 33], [34, 34], [35, 34], [35, 35],
+    [36, 35], [36, 36], [37, 36], [37, 37], [38, 37], [38, 38], [39, 38], [39, 39], [40, 39], [40, 40],
+    [41, 40], [41, 41], [42, 41], [42, 42], [43, 42], [43, 43], [44, 43], [44, 44], [45, 44], [45, 45],
+    [46, 45], [46, 46], [47, 46], [47, 47], [48, 47], [48, 48], [49, 48], [49, 49], [50, 49], [50, 50],
+    [51, 50], [51, 51], [52, 51], [52, 52], [53, 52], [53, 53], [54, 53], [54, 54], [55, 54], [55, 55],
+    [56, 55], [56, 56], [57, 56], [57, 57], [58, 57], [58, 58], [59, 58], [59, 59], [60, 59], [60, 60],
 ];
 
 // id => unlock: coins earned in all before it can be planted. seed: what one seed costs in the Seed shop
@@ -66,11 +77,22 @@ const HBHUB_FARM_TASTY_BONUS = 500; // thousandths on top of what the factory pa
 
 // What the shop sells, in the order the player is guided through it. costs: the price of the 1st, 2nd, 3rd... one, and
 // there are no more after the last. The sprinkler's go up 15% each. tools/farm/sim.mjs says how long it takes to buy it all.
-// More Land has one cost for each size after the first in HBHUB_FARM_SIZES: up to 6x6 by 20,000, and from there to 10x10
-// about 35% more each (first picks, not tuned with the sim).
+// More Land has one cost for each size after the first in HBHUB_FARM_SIZES: up to 6x6 by 20,000, from there to 10x10
+// about 35% more each, and then 100 more up to 60x60, from 300,000 and 4.5% more each (to 3 figures), so the last is
+// 23.4 million and all of them together about 537 million (first picks, not tuned with the sim).
 // The id is also the name of its icon in icons.svg, unless it has an icon.
 const HBHUB_FARM_SHOP = [
-    'land' => ['name' => 'More Land', 'text' => 'One more row or column for your farm', 'costs' => [100, 300, 900, 2700, 8100, 20000, 30000, 40000, 55000, 75000, 100000, 135000, 180000, 240000]],
+    'land' => ['name' => 'More Land', 'text' => 'One more row or column for your farm', 'costs' => [
+        100, 300, 900, 2700, 8100, 20000, 30000, 40000, 55000, 75000, 100000, 135000, 180000, 240000,
+        300000, 314000, 328000, 342000, 358000, 374000, 391000, 408000, 427000, 446000, 466000, 487000, 509000, 532000,
+        556000, 581000, 607000, 634000, 663000, 692000, 724000, 756000, 790000, 826000, 863000, 902000, 942000, 985000,
+        1030000, 1080000, 1120000, 1170000, 1230000, 1280000, 1340000, 1400000, 1460000, 1530000, 1600000, 1670000, 1740000, 1820000,
+        1910000, 1990000, 2080000, 2170000, 2270000, 2370000, 2480000, 2590000, 2710000, 2830000, 2960000, 3090000, 3230000, 3380000,
+        3530000, 3690000, 3850000, 4030000, 4210000, 4400000, 4600000, 4800000, 5020000, 5240000, 5480000, 5730000, 5980000, 6250000,
+        6540000, 6830000, 7140000, 7460000, 7790000, 8140000, 8510000, 8890000, 9290000, 9710000, 10100000, 10600000, 11100000, 11600000,
+        12100000, 12600000, 13200000, 13800000, 14400000, 15100000, 15800000, 16500000, 17200000, 18000000, 18800000, 19600000, 20500000, 21400000,
+        22400000, 23400000,
+    ]],
     'hoe' => ['name' => 'Better Hoe', 'text' => 'Tills two tiles at a time', 'costs' => [150]],
     // 99 of them, each round(300 * 1.15^n), so the last ones cost far more than anyone earns: the price is the real cap
     'sprinkler' => ['name' => 'Sprinkler', 'text' => 'Keeps the 8 tiles around it wet. Takes up a tile', 'costs' => [
@@ -212,7 +234,8 @@ const HBHUB_FARM_REPUTATION_FALL_MS = 43200000;
 const HBHUB_FARM_REPUTATION_SIZE = 1000;
 const HBHUB_FARM_REPUTATION_PAY = 700;
 
-// The order the goal on the page goes through the shop: [what, which one of them]
+// The order the goal on the page goes through the shop: [what, which one of them]. After these it goes on through the
+// rest of More Land, up to 60x60 (hbHubFarmGoals()).
 const HBHUB_FARM_GOALS = [
     ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['arms', 1], ['silo', 1], ['sprinkler', 2],
     ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['silo', 2], ['land', 6],
@@ -453,6 +476,16 @@ function hbHubFarmIcon(string $name): string
 }
 
 /**
+ * The goals on the page: HBHUB_FARM_GOALS, and then every More Land after the last one there.
+ */
+function hbHubFarmGoals(): array
+{
+    $last = max(array_map(static fn (array $goal): int => $goal[0] === 'land' ? $goal[1] : 0, HBHUB_FARM_GOALS));
+    $more = $last < count(HBHUB_FARM_SHOP['land']['costs']) ? range($last + 1, count(HBHUB_FARM_SHOP['land']['costs'])) : [];
+    return [...HBHUB_FARM_GOALS, ...array_map(static fn (int $n): array => ['land', $n], $more)];
+}
+
+/**
  * Everything above, for the page's data-config and the tools: what farmRules.js calls CONFIG.
  */
 function hbHubFarmConfig(): array
@@ -465,7 +498,7 @@ function hbHubFarmConfig(): array
         'fertilisers' => HBHUB_FARM_FERTILISERS,
         'tastyBonus' => HBHUB_FARM_TASTY_BONUS,
         'shop' => HBHUB_FARM_SHOP,
-        'goals' => HBHUB_FARM_GOALS,
+        'goals' => hbHubFarmGoals(),
         'drones' => HBHUB_FARM_DRONES,
         'droneShiftMs' => HBHUB_FARM_DRONE_SHIFT_MS,
         'droneCharge' => HBHUB_FARM_DRONE_CHARGE,
@@ -1691,6 +1724,23 @@ function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room): str
 }
 
 /**
+ * Whether a drone that does only that job can pass that tile by without hbHubFarmDroneLook(): only when it would find
+ * nothing there, now or later. It's the same, only much quicker on a big farm, where a Weeder or Fertiliser Drone goes
+ * through thousands of tiles for each job.
+ */
+function hbHubFarmDroneSkips(array $state, array $tile, string $job, bool $room): bool
+{
+    return match ($job) {
+        'h' => $tile['crop'] === null || !$room,
+        't' => $tile['crop'] !== null || $tile['tilled'],
+        'p' => $tile['crop'] !== null || !$tile['tilled'] || hbHubFarmCropFor($tile) === null || !hbHubFarmHasSeed($state, hbHubFarmCropFor($tile)),
+        'x' => !hbHubFarmWeedsDue($tile),
+        'f' => !hbHubFarmCanRefeed($state, $tile),
+        'w' => $tile['crop'] === null,
+    };
+}
+
+/**
  * What the drone's level of that upgrade gives, in percent of what a new one has.
  */
 function hbHubFarmDroneLevel(array $drone, string $upgrade): int
@@ -1789,9 +1839,20 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
     $every = hbHubFarmDroneEvery($drone);
     $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
     $until = $state['lastAction'] + HBHUB_FARM_DRONE_SHIFT_MS + 1; // after that it's asleep anyway
-    $tiles = count($state['tiles']);
-    for ($k = 0; $k < $tiles; $k++) {
-        $i = ($drone['tile'] + $k) % $tiles;
+    // Through the patch a row at a time, from the drone's tile (or the first one after it), and round again from the top:
+    // the tiles in the order of their numbers, but without going past the ones that aren't part of it
+    [$cols, $rows] = HBHUB_FARM_SIZES[hbHubFarmHas($state, 'land')];
+    $open = $cols * $rows;
+    [$col, $row] = [$drone['tile'] % HBHUB_FARM_STRIDE, intdiv($drone['tile'], HBHUB_FARM_STRIDE)];
+    $start = $row >= $rows ? 0 : ($row * $cols + min($col, $cols)) % $open;
+    $jobs = HBHUB_FARM_DRONES[$drone['kind']]['jobs'];
+    $only = count($jobs) === 1 ? $jobs[0] : null; // a drone with one job passes most tiles by (hbHubFarmDroneSkips())
+    for ($k = 0; $k < $open; $k++) {
+        $spot = ($start + $k) % $open;
+        $i = intdiv($spot, $cols) * HBHUB_FARM_STRIDE + $spot % $cols;
+        if ($only !== null && hbHubFarmDroneSkips($state, $state['tiles'][$i], $only, $room)) {
+            continue;
+        }
         $job = hbHubFarmDroneLook($state, $drone['kind'], $i, $room);
         if (is_int($job)) {
             $until = min($until, $job);
@@ -2639,10 +2700,35 @@ function hbHubFarmNow(): int
 }
 
 /**
+ * A save from before version 2, when the farm was at most 10x10, with its tiles numbered as now: row * HBHUB_FARM_STRIDE
+ * + column, not row * HBHUB_FARM_OLD_STRIDE + column. So are the tile each drone is on and the golden crop's. The tiles
+ * keep their order, so the drones and the golden crops go through them as before.
+ */
+function hbHubFarmRenumber(array $saved): array
+{
+    $to = static fn (int $i): int => intdiv($i, HBHUB_FARM_OLD_STRIDE) * HBHUB_FARM_STRIDE + $i % HBHUB_FARM_OLD_STRIDE;
+    $tiles = array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null);
+    foreach ($saved['tiles'] ?? [] as $i => $tile) {
+        $tiles[$to($i)] = $tile;
+    }
+    $saved['tiles'] = $tiles;
+    foreach ($saved['drones'] ?? [] as $n => $drone) {
+        $saved['drones'][$n]['tile'] = $to($drone['tile'] ?? 0);
+    }
+    if (isset($saved['golden']['tile'])) {
+        $saved['golden']['tile'] = $to($saved['golden']['tile']);
+    }
+    return $saved;
+}
+
+/**
  * A game as it came out of the database, with what a save from before an update doesn't have yet.
  */
 function hbHubFarmNormalize(array $saved): array
 {
+    if (($saved['version'] ?? 1) < 2) {
+        $saved = hbHubFarmRenumber($saved);
+    }
     $new = hbHubFarmNewState((int) $saved['seed'], (int) $saved['time']);
     $state = ['version' => HBHUB_FARM_VERSION] + array_intersect_key($saved, $new) + $new;
     foreach (['farms', 'factories', 'stores', 'pricesBefore'] as $key) {

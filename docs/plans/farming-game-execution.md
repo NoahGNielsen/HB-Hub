@@ -228,6 +228,12 @@ most of all. No separate rules are needed for that yet.
   times (8 while zooming). Still to do: a real school PC and a real phone.
 - **1.9:** a bot that only follows the hints bought More Land, but hadn't reached the sprinkler after 5 minutes. Still to do:
   someone who hasn't seen the game.
+- **60×60 (21 Dec 2026):** More Land goes on 100 more times, from 10×10 to 60×60 (3,600 tiles; prices untuned). The tiles are
+  numbered 60 to a row now (`HBHUB_FARM_STRIDE`), and old saves are numbered again when they load. Drones only go through
+  the open tiles, and one-job drones pass tiles they have nothing for without a closer look, but a full 60×60 farm is
+  still heavy for the server: 3 hours away with every drone, upgrade and charger and the Auto Trader replays in about
+  17 s (1.3 s at 10×10), and the save is about 800 KB. Still to do: a quicker way for the drones to find work (or
+  fields as batches, see phase 3), and the real frame rate of a full 60×60 farm on a school PC.
 
 ### Part D: the rest of the site
 

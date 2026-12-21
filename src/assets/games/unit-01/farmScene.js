@@ -369,6 +369,10 @@
         const placeOf = (tile) => place(tile % STRIDE, Math.floor(tile / STRIDE));
         const toWorld = (x, y, from = camera) => [(x - view.width / 2) / from.scale + from.x, (y - view.height / 2) / from.scale + from.y];
         const isDrone = () => camera.scale < SCALE_DRONE;
+        let sight = [-Infinity, -Infinity, Infinity, Infinity]; // the world in the picture this frame (draw()): left, top, right, bottom
+
+        /** Whether what stands on the tile with its middle there can be in the picture: a plant reaches up from its tile. */
+        const isSeen = (x, y) => x > sight[0] - TILE_W && x < sight[2] + TILE_W && y > sight[1] - TILE_H && y < sight[3] + TILE_W * 1.5;
         const isPlain = () => hbHubEffects.level === 'maxPerformance';
 
         // ----- The camera
@@ -417,14 +421,15 @@
             goTo({
                 x: (edge[0] + edge[2]) / 2,
                 y: (edge[1] + edge[3]) / 2 - TILE_H / 4,
-                scale: Math.min(SCALE_FIT, Math.max(isWhole ? SCALE_MIN : SCALE_DRONE, whole)),
+                scale: Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, whole) : SCALE_DRONE, whole)),
             }, isGliding);
         }
 
         function zoom(factor, x = view.width / 2, y = view.height / 2, isGliding = false) {
             const from = { ...(target ?? camera) };
-            // A small patch is in drone view before it gets tiny
-            const least = Math.max(SCALE_MIN, Math.min(SCALE_DRONE * 0.8, whole * 0.5));
+            // A small patch is in drone view before it gets tiny, and a big one can be seen whole, also when that's further
+            // out than SCALE_MIN (a 60x60 farm on a small screen)
+            const least = Math.max(Math.min(SCALE_MIN, whole), Math.min(SCALE_DRONE * 0.8, whole * 0.5));
             const scale = Math.min(SCALE_MAX, Math.max(least, from.scale * factor));
             const before = toWorld(x, y, from);
             const after = toWorld(x, y, { ...from, scale });
@@ -1347,8 +1352,9 @@
         }
 
         function drawPlan(s, { area, what, value }, hover, now, still) {
-            const tiles = s.tiles.map((tile, i) => (tile && area.includes(i) ? { ...tile, [what]: value } : tile));
-            const each = (paint) => tiles.forEach((tile, i) => { if (tile) paint(tile, ...placeOf(i), i); });
+            const inArea = new Set(area); // a plan can be the whole farm, 3,600 tiles
+            const tiles = s.tiles.map((tile, i) => (tile && inArea.has(i) ? { ...tile, [what]: value } : tile));
+            const each = (paint) => tiles.forEach((tile, i) => { if (tile && isSeen(...placeOf(i))) paint(tile, ...placeOf(i), i); });
             const faintly = (isFaint, paint) => {
                 ctx.globalAlpha = isFaint ? 0.4 : 1;
                 paint();
@@ -1487,6 +1493,7 @@
             lookThrough(ctx, lens);
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
+            sight = [...toWorld(0, 0), ...toWorld(view.width, view.height)]; // so a big farm only draws what's in the picture
 
             const [cols, rows] = R.size(s);
             flyDrones(s, now, still);
@@ -1497,7 +1504,7 @@
                 drawFrame(ratio);
                 return;
             }
-            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.fed) drawFertiliser(tile.fed, ...placeOf(i)); });
+            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.fed && isSeen(...placeOf(i))) drawFertiliser(tile.fed, ...placeOf(i)); });
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
             if (hover !== -1) {
@@ -1523,6 +1530,7 @@
                 for (let col = Math.max(0, depth - rows + 1); col <= Math.min(cols - 1, depth); col++) {
                     const i = (depth - col) * STRIDE + col;
                     const [x, y] = place(col, depth - col);
+                    if (!isSeen(x, y)) continue;
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
                     else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, how);
                 }

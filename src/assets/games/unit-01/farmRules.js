@@ -785,6 +785,20 @@
         const canRefeed = (s, tile) => tile.tilled && tile.fed === null && fertiliserFor(tile) !== null && (s.fertilisers[fertiliserFor(tile)] ?? 0) > 0;
 
         /**
+         * Whether a drone that does only that job can pass that tile by without droneLook(): only when it would find
+         * nothing there, now or later. It's the same, only much quicker on a big farm, where a Weeder or Fertiliser Drone
+         * goes through thousands of tiles for each job.
+         */
+        function droneSkips(s, tile, job, room) {
+            if (job === 'h') return tile.crop === null || !room;
+            if (job === 't') return tile.crop !== null || tile.tilled;
+            if (job === 'p') return tile.crop !== null || !tile.tilled || cropFor(tile) === null || !hasSeed(s, cropFor(tile));
+            if (job === 'x') return !weedsDue(tile);
+            if (job === 'f') return !canRefeed(s, tile);
+            return tile.crop === null; // w
+        }
+
+        /**
          * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f" or "w"), or
          * else the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming
          * up, the golden crop on it fading), Infinity for never. room: whether the silo has room for a harvest. On a crop
@@ -882,8 +896,18 @@
             const every = droneEvery(drone);
             const room = siloCount(s) < siloCap(s);
             let until = s.lastAction + CONFIG.droneShiftMs + 1; // after that it's asleep anyway
-            for (let k = 0; k < s.tiles.length; k++) {
-                const i = (drone.tile + k) % s.tiles.length;
+            // Through the patch a row at a time, from the drone's tile (or the first one after it), and round again from
+            // the top: the tiles in the order of their numbers, but without going past the ones that aren't part of it
+            const [cols, rows] = size(s);
+            const open = cols * rows;
+            const [col, row] = [drone.tile % STRIDE, Math.floor(drone.tile / STRIDE)];
+            const start = row >= rows ? 0 : (row * cols + Math.min(col, cols)) % open;
+            const { jobs } = CONFIG.drones[drone.kind];
+            const only = jobs.length === 1 ? jobs[0] : null; // a drone with one job passes most tiles by (droneSkips())
+            for (let k = 0; k < open; k++) {
+                const spot = (start + k) % open;
+                const i = Math.floor(spot / cols) * STRIDE + spot % cols;
+                if (only !== null && droneSkips(s, s.tiles[i], only, room)) continue;
                 const job = droneLook(s, drone.kind, i, room);
                 if (typeof job === 'number') {
                     until = Math.min(until, job);
