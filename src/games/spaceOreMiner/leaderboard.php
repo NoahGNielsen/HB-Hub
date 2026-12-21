@@ -281,9 +281,9 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
         <a class="casino-back" href="/games/ore-mining-inc/">&larr; Ore Mining Inc.</a>
         <h1>Ore Mining Inc. leaderboard</h1>
         <!-- The tabs, in the game's own menu style -->
-        <nav class="miner-menu" aria-label="Leaderboards">
+        <nav class="card miner-menu" aria-label="Leaderboards">
             <?php foreach (LEADERBOARD_BOARDS as $boardId => $boardText): ?>
-                <a class="miner-menu-link" href="<?= $boardId === 'players' ? '?' : '?board=' . $boardId ?>"<?= $boardId === $board ? ' aria-current="page"' : '' ?>>
+                <a class="btn miner-menu-link" href="<?= $boardId === 'players' ? '?' : '?board=' . $boardId ?>"<?= $boardId === $board ? ' aria-current="page"' : '' ?>>
                     <span class="miner-menu-text"><?= $boardText ?></span>
                 </a>
             <?php endforeach; ?>
@@ -295,7 +295,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
             and how many came from Strange Matter, ore, Starbound Shifts and Anomalies. It's updated every time their game saves.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Project Starbound contributors">
+        <section class="card card-game casino-board" aria-label="Project Starbound contributors">
             <?php if ($engineRows === []): ?>
                 <p class="casino-hint">Nobody has given Project Starbound any parts yet. <a href="/games/ore-mining-inc/?view=starbound">Be the first!</a></p>
             <?php else: ?>
@@ -335,7 +335,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
             doesn't count). It's updated every time their game saves.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Big Bounces">
+        <section class="card card-game casino-board" aria-label="Big Bounces">
             <?php if ($bounceRows === []): ?>
                 <p class="casino-hint">Nobody has made a Big Bounce yet. <a href="/games/ore-mining-inc/?view=bigBounce">Be the first!</a></p>
             <?php else: ?>
@@ -381,13 +381,13 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
             <?php endif; ?>
         </p>
         <?php if ($board === 'anomalies' || $board === 'echoes'): ?>
-            <nav class="miner-board-picks" aria-label="<?= $board === 'echoes' ? 'Echoes' : 'Anomalies' ?>">
+            <nav class="btn-row miner-board-picks" aria-label="<?= $board === 'echoes' ? 'Echoes' : 'Anomalies' ?>">
                 <?php foreach ($anomalyKeys as $key): ?>
                     <a class="btn btn-compact btn-game <?= $key === $anomalyKey ? 'btn-primary' : 'btn-secondary' ?>" href="?<?= htmlspecialchars(http_build_query(['board' => $board, 'anomaly' => $key])) ?>"<?= $key === $anomalyKey ? ' aria-current="page"' : '' ?>><?= htmlspecialchars(leaderboardAnomalyName($key)) ?></a>
                 <?php endforeach; ?>
             </nav>
         <?php else: ?>
-            <nav class="miner-board-picks" aria-label="Weeks">
+            <nav class="btn-row miner-board-picks" aria-label="Weeks">
                 <?php if ($week > 1): ?>
                     <a class="btn btn-compact btn-game btn-secondary" href="?board=weekly&amp;week=<?= $week - 1 ?>">&larr; The week before</a>
                 <?php endif; ?>
@@ -398,7 +398,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
             </nav>
         <?php endif; ?>
 
-        <section class="casino-card casino-board" aria-label="<?= htmlspecialchars(leaderboardAnomalyName($anomalyKey)) ?> times">
+        <section class="card card-game casino-board" aria-label="<?= htmlspecialchars(leaderboardAnomalyName($anomalyKey)) ?> times">
             <?php if ($anomalyRows === []): ?>
                 <p class="casino-hint">Nobody has finished <?= htmlspecialchars(leaderboardAnomalyName($anomalyKey)) ?> yet<?= $board === 'weekly' ? ' this week' : '' ?>.
                     <a href="/games/ore-mining-inc/?view=anomalies">Be the first!</a></p>
@@ -438,7 +438,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir, string $b
             without comets. It's updated every time their game saves.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has mined anything yet. <a href="/games/ore-mining-inc/">Be the first!</a></p>
             <?php else: ?>
