@@ -429,7 +429,7 @@ if (($_GET['export'] ?? null) === '1') {
         'casinoTransactions' => adminTransactions($db, $targetId),
         'casino' => $casino,
         'games' => $games,
-        'feedback' => adminExportRows($db, 'SELECT feedbackContent, feedbackPage, feedbackFromDev, feedbackDoneTimestamp, feedbackCreatedTimestamp
+        'feedback' => adminExportRows($db, 'SELECT feedbackContent, feedbackPage, feedbackFromDev, feedbackSeenTimestamp, feedbackDoneTimestamp, feedbackCreatedTimestamp
             FROM `HBHub-Feedback` WHERE feedbackUserId = ? ORDER BY feedbackId DESC', $one),
         'browserErrorReports' => adminExportRows($db, 'SELECT watchdogCount, watchdogPage, watchdogErrors, watchdogIpv4, watchdogIpv6, watchdogUserAgent,
                 watchdogFromDev, watchdogFirstTimestamp, watchdogLastTimestamp, watchdogCreatedTimestamp

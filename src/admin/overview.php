@@ -6,9 +6,11 @@
 //
 // A dashboard of numbers about the whole site, all worked out on each load (nothing is stored for it), laid out as a
 // grid of panels (.admin-dash: 12 columns on a wide screen, one on a phone):
-// - Needs a look: a strip at the top with new feedback (not marked as done), new browser errors and crash reports (not
-//   marked as seen or cleared), and locked, ghost banned and banned accounts, each linking to where it's dealt with.
-//   The first three light up when there are any, and with none of them it says All clear.
+// - Needs a look: a strip at the top with new feedback (not marked as seen or done), new browser errors and crash
+//   reports (not marked as seen or cleared), and locked, ghost banned and banned accounts, each linking to where it's
+//   dealt with. The first three light up when there are any, and with none of them it says All clear. While any of
+//   them is lit, Mark everything as seen (a form, action=seenAll, sent to /admin/ and asked about in admin.js's popup)
+//   marks all of those three as seen at once, and goes in the admin log ('overview.seenAll', with how many of each).
 // - four headline numbers: online now, active in the last 24 hours, messages in the last 24 hours (up or down on the
 //   24 hours before) and accounts (with how many are new this week, up or down on the week before)
 // - two bar charts of the last ADMIN_OVERVIEW_DAYS days: messages sent and new accounts each day (inline SVG, a
@@ -39,7 +41,9 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/admin.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/pageViews.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/watchdog.php'; // HBHUB_WATCHDOG_KEEP_DAYS
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/watchdog.php'; // HBHUB_WATCHDOG_KEEP_DAYS, hbHubWatchdogSeeAll()
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/feedback.php'; // HBHUB_FEEDBACK_NEW_SQL, hbHubFeedbackSeeAll()
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spaceOreMiner/crashReports.php'; // hbHubMinerCrashSeeAll()
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/giphy.php';
 
@@ -60,6 +64,31 @@ if (basename($_SERVER['SCRIPT_NAME']) === 'overview.php') {
 }
 
 $db = hbHubDatabase();
+
+// Mark everything as seen, from the Needs a look strip: every new feedback, browser error report and crash report at
+// once, in one go so it's all or nothing. Logged once with how many of each it marked.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? null) === 'seenAll') {
+    $adminId = (int) $hbHubUser['userId'];
+    $db->beginTransaction();
+    try {
+        $seen = [
+            'feedback' => hbHubFeedbackSeeAll($db, $adminId),
+            'watchdog' => hbHubWatchdogSeeAll($db, $adminId),
+            'crashes' => hbHubMinerCrashSeeAll($db, $adminId),
+        ];
+        adminLog($db, $adminId, 'overview.seenAll', null, null, $seen);
+        $db->commit();
+    } catch (Throwable $exception) {
+        $db->rollBack();
+        throw $exception;
+    }
+
+    // Back to the Overview with a toast, so reloading doesn't send the form again
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/toast.php';
+    hbHubSetToast('adminOverviewAllSeen');
+    header('Location: /admin/', true, 303);
+    exit;
+}
 
 /**
  * The headline numbers and the rest of the single numbers on the page, in one query. The "Prev" ones are the same
@@ -100,7 +129,7 @@ function adminOverviewTotals(PDO $db, int $lockoutMinutes): array
         (SELECT COUNT(*) FROM `HBHub-CasinoTransactions` WHERE transactionReason = \'dailyBonus\' AND transactionTimestamp >= UTC_TIMESTAMP() - INTERVAL 1 DAY) AS dailyBonuses,
         (SELECT COUNT(*) FROM `HBHub-CasinoTransactions` WHERE transactionReason = \'dailyBonus\' AND transactionTimestamp >= UTC_TIMESTAMP() - INTERVAL 8 DAY
             AND transactionTimestamp < UTC_TIMESTAMP() - INTERVAL 7 DAY) AS dailyBonusesWeekAgo,
-        (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL) AS feedback,
+        (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE ' . HBHUB_FEEDBACK_NEW_SQL . ') AS feedback,
         (SELECT COALESCE(SUM(watchdogCount), 0) FROM `HBHub-Watchdog` WHERE watchdogSeenTimestamp IS NULL AND watchdogCleared = 0) AS browserErrors,
         (SELECT COUNT(*) FROM `HBHub-MinerCrashReports` WHERE crashReportSeenTimestamp IS NULL) AS crashReports,
         (SELECT COUNT(*) FROM `HBHub-Users` WHERE userStatus = ' . HBHUB_SESSION_STATUS_BANNED . ') AS banned,
@@ -700,6 +729,7 @@ $adminActivePercent = $adminTotals['accounts'] > 0 ? round($adminTotals['seenDay
     <link rel="stylesheet" href="/assets/css/settings.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/settings.css') ?>">
     <link rel="stylesheet" href="/assets/css/admin.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/admin.css') ?>">
     <script src="/assets/js/pictureQueue.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/pictureQueue.js') ?>" defer></script>
+    <script src="/assets/js/admin.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/admin.js') ?>" defer></script>
     <title>Overview - Admin panel - HB Hub</title>
     <meta name="robots" content="noindex">
 </head>
@@ -729,6 +759,12 @@ $adminActivePercent = $adminTotals['accounts'] > 0 ? round($adminTotals['seenDay
                             </li>
                         <?php endforeach; ?>
                     </ul>
+                    <?php if ($adminNeedsLook > 0): ?>
+                        <form action="/admin/" method="post" class="admin-alerts-seen" data-confirm="Mark all new feedback, browser errors and crash reports as seen? They stay in their lists, but stop counting as new.">
+                            <input type="hidden" name="action" value="seenAll">
+                            <button type="submit" class="btn btn-compact btn-secondary btn-sm">Mark everything as seen</button>
+                        </form>
+                    <?php endif; ?>
                 </section>
 
                 <div class="admin-dash">

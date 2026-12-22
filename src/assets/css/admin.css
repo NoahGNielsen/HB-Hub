@@ -532,7 +532,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Marked as done (feedback) or seen (crash reports): the text fades, the buttons stay readable */
+/* Marked as done or seen (feedback) or seen (crash reports): the text fades, the buttons stay readable */
 .admin-feedback-item.is-done .admin-feedback-text {
   opacity: 0.65;
 }
@@ -935,6 +935,11 @@
 
 .admin-alert.is-zero {
   opacity: 0.55;
+}
+
+/* Mark everything as seen: at the end of the strip, pushed to the right when it fits on the same line */
+.admin-alerts-seen {
+  margin-left: auto;
 }
 
 /* The grid of panels: 12 columns, each panel taking .admin-span-N of them */

@@ -10,6 +10,7 @@ require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/chat.php';
 require_once __DIR__ . '/adminLog.php';
+require_once __DIR__ . '/feedback.php'; // HBHUB_FEEDBACK_NEW_SQL
 require_once __DIR__ . '/userSettings.php';
 
 const ADMIN_ROLE_ADMIN = 2; // userRole in HBHub-Users
@@ -157,7 +158,7 @@ function adminListsMenuHtml(PDO $db, string $active): string
 {
     $totals = $db->query('SELECT (SELECT COUNT(*) FROM `HBHub-Users`) AS users, (SELECT COUNT(*) FROM `HBHub-Chats`) AS chats,
         (SELECT COUNT(*) FROM `HBHub-BannedAvatars`) AS banned,
-        (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL) AS feedback,
+        (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE ' . HBHUB_FEEDBACK_NEW_SQL . ') AS feedback,
         (SELECT COUNT(*) FROM `HBHub-Announcements`) AS announcements,
         (SELECT COUNT(*) FROM `HBHub-MinerCrashReports` WHERE crashReportSeenTimestamp IS NULL) AS crashes,
         (SELECT COALESCE((SELECT engineStage FROM `HBHub-MinerEngines` ORDER BY engineId DESC LIMIT 1), 0)) AS engine,

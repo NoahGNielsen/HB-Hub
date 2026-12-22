@@ -45,7 +45,7 @@ if ($navUser !== null) {
         $navUnread = hbHubUnreadNotificationCount(hbHubDatabase(), (int) $navUser['userId']);
         $navUnreadChats = hbHubUnreadChatCount(hbHubDatabase(), (int) $navUser['userId'], $navSettings);
         if ($navIsAdmin) {
-            $navNewFeedback = (int) hbHubDatabase()->query('SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL')->fetchColumn();
+            $navNewFeedback = (int) hbHubDatabase()->query('SELECT COUNT(*) FROM `HBHub-Feedback` WHERE ' . HBHUB_FEEDBACK_NEW_SQL)->fetchColumn();
         }
         // A page that has the tasks already (the casino home) doesn't count them again
         $navTasks = isset($tasksState)

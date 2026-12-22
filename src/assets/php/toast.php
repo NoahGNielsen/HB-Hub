@@ -67,6 +67,7 @@ const HBHUB_TOASTS = [
     'adminChatDeleted' => 'The chat has been deleted.',
     'adminBannedPictureAdded' => 'The picture has been added to the banned pictures.',
     'adminBannedPictureRemoved' => 'The picture has been removed from the banned pictures.',
+    'adminFeedbackSeen' => 'The feedback has been marked as seen.',
     'adminFeedbackDone' => 'The feedback has been marked as done.',
     'adminFeedbackNew' => 'The feedback has been marked as new.',
     'adminFeedbackDeleted' => 'The feedback has been deleted.',
@@ -82,6 +83,7 @@ const HBHUB_TOASTS = [
     'adminWatchdogSeen' => 'The report has been marked as seen.',
     'adminWatchdogNew' => 'The report has been marked as new.',
     'adminWatchdogAllSeen' => 'Every report in the list has been marked as seen.',
+    'adminOverviewAllSeen' => 'All new feedback, browser errors and crash reports have been marked as seen.',
     'adminWatchdogCleared' => 'The browser error reports have been cleared from the list. The numbers at the top still count them.',
 ];
 

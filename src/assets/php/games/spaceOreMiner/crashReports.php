@@ -109,6 +109,18 @@ function hbHubMinerCrashSetSeen(PDO $db, int $crashReportId, bool $seen, int $ad
 }
 
 /**
+ * Marks every new crash report as seen by the site admin $adminId (Mark everything as seen on the Overview). Returns
+ * how many it marked.
+ */
+function hbHubMinerCrashSeeAll(PDO $db, int $adminId): int
+{
+    $statement = $db->prepare('UPDATE `HBHub-MinerCrashReports` SET crashReportSeenTimestamp = NOW(), crashReportSeenByUserId = ?
+        WHERE crashReportSeenTimestamp IS NULL');
+    $statement->execute([$adminId]);
+    return $statement->rowCount();
+}
+
+/**
  * Deletes one crash report, from the admin panel. Returns whether there was one.
  */
 function hbHubMinerCrashDelete(PDO $db, int $crashReportId): bool

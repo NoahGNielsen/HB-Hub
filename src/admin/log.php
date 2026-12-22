@@ -76,6 +76,14 @@ $statement->execute($adminParameters);
 $adminEntries = $statement->fetchAll();
 
 /**
+ * One of the counts in 'overview.seenAll' ("2 feedback", "1 crash report"), with the word for one or more.
+ */
+function adminLogSeenAllCount(int $count, string $one, string $more): string
+{
+    return number_format($count) . ' ' . ($count === 1 ? $one : $more);
+}
+
+/**
  * What a row of the log says was done, as HTML, with the user and chat it was about linked to their admin panels.
  * Starts from ADMIN_LOG_ACTIONS, with the details from adminLogData where there are any.
  */
@@ -121,11 +129,15 @@ function adminLogText(array $entry): string
             ? 'Cleared the browser error reports (' . number_format((int) $data['count']) . ((int) $data['count'] === 1 ? ' report)' : ' reports)') : null,
         'watchdog.seenAll' => isset($data['count'])
             ? 'Marked every browser error report as seen (' . number_format((int) $data['count']) . ((int) $data['count'] === 1 ? ' report)' : ' reports)') : null,
+        'overview.seenAll' => is_array($data) ? 'Marked everything new as seen from the Overview ('
+            . adminLogSeenAllCount((int) ($data['feedback'] ?? 0), 'feedback', 'feedback') . ', '
+            . adminLogSeenAllCount((int) ($data['watchdog'] ?? 0), 'browser error report', 'browser error reports') . ', '
+            . adminLogSeenAllCount((int) ($data['crashes'] ?? 0), 'crash report', 'crash reports') . ')' : null,
         'watchdog.seen', 'watchdog.new' => isset($data['watchdogId'])
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['watchdogId'] : null,
         'chat.background' => !empty($data['reset']) ? 'Reset the background of {chat}' : null,
         'chat.kick' => !empty($data['invite']) ? 'Took back {user}\'s ' . (!empty($data['ghost']) ? 'ghost ' : '') . 'invite to {chat}' : null,
-        'feedback.done', 'feedback.new', 'feedback.delete' => isset($data['feedbackId'])
+        'feedback.seen', 'feedback.done', 'feedback.new', 'feedback.delete' => isset($data['feedbackId'])
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['feedbackId'] : null,
         'feedback.reply' => isset($data['feedbackId']) ? 'Replied to feedback #' . (int) $data['feedbackId'] . ' and marked it as done' : null,
         'announcement.send', 'announcement.takeBack' => isset($data['announcementId'])

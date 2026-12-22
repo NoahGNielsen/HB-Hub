@@ -581,6 +581,8 @@ CREATE TABLE `HBHub-Feedback` (
   `feedbackFromDev` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when it was sent from the dev site (dev branch), 2 from dev2 (farming-game branch), 0 from the live one (HBHUB_DEV_SITES in src/assets/php/devSite.php)',
   `feedbackDoneByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who marked it as done',
   `feedbackDoneTimestamp` datetime DEFAULT NULL COMMENT 'NULL while it is new',
+  `feedbackSeenByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who marked it as seen (looked at, but not done yet)',
+  `feedbackSeenTimestamp` datetime DEFAULT NULL COMMENT 'When an admin marked it as seen (Mark as seen, or Mark everything as seen on the Overview). Only feedback that is neither seen nor done is new (counted in the admin panel''s Needs a look and on Admin in the side bar)',
   `feedbackCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Feedback sent from the Feedback button in the side bar, read on the admin panel (src/assets/php/feedback.php)';
 
@@ -1628,7 +1630,8 @@ ALTER TABLE `HBHub-DoodleSeats`
 ALTER TABLE `HBHub-Feedback`
   ADD PRIMARY KEY (`feedbackId`),
   ADD KEY `userTime` (`feedbackUserId`,`feedbackCreatedTimestamp`),
-  ADD KEY `fk_feedback_done` (`feedbackDoneByUserId`);
+  ADD KEY `fk_feedback_done` (`feedbackDoneByUserId`),
+  ADD KEY `fk_feedback_seen` (`feedbackSeenByUserId`);
 
 --
 -- Indexes for table `HBHub-GifCache`
@@ -2442,6 +2445,7 @@ ALTER TABLE `HBHub-DoodleSeats`
 --
 ALTER TABLE `HBHub-Feedback`
   ADD CONSTRAINT `fk_feedback_done` FOREIGN KEY (`feedbackDoneByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_feedback_seen` FOREIGN KEY (`feedbackSeenByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_feedback_user` FOREIGN KEY (`feedbackUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL;
 
 --
