@@ -115,6 +115,10 @@
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
     const GIANT_BOX = { left: -130, top: -110, width: 260, height: 175 }; // and a giant pumpkin's, around the middle of its 3x3
+    const BARNS = [ // the barn before and after the Bigger Barn: its size in tiles, how high its walls, its roof over them and its door are, and where the windows are along its side
+        { wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
+        { wide: 1.55, long: 1.75, high: 48, roof: 36, door: 33, windows: [[0.16, 0.38], [0.62, 0.84]] },
+    ];
     const ONE_PLANT = ['squash', 'pumpkin']; // the crops with one big plant on a tile, instead of four
 
     /** The small shapes everything is made of, on that canvas. */
@@ -685,23 +689,27 @@
             g.shape(COLOURS.golden, [postX + 1, postY - 21], [postX - 2, postY - 16], [postX, postY - 16], [postX - 1, postY - 12], [postX + 2, postY - 17.5], [postX, postY - 17.5]);
         }
 
-        /** The barn, with its door to the left and that corner at the back. */
-        function drawBarn(col, row) {
-            const [wide, long, high, roof] = [1.15, 1.2, 34, 26];
+        /**
+         * The barn, with its door to the left. It's bigger for each Bigger Barn that's bought (BARNS), but always has the door
+         * at the same spot, where the charging stations and the drones expect it (plugPlace()): it grows up, back and to the sides.
+         */
+        function drawBarn(s) {
+            const { wide, long, high, roof, door, windows } = BARNS[Math.min(R.has(s, 'barn'), BARNS.length - 1)];
+            const [col, row] = [-2.025 - wide / 2, R.size(s)[1] - 0.9 - long];
             const at = (c, r, up) => corner(col + c * wide, row + r * long, up);
             const [middleX, middleY] = at(0.55, 0.6);
-            g.blob(middleX, middleY + 6, 74, 32, COLOURS.shadow);
+            g.blob(middleX, middleY + 6, 31.5 * (wide + long), 13.6 * (wide + long), COLOURS.shadow);
             g.shape(COLOURS.barnDark, at(1, 0), at(1, 1), at(1, 1, high), at(1, 0, high));
             g.shape(COLOURS.barn, at(0, 1), at(1, 1), at(1, 1, high), at(0.5, 1, high + roof), at(0, 1, high));
             g.shape(COLOURS.roof, at(-0.08, -0.05, high - 3), at(-0.08, 1.08, high - 3), at(0.5, 1.08, high + roof + 2), at(0.5, -0.05, high + roof + 2));
             g.shape(COLOURS.barn, at(0.04, 1, high - 1), at(0.96, 1, high - 1), at(0.5, 1, high + roof - 3));
             g.shape(COLOURS.roofLight, at(1.08, -0.05, high - 3), at(1.08, 1.08, high - 3), at(0.5, 1.08, high + roof + 2), at(0.5, -0.05, high + roof + 2));
             const trim = [COLOURS.barnTrim, 2.2];
-            g.shape(COLOURS.barnDark, at(0.3, 1), at(0.7, 1), at(0.7, 1, 24), at(0.3, 1, 24));
-            g.line(...trim, at(0.3, 1), at(0.3, 1, 24), at(0.7, 1, 24), at(0.7, 1), at(0.3, 1, 24));
-            g.line(...trim, at(0.3, 1), at(0.7, 1, 24));
-            g.shape(COLOURS.visor, at(0.42, 1, 34), at(0.58, 1, 34), at(0.58, 1, 43), at(0.42, 1, 43));
-            g.shape(COLOURS.golden, at(1, 0.35, 12), at(1, 0.65, 12), at(1, 0.65, 23), at(1, 0.35, 23));
+            g.shape(COLOURS.barnDark, at(0.3, 1), at(0.7, 1), at(0.7, 1, door), at(0.3, 1, door));
+            g.line(...trim, at(0.3, 1), at(0.3, 1, door), at(0.7, 1, door), at(0.7, 1), at(0.3, 1, door));
+            g.line(...trim, at(0.3, 1), at(0.7, 1, door));
+            g.shape(COLOURS.visor, at(0.42, 1, high), at(0.58, 1, high), at(0.58, 1, high + 9), at(0.42, 1, high + 9));
+            for (const [from, to] of windows) g.shape(COLOURS.golden, at(1, from, high - 22), at(1, to, high - 22), at(1, to, high - 11), at(1, from, high - 11));
         }
 
         /**
@@ -810,7 +818,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !tile.tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), s.chargers.join('.'), isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), s.chargers.join('.'), isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -833,7 +841,7 @@
             drawTree(-1.9, -1.8, 0.9);
             drawTree(cols + 1.4, -2.4, 1);
             drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
-            drawBarn(-2.6, rows - 2.1);
+            drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawCharger(s.chargers[n], at));
             siloPlaces(s).reverse().forEach(drawSilo); // the newest is furthest back
             drawFence(cols, rows);
