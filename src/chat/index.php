@@ -2613,7 +2613,7 @@ if ($isPoll) {
                     <div class="chat-attach">
                         <button type="button" class="btn btn-compact btn-icon btn-ghost" aria-label="Attach" title="Attach"
                                 aria-haspopup="menu" aria-expanded="false" aria-controls="chat-attach-menu" data-attach-open>
-                            <img src="/assets/images/icons/plus-circle.svg" alt="">
+                            <img src="/assets/images/icons/plus-circle.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/icons/plus-circle.svg') ?>" alt="">
                         </button>
                         <div class="chat-menu chat-attach-menu" id="chat-attach-menu" role="menu" aria-label="Attach" hidden data-attach-menu>
                             <button type="button" role="menuitem" data-attach-tickets>Your attachments</button>
@@ -2642,7 +2642,7 @@ if ($isPoll) {
                     <div class="chat-emoji">
                         <button type="button" class="btn btn-compact btn-icon btn-ghost" aria-label="Emoji" title="Emoji"
                                 aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-emoji-picker" data-emoji-open>
-                            <img src="/assets/images/icons/emoji.svg" alt="">
+                            <img src="/assets/images/icons/emoji.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/icons/emoji.svg') ?>" alt="">
                         </button>
                         <div class="chat-emoji-picker" id="chat-emoji-picker" role="dialog" aria-label="Emoji" inert data-emoji-picker>
                             <div class="chat-emoji-tabs" role="toolbar" aria-label="Emoji categories" data-emoji-tabs></div>
@@ -2653,7 +2653,7 @@ if ($isPoll) {
                         <!-- Set by the GIF picker (chat.js), which then sends the form -->
                         <input type="hidden" name="gif" value="" autocomplete="off" data-gif-input>
                         <button type="button" class="btn btn-compact btn-icon btn-ghost" aria-label="Send a GIF" title="GIF" aria-haspopup="dialog" data-gif-open>
-                            <img src="/assets/images/icons/gif-badge.svg" alt="">
+                            <img src="/assets/images/icons/gif-badge.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/icons/gif-badge.svg') ?>" alt="">
                         </button>
                     <?php endif; ?>
                     <button type="submit" class="btn btn-compact btn-primary">Send</button>
