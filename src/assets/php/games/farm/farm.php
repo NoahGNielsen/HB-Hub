@@ -110,19 +110,27 @@ const HBHUB_FARM_SHOP = [
     'gloves' => ['name' => 'Gloves', 'text' => 'Your harvest combo grows twice as fast', 'costs' => [600]],
     // Only the page uses it (REACH in farmScene.js), as the server isn't told where the android stands
     'arms' => ['name' => 'Long Arms', 'text' => 'Reach the tiles two steps away, not just the ones next to you', 'costs' => [1000]],
-    // No more crows (HBHUB_FARM_CROW_WAIT): it stands by the farm (farmScene.js)
-    'scarecrow' => ['name' => 'Scarecrow', 'text' => 'Keeps the crows away, so they never eat your crops again', 'costs' => [1200]],
+    // 36 of them, as many as it takes to have all of a 60x60 farm in the range of one (HBHUB_FARM_SCARECROW_RANGE), each
+    // round(1200 * 1.15^n)
+    'scarecrow' => ['name' => 'Scarecrow', 'text' => 'Half as many crows come to the tiles up to 5 away from it. Takes up a tile', 'costs' => [
+        1200, 1380, 1587, 1825, 2099, 2414, 2776, 3192, 3671, 4221, 4855, 5583, 6420, 7383, 8491, 9764, 11229,
+        12914, 14851, 17078, 19640, 22586, 25974, 29870, 34350, 39503, 45428, 52242, 60079, 69091, 79454, 91372,
+        105078, 120840, 138966, 159811,
+    ]],
     'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, then 1,000, 2,500 and 8,000 with the next ones', 'costs' => [1500, 15000, 50000, 150000]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
     // Only the page uses this one too (see "Walking" in farm.js): each tile is an ordinary move. It needs a keyboard, so it isn't
     // one of the goals below
     'grip' => ['name' => 'Steady Grip', 'text' => 'Hold Space while you walk to use your tool on every tile you step on', 'costs' => [2500]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
-    'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertiliser and sprinklers instead of 300', 'costs' => [3000]],
+    'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertiliser, sprinklers and scarecrows instead of 300', 'costs' => [3000]],
     'truck' => ['name' => 'Truck', 'text' => 'Opens Contracts: the factories order crops from you and pay extra for them', 'costs' => [5000]],
     'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertiliser by itself, every time the market moves', 'costs' => [8000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
 ];
+
+// What the shop sells that's put down on a tile (the move "s"), and has its id on that tile. The ones not put down are in the barn
+const HBHUB_FARM_PLACED = ['sprinkler', 'scarecrow'];
 
 // What the Drone shop sells, in the order they open in. Drones work by themselves, on their own, every `every` ms: from the
 // tile they're on, through the tiles in order, each does the first of its jobs a tile needs. jobs: h harvests a ripe crop
@@ -282,8 +290,8 @@ const HBHUB_FARM_WEEDS = [5, 49];
 const HBHUB_FARM_WEEDS_AFTER = 250;
 const HBHUB_FARM_WEEDY_HARVEST = 500;
 const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000]; // crops it holds, before the bigger silo and after each one bought (the 3rd's and 4th's 50,000 and 150,000 coins are first picks, not tuned with the sim)
-// What the barn holds before and after the Bigger Barn: seeds, fertiliser and the sprinklers not put down, all counted
-// together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
+// What the barn holds before and after the Bigger Barn: seeds, fertiliser and the sprinklers and scarecrows not put down, all
+// counted together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
 const HBHUB_FARM_BARN = [300, 1000];
 
 // The harvest combo: each harvest within COMBO_MS of the last adds that many percent to what the next ones pay on top,
@@ -416,14 +424,19 @@ const HBHUB_FARM_GOLDEN_AWAY_MS = 600000;
 // Crows (see "Crows" in farmRules.js): CROW_WAIT ms ([shortest, longest]) after the last one left, a crow lands on a ripe
 // tile, and eats its crop after CROW_MS unless it's shooed away first. Shooing pays CROW_SHARE thousandths of what the crop
 // sells for, at least CROW_LEAST. The first one is due CROW_FIRST_MS after the game starts, so someone new isn't bothered
-// while they learn, and none come once nothing has been done for CROW_AWAY_MS, like the golden crops. The Scarecrow in
-// HBHUB_FARM_SHOP keeps them away for good. All of them are untuned first picks.
+// while they learn, and none come once nothing has been done for CROW_AWAY_MS, like the golden crops. Of the crows that would
+// land up to SCARECROW_RANGE tiles from a scarecrow (so in the 11x11 around it, as a sprinkler's 3x3), SCARECROW_STOPS in 100
+// turn back, and a drone that flies within CROW_SCARE tiles of a crow scares it off. The 50 and the 1 are the owner's, the
+// others untuned first picks. The scarecrow's text in HBHUB_FARM_SHOP says the 5 too.
 const HBHUB_FARM_CROW_WAIT = [120000, 240000];
 const HBHUB_FARM_CROW_MS = 8000;
 const HBHUB_FARM_CROW_SHARE = 250;
 const HBHUB_FARM_CROW_LEAST = 1;
 const HBHUB_FARM_CROW_FIRST_MS = 300000;
 const HBHUB_FARM_CROW_AWAY_MS = 600000;
+const HBHUB_FARM_CROW_SCARE = 1;
+const HBHUB_FARM_SCARECROW_RANGE = 5;
+const HBHUB_FARM_SCARECROW_STOPS = 50;
 
 // The tap limit: a tap counts as TAP_MS and a tile in a drag as DRAG_MS, so 20 taps a second can go on forever, with
 // TAP_BURST_MS of them saved up at most. A fast player gets to about 10.
@@ -469,6 +482,7 @@ const HBHUB_FARM_SALT_WEATHER = 20;
 const HBHUB_FARM_SALT_WEATHER_STAY = 21;
 const HBHUB_FARM_SALT_CROW_WAIT = 22;
 const HBHUB_FARM_SALT_CROW_TILE = 23;
+const HBHUB_FARM_SALT_SCARECROW = 24;
 const HBHUB_FARM_NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll
 const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
 
@@ -610,6 +624,10 @@ function hbHubFarmConfig(): array
         'crowLeast' => HBHUB_FARM_CROW_LEAST,
         'crowFirstMs' => HBHUB_FARM_CROW_FIRST_MS,
         'crowAwayMs' => HBHUB_FARM_CROW_AWAY_MS,
+        'crowScare' => HBHUB_FARM_CROW_SCARE,
+        'scarecrowRange' => HBHUB_FARM_SCARECROW_RANGE,
+        'scarecrowStops' => HBHUB_FARM_SCARECROW_STOPS,
+        'placed' => HBHUB_FARM_PLACED,
         'tapMs' => HBHUB_FARM_TAP_MS,
         'dragMs' => HBHUB_FARM_DRAG_MS,
         'tapBurstMs' => HBHUB_FARM_TAP_BURST_MS,
@@ -667,7 +685,7 @@ function hbHubFarmRoll(int $seed, int $counter, int $salt, int $below): int
 
 function hbHubFarmNewTile(): array
 {
-    return ['tilled' => false, 'sprinkler' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0];
+    return ['tilled' => false, 'sprinkler' => false, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0];
 }
 
 /**
@@ -727,11 +745,19 @@ function hbHubFarmSprinkled(array $state, int $i): bool
 }
 
 /**
- * How many sprinklers have been bought but not put down.
+ * Whether a sprinkler or a scarecrow stands on that tile.
  */
-function hbHubFarmSprinklersSpare(array $state): int
+function hbHubFarmIsTaken(array $tile): bool
 {
-    return hbHubFarmHas($state, 'sprinkler') - count(array_filter($state['tiles'], static fn (?array $tile): bool => $tile['sprinkler'] ?? false));
+    return $tile['sprinkler'] || $tile['scarecrow'];
+}
+
+/**
+ * How many sprinklers or scarecrows ($id, one of HBHUB_FARM_PLACED) have been bought but not put down.
+ */
+function hbHubFarmSpare(array $state, string $id): int
+{
+    return hbHubFarmHas($state, $id) - count(array_filter($state['tiles'], static fn (?array $tile): bool => $tile[$id] ?? false));
 }
 
 // ----- Growing (see "Growing" in farmRules.js)
@@ -1130,30 +1156,96 @@ function hbHubFarmNextCrow(array &$state, int $from): void
  */
 function hbHubFarmCrowBy(array &$state, int $time): void
 {
-    if ($state['crow'] !== null || hbHubFarmHas($state, 'scarecrow') > 0) {
-        return;
-    }
     $to = min($time, $state['lastAction'] + HBHUB_FARM_CROW_AWAY_MS);
-    if ($state['crowAt'] > $to) {
-        return;
-    }
-    $ripe = []; // tile => since when
-    $look = [];
-    foreach ($state['tiles'] as $i => $tile) {
-        if ($tile !== null && $tile['crop'] !== null && !hbHubFarmInGiant($state, $i, $look)) {
-            $ripe[$i] = max($state['crowAt'], hbHubFarmRipeAt($state, $i));
+    while ($state['crow'] === null && $state['crowAt'] <= $to) { // again after one that was kept away
+        $ripe = []; // tile => since when
+        $look = [];
+        foreach ($state['tiles'] as $i => $tile) {
+            if ($tile !== null && $tile['crop'] !== null && !hbHubFarmInGiant($state, $i, $look)) {
+                $ripe[$i] = max($state['crowAt'], hbHubFarmRipeAt($state, $i));
+            }
+        }
+        if ($ripe === [] || min($ripe) > $to) {
+            return;
+        }
+        $at = min($ripe);
+        $tiles = array_keys($ripe, $at, true);
+        $tile = $tiles[hbHubFarmRoll($state['seed'], $state['crows'], HBHUB_FARM_SALT_CROW_TILE, count($tiles))];
+        $turnsBack = hbHubFarmIsGuarded($state, $tile) && hbHubFarmRoll($state['seed'], $state['crows'], HBHUB_FARM_SALT_SCARECROW, 100) < HBHUB_FARM_SCARECROW_STOPS;
+        $state['crows']++;
+        if ($turnsBack) {
+            hbHubFarmNextCrow($state, $at);
+        } elseif (array_any($state['drones'], static fn (array $drone): bool => $drone['plug'] === -1 && hbHubFarmPasses(hbHubFarmSpotOf($drone['tile']), hbHubFarmSpotOf($drone['tile']), $tile))) {
+            $state['scared']++;
+            hbHubFarmNextCrow($state, $at);
+        } else {
+            $state['crow'] = ['tile' => $tile, 'until' => $at + HBHUB_FARM_CROW_MS];
         }
     }
-    if ($ripe === [] || min($ripe) > $to) {
+}
+
+/**
+ * Whether tile $i is in a scarecrow's range: up to HBHUB_FARM_SCARECROW_RANGE tiles from one, also diagonally, so in a
+ * square around it.
+ */
+function hbHubFarmIsGuarded(array $state, int $i): bool
+{
+    $range = HBHUB_FARM_SCARECROW_RANGE;
+    for ($rows = -$range; $rows <= $range; $rows++) {
+        for ($cols = -$range; $cols <= $range; $cols++) {
+            $n = hbHubFarmBeside($state, $i, $cols, $rows);
+            if ($n !== -1 && $state['tiles'][$n]['scarecrow']) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/**
+ * Where tile $i is: [column, row].
+ */
+function hbHubFarmSpotOf(int $i): array
+{
+    return [$i % HBHUB_FARM_STRIDE, intdiv($i, HBHUB_FARM_STRIDE)];
+}
+
+/**
+ * Where the barn's door and the chargers are, about (plugPlace() in farmScene.js), as hbHubFarmSpotOf().
+ */
+function hbHubFarmBarnSpot(array $state): array
+{
+    return [-2, HBHUB_FARM_SIZES[hbHubFarmHas($state, 'land')][1] - 1];
+}
+
+/**
+ * Whether the straight line between two spots comes within HBHUB_FARM_CROW_SCARE tiles of tile $i, so into the square that
+ * far around it. In whole numbers: it doesn't when it's all on one side of the square, or passes outside its corners.
+ */
+function hbHubFarmPasses(array $from, array $to, int $i): bool
+{
+    $near = HBHUB_FARM_CROW_SCARE;
+    [$col, $row] = hbHubFarmSpotOf($i);
+    [$x, $y, $toX, $toY] = [$from[0] - $col, $from[1] - $row, $to[0] - $col, $to[1] - $row];
+    if (min($x, $toX) > $near || max($x, $toX) < -$near || min($y, $toY) > $near || max($y, $toY) < -$near) {
+        return false;
+    }
+    return abs($x * $toY - $toX * $y) <= $near * (abs($toX - $x) + abs($toY - $y));
+}
+
+/**
+ * A drone flies from one spot to another now, which scares off a crow it comes close to.
+ */
+function hbHubFarmFlew(array &$state, array $from, array $to): void
+{
+    if ($state['crow'] === null || !hbHubFarmPasses($from, $to, $state['crow']['tile'])) {
         return;
     }
-    $at = min($ripe);
-    $tiles = array_keys($ripe, $at, true);
-    $state['crow'] = [
-        'tile' => $tiles[hbHubFarmRoll($state['seed'], $state['crows'], HBHUB_FARM_SALT_CROW_TILE, count($tiles))],
-        'until' => $at + HBHUB_FARM_CROW_MS,
-    ];
-    $state['crows']++;
+    if (!hbHubFarmIsRipe($state, $state['crow']['tile'], $state['time']) || hbHubFarmInGiant($state, $state['crow']['tile'])) {
+        return; // it's leaving already, see hbHubFarmPeck()
+    }
+    $state['scared']++;
+    hbHubFarmNextCrow($state, $state['time']);
 }
 
 /**
@@ -1226,7 +1318,8 @@ function hbHubFarmSiloCount(array $state): int
     return array_sum($state['silo']);
 }
 
-// The barn (see "The barn" in farmRules.js): the seeds, the fertiliser and the sprinklers not put down, up to its cap.
+// The barn (see "The barn" in farmRules.js): the seeds, the fertiliser and the sprinklers and scarecrows not put
+// down, up to its cap.
 
 function hbHubFarmBarnCap(array $state): int
 {
@@ -1235,7 +1328,8 @@ function hbHubFarmBarnCap(array $state): int
 
 function hbHubFarmBarnCount(array $state): int
 {
-    return array_sum($state['seeds']) + array_sum($state['fertilisers']) + hbHubFarmSprinklersSpare($state);
+    return array_sum($state['seeds']) + array_sum($state['fertilisers'])
+        + array_sum(array_map(static fn (string $id): int => hbHubFarmSpare($state, $id), HBHUB_FARM_PLACED));
 }
 
 /**
@@ -1898,7 +1992,7 @@ function hbHubFarmLookOf(): array
 function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, array &$look): string|int
 {
     $tile = $state['tiles'][$i];
-    if ($tile === null || $tile['sprinkler'] || in_array($kind, $tile['avoid'], true)) {
+    if ($tile === null || hbHubFarmIsTaken($tile) || in_array($kind, $tile['avoid'], true)) {
         return HBHUB_FARM_NEVER;
     }
     $jobs = HBHUB_FARM_DRONES[$kind]['jobs'];
@@ -2056,10 +2150,12 @@ function hbHubFarmReplug(array &$state): void
  */
 function hbHubFarmDroneTurn(array &$state, int $n): void
 {
-    if ($state['drones'][$n]['plug'] !== -1) { // back from a charger: hbHubFarmWake() doesn't wake it before it's full
+    $isBack = $state['drones'][$n]['plug'] !== -1;
+    if ($isBack) { // back from a charger: hbHubFarmWake() doesn't wake it before it's full
         $state['drones'][$n] = ['plug' => -1, 'charge' => hbHubFarmDroneBattery($state['drones'][$n])] + $state['drones'][$n];
     }
     $drone = $state['drones'][$n];
+    $from = $isBack ? hbHubFarmBarnSpot($state) : hbHubFarmSpotOf($drone['tile']);
     $every = hbHubFarmDroneEvery($drone);
     $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
     $look = hbHubFarmLookOf();
@@ -2083,6 +2179,7 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             $until = min($until, $job);
             continue;
         }
+        hbHubFarmFlew($state, $from, hbHubFarmSpotOf($i));
         // A giant pumpkin's crop planted or harvested can change which tiles are giants and when they're ready, also on other tiles
         $isGiant = ($job === 'h' || $job === 'p') && isset(HBHUB_FARM_CROPS[$job === 'h' ? $state['tiles'][$i]['crop'] : hbHubFarmCropFor($state['tiles'][$i])]['giant']);
         if ($job === 'h') {
@@ -2109,6 +2206,7 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
         $state['droneDone'][$job]++;
         if ($drone['charge'] === 1) { // that was the last of it
             hbHubFarmPlugIn($state, $n);
+            hbHubFarmFlew($state, hbHubFarmSpotOf($i), hbHubFarmBarnSpot($state));
         }
         $roomNow = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
         $lookNow = hbHubFarmLookOf();
@@ -2124,6 +2222,9 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             }
         }
         return;
+    }
+    if ($isBack) {
+        hbHubFarmFlew($state, $from, hbHubFarmSpotOf($drone['tile'])); // nothing to do, so it's back over its last tile
     }
     $state['drones'][$n]['next'] += $every * max(1, intdiv(max(0, $until - $drone['next']) + $every - 1, $every));
 }
@@ -2168,14 +2269,14 @@ function hbHubFarmChargerCount(array $state, string $kind): int
 function hbHubFarmMoveTill(array &$state, int $i): ?string
 {
     $tile = $state['tiles'][$i] ?? null;
-    if ($tile === null || $tile['tilled'] || $tile['sprinkler']) {
+    if ($tile === null || $tile['tilled'] || hbHubFarmIsTaken($tile)) {
         return 'cantTill';
     }
     $state['tiles'][$i]['tilled'] = true;
     if (hbHubFarmHas($state, 'hoe') > 0) {
         foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as [$cols, $rows]) {
             $other = hbHubFarmBeside($state, $i, $cols, $rows);
-            if ($other !== -1 && !$state['tiles'][$other]['tilled'] && !$state['tiles'][$other]['sprinkler']) {
+            if ($other !== -1 && !$state['tiles'][$other]['tilled'] && !hbHubFarmIsTaken($state['tiles'][$other])) {
                 $state['tiles'][$other]['tilled'] = true;
                 break;
             }
@@ -2254,16 +2355,18 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
 }
 
 /**
- * ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else (it goes in the barn, also a full one).
+ * ["d", tile]: dig up the crop, or take the sprinkler or scarecrow back to put somewhere else (it goes in the barn, also a full one).
  * Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it.
  */
 function hbHubFarmMoveDig(array &$state, int $i): ?string
 {
     $tile = $state['tiles'][$i] ?? null;
-    if ($tile['sprinkler'] ?? false) {
-        hbHubFarmSettleAll($state);
-        $state['tiles'][$i]['sprinkler'] = false;
-        return null;
+    foreach (HBHUB_FARM_PLACED as $id) {
+        if ($tile[$id] ?? false) {
+            hbHubFarmSettleAll($state);
+            $state['tiles'][$i][$id] = false;
+            return null;
+        }
     }
     if ($tile === null || $tile['crop'] === null) {
         return 'cantDig';
@@ -2305,16 +2408,17 @@ function hbHubFarmMovePullWeeds(array &$state, int $i): ?string
 }
 
 /**
- * ["s", tile]: put a sprinkler there. Fertiliser in the soil is lost.
+ * ["s", tile, "scarecrow"]: put a scarecrow there, or a sprinkler without a name. Fertiliser in the soil is lost.
  */
-function hbHubFarmMoveSprinkler(array &$state, int $i): ?string
+function hbHubFarmMovePlace(array &$state, int $i, mixed $id): ?string
 {
     $tile = $state['tiles'][$i] ?? null;
-    if ($tile === null || $tile['sprinkler'] || $tile['crop'] !== null || hbHubFarmSprinklersSpare($state) < 1) {
+    $what = $id ?? 'sprinkler';
+    if (!in_array($what, HBHUB_FARM_PLACED, true) || $tile === null || hbHubFarmIsTaken($tile) || $tile['crop'] !== null || hbHubFarmSpare($state, $what) < 1) {
         return 'cantPlace';
     }
     hbHubFarmSettleAll($state);
-    $state['tiles'][$i]['sprinkler'] = true;
+    $state['tiles'][$i][$what] = true;
     $state['tiles'][$i]['tilled'] = false;
     $state['tiles'][$i]['fed'] = null;
     $state['tiles'][$i]['replant'] = null;
@@ -2401,16 +2505,17 @@ function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?st
 }
 
 /**
- * ["j", seed, fertiliser or "sprinkler", how many]: throw that many of it out of the barn, to make room. Nothing comes
- * back for it. Only sprinklers not put down can go, and they count as never bought, so the next one costs what they did.
+ * ["j", seed, fertiliser, "sprinkler" or "scarecrow", how many]: throw that many of it out of the barn, to make room.
+ * Nothing comes back for it. Only sprinklers and scarecrows not put down can go, and they count as never bought, so the
+ * next one costs what they did.
  */
 function hbHubFarmMoveThrowOut(array &$state, mixed $id, mixed $count): ?string
 {
-    if ($id === 'sprinkler') {
-        if (!is_int($count) || $count < 1 || $count > hbHubFarmSprinklersSpare($state)) {
+    if (in_array($id, HBHUB_FARM_PLACED, true)) {
+        if (!is_int($count) || $count < 1 || $count > hbHubFarmSpare($state, $id)) {
             return 'cantThrow';
         }
-        $state['bought']['sprinkler'] -= $count;
+        $state['bought'][$id] -= $count;
         return null;
     }
     $list = !is_string($id) ? null : (isset(HBHUB_FARM_CROPS[$id]) ? 'seeds' : (isset(HBHUB_FARM_FERTILISERS[$id]) ? 'fertilisers' : null));
@@ -2437,6 +2542,7 @@ function hbHubFarmMoveBuyDrone(array &$state, mixed $id): ?string
     $state['coins'] -= $price;
     $state['drones'][] = ['kind' => $id, 'next' => $state['time'] + $drone['every'], 'tile' => 0, 'job' => null, 'done' => 0]
         + hbHubFarmNewDrone($id, ++$state['dronesMade'], $price, $state['played']);
+    hbHubFarmFlew($state, hbHubFarmBarnSpot($state), hbHubFarmSpotOf(0));
     $state['milestones'][$id . hbHubFarmDroneCount($state, $id)] ??= $state['played']; // not again after one was sold
     return null;
 }
@@ -2740,8 +2846,8 @@ function hbHubFarmMoveBreakContract(array &$state): ?string
 }
 
 /**
- * ["b", id]: buy the next one of it in the shop. A sprinkler goes in the barn until it's put down, the truck brings the
- * first contracts to choose from, and the scarecrow scares off a crow that's there.
+ * ["b", id]: buy the next one of it in the shop. A sprinkler or scarecrow goes in the barn until it's put down, and the
+ * truck brings the first contracts to choose from.
  */
 function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
 {
@@ -2752,20 +2858,17 @@ function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
     if ($state['coins'] < $price) {
         return 'coins';
     }
-    if ($id === 'sprinkler' && hbHubFarmBarnRoom($state) < 1) {
+    if (in_array($id, HBHUB_FARM_PLACED, true) && hbHubFarmBarnRoom($state) < 1) {
         return 'barnFull';
     }
     $state['coins'] -= $price;
     $state['bought'][$id] = hbHubFarmHas($state, $id) + 1;
-    $state['milestones'][$id . $state['bought'][$id]] ??= $state['played']; // not again after a sprinkler was thrown out
+    $state['milestones'][$id . $state['bought'][$id]] ??= $state['played']; // not again after one was thrown out
     if ($id === 'land') {
         hbHubFarmOpenTiles($state);
     }
     if ($id === 'truck') {
         hbHubFarmNewOffers($state);
-    }
-    if ($id === 'scarecrow') {
-        $state['crow'] = null;
     }
     return null;
 }
@@ -2785,7 +2888,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'combo' => ['count' => 0, 'until' => 0],
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'sown' => 0,
         'growthUntil' => 0, 'priceUntil' => 0, 'weatherAt' => 0, 'sunUntil' => 0,
-        'crow' => null, 'crowAt' => 0, 'crows' => 0, 'shooed' => 0, 'pecked' => 0,
+        'crow' => null, 'crowAt' => 0, 'crows' => 0, 'shooed' => 0, 'scared' => 0, 'pecked' => 0,
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
         'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
@@ -2817,8 +2920,8 @@ function hbHubFarmGoldensBy(array &$state, int $to): void
  * Plays the game forward to that time. Crops need nothing for it, only the golden ones, the crows, the drones, the market
  * (with the Auto Trader after each round) and the weather do. The drones, the crows and the golden crops change the same
  * tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather how fast the crops grow, so they
- * all take turns in the order they happen. A crow lands before anything else happens (that only says where it is), and
- * eats the crop at its time like the others. At the same moment the drones go first, then the crow, then the market.
+ * all take turns in the order they happen. A crow lands before anything else happens (that only says where it is, or that
+ * it was kept away), and eats the crop at its time like the others. At the same moment the drones go first, then the crow, then the market.
  */
 function hbHubFarmAdvance(array &$state, int $to): void
 {
@@ -2884,7 +2987,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'm' => hbHubFarmMoveShoo($state, $first),
         'x' => hbHubFarmMovePullWeeds($state, $first),
         'd' => hbHubFarmMoveDig($state, $first),
-        's' => hbHubFarmMoveSprinkler($state, $first),
+        's' => hbHubFarmMovePlace($state, $first, $move[2] ?? null),
         'f' => hbHubFarmMoveFertilise($state, $first, $move[2] ?? null),
         'v' => hbHubFarmMoveSell($state, $first, $move[2] ?? null),
         'g' => hbHubFarmMoveGetSeeds($state, $first, $move[2] ?? null),

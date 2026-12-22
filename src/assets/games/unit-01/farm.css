@@ -1417,18 +1417,18 @@
     font-size: 0.85rem;
   }
 
-  /* As wide as the screen, the same for each */
+  /* As wide as the screen, the same for each, but no narrower than its longest word (with both a sprinkler and a scarecrow to put down there are 7) */
   .farm-tools {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(min-content, 1fr);
   }
 
   .farm-tool {
     min-width: 0;
     padding: 4px 0;
     justify-content: flex-start; /* the pictures in line, also when a name takes two lines */
-    font-size: 0.7rem;
+    font-size: clamp(0.6rem, 3vw, 0.7rem);
     letter-spacing: -0.02em;
   }
 

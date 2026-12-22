@@ -4,11 +4,11 @@
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars, plan}
 //     The drones (s.drones) fly to the tile each one is on, and bits fly when one has done a job there, or to the charger
-//     they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away, and the Scarecrow stands by
-//     the patch once it's bought (see "The crows and the scarecrow")
+//     they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
+//     (see "The crows")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     point: a tile with an arrow over it
-//     tool: what the android holds (hand, can, shovel, weeder or sprinkler). still: nothing moves by itself
+//     tool: what the android holds (hand, can, shovel, weeder, sprinkler, scarecrow or fertiliser). still: nothing moves by itself
 //     bars: whether growing crops have their bar
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
@@ -1047,6 +1047,37 @@
             ctx.globalAlpha = 1;
         }
 
+        /** A post with a straw head and hat, and its arms out in a patched shirt. */
+        function drawScarecrow(x, y, now, still) {
+            if (isDrone()) {
+                fillDiamond(x, y, 0.5, COLOURS.band);
+                p.blob(x, y, 8, 8, COLOURS.straw);
+                return;
+            }
+            const sway = still ? 0 : Math.sin(now / 900) * 1.5;
+            const top = (up) => [x + sway * up / 60, y - up]; // the higher, the more it sways
+            p.blob(x, y + 2, 18, 6, COLOURS.shadow);
+            p.line(COLOURS.woodDark, 5, [x, y], top(62));
+            p.line(COLOURS.wood, 3, [x - 0.8, y], top(62));
+            p.line(COLOURS.woodDark, 4, top(44).map((n, k) => n - [24, 0][k]), top(44).map((n, k) => n + [24, 0][k])); // the arms' stick
+            p.shape(COLOURS.band, top(50).map((n, k) => n - [8, 0][k]), top(50).map((n, k) => n + [8, 0][k]), top(24).map((n, k) => n + [9, 0][k]), top(24).map((n, k) => n - [9, 0][k]));
+            p.shape(COLOURS.band, top(48), top(48).map((n, k) => n + [24, 4][k]), top(42).map((n, k) => n + [24, 0][k]), top(40));
+            p.shape(COLOURS.band, top(48), top(48).map((n, k) => n - [24, -4][k]), top(42).map((n, k) => n - [24, 0][k]), top(40));
+            p.box(COLOURS.woodLight, ...top(38).map((n, k) => n - [3, 0][k]), 6, 6, 1); // a patch
+            for (const side of [-1, 1]) { // straw out of the sleeves
+                const [endX, endY] = top(44);
+                for (const turn of [-0.5, 0, 0.5]) p.line(COLOURS.straw, 1.6, [endX + side * 23, endY], [endX + side * (29 + Math.cos(turn) * 2), endY + turn * 7]);
+            }
+            const [headX, headY] = top(60);
+            p.blob(headX, headY, 8, 8.5, COLOURS.straw);
+            p.blob(headX - 2.5, headY - 1, 1.3, 1.3, COLOURS.woodDark);
+            p.blob(headX + 2.5, headY - 1, 1.3, 1.3, COLOURS.woodDark);
+            p.line(COLOURS.strawDark, 1.4, [headX - 3, headY + 3.5], [headX + 3, headY + 3.5]);
+            p.blob(headX, headY - 7, 13, 3.2, COLOURS.trunk); // the hat's brim
+            p.box(COLOURS.trunk, headX - 7, headY - 17, 14, 10, 3);
+            p.box(COLOURS.band, headX - 7, headY - 10, 14, 2.5, 1);
+        }
+
         // ----- The android
 
         /** What it holds, with the hand at 0, 0 and the tool hanging or pointing down from there. */
@@ -1073,6 +1104,12 @@
                 p.line(COLOURS.metalDark, 5, [0, 2], [0, 14]);
                 p.line(COLOURS.metal, 4, [-7, 2], [7, 2]);
                 p.blob(0, 1, 3, 2.6, COLOURS.light);
+            } else if (tool === 'scarecrow') { // its post, with the shirt and the head on top
+                p.line(COLOURS.woodDark, 3, [0, -6], [0, 20]);
+                p.line(COLOURS.woodDark, 2.4, [-8, -2], [8, -2]);
+                p.box(COLOURS.band, -5, -4, 10, 10, 2);
+                p.blob(0, -9, 4.4, 4.4, COLOURS.straw);
+                p.box(COLOURS.trunk, -6, -14, 12, 3.4, 1.5);
             } else if (tool === 'fertiliser') { // a small sack
                 p.box(COLOURS.metal, -6, 1, 12, 15, 3);
                 p.box(COLOURS.leaf, -6, 6, 12, 5, 0);
@@ -1270,14 +1307,17 @@
             android.workAt = drawn;
         }
 
-        // ----- The crows and the scarecrow (see "Crows" in farmRules.js). The crow sitting on a crop (R.hasCrow()) pecks at it,
+        // ----- The crows (see "Crows" in farmRules.js). The crow sitting on a crop (R.hasCrow()) pecks at it,
         // with a red bar for the time it has left. It flies in to its tile when it lands, and away when it's shooed, eats
-        // the crop or finds it harvested: that's only drawn, from what changed since the last frame. In drone view it's
-        // a dark dot in a red ring. The Scarecrow ('scarecrow' in HBHUB_FARM_SHOP) stands on the grass by the patch's right
-        // front corner, in front of every tile, so it's drawn after them
+        // the crop or finds it harvested: that's only drawn, from what changed since the last frame. One that a drone scares
+        // off (s.scared) is gone in the game when the drone sets off, but here it sits there until the drone it sees coming
+        // is close. In drone view it's a dark dot in a red ring
 
         const CROW_FLY_MS = 600; // flying in to its tile, or away from it
-        let crowShown = { crows: -1, tile: -1, landed: 0 }; // the crow drawn last: which one (s.crows) and since when it's flying in
+        const CROW_SEES = 1.4; // how many tiles away the drone is when it flies off: CONFIG.crowScare, and a bit as the drones hover beside the middle of a tile
+        const CROW_SEES_MS = 2500; // or after this long, when the drone has gone another way
+        let crowShown = { crows: -1, tile: -1, landed: 0, scared: 0 }; // the crow drawn last: which one (s.crows), since when it's flying in and what s.scared was
+        let crowWaits = null; // the one a drone is on its way to: {tile, until}
         let crowsGone = []; // the ones flying away: {x, y, left, born}
 
         /** Where a crow on tile i stands, and which way it looks: to the right on every second tile. */
@@ -1312,15 +1352,30 @@
          */
         function watchCrows(s, now) {
             const sits = s.crow && R.hasCrow(s, s.crow.tile, now) ? s.crow : null;
-            if (crowShown.tile !== -1 && (!sits || s.crows !== crowShown.crows)) { // it left
-                const [x, y, way] = crowSpot(crowShown.tile);
+            const leave = (tile) => {
+                const [x, y, way] = crowSpot(tile);
                 crowsGone.push({ x, y, left: way, born: now });
-                crowShown = { crows: -1, tile: -1, landed: 0 };
+            };
+            if (crowShown.tile !== -1 && (!sits || s.crows !== crowShown.crows)) { // it left
+                if (s.scared > crowShown.scared) crowWaits = { tile: crowShown.tile, until: now + CROW_SEES_MS };
+                else leave(crowShown.tile);
+                crowShown = { crows: -1, tile: -1, landed: 0, scared: 0 };
             }
-            if (sits && crowShown.tile === -1) crowShown = { crows: s.crows, tile: sits.tile, landed: now };
+            if (crowWaits && (sits || now > crowWaits.until || s.tiles[crowWaits.tile].crop === null || isDroneBy(crowWaits.tile))) {
+                leave(crowWaits.tile);
+                crowWaits = null;
+            }
+            if (sits && crowShown.tile === -1) crowShown = { crows: s.crows, tile: sits.tile, landed: now, scared: s.scared };
             crowsGone = crowsGone.filter((one) => now - one.born < CROW_FLY_MS * 1.5);
             return sits;
         }
+
+        /** Whether a drone in the air is drawn close to tile i now. */
+        const isDroneBy = (i) => fleet.some((one) => {
+            const [x, y] = placeOf(i);
+            const [across, down] = [(one.x - x) / TILE_W, (one.y - y) / TILE_H];
+            return !one.landed && Math.max(Math.abs(across + down), Math.abs(down - across)) <= CROW_SEES;
+        });
 
         /** How far the crow sitting there is in flying in, from 0 to 1 when it has landed. */
         const landedPart = (now, still) => (still ? 1 : Math.min(1, (now - crowShown.landed) / CROW_FLY_MS));
@@ -1337,6 +1392,7 @@
         function drawFlyingCrows(sits, now, still) {
             if (isDrone()) {
                 crowsGone = [];
+                crowWaits = null;
                 if (!sits) return;
                 const [x, y] = placeOf(sits.tile);
                 diamond(x, y, 0.75 + (still ? 0 : 0.12 * Math.sin(now / 120)));
@@ -1355,35 +1411,6 @@
             if (!sits || part === 1) return;
             const [x, y, way] = crowSpot(sits.tile);
             drawCrow(x + way * (1 - part) * 260, y - (1 - part) * 220, way, now, still, true);
-        }
-
-        /** The scarecrow, when there is one: a post with a straw head and hat, and its arms out in a patched shirt. */
-        function drawScarecrow(s, now, still) {
-            if (!R.has(s, 'scarecrow')) return;
-            const [cols, rows] = R.size(s);
-            const [x, y] = place(cols + 0.55, rows - 1.2);
-            const sway = still ? 0 : Math.sin(now / 900) * 1.5;
-            const top = (up) => [x + sway * up / 60, y - up]; // the higher, the more it sways
-            p.blob(x, y + 2, 18, 6, COLOURS.shadow);
-            p.line(COLOURS.woodDark, 5, [x, y], top(62));
-            p.line(COLOURS.wood, 3, [x - 0.8, y], top(62));
-            p.line(COLOURS.woodDark, 4, top(44).map((n, k) => n - [24, 0][k]), top(44).map((n, k) => n + [24, 0][k])); // the arms' stick
-            p.shape(COLOURS.band, top(50).map((n, k) => n - [8, 0][k]), top(50).map((n, k) => n + [8, 0][k]), top(24).map((n, k) => n + [9, 0][k]), top(24).map((n, k) => n - [9, 0][k]));
-            p.shape(COLOURS.band, top(48), top(48).map((n, k) => n + [24, 4][k]), top(42).map((n, k) => n + [24, 0][k]), top(40));
-            p.shape(COLOURS.band, top(48), top(48).map((n, k) => n - [24, -4][k]), top(42).map((n, k) => n - [24, 0][k]), top(40));
-            p.box(COLOURS.woodLight, ...top(38).map((n, k) => n - [3, 0][k]), 6, 6, 1); // a patch
-            for (const side of [-1, 1]) { // straw out of the sleeves
-                const [endX, endY] = top(44);
-                for (const turn of [-0.5, 0, 0.5]) p.line(COLOURS.straw, 1.6, [endX + side * 23, endY], [endX + side * (29 + Math.cos(turn) * 2), endY + turn * 7]);
-            }
-            const [headX, headY] = top(60);
-            p.blob(headX, headY, 8, 8.5, COLOURS.straw);
-            p.blob(headX - 2.5, headY - 1, 1.3, 1.3, COLOURS.woodDark);
-            p.blob(headX + 2.5, headY - 1, 1.3, 1.3, COLOURS.woodDark);
-            p.line(COLOURS.strawDark, 1.4, [headX - 3, headY + 3.5], [headX + 3, headY + 3.5]);
-            p.blob(headX, headY - 7, 13, 3.2, COLOURS.trunk); // the hat's brim
-            p.box(COLOURS.trunk, headX - 7, headY - 17, 14, 10, 3);
-            p.box(COLOURS.band, headX - 7, headY - 10, 14, 2.5, 1);
         }
 
         // ----- What flies up from the tiles
@@ -1600,9 +1627,10 @@
                 paint();
                 ctx.globalAlpha = 1;
             };
-            each(({ planCrop, sprinkler, avoid }, x, y) => {
+            each((tile, x, y) => {
+                const { planCrop, avoid } = tile;
                 fillDiamond(x, y, 0.97, COLOURS.plan);
-                if (sprinkler) return;
+                if (R.isTaken(tile)) return;
                 if (planCrop) fillDiamond(x, y, 0.97, FRUIT[planCrop][0], 0.4);
                 if (avoid.length) drawZone(x, y);
             });
@@ -1622,6 +1650,8 @@
                 const crop = R.cropFor(tile);
                 if (tile.sprinkler) {
                     drawSprinkler(x, y, now, still);
+                } else if (tile.scarecrow) {
+                    drawScarecrow(x, y, now, still);
                 } else if (crop) {
                     const picture = pictureOf(`${crop} ${STAGES} false ${i % 2}`, BOX, (brush) => paintCrop(brush, crop, STAGES, false, i % 2)); // as in drawCrop()
                     faintly(!tile.planCrop, () => copyPicture(ctx, lens, picture, BOX, x, y));
@@ -1629,7 +1659,7 @@
             });
             each((tile, x, y) => {
                 const id = R.fertiliserFor(tile);
-                if (tile.sprinkler) return;
+                if (R.isTaken(tile)) return;
                 if (id) faintly(!tile.planFed, () => drawSack(id, x, y));
                 if (tile.avoid.length < KINDS) drawZoneDots(tile.avoid, x, y);
             });
@@ -1638,7 +1668,7 @@
         /** An arrow over the tile to tap next. */
         function drawArrow(s, tile, now, still) {
             const [x, tileY] = placeOf(tile);
-            const isTall = s.tiles[tile]?.crop || s.tiles[tile]?.sprinkler;
+            const isTall = s.tiles[tile]?.crop || (s.tiles[tile] && R.isTaken(s.tiles[tile]));
             const size = Math.max(1, 0.9 / camera.scale);
             const isUnderAndroid = !isDrone() && Math.hypot(android.x - x, (android.y - tileY) * 2) < TILE_W * 0.4;
             const y = tileY - (isUnderAndroid ? 74 : isTall ? 40 : 16) - (still ? 4 : 4 + 5 * Math.sin(now / 200)) * size;
@@ -1773,12 +1803,13 @@
                     const [x, y] = place(col, depth - col);
                     if (!isSeen(x, y)) continue;
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
+                    else if (s.tiles[i].scarecrow) drawScarecrow(x, y, now, still);
                     else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, how);
                     if (crow?.tile === i) drawSittingCrow(crow, now, still);
+                    if (crowWaits?.tile === i && !isDrone()) drawCrow(...crowSpot(i), now, still);
                 }
             }
             if (!androidDrawn) drawAndroid(now, how);
-            drawScarecrow(s, now, still);
             drawFlyingCrows(crow, now, still);
             drawDrones(s, now, still);
             drawStars();

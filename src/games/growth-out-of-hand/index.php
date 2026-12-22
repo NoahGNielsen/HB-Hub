@@ -64,7 +64,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-menu" role="group" aria-label="Your farm">
                     <button type="button" class="farm-tile" data-farm-open="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
-                    <!-- The seeds, the fertiliser and the sprinklers not put down, which buying stops at (see "The barn" in farmRules.js) -->
+                    <!-- The seeds, the fertiliser and the sprinklers and scarecrows not put down, which buying stops at (see "The barn" in farmRules.js) -->
                     <button type="button" class="farm-tile" data-farm-open="barn" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('redBarn') ?> Barn <span class="farm-tile-count" data-farm-barn-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-barn-fill></span></span></button>
                     <button type="button" class="farm-tile" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('market') ?> Market</button>
                     <!-- Once the Auto Trader is bought in the shop (renderTrader() in farm.js) -->
@@ -142,9 +142,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
                     <button type="button" class="farm-tool" aria-pressed="true" aria-keyshortcuts="1" title="Till, plant and harvest (1)" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> Hand</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
-                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop or a sprinkler (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop, a sprinkler or a scarecrow (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
-                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="5" title="Put down a sprinkler (5)" data-farm-tool="sprinkler" data-farm-hint="sprinkler" hidden><?= hbHubFarmIcon('sprinkler') ?> <span>Sprinkler (<span data-farm-spare>0</span>)</span></button>
+                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="5" title="Put down a sprinkler (5)" data-farm-tool="sprinkler" data-farm-hint="sprinkler" hidden><?= hbHubFarmIcon('sprinkler') ?> <span>Sprinkler (<span data-farm-spare-sprinkler>0</span>)</span></button>
+                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="7" title="Put down a scarecrow (7)" data-farm-tool="scarecrow" data-farm-hint="scarecrow" hidden><?= hbHubFarmIcon('scarecrow') ?> <span>Scarecrow (<span data-farm-spare-scarecrow>0</span>)</span></button>
                     <!-- What's planted or put on now, and opens the row to choose something else (renderHeld() in farm.js) -->
                     <button type="button" class="farm-tool farm-held" aria-expanded="false" aria-controls="farm-seed-row" title="Choose what to plant, or a fertiliser" data-farm-seeds-open data-farm-hint="seeds"><?= hbHubFarmIcon('seedBag') ?> <span><span class="games-visually-hidden">Change seeds or fertiliser: </span><span data-farm-held>Seeds</span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                 </div>
@@ -158,7 +159,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </div>
 
-        <!-- What can be bought once and for all, and the sprinklers and the land -->
+        <!-- What can be bought once and for all, and the sprinklers, the scarecrows and the land -->
         <dialog class="games-dialog farm-popup" data-farm-popup="shop" aria-labelledby="farm-shop-title">
             <div class="farm-popup-body">
                 <div class="farm-popup-head">
@@ -220,7 +221,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <p data-farm-barn-text></p>
                 <div data-farm-barn-throw hidden>
                     <h3 class="farm-popup-subtitle">Throw out</h3>
-                    <p>Throw out seeds, fertiliser and sprinklers to make room in the barn. They're gone for good, and you get nothing back for them.</p>
+                    <p>Throw out seeds, fertiliser, sprinklers and scarecrows to make room in the barn. They're gone for good, and you get nothing back for them.</p>
                     <ul class="farm-list" data-farm-barn-list></ul>
                 </div>
             </div>

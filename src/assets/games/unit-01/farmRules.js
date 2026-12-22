@@ -5,11 +5,11 @@
 // the functions at the bottom. The game is one plain object, s, made by newState():
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all, which unlocks crops. rest: hundredths of a coin the combo still owes
-// - bought: {shop id: how many}, without the sprinklers thrown out. seeds: {crop: how many are left to plant}.
+// - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
-//   The seeds, the fertiliser and the sprinklers not put down are kept in the barn (see "The barn")
+//   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt}. crop is an id or null, left how many
+//   {tilled, sprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
 //   replant the crop the player last planted there, which the drones plant again, or null, refeed the same for the
 //   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
@@ -20,7 +20,8 @@
 //   many crops have started growing, which the weeds' luck is worked out from
 // - growthUntil, priceUntil: the golden crops' two boosts
 // - crow: {tile, until} or null. crowAt: when the next one is due. crows: how many have come, which their luck is worked
-//   out from. shooed and pecked: how many were shooed away and how many ate a crop (see "Crows")
+//   out from. shooed, scared and pecked: how many the player shooed away, how many a drone scared off and how many ate a
+//   crop (see "Crows")
 // - weatherAt: when the weather is looked at next, sunUntil: until when the sun makes the crops grow faster (see "Weather")
 // - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
 //   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift]}:
@@ -75,6 +76,7 @@
     const SALT_WEATHER_STAY = 21;
     const SALT_CROW_WAIT = 22;
     const SALT_CROW_TILE = 23;
+    const SALT_SCARECROW = 24;
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
     globalThis.hbHubFarmRules = (CONFIG) => {
@@ -102,7 +104,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0 });
+        const newTile = () => ({ tilled: false, sprinkler: false, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0 });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -140,8 +142,14 @@
         const fed = (tile, does) => (tile.fed === null ? 0 : Number(FERTILISERS[tile.fed][does] ?? 0));
 
         const isWet = (s, i, at) => s.tiles[i].wetUntil > at || fed(s.tiles[i], 'wet') > 0 || sprinkled(s, i);
-        const sprinklersPlaced = (s) => s.tiles.filter((tile) => tile?.sprinkler).length;
-        const sprinklersSpare = (s) => has(s, 'sprinkler') - sprinklersPlaced(s);
+
+        // What's bought in the shop and put down on a tile (CONFIG.placed): the sprinkler and the scarecrow. Each has its id
+        // on the tile it stands on, and nothing else can be done there until the shovel takes it back
+
+        const isTaken = (tile) => tile.sprinkler || tile.scarecrow;
+
+        /** How many sprinklers or scarecrows (id) have been bought but not put down. */
+        const spare = (s, id) => has(s, id) - s.tiles.filter((tile) => tile?.[id]).length;
 
         // ----- Growing. A crop grows by 1 each ms, by 1 more while it's wet, by GROWTH_EXTRA more during a growth boost, by
         // sunSpeed more in the sun (see "Weather") and by what a fertiliser for it gives, and is ripe at twice its growing time (so in that time when it's wet). A tile only keeps how far it was
@@ -388,12 +396,20 @@
 
         // ----- Crows (the numbers are explained at HBHUB_FARM_CROW_WAIT in farm.php). Like the golden crops, one lands on a
         // ripe tile when it's due (crowBy()), at crowAt or the first moment after it that something is ripe, and none come
-        // once the player has been away for crowAwayMs or has the scarecrow. It sits there until crow.until, and the player
+        // once the player has been away for crowAwayMs. It sits there until crow.until, and the player
         // can shoo it away before then (the move "m") for a few coins. Otherwise it eats the crop then (peck(), which
         // advance() does at that time, as it changes the tile): it's gone as if it was harvested, but nothing goes in the
         // silo. If the crop has been harvested or dug up before that, the crow only flies off (hasCrow() is false then). The
         // next one is due crowWait after that, whichever way it left. A giant pumpkin is too big for a crow: none land on
         // one, and one sitting on a pumpkin that has become part of a giant since only flies off too (inGiant()).
+        //
+        // Two things keep crows away, and each time the next one is due crowWait later, as after any other:
+        // - A scarecrow: of the crows that would land on a tile up to scarecrowRange tiles from one (isGuarded()),
+        //   scarecrowStops in 100 turn back, by luck. More of them close to the same tile don't help more, and a crow that
+        //   has landed isn't afraid of one that's put down.
+        // - A drone in the air: one that flies within crowScare tiles of the crow scares it off (flew()), on its way to a job
+        //   or to and from the barn, where the chargers are. A crow doesn't land that close to one hovering over its last
+        //   tile either. The crop is safe, but nobody gets the coins for shooing it.
 
         /** Sets when the next crow is due, counted from that time. */
         function nextCrow(s, from) {
@@ -407,22 +423,66 @@
 
         /** Lands a crow on a ripe tile when one is due by that time. Nothing ripe then means the first one to get ripe. */
         function crowBy(s, time) {
-            if (s.crow || has(s, 'scarecrow')) return;
             const to = Math.min(time, s.lastAction + CONFIG.crowAwayMs);
-            if (s.crowAt > to) return;
-            const ripe = [];
-            const look = {};
-            let at = Infinity;
-            s.tiles.forEach((tile, i) => {
-                if (!tile || tile.crop === null || inGiant(s, i, look)) return;
-                const since = Math.max(s.crowAt, ripeAt(s, i));
-                ripe.push([i, since]);
-                at = Math.min(at, since);
-            });
-            if (at > to) return;
-            const tiles = ripe.filter(([, since]) => since <= at);
-            s.crow = { tile: tiles[roll(s.seed, s.crows, SALT_CROW_TILE, tiles.length)][0], until: at + CONFIG.crowMs };
-            s.crows++;
+            while (!s.crow && s.crowAt <= to) { // again after one that was kept away
+                const ripe = [];
+                const look = {};
+                let at = Infinity;
+                s.tiles.forEach((tile, i) => {
+                    if (!tile || tile.crop === null || inGiant(s, i, look)) return;
+                    const since = Math.max(s.crowAt, ripeAt(s, i));
+                    ripe.push([i, since]);
+                    at = Math.min(at, since);
+                });
+                if (at > to) return;
+                const tiles = ripe.filter(([, since]) => since <= at);
+                const tile = tiles[roll(s.seed, s.crows, SALT_CROW_TILE, tiles.length)][0];
+                const turnsBack = isGuarded(s, tile) && roll(s.seed, s.crows, SALT_SCARECROW, 100) < CONFIG.scarecrowStops;
+                s.crows++;
+                if (turnsBack) {
+                    nextCrow(s, at);
+                } else if (s.drones.some((drone) => drone.plug === -1 && passes(spotOf(drone.tile), spotOf(drone.tile), tile))) {
+                    s.scared++;
+                    nextCrow(s, at);
+                } else {
+                    s.crow = { tile, until: at + CONFIG.crowMs };
+                }
+            }
+        }
+
+        /** Whether tile i is in a scarecrow's range: up to scarecrowRange tiles from one, also diagonally, so in a square around it. */
+        function isGuarded(s, i) {
+            const range = CONFIG.scarecrowRange;
+            for (let rows = -range; rows <= range; rows++) {
+                for (let cols = -range; cols <= range; cols++) {
+                    const n = beside(s, i, cols, rows);
+                    if (n !== -1 && s.tiles[n].scarecrow) return true;
+                }
+            }
+            return false;
+        }
+
+        const spotOf = (i) => [i % STRIDE, Math.floor(i / STRIDE)]; // [column, row]
+        const barnSpot = (s) => [-2, size(s)[1] - 1]; // where the barn's door and the chargers are, about (plugPlace() in farmScene.js)
+
+        /**
+         * Whether the straight line between two spots comes within crowScare tiles of tile i, so into the square that far
+         * around it. In whole numbers: it doesn't when it's all on one side of the square, or passes outside its corners.
+         */
+        function passes(from, to, i) {
+            const near = CONFIG.crowScare;
+            const [col, row] = spotOf(i);
+            const [x, y, toX, toY] = [from[0] - col, from[1] - row, to[0] - col, to[1] - row];
+            if (Math.min(x, toX) > near || Math.max(x, toX) < -near || Math.min(y, toY) > near || Math.max(y, toY) < -near) return false;
+            return Math.abs(x * toY - toX * y) <= near * (Math.abs(toX - x) + Math.abs(toY - y));
+        }
+
+        /** A drone flies from one spot to another now, which scares off a crow it comes close to. */
+        function flew(s, from, to) {
+            if (!s.crow || !passes(from, to, s.crow.tile)) return;
+            if (!isRipe(s, s.crow.tile, s.time) || inGiant(s, s.crow.tile)) return; // it's leaving already, see peck()
+            s.scared++;
+            nextCrow(s, s.time);
         }
 
         /** Whether a crow sits on tile i at that time, on a crop it can eat. */
@@ -456,12 +516,12 @@
         const siloCap = (s) => CONFIG.silo[has(s, 'silo')];
         const siloCount = (s) => sumOf(s.silo);
 
-        // The barn: the seeds, the fertiliser and the sprinklers that aren't put down, together up to barnCap(). Buying
-        // stops at that, in the shops, the shop's sprinklers and the Auto Trader. A sprinkler picked up again always fits,
+        // The barn: the seeds, the fertiliser and the sprinklers and scarecrows that aren't put down, together up to barnCap().
+        // Buying stops at that, in the shops and the Auto Trader. A sprinkler or scarecrow picked up again always fits,
         // like the silo's last harvest, and a game from before the barn can have more in it than there's room for: then
-        // nothing more can be bought until it's used. All three can be thrown out to make room (the move "j").
+        // nothing more can be bought until it's used. All of it can be thrown out to make room (the move "j").
         const barnCap = (s) => CONFIG.barn[has(s, 'barn')];
-        const barnCount = (s) => sumOf(s.seeds) + sumOf(s.fertilisers) + sprinklersSpare(s);
+        const barnCount = (s) => sumOf(s.seeds) + sumOf(s.fertilisers) + CONFIG.placed.reduce((sum, id) => sum + spare(s, id), 0);
         const barnRoom = (s) => Math.max(0, barnCap(s) - barnCount(s));
         const isUnlocked = (s, crop) => s.earned >= CROPS[crop].unlock;
         const hasSeed = (s, crop) => (s.seeds[crop] ?? 0) > 0;
@@ -940,7 +1000,7 @@
          */
         function droneLook(s, kind, i, room, look) {
             const tile = s.tiles[i];
-            if (!tile || tile.sprinkler || tile.avoid.includes(kind)) return Infinity;
+            if (!tile || isTaken(tile) || tile.avoid.includes(kind)) return Infinity;
             const { jobs } = CONFIG.drones[kind];
             if (tile.crop === null) {
                 for (const job of jobs) {
@@ -1028,7 +1088,9 @@
         /** Drone n looks for work, at its time (s.time). A job uses one charge, and the last one sends it to a charger. */
         function droneTurn(s, n) {
             const drone = s.drones[n];
-            if (drone.plug !== -1) Object.assign(drone, { plug: -1, charge: droneBattery(drone) }); // back from a charger: wake() doesn't wake it before it's full
+            const isBack = drone.plug !== -1;
+            const from = isBack ? barnSpot(s) : spotOf(drone.tile);
+            if (isBack) Object.assign(drone, { plug: -1, charge: droneBattery(drone) }); // back from a charger: wake() doesn't wake it before it's full
             const every = droneEvery(drone);
             const room = siloCount(s) < siloCap(s);
             const look = lookOf();
@@ -1051,6 +1113,7 @@
                     continue;
                 }
                 const tile = s.tiles[i];
+                flew(s, from, spotOf(i));
                 // A giant pumpkin's crop planted or harvested can change which tiles are giants and when they're ready, also on other tiles
                 const isGiant = (job === 'h' || job === 'p') && Boolean(CROPS[job === 'h' ? tile.crop : cropFor(tile)].giant);
                 if (job === 'h') {
@@ -1077,7 +1140,10 @@
                 s.droneDone[job]++;
                 drone.next += every;
                 drone.charge--;
-                if (drone.charge === 0) plugIn(s, n); // that was the last of it
+                if (drone.charge === 0) { // that was the last of it
+                    plugIn(s, n);
+                    flew(s, spotOf(i), barnSpot(s));
+                }
                 const roomNow = siloCount(s) < siloCap(s);
                 const lookNow = lookOf();
                 const looks = {}; // the same for every drone of a kind
@@ -1089,6 +1155,7 @@
                 });
                 return;
             }
+            if (isBack) flew(s, from, spotOf(drone.tile)); // nothing to do, so it's back over its last tile
             drone.next += every * Math.max(1, Math.ceil((until - drone.next) / every));
         }
 
@@ -1158,11 +1225,11 @@
             // ["t", tile]: till it, and with the Better Hoe also the first one next to it that needs it
             t(s, i) {
                 const tile = s.tiles[i];
-                if (!tile || tile.tilled || tile.sprinkler) return no('cantTill');
+                if (!tile || tile.tilled || isTaken(tile)) return no('cantTill');
                 const tiles = [i];
                 if (has(s, 'hoe')) {
                     const other = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([cols, rows]) => beside(s, i, cols, rows))
-                        .find((n) => n !== -1 && !s.tiles[n].tilled && !s.tiles[n].sprinkler);
+                        .find((n) => n !== -1 && !s.tiles[n].tilled && !isTaken(s.tiles[n]));
                     if (other !== undefined) tiles.push(other);
                 }
                 for (const n of tiles) s.tiles[n].tilled = true;
@@ -1216,14 +1283,15 @@
                 return { crop: id, count, percent, coins, golden, weedy, again: tile.crop !== null, tiles, giant: giant !== null };
             },
 
-            // ["d", tile]: dig up the crop, or take the sprinkler back to put somewhere else (it goes in the barn, also a full
+            // ["d", tile]: dig up the crop, or take the sprinkler or scarecrow back to put somewhere else (it goes in the barn, also a full
             // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it
             d(s, i) {
                 const tile = s.tiles[i];
-                if (tile?.sprinkler) {
+                const took = CONFIG.placed.find((id) => tile?.[id]);
+                if (took) {
                     settleAll(s);
-                    tile.sprinkler = false;
-                    return { sprinkler: true };
+                    tile[took] = false;
+                    return { took };
                 }
                 if (!tile || tile.crop === null) return no('cantDig');
                 if (s.golden?.tile === i) nextGolden(s, s.time);
@@ -1251,12 +1319,13 @@
                 return {};
             },
 
-            // ["s", tile]: put a sprinkler there. Fertiliser in the soil is lost
-            s(s, i) {
+            // ["s", tile, "scarecrow"]: put a scarecrow there, or a sprinkler without a name. Fertiliser in the soil is lost
+            s(s, i, id = null) {
                 const tile = s.tiles[i];
-                if (!tile || tile.sprinkler || tile.crop !== null || sprinklersSpare(s) < 1) return no('cantPlace');
+                const what = id ?? 'sprinkler';
+                if (!CONFIG.placed.includes(what) || !tile || isTaken(tile) || tile.crop !== null || spare(s, what) < 1) return no('cantPlace');
                 settleAll(s);
-                tile.sprinkler = true;
+                tile[what] = true;
                 tile.tilled = false;
                 tile.fed = null;
                 tile.replant = null;
@@ -1306,13 +1375,13 @@
                 return { coins: -price * count };
             },
 
-            // ["j", seed, fertiliser or "sprinkler", how many]: throw that many of it out of the barn, to make room. Nothing
-            // comes back for it. Only sprinklers not put down can go, and they count as never bought, so the next one costs
-            // what they did
+            // ["j", seed, fertiliser, "sprinkler" or "scarecrow", how many]: throw that many of it out of the barn, to make
+            // room. Nothing comes back for it. Only sprinklers and scarecrows not put down can go, and they count as never
+            // bought, so the next one costs what they did
             j(s, id, count) {
-                if (id === 'sprinkler') {
-                    if (!Number.isInteger(count) || count < 1 || count > sprinklersSpare(s)) return no('cantThrow');
-                    s.bought.sprinkler -= count;
+                if (CONFIG.placed.includes(id)) {
+                    if (!Number.isInteger(count) || count < 1 || count > spare(s, id)) return no('cantThrow');
+                    s.bought[id] -= count;
                     return {};
                 }
                 const list = isKey(CROPS, id) ? s.seeds : isKey(FERTILISERS, id) ? s.fertilisers : null;
@@ -1328,6 +1397,7 @@
                 if (s.coins < price) return no('coins');
                 s.coins -= price;
                 s.drones.push({ kind: id, next: s.time + CONFIG.drones[id].every, tile: 0, job: null, done: 0, ...newDrone(s, id, price) });
+                flew(s, barnSpot(s), spotOf(0));
                 s.milestones[id + droneCount(s, id)] ??= s.played; // not again after one was sold
                 return { coins: -price };
             },
@@ -1486,19 +1556,18 @@
                 return { coins: -fine };
             },
 
-            // ["b", id]: buy the next one of it in the shop. A sprinkler goes in the barn until it's put down, the truck
-            // brings the first contracts to choose from, and the scarecrow scares off a crow that's there
+            // ["b", id]: buy the next one of it in the shop. A sprinkler or scarecrow goes in the barn until it's put down, and
+            // the truck brings the first contracts to choose from
             b(s, id) {
                 const price = isKey(CONFIG.shop, id) ? cost(s, id) : null;
                 if (price === null) return no('soldOut');
                 if (s.coins < price) return no('coins');
-                if (id === 'sprinkler' && barnRoom(s) < 1) return no('barnFull');
+                if (CONFIG.placed.includes(id) && barnRoom(s) < 1) return no('barnFull');
                 s.coins -= price;
                 s.bought[id] = has(s, id) + 1;
-                s.milestones[id + s.bought[id]] ??= s.played; // not again after a sprinkler was thrown out
+                s.milestones[id + s.bought[id]] ??= s.played; // not again after one was thrown out
                 if (id === 'land') openTiles(s);
                 if (id === 'truck') newOffers(s);
-                if (id === 'scarecrow') s.crow = null;
                 return { coins: -price };
             },
         };
@@ -1517,7 +1586,7 @@
                 combo: { count: 0, until: 0 },
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
                 growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
-                crow: null, crowAt: 0, crows: 0, shooed: 0, pecked: 0,
+                crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
@@ -1545,8 +1614,8 @@
          * the drones, the market (with the Auto Trader after each round) and the weather do. The drones, the crows and the
          * golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
          * how fast the crops grow, so they all take turns in the order they happen. A crow lands before anything else
-         * happens (that only says where it is), and eats the crop at its time like the others. At the same moment the
-         * drones go first, then the crow, then the market.
+         * happens (that only says where it is, or that it was kept away), and eats the crop at its time like the others. At the
+         * same moment the drones go first, then the crow, then the market.
          */
         function advance(s, to) {
             for (;;) {
@@ -1631,7 +1700,7 @@
 
         return {
             newState, advance, apply, pack, replay, random,
-            has, size, beside, sprinkled, isWet, sprinklersSpare,
+            has, size, beside, sprinkled, isWet, isTaken, spare,
             needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, hasWeeds, hasCrow, crowCoins, cropFor, fertiliserFor, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
