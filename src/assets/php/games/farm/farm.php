@@ -37,7 +37,7 @@ const HBHUB_FARM_SIZES = [ // [columns, rows] after 0, 1, 2... expansions: one f
     [56, 55], [56, 56], [57, 56], [57, 57], [58, 57], [58, 58], [59, 58], [59, 59], [60, 59], [60, 60],
 ];
 
-// id => unlock: coins earned in all before it can be planted. seed: what one seed costs in the Seed shop
+// id => unlock: coins earned in all before it can be planted. seed: what one seed costs in the Shop
 // (0 is free, but they're still taken there before planting). grow: ms to ripe while wet (dry crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
 // thousandths of a factory's storage one of them takes up. regrow and times: ripe again after that long, that many times.
 // noWater: always grows at full speed. giant: nine of them in a 3x3 square grow into one giant, which is harvested all at
@@ -60,7 +60,7 @@ const HBHUB_FARM_CROPS = [
     'pumpkin' => ['name' => 'Pumpkin', 'icon' => 'seedBag', 'unlock' => 60000, 'seed' => 150, 'grow' => 360000, 'sells' => 360, 'count' => [1, 1], 'fills' => 20, 'giant' => 2],
 ];
 
-// What the Fertiliser shop sells, in the order they open in. id => unlock: coins earned in all before it can be bought. price:
+// The fertiliser the Shop sells, in the order they open in. id => unlock: coins earned in all before it can be bought. price:
 // what one costs. One goes on a tile, in tilled soil or on a crop that isn't ripe yet, and works until that tile's next
 // harvest, also for a crop that ripens again. Then there's room for a new one. The rest is what it does:
 // speed: how much more the crop grows each ms, where a wet crop grows by 2 and a dry one by 1 (so 1 is 50% faster when wet).
@@ -132,7 +132,7 @@ const HBHUB_FARM_SHOP = [
 // What the shop sells that's put down on a tile (the move "s"), and has its id on that tile. The ones not put down are in the barn
 const HBHUB_FARM_PLACED = ['sprinkler', 'scarecrow'];
 
-// What the Drone shop sells, in the order they open in. Drones work by themselves, on their own, every `every` ms: from the
+// The drones the Shop sells, in the order they open in. Drones work by themselves, on their own, every `every` ms: from the
 // tile they're on, through the tiles in order, each does the first of its jobs a tile needs. jobs: h harvests a ripe crop
 // (not a golden one, and only with room in the silo), t tills grass, p plants tilled soil with the crop the player
 // planned for it, or else last planted there and didn't dig up (with the player's seeds), x pulls weeds, f puts the
@@ -160,7 +160,7 @@ const HBHUB_FARM_DRONE_SHIFT_MS = 7200000;
 
 // Electricity (see "Drones" in farmRules.js): a full battery does DRONE_CHARGE jobs. A drone whose battery is flat goes to
 // the charger that has it full again soonest and waits its turn there, as each charges one drone at a time: the barn's own
-// plug, which everyone has and which takes BARN_CHARGE_MS for a full battery, or a charging station from the Drone shop.
+// plug, which everyone has and which takes BARN_CHARGE_MS for a full battery, or a charging station from the Shop.
 // HBHUB_FARM_CHARGERS is sold like the drones: unlock and costs as there, and chargeMs: how long it takes for a full
 // battery. The id is also the name of its icon in icons.svg. The numbers are first picks, not tuned with the sim yet.
 const HBHUB_FARM_DRONE_CHARGE = 300;
@@ -2567,7 +2567,7 @@ function hbHubFarmMoveSell(array &$state, mixed $id, mixed $count): ?string
 }
 
 /**
- * ["g", crop, how many]: get that many of its seeds in the Seed shop, also the free ones.
+ * ["g", crop, how many]: get that many of its seeds in the Shop, also the free ones.
  */
 function hbHubFarmMoveGetSeeds(array &$state, mixed $id, mixed $count): ?string
 {
@@ -2587,7 +2587,7 @@ function hbHubFarmMoveGetSeeds(array &$state, mixed $id, mixed $count): ?string
 }
 
 /**
- * ["c", fertiliser, how many]: get that many of it in the Fertiliser shop.
+ * ["c", fertiliser, how many]: get that many of it in the Shop.
  */
 function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?string
 {
@@ -2629,7 +2629,7 @@ function hbHubFarmMoveThrowOut(array &$state, mixed $id, mixed $count): ?string
 }
 
 /**
- * ["r", kind]: buy the next drone of that kind in the Drone shop. It starts at the first tile, on its own beat.
+ * ["r", kind]: buy the next drone of that kind in the Shop. It starts at the first tile, on its own beat.
  */
 function hbHubFarmMoveBuyDrone(array &$state, mixed $id): ?string
 {
@@ -2798,7 +2798,7 @@ function hbHubFarmMovePlan(array &$state, mixed $tiles, mixed $what, mixed $valu
 }
 
 /**
- * ["e", kind]: buy the next charging station of that kind in the Drone shop. The drones in line for a charger choose again.
+ * ["e", kind]: buy the next charging station of that kind in the Shop. The drones in line for a charger choose again.
  */
 function hbHubFarmMoveBuyCharger(array &$state, mixed $id): ?string
 {

@@ -571,7 +571,7 @@
         const siloCount = (s) => sumOf(s.silo);
 
         // The barn: the seeds, the fertiliser and the sprinklers and scarecrows that aren't put down, together up to barnCap().
-        // Buying stops at that, in the shops and the Auto Trader. A sprinkler or scarecrow picked up again always fits,
+        // Buying stops at that, in the Shop and the Auto Trader. A sprinkler or scarecrow picked up again always fits,
         // like the silo's last harvest, and a game from before the barn can have more in it than there's room for: then
         // nothing more can be bought until it's used. All of it can be thrown out to make room (the move "j").
         const barnCap = (s) => CONFIG.barn[has(s, 'barn')];
@@ -785,7 +785,7 @@
         // every crop that pays at least s.sellAt percent of its usual price (null: it sells nothing), with the hot crop and a
         // golden crop's better prices but not tasty, one at a time, so it stops once its own selling has taken the price
         // under that. Then it buys what's missing of each seed and fertiliser the player wants kept (s.keep: {id: how
-        // many}), in the order of the shops, as many as the coins and the room in the barn go to. s.traded counts what it did: {sold: crops, got:
+        // many}), in the order of the Shop, as many as the coins and the room in the barn go to. s.traded counts what it did: {sold: crops, got:
         // coins for them, spent: coins on seeds and fertiliser}. It changes the silo, the seeds and the fertiliser the drones
         // use, so advance() takes the rounds and the drones' turns in the order they happen, and the drones wake when it
         // did something. As it comes with the market's rounds, it stops when the market does, an hour after the last move.
@@ -1420,7 +1420,7 @@
                 return { coins };
             },
 
-            // ["g", crop, how many]: get that many of its seeds in the Seed shop, also the free ones
+            // ["g", crop, how many]: get that many of its seeds in the Shop, also the free ones
             g(s, id, count) {
                 const price = isKey(CROPS, id) ? CROPS[id].seed : null;
                 if (price === null || !isUnlocked(s, id) || !Number.isInteger(count) || count < 1 || count > CONFIG.seedsAtOnce) return no('cantBuy');
@@ -1431,7 +1431,7 @@
                 return { coins: -price * count };
             },
 
-            // ["c", fertiliser, how many]: get that many of it in the Fertiliser shop
+            // ["c", fertiliser, how many]: get that many of it in the Shop
             c(s, id, count) {
                 if (!isKey(FERTILISERS, id) || !isOnSale(s, id) || !Number.isInteger(count) || count < 1) return no('cantBuy');
                 const { price } = FERTILISERS[id];
@@ -1457,7 +1457,7 @@
                 return {};
             },
 
-            // ["r", kind]: buy the next drone of that kind in the Drone shop. It starts at the first tile, on its own beat
+            // ["r", kind]: buy the next drone of that kind in the Shop. It starts at the first tile, on its own beat
             r(s, id) {
                 const price = isKey(CONFIG.drones, id) && isDroneOnSale(s, id) ? droneCost(s, id) : null;
                 if (price === null) return no('soldOut');
@@ -1543,7 +1543,7 @@
                 return { coins: -price };
             },
 
-            // ["e", kind]: buy the next charging station of that kind in the Drone shop. The drones in line for a charger choose again
+            // ["e", kind]: buy the next charging station of that kind in the Shop. The drones in line for a charger choose again
             e(s, id) {
                 const price = isKey(CONFIG.chargers, id) && isChargerOnSale(s, id) ? chargerCost(s, id) : null;
                 if (price === null) return no('soldOut');

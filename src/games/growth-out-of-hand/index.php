@@ -7,15 +7,15 @@
 // empty (assets/php/games/home.php), as it's only on the test sites so far.
 //
 // The farm fills the whole page, and everything else is on top of it (data-farm-hud): the coins and the weather at the
-// top with the goal under them, a button for each shop, place and popup down the sides (one strip that scrolls on small
+// top with the goal under them, a button for the Shop and each place and popup down the sides (one strip that scrolls on small
 // screens), and the tools at the bottom, with a button that opens the seeds and the fertiliser. data-farm-clear is
 // the part in the middle with nothing over it, where farm.js puts the farm.
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
-// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Silo, Barn, Seed shop,
-// Fertiliser shop, Drone shop, Your drones, Market, Auto Trader, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
+// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Silo, Barn,
+// Your drones, Market, Auto Trader, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -56,11 +56,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 
             <!-- The two sides, or one strip on small screens -->
             <div class="farm-menus">
-                <div class="farm-menu" role="group" aria-label="Shops">
-                    <button type="button" class="farm-tile" data-farm-open="shop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('shop') ?> Shop</button>
-                    <button type="button" class="farm-tile" data-farm-open="seedShop" data-farm-hint="seedShop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('seedBag') ?> Seed shop</button>
-                    <button type="button" class="farm-tile" data-farm-open="fertiliserShop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('quickGrow') ?> Fertiliser shop</button>
-                    <button type="button" class="farm-tile" data-farm-open="droneShop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('drone') ?> Drone shop</button>
+                <div class="farm-menu">
+                    <button type="button" class="farm-tile" data-farm-open="shop" data-farm-hint="shopSeeds" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('shop') ?> Shop</button>
                 </div>
                 <div class="farm-menu" role="group" aria-label="Your farm">
                     <button type="button" class="farm-tile" data-farm-open="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
@@ -125,7 +122,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <!-- The seeds and the fertiliser there are, in one row that scrolls. Only there while choosing (openSeeds() in farm.js) -->
                     <div class="farm-belt" id="farm-seed-row" data-farm-seed-row hidden>
                         <h2 class="games-visually-hidden">Seeds and fertiliser</h2>
-                        <p class="farm-belt-empty" data-farm-seeds-empty hidden>You have no seeds. Get some in the Seed shop.</p>
+                        <p class="farm-belt-empty" data-farm-seeds-empty hidden>You have no seeds. Get some in the Shop.</p>
                         <ul class="farm-cards" aria-label="Seeds" data-farm-seeds></ul>
                         <ul class="farm-cards" aria-label="Fertiliser" data-farm-fertilisers></ul>
                     </div>
@@ -159,16 +156,67 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </div>
 
-        <!-- What can be bought once and for all, and the sprinklers, the scarecrows and the land -->
-        <dialog class="games-dialog farm-popup" data-farm-popup="shop" aria-labelledby="farm-shop-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
+        <!-- Everything there is to buy, in four parts with a tab each (see "The Shop" in farm.js). It has a look of its own, .farm-window in farm.css, and not the other popups' -->
+        <dialog class="farm-window farm-shop" data-farm-popup="shop" aria-labelledby="farm-shop-title">
+            <div class="farm-awning" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
                     <h2 id="farm-shop-title">Shop</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                    <p class="farm-coins"><span data-farm-shop-coins>0</span> <span class="farm-coins-unit" data-farm-shop-coins-unit>coins</span></p>
+                    <!-- Buying stops when it's full, for everything that's kept there -->
+                    <div class="farm-shop-barn">
+                        <?= hbHubFarmIcon('redBarn') ?>
+                        <p>Barn <span class="farm-tile-count" data-farm-shop-barn-count></span></p>
+                        <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-shop-barn-fill></div></div>
+                    </div>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <p class="farm-popup-coins">You have <span data-farm-shop-coins></span></p>
-                <ul class="farm-list" data-farm-shop></ul>
-                <p class="casino-hint" data-farm-shop-empty hidden>You have bought everything there is so far. Thanks for playing!</p>
+                <div class="farm-shop-tabs" role="tablist" aria-label="What to buy" data-farm-shop-tabs>
+                    <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-seeds" aria-controls="farm-shop-seeds" aria-selected="true" data-farm-shop-tab="seeds"><?= hbHubFarmIcon('seedBag') ?> Seeds</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-fertiliser" aria-controls="farm-shop-fertiliser" aria-selected="false" tabindex="-1" data-farm-shop-tab="fertiliser"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-upgrades" aria-controls="farm-shop-upgrades" aria-selected="false" tabindex="-1" data-farm-shop-tab="upgrades"><?= hbHubFarmIcon('hoe') ?> Upgrades</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-drones" aria-controls="farm-shop-drones" aria-selected="false" tabindex="-1" data-farm-shop-tab="drones"><?= hbHubFarmIcon('drone') ?> Drones</button>
+                </div>
+                <div class="farm-window-scroll" data-farm-shop-scroll>
+                    <section id="farm-shop-seeds" role="tabpanel" aria-labelledby="farm-shop-tab-seeds">
+                        <p>Planting uses up one seed for each tile. Wheat seeds are free.</p>
+                        <ul class="farm-shelf" data-farm-shop-seeds></ul>
+                    </section>
+                    <section id="farm-shop-fertiliser" role="tabpanel" aria-labelledby="farm-shop-tab-fertiliser" hidden>
+                        <p>Put it on tilled soil or a growing crop. There's room for one on each tile, and it works until the harvest.</p>
+                        <ul class="farm-shelf" data-farm-shop-fertiliser></ul>
+                    </section>
+                    <!-- What can be bought once and for all, and the sprinklers, the scarecrows and the land -->
+                    <section id="farm-shop-upgrades" role="tabpanel" aria-labelledby="farm-shop-tab-upgrades" hidden>
+                        <ul class="farm-shelf" data-farm-shop-upgrades></ul>
+                        <p data-farm-shop-empty hidden>You have bought everything there is so far. Thanks for playing!</p>
+                    </section>
+                    <section id="farm-shop-drones" role="tabpanel" aria-labelledby="farm-shop-tab-drones" hidden>
+                        <p>Drones work the farm by themselves, until <?= intdiv(HBHUB_FARM_DRONE_SHIFT_MS, 3600000) ?> hours after your last move, also with the game closed.</p>
+                        <p data-farm-drones-now hidden></p>
+                        <details class="farm-shop-more">
+                            <summary>How drones work</summary>
+                            <p>
+                                On a tile where you planted a crop by hand, they plant the same crop again with your seeds, and the
+                                fertiliser you put there by hand again with yours. Digging a crop up makes them forget that tile.
+                                With <strong>Drone plan</strong>, by the Market, you draw what goes where yourself, and where they
+                                stay away.
+                            </p>
+                            <p>
+                                They run on electricity. A full battery does <?= number_format(HBHUB_FARM_DRONE_CHARGE) ?> jobs, and then the
+                                drone flies off to charge. The plug in the barn charges one drone at a time, in
+                                <?= intdiv(HBHUB_FARM_BARN_CHARGE_MS, 60000) ?> minutes, and the others wait in line. Charging stations
+                                charge more of them at once, and faster. Once you have a drone, <strong>Drones</strong>, by the
+                                Market, is where you upgrade, paint and sell it.
+                            </p>
+                        </details>
+                        <ul class="farm-shelf" data-farm-shop-drones></ul>
+                        <h3>Charging stations</h3>
+                        <ul class="farm-shelf" data-farm-shop-chargers></ul>
+                    </section>
+                </div>
             </div>
         </dialog>
 
@@ -186,30 +234,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <dialog class="games-dialog farm-popup" data-farm-popup="seedShop" aria-labelledby="farm-seed-shop-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
-                    <h2 id="farm-seed-shop-title">Seed shop</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
-                </div>
-                <p>Planting uses up one seed for each tile. Wheat seeds are free.</p>
-                <p class="farm-popup-coins">You have <span data-farm-seed-shop-coins></span></p>
-                <ul class="farm-list" data-farm-seed-shop></ul>
-            </div>
-        </dialog>
-
-        <dialog class="games-dialog farm-popup" data-farm-popup="fertiliserShop" aria-labelledby="farm-fertiliser-shop-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
-                    <h2 id="farm-fertiliser-shop-title">Fertiliser shop</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
-                </div>
-                <p>Put it on tilled soil or a growing crop. There's room for one on each tile, and it works until the harvest.</p>
-                <p class="farm-popup-coins">You have <span data-farm-fertiliser-shop-coins></span></p>
-                <ul class="farm-list" data-farm-fertiliser-shop></ul>
-            </div>
-        </dialog>
-
         <!-- What's in the barn, and throwing it out to make room (the move "j" in farmRules.js) -->
         <dialog class="games-dialog farm-popup" data-farm-popup="barn" aria-labelledby="farm-barn-title">
             <div class="farm-popup-body">
@@ -224,35 +248,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <p>Throw out seeds, fertiliser, sprinklers and scarecrows to make room in the barn. They're gone for good, and you get nothing back for them.</p>
                     <ul class="farm-list" data-farm-barn-list></ul>
                 </div>
-            </div>
-        </dialog>
-
-        <dialog class="games-dialog farm-popup" data-farm-popup="droneShop" aria-labelledby="farm-drone-shop-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
-                    <h2 id="farm-drone-shop-title">Drone shop</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
-                </div>
-                <p>
-                    Drones work the farm by themselves. On a tile where you planted a crop by hand, they plant the same crop again
-                    with your seeds, and the fertiliser you put there by hand again with yours. Digging a crop up makes them
-                    forget that tile. With <strong>Drone plan</strong>, by the Market, you draw what goes where yourself, and
-                    where they stay away. They work until <?= intdiv(HBHUB_FARM_DRONE_SHIFT_MS, 3600000) ?> hours after your last
-                    move, also with the game closed.
-                </p>
-                <p>
-                    They run on electricity. A full battery does <?= number_format(HBHUB_FARM_DRONE_CHARGE) ?> jobs, and then the
-                    drone flies off to charge. The plug in the barn charges one drone at a time, in
-                    <?= intdiv(HBHUB_FARM_BARN_CHARGE_MS, 60000) ?> minutes, and the others wait in line. Charging stations
-                    charge more of them at once, and faster. Once you have a drone, <strong>Drones</strong>, by the
-                    Market, is where you upgrade, paint and sell it.
-                </p>
-                <p data-farm-drone-shift hidden></p>
-                <p data-farm-drone-power hidden></p>
-                <p class="farm-popup-coins">You have <span data-farm-drone-shop-coins></span></p>
-                <ul class="farm-list" data-farm-drone-shop></ul>
-                <h3 class="farm-popup-subtitle">Charging stations</h3>
-                <ul class="farm-list" data-farm-charger-shop></ul>
             </div>
         </dialog>
 

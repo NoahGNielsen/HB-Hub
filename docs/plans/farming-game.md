@@ -43,7 +43,7 @@ region with permanent bonuses. Up close you see your android at work; zoom out a
     └──────────── buy seeds, fertiliser, land, machines, workers ◄─────────────┘
 ```
 
-- **Plant**: buy seeds in the Seed shop, choose a crop, put a seed on a tilled tile.
+- **Plant**: buy seeds in the Shop, choose a crop, put a seed on a tilled tile.
 - **Grow**: real time, worked out from `plantedAt` timestamps (no ticking on the server, which suits our hosting:
   growth is computed lazily, like the other games' timers). Crops grow at full speed while you're away too. A crop's
   speed is set when it's planted (fertiliser, soil, season), and only water changes it afterwards.
