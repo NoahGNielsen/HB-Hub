@@ -43,21 +43,21 @@ const HBHUB_FARM_SIZES = [ // [columns, rows] after 0, 1, 2... expansions: one f
 // noWater: always grows at full speed. giant: nine of them in a 3x3 square grow into one giant, which is harvested all at
 // once and gives this many times as many on each tile (see "Giant pumpkins" in farmRules.js). The order is the one they're shown in, and the hot crop is picked from it, so a new
 // crop changes which one is hot. They're listed in the order they open in, which the page counts on. The id is also the name
-// of its icon in icons.svg, unless it has an icon: the ones without a drawing of their own yet borrow the Seed Bag's.
+// of its icon in icons.svg.
 const HBHUB_FARM_CROPS = [
     'wheat' => ['name' => 'Wheat', 'unlock' => 0, 'seed' => 0, 'grow' => 15000, 'sells' => 2, 'count' => [1, 1], 'fills' => 5],
     'radish' => ['name' => 'Radish', 'unlock' => 20, 'seed' => 3, 'grow' => 30000, 'sells' => 8, 'count' => [1, 1], 'fills' => 10],
     'carrot' => ['name' => 'Carrot', 'unlock' => 100, 'seed' => 5, 'grow' => 45000, 'sells' => 14, 'count' => [1, 1], 'fills' => 10],
-    'lettuce' => ['name' => 'Lettuce', 'icon' => 'seedBag', 'unlock' => 500, 'seed' => 6, 'grow' => 60000, 'sells' => 8, 'count' => [1, 1], 'fills' => 10, 'regrow' => 20000, 'times' => 3],
+    'lettuce' => ['name' => 'Lettuce', 'unlock' => 500, 'seed' => 6, 'grow' => 60000, 'sells' => 8, 'count' => [1, 1], 'fills' => 10, 'regrow' => 20000, 'times' => 3],
     'potato' => ['name' => 'Potato', 'unlock' => 1500, 'seed' => 10, 'grow' => 60000, 'sells' => 9, 'count' => [2, 4], 'fills' => 5],
     'squash' => ['name' => 'Winter Squash', 'unlock' => 2500, 'seed' => 50, 'grow' => 28800000, 'sells' => 400, 'count' => [1, 1], 'fills' => 10, 'noWater' => true],
-    'onion' => ['name' => 'Onion', 'icon' => 'seedBag', 'unlock' => 4000, 'seed' => 15, 'grow' => 180000, 'sells' => 50, 'count' => [1, 1], 'fills' => 10, 'noWater' => true],
+    'onion' => ['name' => 'Onion', 'unlock' => 4000, 'seed' => 15, 'grow' => 180000, 'sells' => 50, 'count' => [1, 1], 'fills' => 10, 'noWater' => true],
     'corn' => ['name' => 'Corn', 'unlock' => 6000, 'seed' => 25, 'grow' => 120000, 'sells' => 60, 'count' => [1, 1], 'fills' => 10],
-    'cabbage' => ['name' => 'Cabbage', 'icon' => 'seedBag', 'unlock' => 10000, 'seed' => 60, 'grow' => 2700000, 'sells' => 250, 'count' => [1, 1], 'fills' => 10],
+    'cabbage' => ['name' => 'Cabbage', 'unlock' => 10000, 'seed' => 60, 'grow' => 2700000, 'sells' => 250, 'count' => [1, 1], 'fills' => 10],
     'tomato' => ['name' => 'Tomato', 'unlock' => 15000, 'seed' => 40, 'grow' => 120000, 'sells' => 35, 'count' => [1, 1], 'fills' => 10, 'regrow' => 60000, 'times' => 5],
-    'peanut' => ['name' => 'Peanut', 'icon' => 'seedBag', 'unlock' => 25000, 'seed' => 60, 'grow' => 180000, 'sells' => 25, 'count' => [1, 9], 'fills' => 5],
-    'chili' => ['name' => 'Chili', 'icon' => 'seedBag', 'unlock' => 40000, 'seed' => 120, 'grow' => 240000, 'sells' => 36, 'count' => [1, 1], 'fills' => 10, 'regrow' => 45000, 'times' => 10],
-    'pumpkin' => ['name' => 'Pumpkin', 'icon' => 'seedBag', 'unlock' => 60000, 'seed' => 150, 'grow' => 360000, 'sells' => 360, 'count' => [1, 1], 'fills' => 20, 'giant' => 2],
+    'peanut' => ['name' => 'Peanut', 'unlock' => 25000, 'seed' => 60, 'grow' => 180000, 'sells' => 25, 'count' => [1, 9], 'fills' => 5],
+    'chili' => ['name' => 'Chili', 'unlock' => 40000, 'seed' => 120, 'grow' => 240000, 'sells' => 36, 'count' => [1, 1], 'fills' => 10, 'regrow' => 45000, 'times' => 10],
+    'pumpkin' => ['name' => 'Pumpkin', 'unlock' => 60000, 'seed' => 150, 'grow' => 360000, 'sells' => 360, 'count' => [1, 1], 'fills' => 20, 'giant' => 2],
 ];
 
 // The fertiliser the Shop sells, in the order they open in. id => unlock: coins earned in all before it can be bought. price:

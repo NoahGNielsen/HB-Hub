@@ -929,8 +929,8 @@
         return svg;
     }
 
-    /** A crop's icon. The ones without a drawing of their own say which one they borrow. */
-    const cropIcon = (id) => icon(CROPS[id].icon ?? id);
+    /** A crop's icon, named as the crop. */
+    const cropIcon = (id) => icon(id);
 
     /** A seed's icon: its crop's, and for a strain with the DNA Lab's mark in the corner. */
     function seedIcon(id) {

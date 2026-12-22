@@ -177,7 +177,7 @@
 
     // ----- The crops: PLANTS[crop](pen, stage, colours) draws one plant standing at 0, 0. stage: 0, 1 and 2 while it
     // grows, 3 ripe. colours: {fruit, fruitDark, leaf, leafDark, leafLight}. The ripe ones are also the crops' icons in
-    // icons.svg, so change them together. A crop without one here is drawn as plainPlant(), in its colours from FRUIT
+    // icons.svg, so change them together. A crop without one here is drawn as plainPlant(), in its colours from FRUIT, and only has its icon
 
     function sprout(p, c, size = 1) {
         p.line(c.leafDark, 1.6, [0, 0], [0, -4 * size]);
