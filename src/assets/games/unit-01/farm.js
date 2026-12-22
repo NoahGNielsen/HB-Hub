@@ -827,7 +827,8 @@
         const isFed = tool === 'fertiliser';
         setPicture(handButton, isFed ? fertiliser : 'hand');
         const count = (isFed ? state.fertilisers[fertiliser] : state.seeds[seed]) ?? 0;
-        put('held', `${isFed ? FERTILISERS[fertiliser].name : seedName(seed)} (${number(count)})`);
+        put('held', isFed ? FERTILISERS[fertiliser].name : seedName(seed));
+        put('held-count', `(${number(count)})`); // on its own, as only a long name is cut off
         handButton.classList.toggle('is-used', isFed); // no tool is, then
     }
 

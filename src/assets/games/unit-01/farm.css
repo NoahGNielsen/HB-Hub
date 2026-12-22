@@ -487,7 +487,7 @@
 
 /* The bottom: the line that says what to do, and the tools, with the seeds and the fertiliser between them while choosing */
 .farm-dock {
-  --farm-slot: 80px; /* a tool's width and height */
+  --farm-slot: 64px; /* a tool's width and height */
   grid-area: dock;
   width: 100%;
   max-width: 1000px;
@@ -618,8 +618,8 @@
   flex: none;
   flex-direction: column;
   justify-content: center;
-  gap: calc(var(--farm-slot) * 0.04);
-  font-size: max(0.6rem, var(--farm-slot) * 0.14);
+  gap: 3px;
+  font-size: 0.6rem;
   line-height: 1.12;
   letter-spacing: -0.02em;
   text-align: center;
@@ -630,21 +630,31 @@
   height: calc(var(--farm-slot) * 0.4);
 }
 
-/* What the Omni-tool plants or puts on, under its name */
+/* What the Omni-tool plants or puts on, under its name, on one line: a long name is cut off, but never how many there are */
 .farm-held-now {
-  display: block;
-  font-size: max(0.58rem, var(--farm-slot) * 0.13);
-  letter-spacing: -0.04em; /* so "Winter Squash" fits on one line on a phone */
+  max-width: calc(var(--farm-slot) - 6px); /* inside the border */
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.58rem;
+  letter-spacing: -0.04em;
   font-weight: 400;
+  white-space: nowrap;
+}
+
+.farm-held-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The Omni-tool and Build, which open a row with the seeds and the fertiliser, or what to build, with an arrow in the corner that turns over while it's open */
 .farm-held-arrow {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 2px;
+  right: 2px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.5;
@@ -1854,7 +1864,7 @@
   }
 
   .farm-dock {
-    --farm-slot: 64px;
+    --farm-slot: 56px;
     max-width: none;
   }
 
@@ -1953,7 +1963,7 @@
 
   /* So all 5 tools fit beside each other */
   .farm-dock {
-    --farm-slot: min(72px, (100vw - 2 * var(--farm-gap) - 4 * 6px) / 5);
+    --farm-slot: min(56px, (100vw - 2 * var(--farm-gap) - 4 * 6px) / 5);
   }
 
   .farm-tool {
