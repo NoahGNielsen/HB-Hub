@@ -743,7 +743,9 @@
         render();
     }
 
-    for (const button of toolButtons) button.addEventListener('click', () => setTool(button.dataset.farmTool));
+    for (const button of toolButtons) {
+        if (button.dataset.farmTool !== 'hand') button.addEventListener('click', () => setTool(button.dataset.farmTool)); // the hand opens a row too, see makeRow()
+    }
 
     document.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
@@ -756,16 +758,16 @@
 
     function renderTools() {
         for (const button of toolButtons) button.setAttribute('aria-pressed', String(button.dataset.farmTool === tool));
-        renderHeld();
+        renderHand();
         renderBuild();
     }
 
-    // What there's more than one of is only shown while choosing: the seeds and the fertiliser, and what can be built. A
-    // button by the tools says which is in use, and opens the row with all of them over it. Choosing one closes it again, and
+    // What there's more than one of is only shown while choosing: the seeds and the fertiliser, and what can be built. The
+    // Hand and Build say which is in use, and open the row with all of them over the tools. Choosing one closes it again, and
     // so does anything else that's pressed
 
-    /** Makes the button open and close the row. Gives back open(isOpen), which does the same. */
-    function makeRow(row, button) {
+    /** Makes the button open and close the row, after onPress() if there's one. Gives back open(isOpen), which does the same. */
+    function makeRow(row, button, onPress = () => {}) {
         const open = (isOpen) => {
             if (row.hidden !== isOpen) return;
             const hadFocus = row.contains(document.activeElement);
@@ -774,7 +776,11 @@
             if (isOpen) (row.querySelector('[aria-pressed="true"]') ?? row.querySelector('button'))?.focus(); // which also scrolls the row to it
             else if (hadFocus) button.focus({ preventScroll: true }); // the card that was pressed is gone
         };
-        button.addEventListener('click', () => open(row.hidden));
+        button.addEventListener('click', () => {
+            const isOpening = row.hidden; // before onPress(), as setTool() closes it
+            onPress();
+            open(isOpening);
+        });
         const isChoosing = (element) => row.contains(element) || button.contains(element);
         document.addEventListener('pointerdown', (event) => {
             if (!isChoosing(event.target)) open(false);
@@ -789,10 +795,10 @@
     }
 
     const seedRow = find('seed-row');
-    const seedsButton = find('seeds-open');
+    const handButton = toolButtons.find((button) => button.dataset.farmTool === 'hand');
     const buildRow = find('build-row');
     const buildButton = find('build-open');
-    const openSeeds = makeRow(seedRow, seedsButton);
+    const openSeeds = makeRow(seedRow, handButton, () => setTool('hand'));
     const openBuild = makeRow(buildRow, buildButton);
 
     function closeRows() {
@@ -800,17 +806,20 @@
         openBuild(false);
     }
 
-    /** The button that opens them: what's planted now, or the fertiliser when that's in the hand, and how many there are left. */
-    function renderHeld() {
+    /** Makes the button show that icon from icons.svg. */
+    function setPicture(button, name) {
+        const picture = `${root.dataset.icons}#${name}`;
+        const use = button.querySelector('use');
+        if (use.getAttribute('href') !== picture) use.setAttribute('href', picture);
+    }
+
+    /** The Hand's button: what it plants now, or the fertiliser when that's what it puts on, and how many there are left. */
+    function renderHand() {
         const isFed = tool === 'fertiliser';
-        const id = isFed ? fertiliser : seed;
-        if (seedsButton.dataset.shows !== id) {
-            seedsButton.dataset.shows = id;
-            seedsButton.querySelector('.farm-icon').replaceWith(isFed ? icon(id) : seedIcon(id));
-        }
+        setPicture(handButton, isFed ? fertiliser : 'hand');
         const count = (isFed ? state.fertilisers[fertiliser] : state.seeds[seed]) ?? 0;
         put('held', `${isFed ? FERTILISERS[fertiliser].name : seedName(seed)} (${number(count)})`);
-        seedsButton.classList.toggle('is-used', isFed); // no tool is, then
+        handButton.classList.toggle('is-used', isFed); // no tool is, then
     }
 
     // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as cards that choose
@@ -833,9 +842,7 @@
     function renderBuild() {
         const left = buildsLeft();
         const isBuilding = PLACED.includes(tool);
-        const picture = `${root.dataset.icons}#${isBuilding ? tool : 'build'}`;
-        const use = buildButton.querySelector('use');
-        if (use.getAttribute('href') !== picture) use.setAttribute('href', picture);
+        setPicture(buildButton, isBuilding ? tool : 'build');
         const count = (isBuilding ? [tool] : left).reduce((sum, id) => sum + R.spare(state, id), 0);
         put('building', `${isBuilding ? SHOP[tool].name : 'Build'}${count ? ` (${number(count)})` : ''}`);
         buildButton.classList.toggle('is-used', isBuilding);
@@ -2545,7 +2552,7 @@
         if ((step.tile ?? -1) !== -1 && !step.anywhere && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
         put('note', message.until > clock() ? message.text : step.text);
         let { press } = step;
-        if (seedRow.hidden && press?.startsWith('seed-')) press = 'seeds'; // the row has to be opened first
+        if (seedRow.hidden && press?.startsWith('seed-')) press = 'hand'; // the row has to be opened first
         if (buildRow.hidden && press?.startsWith('build-')) press = 'build';
         for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === press);
         if (pressed === press) return;

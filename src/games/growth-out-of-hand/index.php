@@ -8,7 +8,7 @@
 //
 // The farm fills the whole page, and everything else is on top of it (data-farm-hud): the coins and the weather at the
 // top with the goal under them, a button for the Shop and each place and popup down the sides (one strip that scrolls on small
-// screens), and the tools at the bottom, with a button that opens the seeds and the fertiliser and one, Build, that opens the sprinklers and the scarecrows. data-farm-clear is
+// screens), and the tools at the bottom, where the Hand also opens the seeds and the fertiliser, and Build the sprinklers and the scarecrows. data-farm-clear is
 // the part in the middle with nothing over it, where farm.js puts the farm.
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
@@ -145,14 +145,13 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </p>
                 </div>
                 <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
-                    <button type="button" class="farm-tool" aria-pressed="true" aria-keyshortcuts="1" title="Till, plant and harvest (1)" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> Hand</button>
+                    <!-- It also opens the row to choose what it plants or puts on, and says which that is now (renderHand() in farm.js) -->
+                    <button type="button" class="farm-tool farm-held" aria-pressed="true" aria-expanded="false" aria-controls="farm-seed-row" aria-keyshortcuts="1" title="Till, plant and harvest (1), and choose what to plant or a fertiliser" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> <span>Hand <span class="farm-held-now" data-farm-held></span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop, a sprinkler or a scarecrow (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
                     <!-- What's put down on the farm: the sprinklers and the scarecrows. It shows the one in the hand, and opens the row to choose one (renderBuild() in farm.js) -->
                     <button type="button" class="farm-tool farm-held" aria-expanded="false" aria-controls="farm-build-row" aria-keyshortcuts="5" title="Build a sprinkler or a scarecrow (5)" data-farm-build-open data-farm-hint="build"><?= hbHubFarmIcon('build') ?> <span><span class="games-visually-hidden">Choose what to build: </span><span data-farm-building>Build</span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
-                    <!-- What's planted or put on now, and opens the row to choose something else (renderHeld() in farm.js) -->
-                    <button type="button" class="farm-tool farm-held" aria-expanded="false" aria-controls="farm-seed-row" title="Choose what to plant, or a fertiliser" data-farm-seeds-open data-farm-hint="seeds"><?= hbHubFarmIcon('seedBag') ?> <span><span class="games-visually-hidden">Change seeds or fertiliser: </span><span data-farm-held>Seeds</span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                 </div>
                 <!-- The parts of the drone plan, instead of the tools while planning (see "The drone plan" in farm.js) -->
                 <div class="farm-tools" role="group" aria-label="Drone plan" data-farm-plan-tools hidden>
