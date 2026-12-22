@@ -487,6 +487,7 @@
 
 /* The bottom: the line that says what to do, and the tools, with the seeds and the fertiliser between them while choosing */
 .farm-dock {
+  --farm-slot: 80px; /* a tool's width and height */
   grid-area: dock;
   width: 100%;
   max-width: 1000px;
@@ -572,6 +573,7 @@
 /* The tools, the seeds and the fertiliser: the chosen one has the accent's border */
 .farm-tools {
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 6px;
 }
@@ -605,19 +607,44 @@
   height: 28px;
 }
 
+/* Under the farm they're squares, with the name under the picture (the Shop's tabs are .farm-tool too, but aren't) */
+.farm-dock .farm-tool {
+  width: var(--farm-slot);
+  height: var(--farm-slot);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  position: relative; /* for the arrow */
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--farm-slot) * 0.04);
+  font-size: max(0.6rem, var(--farm-slot) * 0.14);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.farm-dock .farm-tool .farm-icon {
+  width: calc(var(--farm-slot) * 0.4);
+  height: calc(var(--farm-slot) * 0.4);
+}
+
 /* What the Omni-tool plants or puts on, under its name */
 .farm-held-now {
   display: block;
-  font-size: 0.75rem;
+  font-size: max(0.58rem, var(--farm-slot) * 0.13);
+  letter-spacing: -0.04em; /* so "Winter Squash" fits on one line on a phone */
   font-weight: 400;
-  line-height: 1.2;
 }
 
-/* The Omni-tool and Build, which open a row with the seeds and the fertiliser, or what to build, with an arrow that turns over while it's open */
+/* The Omni-tool and Build, which open a row with the seeds and the fertiliser, or what to build, with an arrow in the corner that turns over while it's open */
 .farm-held-arrow {
-  width: 16px;
-  height: 16px;
-  flex: none;
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  top: 4px;
+  right: 4px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.5;
@@ -1716,7 +1743,7 @@
   gap: 8px;
 }
 
-/* On smaller screens the tools have their name under the picture */
+/* On smaller screens the Shop's tabs have their name under the picture too */
 @media (max-width: 1100px), (max-height: 520px) {
   .farm-tool {
     min-width: 64px;
@@ -1727,23 +1754,6 @@
     font-size: 0.75rem;
     line-height: 1.2;
     text-align: center;
-  }
-
-  .farm-held {
-    padding-inline: 20px; /* room for the arrow in the corner */
-    position: relative;
-  }
-
-  .farm-held-now {
-    font-size: inherit;
-  }
-
-  .farm-held-arrow {
-    width: 14px;
-    height: 14px;
-    position: absolute;
-    top: 6px;
-    right: 6px;
   }
 }
 
@@ -1844,6 +1854,7 @@
   }
 
   .farm-dock {
+    --farm-slot: 64px;
     max-width: none;
   }
 
@@ -1940,16 +1951,9 @@
     font-size: 0.85rem;
   }
 
-  /* As wide as the screen, the same for each, but no narrower than its longest word (there are 6) */
-  .farm-tools {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(min-content, 1fr);
-  }
-
-  /* The Omni-tool is wider, so what it plants fits on one line */
-  .farm-tools[data-farm-tools] {
-    grid-template-columns: minmax(min-content, 1.7fr);
+  /* So all 5 tools fit beside each other */
+  .farm-dock {
+    --farm-slot: min(72px, (100vw - 2 * var(--farm-gap) - 4 * 6px) / 5);
   }
 
   .farm-tool {
@@ -1970,13 +1974,6 @@
 
   .farm-forecast {
     margin-left: auto;
-  }
-
-  .farm-held-arrow {
-    width: 10px;
-    height: 10px;
-    top: 4px;
-    right: 2px;
   }
 
   .farm-popup-body {
