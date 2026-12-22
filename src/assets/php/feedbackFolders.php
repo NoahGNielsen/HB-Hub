@@ -25,10 +25,10 @@ const HBHUB_FEEDBACK_FOLDER_ERRORS = ['name' => 'adminFolderName', 'taken' => 'a
 /**
  * Every folder, id => folder, in the order the tree shows them: by name, each followed by the ones inside it.
  * 'depth' is 1 at the top. 'items' and 'new' count the feedback in it and in the folders inside it (new is neither seen
- * nor done), 'own' only what's right in it, and 'inside' is how many folders are in it, at any depth.
+ * nor done), 'own' and 'ownNew' only what's right in it, and 'inside' is how many folders are in it, at any depth.
  * Key 0 is Feedback itself, the top, with depth 0.
  *
- * @return array<int, array{id: int, parentId: ?int, name: string, depth: int, own: int, items: int, new: int, inside: int}>
+ * @return array<int, array{id: int, parentId: ?int, name: string, depth: int, own: int, ownNew: int, items: int, new: int, inside: int}>
  */
 function hbHubFeedbackFolders(PDO $db): array
 {
@@ -55,7 +55,7 @@ function hbHubFeedbackFolderTree(array $rows, array $counts): array
     $folders = [];
     $add = function (int $id, ?int $parentId, string $name, int $depth) use (&$add, &$folders, $children, $counts): void {
         [$items, $new] = $counts[$id] ?? [0, 0];
-        $folders[$id] = ['id' => $id, 'parentId' => $parentId, 'name' => $name, 'depth' => $depth, 'own' => $items,
+        $folders[$id] = ['id' => $id, 'parentId' => $parentId, 'name' => $name, 'depth' => $depth, 'own' => $items, 'ownNew' => $new,
             'items' => $items, 'new' => $new, 'inside' => 0];
         foreach ($children[$id] ?? [] as $child) {
             $childId = (int) $child['folderId'];

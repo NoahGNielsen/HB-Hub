@@ -81,13 +81,16 @@ function adminFeedbackFolderOptions(array $folders, int $selected, ?int $without
 }
 
 /**
- * A folder's numbers: how much feedback is in it and the folders inside it, and in orange how many of them are new.
+ * A folder's numbers: how much feedback is right in it, so the same as the list shows when it's opened (the folders
+ * inside it have their own numbers), and in orange how many of them are new. With $all (Everything) the folders inside
+ * it count too.
  */
-function adminFeedbackFolderCountHtml(array $folder): string
+function adminFeedbackFolderCountHtml(array $folder, bool $all = false): string
 {
+    [$items, $new] = $all ? [$folder['items'], $folder['new']] : [$folder['own'], $folder['ownNew']];
     return '<span class="admin-folder-counts">'
-        . ($folder['new'] > 0 ? '<span class="settings-menu-count is-new">' . number_format($folder['new']) . '<span class="settings-visually-hidden"> new of</span></span> ' : '')
-        . '<span class="settings-menu-count">' . number_format($folder['items']) . '<span class="settings-visually-hidden"> feedback</span></span></span>';
+        . ($new > 0 ? '<span class="settings-menu-count is-new">' . number_format($new) . '<span class="settings-visually-hidden"> new of</span></span> ' : '')
+        . '<span class="settings-menu-count">' . number_format($items) . '<span class="settings-visually-hidden"> feedback</span></span></span>';
 }
 
 /**
@@ -243,7 +246,7 @@ function adminFeedbackExplorerHtml(PDO $db, array $folders, array &$view, int $m
     ?>
     <nav class="admin-folder-tree" aria-label="Folders">
         <ul>
-            <li><a class="admin-folder-link" id="tree-all" draggable="false" href="<?= htmlspecialchars(adminFeedbackUrl($allView)) ?>"<?= $view['all'] ? ' aria-current="page"' : '' ?>><?= hbHubIcon('globe') ?><span class="admin-folder-name">Everything</span><?= adminFeedbackFolderCountHtml($folders[0]) ?></a></li>
+            <li><a class="admin-folder-link" id="tree-all" draggable="false" href="<?= htmlspecialchars(adminFeedbackUrl($allView)) ?>"<?= $view['all'] ? ' aria-current="page"' : '' ?>><?= hbHubIcon('globe') ?><span class="admin-folder-name">Everything</span><?= adminFeedbackFolderCountHtml($folders[0], true) ?></a></li>
             <?= adminFeedbackTreeHtml($folders, $view) ?>
         </ul>
     </nav>
