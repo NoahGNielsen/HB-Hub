@@ -81,6 +81,8 @@
     const SALT_BAD_FERTILISER = 25;
     const SALT_SPREAD = 26;
     const SALT_SCARECROW = 24;
+    const SALT_SICK_JUMP = 27;
+    const SALT_SICK_JUMP_TILE = 28;
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
     globalThis.hbHubFarmRules = (CONFIG) => {
@@ -235,8 +237,9 @@
         // one, and can't be harvested, so a giant pumpkin with a sick tile can't either, and golden crops and crows want
         // nothing to do with it. When there was only soil the soil is sick, and nothing can be planted or put there. Every
         // sickSpreadMs all the sick tiles, also the ones with only soil, can make the crops right next to them sick
-        // (spread()), so bare soil, grass, sprinklers and scarecrows keep it from getting any further. It never goes away by itself, and
-        // the drones leave it alone: only the shovel (the move "d") takes it away, with the crop and its fertiliser.
+        // (spread()), so bare soil, grass, sprinklers and scarecrows keep it from getting any further that way. But each time there's
+        // also a small chance (sickJump, one for the whole field, however much of it is sick) that it jumps to a random tile
+        // anywhere on the farm, with a crop or only tilled soil. It never goes away by itself, and the drones leave it alone: only the shovel (the move "d") takes it away, with the crop and its fertiliser.
         // The spreading stands still sickAwayMs after the last move, so a night away doesn't cost the farm, and goes on from
         // the next one. A drone's bad fertiliser can still make its tile sick meanwhile.
 
@@ -256,7 +259,10 @@
             return isBad;
         }
 
-        /** At s.sickAt: each sick tile can make the crops right next to it sick. The new ones wait for the next time. */
+        /**
+         * At s.sickAt: each sick tile can make the crops right next to it sick, and then a random tile can get sick too. The
+         * new ones wait for the next time.
+         */
         function spread(s) {
             const sick = s.tiles.flatMap((tile, i) => (tile?.sick ? [i] : []));
             for (const i of sick) {
@@ -266,6 +272,9 @@
                     if (roll(s.seed, s.sickRolls++, SALT_SPREAD, 1000) < CONFIG.sickSpread) sicken(s, n);
                 }
             }
+            const luck = s.sickRolls++;
+            const well = s.tiles.flatMap((tile, i) => (tile?.tilled && !tile.sick ? [i] : []));
+            if (well.length > 0 && roll(s.seed, luck, SALT_SICK_JUMP, 1000) < CONFIG.sickJump) sicken(s, well[roll(s.seed, luck, SALT_SICK_JUMP_TILE, well.length)]);
             s.sickAt = s.time + CONFIG.sickSpreadMs;
         }
 

@@ -440,12 +440,15 @@ const HBHUB_FARM_SCARECROW_STOPS = 50;
 
 // Sickness (see "Sickness" in farmRules.js): the chance in thousandths that a fertiliser put on a tile, by hand or by a
 // drone, is bad and makes the tile sick. Every SICK_SPREAD_MS each sick tile makes each crop right next to it (not
-// diagonally) sick too, SICK_SPREAD times in a thousand. Only the shovel takes it away. It stops spreading once nothing has
-// been done for SICK_AWAY_MS, like the crows, so nobody comes back to a farm that's all sick: by then it has got about 4
-// tiles away from where it started. All of them are untuned first picks.
+// diagonally) sick too, SICK_SPREAD times in a thousand, and SICK_JUMP times in a thousand one random tile anywhere on the
+// farm, with a crop or only tilled soil, gets sick as well (one chance for the whole field, not one for each sick tile).
+// Only the shovel takes it away. It stops spreading once nothing has been done for SICK_AWAY_MS, like the crows, so nobody
+// comes back to a farm that's all sick: by then it has got about 4 tiles away from where it started, and from where it
+// jumped to. SICK_JUMP is the owner's number, the others are untuned first picks.
 const HBHUB_FARM_SICK_CHANCE = 10;
 const HBHUB_FARM_SICK_SPREAD_MS = 60000;
 const HBHUB_FARM_SICK_SPREAD = 250;
+const HBHUB_FARM_SICK_JUMP = 50;
 const HBHUB_FARM_SICK_AWAY_MS = 600000;
 
 // The tap limit: a tap counts as TAP_MS and a tile in a drag as DRAG_MS, so 20 taps a second can go on forever, with
@@ -495,6 +498,8 @@ const HBHUB_FARM_SALT_CROW_TILE = 23;
 const HBHUB_FARM_SALT_BAD_FERTILISER = 25;
 const HBHUB_FARM_SALT_SPREAD = 26;
 const HBHUB_FARM_SALT_SCARECROW = 24;
+const HBHUB_FARM_SALT_SICK_JUMP = 27;
+const HBHUB_FARM_SALT_SICK_JUMP_TILE = 28;
 const HBHUB_FARM_NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll
 const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
 
@@ -639,6 +644,7 @@ function hbHubFarmConfig(): array
         'sickChance' => HBHUB_FARM_SICK_CHANCE,
         'sickSpreadMs' => HBHUB_FARM_SICK_SPREAD_MS,
         'sickSpread' => HBHUB_FARM_SICK_SPREAD,
+        'sickJump' => HBHUB_FARM_SICK_JUMP,
         'sickAwayMs' => HBHUB_FARM_SICK_AWAY_MS,
         'crowScare' => HBHUB_FARM_CROW_SCARE,
         'scarecrowRange' => HBHUB_FARM_SCARECROW_RANGE,
@@ -953,7 +959,8 @@ function hbHubFarmSpoil(array &$state, int $i): void
 }
 
 /**
- * At the state's sickAt: each sick tile can make the crops right next to it sick. The new ones wait for the next time.
+ * At the state's sickAt: each sick tile can make the crops right next to it sick, and then a random tile can get sick too.
+ * The new ones wait for the next time.
  */
 function hbHubFarmSpread(array &$state): void
 {
@@ -968,6 +975,11 @@ function hbHubFarmSpread(array &$state): void
                 hbHubFarmSicken($state, $n);
             }
         }
+    }
+    $luck = $state['sickRolls']++;
+    $well = array_keys(array_filter($state['tiles'], static fn (?array $tile): bool => $tile !== null && $tile['tilled'] && !$tile['sick']));
+    if ($well !== [] && hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_SICK_JUMP, 1000) < HBHUB_FARM_SICK_JUMP) {
+        hbHubFarmSicken($state, $well[hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_SICK_JUMP_TILE, count($well))]);
     }
     $state['sickAt'] = $state['time'] + HBHUB_FARM_SICK_SPREAD_MS;
 }
