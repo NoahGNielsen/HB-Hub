@@ -21,6 +21,75 @@
   font-weight: 600;
 }
 
+/* The game with Tetris Climb's card and the rules next to it, when there's room. The free Tetris (/play/tetris) keeps them
+   under it, in line with the rest of its page */
+.casino.blockfall.is-wide {
+  max-width: 1120px;
+}
+
+.is-wide .blockfall-layout {
+  margin-top: var(--space-5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.is-wide .blockfall-layout .blockfall-frame,
+.is-wide .blockfall-extras .casino-rules {
+  margin: 0;
+}
+
+.is-wide .blockfall-extras {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.is-wide .blockfall-extras .casino-rules {
+  padding: var(--space-5);
+}
+
+.blockfall-climb {
+  position: relative;
+  padding: var(--space-5);
+  overflow: hidden;
+  border-radius: var(--radius-lg, var(--radius-md));
+  background: var(--game-cover);
+  color: var(--white);
+}
+
+.blockfall-climb .games-art {
+  width: 88px;
+  height: 88px;
+  margin: 0 0 var(--space-2) var(--space-3);
+  float: right;
+}
+
+.blockfall-climb h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-7);
+}
+
+.blockfall-climb p {
+  margin: 0 0 var(--space-4);
+  line-height: 1.5;
+}
+
+.blockfall-climb-beta {
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
+  background: rgb(var(--black-rgb) / 35%);
+  font-size: var(--font-1);
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+@media (max-width: 960px) {
+  .is-wide .blockfall-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .blockfall-frame {
   margin: var(--space-5) 0 var(--space-6);
   overflow: hidden;

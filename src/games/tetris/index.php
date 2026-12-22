@@ -8,6 +8,7 @@
 // has it ({"game": id, "piecesFrom": 0, "pieces": "TIOS..."}), and data-blockfall-best-score the user's best score.
 // The line above the well (data-blockfall-note) says when a game doesn't count, and why. The buttons
 // under the well (data-blockfall-pad) are for phones and tablets; assets/css/blockfall.css only shows them there.
+// Next to the game (under it on a narrow screen) are a card for Tetris Climb, the multiplayer Tetris, and the rules.
 //
 // It's also the guest Tetris at /play/tetris: guestGames/tetris/ sets $guestGame and includes this page (see
 // assets/php/guestGames/guestGames.php). Then it has the frontpage's top bar, the guest bar and the text for search
@@ -15,15 +16,18 @@
 $guestGame ??= null;
 $blockfallGame = null;
 $blockfallBest = null;
+$blockfallHasClimb = false; // whether to show Tetris Climb's card: not before its tables are in the database
 if ($guestGame === null) {
     require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
     require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
     require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/blockfall/blockfall.php';
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/home.php'; // Tetris Climb's drawing, and climb/available.php
     hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 
     $db = hbHubDatabase();
     $blockfallGame = hbHubBlockfallNew($db, (int) $hbHubUser['userId']);
     $blockfallBest = hbHubBlockfallBest($db, (int) $hbHubUser['userId']);
+    $blockfallHasClimb = hbHubClimbAvailable($db);
 }
 
 // The buttons for phones: input letter (see blockfall.php) => [label, what it does]
@@ -61,7 +65,7 @@ $blockfallPad = [
     <?php if ($guestGame !== null): ?>
     <main class="casino games blockfall" data-blockfall data-blockfall-guest>
     <?php else: ?>
-    <main class="casino games blockfall" data-blockfall data-blockfall-game="<?= htmlspecialchars(json_encode($blockfallGame)) ?>"
+    <main class="casino games blockfall is-wide" data-blockfall data-blockfall-game="<?= htmlspecialchars(json_encode($blockfallGame)) ?>"
           data-blockfall-best-score="<?= $blockfallBest ?>">
     <?php endif; ?>
         <?php if ($guestGame !== null): ?>
@@ -72,7 +76,6 @@ $blockfallPad = [
         <div class="casino-title-row">
             <h1>Tetris</h1>
             <?php if ($guestGame === null): ?>
-                <a class="btn btn-compact btn-game btn-primary" href="/games/tetris/climb/">Play with others</a>
                 <a class="btn btn-compact btn-game btn-secondary" href="/games/tetris/leaderboard">Leaderboard</a>
             <?php endif; ?>
         </div>
@@ -87,6 +90,7 @@ $blockfallPad = [
 
         <p class="blockfall-note" data-blockfall-note aria-live="polite" hidden></p>
 
+        <div class="blockfall-layout">
         <div class="blockfall-frame">
             <div class="blockfall-bar">
                 <span class="blockfall-stat"><span class="blockfall-stat-name">Score</span> <span data-blockfall-score>0</span></span>
@@ -123,10 +127,21 @@ $blockfallPad = [
             </div>
         </div>
 
+        <div class="blockfall-extras">
+        <?php if ($blockfallHasClimb): ?>
+            <section class="blockfall-climb games-skin games-skin-climb" aria-labelledby="blockfall-climb-title">
+                <?= hbHubGamesHomeArt('climb') ?>
+                <h2 id="blockfall-climb-title">Tetris Climb <span class="blockfall-climb-beta">Beta</span></h2>
+                <p>Play against 1 to 5 others or bots. Clear lines to climb the tower, and send rubble to pull them down.</p>
+                <a class="btn btn-compact btn-game btn-primary" href="/games/tetris/climb/">Play with others</a>
+            </section>
+        <?php endif; ?>
         <section class="card card-game casino-rules" aria-labelledby="blockfall-rules-title">
             <h2 id="blockfall-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/blockfall/rules.php'; ?>
         </section>
+        </div>
+        </div>
     </main>
     <?php if ($guestGame !== null): ?>
         <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/guestGames/bottom.php'; ?>
