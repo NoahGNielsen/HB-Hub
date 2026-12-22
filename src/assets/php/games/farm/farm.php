@@ -2401,11 +2401,18 @@ function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?st
 }
 
 /**
- * ["j", seed or fertiliser, how many]: throw that many of it out of the barn, to make room. Nothing comes back for it.
- * The sprinklers not put down can't be thrown out, as they count in the shop's prices: they go on the farm.
+ * ["j", seed, fertiliser or "sprinkler", how many]: throw that many of it out of the barn, to make room. Nothing comes
+ * back for it. Only sprinklers not put down can go, and they count as never bought, so the next one costs what they did.
  */
 function hbHubFarmMoveThrowOut(array &$state, mixed $id, mixed $count): ?string
 {
+    if ($id === 'sprinkler') {
+        if (!is_int($count) || $count < 1 || $count > hbHubFarmSprinklersSpare($state)) {
+            return 'cantThrow';
+        }
+        $state['bought']['sprinkler'] -= $count;
+        return null;
+    }
     $list = !is_string($id) ? null : (isset(HBHUB_FARM_CROPS[$id]) ? 'seeds' : (isset(HBHUB_FARM_FERTILISERS[$id]) ? 'fertilisers' : null));
     if ($list === null || !is_int($count) || $count < 1 || $count > ($state[$list][$id] ?? 0)) {
         return 'cantThrow';
@@ -2750,7 +2757,7 @@ function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
     }
     $state['coins'] -= $price;
     $state['bought'][$id] = hbHubFarmHas($state, $id) + 1;
-    $state['milestones'][$id . $state['bought'][$id]] = $state['played'];
+    $state['milestones'][$id . $state['bought'][$id]] ??= $state['played']; // not again after a sprinkler was thrown out
     if ($id === 'land') {
         hbHubFarmOpenTiles($state);
     }

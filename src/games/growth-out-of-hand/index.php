@@ -193,18 +193,17 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Throwing seeds and fertiliser out of the barn, to make room (the move "j" in farmRules.js) -->
+        <!-- Throwing seeds, fertiliser and sprinklers out of the barn, to make room (the move "j" in farmRules.js) -->
         <dialog class="games-dialog farm-popup" data-farm-popup="barn" aria-labelledby="farm-barn-popup-title">
             <div class="farm-popup-body">
                 <div class="farm-popup-head">
                     <h2 id="farm-barn-popup-title">Throw out</h2>
                     <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
                 </div>
-                <p>Throw out seeds and fertiliser to make room in the barn. They're gone for good, and you get nothing back for them.
-                    Sprinklers can't be thrown out: put them down on the farm instead.</p>
+                <p>Throw out seeds, fertiliser and sprinklers to make room in the barn. They're gone for good, and you get nothing back for them.</p>
                 <p class="farm-popup-coins">In the barn: <span data-farm-barn-popup-count></span></p>
                 <ul class="farm-list" data-farm-barn-list></ul>
-                <p class="casino-hint" data-farm-barn-list-empty hidden>There are no seeds or fertiliser in the barn.</p>
+                <p class="casino-hint" data-farm-barn-list-empty hidden>There is nothing in the barn.</p>
             </div>
         </dialog>
 

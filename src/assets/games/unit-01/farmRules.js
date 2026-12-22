@@ -5,7 +5,7 @@
 // the functions at the bottom. The game is one plain object, s, made by newState():
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all, which unlocks crops. rest: hundredths of a coin the combo still owes
-// - bought: {shop id: how many}. seeds: {crop: how many are left to plant}.
+// - bought: {shop id: how many}, without the sprinklers thrown out. seeds: {crop: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
 //   The seeds, the fertiliser and the sprinklers not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
@@ -459,7 +459,7 @@
         // The barn: the seeds, the fertiliser and the sprinklers that aren't put down, together up to barnCap(). Buying
         // stops at that, in the shops, the shop's sprinklers and the Auto Trader. A sprinkler picked up again always fits,
         // like the silo's last harvest, and a game from before the barn can have more in it than there's room for: then
-        // nothing more can be bought until it's used. Seeds and fertiliser can be thrown out to make room (the move "j").
+        // nothing more can be bought until it's used. All three can be thrown out to make room (the move "j").
         const barnCap = (s) => CONFIG.barn[has(s, 'barn')];
         const barnCount = (s) => sumOf(s.seeds) + sumOf(s.fertilisers) + sprinklersSpare(s);
         const barnRoom = (s) => Math.max(0, barnCap(s) - barnCount(s));
@@ -1306,9 +1306,15 @@
                 return { coins: -price * count };
             },
 
-            // ["j", seed or fertiliser, how many]: throw that many of it out of the barn, to make room. Nothing comes back for
-            // it. The sprinklers not put down can't be thrown out, as they count in the shop's prices: they go on the farm
+            // ["j", seed, fertiliser or "sprinkler", how many]: throw that many of it out of the barn, to make room. Nothing
+            // comes back for it. Only sprinklers not put down can go, and they count as never bought, so the next one costs
+            // what they did
             j(s, id, count) {
+                if (id === 'sprinkler') {
+                    if (!Number.isInteger(count) || count < 1 || count > sprinklersSpare(s)) return no('cantThrow');
+                    s.bought.sprinkler -= count;
+                    return {};
+                }
                 const list = isKey(CROPS, id) ? s.seeds : isKey(FERTILISERS, id) ? s.fertilisers : null;
                 if (list === null || !Number.isInteger(count) || count < 1 || count > (list[id] ?? 0)) return no('cantThrow');
                 list[id] -= count;
@@ -1489,7 +1495,7 @@
                 if (id === 'sprinkler' && barnRoom(s) < 1) return no('barnFull');
                 s.coins -= price;
                 s.bought[id] = has(s, id) + 1;
-                s.milestones[id + s.bought[id]] = s.played;
+                s.milestones[id + s.bought[id]] ??= s.played; // not again after a sprinkler was thrown out
                 if (id === 'land') openTiles(s);
                 if (id === 'truck') newOffers(s);
                 if (id === 'scarecrow') s.crow = null;

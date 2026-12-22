@@ -1803,22 +1803,23 @@
         shownWeather = now.kind;
     }
 
-    // ----- Throwing out of the barn (the Throw out popup, the move "j"): a row for each seed and fertiliser in it, like the
+    // ----- Throwing out of the barn (the Throw out popup, the move "j"): a row for each seed and fertiliser in it, and the sprinklers not put down, like the
     // Auto Trader's rows, with buttons where their field is. Only written while the popup is open
 
     const THROWS = [1, 10, 'all']; // how many each button throws out
 
-    /** The seeds and fertiliser there are any of, in the order of their shops. */
-    const throwable = () => [...Object.keys(CROPS).filter((id) => state.seeds[id] > 0), ...Object.keys(FERTILISERS).filter((id) => state.fertilisers[id] > 0)];
+    /** How many of a seed, a fertiliser or "sprinkler" there are in the barn. */
+    const inBarn = (id) => (id === 'sprinkler' ? R.sprinklersSpare(state) : (Object.hasOwn(CROPS, id) ? state.seeds : state.fertilisers)[id] ?? 0);
 
-    /** How many of a seed or a fertiliser there are in the barn. */
-    const inBarn = (id) => (Object.hasOwn(CROPS, id) ? state.seeds : state.fertilisers)[id] ?? 0;
+    /** What there is any of: the seeds and the fertiliser in the order of their shops, then the sprinklers. */
+    const throwable = () => [...Object.keys(CROPS), ...Object.keys(FERTILISERS), 'sprinkler'].filter((id) => inBarn(id) > 0);
 
-    /** "10 wheat seeds" or "10 Quick Grow", for the message and screen readers. */
-    const throwName = (id, count) => (Object.hasOwn(CROPS, id) ? plural(count, `${CROPS[id].name.toLowerCase()} seed`) : `${number(count)} ${FERTILISERS[id].name}`);
+    /** "10 wheat seeds", "10 Quick Grow" or "10 sprinklers", for the message and screen readers. */
+    const throwName = (id, count) => (id === 'sprinkler' ? plural(count, 'sprinkler') : Object.hasOwn(CROPS, id) ? plural(count, `${CROPS[id].name.toLowerCase()} seed`) : `${number(count)} ${FERTILISERS[id].name}`);
 
     function throwOut(id, count) {
         if (act('j', id, count)) say(`You threw out ${throwName(id, count)}.`);
+        if (tool === 'sprinkler' && R.sprinklersSpare(state) === 0) tool = 'hand'; // its button is gone
         render();
     }
 
@@ -1845,11 +1846,13 @@
         find('barn-list-empty').hidden = kept.length > 0;
         fillList(find('barn-list'), kept, makeThrowRow, (row, id) => {
             const owned = inBarn(id);
+            const isSprinkler = id === 'sprinkler';
             const keep = R.has(state, 'trader') ? state.keep[id] ?? 0 : 0;
             write(row, {
-                'farm-item-name': keepName(id),
+                'farm-item-name': isSprinkler ? 'Sprinklers' : keepName(id),
                 'farm-pack-own': `You have ${number(owned)}`,
-                'farm-item-text': keep ? `The Auto Trader keeps ${number(keep)}, so it buys them again` : '',
+                'farm-item-text': isSprinkler ? 'Only the ones you haven\'t put down. The next one in the shop gets cheaper again'
+                    : keep ? `The Auto Trader keeps ${number(keep)}, so it buys them again` : '',
             });
             for (const button of row.querySelectorAll('button')) {
                 const count = button.dataset.count === 'all' ? owned : Number(button.dataset.count);
@@ -1969,7 +1972,7 @@
             write(button, {
                 'farm-item-name': SHOP[id].name,
                 'farm-item-cost': plural(price, 'coin'),
-                'farm-item-text': `${SHOP[id].text}${owned ? `. You have bought ${owned}` : ''}`,
+                'farm-item-text': `${SHOP[id].text}${owned ? `. You have ${id === 'sprinkler' ? '' : 'bought '}${owned}` : ''}`, // sprinklers can be thrown out again
             });
         });
 
