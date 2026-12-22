@@ -1,7 +1,7 @@
 <?php
 // The frontpage: what HB Hub is, for visitors, with its own top bar (homeNav.php) instead of the app's nav panel
 // (navPanel.php). Logged in users are sent straight on to the chat, unless the address has ?home
-// (the Front page link in the profile menu), and then get a way back into the app instead of Log ind / Opret
+// (a double click on the logo on the chat page, navBrand.js), and then get a way back into the app instead of Log ind / Opret
 // konto. Like every public page (the ones you can see without logging in) it's in Danish; the app behind the login is
 // in English.
 $hbHubSessionOptional = true; // the frontpage is open to everyone

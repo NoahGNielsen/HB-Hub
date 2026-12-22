@@ -1,5 +1,5 @@
 <?php
-// The logged in user's profile picture opens the profile menu. Without a picture it's the first letter of their name,
+// The logged in user's profile picture opens the profile menu (Your profile and Settings). Without a picture it's the first letter of their name,
 // and pages open to visitors (session.php's $hbHubUser is null) get a "Log in" link instead.
 // With browser notifications or the message sound turned on in settings, every page also checks for new messages
 // (notifications.js, with messageSound.js for the sound). Pages that set $navMessageSound to true before including this
@@ -141,7 +141,7 @@ $navFeedbackHref = $navOnFeedback
             </button>
             <nav id="nav-profile-menu" class="card nav-profile-menu" popover aria-label="<?= $navDanish ? 'Profilmenu' : 'Profile menu' ?>">
                 <a class="btn btn-ghost" href="/profile"><?= $navDanish ? 'Din profil' : 'Your profile' ?></a>
-                <a class="btn btn-ghost" href="/?home"><?= $navDanish ? 'Forside' : 'Front page' ?></a>
+                <a class="btn btn-ghost" href="/settings"><?= $navDanish ? 'Indstillinger' : 'Settings' ?></a>
             </nav>
         <?php endif; ?>
     </div>
