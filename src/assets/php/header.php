@@ -19,6 +19,10 @@
 // Pages under the frontpage's top bar (homeNav.php) instead of the app's nav panel set $headerHomeNav = true before
 // including this, so they don't wait for navPanel.css, which they don't use.
 //
+// The frontpage has its stylesheets inside the page: it sets $headerInlineCss (from hbHubInlineStyles() in
+// inlineStyles.php) before including this, which goes in a <style> here instead of the link to mainStyle.css. The file
+// itself is then fetched in the background (prefetch: after everything this page needs), so the next page has it ready.
+//
 // The keywords tag holds the school's names (HB Hub is made by and for students at HANSENBERG, though it's not run by
 // the school, see the terms) on every page, plus the page's own: a page sets $headerKeywords (a list of words)
 // before including this, and the free games (guestGames.php) bring theirs in $guestGame['keywords']. Google ignores
@@ -37,6 +41,7 @@
 // so nothing changes there.
 //
 // On the test sites (dev and dev2, see devSite.php) every page also gets <meta name="robots" content="noindex, nofollow">.
+require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/maintenance.php';
 require_once __DIR__ . '/devSite.php';
 require_once __DIR__ . '/userSettings.php';
@@ -86,7 +91,12 @@ $headerKeywords = array_unique([
 <meta name="apple-mobile-web-app-title" content="HB Hub">
 <meta name="theme-color" content="#161a21">
 <link rel="preload" href="/assets/fonts/raleway-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<?php if (isset($headerInlineCss)): ?>
+<style><?= $headerInlineCss ?></style>
+<link rel="prefetch" as="style" href="/assets/css/mainStyle.css?v=<?= filemtime(__DIR__ . '/../css/mainStyle.css') ?>">
+<?php else: ?>
 <link rel="stylesheet" href="/assets/css/mainStyle.css?v=<?= filemtime(__DIR__ . '/../css/mainStyle.css') ?>">
+<?php endif; ?>
 <?php if (empty($headerHomeNav)): ?>
 <link rel="stylesheet" href="/assets/css/navPanel.css?v=<?= filemtime(__DIR__ . '/../css/navPanel.css') ?>">
 <?php endif; ?>
@@ -94,6 +104,10 @@ $headerKeywords = array_unique([
 <!-- The Watchdog notes the errors the page gets (assets/php/watchdog.php). First of the page's scripts, so every fetch() and error goes through it.
      Left out when "Error reports" is off in the settings (hbHubErrorReportsOn()). -->
 <script src="/assets/js/watchdog.js?v=<?= filemtime(__DIR__ . '/../js/watchdog.js') ?>" defer></script>
+<?php endif; ?>
+<?php if (empty($headerHomeNav) || isset($guestGame)): ?>
+<!-- The app and individual games each supply their own main element. -->
+<script src="/assets/js/skipLink.js?v=<?= filemtime(__DIR__ . '/../js/skipLink.js') ?>" defer></script>
 <?php endif; ?>
 <!-- How much the games move and glow (effects.js). Before the pages' own scripts, so the games' own can read it. -->
 <meta name="hbhub-effects" content="<?= htmlspecialchars($headerEffects) ?>">

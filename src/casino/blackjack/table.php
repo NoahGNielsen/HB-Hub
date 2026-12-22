@@ -81,10 +81,10 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
                         <strong class="bj-code-value"><?= htmlspecialchars($room['roomCode']) ?></strong>
                         <span class="bj-code-copied" data-bj-code-copied aria-live="polite"></span>
                     </button>
-                    <button type="button" class="casino-btn" data-bj-invite hidden>Invite</button>
-                    <button type="button" class="casino-btn" data-bj-sit-out hidden>Sit out</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-invite hidden>Invite</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-sit-out hidden>Sit out</button>
                 <?php endif; ?>
-                <button type="button" class="casino-btn" data-bj-leave>Leave table</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-leave>Leave table</button>
             </div>
         </div>
         <?php if ($guestGame !== null): ?>
@@ -125,7 +125,7 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
             <?php endif; ?>
         </section>
 
-        <section class="bj-controls" aria-label="Your moves">
+        <section class="card bj-controls" aria-label="Your moves">
             <p class="bj-message" role="alert" data-bj-message></p>
 
             <div class="bj-panel" data-bj-panel="bet" hidden>
@@ -143,10 +143,10 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
                     <?php endif; ?>
                 </div>
                 <div class="bj-panel-actions">
-                    <button type="button" class="casino-btn" data-bj-bet-clear>Clear</button>
-                    <button type="button" class="casino-btn" data-bj-bet-half>&frac12;</button>
-                    <button type="button" class="casino-btn" data-bj-bet-double>&times;2</button>
-                    <button type="button" class="casino-btn casino-btn-primary" data-bj-bet-place>Place bet</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-bet-clear>Clear</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-bet-half>&frac12;</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-bet-double>&times;2</button>
+                    <button type="button" class="btn btn-compact btn-game btn-primary" data-bj-bet-place>Place bet</button>
                 </div>
                 <p class="bj-hint" data-bj-broke hidden>
                     <?php if ($guestGame !== null): ?>
@@ -161,7 +161,7 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
                 <p class="bj-bet-line">Your bet: <strong class="bj-bet-amount" data-bj-placed>0</strong></p>
                 <p class="bj-hint" data-bj-placed-hint></p>
                 <div class="bj-panel-actions">
-                    <button type="button" class="casino-btn" data-bj-bet-take-back>Take back</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-bet-take-back>Take back</button>
                 </div>
             </div>
 
@@ -172,8 +172,8 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
                     Your hand is played the same either way.
                 </p>
                 <div class="bj-panel-actions">
-                    <button type="button" class="casino-btn" data-bj-insurance="0">No insurance</button>
-                    <button type="button" class="casino-btn casino-btn-primary" data-bj-insurance="1">Take insurance</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-insurance="0">No insurance</button>
+                    <button type="button" class="btn btn-compact btn-game btn-primary" data-bj-insurance="1">Take insurance</button>
                 </div>
             </div>
 
@@ -212,13 +212,13 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
             <?php endif; ?>
         </section>
 
-        <details class="bj-rules casino-card">
+        <details class="bj-rules card card-game">
             <summary>Rules</summary>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/blackjack/rules.php'; ?>
         </details>
 
         <?php if (!$tableIsSolo): ?>
-            <dialog class="bj-dialog bj-invite" aria-labelledby="bj-invite-title" data-bj-invite-dialog>
+            <dialog class="card bj-dialog bj-invite" aria-labelledby="bj-invite-title" data-bj-invite-dialog>
                 <h2 id="bj-invite-title">Invite people</h2>
                 <p>
                     <?php if ($room['roomType'] === HBHUB_BLACKJACK_ROOM_INVITE): ?>
@@ -227,21 +227,21 @@ $tableSeats = hbHubBlackjackMaxSeats($room['roomType']);
                     They get a notification, and join from the Blackjack page.
                 </p>
                 <label class="casino-label" for="bj-invite-search">Find people</label>
-                <input type="search" id="bj-invite-search" class="casino-input" placeholder="Search by name" autocomplete="off" data-bj-invite-search>
+                <input type="search" id="bj-invite-search" class="input input-compact input-solid" placeholder="Search by name" autocomplete="off" data-bj-invite-search>
                 <ul class="bj-invite-list" data-bj-invite-list></ul>
                 <p class="bj-hint" role="status" data-bj-invite-status></p>
                 <div class="bj-panel-actions">
-                    <button type="button" class="casino-btn" data-bj-invite-close>Done</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-invite-close>Done</button>
                 </div>
             </dialog>
         <?php endif; ?>
 
-        <dialog class="bj-dialog" aria-labelledby="bj-leave-title" data-bj-leave-dialog>
+        <dialog class="card bj-dialog" aria-labelledby="bj-leave-title" data-bj-leave-dialog>
             <h2 id="bj-leave-title">Leave the table?</h2>
             <p data-bj-leave-text></p>
             <div class="bj-panel-actions">
-                <button type="button" class="casino-btn" data-bj-leave-cancel>Stay</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-bj-leave-confirm>Leave</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-bj-leave-cancel>Stay</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-bj-leave-confirm>Leave</button>
             </div>
         </dialog>
     </main>

@@ -926,8 +926,9 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             Går spillet ned eller fryser, før det er gemt, bliver det, du gjorde lige før, holdt i din browser og gemt,
                             næste gang du åbner spillet dér. Efter et nedbrud spørger spillet, om det må sende en nedbrudsrapport, så
                             problemet kan findes og rettes. Den bliver kun sendt, hvis du siger ja, og du kan se, hvad der står i den,
-                            først. Nogle browsere sender også selv en kort besked, hvis spillets fane løber tør for hukommelse eller
-                            holder op med at svare, og den siger ikke, hvem du er (mere i
+                            først. Når du har svaret, tømmer spillet browserens cache af siden og genindlæser, så det
+                            kører på de nyeste filer (dine gemte ting og indstillinger bliver liggende). Nogle browsere sender
+                            også selv en kort besked, hvis spillets fane løber tør for hukommelse eller holder op med at svare, og den siger ikke, hvem du er (mere i
                             <a href="/legal/privacy#what">privatlivspolitikken</a>).
                         </p>
                         <p>

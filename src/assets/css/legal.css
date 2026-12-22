@@ -3,10 +3,19 @@
    a dark hero (.legal-hero) with the title, intro and date, then .legal-layout with the contents (.legal-toc) as a
    sticky column next to the text (.legal-body). On small screens the contents sit on top instead.
    Credits (credits.php) is built like the frontpage, and only adds its own bits further down (.credits-*). */
+.home-body {
+  --legal-detail-size: 0.92rem;
+  --legal-section-size: 1.55rem;
+  --legal-action-size: 1.08rem;
+  --legal-body-size: 1.02rem;
+  --legal-note-size: 0.94rem;
+  --legal-title-size: 1.35rem;
+}
+
 .legal-page {
   --legal-toc-width: 220px;
   --legal-text-width: 720px;
-  --legal-gap: 64px;
+  --legal-gap: calc(var(--space-8) * 2);
   --legal-width: calc(var(--legal-toc-width) + var(--legal-gap) + var(--legal-text-width));
 }
 
@@ -14,13 +23,13 @@
 .legal-hero {
   position: relative;
   overflow: hidden;
-  padding: 72px var(--home-gutter) 56px;
+  padding: calc(var(--space-6) * 3) var(--home-gutter) calc(var(--space-2) * 7);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background:
-    radial-gradient(55% 90% at 90% 0%, rgba(240, 112, 31, 0.18), transparent 70%),
-    radial-gradient(45% 80% at 0% 100%, rgba(170, 182, 200, 0.08), transparent 70%),
-    var(--home-dark);
-  color: var(--home-dark-text);
+    radial-gradient(55% 90% at 90% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+    radial-gradient(45% 80% at 0% 100%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 70%),
+    var(--background);
+  color: var(--text);
 }
 
 /* Dotted paper fading out towards the bottom, like the frontpage's hero */
@@ -43,7 +52,7 @@
 
 .legal-hero h1 {
   max-width: 16em;
-  margin: 0 0 18px;
+  margin: 0 0 var(--space-4);
   font-size: clamp(2.2rem, 5vw, 3.6rem);
   font-weight: 850;
   line-height: 1.05;
@@ -52,8 +61,8 @@
 
 .legal-intro {
   max-width: 40em;
-  margin: 0 0 24px;
-  font-size: 1.1rem;
+  margin: 0 0 var(--space-6);
+  font-size: var(--font-6);
   line-height: 1.6;
   opacity: 0.78;
 }
@@ -65,7 +74,7 @@
 
 .legal-updated {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 600;
   opacity: 0.55;
 }
@@ -74,7 +83,7 @@
 .legal-layout {
   max-width: var(--legal-width);
   margin: 0 auto;
-  padding: 56px var(--home-gutter) 96px;
+  padding: calc(var(--space-2) * 7) var(--home-gutter) calc(var(--space-8) * 3);
   display: grid;
   grid-template-columns: var(--legal-toc-width) minmax(0, var(--legal-text-width));
   align-items: start;
@@ -88,12 +97,12 @@
   top: 88px; /* below the top bar */
   max-height: calc(100vh - 112px);
   overflow-y: auto;
-  font-size: 0.92rem;
+  font-size: var(--legal-detail-size);
 }
 
 .legal-toc-title {
-  margin: 0 0 12px;
-  font-size: 0.75rem;
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -114,9 +123,9 @@
 
 .legal-toc a {
   margin-left: -1px; /* so the hover line covers the grey one */
-  padding: 6px 0 6px 14px;
+  padding: var(--space-1) 0 var(--space-1) var(--space-3);
   display: flex;
-  gap: 10px;
+  gap: var(--space-2);
   border-left: 2px solid transparent;
   color: inherit;
   line-height: 1.35;
@@ -144,22 +153,22 @@
 }
 
 .legal-body > section + section {
-  margin-top: 48px;
-  padding-top: 40px;
+  margin-top: calc(var(--space-6) * 2);
+  padding-top: calc(var(--space-5) * 2);
   border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 .legal-body h2 {
-  margin: 0 0 16px;
-  font-size: 1.55rem;
+  margin: 0 0 var(--space-4);
+  font-size: var(--legal-section-size);
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.015em;
 }
 
 .legal-body h3 {
-  margin: 28px 0 10px;
-  font-size: 1.08rem;
+  margin: calc(var(--space-1) * 7) 0 var(--space-2);
+  font-size: var(--legal-action-size);
   font-weight: 700;
 }
 
@@ -167,7 +176,7 @@
 .legal-body p,
 .legal-body li {
   color: color-mix(in srgb, var(--text) 84%, var(--background));
-  font-size: 1.02rem;
+  font-size: var(--legal-body-size);
   line-height: 1.7;
 }
 
@@ -176,7 +185,7 @@
 }
 
 .legal-body ul {
-  margin: 12px 0;
+  margin: var(--space-3) 0;
   padding-left: 1.25em;
 }
 
@@ -185,7 +194,7 @@
 }
 
 .legal-body li + li {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 .legal-body a {
@@ -202,16 +211,16 @@
 }
 
 .legal-body code {
-  padding: 2px 6px;
-  border-radius: 6px;
+  padding: calc(var(--space-1) / 2) var(--space-1);
+  border-radius: var(--space-1);
   background: color-mix(in srgb, var(--text) 8%, transparent);
   font-size: 0.88em;
 }
 
 .legal-note {
-  padding: 14px 18px;
+  padding: var(--space-3) var(--space-4);
   border-left: 3px solid var(--accent);
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
@@ -221,21 +230,21 @@
 
 /* A note before the first section (do-not-sell's Global Privacy Control one) */
 .legal-body > .legal-note {
-  margin: 0 0 40px;
+  margin: 0 0 calc(var(--space-5) * 2);
 }
 
 /* Cookies and local storage keys: the name, what it's for and how long it's kept */
 .legal-cookies {
-  margin: 16px 0 24px;
+  margin: var(--space-4) 0 var(--space-6);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .legal-cookies div {
-  padding: 14px 18px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--secondary);
 }
 
@@ -243,109 +252,69 @@
   padding: 0;
   background: none;
   color: var(--accent);
-  font-size: 0.92rem;
+  font-size: var(--legal-detail-size);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .legal-cookies dd {
-  margin: 6px 0 0;
-  font-size: 0.94rem;
+  margin: var(--space-1) 0 0;
+  font-size: var(--legal-note-size);
   line-height: 1.55;
 }
 
 .legal-cookies .legal-cookie-kept {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   opacity: 0.65;
-}
-
-/* The other legal pages, as pills under the last section */
-.legal-links {
-  margin: 64px 0 0;
-  padding-top: 32px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
-}
-
-.legal-body .legal-links a {
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--secondary);
-  color: var(--text);
-  font-size: 0.9rem;
-  text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.legal-body .legal-links a:hover {
-  background: color-mix(in srgb, var(--accent) 16%, var(--secondary));
-  color: var(--accent);
-}
-
-.legal-body .legal-links .legal-links-home {
-  margin-left: auto;
-  background: var(--accent);
-  color: #fff;
-}
-
-.legal-body .legal-links .legal-links-home:hover {
-  background: color-mix(in srgb, var(--accent) 85%, #fff);
-  color: #fff;
 }
 
 /* ---------- Legal pages: smaller screens ---------- */
 @media (max-width: 960px) {
   .legal-layout {
-    padding-top: 32px;
+    padding-top: var(--space-8);
     grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
+    gap: calc(var(--space-5) * 2);
   }
 
   /* The contents become a box above the text */
   .legal-toc {
     position: static;
     max-height: none;
-    padding: 18px 20px;
-    border-radius: var(--radius);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-lg);
     background: var(--secondary);
   }
 }
 
 @media (max-width: 600px) {
   .legal-hero {
-    padding-top: 48px;
-    padding-bottom: 40px;
+    padding-top: calc(var(--space-6) * 2);
+    padding-bottom: calc(var(--space-5) * 2);
   }
 
   .legal-body h2 {
-    font-size: 1.35rem;
+    font-size: var(--legal-title-size);
   }
 
   .legal-body > section + section {
-    margin-top: 36px;
-    padding-top: 32px;
-  }
-
-  .legal-body .legal-links .legal-links-home {
-    margin-left: 0;
+    margin-top: calc(var(--space-3) * 3);
+    padding-top: var(--space-8);
   }
 }
 
 /* ---------- Credits: hero ---------- */
 .credits-hero {
-  padding-top: 64px;
+  padding-top: calc(var(--space-8) * 2);
 }
 
 /* The credited icons as stickers on little white tiles, each bobbing at its own tilt (home-bob in homepage.css) */
 .credits-stickers {
   justify-self: center;
   margin: 0;
-  padding: 24px 0;
+  padding: var(--space-6) 0;
   display: grid;
   grid-template-columns: repeat(4, auto);
-  gap: 18px;
+  gap: var(--space-4);
   list-style: none;
 }
 
@@ -355,7 +324,7 @@
   height: 84px;
   display: grid;
   place-items: center;
-  border-radius: 20px;
+  border-radius: var(--space-5);
   background: #fbfaf6;
   box-shadow: inset 0 -4px 0 #d9d4c7, 0 14px 24px rgba(0, 0, 0, 0.4);
   rotate: var(--home-tilt);
@@ -386,16 +355,16 @@
 .credits-section {
   max-width: var(--home-max);
   margin: 0 auto;
-  padding: 112px var(--home-gutter) 0;
+  padding: calc(var(--space-4) * 7) var(--home-gutter) 0;
 }
 
 .credits-kicker {
-  padding-left: 14px; /* no icon in front, so even padding */
+  padding-left: var(--space-3); /* no icon in front, so even padding */
 }
 
 .credits-section h2 {
-  margin: 0 0 16px;
-  font-size: clamp(2rem, 4vw, 2.9rem);
+  margin: 0 0 var(--space-4);
+  font-size: clamp(var(--font-9), 4vw, 2.9rem);
   font-weight: 850;
   line-height: 1.08;
   letter-spacing: -0.03em;
@@ -403,8 +372,8 @@
 
 .credits-section-lead {
   max-width: 36em;
-  margin: 0 0 36px;
-  font-size: 1.08rem;
+  margin: 0 0 calc(var(--space-3) * 3);
+  font-size: var(--legal-action-size);
   line-height: 1.65;
   opacity: 0.8;
 }
@@ -425,20 +394,18 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
   list-style: none;
 }
 
-.credits-card {
-  padding: 24px 22px 20px;
+.credits-grid > .card {
+  padding: var(--space-6) calc(var(--space-4) + var(--space-1)) var(--space-5);
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius);
-  background: var(--secondary);
   transition: transform 0.2s ease;
 }
 
-.credits-card:hover {
+.credits-grid > .card:hover {
   transform: translateY(-4px);
 }
 
@@ -449,20 +416,20 @@
   height: 52px;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: var(--space-3);
   background: #fbfaf6;
   box-shadow: inset 0 -3px 0 #d9d4c7, 0 10px 18px rgba(0, 0, 0, 0.3);
   rotate: var(--home-tilt);
   animation: home-bob 6s ease-in-out infinite;
 }
 
-.credits-card:nth-child(2) .credits-card-icon { --home-tilt: 5deg; animation-delay: -1s; }
-.credits-card:nth-child(3) .credits-card-icon { --home-tilt: -3deg; animation-delay: -2.5s; }
-.credits-card:nth-child(4) .credits-card-icon { --home-tilt: 8deg; animation-delay: -4s; }
-.credits-card:nth-child(5) .credits-card-icon { --home-tilt: 4deg; animation-delay: -0.5s; }
-.credits-card:nth-child(6) .credits-card-icon { --home-tilt: -8deg; animation-delay: -3s; }
-.credits-card:nth-child(7) .credits-card-icon { --home-tilt: 6deg; animation-delay: -5s; }
-.credits-card:nth-child(8) .credits-card-icon { --home-tilt: -4deg; animation-delay: -1.5s; }
+.credits-grid > .card:nth-child(2) .credits-card-icon { --home-tilt: 5deg; animation-delay: -1s; }
+.credits-grid > .card:nth-child(3) .credits-card-icon { --home-tilt: -3deg; animation-delay: -2.5s; }
+.credits-grid > .card:nth-child(4) .credits-card-icon { --home-tilt: 8deg; animation-delay: -4s; }
+.credits-grid > .card:nth-child(5) .credits-card-icon { --home-tilt: 4deg; animation-delay: -0.5s; }
+.credits-grid > .card:nth-child(6) .credits-card-icon { --home-tilt: -8deg; animation-delay: -3s; }
+.credits-grid > .card:nth-child(7) .credits-card-icon { --home-tilt: 6deg; animation-delay: -5s; }
+.credits-grid > .card:nth-child(8) .credits-card-icon { --home-tilt: -4deg; animation-delay: -1.5s; }
 
 .credits-card-icon img {
   width: 30px;
@@ -471,27 +438,27 @@
   transition: scale 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
 
-.credits-card:hover .credits-card-icon img {
+.credits-grid > .card:hover .credits-card-icon img {
   scale: 1.2;
 }
 
-.credits-card h3 {
-  margin: 16px 0 6px;
-  font-size: 1.1rem;
+.credits-grid > .card h3 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--font-6);
 }
 
 .credits-card-use {
-  margin: 0 0 16px;
-  font-size: 0.92rem;
+  margin: 0 0 var(--space-4);
+  font-size: var(--legal-detail-size);
   line-height: 1.5;
   opacity: 0.75;
 }
 
 .credits-card-by {
   margin: auto 0 0;
-  padding-top: 12px;
+  padding-top: var(--space-3);
   border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -502,22 +469,21 @@
 
 /* The QR code library, with a made-up QR code next to it */
 .credits-library {
-  padding: 28px;
+  padding: calc(var(--space-1) * 7);
   display: flex;
   align-items: center;
-  gap: 32px;
-  border-radius: 28px;
-  background: var(--secondary);
+  gap: var(--space-8);
+  border-radius: calc(var(--space-1) * 7);
 }
 
 .credits-qr {
   flex: none;
   width: 150px;
-  padding: 12px;
+  padding: var(--space-3);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(15, 1fr);
-  border-radius: 14px;
+  border-radius: var(--space-3);
   background: #fbfaf6;
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
   rotate: -3deg;
@@ -533,18 +499,18 @@
 }
 
 .credits-qr .is-on {
-  border-radius: 1px;
+  border-radius: var(--space-px);
   background: #1a1d23;
 }
 
 .credits-library-text h3 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   font-size: 1.4rem;
   letter-spacing: -0.01em;
 }
 
 .credits-library-text p {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-3);
   line-height: 1.55;
   opacity: 0.8;
 }
@@ -552,11 +518,11 @@
 .credits-library-text .credits-license {
   display: inline-block;
   margin: 0;
-  padding: 4px 12px;
-  border-radius: 999px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
-  font-size: 0.78rem;
+  font-size: var(--font-2);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -565,20 +531,20 @@
 
 /* The JPEG XL library, with a made-up picture file next to it: the letters on a card, tilted like the QR code */
 .credits-library + .credits-library {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 .credits-jxl {
   flex: none;
   width: 150px;
   aspect-ratio: 1;
-  padding: 18px;
+  padding: var(--space-4);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 12px;
-  border-radius: 14px;
+  gap: var(--space-3);
+  border-radius: var(--space-3);
   background: #fbfaf6;
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
   color: #1a1d23;
@@ -591,7 +557,7 @@
 }
 
 .credits-jxl-letters {
-  font-size: 2.6rem;
+  font-size: var(--font-10);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -600,7 +566,7 @@
 /* Half full, like a file that's been squeezed */
 .credits-jxl-bar {
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: linear-gradient(90deg, var(--accent) 45%, color-mix(in srgb, #1a1d23 12%, transparent) 45%);
 }
 
@@ -614,8 +580,8 @@
 }
 
 .credits-fineprint {
-  margin: 16px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-3);
   opacity: 0.6;
 }
 
@@ -625,12 +591,12 @@
   flex: none;
   width: 150px;
   aspect-ratio: 1;
-  padding: 18px;
+  padding: var(--space-4);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  border-radius: 14px;
+  border-radius: var(--space-3);
   background: #fbfaf6;
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
   color: #1a1d23;
@@ -639,7 +605,7 @@
 
 .credits-short {
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   rotate: -3deg;
 }
 
@@ -653,13 +619,13 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: calc(var(--space-1) - var(--space-px));
   transition: filter 0.3s ease, opacity 0.3s ease;
 }
 
 .credits-short-long i {
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, #1a1d23 18%, transparent);
 }
 
@@ -672,18 +638,18 @@
 }
 
 .credits-short-arrow {
-  font-size: 1.1rem;
+  font-size: var(--font-6);
   font-weight: 800;
   line-height: 1;
   opacity: 0.5;
 }
 
 .credits-short-link {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.9rem;
+  padding: calc(var(--space-1) - var(--space-px)) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-4);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -696,7 +662,7 @@
 }
 
 .credits-scam-url {
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 700;
   text-decoration: line-through;
   text-decoration-color: var(--home-red);
@@ -707,11 +673,11 @@
 .credits-scam-stamp {
   position: absolute;
   bottom: 22px;
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-2);
   border: 3px solid var(--home-red);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: var(--home-red);
-  font-size: 1rem;
+  font-size: var(--font-5);
   font-weight: 850;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -731,11 +697,11 @@
   flex: none;
   width: 150px;
   aspect-ratio: 1;
-  padding: 14px;
+  padding: var(--space-3);
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: var(--space-3);
   background: #fbfaf6;
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
   color: #1a1d23;
@@ -755,17 +721,17 @@
   width: 100%;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .credits-words-row i {
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border-radius: 4px;
+  border-radius: var(--space-1);
   background: #3a414d;
   color: #fff;
-  font-size: 1rem;
+  font-size: var(--font-5);
   font-style: normal;
   font-weight: 800;
   text-transform: uppercase;
@@ -778,7 +744,7 @@
 
 .credits-words-row .is-correct,
 .credits-library:hover .credits-words-row i {
-  background: #2fa36b;
+  background: var(--success-solid);
 }
 
 .credits-library:hover .credits-words-row i:nth-child(2) { transition-delay: 0.08s; }
@@ -803,14 +769,14 @@
   flex: none;
   width: 150px;
   aspect-ratio: 1;
-  padding: 18px;
+  padding: var(--space-4);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  border-radius: 14px;
+  gap: var(--space-1);
+  border-radius: var(--space-3);
   background: #fbfaf6;
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
   color: #1a1d23;
@@ -835,7 +801,7 @@
 }
 
 .credits-font-weights {
-  font-size: 0.78rem;
+  font-size: var(--font-2);
   font-weight: 700;
   letter-spacing: 0.06em;
   opacity: 0.55;
@@ -861,7 +827,7 @@
 }
 
 .credits-font.is-chess .credits-font-weights {
-  font-size: 1.1rem;
+  font-size: var(--font-6);
   letter-spacing: 0.04em;
 }
 
@@ -947,7 +913,7 @@
 }
 
 .credits-font.is-clock .credits-font-weights {
-  font-size: 1rem;
+  font-size: var(--font-5);
   opacity: 0.55;
 }
 
@@ -957,12 +923,12 @@
   flex: none;
   width: 150px;
   aspect-ratio: 1;
-  padding: 18px;
+  padding: var(--space-4);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
-  border-radius: 14px;
+  border-radius: var(--space-3);
   background: #c0c0c0;
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
   rotate: 3deg;
@@ -982,7 +948,7 @@
   background: #c0c0c0;
   color: transparent;
   font-family: "Press Start", monospace;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-style: normal;
   transition: border-color 0.2s ease, color 0.2s ease;
 }
@@ -1006,12 +972,12 @@
   flex: none;
   width: 150px;
   aspect-ratio: 1;
-  padding: 18px;
+  padding: var(--space-4);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-  border-radius: 14px;
+  gap: calc(var(--space-1) - var(--space-px));
+  border-radius: var(--space-3);
   background: #1b1838;
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
   rotate: -3deg;
@@ -1023,7 +989,7 @@
 }
 
 .credits-blocks i {
-  border-radius: 4px;
+  border-radius: var(--space-1);
 }
 
 .credits-blocks .is-coral { background: #ff6b6b; }
@@ -1051,11 +1017,11 @@
   flex: none;
   width: 150px;
   aspect-ratio: 1;
-  padding: 28px;
+  padding: calc(var(--space-1) * 7);
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: var(--space-3);
   background: #231f20;
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
   rotate: 3deg;
@@ -1089,11 +1055,11 @@
   flex: none;
   width: 150px;
   aspect-ratio: 1;
-  padding: 28px;
+  padding: calc(var(--space-1) * 7);
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: var(--space-3);
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
   transition: rotate 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
@@ -1155,7 +1121,7 @@
 .credits-pengeby {
   background: linear-gradient(135deg, #0199fe, #08548c);
   rotate: -3deg;
-  padding: 18px;
+  padding: var(--space-4);
 }
 
 .credits-pixi {
@@ -1219,7 +1185,7 @@
 /* The cards slide in as they're scrolled to, like the frontpage's sections */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .credits-card,
+    .credits-grid > .card,
     .credits-library {
       animation: home-reveal linear both;
       animation-timeline: view();
@@ -1239,7 +1205,7 @@
 /* ---------- Credits: smaller screens ---------- */
 @media (max-width: 960px) {
   .credits-section {
-    padding-top: 88px;
+    padding-top: calc(var(--space-2) * 11);
   }
 
   .credits-grid {
@@ -1249,17 +1215,17 @@
 
 @media (max-width: 600px) {
   .credits-hero {
-    padding-top: 48px;
+    padding-top: calc(var(--space-6) * 2);
   }
 
   .credits-stickers {
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .credits-stickers li {
     width: 64px;
     height: 64px;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
   }
 
   .credits-stickers img {
@@ -1272,9 +1238,9 @@
   }
 
   .credits-library {
-    padding: 24px 20px;
+    padding: var(--space-6) var(--space-5);
     flex-direction: column;
     align-items: flex-start;
-    gap: 24px;
+    gap: var(--space-6);
   }
 }

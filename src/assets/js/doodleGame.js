@@ -831,7 +831,7 @@
                 const tick = document.createElement('span');
                 tick.className = 'doodle-player-tick';
                 tick.setAttribute('aria-hidden', 'true');
-                tick.textContent = '✓';
+                tick.classList.add('ui-check');
                 item.append(tick);
             }
             return item;
@@ -1057,7 +1057,7 @@
     function button(text, onClick, primary = false) {
         const element = document.createElement('button');
         element.type = 'button';
-        element.className = 'casino-btn' + (primary ? ' casino-btn-primary' : '');
+        element.className = 'btn btn-compact btn-game ' + (primary ? 'btn-primary' : 'btn-secondary');
         element.textContent = text;
         element.disabled = isBusy;
         element.addEventListener('click', onClick);

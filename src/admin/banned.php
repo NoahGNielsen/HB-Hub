@@ -115,7 +115,7 @@ $adminPictures = $db->query('SELECT b.bannedAvatarId, b.bannedAvatarType, b.bann
                 <h1>Admin panel</h1>
 
                 <!-- Add a picture -->
-                <section class="settings-card" id="add" aria-labelledby="admin-add-heading">
+                <section class="card settings-card" id="add" aria-labelledby="admin-add-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-add-heading">Add a banned picture</h2>
@@ -140,13 +140,13 @@ $adminPictures = $db->query('SELECT b.bannedAvatarId, b.bannedAvatarType, b.bann
                             <?php endif; ?>
                         </div>
                         <div class="settings-actions">
-                            <button type="submit" class="settings-btn settings-btn-primary">Add to banned pictures</button>
+                            <button type="submit" class="btn btn-compact btn-primary">Add to banned pictures</button>
                         </div>
                     </form>
                 </section>
 
                 <!-- The list -->
-                <section class="settings-card" id="list" aria-labelledby="admin-list-heading">
+                <section class="card settings-card" id="list" aria-labelledby="admin-list-heading">
                     <h2 id="admin-list-heading">Banned pictures</h2>
 
                     <?php if ($adminPictures === []): ?>
@@ -203,7 +203,7 @@ $adminPictures = $db->query('SELECT b.bannedAvatarId, b.bannedAvatarType, b.bann
                                           data-confirm="Remove this picture from the banned pictures? Accounts can upload it again without being banned.">
                                         <input type="hidden" name="action" value="remove">
                                         <input type="hidden" name="picture" value="<?= $pictureId ?>">
-                                        <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Remove</button>
+                                        <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Remove</button>
                                     </form>
                                 </li>
                             <?php endforeach; ?>
@@ -213,11 +213,11 @@ $adminPictures = $db->query('SELECT b.bannedAvatarId, b.bannedAvatarType, b.bann
                     <?php if ($adminPages > 1): ?>
                         <nav class="admin-pages" aria-label="Pages">
                             <?php if ($adminPage > 1): ?>
-                                <a class="settings-btn" href="/admin/banned<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/banned<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
                             <?php endif; ?>
                             <span class="admin-pages-text">Page <?= $adminPage ?> of <?= $adminPages ?></span>
                             <?php if ($adminPage < $adminPages): ?>
-                                <a class="settings-btn" href="/admin/banned?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/banned?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>

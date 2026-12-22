@@ -34,10 +34,10 @@ $ccState = ['current' => hbHubColorConnectCurrent($db, $userId), 'best' => (obje
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games color-connect" data-cc data-cc-state="<?= htmlspecialchars(json_encode($ccState)) ?>">
-        <a class="casino-back" href="/games/">&larr; Games</a>
+        <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <div class="casino-title-row">
             <h1>Color Connect</h1>
-            <a class="casino-btn" href="/games/color-connect/leaderboard" data-cc-leaderboard>Leaderboard</a>
+            <a class="btn btn-compact btn-game btn-secondary" href="/games/color-connect/leaderboard" data-cc-leaderboard>Leaderboard</a>
         </div>
         <p class="casino-intro">
             Join every pair of dots of the same colour with a line, without crossing the other lines, so the lines fill
@@ -65,7 +65,7 @@ $ccState = ['current' => hbHubColorConnectCurrent($db, $userId), 'best' => (obje
                     <div class="cc-board" role="grid" aria-label="Color Connect board" tabindex="0" data-cc-board></div>
                     <div class="cc-cover" data-cc-cover hidden>
                         <p data-cc-cover-text>Paused</p>
-                        <button type="button" class="casino-btn casino-btn-primary" data-cc-resume>Carry on</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-cc-resume>Carry on</button>
                     </div>
                 </div>
                 <p class="cc-message" role="status" data-cc-message></p>
@@ -84,47 +84,47 @@ $ccState = ['current' => hbHubColorConnectCurrent($db, $userId), 'best' => (obje
                 </dl>
                 <div class="cc-tools">
                     <button type="button" class="cc-tool" data-cc-tool="undo" aria-keyshortcuts="Control+Z">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+                        <?= hbHubIcon('undo') ?>
                         <span>Undo</span>
                     </button>
                     <button type="button" class="cc-tool" data-cc-tool="clear">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3"/></svg>
+                        <?= hbHubIcon('trash') ?>
                         <span>Clear</span>
                     </button>
                     <button type="button" class="cc-tool" data-cc-tool="hint">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+                        <?= hbHubIcon('hint') ?>
                         <span>Hint</span>
                     </button>
                     <button type="button" class="cc-tool" data-cc-tool="letters" aria-pressed="false">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L10 4l6 16 M6.5 14h7 M17 20v-6 M17 14a3 3 0 1 1 3 3"/></svg>
+                        <?= hbHubIcon('letters') ?>
                         <span>Letters <b class="cc-tool-state" data-cc-letters-state>off</b></span>
                     </button>
                 </div>
             </div>
         </div>
 
-        <section class="casino-card cc-result" aria-labelledby="cc-result-title" data-cc-result hidden>
+        <section class="card card-game cc-result" aria-labelledby="cc-result-title" data-cc-result hidden>
             <h2 id="cc-result-title">Solved!</h2>
             <p class="cc-result-text"><span data-cc-result-text></span> <a href="/games/color-connect/leaderboard" data-cc-result-board>See the leaderboard</a></p>
             <div class="casino-actions">
                 <?php foreach (HBHUB_COLOR_CONNECT_LEVELS as $info): ?>
-                    <button type="button" class="casino-btn<?= $info['key'] === 'medium' ? ' casino-btn-primary' : '' ?>" data-cc-new="<?= $info['key'] ?>">New <?= $info['name'] ?> game</button>
+                    <button type="button" class="btn btn-compact btn-game <?= $info['key'] === 'medium' ? 'btn-primary' : 'btn-secondary' ?>" data-cc-new="<?= $info['key'] ?>">New <?= $info['name'] ?> game</button>
                 <?php endforeach; ?>
             </div>
         </section>
 
-        <section class="casino-card casino-rules" aria-labelledby="cc-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="cc-rules-title">
             <h2 id="cc-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/colorConnect/rules.php'; ?>
         </section>
 
-        <dialog class="games-dialog" data-cc-confirm aria-labelledby="cc-confirm-title">
+        <dialog class="card games-dialog" data-cc-confirm aria-labelledby="cc-confirm-title">
             <form method="dialog">
                 <h2 id="cc-confirm-title">Start a new game?</h2>
                 <p data-cc-confirm-text>The game you're playing now will be gone.</p>
                 <div class="casino-actions">
-                    <button type="submit" class="casino-btn casino-btn-primary" value="yes">New game</button>
-                    <button type="submit" class="casino-btn" value="no">Keep playing</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-primary" value="yes">New game</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-secondary" value="no">Keep playing</button>
                 </div>
             </form>
         </dialog>

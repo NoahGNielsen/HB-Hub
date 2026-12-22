@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/icons.php';
+
 // One-off notifications shown on the next page, e.g. after logging in.
 // The cookie only holds a key, so it can't be used to show arbitrary text.
 
@@ -27,6 +29,8 @@ const HBHUB_TOASTS = [
     'lockedOut' => 'Too many wrong passwords or codes, so you have been logged out.',
     'accountDeleted' => 'Your account has been deleted. Goodbye!',
     'feedbackSent' => 'Thanks! Your feedback has been sent to the admins.',
+    // Ore Mining Inc. reloads right after a crash report is sent (games/spaceOreMiner/crash.php)
+    'minerCrashSent' => 'Thanks! The crash report was sent, so it can be looked into.',
     // The admin panel (admin/user.php, admin/chat.php, admin/banned.php, admin/feedback.php and admin/announcements.php)
     'adminSaved' => 'Saved.',
     'adminBanned' => 'The user has been banned.',
@@ -65,16 +69,41 @@ const HBHUB_TOASTS = [
     'adminChatDeleted' => 'The chat has been deleted.',
     'adminBannedPictureAdded' => 'The picture has been added to the banned pictures.',
     'adminBannedPictureRemoved' => 'The picture has been removed from the banned pictures.',
+    'adminFeedbackSeen' => 'The feedback has been marked as seen.',
     'adminFeedbackDone' => 'The feedback has been marked as done.',
     'adminFeedbackNew' => 'The feedback has been marked as new.',
     'adminFeedbackDeleted' => 'The feedback has been deleted.',
     'adminFeedbackReplied' => 'The feedback has been marked as done, and your reply has been sent to them.',
     'adminFeedbackReplyMissing' => 'Nothing was sent: write a reply of at most 500 characters.',
+    'adminFeedbackStarted' => 'The feedback is now in progress.',
+    'adminFeedbackStopped' => 'Nobody is on that feedback any more.',
+    'adminFeedbackMoved' => 'The feedback has been moved.',
+    'adminFeedbackTaken' => 'Nothing was changed: who works on it was changed by another admin in the meantime. Have a look at who is on it now.',
+    'adminFeedbackUnchanged' => 'Nothing was changed: that feedback was already dealt with or deleted.',
+    'adminFeedbackNoneSelected' => 'Nothing was moved: select some feedback first.',
+    'adminFeedbackBad' => 'Nothing was changed: something was missing. Reload the page and try again.',
+    'adminFolderNew' => 'The folder has been made.',
+    'adminFolderRenamed' => 'The folder has been renamed.',
+    'adminFolderMoved' => 'The folder has been moved.',
+    'adminFolderDeleted' => 'The folder has been deleted. Feedback that was in it moved up a folder.',
+    'adminFolderName' => 'Nothing was changed: a folder needs a name of at most 60 characters.', // HBHUB_FEEDBACK_FOLDER_NAME_MAX
+    'adminFolderTaken' => 'Nothing was changed: there is already a folder with that name there.',
+    'adminFolderGone' => 'Nothing was changed: that folder isn\'t there any more.',
+    'adminFolderDeep' => 'Nothing was changed: folders can only be 6 deep.', // HBHUB_FEEDBACK_FOLDER_DEPTH_MAX
+    'adminFolderInside' => 'Nothing was moved: a folder can\'t go inside itself.',
+    'adminFolderChanged' => 'Nothing was deleted: what\'s in the folder has changed since. Press Delete folder again to see what\'s in it now.',
+    'adminFolderMany' => 'Nothing was made: there are already 200 folders.', // HBHUB_FEEDBACK_FOLDERS_MAX
     'adminAnnouncementSent' => 'The announcement has been sent to every user.',
     'adminAnnouncementTextMissing' => 'Nothing was sent: write a message of at most 500 characters.',
     'adminAnnouncementBadLink' => 'Nothing was sent: the link has to be a page on HB Hub, starting with /.',
     'adminAnnouncementTakenBack' => 'The announcement has been taken back.',
     'adminCrashDeleted' => 'The crash report has been deleted.',
+    'adminCrashSeen' => 'The crash report has been marked as seen.',
+    'adminCrashNew' => 'The crash report has been marked as new.',
+    'adminWatchdogSeen' => 'The report has been marked as seen.',
+    'adminWatchdogNew' => 'The report has been marked as new.',
+    'adminWatchdogAllSeen' => 'Every report in the list has been marked as seen.',
+    'adminOverviewAllSeen' => 'All new feedback, browser errors and crash reports have been marked as seen.',
     'adminWatchdogCleared' => 'The browser error reports have been cleared from the list. The numbers at the top still count them.',
 ];
 
@@ -97,8 +126,8 @@ function hbHubRenderToast(): void
     $message = HBHUB_TOASTS[$_COOKIE[HBHUB_TOAST_COOKIE] ?? ''] ?? null;
     if ($message === null) return;
     ?>
-    <div class="toast toast-success" role="status">
-        <svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    <div class="card toast toast-success" role="status">
+        <?= hbHubIcon('check', 'toast-icon') ?>
         <p class="toast-message"><?= htmlspecialchars($message) ?></p>
         <div class="toast-timer"></div>
     </div>

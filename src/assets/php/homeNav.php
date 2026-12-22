@@ -15,6 +15,7 @@ if ($homeNavUser !== null && $homeNavSectionBase === '/') {
     $homeNavSectionBase = '/?home'; // or the frontpage would send them on to the chat
 }
 ?>
+<a class="skip-link" href="#main-content" lang="da">Spring til indhold</a>
 <header class="home-nav">
     <?php // The logo goes to the frontpage for visitors and to the chat for logged in users, who'd be sent there from the frontpage anyway ?>
     <a class="home-brand" href="<?= $homeNavUser !== null ? '/chat/' : '/' ?>" aria-label="<?= $homeNavUser !== null ? 'HB Hub, chat' : 'HB Hub, forside' ?>">
@@ -30,10 +31,10 @@ if ($homeNavUser !== null && $homeNavSectionBase === '/') {
     </nav>
     <div class="home-nav-actions">
         <?php if ($homeNavUser === null): ?>
-            <a class="home-btn home-btn-ghost" href="/login">Log ind</a>
-            <a class="home-btn home-btn-primary" href="/onboarding">Opret konto</a>
+            <a class="btn btn-pill btn-ghost" href="/login">Log ind</a>
+            <a class="btn btn-pill btn-primary" href="/onboarding">Opret konto</a>
         <?php else: ?>
-            <a class="home-btn home-btn-primary" href="/chat/">Åbn HB Hub</a>
+            <a class="btn btn-pill btn-primary" href="/chat/">Åbn HB Hub</a>
             <a class="home-avatar" href="/profile" aria-label="Din profil" title="Din profil">
                 <?php if ($homeNavAvatarSrc !== null): ?>
                     <img src="<?= htmlspecialchars($homeNavAvatarSrc) ?>" alt="">

@@ -15,10 +15,11 @@
   --miner-shard: #ff9ee6; /* Star Shards, with --miner-diamond for their shimmer */
   --miner-milky: #6fb7ff; /* the Milky Way */
   --miner-bounce: #ff7ad9; /* the Big Bounce */
-  --miner-gap: 16px;
+  --miner-gap: var(--space-4);
   max-width: 1180px;
   margin: 0 auto;
   padding-block: var(--miner-gap);
+  --on-view: #14091f; /* text on the view's colour */
 }
 
 /* The Ore view fills the screen exactly, like the chat: the asteroid stays where it is and only the store scrolls.
@@ -47,8 +48,8 @@
    buttons */
 .miner > .casino-back,
 .miner > .home-crumbs {
-  margin-bottom: 2px;
-  font-size: 0.9rem;
+  margin-bottom: var(--space-0-5);
+  font-size: var(--font-4);
 }
 
 .miner .casino-title-row {
@@ -56,11 +57,11 @@
 }
 
 .miner .casino-title-row h1 {
-  font-size: 1.6rem;
+  font-size: var(--font-8);
 }
 
 .miner-title-icon {
-  font-size: 1.15rem;
+  font-size: var(--font-6);
 }
 
 .miner-title-actions {
@@ -68,25 +69,22 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .miner-title-btn {
-  height: 38px;
-  padding: 0 12px;
-  font-size: 0.95rem;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  height: var(--space-10);
+  padding: 0 var(--space-3);
+  font-size: var(--font-4);
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
 .miner-title-count {
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: var(--space-px) var(--space-2);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--miner-gold) 22%, transparent);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -95,18 +93,18 @@
    matters on top, Project Starbound and Anomalies under them, and the Shard Shop and Skins under those; the
    leaderboard has one. */
 .miner-menu {
-  margin: 8px 0 12px;
-  padding: 4px;
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-1);
   display: flex;
-  gap: 4px;
-  border-radius: 14px;
-  background: var(--secondary);
+  gap: var(--space-1);
+  border-radius: var(--radius-md);
 }
 
 .miner-menus {
-  margin: 8px 0 12px;
+  margin: var(--space-2) 0 var(--space-3);
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
 }
 
 .miner-menus .miner-menu {
@@ -118,17 +116,13 @@
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 10px;
-  color: inherit;
+  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  border-radius: var(--radius-sm);
   font-weight: 700;
-  text-decoration: none;
   opacity: 0.7;
   transition: background 0.15s, opacity 0.15s;
+  border: 0;
 }
 
 .miner-menu-link.is-darkMatter {
@@ -174,20 +168,10 @@
   opacity: 1;
 }
 
-.miner-menu-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .miner-menu-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* "Project " in front of Starbound, only where the menu is a column with room for it (below) */
-.miner-menu-long {
-  display: none;
 }
 
 .miner-menu-count {
@@ -231,13 +215,13 @@
   min-width: 0;
 }
 
-@media (min-width: 861px) {
+@media (width > 960px) {
   .casino.miner {
     max-width: 1380px;
   }
 
   .miner-body {
-    margin-top: 10px;
+    margin-top: var(--space-2);
     flex-direction: row;
     align-items: flex-start;
     gap: var(--miner-gap);
@@ -262,17 +246,13 @@
     flex-direction: column;
   }
 
-  .miner-menu-long {
-    display: inline;
-  }
-
   /* The name with the amount under it, so long numbers fit */
   .miner-menus .miner-menu-link {
     flex: none;
-    padding: 9px 14px;
+    padding: var(--space-2) var(--space-3);
     flex-direction: column;
     align-items: flex-start;
-    gap: 1px;
+    gap: var(--space-px);
   }
 
   .miner-menus .miner-menu-text,
@@ -284,7 +264,7 @@
   }
 
   .miner-menus .miner-menu-count {
-    font-size: 0.9rem;
+    font-size: var(--font-4);
   }
 
   .miner-menus .miner-menu-news {
@@ -296,12 +276,9 @@
 
 /* The sound button: the speaker with waves when on, crossed out when off */
 .miner-sound {
-  width: 38px;
-  height: 38px;
+  width: var(--space-10);
+  height: var(--space-10);
   padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .miner-sound-icon {
@@ -338,8 +315,8 @@
   margin-right: 12px;
   padding: 2px 8px;
   border-radius: 6px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--white);
   font-size: 0.75rem;
   font-style: normal;
   font-weight: 800;
@@ -622,9 +599,8 @@
   transform: scale(0.95);
 }
 
-/* No focus ring: after a click, pressing any key makes the browser show it, and Space mines from anywhere anyway */
 .miner-asteroid:focus-visible {
-  outline: none;
+  outline-offset: var(--space-1);
 }
 
 .miner-asteroid:disabled {
@@ -2067,8 +2043,8 @@
 }
 
 .miner-store::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
-  border-radius: 999px;
+  border: calc(var(--space-1) - var(--space-px)) solid transparent;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 22%, transparent) padding-box;
 }
 
@@ -2085,21 +2061,21 @@
 }
 
 .miner-store-part + .miner-store-part {
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 .miner-store-head {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .miner-store-title {
-  margin: 0 0 10px;
-  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
 }
 
 .miner-store-head .miner-store-title {
@@ -2116,33 +2092,23 @@
   flex: 1 1 auto;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .miner-amounts {
   margin-left: auto;
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .miner-amount {
-  padding: 6px 12px;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
   font-weight: 700;
-  cursor: pointer;
 }
 
 .miner-amount.is-active {
   border-color: var(--accent);
-}
-
-.miner-amount:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 /* Upgrade cards (the Dark Matter and Antimatter ones are .miner-perk, further down) */
@@ -2151,27 +2117,23 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .miner-upgrade {
   width: 100%;
   height: 100%;
-  padding: 10px 12px;
-  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 10px;
-  row-gap: 2px;
+  column-gap: var(--space-2);
+  row-gap: var(--space-0-5);
   align-content: start;
-  border: 2px solid transparent;
-  border-radius: 12px;
+  border: var(--space-0-5) solid transparent;
+  border-radius: var(--radius-md);
   background: var(--background);
-  color: var(--text);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
   opacity: 0.55;
   transition: opacity 0.2s, border-color 0.2s, transform 0.08s;
 }
@@ -2185,16 +2147,11 @@
   transform: translateY(-2px);
 }
 
-.miner-upgrade:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .miner-upgrade-icon {
   grid-row: span 3;
   align-self: start;
-  margin-top: 2px;
-  font-size: 1.6rem;
+  margin-top: var(--space-0-5);
+  font-size: var(--font-8);
 }
 
 /* A building's own upgrades show the building, with a little ×2 in the corner */
@@ -2222,12 +2179,12 @@
 
 .miner-upgrade-cost {
   color: var(--accent);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 700;
 }
 
 .miner-upgrade-text {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.35;
   opacity: 0.8;
 }
@@ -2249,7 +2206,7 @@
   .miner-upgrades {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     grid-auto-rows: calc(2.25rem + 18px); /* the name's and the price's lines, the gap between, the padding and the border */
-    gap: 6px;
+    gap: var(--space-1);
   }
 
   .miner-upgrades > li {
@@ -2257,8 +2214,8 @@
   }
 
   .miner-upgrade {
-    padding: 6px 10px;
-    column-gap: 8px;
+    padding: var(--space-1) var(--space-2);
+    column-gap: var(--space-2);
     align-content: center;
   }
 
@@ -2266,7 +2223,7 @@
     grid-row: span 2;
     align-self: center;
     margin-top: 0;
-    font-size: 1.4rem;
+    font-size: var(--font-8);
   }
 
   .miner-upgrade-name {
@@ -2277,7 +2234,7 @@
   }
 
   .miner-upgrade-cost {
-    font-size: 0.8rem;
+    font-size: var(--font-2);
     line-height: 1rem;
   }
 
@@ -2314,7 +2271,7 @@
     grid-column: 1 / -1;
     width: auto;
     height: auto;
-    margin-top: 4px;
+    margin-top: var(--space-1);
     overflow: visible;
     clip-path: none;
     white-space: normal;
@@ -2339,17 +2296,14 @@
 
 .miner-upgrades-more {
   width: 100%;
-  margin-top: 6px;
-  padding: 4px 10px;
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text) 6%, transparent);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 700;
   opacity: 0.75;
-  cursor: pointer;
   transition: opacity 0.2s, background-color 0.2s;
 }
 
@@ -2358,36 +2312,27 @@
   opacity: 1;
 }
 
-.miner-upgrades-more:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 /* Building rows */
 .miner-buildings {
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
   list-style: none;
 }
 
 .miner-building {
   width: 100%;
-  padding: 10px 14px;
-  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  border: 2px solid transparent;
-  border-radius: 12px;
+  gap: var(--space-3);
+  border: var(--space-0-5) solid transparent;
+  border-radius: var(--radius-md);
   background: var(--background);
-  color: var(--text);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
   opacity: 0.55;
   transition: opacity 0.2s, border-color 0.2s;
 }
@@ -2401,11 +2346,6 @@
   background: color-mix(in srgb, var(--text) 6%, var(--background));
 }
 
-.miner-building:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 /* The number key that buys a building, in its top left corner. Left out where there's no keyboard to speak of. */
 .miner-building {
   position: relative;
@@ -2416,12 +2356,12 @@
   top: 4px;
   left: 6px;
   min-width: 1.4em;
-  padding: 0 3px;
+  padding: 0 var(--space-0-5);
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 4px;
+  border: var(--space-px) solid color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: var(--radius-xs);
   font: inherit;
-  font-size: 0.7rem;
+  font-size: var(--font-1);
   font-weight: 700;
   line-height: 1.4;
   text-align: center;
@@ -2438,20 +2378,20 @@
 /* The Long-Range Hot Keys and Auto Buy switches, lit up like the amount picked when they're on */
 .miner-key-switch,
 .miner-auto-switch {
-  padding-inline: 10px;
+  padding-inline: var(--space-2);
 }
 
 .miner-hot-keys kbd {
-  padding: 0 5px;
-  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 4px;
+  padding: 0 var(--space-1);
+  border: var(--space-px) solid color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: var(--radius-xs);
   font: inherit;
-  font-size: 0.85em;
+  font-size: var(--font-relative-caption);
   font-weight: 700;
 }
 
 .miner-building.is-mystery {
-  border: 2px dashed color-mix(in srgb, var(--text) 25%, transparent);
+  border: var(--space-0-5) dashed color-mix(in srgb, var(--text) 25%, transparent);
   cursor: default;
   opacity: 0.4;
 }
@@ -2459,13 +2399,13 @@
 .miner-building-icon {
   display: flex;
   justify-content: center;
-  font-size: 2.1rem;
+  font-size: var(--font-9);
 }
 
 .miner-building-main {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   min-width: 0;
 }
 
@@ -2475,18 +2415,18 @@
 
 .miner-building-cost {
   color: var(--accent);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .miner-building-info {
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   opacity: 0.75;
 }
 
 .miner-building-owned {
-  font-size: 1.8rem;
+  font-size: var(--font-9);
   font-weight: 800;
   opacity: 0.85;
   font-variant-numeric: tabular-nums;
@@ -2494,31 +2434,31 @@
 
 .miner-achievement-count {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--font-7);
   font-weight: 800;
 }
 
 .miner-numbers {
-  margin: 16px 0;
+  margin: var(--space-4) 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .miner-numbers div {
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: var(--space-3) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
 .miner-numbers dt {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   opacity: 0.7;
 }
 
 .miner-numbers dd {
-  margin: 4px 0 0;
-  font-size: 1.2rem;
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-7);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -2533,7 +2473,6 @@
   --view: var(--miner-dark);
   --view-2: #4de3ff;
   --spin: 1; /* how fast the picture goes */
-  --on-view: #14091f; /* text on the view's colour */
 }
 
 .miner-prestige.is-anti {
@@ -2551,13 +2490,12 @@
 }
 
 .miner-prestige-hero {
-  padding: 28px;
+  padding: var(--space-6);
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   align-items: center;
-  gap: 32px;
-  border: 1px solid color-mix(in srgb, var(--view) 35%, transparent);
-  border-radius: 16px;
+  gap: var(--space-8);
+  border: var(--space-px) solid color-mix(in srgb, var(--view) 35%, transparent);
   background:
     radial-gradient(1px 1px at 8% 14%, #fff 50%, transparent 51%),
     radial-gradient(1px 1px at 46% 10%, #fff 50%, transparent 51%),
@@ -3174,14 +3112,14 @@
   outline-offset: 1px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .miner-prestige.is-engine .miner-prestige-hero {
     grid-template-columns: 180px minmax(0, 1fr);
   }
 }
 
 /* Phones: the rocket on top, the stage under it */
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .miner-prestige.is-engine .miner-prestige-hero {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3207,14 +3145,13 @@
 .miner-engine-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .miner-engine-card {
   min-width: 0;
-  padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--view) 14%, transparent);
-  border-radius: 16px;
+  padding: var(--space-4);
+  border: var(--space-px) solid color-mix(in srgb, var(--view) 14%, transparent);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--view) 6%, transparent), transparent 120px),
     var(--background);
@@ -3225,10 +3162,10 @@
 }
 
 .miner-engine-head {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .miner-engine-head-icon,
@@ -3238,7 +3175,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--view) 28%, transparent), color-mix(in srgb, var(--view) 8%, transparent) 70%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--view) 40%, transparent);
 }
@@ -3248,7 +3185,7 @@
 .miner-engine-head-icon {
   width: 44px;
   height: 44px;
-  padding: 8px;
+  padding: var(--space-2);
   box-sizing: border-box;
 }
 
@@ -3259,12 +3196,12 @@
 
 .miner-engine-card .miner-store-title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--font-6);
 }
 
 .miner-engine-sub {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-3);
   opacity: 0.7;
 }
 
@@ -3276,11 +3213,11 @@
 .miner-engine-chip {
   margin: 0;
   flex: none;
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--view) 14%, transparent);
   color: var(--view);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3298,34 +3235,34 @@
 
 /* Why nothing can be given right now (a guest, in an Anomaly, waiting on a lock) */
 .miner-engine-note {
-  margin: 0 0 14px;
-  padding: 10px 14px;
-  border-left: 3px solid var(--view);
-  border-radius: 10px;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: calc(var(--space-1) - var(--space-px)) solid var(--view);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--view) 10%, transparent);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   line-height: 1.45;
 }
 
 /* A line of small print (the Anomalies and Shard Shop use it too) */
 .miner-engine-small {
-  margin: 6px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-3);
   line-height: 1.45;
   opacity: 0.75;
 }
 
 .miner-engine-card .miner-engine-small {
-  margin-top: 10px;
-  font-size: 0.8rem;
+  margin-top: var(--space-2);
+  font-size: var(--font-2);
   opacity: 0.65;
 }
 
 .miner-engine-more {
-  margin-top: 12px;
+  margin-top: var(--space-3);
   display: inline-block;
   color: var(--view);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 700;
   text-decoration: none;
 }
@@ -3338,18 +3275,18 @@
 .miner-engine-gives {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .miner-engine-give {
   --view: var(--miner-engine);
   --view-2: #ffe08a;
-  padding: 16px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  border: 1px solid color-mix(in srgb, var(--view) 22%, transparent);
-  border-radius: 14px;
+  gap: var(--space-3);
+  border: var(--space-px) solid color-mix(in srgb, var(--view) 22%, transparent);
+  border-radius: var(--radius-md);
   background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--view) 12%, transparent), transparent 60%),
     color-mix(in srgb, var(--text) 3%, transparent);
 }
@@ -3366,13 +3303,13 @@
 .miner-engine-give-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .miner-engine-give-icon {
   width: 52px;
   height: 52px;
-  padding: 9px;
+  padding: var(--space-2);
   box-sizing: border-box;
 }
 
@@ -3382,8 +3319,8 @@
 }
 
 .miner-engine-give-price {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-3);
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
@@ -3395,11 +3332,11 @@
 
 .miner-engine-give-btn {
   width: 100%;
-  padding: 10px 18px;
+  padding: var(--space-2) var(--space-4);
 }
 
 .miner-engine-give-btn .miner-prestige-btn-text {
-  font-size: 1.05rem;
+  font-size: var(--font-5);
 }
 
 /* Today's parts from ore: a dot each, lit for the ones given */
@@ -3407,7 +3344,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
   min-height: 34px;
 }
 
@@ -3416,14 +3353,14 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1);
   list-style: none;
 }
 
 .miner-engine-slot {
   width: 14px;
   height: 14px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--view) 14%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--view) 45%, transparent);
 }
@@ -3434,7 +3371,7 @@
 }
 
 .miner-engine-slot-text {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
@@ -3443,7 +3380,7 @@
 .miner-engine-stepper {
   display: flex;
   align-items: stretch;
-  gap: 6px;
+  gap: var(--space-1);
   min-height: 34px;
 }
 
@@ -3453,16 +3390,10 @@
   display: flex;
 }
 
-.miner-engine-count input {
-  width: 100%;
+.miner-engine-count .input {
   min-width: 0;
-  padding: 6px 10px;
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--view) 30%, transparent);
-  border-radius: 10px;
+  border: var(--space-px) solid color-mix(in srgb, var(--view) 30%, transparent);
   background: color-mix(in srgb, var(--text) 5%, transparent);
-  color: var(--text);
-  font: inherit;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -3476,37 +3407,31 @@
   margin: 0;
 }
 
-.miner-engine-count input:focus-visible {
-  outline: 2px solid var(--view);
-  outline-offset: 1px;
+.miner-engine-count input:focus-visible,
+.miner-engine-step:focus-visible,
+.miner-stack-pick:focus-visible {
+  outline-color: var(--view);
+  outline-offset: var(--space-px);
 }
 
 .miner-engine-step {
-  min-width: 38px;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--view) 30%, transparent);
-  border-radius: 10px;
+  min-width: var(--space-10);
+  padding: 0 var(--space-2);
+  border: var(--space-px) solid color-mix(in srgb, var(--view) 30%, transparent);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--view) 10%, transparent);
-  color: var(--text);
-  font: inherit;
-  font-size: 1.1rem;
+  font-size: var(--font-6);
   font-weight: 800;
   line-height: 1;
-  cursor: pointer;
 }
 
 .miner-engine-step.is-max {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   letter-spacing: 0.04em;
 }
 
 .miner-engine-step:hover:not(:disabled) {
   background: color-mix(in srgb, var(--view) 22%, transparent);
-}
-
-.miner-engine-step:focus-visible {
-  outline: 2px solid var(--view);
-  outline-offset: 1px;
 }
 
 .miner-engine-step:disabled {
@@ -3524,13 +3449,13 @@
 }
 
 .miner-shift {
-  padding: 10px 0;
+  padding: var(--space-2) 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
-  font-size: 0.92rem;
+  gap: var(--space-1) var(--space-3);
+  border-bottom: var(--space-px) solid color-mix(in srgb, var(--text) 8%, transparent);
+  font-size: var(--font-4);
 }
 
 .miner-shift:first-child {
@@ -3545,7 +3470,7 @@
   grid-row: span 2;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   font-size: 1.25rem;
 }
 
@@ -3556,11 +3481,11 @@
 /* "Hard · 30 parts" after a hard Shift's name */
 .miner-shift-hard {
   display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: var(--space-px) var(--space-2);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--view) 18%, transparent);
   color: var(--view);
-  font-size: 0.7rem;
+  font-size: var(--font-1);
   font-weight: 700;
   white-space: nowrap;
   vertical-align: 1px;
@@ -3572,7 +3497,7 @@
 }
 
 .miner-shift-count {
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3597,15 +3522,13 @@
 .miner-shift-swap {
   grid-column: 2 / -1;
   justify-self: start;
-  padding: 3px 12px;
-  border: 1px solid color-mix(in srgb, var(--view) 40%, transparent);
-  border-radius: 999px;
+  padding: var(--space-0-5) var(--space-3);
+  border: var(--space-px) solid color-mix(in srgb, var(--view) 40%, transparent);
+  border-radius: var(--radius-full);
   background: none;
   color: var(--view);
-  font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--font-2);
   font-weight: 700;
-  cursor: pointer;
 }
 
 .miner-shift-swap:hover {
@@ -3615,18 +3538,18 @@
 /* Top contributors: a rank (gold, silver and bronze medals for the first three), the name and the parts, and a thin bar
    under them for how much that is next to the most (--share) */
 .miner-engine-row {
-  padding: 8px 0;
+  padding: var(--space-2) 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 10px;
-  font-size: 0.92rem;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--font-4);
 }
 
 .miner-engine-row.is-you {
-  margin-inline: -8px;
-  padding-inline: 8px;
-  border-radius: 10px;
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--view) 10%, transparent);
 }
 
@@ -3638,7 +3561,7 @@
   place-items: center;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px var(--medal);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -3659,12 +3582,12 @@
 }
 
 .miner-engine-you {
-  margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
+  margin-left: var(--space-1);
+  padding: var(--space-px) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--view);
   color: var(--on-view);
-  font-size: 0.7rem;
+  font-size: var(--font-1);
   font-weight: 800;
   vertical-align: 1px;
 }
@@ -3677,13 +3600,13 @@
 .miner-engine-share {
   grid-column: 2 / -1;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: linear-gradient(90deg, var(--view) var(--share, 0%), color-mix(in srgb, var(--text) 8%, transparent) 0);
 }
 
 .miner-engine-empty {
-  padding: 8px 0;
-  font-size: 0.9rem;
+  padding: var(--space-2) 0;
+  font-size: var(--font-4);
   opacity: 0.7;
 }
 
@@ -3695,11 +3618,11 @@
 }
 
 .miner-engine-feed-row {
-  padding: 8px 0;
+  padding: var(--space-2) 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  gap: var(--space-3);
+  border-bottom: var(--space-px) solid color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 .miner-engine-feed-row:last-child {
@@ -3709,7 +3632,7 @@
 .miner-engine-feed-icon {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   font-size: 1.25rem;
 }
 
@@ -3728,20 +3651,20 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 2px 8px;
-  font-size: 0.92rem;
+  gap: var(--space-0-5) var(--space-2);
+  font-size: var(--font-4);
 }
 
 .miner-engine-gain {
   color: var(--view);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .miner-engine-what {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-2);
   opacity: 0.7;
 }
 
@@ -3749,16 +3672,16 @@
 .miner-engine-hall {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .miner-engine-hall-row {
-  padding: 12px 14px;
+  padding: var(--space-3) var(--space-3);
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  border: 1px solid color-mix(in srgb, var(--miner-gold) 25%, transparent);
-  border-radius: 12px;
+  gap: var(--space-3);
+  border: var(--space-px) solid color-mix(in srgb, var(--miner-gold) 25%, transparent);
+  border-radius: var(--radius-md);
   background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--miner-gold) 10%, transparent), transparent 60%);
 }
 
@@ -3784,10 +3707,10 @@
 }
 
 .miner-engine-hall-stats {
-  margin: 6px 0 0;
+  margin: var(--space-1) 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 /* The stages: a folding block per section, with its letter, name, a bar of its stages done and the count on the
@@ -3795,12 +3718,12 @@
    what it costs or when it was done, its perk and its lock. */
 .miner-engine-stages {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .miner-engine-part {
-  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  border-radius: 12px;
+  border: var(--space-px) solid color-mix(in srgb, var(--text) 10%, transparent);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
@@ -3814,11 +3737,11 @@
 }
 
 .miner-engine-part-head {
-  padding: 10px 14px;
+  padding: var(--space-2) var(--space-3);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(60px, 160px) auto auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   cursor: pointer;
   list-style: none;
 }
@@ -3832,8 +3755,8 @@
   content: '';
   width: 8px;
   height: 8px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
+  border-right: var(--space-0-5) solid currentColor;
+  border-bottom: var(--space-0-5) solid currentColor;
   transform: rotate(-45deg);
   opacity: 0.5;
   transition: transform 0.2s;
@@ -3844,9 +3767,9 @@
 }
 
 .miner-engine-part-head:focus-visible {
-  outline: 2px solid var(--view);
-  outline-offset: -2px;
-  border-radius: 12px;
+  outline-color: var(--view);
+  outline-offset: calc(-1 * var(--space-0-5));
+  border-radius: var(--radius-md);
 }
 
 .miner-engine-part-letter {
@@ -3854,7 +3777,7 @@
   height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--view) 14%, transparent);
   color: var(--view);
   font-weight: 800;
@@ -3871,13 +3794,13 @@
 
 .miner-engine-part-bar {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: linear-gradient(90deg, var(--view) var(--progress, 0%), color-mix(in srgb, var(--text) 10%, transparent) 0);
 }
 
 .miner-engine-part-count {
   min-width: 3.5em;
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -3891,16 +3814,16 @@
 
 .miner-engine-stage-list {
   margin: 0;
-  padding: 0 14px 12px;
+  padding: 0 var(--space-3) var(--space-3);
   list-style: none;
 }
 
 .miner-engine-stage {
-  padding: 10px 0;
+  padding: var(--space-2) 0;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+  gap: var(--space-3);
+  border-top: var(--space-px) solid color-mix(in srgb, var(--text) 7%, transparent);
 }
 
 .miner-engine-stage-number {
@@ -3911,7 +3834,7 @@
   place-items: center;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
@@ -3941,7 +3864,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 2px 10px;
+  gap: var(--space-0-5) var(--space-2);
 }
 
 .miner-engine-stage-name {
@@ -3953,15 +3876,15 @@
 }
 
 .miner-engine-stage-cost {
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
 }
 
 .miner-engine-stage-perk,
 .miner-engine-stage-lock {
-  margin: 3px 0 0;
-  font-size: 0.88rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-4);
   line-height: 1.4;
 }
 
@@ -3973,8 +3896,8 @@
 .miner-engine-stage-lock {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: var(--space-1);
+  font-size: var(--font-2);
   opacity: 0.65;
 }
 
@@ -3984,9 +3907,9 @@
 
 /* Its part pointed at on the rocket (or the stage itself pointed at), and flashing once its part was clicked */
 .miner-engine-stage.is-picked {
-  margin-inline: -8px;
-  padding-inline: 8px;
-  border-radius: 10px;
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--view) 10%, transparent);
 }
 
@@ -3999,7 +3922,7 @@
 }
 
 /* Smaller screens: two boxes to a row, the Shifts across the top of them; then one */
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
   .miner-engine-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -4009,18 +3932,18 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .miner-engine-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .miner-engine-card {
-    padding: 14px;
+    padding: var(--space-3);
   }
 
   .miner-engine-part-head {
     grid-template-columns: auto minmax(0, 1fr) auto auto;
-    gap: 10px;
+    gap: var(--space-2);
   }
 
   .miner-engine-part-bar {
@@ -4149,7 +4072,7 @@
 
 .miner-prestige.is-anomaly .miner-art-bit.is-3 {
   --at: 600% 640%;
-  background: #fff;
+  background: var(--white);
   animation-delay: calc(-0.16s / var(--spin));
 }
 
@@ -4190,7 +4113,7 @@
 .miner-anomaly-tiers {
   grid-column: 1 / -1;
   display: grid;
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .miner-anomaly-weekly,
@@ -4203,11 +4126,11 @@
    boxes' buttons line up */
 .miner-anomaly-actions {
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: var(--space-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .miner-anomaly-actions .miner-engine-more {
@@ -4216,11 +4139,11 @@
 
 /* The hero's row of every badge, small, lit once finished (the big ones are on the cards) */
 .miner-anomaly-badges {
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1);
   list-style: none;
 }
 
@@ -4248,14 +4171,14 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .miner-anomaly-rule {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .miner-anomaly-rule-icon,
@@ -4263,7 +4186,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--view) 14%, transparent);
   color: var(--view);
 }
@@ -4284,29 +4207,29 @@
 }
 
 .miner-anomaly-rule-text {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-3);
   line-height: 1.45;
   opacity: 0.8;
 }
 
 /* The numbers (anomalyStats()): goal, parts, Afterglow and best time, a little tile each, four to a row while they fit */
 .miner-anomaly-stats {
-  margin: 14px 0 0;
+  margin: var(--space-3) 0 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .miner-anomaly-stat {
   min-width: 0;
-  padding: 7px 10px;
-  border-radius: 10px;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
 .miner-anomaly-stat dt {
-  font-size: 0.7rem;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -4314,8 +4237,8 @@
 }
 
 .miner-anomaly-stat dd {
-  margin: 2px 0 0;
-  font-size: 0.9rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-4);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -4325,30 +4248,26 @@
 .miner-stack-picks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .miner-stack-pick {
   min-width: 0;
-  padding: 6px 10px 6px 6px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
   display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
-  border-radius: 12px;
+  gap: var(--space-2);
+  border: var(--space-px) solid color-mix(in srgb, var(--text) 12%, transparent);
   background: color-mix(in srgb, var(--text) 2%, transparent);
-  color: inherit;
-  font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--font-4);
   text-align: left;
-  cursor: pointer;
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  justify-content: flex-start;
 }
 
 .miner-stack-pick-icon {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .miner-stack-pick-icon .miner-icon {
@@ -4363,11 +4282,6 @@
 
 .miner-stack-pick:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--view) 50%, transparent);
-}
-
-.miner-stack-pick:focus-visible {
-  outline: 2px solid var(--view);
-  outline-offset: 1px;
 }
 
 .miner-stack-pick[aria-pressed="true"] {
@@ -4388,7 +4302,7 @@
 }
 
 .miner-anomaly-stack .miner-engine-note {
-  margin: 14px 0 0;
+  margin: var(--space-3) 0 0;
 }
 
 /* A tier's box: its numeral on a tile in the head, then its Anomalies as cards, as many to a row as fit. Locked, the
@@ -4399,19 +4313,19 @@
   height: 44px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--view) 28%, transparent), color-mix(in srgb, var(--view) 8%, transparent) 70%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--view) 40%, transparent);
   color: var(--view);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.1rem;
+  font-size: var(--font-6);
   font-weight: 700;
 }
 
 .miner-anomaly-lock {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .miner-anomaly-lock-icon {
@@ -4429,7 +4343,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: 10px;
+  gap: var(--space-2);
   list-style: none;
 }
 
@@ -4437,11 +4351,11 @@
    buttons in a row line up) */
 .miner-anomaly {
   min-width: 0;
-  padding: 14px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  border-radius: 14px;
+  border: var(--space-px) solid color-mix(in srgb, var(--text) 10%, transparent);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
@@ -4464,7 +4378,7 @@
 .miner-anomaly-top {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .miner-anomaly-head {
@@ -4477,8 +4391,8 @@
 }
 
 .miner-anomaly-state {
-  margin: 1px 0 0;
-  font-size: 0.8rem;
+  margin: var(--space-px) 0 0;
+  font-size: var(--font-2);
   font-weight: 700;
   opacity: 0.6;
 }
@@ -4491,14 +4405,14 @@
 }
 
 .miner-anomaly-text {
-  margin: 10px 0 0;
-  font-size: 0.88rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-4);
   line-height: 1.45;
   opacity: 0.85;
 }
 
 .miner-anomaly .miner-anomaly-stats {
-  margin-top: 12px;
+  margin-top: var(--space-3);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -4506,7 +4420,7 @@
 .miner-level-picker {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .miner-level-number {
@@ -4516,17 +4430,13 @@
 }
 
 .miner-level-step {
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
-  border-radius: 8px;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: var(--space-px) solid color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text) 6%, transparent);
-  color: inherit;
-  font: inherit;
   font-weight: 800;
   line-height: 1;
-  cursor: pointer;
 }
 
 .miner-level-step:hover:not(:disabled),
@@ -4541,34 +4451,32 @@
 }
 
 .miner-anomaly-new {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--view);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
-.miner-anomaly > .casino-btn {
+.miner-anomaly > .btn {
   margin-top: auto;
   width: 100%;
 }
 
 /* The space over the button (its margin-top: auto only pushes it down) */
 .miner-anomaly > :nth-last-child(2) {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3);
 }
 
 /* "Go again" on a finished Anomaly: dimmed (not as far as a disabled button) so the unfinished ones stand out, and
    lit up again when hovered or focused */
-.miner-anomaly .casino-btn.is-again:not(:disabled) {
-  opacity: 0.6;
+.miner-anomaly .btn.is-again:not(:disabled) {
   filter: saturate(0.35);
   transition: opacity 0.15s ease, filter 0.15s ease;
 }
 
-.miner-anomaly .casino-btn.is-again:not(:disabled):hover,
-.miner-anomaly .casino-btn.is-again:not(:disabled):focus-visible {
-  opacity: 1;
-  filter: brightness(1.08);
+.miner-anomaly .btn.is-again:not(:disabled):hover,
+.miner-anomaly .btn.is-again:not(:disabled):focus-visible {
+  filter: none;
 }
 
 /* The badge: grey until the Anomaly is finished, then lit in the view's colour */
@@ -4580,7 +4488,7 @@
   place-items: center;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border: var(--space-0-5) solid color-mix(in srgb, var(--text) 18%, transparent);
   filter: grayscale(1);
   opacity: 0.45;
 }
@@ -4604,17 +4512,17 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .miner-anomaly-saved {
-  padding: 12px 14px;
+  padding: var(--space-3);
   display: flex;
   align-items: center;
-  gap: 14px;
-  border: 1px solid color-mix(in srgb, var(--view) 30%, transparent);
-  border-radius: 14px;
+  gap: var(--space-3);
+  border: var(--space-px) solid color-mix(in srgb, var(--view) 30%, transparent);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--text) 2%, transparent);
 }
 
@@ -4622,7 +4530,7 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .miner-anomaly-saved-main .miner-anomaly-state {
@@ -4633,7 +4541,7 @@
 .miner-anomaly-saved-buttons {
   flex: none;
   display: flex;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 /* Smaller screens: one box to a row, and a saved Anomaly's buttons under it */
@@ -4643,7 +4551,7 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .miner-anomaly-saved {
     flex-wrap: wrap;
   }
@@ -4656,7 +4564,7 @@
     width: 100%;
   }
 
-  .miner-anomaly-saved-buttons .casino-btn {
+  .miner-anomaly-saved-buttons .btn {
     flex: 1;
   }
 
@@ -4670,11 +4578,11 @@
   --view: var(--miner-anomaly);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   margin: 0 0 var(--miner-gap);
-  padding: 8px 12px;
-  border: 1px solid var(--view);
-  border-radius: 12px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--space-px) solid var(--view);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--view) 12%, var(--background));
   box-shadow: 0 0 16px color-mix(in srgb, var(--view) 30%, transparent);
 }
@@ -4691,7 +4599,7 @@
 }
 
 /* On a phone, its two buttons go under the text */
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .miner-anomaly-banner {
     flex-wrap: wrap;
   }
@@ -4724,21 +4632,21 @@
 .miner-prestige-title {
   margin: 0;
   color: var(--view);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .miner-prestige-balance {
-  margin: 2px 0 0;
-  font-size: 1.15rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-6);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .miner-prestige-amount {
-  margin-right: 4px;
+  margin-right: var(--space-1);
   color: var(--view);
   font-size: 2.8rem;
   font-weight: 800;
@@ -4748,7 +4656,7 @@
 }
 
 .miner-prestige-bonus {
-  margin: 2px 0 0;
+  margin: var(--space-0-5) 0 0;
   opacity: 0.85;
 }
 
@@ -4758,14 +4666,14 @@
 }
 
 .miner-progress {
-  margin: 18px 0;
+  margin: var(--space-4) 0;
 }
 
 .miner-progress-bar {
   --progress: 0%; /* set by spaceOreMiner.js */
-  height: 12px;
+  height: var(--space-3);
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
@@ -4790,8 +4698,8 @@
 }
 
 .miner-progress-label {
-  margin: 6px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-3);
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
 }
@@ -4799,29 +4707,25 @@
 /* The Warp Jump or Big Crunch button, with what it would give under its name (left out while it can't be done) */
 .miner-prestige-btn {
   min-width: min(100%, 260px);
-  padding: 12px 24px;
-  display: inline-flex;
+  padding: var(--space-3) var(--space-6);
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  gap: var(--space-0-5);
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: linear-gradient(135deg, color-mix(in srgb, var(--view) 80%, #fff), var(--view) 55%, color-mix(in srgb, var(--view) 75%, #000));
   color: var(--on-view);
-  font: inherit;
-  cursor: pointer;
   box-shadow: 0 6px 24px color-mix(in srgb, var(--view) 40%, transparent);
   transition: transform 0.1s, filter 0.2s;
 }
 
 .miner-prestige-btn-text {
-  font-size: 1.2rem;
+  font-size: var(--font-7);
   font-weight: 800;
   letter-spacing: 0.02em;
 }
 
 .miner-prestige-btn-gain {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
@@ -4837,8 +4741,8 @@
 }
 
 .miner-prestige-btn:focus-visible {
-  outline: 2px solid var(--view);
-  outline-offset: 3px;
+  outline-color: var(--view);
+  outline-offset: calc(var(--space-1) - var(--space-px));
 }
 
 .miner-prestige-btn:disabled {
@@ -4846,6 +4750,7 @@
   color: color-mix(in srgb, var(--text) 50%, transparent);
   box-shadow: none;
   cursor: not-allowed;
+  opacity: 1;
 }
 
 .miner-prestige-btn:disabled .miner-prestige-btn-gain {
@@ -4865,11 +4770,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .miner-auto-prestige {
-  padding: 10px 14px;
+  padding: var(--space-2) var(--space-3);
 }
 
 .miner-auto-prestige.is-active {
@@ -4881,28 +4786,17 @@
 .miner-auto-times {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-weight: 700;
 }
 
-.miner-auto-times input {
+.miner-auto-times .input {
   width: 5em;
-  padding: 8px 8px;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
-}
-
-.miner-auto-times input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .miner-prestige-hint {
-  margin: 10px 0 0;
-  font-size: 0.9rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -4912,13 +4806,13 @@
 
 /* The Antimatter view before the first Warp Jump, in place of the jump's side */
 .miner-locked {
-  margin: 14px 0 0;
-  padding: 14px 16px;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;
-  gap: 12px;
-  border: 1px dashed color-mix(in srgb, var(--text) 25%, transparent);
-  border-radius: 12px;
+  gap: var(--space-3);
+  border: var(--space-px) dashed color-mix(in srgb, var(--text) 25%, transparent);
+  border-radius: var(--radius-md);
   line-height: 1.5;
   opacity: 0.85;
 }
@@ -4932,25 +4826,25 @@
    reads as text that belongs to the page rather than something to click; a faint line on each point's left keeps them
    apart. */
 .miner-prestige-facts {
-  margin: 18px 4px 28px;
+  margin: var(--space-4) var(--space-1) var(--space-6);
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 16px 24px;
+  gap: var(--space-4) var(--space-6);
   list-style: none;
 }
 
 .miner-prestige-fact {
   min-width: 0;
-  padding: 2px 0 2px 14px;
+  padding: var(--space-0-5) 0 var(--space-0-5) var(--space-3);
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  border-left: 1px solid color-mix(in srgb, var(--view) 35%, transparent);
+  gap: var(--space-2);
+  border-left: var(--space-px) solid color-mix(in srgb, var(--view) 35%, transparent);
 }
 
 .miner-prestige-fact-icon {
-  margin-top: 1px;
+  margin-top: var(--space-px);
   flex: none;
   color: var(--view);
   font-size: 1.15rem;
@@ -4959,34 +4853,34 @@
 .miner-prestige-fact-title {
   margin: 0;
   color: var(--view);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .miner-prestige-fact-text {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-3);
   line-height: 1.45;
   opacity: 0.8;
 }
 
 /* A line of how-to under a store's title (the skill tree's) */
 .miner-prestige-store-note {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-3);
   opacity: 0.75;
 }
 
 /* The shop has no facts, so its first list gets the room under the hero they'd have had */
 .miner-shop-first-title {
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 .miner-prestige-owned {
   margin: 0;
   color: var(--view);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -4998,25 +4892,22 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 10px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .miner-perk {
   width: 100%;
   height: 100%;
-  padding: 14px;
-  box-sizing: border-box;
+  padding: var(--space-3);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
-  column-gap: 12px;
-  row-gap: 4px;
-  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  border-radius: 14px;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  border: var(--space-px) solid color-mix(in srgb, var(--text) 10%, transparent);
+  border-radius: var(--radius-md);
   background: var(--background);
-  color: var(--text);
-  font: inherit;
   text-align: left;
   cursor: default;
   opacity: 0.6;
@@ -5030,9 +4921,9 @@
   height: 48px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--view) 14%, transparent);
-  font-size: 1.7rem;
+  font-size: var(--font-8);
 }
 
 .miner-perk-name {
@@ -5040,18 +4931,18 @@
 }
 
 .miner-perk-text {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.4;
   opacity: 0.75;
 }
 
 .miner-perk-cost {
   justify-self: start;
-  margin-top: 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
+  margin-top: var(--space-1);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 8%, transparent);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -5074,8 +4965,7 @@
 }
 
 .miner-perk:focus-visible {
-  outline: 2px solid var(--view);
-  outline-offset: 2px;
+  outline-color: var(--view);
 }
 
 .miner-perk.is-owned {
@@ -5188,16 +5078,13 @@
   position: relative;
   place-self: center;
   width: 74%;
-  aspect-ratio: 1;
-  padding: 0;
+  min-height: 0;
   display: grid;
   place-items: center;
-  border: 2px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border: var(--space-0-5) solid color-mix(in srgb, var(--text) 18%, transparent);
   border-radius: 30%;
   background: var(--secondary);
-  color: var(--text);
   font-size: calc(100cqi / var(--columns, 10) * 0.4);
-  cursor: pointer;
   opacity: 0.45;
   filter: grayscale(0.8);
   transition: opacity 0.2s, filter 0.2s, border-color 0.2s, background 0.2s, transform 0.1s;
@@ -5237,8 +5124,8 @@
 }
 
 .miner-skill:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
+  outline-width: calc(var(--space-1) - var(--space-px));
+  outline-offset: calc(var(--space-1) - var(--space-px));
 }
 
 /* The picked skill: a card over the tree beside it, where placeSkillInfo() puts it (left/top) */
@@ -5249,9 +5136,8 @@
   top: 0;
   left: 0;
   width: min(320px, 100%);
-  padding: 16px;
-  border: 1px solid color-mix(in srgb, var(--branch) 55%, transparent);
-  border-radius: 16px;
+  padding: var(--space-4);
+  border: var(--space-px) solid color-mix(in srgb, var(--branch) 55%, transparent);
   background: color-mix(in srgb, var(--branch) 8%, var(--background));
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.45), 0 0 18px color-mix(in srgb, var(--branch) 25%, transparent);
 }
@@ -5263,7 +5149,7 @@
 .miner-skill-info-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .miner-skill-info-title {
@@ -5273,9 +5159,9 @@
 
 .miner-skill-info-head .miner-popup-close {
   align-self: flex-start;
-  width: 30px;
-  height: 30px;
-  font-size: 1.3rem;
+  width: var(--space-8);
+  height: var(--space-8);
+  font-size: var(--font-7);
 }
 
 .miner-skill-info-box {
@@ -5284,33 +5170,33 @@
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--branch) 20%, transparent);
-  font-size: 2rem;
+  font-size: var(--font-9);
 }
 
 .miner-skill-info-name {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--font-6);
 }
 
 .miner-skill-info-branch {
-  margin: 2px 0 0;
+  margin: var(--space-0-5) 0 0;
   color: var(--branch);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .miner-skill-info-text {
-  margin: 14px 0 0;
+  margin: var(--space-3) 0 0;
   line-height: 1.5;
 }
 
 .miner-skill-info-needs {
-  margin: 8px 0 0;
-  font-size: 0.9rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -5327,7 +5213,7 @@
 .miner-skill-learn {
   --view: var(--branch);
   width: 100%;
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 /* Still says what it costs while there isn't enough */
@@ -5360,14 +5246,19 @@
   color: var(--view);
 }
 
-.miner-prestige-dialog .casino-btn-primary {
+.miner-prestige-dialog .btn-primary {
   background: var(--view);
-  color: #14091f;
+  color: var(--on-view);
+}
+
+.miner-prestige-dialog .btn-primary:hover:not(:disabled) {
+  background: var(--view);
+  filter: brightness(1.08);
 }
 
 /* After a crash: may the report be sent? What's in it is the report itself, in a box of its own that scrolls */
 .miner-crash-details {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .miner-crash-details summary {
@@ -5376,31 +5267,31 @@
 
 .miner-crash-json {
   max-height: 240px;
-  margin: 8px 0 0;
-  padding: 10px;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2);
   overflow: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: rgba(0, 0, 0, 0.25);
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   white-space: pre;
 }
 
 /* The popups: stats, achievements and how to play. The padding is on the inside, so a click on the dialog itself is
    always outside it (on the backdrop), which closes it. */
 .games-dialog.miner-popup {
-  width: min(760px, calc(100vw - 32px));
+  width: min(760px, calc(100vw - var(--space-8)));
   padding: 0;
 }
 
 .miner-popup-body {
-  padding: 24px;
+  padding: var(--space-6);
 }
 
 .miner-popup-head {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .miner-popup-head h2 {
@@ -5413,29 +5304,17 @@
 }
 
 .miner-popup-close {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  padding: 0;
-  display: grid;
-  place-items: center;
+  width: var(--space-10);
+  height: var(--space-10);
   border: none;
   border-radius: 50%;
   background: var(--background);
-  color: var(--text);
-  font: inherit;
-  font-size: 1.5rem;
+  font-size: var(--font-8);
   line-height: 1;
-  cursor: pointer;
 }
 
 .miner-popup-close:hover {
   background: color-mix(in srgb, var(--text) 10%, var(--background));
-}
-
-.miner-popup-close:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .miner-popup .miner-numbers {
@@ -5448,16 +5327,16 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .miner-achievement {
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 10px;
-  border-radius: 12px;
+  column-gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
   opacity: 0.45;
   filter: grayscale(1);
@@ -5471,7 +5350,7 @@
 
 .miner-achievement-icon {
   grid-row: span 2;
-  font-size: 1.5rem;
+  font-size: var(--font-8);
 }
 
 .miner-achievement-name {
@@ -5479,7 +5358,7 @@
 }
 
 .miner-achievement-text {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   opacity: 0.8;
 }
 
@@ -5503,7 +5382,7 @@
 }
 
 .miner-comet:focus-visible {
-  outline: 3px solid var(--accent);
+  outline-width: calc(var(--space-1) - var(--space-px));
 }
 
 .miner-comet-head {
@@ -5549,26 +5428,26 @@
 /* Messages in the corner */
 .miner-toasts {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: var(--space-4);
+  bottom: var(--space-4);
   z-index: 60;
-  width: min(360px, calc(100vw - 32px));
+  width: min(360px, calc(100vw - var(--space-8)));
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
   pointer-events: none;
 }
 
 .miner-toast {
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;
-  gap: 12px;
-  border-left: 4px solid var(--accent);
-  border-radius: 12px;
+  gap: var(--space-3);
+  border-left: var(--space-1) solid var(--accent);
+  border-radius: var(--radius-md);
   background: var(--nav-side-bg);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   line-height: 1.4;
@@ -5578,7 +5457,7 @@
 
 .miner-toast-icon {
   flex: none;
-  font-size: 1.7rem;
+  font-size: var(--font-8);
 }
 
 .miner-toast.is-achievement,
@@ -5629,10 +5508,45 @@
 }
 
 /* Under each other: the asteroid's card as small as it can be on top, the store under it taking the rest */
-@media (max-width: 860px) {
+@media (max-width: 960px) {
+  /* Let names wrap at spaces, then move whole tabs to the next line if needed. */
+  .miner-menu {
+    flex-wrap: wrap;
+  }
+
+  .miner-menu-link {
+    flex-basis: min-content;
+    flex-direction: column;
+    min-width: var(--target-min);
+    gap: var(--space-1);
+    padding: var(--space-1) 0;
+  }
+
+  .miner-menu-text {
+    overflow: visible;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .miner-menus .miner-menu-news {
+    top: 0;
+    right: 0;
+  }
+
+  /* Let the page grow on short screens so wrapped tabs never squeeze out the store. */
+  .casino.miner[data-view="ore"],
+  .miner[data-view="ore"] :is(.miner-body, .miner-stage, .miner-layout) {
+    min-height: min-content;
+  }
+
+  /* The store scrolls internally. Its full list must not set the page height. */
+  .miner-store {
+    contain: size;
+  }
+
   .miner-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(calc(3 * var(--target-min)), 1fr);
   }
 
   .miner-field {
@@ -5655,9 +5569,9 @@
   }
 
   .miner-prestige-hero {
-    padding: 22px;
+    padding: var(--space-5);
     grid-template-columns: 160px minmax(0, 1fr);
-    gap: 22px;
+    gap: var(--space-5);
   }
 
   /* The skill tree keeps its skills big enough to tap and scrolls sideways instead. Its width is the box's
@@ -5677,28 +5591,27 @@
    next to the numbers instead of under them */
 @media (max-width: 600px) {
   .casino.miner {
-    --miner-gap: 10px;
+    --miner-gap: var(--space-2);
   }
 
   .casino.miner[data-view="ore"] {
     height: calc(100dvh - var(--nav-top-h) - 68px); /* above the bottom bar */
-    min-height: 560px;
   }
 
   .miner h1 {
-    font-size: 1.5rem;
+    font-size: var(--font-8);
   }
 
   .miner-title-btn {
-    width: 42px;
-    height: 42px;
+    width: var(--target-min);
+    height: var(--target-min);
     padding: 0;
     justify-content: center;
   }
 
   .miner-sound {
-    width: 42px;
-    height: 42px;
+    width: var(--target-min);
+    height: var(--target-min);
   }
 
   .miner-title-label,
@@ -5712,12 +5625,10 @@
   }
 
   .miner-menu-link {
-    padding: 8px 6px;
-    gap: 4px;
-    font-size: 0.9rem;
+    font-size: var(--font-3);
   }
 
-  /* Four views don't fit with their numbers too, and each view shows its own anyway */
+  /* Each view already shows its own amount. */
   .miner-menu-count {
     display: none;
   }
@@ -5726,12 +5637,12 @@
     display: none;
   }
 
-  .miner .casino-card {
-    padding: 18px 14px;
+  .miner .card-game {
+    padding: var(--space-4) var(--space-3);
   }
 
   .miner-mine {
-    padding: 10px 12px;
+    padding: var(--space-2) var(--space-3);
     display: grid;
     grid-template-columns: 130px minmax(0, 1fr);
     grid-template-areas:
@@ -5741,7 +5652,7 @@
       "field buffs"
       "field save";
     align-content: center;
-    column-gap: 10px;
+    column-gap: var(--space-2);
     text-align: left;
   }
 
@@ -5768,13 +5679,13 @@
 
   .miner-rate,
   .miner-click-value {
-    margin-top: 2px;
-    font-size: 0.9rem;
+    margin-top: var(--space-0-5);
+    font-size: var(--font-4);
   }
 
   .miner-save {
-    margin-top: 2px;
-    font-size: 0.75rem;
+    margin-top: var(--space-0-5);
+    font-size: var(--font-1);
   }
 
   .miner-asteroid {
@@ -5788,33 +5699,33 @@
   }
 
   .miner-bot {
-    font-size: 1.2rem;
+    font-size: var(--font-7);
   }
 
   .miner-building {
-    padding: 8px 10px;
+    padding: var(--space-2) var(--space-2);
     grid-template-columns: 36px minmax(0, 1fr) auto;
-    gap: 10px;
+    gap: var(--space-2);
   }
 
   .miner-building-icon {
-    font-size: 1.6rem;
+    font-size: var(--font-8);
   }
 
   .miner-building-owned {
-    font-size: 1.4rem;
+    font-size: var(--font-8);
   }
 
   .miner-popup-body {
-    padding: 18px 16px;
+    padding: var(--space-4);
   }
 
   /* The Dark Matter and Antimatter views: the picture on top, everything centred under it */
   .miner-prestige-hero {
-    padding: 18px 14px;
+    padding: var(--space-4) var(--space-3);
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     text-align: center;
   }
 
@@ -5823,7 +5734,7 @@
   }
 
   .miner-prestige-amount {
-    font-size: 2.2rem;
+    font-size: var(--font-9);
   }
 
   .miner-prestige-btn {
@@ -5844,18 +5755,18 @@
 
   .miner-skill.is-picked,
   .miner-skill:focus-visible {
-    outline-width: 2px;
-    outline-offset: 2px;
+    outline-width: var(--space-0-5);
+    outline-offset: var(--space-0-5);
   }
 
   .miner-skill-info {
-    padding: 14px;
+    padding: var(--space-3);
   }
 
   .miner-skill-info-box {
     width: 46px;
     height: 46px;
-    font-size: 1.6rem;
+    font-size: var(--font-8);
   }
 
   .miner-perks {
@@ -6009,10 +5920,8 @@
 
 /* Pill buttons: the leaderboard's tabs */
 .miner-board-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 12px;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-3);
 }
 
 /* A player's title on the leaderboard, small under their name */
@@ -6022,7 +5931,7 @@
 
 /* How many Big Bounces a player has made, next to their name (x3), in the Big Bounce's pink */
 .miner-board-bounces {
-  margin-left: 4px;
+  margin-left: var(--space-1);
   font-size: 0.8em;
   font-weight: 700;
   color: var(--miner-bounce);
@@ -6151,16 +6060,19 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 /* The sparks switch in the Skins view */
+
 .miner-sparks-switch {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 4px 0 12px;
-  font-size: 0.9rem;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--font-4);
+  min-height: var(--target-min);
+  cursor: pointer;
 }
 
 [data-miner-anomaly-again] {
-  margin-top: 6px;
+  margin-top: var(--space-1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6194,7 +6106,7 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-shard:focus-visible {
-  outline: 3px solid var(--accent);
+  outline-width: calc(var(--space-1) - var(--space-px));
 }
 
 .miner-shard-gem {
@@ -6280,21 +6192,21 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-shop-list {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-4);
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .miner-shop-item {
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  border-radius: 12px;
+  gap: var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -6322,7 +6234,7 @@ body:has(.miner[data-backdrop="aurora"]),
 
 .miner-shop-info {
   display: grid;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .miner-shop-name {
@@ -6331,7 +6243,7 @@ body:has(.miner[data-backdrop="aurora"]),
 
 .miner-shop-text,
 .miner-shop-live {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   opacity: 0.8;
 }
 
@@ -6341,10 +6253,7 @@ body:has(.miner[data-backdrop="aurora"]),
 
 .miner-shop-btn {
   min-width: 72px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-variant-numeric: tabular-nums;
 }
 
@@ -6637,7 +6546,7 @@ body:has(.miner[data-backdrop="aurora"]),
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  border: 2px dashed color-mix(in srgb, var(--view) 45%, transparent);
+  border: var(--space-0-5) dashed color-mix(in srgb, var(--view) 45%, transparent);
   animation: miner-spin 40s linear infinite;
 }
 
@@ -6703,10 +6612,10 @@ body:has(.miner[data-backdrop="aurora"]),
 /* The test sites' banner (hbHubIsDevSite()): a copy of the game, so nobody thinks it's their real one */
 .miner-dev-banner {
   margin: 0 0 var(--miner-gap);
-  padding: 8px 12px;
-  border: 1px dashed #ffd95e;
-  border-radius: 12px;
-  background: color-mix(in srgb, #ffd95e 12%, var(--background));
+  padding: var(--space-2) var(--space-3);
+  border: var(--space-px) dashed var(--warning);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warning) 12%, var(--background));
   font-weight: 700;
   text-align: center;
 }
@@ -6715,12 +6624,11 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-milky-unlock {
   --view: var(--miner-milky);
   margin-bottom: var(--miner-gap);
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
   display: flex;
   align-items: center;
-  gap: 18px;
-  border: 1px solid color-mix(in srgb, var(--view) 30%, transparent);
-  border-radius: 16px;
+  gap: var(--space-4);
+  border: var(--space-px) solid color-mix(in srgb, var(--view) 30%, transparent);
   background: radial-gradient(ellipse at 0% 50%, color-mix(in srgb, var(--view) 22%, transparent), transparent 60%), var(--background);
 }
 
@@ -6740,7 +6648,7 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-milky-unlock-title {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
 }
 
 .miner-milky-unlock-text {
@@ -6754,7 +6662,7 @@ body:has(.miner[data-backdrop="aurora"]),
   cursor: default;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .miner-milky-unlock {
     flex-wrap: wrap;
   }
@@ -6783,7 +6691,7 @@ body:has(.miner[data-backdrop="aurora"]),
 
 .miner-mw-title {
   margin: 0;
-  font-size: 30px;
+  font-size: var(--font-9);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -6849,7 +6757,7 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-mw-level-next { margin: 0; font-size: 11px; color: #8d95a3; }
 .miner-mw-level-world { margin: 2px 0 0; font-size: 11px; color: #c6ccd6; }
 .miner-mw-counter.is-prestige { flex-direction: column; align-items: stretch; gap: 3px; }
-.miner-mw-card-progress { margin: -4px 0 12px; } /* under a locked planet's "Opens at Knowledge Level X" */
+.miner-mw-card-progress { margin: calc(-1 * var(--space-1)) 0 var(--space-3); } /* under a locked planet's "Opens at Knowledge Level X" */
 @media (prefers-reduced-motion: reduce) { .miner-mw-level-fill { transition: none; } }
 
 /* ----- The scene (spaceOreMiner.js, "The Milky Way scene"). Always the same 600 px tall; everything in it is placed
@@ -6871,8 +6779,8 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-mw-scene :is(button, a):focus-visible {
-  outline: 3px solid var(--miner-gold);
-  outline-offset: 3px;
+  outline: calc(var(--space-1) - var(--space-px)) solid var(--miner-gold);
+  outline-offset: calc(var(--space-1) - var(--space-px));
 }
 
 .miner-mw-svg {
@@ -7079,26 +6987,25 @@ body:has(.miner[data-backdrop="aurora"]),
   left: 24px;
   top: 50%;
   width: 270px;
-  box-sizing: border-box;
-  padding: 20px;
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  border: 1px solid #2a3140;
-  border-radius: 18px;
+  gap: var(--space-3);
+  border: var(--space-px) solid var(--border);
+  border-radius: var(--radius-lg);
   background: rgba(14, 17, 22, 0.9);
   transform: translateY(-50%);
 }
 
-.miner-mw-card-name { margin: 0; font-size: 24px; font-weight: 800; }
-.miner-mw-card-fact { margin: 0; font-size: 14px; line-height: 1.55; color: #c9d1dd; }
+.miner-mw-card-name { margin: 0; font-size: var(--font-8); font-weight: 800; }
+.miner-mw-card-fact { margin: 0; font-size: var(--font-3); line-height: 1.55; color: var(--text); }
 
 .miner-mw-card-status {
   margin: 0;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  font-size: 14px;
+  gap: var(--space-2);
+  font-size: var(--font-3);
   line-height: 1.45;
   font-weight: 700;
   color: #ffc68a;
@@ -7107,28 +7014,23 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-mw-card-status.is-earth { color: #5fd068; }
 .miner-mw-card-status.is-open { color: #a9d4ff; }
 .miner-mw-card-status:empty { display: none; }
-.miner-mw-card-lock { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 1px; }
+.miner-mw-card-lock { flex: 0 0 auto; width: 18px; height: 18px; margin-top: var(--space-px); }
 .miner-mw-card-status:is(.is-earth, .is-open) .miner-mw-card-lock { display: none; }
-.miner-mw-card-next { margin: 0; font-size: 13px; line-height: 1.45; font-weight: 700; color: #a9d4ff; }
+.miner-mw-card-next { margin: 0; font-size: var(--font-2); line-height: 1.45; font-weight: 700; color: #a9d4ff; }
 
 .miner-mw-btn {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid #3a4252;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text);
-  font-size: 14px;
+  padding: 0 var(--space-4);
+  border: var(--space-px) solid var(--border-strong);
+  font-size: var(--font-3);
   font-weight: 700;
-  cursor: pointer;
 }
 
 .miner-mw-btn.is-primary {
-  min-height: 46px;
+  min-height: var(--target-min);
   border: 0;
   background: var(--miner-milky);
-  color: #0e1116;
-  font-size: 15px;
+  color: var(--background);
+  font-size: var(--font-4);
   font-weight: 800;
 }
 
@@ -7141,18 +7043,17 @@ body:has(.miner[data-backdrop="aurora"]),
   top: 18px;
   bottom: 18px;
   width: 250px;
-  box-sizing: border-box;
-  padding: 18px 18px 16px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border: 1px solid #2a3140;
-  border-radius: 18px;
+  gap: var(--space-2);
+  border: var(--space-px) solid var(--border);
+  border-radius: var(--radius-lg);
   background: rgba(10, 12, 17, 0.9);
 }
 
-.miner-mw-panel-head { display: flex; flex-direction: column; gap: 10px; }
-.miner-mw-panel-label { font-size: 12px; font-weight: 700; color: var(--primary); }
+.miner-mw-panel-head { display: flex; flex-direction: column; gap: var(--space-2); }
+.miner-mw-panel-label { font-size: var(--font-1); font-weight: 700; color: var(--primary); }
 
 .miner-mw-depth {
   font-size: 34px;
@@ -7163,7 +7064,7 @@ body:has(.miner[data-backdrop="aurora"]),
   font-variant-numeric: tabular-nums;
 }
 
-.miner-mw-panel-layer { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.miner-mw-panel-layer { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 
 .miner-mw-chip {
   align-self: flex-start;
@@ -7259,29 +7160,28 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-mw-holes-row:not(:has(> :not([hidden]))) { display: none; }
 .miner-mw-holes-count { font-size: 12px; font-weight: 700; color: #c6ccd6; }
 .miner-mw-holes-extra { order: 3; flex-basis: 100%; font-size: 11px; color: #9aa3b2; font-style: italic; }
-.miner-mw-borehole { font-size: 13px; }
+.miner-mw-borehole { font-size: var(--font-2); }
 
 /* A landmark passed, at the top of the scene between the panel and the menu */
 .miner-mw-toast {
   position: absolute;
   top: 18px;
   left: 0;
-  box-sizing: border-box;
-  padding: 14px 18px;
+  padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  border: 1px solid var(--miner-gold);
-  border-radius: 16px;
+  gap: var(--space-3);
+  border: var(--space-px) solid var(--miner-gold);
+  border-radius: var(--radius-lg);
   background: rgba(14, 17, 22, 0.95);
   animation: miner-mw-toast 0.4s ease-out both;
 }
 
 .miner-mw-toast[hidden] { display: none; }
 .miner-mw-toast-icon { flex: 0 0 auto; width: 28px; height: 28px; }
-.miner-mw-toast-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.miner-mw-toast-title { font-size: 16px; font-weight: 800; }
-.miner-mw-toast-text { font-size: 13px; line-height: 1.5; color: #c9d1dd; }
+.miner-mw-toast-main { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.miner-mw-toast-title { font-size: var(--font-5); font-weight: 800; }
+.miner-mw-toast-text { font-size: var(--font-2); line-height: 1.5; color: var(--text); }
 
 @keyframes miner-mw-toast {
   from { transform: translateY(-14px); opacity: 0; }
@@ -7294,41 +7194,34 @@ body:has(.miner[data-backdrop="aurora"]),
   right: 18px;
   top: 50%;
   width: 178px;
-  box-sizing: border-box;
-  padding: 8px;
+  padding: var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  border: 1px solid #2a3140;
-  border-radius: 16px;
+  gap: var(--space-1);
+  border: var(--space-px) solid var(--border);
+  border-radius: var(--radius-lg);
   background: rgba(10, 12, 17, 0.85);
   transform: translateY(-50%);
 }
 
 .miner-mw-rail-btn {
   width: 100%;
-  height: 44px;
-  box-sizing: border-box;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
+  height: var(--target-min);
+  padding: 0 var(--space-3);
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   border: 0;
-  border-radius: 12px;
-  background: transparent;
   color: var(--primary);
-  font-size: 13px;
+  font-size: var(--font-2);
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
-  cursor: pointer;
 }
 
 .miner-mw-rail-btn > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-.miner-mw-rail-btn[aria-current="true"] { background: #1f2a3a; color: var(--text); }
-.miner-mw-rail-btn:disabled { color: #5a6478; cursor: default; }
+.miner-mw-rail-btn[aria-current="true"] { background: var(--nav-side-bg); color: var(--text); }
+.miner-mw-rail-btn:disabled { color: var(--primary); cursor: default; }
 
 .miner-mw-rail-dot {
   flex: 0 0 auto;
@@ -7349,10 +7242,10 @@ body:has(.miner[data-backdrop="aurora"]),
   width: max-content;
   max-width: calc(100% - 40px);
   box-sizing: border-box;
-  padding: 8px 14px;
-  border-radius: 999px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
   background: rgba(10, 12, 17, 0.85);
-  font-size: 13px;
+  font-size: var(--font-2);
   line-height: 1.4;
   text-align: center;
   color: var(--primary);
@@ -7368,7 +7261,7 @@ body:has(.miner[data-backdrop="aurora"]),
   top: auto;
   bottom: 12px;
   width: auto;
-  padding: 4px;
+  padding: var(--space-1);
   flex-direction: row;
   transform: none;
 }
@@ -7376,9 +7269,9 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-mw-scene.is-narrow .miner-mw-rail-btn {
   flex: 1 1 0;
   min-width: 0;
-  padding: 0 6px;
+  padding: 0 var(--space-1);
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--font-1);
 }
 
 .miner-mw-scene.is-narrow .miner-mw-rail-dot { display: none; }
@@ -7389,16 +7282,16 @@ body:has(.miner[data-backdrop="aurora"]),
   top: 12px;
   bottom: auto;
   width: auto;
-  padding: 12px 14px;
-  gap: 8px;
+  padding: var(--space-3);
+  gap: var(--space-2);
 }
 
-.miner-mw-scene.is-narrow .miner-mw-panel-head { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.miner-mw-scene.is-narrow .miner-mw-panel-head { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .miner-mw-scene.is-narrow .miner-mw-depth { font-size: 26px; }
 .miner-mw-scene.is-narrow .miner-mw-chip { align-self: flex-end; }
 .miner-mw-scene.is-narrow :is(.miner-mw-hard, .miner-mw-gauge) { display: none; }
 .miner-mw-scene.is-narrow .miner-mw-bar { display: block; }
-.miner-mw-scene.is-narrow .miner-mw-next { margin-top: 0; font-size: 12px; }
+.miner-mw-scene.is-narrow .miner-mw-next { margin-top: 0; font-size: var(--font-1); }
 
 .miner-mw-scene.is-narrow .miner-mw-card {
   left: 12px;
@@ -7406,8 +7299,8 @@ body:has(.miner[data-backdrop="aurora"]),
   top: auto;
   bottom: 68px;
   width: auto;
-  padding: 16px;
-  gap: 10px;
+  padding: var(--space-4);
+  gap: var(--space-2);
   transform: none;
 }
 
@@ -7432,33 +7325,30 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-mw-cards {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .miner-mw-info {
   flex: 1 1 300px;
   min-width: 0;
-  box-sizing: border-box;
-  padding: 20px;
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-radius: 18px;
-  background: var(--secondary);
+  gap: var(--space-2);
 }
 
-.miner-mw-info.is-atom { flex-direction: row; align-items: center; gap: 16px; }
-.miner-mw-info-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.miner-mw-info-title { margin: 0; font-size: 18px; font-weight: 800; }
-.miner-mw-info-text { margin: 0; font-size: 14px; line-height: 1.55; color: #c9d1dd; }
-.miner-mw-info-small { margin: 0; font-size: 12px; line-height: 1.5; color: var(--primary); }
+.miner-mw-info.is-atom { flex-direction: row; align-items: center; gap: var(--space-4); }
+.miner-mw-info-main { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.miner-mw-info-title { margin: 0; font-size: var(--font-6); font-weight: 800; }
+.miner-mw-info-text { margin: 0; font-size: var(--font-3); line-height: 1.55; color: var(--text); }
+.miner-mw-info-small { margin: 0; font-size: var(--font-1); line-height: 1.5; color: var(--primary); }
 .miner-mw-info-btn { align-self: flex-start; margin-top: auto; }
-.miner-mw-info-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
-.miner-mw-perk-bar { height: 8px; overflow: hidden; border-radius: 4px; background: #262c37; }
+.miner-mw-info-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-1); }
+.miner-mw-perk-bar { height: 8px; overflow: hidden; border-radius: var(--radius-xs); background: var(--nav-side-bg); }
 
 .miner-mw-perk-fill {
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: #5fd068;
   transform-origin: left;
   transform: scaleX(0);
@@ -7473,15 +7363,11 @@ body:has(.miner[data-backdrop="aurora"]),
 
 .miner-mw-link {
   align-self: flex-start;
-  min-height: 44px;
   padding: 0;
   border: 0;
-  background: none;
   color: var(--miner-milky);
-  font: inherit;
-  font-size: 14px;
+  font-size: var(--font-3);
   font-weight: 700;
-  cursor: pointer;
 }
 
 .miner-mw-link:hover { color: #a9d4ff; text-decoration: underline; }
@@ -7489,7 +7375,7 @@ body:has(.miner[data-backdrop="aurora"]),
 /* The cards' full parts (drills, layer perks, the atom): one open at a time, closed when the page loads */
 .miner-milky [data-mw-part][hidden] { display: none; }
 .miner-milky [data-mw-part] > h3:focus { outline: none; } /* focused by the card's button, only so a screen reader goes on from there */
-.miner-mw-info-btn[aria-expanded="true"] { background: #262c37; color: var(--text); }
+.miner-mw-info-btn[aria-expanded="true"] { background: var(--nav-side-bg); color: var(--text); }
 
 /* A drill whose layer isn't reached yet: dashed and faint, with where it opens instead of a price */
 .miner-perk.is-milky.is-locked {
@@ -7503,16 +7389,16 @@ body:has(.miner[data-backdrop="aurora"]),
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 10px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .miner-milky-perk {
-  padding: 14px;
+  padding: var(--space-3);
   display: flex;
-  gap: 12px;
-  border: 1px dashed color-mix(in srgb, var(--text) 20%, transparent);
-  border-radius: 14px;
+  gap: var(--space-3);
+  border: var(--space-px) dashed color-mix(in srgb, var(--text) 20%, transparent);
+  border-radius: var(--radius-md);
   background: var(--background);
   opacity: 0.7;
 }
@@ -7530,14 +7416,14 @@ body:has(.miner[data-backdrop="aurora"]),
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--view) 14%, transparent);
-  font-size: 1.4rem;
+  font-size: var(--font-8);
 }
 
 .miner-milky-perk-info {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .miner-milky-perk-name {
@@ -7545,14 +7431,14 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-milky-perk-text {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.4;
   opacity: 0.75;
 }
 
 .miner-milky-perk-where {
   color: var(--view);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -7564,7 +7450,7 @@ body:has(.miner[data-backdrop="aurora"]),
   gap: 24px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .miner-atom {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -7581,11 +7467,11 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 /* Smaller on a phone, so Mars's shell still fits */
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .miner-atom-picture { --shell-gap: 42px; --electron: 28px; width: 290px; }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 600px) {
   .miner-atom-picture { --shell-gap: 38px; --electron: 26px; width: 262px; }
 }
 
@@ -7701,12 +7587,19 @@ body:has(.miner[data-backdrop="aurora"]),
 
 /* The Settings popup's switches */
 .miner-setting {
-  margin: 8px 0;
+  margin: var(--space-2) 0;
+}
+
+.miner-sparks-switch .input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent-solid);
 }
 
 /* The Settings popup's big numbers choice (names or scientific) */
 .miner-setting-group {
-  margin: 14px 0 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   border: none;
 }
@@ -7726,19 +7619,12 @@ body:has(.miner[data-backdrop="aurora"]),
 :is(.miner-asteroid, .miner-shop-swatch)[data-skin="mars"] { --rock-light: #f5b48c; --rock: #c9562f; --rock-dark: #5a1f0e; --rock-glow: rgba(240, 138, 93, 0.4); }
 .miner-comet[data-skin="mars"] { --miner-gold: #f08a5d; }
 
-/* Less motion: the galaxy, the rings and the atom hold still, and Earth doesn't wobble, flow, glow, blink or spin */
+/* Keep the rings, atom and storm still with reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   .miner-prestige.is-milky .miner-art-ring.is-1,
   .miner-prestige.is-milky .miner-art-ring.is-2,
-  .miner-prestige-art > .miner-art-galaxy,
   .miner-atom-nucleus,
   .miner-atom-shell,
-  .miner-planet.is-hit,
-  .miner-planet-flow,
-  .miner-planet-glow,
-  .miner-planet.is-drilling .miner-planet-rig-light,
-  .miner-planet.is-drilling .miner-planet-bit,
-  .miner-planet.is-hit-again,
   .miner-mw-storm-streaks {
     animation: none;
   }
@@ -7751,18 +7637,17 @@ body:has(.miner[data-backdrop="aurora"]),
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
   list-style: none;
 }
 
 .miner-drill-card {
-  padding: 14px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  border: 1px solid #2a3140;
-  border-radius: 14px;
-  background: var(--secondary);
+  gap: var(--space-2);
+  border: var(--space-px) solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .miner-drill-card.is-affordable {
@@ -7776,7 +7661,7 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-drill-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .miner-drill-icon {
@@ -7806,12 +7691,12 @@ body:has(.miner[data-backdrop="aurora"]),
 
 .miner-drill-owned,
 .miner-drill-upgrades {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   color: var(--primary);
 }
 
 .miner-drill-rate {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.4;
 }
 
@@ -7820,44 +7705,39 @@ body:has(.miner[data-backdrop="aurora"]),
   height: 8px;
   appearance: none;
   border: none;
-  border-radius: 4px;
-  background: #262c37;
+  border-radius: var(--radius-xs);
+  background: var(--nav-side-bg);
   overflow: hidden;
 }
 
 .miner-drill-bar::-webkit-progress-bar {
-  background: #262c37;
+  background: var(--nav-side-bg);
 }
 
 .miner-drill-bar::-webkit-progress-value {
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: #5fd068;
 }
 
 .miner-drill-bar::-moz-progress-bar {
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: #5fd068;
 }
 
 .miner-drill-ability {
-  min-height: 44px;
-  padding: 6px 10px;
+  padding: var(--space-1) var(--space-2);
   display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--miner-engine);
-  border-radius: 12px;
-  background: #2a2016;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.85rem;
+  gap: var(--space-2);
+  border: var(--space-px) solid var(--miner-engine);
+  background: color-mix(in srgb, var(--miner-engine) 12%, var(--background));
+  font-size: var(--font-3);
   font-weight: 700;
   text-align: left;
-  cursor: pointer;
+  justify-content: flex-start;
 }
 
 .miner-drill-ability:disabled {
-  border-color: #3a4252;
+  border-color: var(--border-strong);
   background: transparent;
   color: var(--primary);
   cursor: default;
@@ -7882,19 +7762,15 @@ body:has(.miner[data-backdrop="aurora"]),
 .miner-drill-buttons {
   margin-top: auto;
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .miner-drill-buy,
 .miner-drill-tree,
 .miner-tree-buy {
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 0.85rem;
+  padding: 0 var(--space-3);
+  font-size: var(--font-3);
   font-weight: 800;
-  cursor: pointer;
 }
 
 .miner-drill-buy,
@@ -7907,38 +7783,37 @@ body:has(.miner[data-backdrop="aurora"]),
 
 .miner-drill-tree {
   flex: none;
-  border: 1px solid #3a4252;
-  background: transparent;
-  color: var(--text);
+  border: var(--space-px) solid var(--border-strong);
 }
 
 .miner-drill-buy:disabled,
 .miner-tree-buy:disabled {
-  background: #2a3140;
+  background: var(--border);
   color: var(--primary);
   cursor: default;
+  opacity: 1;
 }
 
 :is(.miner-drill-buy, .miner-drill-tree, .miner-drill-ability, .miner-tree-buy, .miner-tree-node):focus-visible {
-  outline: 3px solid var(--miner-gold);
-  outline-offset: 2px;
+  outline: calc(var(--space-1) - var(--space-px)) solid var(--miner-gold);
+  outline-offset: var(--space-0-5);
 }
 
 /* A drill's skill tree (renderTree()): the nodes on a 780 × 520 drawing that keeps its shape (scrolls sideways on
    narrow screens), with the picked node's details beside it */
 .games-dialog.miner-popup.miner-tree-popup {
-  width: min(1140px, calc(100vw - 32px));
+  width: min(1140px, calc(100vw - var(--space-8)));
 }
 
 .miner-tree-sub {
   color: var(--primary);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
 }
 
 .miner-tree-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 16px;
+  gap: var(--space-4);
   align-items: start;
 }
 
@@ -8014,13 +7889,11 @@ body:has(.miner[data-backdrop="aurora"]),
   width: 8.5%;
   aspect-ratio: 1;
   overflow: hidden;
-  min-width: 44px;
-  padding: 0;
+  min-width: var(--target-min);
   display: grid;
   place-items: center;
-  border: 1px dashed #5a6478;
-  border-radius: 12px;
-  background: #151920;
+  border: var(--space-px) dashed var(--border-strong);
+  background: var(--nav-bg);
   cursor: pointer;
 }
 
@@ -8041,12 +7914,12 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-tree-node.is-ready {
-  border: 2px solid #3a4252;
-  background: #1b2029;
+  border: var(--space-0-5) solid var(--border-strong);
+  background: var(--secondary);
 }
 
 .miner-tree-node.is-owned {
-  border: 2px solid var(--miner-milky);
+  border: var(--space-0-5) solid var(--miner-milky);
   background: #223349;
 }
 
@@ -8055,7 +7928,7 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-tree-node.is-diamond {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   transform: translate(-50%, -50%) rotate(45deg);
 }
 
@@ -8073,7 +7946,7 @@ body:has(.miner[data-backdrop="aurora"]),
   border: none;
   border-radius: 0;
   clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0% 50%);
-  background: #2a3140;
+  background: var(--border);
 }
 
 .miner-tree-node.is-hexagon.is-ready {
@@ -8089,41 +7962,40 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-tree-info {
-  padding: 16px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border: 1px solid #2a3140;
-  border-radius: 16px;
+  gap: var(--space-2);
+  border: var(--space-px) solid var(--border);
   background: var(--background);
 }
 
 .miner-tree-kind {
   align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #2a3140;
-  font-size: 0.75rem;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--border);
+  font-size: var(--font-1);
   font-weight: 800;
 }
 
 .miner-tree-name {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--font-6);
 }
 
 .games-dialog .miner-tree-text {
   margin: 0;
-  font-size: 0.9rem;
-  color: #c9d1dd;
+  font-size: var(--font-4);
+  color: var(--text);
 }
 
 .miner-tree-details {
   margin: 0;
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  font-size: 0.85rem;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-3);
 }
 
 .miner-tree-details dt {
@@ -8135,13 +8007,13 @@ body:has(.miner[data-backdrop="aurora"]),
 }
 
 .miner-tree-legend {
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--space-4);
   list-style: none;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   color: var(--primary);
 }
 
@@ -8149,28 +8021,28 @@ body:has(.miner[data-backdrop="aurora"]),
   content: "";
   width: 12px;
   height: 12px;
-  margin-right: 6px;
+  margin-right: var(--space-1);
   display: inline-block;
   vertical-align: -1px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 .miner-tree-legend .is-owned::before {
-  border: 2px solid var(--miner-milky);
+  border: var(--space-0-5) solid var(--miner-milky);
   background: #223349;
 }
 
 .miner-tree-legend .is-ready::before {
-  border: 2px solid #3a4252;
-  background: #1b2029;
+  border: var(--space-0-5) solid var(--border-strong);
+  background: var(--secondary);
 }
 
 .miner-tree-legend .is-locked::before {
-  border: 1px dashed #5a6478;
-  background: #151920;
+  border: var(--space-px) dashed #5a6478;
+  background: var(--nav-bg);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .miner-tree-layout {
     grid-template-columns: 1fr;
   }

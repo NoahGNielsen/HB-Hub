@@ -9,9 +9,13 @@
    under the top bar, less 32 px (a 16 px gap above and below it): the back link, title and intro sit above it, so the
    page scrolls down to the game when you click it (assets/js/pengeby.js). Never under 480 px wide, never over 1600 px
    with the page's padding (16 px a side); the page's width wins when it's narrower */
+:root {
+  --pengeby-loading: #08548c;
+}
+
 .casino.pengeby {
-  --pengeby-game-w: max(480px, calc((100dvh - var(--nav-top-h, 60px) - 32px) * 1024 / 704));
-  max-width: min(1600px, calc(var(--pengeby-game-w) + 32px));
+  --pengeby-game-w: max(480px, calc((100dvh - var(--nav-top-h, 60px) - var(--space-8)) * 1024 / 704));
+  max-width: min(1600px, calc(var(--pengeby-game-w) + var(--space-8)));
 }
 
 /* The game's box, under the intro (whose margin is the gap): the page's column wide, in the game's shape, in the
@@ -20,9 +24,9 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1024 / 704;
-  background: #08548c;
+  background: var(--pengeby-loading);
   overflow: hidden;
-  scroll-margin-top: calc(var(--nav-top-h, 60px) + 16px);
+  scroll-margin-top: calc(var(--nav-top-h, 60px) + var(--space-4));
 }
 
 /* The game's frame at the size it draws at, scaled to the box (1 until pengeby.js has measured it) */

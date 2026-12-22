@@ -284,7 +284,7 @@ function personNamesHtml(array $userIds, array $accounts): string
 
             <div class="settings-content">
                 <!-- Who it is, and what there is to know about them across their accounts -->
-                <section class="settings-card" id="overview" aria-labelledby="person-heading">
+                <section class="card settings-card" id="overview" aria-labelledby="person-heading">
                     <div class="admin-header">
                         <?php if ($personAvatarSrc !== null): ?>
                             <img class="settings-avatar-preview" src="<?= htmlspecialchars($personAvatarSrc) ?>" alt="Profile picture of <?= htmlspecialchars($target['userName']) ?>">
@@ -297,8 +297,8 @@ function personNamesHtml(array $userIds, array $accounts): string
                                 <span class="settings-status"><?= $personCount === 1 ? 'Only account' : 'And ' . ($personCount - 1) . ' other ' . ($personCount === 2 ? 'account' : 'accounts') ?></span>
                             </h1>
                             <div class="admin-header-links">
-                                <a class="settings-btn settings-btn-small" href="/admin/user?user=<?= $targetId ?>">Open <?= htmlspecialchars($target['userName']) ?>'s admin panel</a>
-                                <a class="settings-btn settings-btn-small" href="/admin/log?user=<?= $targetId ?>">Admin log</a>
+                                <a class="btn btn-compact btn-secondary btn-sm" href="/admin/user?user=<?= $targetId ?>">Open <?= htmlspecialchars($target['userName']) ?>'s admin panel</a>
+                                <a class="btn btn-compact btn-secondary btn-sm" href="/admin/log?user=<?= $targetId ?>">Admin log</a>
                             </div>
                         </div>
                     </div>
@@ -330,7 +330,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                 </section>
 
                 <!-- Every account, side by side -->
-                <section class="settings-card" id="accounts" aria-labelledby="person-accounts-heading">
+                <section class="card settings-card" id="accounts" aria-labelledby="person-accounts-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="person-accounts-heading">Accounts</h2>
@@ -380,7 +380,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                 </section>
 
                 <!-- The browsers that link the accounts -->
-                <section class="settings-card" id="devices" aria-labelledby="person-devices-heading">
+                <section class="card settings-card" id="devices" aria-labelledby="person-devices-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="person-devices-heading">Devices</h2>
@@ -417,7 +417,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                 </section>
 
                 <!-- The browser fingerprints that link the accounts, also once the cookie is gone -->
-                <section class="settings-card" id="fingerprints" aria-labelledby="person-fingerprints-heading">
+                <section class="card settings-card" id="fingerprints" aria-labelledby="person-fingerprints-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="person-fingerprints-heading">Fingerprints</h2>
@@ -466,7 +466,7 @@ function personNamesHtml(array $userIds, array $accounts): string
 
                 <?php if ($personHasChangeable): ?>
                     <!-- Gambling block and admin block, straight away -->
-                    <section class="settings-card" id="block" aria-labelledby="person-block-heading">
+                    <section class="card settings-card" id="block" aria-labelledby="person-block-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="person-block-heading">Gambling and Games block</h2>
@@ -480,7 +480,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                             <input type="hidden" name="action" value="block">
                             <div class="settings-field">
                                 <label class="settings-label" for="person-block">Block</label>
-                                <select id="person-block" name="block">
+                                <select class="input input-compact" id="person-block" name="block">
                                     <?php foreach (HBHUB_BLOCK_MODES as $mode => $label): ?>
                                         <option value="<?= $mode ?>"<?= hbHubBlockSettings(hbHubUserSettings($target['userSettings']))['mode'] === $mode ? ' selected' : '' ?>><?= htmlspecialchars($label) ?></option>
                                     <?php endforeach; ?>
@@ -491,7 +491,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                             </div>
                             <?= personAccountsFieldHtml($personChangeable, 'block') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary" data-person-needs="">Save</button>
+                                <button type="submit" class="btn btn-compact btn-primary" data-person-needs="">Save</button>
                             </div>
                         </form>
 
@@ -507,9 +507,9 @@ function personNamesHtml(array $userIds, array $accounts): string
                             </div>
                             <?= personAccountsFieldHtml($personChangeable, 'block-admin') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary" name="action" value="blockAdminLift" data-person-needs="adminBlock"
+                                <button type="submit" class="btn btn-compact btn-primary" name="action" value="blockAdminLift" data-person-needs="adminBlock"
                                         data-confirm="Lift the admin block on Gambling and Games for the ticked accounts?">Lift admin block</button>
-                                <button type="submit" class="settings-btn settings-btn-danger" name="action" value="blockAdmin" data-person-needs="!adminBlock"
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline" name="action" value="blockAdmin" data-person-needs="!adminBlock"
                                         data-confirm="Block Gambling and Games for the ticked accounts?">Block Gambling and Games</button>
                             </div>
                         </form>
@@ -517,7 +517,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                 <?php endif; ?>
 
                 <!-- Sessions of every account -->
-                <section class="settings-card" id="sessions" aria-labelledby="person-sessions-heading">
+                <section class="card settings-card" id="sessions" aria-labelledby="person-sessions-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="person-sessions-heading">Sessions</h2>
@@ -557,7 +557,7 @@ function personNamesHtml(array $userIds, array $accounts): string
                             </div>
                             <?= personAccountsFieldHtml($personChangeable, 'logout') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-danger" data-person-needs="">Log out everywhere</button>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline" data-person-needs="">Log out everywhere</button>
                             </div>
                         </form>
                     <?php endif; ?>
@@ -565,7 +565,7 @@ function personNamesHtml(array $userIds, array $accounts): string
 
                 <?php if ($personHasChangeable): ?>
                     <!-- Ghost ban: what they do in chats only shows to themselves (see the top of assets/php/chat.php) -->
-                    <section class="settings-card is-danger" id="ghost" aria-labelledby="person-ghost-heading">
+                    <section class="card settings-card is-danger" id="ghost" aria-labelledby="person-ghost-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="person-ghost-heading">Ghost ban</h2>
@@ -582,16 +582,16 @@ function personNamesHtml(array $userIds, array $accounts): string
                         <form action="/admin/person?user=<?= $targetId ?>#ghost" method="post">
                             <?= personAccountsFieldHtml($personChangeable, 'ghost') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary" name="action" value="ghostUnban" data-person-needs="ghost"
+                                <button type="submit" class="btn btn-compact btn-primary" name="action" value="ghostUnban" data-person-needs="ghost"
                                         data-confirm="Lift the ghost ban of the ticked accounts?">Lift ghost ban</button>
-                                <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid" name="action" value="ghostBan" data-person-needs="!ghost"
+                                <button type="submit" class="btn btn-compact btn-danger" name="action" value="ghostBan" data-person-needs="!ghost"
                                         data-confirm="Ghost ban the ticked accounts?">Ghost ban</button>
                             </div>
                         </form>
                     </section>
 
                     <!-- Ban -->
-                    <section class="settings-card is-danger" id="ban" aria-labelledby="person-ban-heading">
+                    <section class="card settings-card is-danger" id="ban" aria-labelledby="person-ban-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="person-ban-heading">Ban</h2>
@@ -620,16 +620,16 @@ function personNamesHtml(array $userIds, array $accounts): string
                             <?php endif; ?>
                             <?= personAccountsFieldHtml($personChangeable, 'ban') ?>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-primary" name="action" value="unban" data-person-needs="banned"
+                                <button type="submit" class="btn btn-compact btn-primary" name="action" value="unban" data-person-needs="banned"
                                         data-confirm="Unban the ticked accounts?">Unban</button>
-                                <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid" name="action" value="ban" data-person-needs="!banned"
+                                <button type="submit" class="btn btn-compact btn-danger" name="action" value="ban" data-person-needs="!banned"
                                         data-confirm="Ban the ticked accounts?">Ban</button>
                             </div>
                         </form>
                     </section>
 
                     <!-- Delete accounts -->
-                    <section class="settings-card is-danger" id="delete" aria-labelledby="person-delete-heading">
+                    <section class="card settings-card is-danger" id="delete" aria-labelledby="person-delete-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="person-delete-heading">Delete accounts</h2>
@@ -644,14 +644,14 @@ function personNamesHtml(array $userIds, array $accounts): string
                             <?= personAccountsFieldHtml($personChangeable, 'delete') ?>
                             <div class="settings-field">
                                 <label class="settings-label" for="person-delete-confirm">Type "<?= PERSON_DELETE_CONFIRM ?>" to confirm</label>
-                                <input type="text" id="person-delete-confirm" name="confirm" maxlength="20" required autocomplete="off"
+                                <input class="input input-compact" type="text" id="person-delete-confirm" name="confirm" maxlength="20" required autocomplete="off"
                                        placeholder="<?= PERSON_DELETE_CONFIRM ?>" aria-describedby="person-delete-hint">
                                 <?php if (isset($personErrors['delete'])): ?>
                                     <p class="settings-error" role="alert"><?= htmlspecialchars($personErrors['delete']) ?></p>
                                 <?php endif; ?>
                             </div>
                             <div class="settings-actions">
-                                <button type="submit" class="settings-btn settings-btn-danger settings-btn-solid" data-person-needs="">Delete accounts</button>
+                                <button type="submit" class="btn btn-compact btn-danger" data-person-needs="">Delete accounts</button>
                             </div>
                         </form>
                     </section>

@@ -79,7 +79,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <article class="legal-page" aria-labelledby="privacy-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
@@ -281,6 +281,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 med din konto, tidspunktet, din browsers user agent, loggen, dit gemte spil på det tidspunkt,
                                 skærmstørrelse, antal processorkerner, afrundet hukommelse og grafikkortets navn, som browseren oplyser
                                 det. Flere nedbrud samles i én rapport (op til 4 tidligere). Siger du nej, sendes intet, og loggen slettes.
+                                Side-admins kan markere en rapport som set, hvilket gemmer hvem og hvornår.
                             </li>
                             <li>Nedbrudsbeskeder fra browseren: er du logget ind, har du ikke slået <strong>Error reports</strong> fra under dine <a href="/settings#improve">indstillinger</a>, og understøtter din browser det (Chrome og visse andre), beder spillet browseren om automatisk at give besked, hvis fanen går ned. Beskeden er ikke knyttet til dig: vi gemmer kun årsagen, tidspunktet og browserens user agent, ikke din konto, IP-adresse eller dit spil, og en medsendt login-cookie læses ikke. Kun side-admins kan se beskederne.</li>
                         </ul>
@@ -308,7 +309,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h3>Feedback og meddelelser</h3>
                         <p>
                             Feedback, du sender via Feedback-knappen, gemmes med din konto, tidspunktet, den side, du var på (kun
-                            stien, fx <code>/chat/</code>), og om den kom fra en af vores testsider (og hvilken). Side-admins kan markere den som
+                            stien, fx <code>/chat/</code>), og om den kom fra en af vores testsider (og hvilken). Side-admins kan lægge den i
+                            mapper, de selv opretter, og markere den som set, i gang (med hvilken side-admin der arbejder på den) eller
                             færdig, hvilket gemmer hvem og hvornår, og eventuelt svare. Svaret sendes til dig som en notifikation
                             fra "An admin" og gemmes i notifikationen og i adminloggen.
                         </p>
@@ -333,7 +335,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             styling, som noget andet har lagt ind på siden (typisk en browserudvidelse), gemmes også de første
                             40 tegn af den, som browseren sender med. Derudover gemmes din konto (hvis du er logget
                             ind), din IP-adresse, din browsers user agent, og om rapporten kom fra en af vores testsider (og hvilken). Kun side-admins
-                            kan se rapporterne.
+                            kan se rapporterne, og de kan markere en rapport som set, hvilket gemmer hvem og hvornår.
                         </p>
                         <p>
                             Er du logget ind, kan du slå dette fra med <strong>Error reports</strong> under dine

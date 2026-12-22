@@ -24,8 +24,9 @@ if (hbHubBannedCookieUserId() !== null):
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main>
-        <div class="login">
+    <a class="skip-link" href="#main-content">Spring til indhold</a>
+    <main id="main-content" tabindex="-1">
+        <div class="card login">
             <h1>Du kan ikke oprette dig her</h1>
             <p class="onboarding-hint">En konto, der er blevet brugt på denne enhed, er blevet udelukket, så der kan ikke oprettes en ny konto herfra.</p>
             <p class="userMgmt-switch">Har du allerede en konto? <a href="/login<?= htmlspecialchars(hbHubReturnQuery()) ?>">Gå til login</a></p>
@@ -264,8 +265,9 @@ foreach ($onboardingSteps as $index => $step) {
     <meta name="description" content="Opret en gratis HB Hub-konto: du kommer med i din HTX-klasses gruppechat på HANSENBERG og får private beskeder, et casino med legechips, og Matador, skak og UNO.">
 </head>
 <body>
-    <main>
-        <form class="onboarding" action="/onboarding<?= htmlspecialchars(hbHubReturnQuery()) ?>" method="post" enctype="multipart/form-data" data-start-step="<?= $onboardingStartStep ?>"
+    <a class="skip-link" href="#main-content">Spring til indhold</a>
+    <main id="main-content" tabindex="-1">
+        <form class="card onboarding" action="/onboarding<?= htmlspecialchars(hbHubReturnQuery()) ?>" method="post" enctype="multipart/form-data" data-start-step="<?= $onboardingStartStep ?>"
               <?php if ($onboardingDiscordUser !== null && ($onboardingDiscordUser['avatar'] ?? null) !== null && $onboardingAvatarMode !== ONBOARDING_DISABLED && $_SERVER['REQUEST_METHOD'] !== 'POST'): ?>data-discord-avatar="/onboarding?discordAvatar=1"<?php endif; ?>
               data-common-passwords="/assets/commonPasswords.txt?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/commonPasswords.txt') ?>">
             <div class="onboarding-header">
@@ -293,7 +295,7 @@ foreach ($onboardingSteps as $index => $step) {
                 <div class="onboarding-input-wrap">
                     <!-- autocomplete="username" so password managers save it with the password, but that also makes some
                          browsers suggest a saved email here - the check in onboarding.js catches that -->
-                    <input type="text" id="onboarding-name" name="name" minlength="<?= HBHUB_USER_NAME_MIN ?>" maxlength="<?= $onboardingNameMax ?>" required autocomplete="username"
+                    <input class="input" type="text" id="onboarding-name" name="name" minlength="<?= HBHUB_USER_NAME_MIN ?>" maxlength="<?= $onboardingNameMax ?>" required autocomplete="username"
                            placeholder="fx Alex, alex_h eller Skakkongen" aria-describedby="onboarding-name-about"
                            value="<?= htmlspecialchars($onboardingValues['name']) ?>" data-counter="onboarding-name-counter">
                 </div>
@@ -317,7 +319,7 @@ foreach ($onboardingSteps as $index => $step) {
                 <?php elseif ($onboardingHasDiscord): ?>
                     <p class="userMgmt-or"><span>eller</span></p>
                     <!-- Belongs to the form below this one, so it doesn't need anything filled in -->
-                    <button type="submit" class="onboarding-btn userMgmt-discord" form="onboarding-discord"><?= hbHubDiscordLogo() ?>Opret dig med Discord</button>
+                    <button type="submit" class="btn userMgmt-discord" form="onboarding-discord"><?= hbHubDiscordLogo() ?>Opret dig med Discord</button>
                     <?php if ($onboardingDiscordError !== null): ?>
                         <p class="onboarding-error" role="alert"><?= htmlspecialchars($onboardingDiscordError) ?></p>
                     <?php endif; ?>
@@ -366,13 +368,13 @@ foreach ($onboardingSteps as $index => $step) {
                 <div class="onboarding-avatar">
                     <!-- The picture itself opens the file picker too -->
                     <label for="onboarding-avatar" class="onboarding-avatar-frame">
-                        <img class="onboarding-avatar-preview is-placeholder" src="/assets/images/icons/user.png" alt="Dit profilbillede">
+                        <img class="onboarding-avatar-preview is-placeholder" src="/assets/images/icons/user.svg" alt="Dit profilbillede">
                     </label>
                     <div class="onboarding-avatar-actions">
                         <input type="file" id="onboarding-avatar" name="avatar" class="onboarding-file-input"<?= $onboardingAvatarMode === ONBOARDING_REQUIRED ? ' required' : '' ?>
                                accept="<?= implode(',', $onboardingAvatarTypes) ?>" data-max-bytes="<?= $onboardingAvatarMaxBytes ?>" data-max-label="<?= $onboardingAvatarMaxLabel ?>">
-                        <label for="onboarding-avatar" class="onboarding-btn">Vælg billede</label>
-                        <button type="button" class="onboarding-btn" data-action="remove-avatar" hidden>Fjern</button>
+                        <label for="onboarding-avatar" class="btn btn-secondary">Vælg billede</label>
+                        <button type="button" class="btn btn-secondary" data-action="remove-avatar" hidden>Fjern</button>
                     </div>
                 </div>
                 <p class="onboarding-hint">PNG, JPEG, GIF eller WebP, op til <?= $onboardingAvatarMaxLabel ?>.</p>
@@ -383,7 +385,7 @@ foreach ($onboardingSteps as $index => $step) {
             <?php if ($onboardingDescriptionMode !== ONBOARDING_DISABLED): ?>
             <section class="onboarding-step" aria-labelledby="onboarding-q4">
                 <h2 id="onboarding-q4"><label for="onboarding-description">Beskriv dig selv</label><?php if ($onboardingDescriptionMode === ONBOARDING_OPTIONAL): ?> <span class="onboarding-optional">(Valgfrit)</span><?php endif; ?></h2>
-                <textarea id="onboarding-description" name="description" maxlength="<?= $onboardingDescriptionMax ?>" rows="5"
+                <textarea class="input" id="onboarding-description" name="description" maxlength="<?= $onboardingDescriptionMax ?>" rows="5"
                           <?= $onboardingDescriptionMode === ONBOARDING_REQUIRED ? 'required data-min-length="' . $onboardingDescriptionMin . '"' : '' ?>
                           data-counter="onboarding-description-counter"><?= htmlspecialchars($onboardingValues['description']) ?></textarea>
                 <p class="onboarding-hint">
@@ -400,14 +402,14 @@ foreach ($onboardingSteps as $index => $step) {
                 <div class="onboarding-field">
                     <label for="onboarding-password">Adgangskode</label>
                     <div class="onboarding-input-wrap">
-                        <input type="password" id="onboarding-password" name="password" minlength="<?= $onboardingPasswordMin ?>" maxlength="72" required autocomplete="new-password"
+                        <input class="input" type="password" id="onboarding-password" name="password" minlength="<?= $onboardingPasswordMin ?>" maxlength="72" required autocomplete="new-password"
                                aria-describedby="onboarding-password-rules" data-min-length="<?= $onboardingPasswordMin ?>" data-char-types="<?= $onboardingPasswordCharTypes ?>">
                     </div>
                 </div>
                 <div class="onboarding-field onboarding-reveal" data-password-confirm-field>
                     <label for="onboarding-password-confirm">Gentag adgangskode</label>
                     <div class="onboarding-input-wrap">
-                        <input type="password" id="onboarding-password-confirm" name="passwordConfirm" required autocomplete="new-password">
+                        <input class="input" type="password" id="onboarding-password-confirm" name="passwordConfirm" required autocomplete="new-password">
                     </div>
                 </div>
                 <div class="onboarding-strength" data-level="none">
@@ -437,9 +439,9 @@ foreach ($onboardingSteps as $index => $step) {
             </section>
 
             <div class="onboarding-nav">
-                <button type="button" class="onboarding-btn" data-action="back" hidden>Tilbage</button>
-                <button type="button" class="onboarding-btn onboarding-btn-primary" data-action="next" hidden>Næste</button>
-                <button type="submit" class="onboarding-btn onboarding-btn-primary" data-action="submit">Opret konto</button>
+                <button type="button" class="btn btn-secondary" data-action="back" hidden>Tilbage</button>
+                <button type="button" class="btn btn-primary" data-action="next" hidden>Næste</button>
+                <button type="submit" class="btn btn-primary" data-action="submit">Opret konto</button>
             </div>
 
             <p class="userMgmt-switch">Har du allerede en konto? <a href="/login<?= htmlspecialchars(hbHubReturnQuery()) ?>">Gå til login</a></p>

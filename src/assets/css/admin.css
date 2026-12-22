@@ -4,8 +4,8 @@
 .admin-link:focus-visible,
 .admin-list-link:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: var(--space-0-5);
+  border-radius: var(--radius-xs);
 }
 
 /* A user's or chat's name in a table, going to their admin panel */
@@ -24,14 +24,14 @@
 .admin-header {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 .admin-header-text {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .admin-header h1 {
@@ -39,15 +39,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  font-size: 1.8rem;
+  gap: var(--space-2) var(--space-3);
+  font-size: calc(var(--font-5) * 1.8);
   overflow-wrap: anywhere;
 }
 
 .admin-header-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Download all data: a button that opens a small menu under it with what to take along */
@@ -65,49 +65,56 @@
 }
 
 .admin-export > summary::after {
-  content: " \25BE"; /* ▾ */
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/triangle-down.svg") center / contain no-repeat;
 }
 
 .admin-export[open] > summary::after {
-  content: " \25B4"; /* ▴ */
+  mask-image: url("/assets/images/icons/triangle-up.svg");
 }
 
 .admin-export-menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--space-1));
   left: 0;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: min(320px, calc(100vw - 32px));
-  padding: 14px;
+  gap: var(--space-2);
+  width: min(320px, calc(100vw - var(--space-8)));
+  padding: var(--space-3);
   border: 1px solid var(--settings-line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--secondary);
-  box-shadow: 0 8px 24px color-mix(in srgb, #000 25%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--black) 25%, transparent);
 }
 
 .settings-status.admin-status-banned,
 .settings-status.admin-status-deleted {
-  background: var(--settings-danger);
-  color: #fff;
+  background: var(--badge-red-solid);
+  color: var(--white);
 }
 
 .settings-status.admin-status-locked {
-  background: #e8a317;
-  color: #1a1d23;
+  background: var(--caution);
+  color: var(--playing-card-black);
 }
 
 /* Ghost banned, and the ghosts they left: messages and invites only they can see (assets/php/chat.php) */
 .settings-status.admin-status-ghost {
-  background: #6a4bd6;
-  color: #fff;
+  background: var(--banner-violet);
+  color: var(--white);
 }
 
 /* A deleted account or chat, or a site admin: nothing to change */
 .admin-overview-notice {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 /* Information: label above value, as many columns as fit */
@@ -115,29 +122,29 @@
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 14px 20px;
+  gap: var(--space-3) var(--space-5);
 }
 
 .admin-details dt {
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
   opacity: 0.7;
 }
 
 .admin-details dd {
-  margin: 2px 0 0;
+  margin: var(--space-0-5) 0 0;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .admin-details + .settings-label {
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
 }
 
 .admin-bio {
-  margin: 6px 0 0;
-  padding: 10px 14px;
-  border-radius: 10px;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -145,7 +152,7 @@
 
 /* The bio under the status */
 .admin-bio + .settings-label {
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
 }
 
 /* A user's banner picture over its Remove buttons (an <img>, or the <canvas> jxlImages.js draws it in), cut like on
@@ -154,8 +161,8 @@
   display: block;
   width: 100%;
   aspect-ratio: 3 / 1;
-  margin: 0 0 12px;
-  border-radius: 12px;
+  margin: 0 0 var(--space-3);
+  border-radius: var(--radius-md);
   object-fit: cover;
   background: var(--background);
 }
@@ -177,7 +184,7 @@
 
 .admin-small {
   display: inline-block;
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 500;
   opacity: 0.7;
 }
@@ -189,25 +196,25 @@
 /* Sessions, messages, chats and chips. Scroll sideways on a small screen instead of squashing. */
 .admin-table-wrap {
   overflow-x: auto;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
 }
 
 .admin-table th,
 .admin-table td {
-  padding: 9px 12px;
+  padding: calc(var(--space-2) + var(--space-px)) var(--space-3);
   text-align: left;
   vertical-align: top;
 }
 
 .admin-table th {
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
   opacity: 0.7;
   white-space: nowrap;
@@ -253,41 +260,47 @@
 /* The reason the admin gave, under what they did in the admin log (admin/log.php) */
 .admin-log-reason {
   display: block;
-  margin-top: 4px;
-  padding-left: 10px;
+  margin-top: var(--space-1);
+  padding-left: var(--space-2);
   border-left: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-style: italic;
   opacity: 0.85;
 }
 
 /* The popup before every form is sent: are you sure, and why (admin.js) */
 .admin-reason {
-  width: min(460px, calc(100vw - 32px));
-  box-sizing: border-box;
-  padding: 24px;
+  width: min(460px, calc(100vw - var(--space-8)));
   border: 1px solid var(--settings-line);
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+  box-shadow: 0 20px 60px var(--shadow-strong);
 }
 
 .admin-reason::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: var(--scrim);
 }
 
 .admin-reason-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .admin-reason-title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--font-6);
   font-weight: 800;
   line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* What the admin should know first, like what's in the folder they're deleting (data-warning) */
+.admin-reason-warning {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--settings-danger) 45%, transparent);
+  border-radius: var(--radius-md);
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -297,12 +310,12 @@
 }
 
 .admin-messages-actions {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 /* A notice about a change to the chat (a new name, someone kicked), between the messages */
 .admin-messages tr.is-notice td {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
 }
 
 .admin-notice {
@@ -327,8 +340,8 @@
 
 .admin-sort:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: var(--space-0-5);
+  border-radius: var(--radius-xs);
 }
 
 .admin-sort.is-current {
@@ -342,8 +355,8 @@
 .admin-list-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin-right: 6px;
+  gap: var(--space-2);
+  margin-right: var(--space-1);
   color: inherit;
   text-decoration: none;
 }
@@ -367,9 +380,9 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.9rem;
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-4);
   font-weight: 700;
 }
 
@@ -381,10 +394,10 @@
 
 /* Searching the users or chats (the field itself is styled in settings.css) */
 .settings form.admin-search {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .settings .admin-search input[type="search"] {
@@ -394,20 +407,20 @@
 }
 
 .admin-list-count {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
 }
 
 .admin-pages {
-  margin-top: 16px;
+  margin-top: var(--space-4);
   display: flex;
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .admin-pages-text {
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 600;
   opacity: 0.8;
 }
@@ -419,28 +432,28 @@
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .admin-banned-item {
-  padding: 12px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-radius: 10px;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
 .admin-banned-image {
   display: block;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--secondary);
 }
 
 .admin-banned-image:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .admin-banned-image img {
@@ -455,12 +468,12 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 0.85rem;
+  gap: var(--space-1);
+  font-size: var(--font-3);
 }
 
 .admin-banned-details dt {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 700;
   opacity: 0.7;
 }
@@ -471,7 +484,7 @@
   overflow-wrap: anywhere;
 }
 
-.admin-banned-item .settings-btn {
+.admin-banned-item .btn {
   width: 100%;
 }
 
@@ -482,15 +495,15 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .admin-feedback-item {
-  padding: 14px 16px;
+  padding: var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-radius: 10px;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -499,13 +512,13 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .admin-feedback-from {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   overflow-wrap: anywhere;
 }
 
@@ -513,12 +526,13 @@
   margin-left: auto;
 }
 
-/* Sent from the dev site: its own colour, and it takes the push to the right instead of New/Done next to it */
+/* Sent from the dev site: its own colour */
 .admin-feedback-head .admin-feedback-dev {
   background: color-mix(in srgb, var(--accent) 25%, var(--background));
 }
 
-.admin-feedback-head .admin-feedback-dev + .settings-status {
+/* Only the first tag is pushed to the right, so New/Done (or a crash report's New/Seen) sits next to the one before it */
+.admin-feedback-head .settings-status + .settings-status {
   margin-left: 0;
 }
 
@@ -528,7 +542,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Marked as done: the text fades, the buttons stay readable */
+/* Marked as done or seen (feedback) or seen (crash reports): the text fades, the buttons stay readable */
 .admin-feedback-item.is-done .admin-feedback-text {
   opacity: 0.65;
 }
@@ -550,14 +564,286 @@
   display: none;
 }
 
+/* In progress: who's on it and since when, and picking who, between the text and the buttons */
+.settings-status.is-progress {
+  background: var(--accent-solid);
+  color: var(--white);
+}
+
+.admin-feedback-item.is-progress {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.admin-feedback-work,
+.settings .admin-feedback-work form,
+.settings .admin-feedback-move {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.admin-feedback-work > :first-child {
+  margin-right: auto;
+}
+
+.settings .admin-feedback-work .btn,
+.settings .admin-feedback-move .btn,
+.settings .admin-folder-tools details form .btn {
+  align-self: center;
+}
+
+.admin-explorer select {
+  width: auto;
+  max-width: 100%;
+  min-height: var(--target-min);
+}
+
+/* The tick box and the drag handle (shown by feedbackExplorer.js), both big enough for a finger */
+.admin-feedback-pick,
+.admin-feedback-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  margin: calc(-1 * var(--space-2));
+  cursor: pointer;
+}
+
+.admin-feedback-pick input {
+  width: var(--space-5);
+  height: var(--space-5);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.admin-feedback-grip {
+  cursor: grab;
+  opacity: 0.7;
+}
+
+/* No dragging with a finger: Move selected does the same */
+@media (hover: none) {
+  .settings .admin-feedback-grip {
+    display: none;
+  }
+}
+
+/* ---------- The feedback's folders (feedbackExplorer.php): the tree on the left, the open folder on the right ---------- */
+
+/* Room for the tree next to the feedback */
+.settings.settings-page.admin-feedback-page {
+  max-width: 1400px;
+}
+
+.admin-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.admin-folder-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.admin-folder-main > .settings-hint,
+.admin-feedback-message {
+  margin: 0;
+}
+
+/* What just happened: stays at the bottom of the screen while scrolling, so the list doesn't jump */
+.admin-feedback-message:not(:empty) {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 1;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--nav-side-bg);
+  box-shadow: 0 var(--space-1) var(--space-5) var(--shadow-strong);
+}
+
+.admin-feedback-message.is-error:not(:empty) {
+  border-color: var(--settings-danger);
+}
+
+.admin-folder-tree ul,
+.admin-folder-grid,
+.admin-folder-path ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A folder inside another one is moved in a bit, with a line down from it */
+.admin-folder-tree ul ul {
+  margin-left: var(--space-4);
+  border-left: 1px solid var(--settings-line);
+}
+
+.admin-folder-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-folder-link:hover {
+  background: var(--nav-hover);
+}
+
+.admin-folder-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--secondary));
+}
+
+.admin-folder-link > .ui-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.admin-folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-folder-counts {
+  flex: none;
+  display: flex;
+  gap: var(--space-1);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The folder something is held over, and what's being dragged */
+.admin-explorer [data-drop-folder].is-drop {
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 25%, var(--secondary));
+}
+
+.admin-explorer .is-dragged {
+  opacity: 0.5;
+}
+
+.admin-folder-path ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.admin-folder-path li {
+  display: flex;
+  align-items: center;
+}
+
+.admin-folder-path a,
+.admin-folder-path span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.admin-folder-path [aria-current] {
+  font-weight: 800;
+}
+
+.admin-folder-tools,
+.admin-feedback-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.admin-folder-tools summary {
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.admin-folder-tools summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The open one gets its own line, with its form under the button */
+.admin-folder-tools details[open] {
+  flex-basis: 100%;
+}
+
+.settings .admin-folder-tools details form {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--background);
+}
+
+.admin-folder-tools details .input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.admin-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-2);
+}
+
+.admin-folder-grid .admin-folder-link {
+  height: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--settings-line);
+  background: var(--background);
+}
+
+.admin-feedback-filter [aria-current] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--secondary));
+}
+
+.admin-feedback-filter .btn > span {
+  margin-left: var(--space-1);
+  opacity: 0.75;
+}
+
+/* Above the bottom bar on a phone */
+@media (max-width: 760px) {
+  .admin-feedback-message:not(:empty) {
+    bottom: calc(68px + var(--space-3));
+  }
+}
+
+/* The tree goes on top once there's no room next to it */
+@media (max-width: 960px) {
+  .admin-explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Crash reports (admin/crashes.php), in the same boxes as feedback: the trail and the whole report scroll in their
    own box, so a long one doesn't make the page endless */
 .admin-crash-trail,
 .admin-crash-json {
   max-height: 360px;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   overflow: auto;
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   line-height: 1.5;
 }
 
@@ -568,8 +854,8 @@
 }
 
 .admin-crash-json {
-  padding: 10px;
-  border-radius: 8px;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
   background: var(--secondary);
   white-space: pre;
 }
@@ -577,29 +863,29 @@
 /* A chat's background: the preview, set by admin.js, with two messages on it like Change background in the chat */
 .admin-background-preview {
   height: 132px;
-  padding: 16px;
+  padding: var(--space-4);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
-  border-radius: 12px;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
 }
 
 .admin-bubble {
   align-self: flex-start;
-  padding: 8px 12px;
-  border-radius: 14px 14px 14px 4px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: var(--secondary);
 }
 
 .admin-bubble.is-own {
   align-self: flex-end;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--accent);
-  color: #fff;
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-xs) var(--radius-md);
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .admin-color {
@@ -607,7 +893,7 @@
   height: 44px;
   padding: 0;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: none;
   cursor: pointer;
 }
@@ -619,17 +905,17 @@
 /* Separate rules, as a browser drops a whole rule with another browser's pseudo-element in it */
 .admin-color::-webkit-color-swatch {
   border: 2px solid color-mix(in srgb, var(--text) 15%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .admin-color::-moz-color-swatch {
   border: 2px solid color-mix(in srgb, var(--text) 15%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .admin-color:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* Which way the gradient goes: the radio is hidden, the arrow is the button */
@@ -639,11 +925,11 @@
   border: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .admin-directions legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1);
   padding: 0;
 }
 
@@ -657,9 +943,9 @@
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--background);
-  font-size: 1.2rem;
+  font-size: var(--font-7);
   line-height: 1;
 }
 
@@ -668,13 +954,13 @@
 }
 
 .admin-directions input:checked + .admin-direction {
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .admin-directions input:focus-visible + .admin-direction {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* People (admin/people.php): a person's accounts, one per line in their row */
@@ -684,27 +970,27 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .admin-person-accounts li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--space-1) var(--space-2);
 }
 
 /* A person's page (admin/person.php): the tick box for each account a form changes */
 .admin-person-pick {
   min-width: 0;
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   border: 0;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .admin-person-pick legend {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
   padding: 0;
 }
 
@@ -716,8 +1002,8 @@
    per kind (508s, the server being busy, in amber; what's broken in red), the user agent wrapping instead of making
    the table endless, and the Clear button on its own line */
 .admin-watchdog-subheading {
-  margin: 18px 0 8px;
-  font-size: 0.95rem;
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-5);
 }
 
 .admin-watchdog-top,
@@ -729,11 +1015,11 @@
 
 .admin-watchdog-top li,
 .admin-watchdog-errors li {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .admin-watchdog-errors {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   list-style: disc;
 }
 
@@ -743,11 +1029,11 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .settings-status.admin-watchdog-kind {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   white-space: nowrap;
 }
 
@@ -755,24 +1041,24 @@
 .settings-status.admin-watchdog-kind-network,
 .settings-status.admin-watchdog-kind-load {
   background: color-mix(in srgb, var(--settings-danger) 45%, var(--background));
-  color: #fff;
+  color: var(--white);
 }
 
 .settings-status.admin-watchdog-kind-script,
 .settings-status.admin-watchdog-kind-promise,
 .settings-status.admin-watchdog-kind-csp {
-  background: var(--settings-danger);
-  color: #fff;
+  background: var(--badge-red-solid);
+  color: var(--white);
 }
 
 .settings-status.admin-watchdog-kind-busy {
-  background: #e8a317;
-  color: #1a1d23;
+  background: var(--caution);
+  color: var(--playing-card-black);
 }
 
 .admin-watchdog-message {
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.85em;
+  font-size: var(--font-relative-caption);
   opacity: 0.9;
 }
 
@@ -782,8 +1068,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Mark all as seen and Clear the reports, under the list */
 .admin-watchdog-clear {
-  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* A report marked as seen: its page and errors fade, like done feedback's text */
+.admin-list tr.is-seen .admin-message-text {
+  opacity: 0.65;
 }
 
 /* The Cosmic Engine page (admin/engine.php): its numbers as label and value side by side, and the cost boxes */
@@ -791,7 +1086,7 @@
   margin: 0;
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .admin-engine-numbers dt {
@@ -804,12 +1099,10 @@
 
 .admin-engine-cost {
   width: 8em;
-  padding: 6px 8px;
+  box-sizing: content-box;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--secondary);
-  border-radius: 8px;
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
+  border-radius: var(--radius-sm);
 }
 
 /* ---------- Overview (admin/overview.php) ---------- */
@@ -829,7 +1122,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: var(--space-1) var(--space-4);
 }
 
 .admin-dash-header h1 {
@@ -841,12 +1134,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  padding: 12px 16px;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--settings-line);
   border-left: 4px solid var(--settings-on);
-  border-radius: var(--radius);
-  background: var(--secondary);
 }
 
 .admin-alerts.is-on {
@@ -855,24 +1146,32 @@
 
 .admin-alerts-title {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
 .admin-alerts-title::before {
-  content: "✓ ";
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: var(--space-1);
+  /* Centred on the capitals rather than on the small letters (which is what middle does, and left it sitting low) */
+  vertical-align: -0.15em;
+  background: currentColor;
+  mask: url("/assets/images/icons/check.svg") center / contain no-repeat;
   color: var(--settings-on);
 }
 
 .admin-alerts.is-on .admin-alerts-title::before {
-  content: "! ";
+  mask-image: url("/assets/images/icons/alert.svg");
   color: var(--accent);
 }
 
 .admin-alerts-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -881,12 +1180,12 @@
 .admin-alert {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px 5px 6px;
-  border-radius: 999px;
+  gap: var(--space-2);
+  padding: calc(var(--space-1) + var(--space-px)) var(--space-3) calc(var(--space-1) + var(--space-px)) var(--space-1);
+  border-radius: var(--radius-full);
   background: var(--background);
   color: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 600;
   text-decoration: none;
 }
@@ -897,13 +1196,13 @@
 
 .admin-alert:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .admin-alert-count {
   min-width: 1.6em;
-  padding: 1px 7px;
-  border-radius: 999px;
+  padding: var(--space-px) calc(var(--space-1) + var(--space-px));
+  border-radius: var(--radius-full);
   background: var(--secondary);
   font-weight: 800;
   text-align: center;
@@ -912,19 +1211,24 @@
 }
 
 .admin-alert.is-hot .admin-alert-count {
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 .admin-alert.is-zero {
   opacity: 0.55;
 }
 
+/* Mark everything as seen: at the end of the strip, pushed to the right when it fits on the same line */
+.admin-alerts-seen {
+  margin-left: auto;
+}
+
 /* The grid of panels: 12 columns, each panel taking .admin-span-N of them */
 .admin-dash {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .admin-span-4 {
@@ -949,24 +1253,24 @@
 
 /* A panel: a smaller card with its title and a tag like "Last 7 days" on one line */
 .admin-panel {
-  --settings-card-pad: 20px;
+  --settings-card-pad: var(--space-5);
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 18px var(--settings-card-pad);
+  padding: var(--space-4) var(--settings-card-pad);
 }
 
 .admin-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .admin-panel .admin-panel-head h2 {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -974,18 +1278,18 @@
 }
 
 .admin-panel-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--background);
-  font-size: 0.72rem;
+  font-size: var(--font-1);
   font-weight: 600;
   opacity: 0.8;
   white-space: nowrap;
 }
 
 .admin-panel-sub {
-  margin: 14px 0 8px;
-  font-size: 0.72rem;
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -995,15 +1299,15 @@
 /* The small print at the bottom of a panel, pushed down so panels side by side end on the same line */
 .admin-panel-foot {
   margin: auto 0 0;
-  padding-top: 12px;
-  font-size: 0.78rem;
+  padding-top: var(--space-3);
+  font-size: var(--font-2);
   line-height: 1.45;
   opacity: 0.6;
 }
 
 .admin-empty {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   opacity: 0.7;
 }
 
@@ -1011,7 +1315,7 @@
 .admin-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1020,19 +1324,17 @@
 .admin-kpi {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--settings-line);
-  border-radius: var(--radius);
-  background: var(--secondary);
 }
 
 .admin-kpi-label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
+  gap: var(--space-2);
+  font-size: var(--font-2);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1040,7 +1342,7 @@
 }
 
 .admin-kpi-value {
-  font-size: 2.2rem;
+  font-size: calc(var(--font-5) * 2.2);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -1050,8 +1352,8 @@
 .admin-kpi-note {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 6px;
-  font-size: 0.8rem;
+  gap: var(--space-0-5) var(--space-1);
+  font-size: var(--font-2);
 }
 
 .admin-kpi-note > span:last-child {
@@ -1071,6 +1373,11 @@
 .admin-trend.is-down {
   color: var(--settings-danger);
   opacity: 1;
+}
+
+/* The up/down triangle is filled in, like the ▲/▼ it replaced, not just an outline. */
+.admin-trend .ui-icon {
+  fill: currentColor;
 }
 
 .admin-live-dot {
@@ -1097,19 +1404,19 @@
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
 }
 
 .admin-stats-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3);
 }
 
 .admin-stats > div {
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -1118,14 +1425,14 @@
 }
 
 .admin-stats dt {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 600;
   opacity: 0.7;
 }
 
 .admin-stats dd {
-  margin: 2px 0 0;
-  font-size: 1.25rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-7);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -1141,11 +1448,11 @@
 }
 
 .admin-chart-title {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
 }
 
 .admin-chart-total {
-  font-size: 1.6rem;
+  font-size: var(--font-8);
   font-weight: 800;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -1154,7 +1461,7 @@
 /* The numbers at the top and middle of the y axis sit over the chart's left edge, on its grid lines */
 .admin-chart-plot {
   position: relative;
-  padding-top: 18px;
+  padding-top: var(--space-4);
 }
 
 .admin-chart-max,
@@ -1195,13 +1502,15 @@
   fill: transparent;
 }
 
+/* The site's own orange, not a mix of it with the grey (that came out a dull brown); today's bar and the one under
+   the mouse are its hover shade */
 .admin-chart-bar {
-  fill: color-mix(in srgb, var(--accent) 55%, var(--secondary));
+  fill: var(--accent);
 }
 
 .admin-chart-day.is-today .admin-chart-bar,
 .admin-chart-day:hover .admin-chart-bar {
-  fill: var(--accent);
+  fill: var(--accent-hover);
 }
 
 .admin-chart-day:hover .admin-chart-hit {
@@ -1235,12 +1544,12 @@
 .admin-chart-dates {
   display: flex;
   justify-content: space-between;
-  margin-top: 6px;
+  margin-top: var(--space-1);
 }
 
 .admin-chart-table {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: var(--space-2);
 }
 
 .admin-chart-table summary {
@@ -1249,7 +1558,7 @@
 
 .admin-chart-table .admin-table-wrap {
   max-height: 260px;
-  margin-top: 8px;
+  margin-top: var(--space-2);
   overflow-y: auto;
 }
 
@@ -1257,7 +1566,7 @@
 .admin-rank {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1271,7 +1580,7 @@
 /* A rank list that's longer than its panel ("Most visited pages"): about six rows show, the rest scroll */
 .admin-rank-scroll {
   max-height: 270px;
-  padding-right: 6px;
+  padding-right: var(--space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1279,7 +1588,7 @@
 .admin-rank-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -1287,7 +1596,7 @@
   content: counter(admin-rank);
   width: 1.1em;
   flex-shrink: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
   opacity: 0.5;
 }
@@ -1306,7 +1615,7 @@
 
 .admin-rank-value {
   margin-left: auto;
-  padding-left: 8px;
+  padding-left: var(--space-2);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -1315,7 +1624,7 @@
   display: block;
   width: calc(100% - 1.1em - 8px);
   height: 4px;
-  margin: 6px 0 0 calc(1.1em + 8px);
+  margin: var(--space-1) 0 0 calc(1.1em + var(--space-2));
 }
 
 .admin-meter-track {
@@ -1357,8 +1666,8 @@
 /* The change from a week before, as a small line under a number in the casino and games panels */
 .admin-delta {
   display: block;
-  margin-top: 1px;
-  font-size: 0.7rem;
+  margin-top: var(--space-px);
+  font-size: var(--font-1);
   font-weight: 700;
   line-height: 1.2;
   opacity: 0.5;
@@ -1395,7 +1704,7 @@
 .admin-improve {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .admin-improve::before {
@@ -1413,7 +1722,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 16px 20px;
+  gap: var(--space-4) var(--space-5);
 }
 
 .admin-pie-svg {
@@ -1436,10 +1745,10 @@
   display: flex;
   flex: 1 1 150px;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
-  font-size: 0.88rem;
+  font-size: calc(var(--font-5) * 0.88);
   list-style: none;
 }
 
@@ -1447,7 +1756,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .admin-pie-value {
@@ -1457,7 +1766,7 @@
 }
 
 /* Narrower: two headline numbers a row, the panels in two columns (the full-width ones stay full width) */
-@media (max-width: 1100px) {
+@media (max-width: 960px) {
   .admin-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1479,11 +1788,11 @@
   }
 
   .admin-kpi {
-    padding: 14px 16px;
+    padding: var(--space-3) var(--space-4);
   }
 
   .admin-kpi-value {
-    font-size: 1.8rem;
+    font-size: calc(var(--font-5) * 1.8);
   }
 
   .admin-stats-3 {
@@ -1497,7 +1806,7 @@
     align-items: flex-start;
   }
 
-  .admin-search .settings-btn {
+  .admin-search .btn {
     flex: 1;
     text-align: center;
   }

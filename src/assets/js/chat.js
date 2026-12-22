@@ -502,7 +502,7 @@ function userPicker(dialog, onChange) {
 
             const remove = document.createElement('button');
             remove.type = 'button';
-            remove.textContent = '×';
+            remove.classList.add('ui-close');
             remove.setAttribute('aria-label', `Remove ${userName}`);
             remove.addEventListener('click', () => {
                 picked.delete(userId);
@@ -664,7 +664,7 @@ chatPart(() => {
 
     const url = dialog.querySelector('[data-link-warning-url]');
     const openLink = dialog.querySelector('[data-link-warning-open]');
-    const stay = dialog.querySelector('.chat-btn[data-link-warning-close]');
+    const stay = dialog.querySelector('footer [data-link-warning-close]');
     let warnedHref = '';
 
     function warn(event) {
@@ -749,7 +749,7 @@ function chatBlockedLink(text) {
     if (!blocked) return false;
 
     dialog.showModal();
-    dialog.querySelector('.chat-new-btn[data-dialog-close]').focus();
+    dialog.querySelector('footer [data-dialog-close]').focus();
     return true;
 }
 
@@ -885,10 +885,11 @@ chatPart(() => {
                 `${name} will be removed from the group and won't see its messages anymore.`;
             submit.textContent = 'Kick';
         }
-        submit.classList.toggle('is-danger', action !== 'makeAdmin');
+        submit.classList.toggle('btn-primary', action === 'makeAdmin');
+        submit.classList.toggle('btn-danger', action !== 'makeAdmin');
 
         confirmDialog.showModal();
-        confirmDialog.querySelector('.chat-btn[data-dialog-close]').focus(); // the safe choice is the one Enter picks
+        confirmDialog.querySelector('footer [data-dialog-close]').focus(); // the safe choice is the one Enter picks
     }
 
     // Filled in with who it's for and the nickname they have now, which can be changed or emptied to take it away
@@ -1203,7 +1204,7 @@ chatPart((signal) => {
         confirmDialog.querySelector('[data-confirm-text]').textContent = text;
         confirmDialog.querySelector('[data-confirm-submit]').textContent = submitLabel;
         confirmDialog.showModal();
-        confirmDialog.querySelector('.chat-btn[data-dialog-close]').focus(); // the safe choice is the one Enter picks
+        confirmDialog.querySelector('footer [data-dialog-close]').focus(); // the safe choice is the one Enter picks
     }
 
     function openNickname() {
@@ -1671,7 +1672,7 @@ chatPart((signal) => {
             : `Everyone in the chat will see ${item.dataset.messageSender}'s message as deleted by a group admin${attachments > 0 ? `, and ${its} deleted` : ''}. This can't be undone.`;
         deleteDialog.querySelector('[data-delete-preview]').textContent = messagePreview(item);
         deleteDialog.showModal();
-        deleteDialog.querySelector('.chat-btn[data-dialog-close]').focus(); // the safe choice is the one Enter picks
+        deleteDialog.querySelector('footer [data-dialog-close]').focus(); // the safe choice is the one Enter picks
     }
 
     const actions = {
@@ -2638,7 +2639,7 @@ chatPart((signal) => {
         preview.append(ticket);
         const name = element('span', 'chat-tray-name', job.name);
         const info = element('span', 'chat-tray-info');
-        const remove = element('button', 'chat-tray-remove', '×');
+        const remove = element('button', 'chat-tray-remove ui-close');
         remove.type = 'button';
         remove.setAttribute('aria-label', `Remove ${job.name}`);
         remove.title = 'Remove';
@@ -3125,12 +3126,13 @@ chatPart((signal) => {
             stub.append(element('strong', '', String(attachment.tickets)), element('span', '', attachment.tickets === 1 ? 'ticket' : 'tickets'));
 
             // Asks once more on the button itself before it's gone for good
-            const remove = element('button', 'chat-btn is-danger', 'Delete');
+            const remove = element('button', 'btn btn-compact btn-secondary is-danger', 'Delete');
             remove.type = 'button';
             remove.setAttribute('aria-label', `Delete ${attachment.name}`);
             remove.addEventListener('click', () => {
                 if (!remove.dataset.confirm) {
                     remove.dataset.confirm = '1';
+                    remove.classList.replace('btn-secondary', 'btn-danger');
                     remove.textContent = 'Delete for good?';
                     return;
                 }
@@ -4161,8 +4163,8 @@ function chatShowPage(response, page, { fromHistory = false, replace = false, re
     chatStart(true);
 
     if (newTextarea && draft !== '' && isSameChat) newTextarea.dispatchEvent(new Event('input', { bubbles: true })); // grows to fit it
-    // Like autofocus does on a page load: straight into the message box - but not on phones and tablets, where that
-    // would pull up the keyboard. Keyboard focus that was on a chat in the list stays there.
+    // After swapping chats, go to the message box unless that would open a touch keyboard.
+    // On the initial page load the skip link gets the first Tab instead.
     const focusedChat = focusedChatId !== undefined ? newList?.querySelector(`[data-chat-id="${focusedChatId}"] a`) : null;
     if (focusedChat && !newTextarea) focusedChat.focus({ preventScroll: true });
     else if (newTextarea && !window.matchMedia('(hover: none)').matches) newTextarea.focus({ preventScroll: true });

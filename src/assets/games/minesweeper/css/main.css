@@ -152,7 +152,7 @@
 }
 
 .minesweeper-game #size-btns,
-.minesweeper-game .size-btn {
+.minesweeper-game #size-btns > div {
     float: left;
     display: inline;
     margin: 2px;

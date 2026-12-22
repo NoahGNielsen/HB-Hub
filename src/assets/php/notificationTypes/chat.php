@@ -11,7 +11,7 @@ $group = static fn (array $data): string => ($data['chatName'] ?? '') !== '' ? $
 $openChat = static fn (array $data): string => '/chat/?chat=' . (int) ($data['chatId'] ?? 0);
 
 return [
-    'icon' => '/assets/images/icons/chat.png',
+    'icon' => '/assets/images/icons/chat.svg',
     'kinds' => [
         // A new DM, or added to a group, waiting to be accepted. isGroup says which.
         'messageRequest' => [

@@ -5,7 +5,7 @@
 // at Friday night". A notification without anyone who did it shows the text on its own, so then it has to be the whole sentence.
 
 return [
-    'icon' => '/assets/images/icons/dice.png',
+    'icon' => '/assets/images/icons/dice.svg',
     'kinds' => [
         // The host of a Blackjack table invited the user (assets/php/casino/blackjack/room.php). Data: roomId, roomName.
         // The lobby lists their invites with a Join button, as joining is a form post.

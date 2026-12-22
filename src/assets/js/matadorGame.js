@@ -568,7 +568,7 @@
         if (canGive) {
             const give = document.createElement('button');
             give.type = 'button';
-            give.className = 'casino-btn mt-small-btn';
+            give.className = 'btn btn-compact btn-game btn-secondary btn-sm';
             give.textContent = player.reservedFor ? 'Give to someone else' : 'Give seat';
             give.addEventListener('click', () => openInvite({ kind: 'giveSeat', seat: player.seat, name: player.name }));
             item.append(give);
@@ -599,7 +599,7 @@
     function button(text, onClick, { primary = false, disabled = false, keys = null } = {}) {
         const element = document.createElement('button');
         element.type = 'button';
-        element.className = 'casino-btn' + (primary ? ' casino-btn-primary' : '');
+        element.className = 'btn btn-compact btn-game ' + (primary ? 'btn-primary' : 'btn-secondary');
         element.textContent = text;
         element.disabled = disabled || isBusy;
         if (keys !== null) element.setAttribute('aria-keyshortcuts', keys);
@@ -616,7 +616,7 @@
 
     function buttons(...list) {
         const row = document.createElement('div');
-        row.className = 'mt-action-buttons';
+        row.className = 'btn-row';
         row.append(...list);
         return row;
     }
@@ -1491,7 +1491,7 @@
         const isIn = game.players.some((player) => player.here && player.name === user.userName);
         const choose = document.createElement('button');
         choose.type = 'button';
-        choose.className = 'casino-btn mt-small-btn';
+        choose.className = 'btn btn-compact btn-game btn-secondary btn-sm';
         choose.textContent = isIn ? 'In the game' : (inviteMode.kind === 'giveSeat' ? 'Give the seat' : 'Invite');
         choose.disabled = isIn;
         choose.addEventListener('click', () => invite(user, choose));

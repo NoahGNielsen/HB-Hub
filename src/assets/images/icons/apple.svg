@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="none" fill="currentColor">
+  <path class="snake-icon-apple" d="M12 7C14 5 20 5 20 12C20 17 16 21 14 21C13 21 12.5 20.5 12 20.5C11.5 20.5 11 21 10 21C8 21 4 17 4 12C4 5 10 5 12 7Z"/>
+  <path class="snake-icon-stem" d="M12 7Q12 4 13.5 2.5"/>
+  <path class="snake-icon-leaf" d="M13 4.5Q15 1.5 19 2.5Q17 5.5 13 4.5Z"/>
+</svg>

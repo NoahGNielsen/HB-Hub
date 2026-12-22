@@ -6,7 +6,7 @@
 // the mentions straight to the game.
 
 return [
-    'icon' => '/assets/images/icons/controler.png',
+    'icon' => '/assets/images/icons/gamepad.svg',
     'kinds' => [
         'battleshipsInvite' => [
             'text' => static fn (array $data): string => 'invited you to play Battleships',

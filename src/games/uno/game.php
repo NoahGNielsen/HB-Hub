@@ -68,41 +68,26 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
                     </button>
                     <!-- Icons drawn in currentColor, so they follow the theme. unoGame.js sets the sound and pause
                          buttons' aria-pressed, which picks the icon shown, and their titles. -->
-                    <button type="button" class="casino-btn uno-icon-btn" aria-label="Invite people" title="Invite people"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Invite people" title="Invite people"
                             aria-haspopup="dialog" data-uno-invite hidden>
-                        <svg class="uno-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>
-                        </svg>
+                        <?= hbHubIcon('user-plus', 'uno-icon') ?>
                     </button>
-                    <button type="button" class="casino-btn uno-icon-btn" aria-label="Game settings" title="Game settings"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Game settings" title="Game settings"
                             aria-haspopup="dialog" data-uno-settings>
-                        <svg class="uno-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/>
-                            <path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/>
-                        </svg>
+                        <?= hbHubIcon('sliders', 'uno-icon') ?>
                     </button>
-                    <button type="button" class="casino-btn uno-icon-btn" aria-label="Pause the game" title="Pause the game" aria-pressed="false"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Pause the game" title="Pause the game" aria-pressed="false"
                             data-uno-pause hidden>
-                        <svg class="uno-icon uno-icon-pause" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M9 5v14"/><path d="M15 5v14"/>
-                        </svg>
-                        <svg class="uno-icon uno-icon-resume" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M7 4.5v15l12-7.5z"/>
-                        </svg>
+                        <?= hbHubIcon('pause', 'uno-icon uno-icon-pause') ?>
+                        <?= hbHubIcon('play', 'uno-icon uno-icon-resume') ?>
                     </button>
-                    <button type="button" class="casino-btn uno-icon-btn" aria-label="Sound" title="Sound" aria-pressed="true" data-uno-sound>
-                        <svg class="uno-icon uno-icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
-                        </svg>
-                        <svg class="uno-icon uno-icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>
-                        </svg>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="Sound" title="Sound" aria-pressed="true" data-uno-sound>
+                        <?= hbHubIcon('sound-on', 'uno-icon uno-icon-sound-on') ?>
+                        <?= hbHubIcon('sound-off', 'uno-icon uno-icon-sound-off') ?>
                     </button>
-                    <button type="button" class="casino-btn uno-icon-btn" aria-label="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>"
+                    <button type="button" class="btn btn-compact btn-game btn-secondary btn-icon" aria-label="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>"
                             title="<?= $isWatching ? 'Stop watching' : 'Leave game' ?>" data-uno-leave>
-                        <svg class="uno-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
-                        </svg>
+                        <?= hbHubIcon('logout', 'uno-icon') ?>
                     </button>
                 </div>
             </div>
@@ -113,7 +98,7 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
 
                 <div class="uno-table" data-uno-table hidden>
                     <span class="uno-direction" aria-hidden="true" data-uno-direction>
-                        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+                        <?= hbHubIcon('rotate') ?>
                     </span>
                     <button type="button" class="uno-deck" data-uno-deck disabled>
                         <span class="uno-card is-back" aria-hidden="true"></span>
@@ -130,9 +115,9 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
                 <div class="uno-hand-bar" data-uno-hand-bar hidden>
                     <h2 class="uno-hand-title" data-uno-hand-title>Your cards</h2>
                     <div class="uno-hand-actions">
-                        <button type="button" class="casino-btn" data-uno-pick-cancel hidden>Cancel</button>
-                        <button type="button" class="casino-btn casino-btn-primary" data-uno-pick-play hidden>Play</button>
-                        <button type="button" class="casino-btn uno-keep" data-uno-keep hidden>Keep it</button>
+                        <button type="button" class="btn btn-compact btn-game btn-secondary" data-uno-pick-cancel hidden>Cancel</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-uno-pick-play hidden>Play</button>
+                        <button type="button" class="btn btn-compact btn-game btn-secondary uno-keep" data-uno-keep hidden>Keep it</button>
                         <button type="button" class="uno-call" aria-pressed="false" data-uno-call hidden>UNO!</button>
                     </div>
                 </div>
@@ -140,32 +125,32 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
             </section>
 
             <aside class="uno-side">
-                <section class="uno-panel" aria-label="The game">
+                <section class="card card-panel" aria-label="The game">
                     <p class="uno-status" role="status" data-uno-status>Loading the game…</p>
                     <p class="uno-message" role="alert" data-uno-message></p>
                     <div class="uno-actions" data-uno-actions></div>
                 </section>
 
-                <section class="uno-panel" aria-labelledby="uno-log-title">
+                <section class="card card-panel" aria-labelledby="uno-log-title">
                     <h2 class="uno-panel-title" id="uno-log-title">What happened</h2>
                     <ol class="uno-log" data-uno-log></ol>
                     <p class="uno-hint" data-uno-log-empty>Nothing yet.</p>
                 </section>
 
-                <section class="uno-panel" aria-labelledby="uno-chat-title"<?= $isWatching ? ' hidden' : '' ?>>
+                <section class="card card-panel" aria-labelledby="uno-chat-title"<?= $isWatching ? ' hidden' : '' ?>>
                     <h2 class="uno-panel-title" id="uno-chat-title">Chat</h2>
                     <ol class="uno-chat" aria-live="polite" data-uno-chat></ol>
                     <p class="uno-hint" data-uno-chat-empty>Nothing written yet. Say hi!</p>
                     <p class="uno-message" role="alert" data-uno-chat-message></p>
                     <form class="uno-chat-form casino-inline" data-uno-chat-form>
                         <label class="games-visually-hidden" for="uno-chat-text">Message</label>
-                        <input type="text" id="uno-chat-text" class="casino-input" maxlength="<?= HBHUB_UNO_CHAT_MAX ?>"
+                        <input type="text" id="uno-chat-text" class="input input-compact input-solid" maxlength="<?= HBHUB_UNO_CHAT_MAX ?>"
                                placeholder="Write a message" autocomplete="off" required data-uno-chat-text data-mentions="[]">
-                        <button type="submit" class="casino-btn casino-btn-primary">Send</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-primary">Send</button>
                     </form>
                 </section>
 
-                <details class="uno-panel uno-rules">
+                <details class="card card-panel uno-rules">
                     <summary class="uno-panel-title">Rules</summary>
                     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/uno/rules.php'; ?>
                 </details>
@@ -173,7 +158,7 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
         </div>
 
         <!-- Picking the colour for a wild card -->
-        <dialog class="games-dialog uno-colours" aria-labelledby="uno-colours-title" data-uno-colours>
+        <dialog class="card games-dialog uno-colours" aria-labelledby="uno-colours-title" data-uno-colours>
             <h2 id="uno-colours-title">Choose a colour</h2>
             <div class="uno-colour-choices">
                 <?php foreach (HBHUB_UNO_COLOUR_NAMES as $colour => $name): ?>
@@ -181,13 +166,13 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
                 <?php endforeach; ?>
             </div>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-uno-colours-cancel>Cancel</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-uno-colours-cancel>Cancel</button>
             </div>
         </dialog>
 
         <!-- The game's settings: the host changes them while no game is being played, everyone else (and the host
              during a game) only sees them. unoGame.js fills in the choices from the game and sends them as "settings". -->
-        <dialog class="games-dialog uno-settings" aria-labelledby="uno-settings-title" data-uno-settings-dialog>
+        <dialog class="card games-dialog uno-settings" aria-labelledby="uno-settings-title" data-uno-settings-dialog>
             <form method="dialog" data-uno-settings-form>
                 <h2 id="uno-settings-title">Game settings</h2>
                 <p class="uno-hint" data-uno-settings-text></p>
@@ -240,30 +225,30 @@ $gameSettingsText = hbHubUnoSettingsText(hbHubUnoSettings($room['state']));
                 <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spectatorSetting.php'; ?>
                 <p class="uno-message" role="alert" data-uno-settings-message></p>
                 <div class="games-dialog-actions">
-                    <button type="button" class="casino-btn" data-uno-settings-close>Close</button>
-                    <button type="submit" class="casino-btn casino-btn-primary" value="save" data-uno-settings-save>Save</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-uno-settings-close>Close</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-primary" value="save" data-uno-settings-save>Save</button>
                 </div>
             </form>
         </dialog>
 
-        <dialog class="games-dialog uno-invite" aria-labelledby="uno-invite-title" data-uno-invite-dialog>
+        <dialog class="card games-dialog uno-invite" aria-labelledby="uno-invite-title" data-uno-invite-dialog>
             <h2 id="uno-invite-title">Invite someone</h2>
             <p data-uno-invite-text></p>
             <label class="casino-label" for="uno-invite-search">Find people</label>
-            <input type="search" id="uno-invite-search" class="casino-input" placeholder="Search by name" autocomplete="off" data-uno-invite-search>
+            <input type="search" id="uno-invite-search" class="input input-compact input-solid" placeholder="Search by name" autocomplete="off" data-uno-invite-search>
             <ul class="uno-invite-list" data-uno-invite-list></ul>
             <p class="uno-hint" role="status" data-uno-invite-status></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-uno-invite-close>Done</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-uno-invite-close>Done</button>
             </div>
         </dialog>
 
-        <dialog class="games-dialog" aria-labelledby="uno-confirm-title" data-uno-confirm>
+        <dialog class="card games-dialog" aria-labelledby="uno-confirm-title" data-uno-confirm>
             <h2 id="uno-confirm-title" data-uno-confirm-title></h2>
             <p data-uno-confirm-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-uno-confirm-cancel>Cancel</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-uno-confirm-ok></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-uno-confirm-cancel>Cancel</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-uno-confirm-ok></button>
             </div>
         </dialog>
     </main>

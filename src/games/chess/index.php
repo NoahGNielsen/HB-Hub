@@ -116,7 +116,7 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="lobby lobby-chess" data-ch-lobby data-seated="<?= $lobbyRoom !== null ? '1' : '0' ?>">
-        <a class="lobby-back" href="/games/">&larr; Games</a>
+        <a class="lobby-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <header class="lobby-hero">
             <div class="lobby-hero-icon">
                 <!-- A pawn -->
@@ -136,8 +136,8 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                 </ul>
             </div>
             <div class="lobby-hero-actions">
-                <a class="lobby-hero-btn" href="/games/chess/leaderboard">Leaderboard</a>
-                <a class="lobby-hero-btn" href="#rules">Rules</a>
+                <a class="btn btn-compact btn-ghost" href="/games/chess/leaderboard">Leaderboard</a>
+                <a class="btn btn-compact btn-ghost" href="#rules">Rules</a>
             </div>
         </header>
 
@@ -148,7 +148,7 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
         </div>
 
         <?php if ($lobbyRoom !== null): ?>
-            <section class="lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
+            <section class="card lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
                 <div class="lobby-current-text">
                     <span class="lobby-pulse" aria-hidden="true"></span>
                     <div>
@@ -160,10 +160,10 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                     </div>
                 </div>
                 <div class="lobby-actions">
-                    <a class="casino-btn casino-btn-primary" href="/games/chess/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
+                    <a class="btn btn-compact btn-game btn-primary" href="/games/chess/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
                     <form method="post"<?= $lobbyIsPlaying ? ' data-ch-leave-form' : '' ?>>
                         <input type="hidden" name="action" value="leave">
-                        <button type="submit" class="casino-btn">Leave it</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-secondary">Leave it</button>
                     </form>
                 </div>
             </section>
@@ -171,7 +171,7 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
 
         <div class="lobby-body">
             <div class="lobby-side">
-                <section class="lobby-panel" aria-labelledby="lobby-join-title">
+                <section class="card lobby-panel" aria-labelledby="lobby-join-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-join-title">Join a game</h2>
                     </div>
@@ -180,11 +180,11 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                             <input type="hidden" name="action" value="joinCode">
                             <label class="casino-label" for="lobby-code">Join code</label>
                             <div class="lobby-code">
-                                <input type="text" id="lobby-code" name="code" class="casino-input" maxlength="16" required
+                                <input type="text" id="lobby-code" name="code" class="input input-compact input-solid" maxlength="16" required
                                        autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M"
                                        value="<?= htmlspecialchars($lobbyValues['code']) ?>"<?= isset($lobbyErrors['code']) ? ' aria-describedby="lobby-code-error"' : '' ?>>
-                                <button type="submit" class="casino-btn casino-btn-primary">Join</button>
-                                <button type="submit" class="casino-btn" name="watch" value="1">Watch</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-primary">Join</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-secondary" name="watch" value="1">Watch</button>
                             </div>
                             <?php if (isset($lobbyErrors['code'])): ?>
                                 <p class="casino-error" id="lobby-code-error" role="alert"><?= htmlspecialchars($lobbyErrors['code']) ?></p>
@@ -194,7 +194,7 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                     </fieldset>
                 </section>
 
-                <section class="lobby-panel" id="open" aria-labelledby="lobby-create-title">
+                <section class="card lobby-panel" id="open" aria-labelledby="lobby-create-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-create-title">Open a game</h2>
                     </div>
@@ -202,7 +202,7 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                         <form method="post" class="lobby-form">
                             <input type="hidden" name="action" value="create">
                             <label class="casino-label" for="lobby-name">Name <span class="casino-optional">(optional)</span></label>
-                            <input type="text" id="lobby-name" name="name" class="casino-input" maxlength="<?= HBHUB_CHESS_ROOM_NAME_MAX ?>"
+                            <input type="text" id="lobby-name" name="name" class="input input-compact input-solid" maxlength="<?= HBHUB_CHESS_ROOM_NAME_MAX ?>"
                                    placeholder="<?= htmlspecialchars(hbHubChessRoomName(null, $hbHubUser['userName'])) ?>"
                                    value="<?= htmlspecialchars($lobbyValues['name']) ?>">
 
@@ -220,7 +220,7 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                             </fieldset>
 
                             <p class="lobby-hint lobby-form-note">You pick the clock and the colours in the game's settings, and start the game once someone has joined.</p>
-                            <button type="submit" class="casino-btn casino-btn-primary lobby-submit">Open game</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-primary lobby-submit">Open game</button>
                             <?php if (isset($lobbyErrors['create'])): ?>
                                 <p class="casino-error" role="alert"><?= htmlspecialchars($lobbyErrors['create']) ?></p>
                             <?php endif; ?>
@@ -230,7 +230,7 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
             </div>
 
             <div class="lobby-lists">
-                <section class="lobby-panel lobby-list lobby-invites is-empty" id="invites" aria-labelledby="lobby-invites-title">
+                <section class="card lobby-panel lobby-list lobby-invites is-empty" id="invites" aria-labelledby="lobby-invites-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-invites-title">Your invites</h2>
                         <span class="lobby-count" data-ch-invites-count></span>
@@ -239,7 +239,7 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
                     <p class="lobby-empty" data-ch-invites-empty>Loading…</p>
                 </section>
 
-                <section class="lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
+                <section class="card lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-rooms-title">Public games</h2>
                         <span class="lobby-count" data-ch-rooms-count></span>
@@ -253,19 +253,19 @@ $lobbyIsPlaying = $lobbyRoom !== null && $lobbyRoom['state']['phase'] === 'playi
             </div>
         </div>
 
-        <section class="lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
+        <section class="card lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
             <div class="lobby-panel-head">
                 <h2 id="lobby-rules-title">Rules</h2>
             </div>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/chess/rules.php'; ?>
         </section>
 
-        <dialog class="games-dialog" aria-labelledby="lobby-leave-title" data-ch-leave-dialog>
+        <dialog class="card games-dialog" aria-labelledby="lobby-leave-title" data-ch-leave-dialog>
             <h2 id="lobby-leave-title">Leave your game?</h2>
             <p>It's being played, so leaving loses it (or aborts it, if you haven't both moved yet).</p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-ch-leave-cancel>Stay</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-ch-leave-confirm>Leave</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-ch-leave-cancel>Stay</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-ch-leave-confirm>Leave</button>
             </div>
         </dialog>
     </main>

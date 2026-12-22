@@ -123,7 +123,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="lobby lobby-baccarat" data-bac-lobby data-seated="<?= $lobbyRoom !== null ? '1' : '0' ?>">
-        <a class="lobby-back" href="/casino/">&larr; Casino</a>
+        <a class="lobby-back" href="/casino/"><?= hbHubIcon('arrow-left') ?> Casino</a>
         <header class="lobby-hero">
             <div class="lobby-hero-icon">
                 <!-- The Player's card and the Banker's, in their colours -->
@@ -145,8 +145,8 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
                 </ul>
             </div>
             <div class="lobby-hero-actions">
-                <a class="lobby-hero-btn" href="/casino/baccarat/leaderboard">Leaderboard</a>
-                <a class="lobby-hero-btn" href="#rules">Rules</a>
+                <a class="btn btn-compact btn-ghost" href="/casino/baccarat/leaderboard">Leaderboard</a>
+                <a class="btn btn-compact btn-ghost" href="#rules">Rules</a>
             </div>
         </header>
 
@@ -157,7 +157,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
         </div>
 
         <?php if ($lobbyRoom !== null): ?>
-            <section class="lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
+            <section class="card lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
                 <div class="lobby-current-text">
                     <span class="lobby-pulse" aria-hidden="true"></span>
                     <div>
@@ -166,10 +166,10 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
                     </div>
                 </div>
                 <div class="lobby-actions">
-                    <a class="casino-btn casino-btn-primary" href="/casino/baccarat/table?room=<?= $lobbyRoom['roomId'] ?>">Back to your table</a>
+                    <a class="btn btn-compact btn-game btn-primary" href="/casino/baccarat/table?room=<?= $lobbyRoom['roomId'] ?>">Back to your table</a>
                     <form method="post">
                         <input type="hidden" name="action" value="leave">
-                        <button type="submit" class="casino-btn">Leave it</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-secondary">Leave it</button>
                     </form>
                 </div>
             </section>
@@ -177,7 +177,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
 
         <div class="lobby-body">
             <div class="lobby-side">
-                <section class="lobby-panel" aria-labelledby="lobby-join-title">
+                <section class="card lobby-panel" aria-labelledby="lobby-join-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-join-title">Join a table</h2>
                     </div>
@@ -186,10 +186,10 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
                             <input type="hidden" name="action" value="joinCode">
                             <label class="casino-label" for="lobby-code">Join code</label>
                             <div class="lobby-code">
-                                <input type="text" id="lobby-code" name="code" class="casino-input" maxlength="16" required
+                                <input type="text" id="lobby-code" name="code" class="input input-compact input-solid" maxlength="16" required
                                        autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M"
                                        value="<?= htmlspecialchars($lobbyValues['code']) ?>"<?= isset($lobbyErrors['code']) ? ' aria-describedby="lobby-code-error"' : '' ?>>
-                                <button type="submit" class="casino-btn casino-btn-primary">Join</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-primary">Join</button>
                             </div>
                             <?php if (isset($lobbyErrors['code'])): ?>
                                 <p class="casino-error" id="lobby-code-error" role="alert"><?= htmlspecialchars($lobbyErrors['code']) ?></p>
@@ -199,7 +199,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
                         <p class="lobby-or">or</p>
                         <form method="post" class="lobby-form">
                             <input type="hidden" name="action" value="solo">
-                            <button type="submit" class="casino-btn lobby-submit">Play solo against the dealer</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-secondary lobby-submit">Play solo against the dealer</button>
                             <?php if (isset($lobbyErrors['solo'])): ?>
                                 <p class="casino-error" role="alert"><?= htmlspecialchars($lobbyErrors['solo']) ?></p>
                             <?php endif; ?>
@@ -207,7 +207,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
                     </fieldset>
                 </section>
 
-                <section class="lobby-panel" id="open" aria-labelledby="lobby-create-title">
+                <section class="card lobby-panel" id="open" aria-labelledby="lobby-create-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-create-title">Open a table</h2>
                     </div>
@@ -215,7 +215,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
                         <form method="post" class="lobby-form">
                             <input type="hidden" name="action" value="create">
                             <label class="casino-label" for="lobby-name">Name <span class="casino-optional">(optional)</span></label>
-                            <input type="text" id="lobby-name" name="name" class="casino-input" maxlength="<?= HBHUB_BACCARAT_ROOM_NAME_MAX ?>"
+                            <input type="text" id="lobby-name" name="name" class="input input-compact input-solid" maxlength="<?= HBHUB_BACCARAT_ROOM_NAME_MAX ?>"
                                    placeholder="<?= htmlspecialchars(hbHubBaccaratRoomName(null, $hbHubUser['userName'])) ?>"
                                    value="<?= htmlspecialchars($lobbyValues['name']) ?>">
 
@@ -242,7 +242,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
                                 <?php endforeach; ?>
                             </fieldset>
 
-                            <button type="submit" class="casino-btn casino-btn-primary lobby-submit">Open table</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-primary lobby-submit">Open table</button>
                             <?php if (isset($lobbyErrors['create'])): ?>
                                 <p class="casino-error" role="alert"><?= htmlspecialchars($lobbyErrors['create']) ?></p>
                             <?php endif; ?>
@@ -252,7 +252,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
             </div>
 
             <div class="lobby-lists">
-                <section class="lobby-panel lobby-list lobby-invites is-empty" id="invites" aria-labelledby="lobby-invites-title">
+                <section class="card lobby-panel lobby-list lobby-invites is-empty" id="invites" aria-labelledby="lobby-invites-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-invites-title">Your invites</h2>
                         <span class="lobby-count" data-bac-invites-count></span>
@@ -261,7 +261,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
                     <p class="lobby-empty" data-bac-invites-empty>Loading…</p>
                 </section>
 
-                <section class="lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
+                <section class="card lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-rooms-title">Public tables</h2>
                         <span class="lobby-count" data-bac-rooms-count></span>
@@ -273,7 +273,7 @@ $navCasinoChips = hbHubCasinoWallet($db, $userId)['chips']; // the chip count in
             </div>
         </div>
 
-        <section class="lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
+        <section class="card lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
             <div class="lobby-panel-head">
                 <h2 id="lobby-rules-title">Rules</h2>
             </div>

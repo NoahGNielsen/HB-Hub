@@ -7,8 +7,10 @@
 // is here: who gets in, the side menus (the settings page's, settings.css), and how dates, statuses, pictures, messages
 // and chat names are shown. Everything they do is logged with adminLog.php.
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/chat.php';
 require_once __DIR__ . '/adminLog.php';
+require_once __DIR__ . '/feedback.php'; // HBHUB_FEEDBACK_NEW_SQL
 require_once __DIR__ . '/userSettings.php';
 
 const ADMIN_ROLE_ADMIN = 2; // userRole in HBHub-Users
@@ -147,19 +149,20 @@ function adminPersonUserIds(PDO $db, int $userId): array
  * The side menu of the admin panel's lists: Overview (admin/overview.php, shown at /admin/), Users, Chats (both admin/index.php), People (admin/people.php), Banned
  * pictures (admin/banned.php), Feedback (admin/feedback.php), Announcements (admin/announcements.php), Crash reports (admin/crashes.php), Cosmic Engine
  * (admin/engine.php), Browser errors (admin/watchdog.php) and Admin log (admin/log.php), each with how many there are in all, or
- * for Feedback how many are new, for the Cosmic Engine how many stages of the one being built are done and for the
- * browser errors how many errors there were in the last 24 hours (the Overview has no number). $active is 'overview', 'users', 'chats', 'people', 'banned', 'feedback',
+ * for Feedback and Crash reports how many are new (not marked as done or seen), for the Cosmic Engine how many stages of
+ * the one being built are done and for the browser errors how many errors are in the reports nobody has marked as seen
+ * or cleared yet (the Overview has no number). $active is 'overview', 'users', 'chats', 'people', 'banned', 'feedback',
  * 'announcements', 'crashes', 'engine', 'watchdog' or 'log'.
  */
 function adminListsMenuHtml(PDO $db, string $active): string
 {
     $totals = $db->query('SELECT (SELECT COUNT(*) FROM `HBHub-Users`) AS users, (SELECT COUNT(*) FROM `HBHub-Chats`) AS chats,
         (SELECT COUNT(*) FROM `HBHub-BannedAvatars`) AS banned,
-        (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL) AS feedback,
+        (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE ' . HBHUB_FEEDBACK_NEW_SQL . ') AS feedback,
         (SELECT COUNT(*) FROM `HBHub-Announcements`) AS announcements,
-        (SELECT COUNT(*) FROM `HBHub-MinerCrashReports`) AS crashes,
+        (SELECT COUNT(*) FROM `HBHub-MinerCrashReports` WHERE crashReportSeenTimestamp IS NULL) AS crashes,
         (SELECT COALESCE((SELECT engineStage FROM `HBHub-MinerEngines` ORDER BY engineId DESC LIMIT 1), 0)) AS engine,
-        (SELECT COALESCE(SUM(watchdogCount), 0) FROM `HBHub-Watchdog` WHERE watchdogLastTimestamp > NOW() - INTERVAL 1 DAY) AS watchdog,
+        (SELECT COALESCE(SUM(watchdogCount), 0) FROM `HBHub-Watchdog` WHERE watchdogSeenTimestamp IS NULL AND watchdogCleared = 0) AS watchdog,
         (SELECT COUNT(*) FROM `HBHub-AdminLog`) AS log')->fetch();
     $totals['people'] = count(adminPersonGroups($db));
     $lists = [
@@ -183,7 +186,7 @@ function adminListsMenuHtml(PDO $db, string $active): string
         // Every list but the Overview has its number
         if (isset($totals[$list])) {
             $count = (int) $totals[$list];
-            $html .= ' <span class="settings-menu-count' . (in_array($list, ['feedback', 'watchdog'], true) && $count > 0 ? ' is-new' : '') . '">'
+            $html .= ' <span class="settings-menu-count' . (in_array($list, ['feedback', 'crashes', 'watchdog'], true) && $count > 0 ? ' is-new' : '') . '">'
                 . number_format($count) . '</span>';
         }
         $html .= '</a></li>';
@@ -201,7 +204,7 @@ function adminListsMenuHtml(PDO $db, string $active): string
 function adminPageMenuHtml(string $backHref, string $backLabel, ?string $avatarSrc, string $name, string $statusHtml, array $groups): string
 {
     $html = '<nav class="settings-menu" aria-label="Sections" data-settings-menu>'
-        . '<a class="settings-menu-back" href="' . htmlspecialchars($backHref) . '">&larr; ' . htmlspecialchars($backLabel) . '</a>'
+        . '<a class="settings-menu-back" href="' . htmlspecialchars($backHref) . '">' . hbHubIcon('arrow-left') . ' ' . htmlspecialchars($backLabel) . '</a>'
         . '<div class="settings-menu-who"><span class="settings-menu-avatar" aria-hidden="true">'
         . ($avatarSrc !== null ? '<img src="' . htmlspecialchars($avatarSrc) . '" alt="">' : htmlspecialchars(mb_strtoupper(mb_substr($name, 0, 1))))
         . '</span><div class="settings-menu-who-text"><span class="settings-menu-who-name">' . htmlspecialchars($name) . '</span>'

@@ -97,7 +97,7 @@ const ADMIN_ENGINE_SOURCES = [ // contributionSource => what it's called here
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" id="engine" aria-labelledby="admin-engine-heading">
+                <section class="card settings-card" id="engine" aria-labelledby="admin-engine-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-engine-heading">Ore Mining Inc. <?= htmlspecialchars($adminEngineName) ?> (Build #<?= (int) $adminEngine['engineNumber'] ?>)</h2>
@@ -131,7 +131,7 @@ const ADMIN_ENGINE_SOURCES = [ // contributionSource => what it's called here
                     </dl>
                 </section>
 
-                <section class="settings-card" id="costs" aria-labelledby="admin-costs-heading">
+                <section class="card settings-card" id="costs" aria-labelledby="admin-costs-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-costs-heading">Stage costs</h2>
@@ -167,7 +167,7 @@ const ADMIN_ENGINE_SOURCES = [ // contributionSource => what it's called here
                                             </td>
                                             <td class="admin-nowrap">
                                                 <label class="settings-visually-hidden" for="admin-cost-<?= $index + 1 ?>">Cost of stage <?= $index + 1 ?></label>
-                                                <input class="admin-engine-cost" type="number" id="admin-cost-<?= $index + 1 ?>" name="cost[<?= $index + 1 ?>]"
+                                                <input class="input admin-engine-cost" type="number" id="admin-cost-<?= $index + 1 ?>" name="cost[<?= $index + 1 ?>]"
                                                        min="1" max="<?= HBHUB_MINER_ENGINE_COST_MAX ?>" step="1" required value="<?= $adminCosts[$index] ?>">
                                                 <?php if ($adminCosts[$index] !== $stage['cost']): ?>
                                                     <span class="admin-muted">(was <?= number_format($stage['cost']) ?>)</span>
@@ -179,7 +179,7 @@ const ADMIN_ENGINE_SOURCES = [ // contributionSource => what it's called here
                             </table>
                         </div>
                         <div class="settings-actions">
-                            <button type="submit" class="settings-btn settings-btn-primary">Save costs</button>
+                            <button type="submit" class="btn btn-compact btn-primary">Save costs</button>
                         </div>
                     </form>
                 </section>

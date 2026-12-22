@@ -581,8 +581,27 @@ CREATE TABLE `HBHub-Feedback` (
   `feedbackFromDev` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when it was sent from the dev site (dev branch), 2 from dev2 (farming-game branch), 0 from the live one (HBHUB_DEV_SITES in src/assets/php/devSite.php)',
   `feedbackDoneByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who marked it as done',
   `feedbackDoneTimestamp` datetime DEFAULT NULL COMMENT 'NULL while it is new',
+  `feedbackSeenByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who marked it as seen (looked at, but not done yet)',
+  `feedbackSeenTimestamp` datetime DEFAULT NULL COMMENT 'When an admin marked it as seen (Mark as seen, or Mark everything as seen on the Overview). Only feedback that is neither seen nor done is new (counted in the admin panel''s Needs a look and on Admin in the side bar)',
+  `feedbackFolderId` int UNSIGNED DEFAULT NULL COMMENT 'The folder it is in (HBHub-FeedbackFolders), NULL for right under Feedback, where new feedback lands',
+  `feedbackProgressUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin working on it',
+  `feedbackProgressTimestamp` datetime DEFAULT NULL COMMENT 'When that admin got it. In progress only while it is seen, not done, and this is not older than feedbackSeenTimestamp (HBHUB_FEEDBACK_PROGRESS_SQL)',
   `feedbackCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Feedback sent from the Feedback button in the side bar, read on the admin panel (src/assets/php/feedback.php)';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `HBHub-FeedbackFolders`
+--
+
+CREATE TABLE `HBHub-FeedbackFolders` (
+  `folderId` int UNSIGNED NOT NULL,
+  `folderParentId` int UNSIGNED DEFAULT NULL COMMENT 'The folder it is in, NULL at the top (right under Feedback). Deleting that one deletes this one too',
+  `folderName` varchar(60) NOT NULL COMMENT 'Not used twice in the same folder, whatever the capitals (checked by feedbackFolders.php)',
+  `folderCreatedByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who made it',
+  `folderCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The site admins'' folders for the feedback, shared by all of them (src/assets/php/feedbackFolders.php)';
 
 -- --------------------------------------------------------
 
@@ -997,6 +1016,8 @@ CREATE TABLE `HBHub-MinerCrashReports` (
   `crashReportKind` varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'hang (the page froze) or closed (it went away while being looked at), HBHUB_MINER_CRASH_KINDS',
   `crashReportData` json NOT NULL COMMENT 'What the page wrote down while it ran: what it was doing, the last things that happened, memory used, the save (see src/assets/php/games/spaceOreMiner/crashReports.php)',
   `crashReportUserAgent` varchar(255) DEFAULT NULL COMMENT 'The browser''s user agent, as it sent the report',
+  `crashReportSeenByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who marked it as seen',
+  `crashReportSeenTimestamp` datetime DEFAULT NULL COMMENT 'NULL while it is new (counted in the admin panel''s Needs a look)',
   `crashReportCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Deleted after HBHUB_MINER_CRASH_KEEP_DAYS'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Ore Mining Inc. crash reports, only sent when the player says yes, read on the admin panel (src/admin/crashes.php)';
 
@@ -1356,6 +1377,8 @@ CREATE TABLE `HBHub-Watchdog` (
   `watchdogUserAgent` varchar(255) DEFAULT NULL COMMENT 'The browser''s user agent, as it sent the report',
   `watchdogFromDev` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when it came from the dev site (dev branch), 2 from dev2 (farming-game branch), 0 from the live one (HBHUB_DEV_SITES in src/assets/php/devSite.php)',
   `watchdogCleared` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when an admin cleared it from the list of reports (Clear the reports): still counted in the numbers at the top until it''s deleted after HBHUB_WATCHDOG_KEEP_DAYS',
+  `watchdogSeenByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who marked it as seen (NULL for ones cleared before this was kept)',
+  `watchdogSeenTimestamp` datetime DEFAULT NULL COMMENT 'When an admin marked it as seen (Mark as seen, Mark all as seen, or clearing it), NULL while it is new (counted in the admin panel''s Needs a look)',
   `watchdogFirstTimestamp` datetime NOT NULL COMMENT 'When the first of them happened, by its age',
   `watchdogLastTimestamp` datetime NOT NULL COMMENT 'When the last of them happened, by its age',
   `watchdogCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'When the report got through. Deleted after HBHUB_WATCHDOG_KEEP_DAYS'
@@ -1624,7 +1647,18 @@ ALTER TABLE `HBHub-DoodleSeats`
 ALTER TABLE `HBHub-Feedback`
   ADD PRIMARY KEY (`feedbackId`),
   ADD KEY `userTime` (`feedbackUserId`,`feedbackCreatedTimestamp`),
-  ADD KEY `fk_feedback_done` (`feedbackDoneByUserId`);
+  ADD KEY `fk_feedback_done` (`feedbackDoneByUserId`),
+  ADD KEY `fk_feedback_seen` (`feedbackSeenByUserId`),
+  ADD KEY `fk_feedback_folder` (`feedbackFolderId`),
+  ADD KEY `fk_feedback_progress` (`feedbackProgressUserId`);
+
+--
+-- Indexes for table `HBHub-FeedbackFolders`
+--
+ALTER TABLE `HBHub-FeedbackFolders`
+  ADD PRIMARY KEY (`folderId`),
+  ADD KEY `fk_feedbackFolder_parent` (`folderParentId`),
+  ADD KEY `fk_feedbackFolder_creator` (`folderCreatedByUserId`);
 
 --
 -- Indexes for table `HBHub-GifCache`
@@ -1822,7 +1856,8 @@ ALTER TABLE `HBHub-MinerBrowserCrashes`
 ALTER TABLE `HBHub-MinerCrashReports`
   ADD PRIMARY KEY (`crashReportId`),
   ADD KEY `userTime` (`crashReportUserId`,`crashReportCreatedTimestamp`),
-  ADD KEY `createdTimestamp` (`crashReportCreatedTimestamp`);
+  ADD KEY `createdTimestamp` (`crashReportCreatedTimestamp`),
+  ADD KEY `fk_crash_seen` (`crashReportSeenByUserId`);
 
 --
 -- Indexes for table `HBHub-MinerSaves`
@@ -1958,7 +1993,8 @@ ALTER TABLE `HBHub-Users`
 ALTER TABLE `HBHub-Watchdog`
   ADD PRIMARY KEY (`watchdogId`),
   ADD KEY `createdTimestamp` (`watchdogCreatedTimestamp`),
-  ADD KEY `fk_watchdog_user` (`watchdogUserId`);
+  ADD KEY `fk_watchdog_user` (`watchdogUserId`),
+  ADD KEY `fk_watchdog_seen` (`watchdogSeenByUserId`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -2089,6 +2125,12 @@ ALTER TABLE `HBHub-DoodleRooms`
 --
 ALTER TABLE `HBHub-Feedback`
   MODIFY `feedbackId` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `HBHub-FeedbackFolders`
+--
+ALTER TABLE `HBHub-FeedbackFolders`
+  MODIFY `folderId` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `HBHub-MatadorChat`
@@ -2436,7 +2478,17 @@ ALTER TABLE `HBHub-DoodleSeats`
 --
 ALTER TABLE `HBHub-Feedback`
   ADD CONSTRAINT `fk_feedback_done` FOREIGN KEY (`feedbackDoneByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_feedback_folder` FOREIGN KEY (`feedbackFolderId`) REFERENCES `HBHub-FeedbackFolders` (`folderId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_feedback_progress` FOREIGN KEY (`feedbackProgressUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_feedback_seen` FOREIGN KEY (`feedbackSeenByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_feedback_user` FOREIGN KEY (`feedbackUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `HBHub-FeedbackFolders`
+--
+ALTER TABLE `HBHub-FeedbackFolders`
+  ADD CONSTRAINT `fk_feedbackFolder_creator` FOREIGN KEY (`folderCreatedByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_feedbackFolder_parent` FOREIGN KEY (`folderParentId`) REFERENCES `HBHub-FeedbackFolders` (`folderId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-LoginDevices`
@@ -2570,6 +2622,7 @@ ALTER TABLE `HBHub-MinerContributions`
 -- Constraints for table `HBHub-MinerCrashReports`
 --
 ALTER TABLE `HBHub-MinerCrashReports`
+  ADD CONSTRAINT `fk_crash_seen` FOREIGN KEY (`crashReportSeenByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_minercrashreports_user` FOREIGN KEY (`crashReportUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
@@ -2666,6 +2719,7 @@ ALTER TABLE `HBHub-Users`
 -- Constraints for table `HBHub-Watchdog`
 --
 ALTER TABLE `HBHub-Watchdog`
+  ADD CONSTRAINT `fk_watchdog_seen` FOREIGN KEY (`watchdogSeenByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_watchdog_user` FOREIGN KEY (`watchdogUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 CREATE TABLE `HBHub-BattleshipsRooms` (
   roomId INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

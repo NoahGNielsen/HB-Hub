@@ -36,7 +36,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </p>
                         <p>
                             Mens du er logget ind, fører forsiden og HB Hub-logoet i topbjælken dig direkte til chatten. Vil du se
-                            forsiden alligevel, så dobbeltklik på logoet, mens du er i chatten.
+                            forsiden alligevel, så dobbeltklik på HB Hub-logoet i chatten.
                         </p>
                         <p>
                             Et par forkerte adgangskoder i træk låser login et stykke tid. Det er forklaret i
@@ -64,7 +64,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                 </thead>
                                 <tbody>
                                     <tr><td>Sidebjælken</td><td><strong>Chat</strong>, <strong>Casino</strong> og <strong>Games</strong>, med et rødt tal på Chat for chats med ulæste beskeder. <strong>Feedback</strong> er nederst. På en telefon er det en bjælke langs bunden af skærmen.</td></tr>
-                                    <tr><td>Topbjælken</td><td><a href="/docs/notifications">Notifikationsklokken</a>, dine chips på casinosiderne og dit profilbillede, som åbner din profil.</td></tr>
+                                    <tr><td>Topbjælken</td><td><a href="/docs/notifications">Notifikationsklokken</a>, dine chips på casinosiderne og dit profilbillede, som åbner en menu med <strong>Your profile</strong> og <strong>Settings</strong>.</td></tr>
                                     <tr><td>Din profil</td><td>Dit billede, navn, din klasse og bio, som andre ser dem, med tandhjulet, der åbner dine <a href="/docs/account">indstillinger</a>.</td></tr>
                                 </tbody>
                             </table>

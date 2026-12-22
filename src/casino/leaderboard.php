@@ -85,7 +85,7 @@ function leaderboardNetCell(?int $net, string $class = ''): string
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard">
-        <a class="casino-back" href="/casino/">&larr; Casino</a>
+        <a class="casino-back" href="/casino/"><?= hbHubIcon('arrow-left') ?> Casino</a>
         <h1>Casino leaderboard</h1>
         <p class="casino-intro">
             How many chips everyone has won or lost in each game, and in the whole casino together: what their rounds paid
@@ -95,11 +95,11 @@ function leaderboardNetCell(?int $net, string $class = ''): string
 
         <nav class="casino-board-links" aria-label="Each game's leaderboard">
             <?php foreach (LEADERBOARD_GAMES as $name => $url): ?>
-                <a class="casino-btn" href="<?= $url ?>"><?= $name ?></a>
+                <a class="btn btn-compact btn-game btn-secondary" href="<?= $url ?>"><?= $name ?></a>
             <?php endforeach; ?>
         </nav>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has played in the casino yet. <a href="/casino/">Be the first!</a></p>
             <?php else: ?>
@@ -111,7 +111,7 @@ function leaderboardNetCell(?int $net, string $class = ''): string
                                 <?php foreach (LEADERBOARD_COLUMNS as $column => [$heading]): ?>
                                     <th scope="col"<?= $column === $sort ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
                                         <a class="casino-sort<?= $column === $sort ? ' is-active' : '' ?>" href="<?= htmlspecialchars(leaderboardSortUrl($column, $sort, $dir)) ?>">
-                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? ($dir === 'asc' ? '↑' : '↓') : '' ?></span>
+                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? hbHubIcon($dir === 'asc' ? 'arrow-up' : 'arrow-down') : '' ?></span>
                                         </a>
                                     </th>
                                 <?php endforeach; ?>

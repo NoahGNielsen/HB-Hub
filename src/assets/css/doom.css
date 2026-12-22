@@ -11,8 +11,8 @@
    above it, so the page scrolls down to the game when you click it to play (assets/js/doom.js). Never under 480 px wide, never over 1600 px with the page's
    padding (16 px a side); the page's width wins when it's narrower */
 .casino.doom {
-  --doom-game-w: max(480px, calc((100dvh - var(--nav-top-h, 60px) - 32px) * 4 / 3));
-  max-width: min(1600px, calc(var(--doom-game-w) + 32px));
+  --doom-game-w: max(480px, calc((100dvh - var(--nav-top-h, 60px) - var(--space-8)) * 4 / 3));
+  max-width: min(1600px, calc(var(--doom-game-w) + var(--space-8)));
 }
 
 /* The game's box, under the intro (whose margin is the gap): the page's column wide, in Doom's 4:3 shape, black until
@@ -21,9 +21,9 @@
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  background: #000;
+  background: var(--black);
   overflow: hidden;
-  scroll-margin-top: calc(var(--nav-top-h, 60px) + 16px);
+  scroll-margin-top: calc(var(--nav-top-h, 60px) + var(--space-4));
 }
 
 /* Its two layers on top of each other, filling it. The overlay lets clicks through to the WebGL canvas under it,

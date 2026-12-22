@@ -240,7 +240,8 @@
             spinButton.textContent = isSpinning ? 'Spinning…' : 'Spin';
         } else {
             const othersBetting = table?.players.some((player) => !player.me) ?? false;
-            spinButton.textContent = isReady ? 'Ready ✓' : othersBetting ? 'Ready' : 'Spin';
+            spinButton.classList.toggle('ui-check', isReady);
+            spinButton.textContent = isReady || othersBetting ? 'Ready' : 'Spin';
             spinButton.title = (othersBetting ? 'Done betting: spins when everyone is' : 'Spin') + ' (Space)';
             rebetButton.hidden = bets.size > 0 || lastBets.size === 0 || isAllInBets(lastBets);
             rebetButton.disabled = locked;
@@ -646,7 +647,8 @@
             } else if (isResult) {
                 amount.textContent = formatChips(player.wagered); // the wheel is still turning
             } else {
-                amount.textContent = formatChips(player.wagered) + (player.ready ? ' ✓' : '');
+                amount.classList.toggle('ui-check', player.ready);
+                amount.textContent = formatChips(player.wagered);
                 if (player.ready) amount.title = 'Ready';
             }
             item.append(avatar, name, amount);

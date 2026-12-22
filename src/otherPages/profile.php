@@ -97,7 +97,7 @@ $profileGradient = hbHubProfileBannerGradient($profileSettings);
 $profileEngineBadges = hbHubMinerEngineBadges(hbHubDatabase(), (int) $profile['userId']);
 $profileMedals = hbHubMinerWeeklyMedals(hbHubDatabase(), (int) $profile['userId']);
 $profileAnomalyLevel = hbHubMinerAnomalyTopLevel(hbHubDatabase(), (int) $profile['userId']);
-const PROFILE_MEDALS = [1 => ['🥇', 'Gold', '1st'], 2 => ['🥈', 'Silver', '2nd'], 3 => ['🥉', 'Bronze', '3rd']];
+const PROFILE_MEDALS = [1 => ['Gold', '1st'], 2 => ['Silver', '2nd'], 3 => ['Bronze', '3rd']];
 
 $profileAvatarSrc = hbHubAvatarUrl((int) $profile['userId'], $profile['userAvatarAttachmentId'] !== null ? (int) $profile['userAvatarAttachmentId'] : null);
 $profileBannerSrc = $profile['bannerId'] !== null ? hbHubProfileBannerUrl((int) $profile['userId'], (int) $profile['bannerId']) : null;
@@ -126,9 +126,9 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="profile">
         <?php if ($profileBack !== null): ?>
-            <a class="profile-back" href="<?= htmlspecialchars($profileBack[0]) ?>">&larr; Back to <?= htmlspecialchars($profileBack[1]) ?></a>
+            <a class="profile-back" href="<?= htmlspecialchars($profileBack[0]) ?>"><?= hbHubIcon('arrow-left') ?> Back to <?= htmlspecialchars($profileBack[1]) ?></a>
         <?php endif; ?>
-        <article class="profile-card" aria-labelledby="profile-name">
+        <article class="card card-flush" aria-labelledby="profile-name">
             <!-- The banner: a picture, a GIF from Giphy, or the colors they picked as "#a1b2c3 #d4e5f6 90" (profile.js
                  paints them). Without any, the site's own colors from profile.css. -->
             <div class="profile-banner"<?= $profileBannerSrc === null && $profileBannerGif === null && $profileGradient !== null ? ' data-profile-gradient="' . htmlspecialchars(implode(' ', $profileGradient)) . '"' : '' ?>>
@@ -189,15 +189,15 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
                     <div class="profile-actions">
                         <?php if ((int) $hbHubUser['userRole'] === PROFILE_ROLE_ADMIN && !$profileIsOwn): ?>
-                            <a class="profile-btn" href="/admin/user?user=<?= (int) $profile['userId'] ?>">Admin panel</a>
+                            <a class="btn btn-pill btn-secondary" href="/admin/user?user=<?= (int) $profile['userId'] ?>">Admin panel</a>
                         <?php endif; ?>
                         <?php if ($profileCanMessage): ?>
                             <!-- Starts a DM with them, or opens the one there is (chat/index.php, like New chat) -->
                             <form action="/chat/" method="post">
                                 <input type="hidden" name="action" value="create">
                                 <input type="hidden" name="users[]" value="<?= (int) $profile['userId'] ?>">
-                                <button type="submit" class="profile-btn is-primary">
-                                    <img src="/assets/images/icons/chat.png" alt="">
+                                <button type="submit" class="btn btn-pill btn-primary">
+                                    <img src="/assets/images/icons/chat.svg" alt="">
                                     Message
                                 </button>
                             </form>
@@ -205,7 +205,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                         <?php if ($profileIsOwn): ?>
                             <!-- The same icon as next to your name in the chat -->
                             <a class="profile-settings" href="/settings#profile" aria-label="Settings" title="Settings">
-                                <img src="/assets/images/icons/settings.png" alt="">
+                                <img src="/assets/images/icons/settings.svg" alt="">
                             </a>
                         <?php endif; ?>
                     </div>
@@ -219,7 +219,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                             <li class="profile-badge is-admin"><img src="/assets/images/icons/admin.svg" alt="">Site admin</li>
                         <?php endif; ?>
                         <?php if ($profileClass !== null): ?>
-                            <li class="profile-badge" title="Class"><span aria-hidden="true">🎓</span><?= htmlspecialchars($profileClass['label']) ?></li>
+                            <li class="profile-badge" title="Class"><span aria-hidden="true"><?= hbHubIcon('graduate') ?></span><?= htmlspecialchars($profileClass['label']) ?></li>
                         <?php endif; ?>
                         <?php if ($profileEducation !== null): ?>
                             <li class="profile-badge" title="Education"><span aria-hidden="true"><?= $profileEducation[1] ?></span><?= htmlspecialchars($profileEducation[2]) ?></li>
@@ -228,10 +228,10 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                             <li class="profile-badge" title="<?= htmlspecialchars($badgeTitle) ?>"><span aria-hidden="true"><?= $badgeIcon ?></span><?= htmlspecialchars($badgeName) ?></li>
                         <?php endforeach; ?>
                         <?php foreach ($profileMedals as $place => $times): ?>
-                            <li class="profile-badge" title="<?= $times ?> <?= $times === 1 ? 'week' : 'weeks' ?> the <?= PROFILE_MEDALS[$place][2] ?> at Ore Mining Inc.'s weekly Anomaly"><span aria-hidden="true"><?= PROFILE_MEDALS[$place][0] ?></span><?= PROFILE_MEDALS[$place][1] ?><?= $times > 1 ? ' ×' . $times : '' ?></li>
+                            <li class="profile-badge" title="<?= $times ?> <?= $times === 1 ? 'week' : 'weeks' ?> the <?= PROFILE_MEDALS[$place][1] ?> at Ore Mining Inc.'s weekly Anomaly"><?= hbHubIcon('medal', 'profile-medal-' . $place) ?><?= PROFILE_MEDALS[$place][0] ?><?= $times > 1 ? ' ×' . $times : '' ?></li>
                         <?php endforeach; ?>
                         <?php if ($profileAnomalyLevel > 1): ?>
-                            <li class="profile-badge" title="The highest Anomaly level finished in Ore Mining Inc."><span aria-hidden="true">🌀</span>Anomaly level <?= $profileAnomalyLevel ?></li>
+                            <li class="profile-badge" title="The highest Anomaly level finished in Ore Mining Inc."><?= hbHubIcon('anomaly') ?>Anomaly level <?= $profileAnomalyLevel ?></li>
                         <?php endif; ?>
                         <?php if ($profileDiscord !== null): ?>
                             <li class="profile-badge is-discord" title="Discord"><?= hbHubDiscordLogo() ?><span class="profile-visually-hidden">Discord: </span><?= htmlspecialchars($profileDiscord) ?></li>
@@ -258,27 +258,27 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
         <?php if ($profileAvatarSrc !== null || $profileBannerSrc !== null): ?>
             <!-- The picture viewer: profile.js puts a copy of the clicked picture in it. A click anywhere or Escape closes it. -->
             <dialog class="profile-viewer" data-profile-viewer>
-                <button type="button" class="profile-viewer-close" aria-label="Close">×</button>
+                <button type="button" class="profile-viewer-close" aria-label="Close"><?= hbHubIcon('close') ?></button>
                 <div class="profile-viewer-picture" data-profile-viewer-picture></div>
             </dialog>
         <?php endif; ?>
 
         <?php if ($profileIsOwn): ?>
             <!-- The status popup (the same fields as in settings). data-open opens it straight away, when saving it went wrong. -->
-            <dialog class="profile-dialog" aria-labelledby="profile-status-heading" data-status-dialog<?= $profileStatusError !== null ? ' data-open' : '' ?>>
+            <dialog class="card profile-dialog" aria-labelledby="profile-status-heading" data-status-dialog<?= $profileStatusError !== null ? ' data-open' : '' ?>>
                 <form class="profile-dialog-form" action="/profile" method="post">
                     <input type="hidden" name="action" value="status">
                     <div class="profile-dialog-header">
                         <h2 id="profile-status-heading"><?= $profileHasStatus ? 'Change your status' : 'Add a status' ?></h2>
-                        <button type="button" class="profile-dialog-close" aria-label="Close" data-status-close>×</button>
+                        <button type="button" class="profile-dialog-close" aria-label="Close" data-status-close><?= hbHubIcon('close') ?></button>
                     </div>
 
                     <div class="profile-status-row">
                         <label class="profile-visually-hidden" for="profile-status-emoji">Status emoji</label>
-                        <input type="text" id="profile-status-emoji" class="profile-status-emoji-input" name="statusEmoji" maxlength="16"
+                        <input type="text" id="profile-status-emoji" class="input input-compact profile-status-emoji-input" name="statusEmoji" maxlength="16"
                                placeholder="😀" autocomplete="off" value="<?= htmlspecialchars($profileStatusEmoji) ?>" data-status-emoji>
                         <label class="profile-visually-hidden" for="profile-status-text">Status text</label>
-                        <textarea id="profile-status-text" name="statusText" maxlength="<?= HBHUB_PROFILE_STATUS_TEXT_MAX ?>" rows="2"
+                        <textarea class="input input-compact" id="profile-status-text" name="statusText" maxlength="<?= HBHUB_PROFILE_STATUS_TEXT_MAX ?>" rows="2"
                                   placeholder="What are you up to?" aria-describedby="profile-status-hint" data-status-text
                                   data-max-lines="<?= HBHUB_PROFILE_STATUS_LINES_MAX ?>"><?= htmlspecialchars($profileStatusText) ?></textarea>
                     </div>
@@ -286,7 +286,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
                     <div class="profile-status-clear">
                         <label for="profile-status-clear">Clear after</label>
-                        <select id="profile-status-clear" name="statusClearAfter">
+                        <select class="input input-compact" id="profile-status-clear" name="statusClearAfter">
                             <?= hbHubProfileStatusClearOptions($profileStatus, $profileStatusClearAfter) ?>
                         </select>
                     </div>
@@ -299,10 +299,10 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
                     <div class="profile-dialog-footer">
                         <?php if ($profileHasStatus): ?>
-                            <button type="submit" class="profile-btn is-danger" name="clear" value="1" formnovalidate>Clear status</button>
+                            <button type="submit" class="btn btn-pill btn-danger btn-outline" name="clear" value="1" formnovalidate>Clear status</button>
                         <?php endif; ?>
-                        <button type="button" class="profile-btn" data-status-close>Cancel</button>
-                        <button type="submit" class="profile-btn is-primary">Save</button>
+                        <button type="button" class="btn btn-pill btn-secondary" data-status-close>Cancel</button>
+                        <button type="submit" class="btn btn-pill btn-primary">Save</button>
                     </div>
                 </form>
             </dialog>

@@ -69,7 +69,7 @@
         roomId.type = 'hidden';
         roomId.name = 'room';
         roomId.value = String(room.id);
-        const button = element('button', 'casino-btn casino-btn-primary', 'Play');
+        const button = element('button', 'btn btn-compact btn-game btn-primary', 'Play');
         button.type = 'submit';
         button.disabled = isSeated;
         if (isSeated) button.title = 'Leave your game first';

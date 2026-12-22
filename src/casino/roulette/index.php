@@ -115,7 +115,7 @@ function rouletteWheelPockets(): string
         <?php if ($guestGame !== null): ?>
             <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
-            <a class="casino-back" href="/casino/">&larr; Casino</a>
+            <a class="casino-back" href="/casino/"><?= hbHubIcon('arrow-left') ?> Casino</a>
         <?php endif; ?>
         <div class="rl-header">
             <div>
@@ -123,7 +123,7 @@ function rouletteWheelPockets(): string
                 <p class="rl-meta"><?= $guestGame === null ? 'One table for all of HB Hub &middot; ' : '' ?>Single zero &middot; A number pays 35:1 &middot; Bets in steps of <?= HBHUB_ROULETTE_BET_STEP ?></p>
             </div>
             <?php if ($guestGame === null): ?>
-                <a class="casino-btn" href="/casino/roulette/leaderboard">Leaderboard</a>
+                <a class="btn btn-compact btn-game btn-secondary" href="/casino/roulette/leaderboard">Leaderboard</a>
             <?php endif; ?>
         </div>
         <?php if ($guestGame !== null): ?>
@@ -229,7 +229,7 @@ function rouletteWheelPockets(): string
             </div>
         </section>
 
-        <section class="rl-controls" aria-label="Your bets">
+        <section class="card rl-controls" aria-label="Your bets">
             <p class="rl-message" role="alert" data-rl-message></p>
             <div class="rl-chip-row" role="group" aria-label="The chip to bet with">
                 <?php foreach ($rouletteChips as $index => $chip): ?>
@@ -243,13 +243,13 @@ function rouletteWheelPockets(): string
             </div>
             <p class="rl-bet-line">Total bet: <strong class="rl-bet-amount" data-rl-total>0</strong></p>
             <div class="rl-actions">
-                <button type="button" class="casino-btn" data-rl-undo disabled>Undo</button>
-                <button type="button" class="casino-btn" data-rl-clear disabled>Clear</button>
-                <button type="button" class="casino-btn" data-rl-double disabled>&times;2</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-rl-undo disabled>Undo</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-rl-clear disabled>Clear</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-rl-double disabled>&times;2</button>
                 <?php if ($guestGame === null): ?>
-                    <button type="button" class="casino-btn" data-rl-rebet title="Your last spin's bets back on the table" hidden>Same again</button>
+                    <button type="button" class="btn btn-compact btn-game btn-secondary" data-rl-rebet title="Your last spin's bets back on the table" hidden>Same again</button>
                 <?php endif; ?>
-                <button type="button" class="casino-btn casino-btn-primary rl-spin" data-rl-spin title="Spin (Space)" aria-keyshortcuts="Space" disabled>Spin</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary rl-spin" data-rl-spin title="Spin (Space)" aria-keyshortcuts="Space" disabled>Spin</button>
             </div>
             <p class="rl-hint" data-rl-broke hidden>
                 <?php if ($guestGame !== null): ?>
@@ -260,7 +260,7 @@ function rouletteWheelPockets(): string
             </p>
         </section>
 
-        <details class="rl-rules casino-card">
+        <details class="rl-rules card card-game">
             <summary>Rules</summary>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/roulette/rules.php'; ?>
         </details>

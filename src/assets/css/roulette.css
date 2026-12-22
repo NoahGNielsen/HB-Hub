@@ -4,19 +4,19 @@
    --rl-outside-h), and on wide screens the betting sits next to the wheel instead of under the table. */
 .rl {
   --rl-felt: #1d6b45;
-  --rl-line: rgba(255, 255, 255, 0.6);
-  --rl-red: #c8323c;
-  --rl-black: #1a1d23;
-  --rl-green: #2fa36b;
+  --rl-line: rgb(var(--white-rgb) / 60%);
+  --rl-red: var(--playing-card-red);
+  --rl-black: var(--playing-card-black);
+  --rl-green: var(--success-solid);
   --rl-gold: #e0b84f;
-  --rl-win: #2fa36b;
-  --rl-lose: #d64545;
+  --rl-win: var(--success);
+  --rl-lose: var(--loss);
   --rl-wheel-size: clamp(140px, 26vh, 280px);
   --rl-row-h: clamp(34px, 6vh, 58px); /* the numbers' rows */
   --rl-outside-h: clamp(28px, 4.5vh, 46px); /* the rows with the dozens and the even-money bets */
   max-width: 1280px;
-  margin: 16px auto;
-  padding: 0 16px;
+  margin: var(--space-4) auto;
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
@@ -25,17 +25,17 @@
 }
 
 .rl-header {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .rl-title {
-  margin: 0 0 2px;
-  font-size: 1.75rem;
+  margin: 0 0 var(--space-0-5);
+  font-size: calc(var(--font-5) * 1.75);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -43,20 +43,20 @@
 .rl-meta,
 .rl-hint {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
 /* The wheel, and next to it the result and the last spins */
 .rl-top {
-  margin-bottom: 12px;
-  padding: 16px 24px;
+  margin-bottom: var(--space-3);
+  padding: var(--space-4) var(--space-6);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: var(--rl-wheel-size) minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
-  border-radius: 28px;
+  gap: var(--space-6);
+  border-radius: calc(var(--radius-lg) + var(--space-3));
   background: radial-gradient(ellipse at 30% 50%, color-mix(in srgb, var(--accent) 12%, var(--secondary)), var(--secondary) 70%);
 }
 
@@ -84,7 +84,7 @@
 .rl-pocket-green { fill: var(--rl-green); }
 
 .rl-pocket-number {
-  fill: #fff;
+  fill: var(--white);
   font-size: 13px;
   font-weight: 700;
   text-anchor: middle;
@@ -109,8 +109,8 @@
 }
 
 .rl-ball {
-  fill: #fdfdfd;
-  stroke: rgba(0, 0, 0, 0.35);
+  fill: var(--playing-card-face);
+  stroke: var(--shadow-strong);
   stroke-width: 1;
 }
 
@@ -124,12 +124,12 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .rl-result {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -153,8 +153,8 @@
 }
 
 .rl-label {
-  margin: 6px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-3);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -166,7 +166,7 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1);
   list-style: none;
 }
 
@@ -180,7 +180,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #fff;
+  color: var(--white);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -191,14 +191,14 @@
 
 .rl-history-item.rl-red { background: var(--rl-red); }
 .rl-history-item.rl-black { background: var(--rl-black); }
-.rl-history-item.rl-green { background: var(--rl-green); }
+.rl-history-item.rl-green { background: var(--success-solid); }
 
 /* The table. Lines are the gaps between the cells, so the bets on a line (rl-spot-next and the like) sit 1 px outside
    their cell, on the line's middle. Across: 0 on the left, the numbers in 12 columns of 3 (1 at the bottom left),
    the columns' bets on the right, the dozens and the even-money bets underneath. */
 .rl-board-wrap {
-  padding: 12px;
-  border-radius: 28px;
+  padding: var(--space-3);
+  border-radius: calc(var(--radius-lg) + var(--space-3));
   background: var(--rl-felt);
 }
 
@@ -206,10 +206,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) repeat(12, minmax(0, 1fr)) minmax(0, 1.2fr);
   grid-template-rows: repeat(3, var(--rl-row-h)) var(--rl-outside-h) var(--rl-outside-h);
-  gap: 2px;
-  padding: 2px;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
   background: var(--rl-line);
-  color: #fff;
+  color: var(--white);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -251,7 +251,7 @@
 
 .rl-cell.rl-red { background: var(--rl-red); }
 .rl-cell.rl-black { background: var(--rl-black); }
-.rl-cell.rl-green { background: var(--rl-green); }
+.rl-cell.rl-green { background: var(--success-solid); }
 
 /* Numbers covered by the bet under the pointer, and the number the ball landed on */
 .rl-cell::after {
@@ -262,7 +262,7 @@
 }
 
 .rl-cell.is-covered::after {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--border-strong);
 }
 
 .rl-cell.is-winner::after {
@@ -275,7 +275,7 @@
 }
 
 .rl-number {
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -305,7 +305,7 @@
 
 .rl-spot-fill:focus-visible {
   outline: 3px solid var(--rl-gold);
-  outline-offset: -3px;
+  outline-offset: calc(-1 * var(--space-0-5));
 }
 
 /* The bets on a line or a corner: above the numbers' own buttons, the corners above the lines */
@@ -329,9 +329,9 @@
 .rl-spot:not(.rl-spot-fill)::before {
   content: '';
   position: absolute;
-  inset: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
+  inset: var(--space-1);
+  border-radius: var(--radius-full);
+  background: rgb(var(--white-rgb) / 85%);
   opacity: 0;
 }
 
@@ -342,20 +342,20 @@
 }
 
 /* Across: right = the next row of 3 (n + 3), up = the next number in its row (n + 1) */
-.rl-spot-next   { inset: 18% -8px 18% auto; width: 14px; height: auto; }
-.rl-spot-side   { inset: -8px 18% auto 18%; width: auto; height: 14px; }
-.rl-spot-corner { inset: -11px -11px auto auto; }
-.rl-spot-street { inset: auto 18% -8px 18%; width: auto; height: 14px; }
-.rl-spot-line   { inset: auto -11px -11px auto; }
-.rl-spot-zero   { inset: 18% auto 18% -8px; width: 14px; height: auto; }
-.rl-spot-trio   { inset: -11px auto auto -11px; }
-.rl-spot-four   { inset: auto auto -11px -11px; }
+.rl-spot-next   { inset: 18% calc(-1 * var(--space-2)) 18% auto; width: 14px; height: auto; }
+.rl-spot-side   { inset: calc(-1 * var(--space-2)) 18% auto 18%; width: auto; height: 14px; }
+.rl-spot-corner { inset: calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)) auto auto; }
+.rl-spot-street { inset: auto 18% calc(-1 * var(--space-2)) 18%; width: auto; height: 14px; }
+.rl-spot-line   { inset: auto calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)) auto; }
+.rl-spot-zero   { inset: 18% auto 18% calc(-1 * var(--space-2)); width: 14px; height: auto; }
+.rl-spot-trio   { inset: calc(-1 * var(--space-2) - var(--space-px)) auto auto calc(-1 * var(--space-2) - var(--space-px)); }
+.rl-spot-four   { inset: auto auto calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)); }
 
 .rl-diamond {
   width: 22px;
   height: 22px;
   transform: rotate(45deg) scaleX(0.7);
-  border: 2px solid rgba(255, 255, 255, 0.85);
+  border: 2px solid rgb(var(--white-rgb) / 85%);
 }
 
 .rl-diamond-red { background: var(--rl-red); }
@@ -363,7 +363,7 @@
 
 /* A bet's chips on the table (roulette.js) */
 .rl-marker {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   position: absolute;
   top: 50%;
   left: 50%;
@@ -373,12 +373,12 @@
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  border: 2px dashed rgba(255, 255, 255, 0.85);
+  border: 2px dashed rgb(var(--white-rgb) / 85%);
   border-radius: 50%;
   background: var(--chip-color);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-  color: #fff;
-  font-size: 0.62rem;
+  box-shadow: 0 2px 4px var(--scrim);
+  color: var(--white);
+  font-size: calc(var(--font-5) * 0.62);
   font-weight: 800;
   line-height: 1;
   transform: translate(-50%, -50%);
@@ -386,7 +386,7 @@
 }
 
 .rl-marker.is-win {
-  box-shadow: 0 0 0 3px var(--rl-gold), 0 2px 4px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 3px var(--rl-gold), 0 2px 4px var(--scrim);
 }
 
 .rl-marker.is-lost {
@@ -403,8 +403,8 @@
   width: 22px;
   height: 22px;
   border-style: solid;
-  border-color: rgba(255, 255, 255, 0.55);
-  font-size: 0.55rem;
+  border-color: rgb(var(--white-rgb) / 55%);
+  font-size: calc(var(--font-5) * 0.55);
   transform: translate(-95%, -95%);
   animation-name: rl-marker-others;
 }
@@ -417,7 +417,7 @@
 .rl-clock {
   height: 6px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: color-mix(in srgb, var(--text) 15%, transparent);
 }
 
@@ -436,7 +436,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   list-style: none;
 }
 
@@ -445,11 +445,11 @@
 }
 
 .rl-player {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   display: flex;
   align-items: center;
-  gap: 8px;
-  border-radius: 10px;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   cursor: default;
 }
 
@@ -491,15 +491,12 @@
 
 /* Betting */
 .rl-controls {
-  margin-top: 12px;
-  padding: 16px 20px;
-  box-sizing: border-box;
+  margin-top: var(--space-3);
+  padding: var(--space-4) var(--space-5);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  border-radius: var(--radius);
-  background: var(--secondary);
+  gap: var(--space-3);
   text-align: center;
 }
 
@@ -517,20 +514,20 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .rl-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   width: 54px;
   height: 54px;
-  border: 4px dashed rgba(255, 255, 255, 0.8);
+  border: 4px dashed rgb(var(--white-rgb) / 80%);
   border-radius: 50%;
   background: var(--chip-color);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 3px var(--chip-color);
-  color: #fff;
+  box-shadow: 0 2px 6px var(--shadow), 0 0 0 3px var(--chip-color);
+  color: var(--white);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 800;
   cursor: pointer;
   transition: transform 0.1s ease;
@@ -542,12 +539,12 @@
 
 .rl-chip[aria-pressed="true"] {
   transform: translateY(-4px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3), 0 0 0 3px var(--chip-color), 0 0 0 6px var(--text);
+  box-shadow: 0 6px 12px var(--shadow), 0 0 0 3px var(--chip-color), 0 0 0 6px var(--text);
 }
 
 .rl-chip:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 8px;
+  outline-offset: var(--space-2);
 }
 
 .rl-chip:disabled {
@@ -556,12 +553,12 @@
 }
 
 /* The chips' colours, the same as at the Blackjack tables. After .rl-chip and .rl-marker, so these win. */
-.rl-chip-10 { --chip-color: #3a7bd5; }
-.rl-chip-50 { --chip-color: #2fa36b; }
+.rl-chip-10 { --chip-color: #3473cc; color: var(--white); }
+.rl-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .rl-chip-100 { --chip-color: #2f3a4a; }
 .rl-chip-500 { --chip-color: #8e44ad; }
-.rl-chip-1000 { --chip-color: #f2711c; }
-.rl-chip-all-in { --chip-color: #c0392b; font-size: 0.7rem; line-height: 1; } /* the last few chips, all at once */
+.rl-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
+.rl-chip-all-in { --chip-color: #c0392b; font-size: var(--font-1); line-height: 1; } /* the last few chips, all at once */
 
 .rl-bet-line {
   margin: 0;
@@ -569,7 +566,7 @@
 }
 
 .rl-bet-amount {
-  font-size: 1.15rem;
+  font-size: var(--font-6);
   font-variant-numeric: tabular-nums;
 }
 
@@ -577,7 +574,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .rl-spin {
@@ -585,16 +582,16 @@
 }
 
 .rl-rules {
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 /* Wide screens: the betting goes next to the wheel, so the table is right under both and nothing has to scroll.
    order puts the table and the rules after the betting, so it takes the row beside the wheel. */
-@media (min-width: 1100px) {
+@media (width > 960px) {
   .rl {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
-    column-gap: 12px;
+    column-gap: var(--space-3);
   }
 
   .rl > * {
@@ -611,7 +608,7 @@
 
   .rl > .rl-controls {
     grid-column: 2;
-    margin: 0 0 12px;
+    margin: 0 0 var(--space-3);
     justify-content: center;
   }
 
@@ -627,7 +624,7 @@
 }
 
 .rl-rules .casino-rule-list {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 /* Narrow screens: the table goes down instead, 0 at the top, the numbers in 12 rows of 3 (1 at the top left), the
@@ -640,24 +637,24 @@
   }
 
   .rl-top {
-    gap: 14px;
-    padding: 12px 14px;
-    border-radius: 20px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3);
+    border-radius: var(--radius-lg);
   }
 
   .rl-result {
-    font-size: 1.15rem;
+    font-size: var(--font-6);
   }
 
   .rl-history-item {
     width: 28px;
     height: 28px;
-    font-size: 0.85rem;
+    font-size: var(--font-3);
   }
 
   .rl-board-wrap {
-    padding: 10px;
-    border-radius: 20px;
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
   }
 
   .rl-board {
@@ -700,45 +697,45 @@
     writing-mode: vertical-rl;
   }
 
-  .rl-spot-next   { inset: auto 18% -8px 18%; width: auto; height: 14px; }
-  .rl-spot-side   { inset: 18% -8px 18% auto; width: 14px; height: auto; }
-  .rl-spot-corner { inset: auto -11px -11px auto; }
-  .rl-spot-street { inset: 18% auto 18% -8px; width: 14px; height: auto; }
-  .rl-spot-line   { inset: auto auto -11px -11px; }
-  .rl-spot-zero   { inset: -8px 18% auto 18%; width: auto; height: 14px; }
-  .rl-spot-trio   { inset: -11px -11px auto auto; }
-  .rl-spot-four   { inset: -11px auto auto -11px; }
+  .rl-spot-next   { inset: auto 18% calc(-1 * var(--space-2)) 18%; width: auto; height: 14px; }
+  .rl-spot-side   { inset: 18% calc(-1 * var(--space-2)) 18% auto; width: 14px; height: auto; }
+  .rl-spot-corner { inset: auto calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)) auto; }
+  .rl-spot-street { inset: 18% auto 18% calc(-1 * var(--space-2)); width: 14px; height: auto; }
+  .rl-spot-line   { inset: auto auto calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)); }
+  .rl-spot-zero   { inset: calc(-1 * var(--space-2)) 18% auto 18%; width: auto; height: 14px; }
+  .rl-spot-trio   { inset: calc(-1 * var(--space-2) - var(--space-px)) calc(-1 * var(--space-2) - var(--space-px)) auto auto; }
+  .rl-spot-four   { inset: calc(-1 * var(--space-2) - var(--space-px)) auto auto calc(-1 * var(--space-2) - var(--space-px)); }
 
   .rl-marker {
     width: 24px;
     height: 24px;
-    font-size: 0.55rem;
+    font-size: calc(var(--font-5) * 0.55);
   }
 
   .rl-marker-others {
     width: 18px;
     height: 18px;
-    font-size: 0.45rem;
+    font-size: calc(var(--font-5) * 0.45);
   }
 
   .rl-chip {
     width: 42px;
     height: 42px;
-    font-size: 0.78rem;
+    font-size: var(--font-2);
   }
 
   .rl-controls {
-    gap: 10px;
+    gap: var(--space-2);
   }
 }
 
 @media (max-width: 600px) {
   .rl {
-    margin: 12px auto;
+    margin: var(--space-3) auto;
   }
 
   .rl-controls {
-    padding: 12px;
+    padding: var(--space-3);
   }
 }
 

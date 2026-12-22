@@ -3,15 +3,16 @@
 // Everyone but site admins gets a 404, so it doesn't show that the page is here.
 //
 // The reports players agreed to send after the game froze or closed badly (games/spaceOreMiner/crash.php,
-// assets/php/games/spaceOreMiner/crashReports.php has what's in one), newest first, ADMIN_CRASHES_SHOWN at a time
-// (?page=). Each shows who sent it, when, its browser and graphics card, what happened in a line (what the page was
-// doing when it froze, for how long, whether it came back), the steps it did just before it froze, the older crashes
-// sent along with it (earlier) in a line each, every 30 seconds'
-// memory, elements, animations, frame rate and slowest steps, the last things it wrote down (the trail), and the whole
+// assets/php/games/spaceOreMiner/crashReports.php has what's in one): new ones first, then the ones marked as seen,
+// each newest first, ADMIN_CRASHES_SHOWN at a time (?page=). Each shows who sent it, when, its browser and graphics
+// card, a New or Seen tag, what happened in a line (what the page was doing when it froze, for how long, whether it
+// came back), the steps it did just before it froze, the older crashes sent along with it (earlier) in a line each,
+// every 30 seconds' memory, elements, animations, frame rate and slowest steps, the last things it wrote down (the trail), and the whole
 // report as JSON under "Everything" (the save as the page had it is in there, to play it again). Copy everything
 // (admin.js) copies all of that as text (adminCrashCopyText()), to paste somewhere else.
-// Form (action=delete, crash=id) removes one for good, and goes in the admin log (assets/php/adminLog.php). They also
-// go by themselves after HBHUB_MINER_CRASH_KEEP_DAYS.
+// Forms (action=, crash=id): seen marks it as seen (it stays, but isn't new on the Overview's Needs a look or in the
+// side menu any more), new marks it as new again, and delete removes it for good. Each goes in the admin log
+// (assets/php/adminLog.php). They also go by themselves after HBHUB_MINER_CRASH_KEEP_DAYS.
 // Under them are the browser's own notes about crashes (games/spaceOreMiner/browserCrash.php): when, why and which
 // browser. They aren't tied to anyone, so the time is what links one to a report above.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
@@ -21,21 +22,28 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 
 const ADMIN_CRASHES_SHOWN = 20; // per page, as each one can be long
 const ADMIN_BROWSER_CRASHES_SHOWN = 20; // the newest, in one short list
+const ADMIN_CRASHES_TOASTS = ['seen' => 'adminCrashSeen', 'new' => 'adminCrashNew', 'delete' => 'adminCrashDeleted'];
 
 adminOnly($hbHubUser);
 
 $db = hbHubDatabase();
 $adminPage = is_string($_GET['page'] ?? null) && ctype_digit($_GET['page']) && strlen($_GET['page']) <= 6 ? max(1, (int) $_GET['page']) : 1;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? null) === 'delete') {
+$adminAction = $_SERVER['REQUEST_METHOD'] === 'POST' && is_string($_POST['action'] ?? null) ? $_POST['action'] : null;
+if ($adminAction !== null && isset(ADMIN_CRASHES_TOASTS[$adminAction])) {
     $crashId = $_POST['crash'] ?? null;
-    if (is_string($crashId) && ctype_digit($crashId) && strlen($crashId) <= 10 && hbHubMinerCrashDelete($db, (int) $crashId)) {
-        adminLog($db, (int) $hbHubUser['userId'], 'crash.delete', null, null, ['crashReportId' => (int) $crashId]);
+    if (is_string($crashId) && ctype_digit($crashId) && strlen($crashId) <= 10) {
+        $isChanged = $adminAction === 'delete'
+            ? hbHubMinerCrashDelete($db, (int) $crashId)
+            : hbHubMinerCrashSetSeen($db, (int) $crashId, $adminAction === 'seen', (int) $hbHubUser['userId']);
+        if ($isChanged) {
+            adminLog($db, (int) $hbHubUser['userId'], 'crash.' . $adminAction, null, null, ['crashReportId' => (int) $crashId]);
+        }
     }
 
     // Back to the same page with a toast, so reloading doesn't send the form again
     require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/toast.php';
-    hbHubSetToast('adminCrashDeleted');
+    hbHubSetToast(ADMIN_CRASHES_TOASTS[$adminAction]);
     header('Location: /admin/crashes' . ($adminPage > 1 ? '?page=' . $adminPage : '') . '#list', true, 303);
     exit;
 }
@@ -45,10 +53,12 @@ $adminTotal = (int) $db->query('SELECT COUNT(*) FROM `HBHub-MinerCrashReports`')
 $adminPages = max(1, intdiv($adminTotal + ADMIN_CRASHES_SHOWN - 1, ADMIN_CRASHES_SHOWN));
 $adminPage = min($adminPage, $adminPages);
 $adminCrashes = $db->query('SELECT c.crashReportId, c.crashReportUserId, u.userName, u.userAvatarAttachmentId, c.crashReportKind,
-        c.crashReportData, c.crashReportUserAgent, c.crashReportCreatedTimestamp
+        c.crashReportData, c.crashReportUserAgent, c.crashReportCreatedTimestamp, c.crashReportSeenTimestamp,
+        c.crashReportSeenByUserId, su.userName AS seenByName
     FROM `HBHub-MinerCrashReports` c
     LEFT JOIN `HBHub-Users` u ON u.userId = c.crashReportUserId
-    ORDER BY c.crashReportId DESC
+    LEFT JOIN `HBHub-Users` su ON su.userId = c.crashReportSeenByUserId
+    ORDER BY c.crashReportSeenTimestamp IS NOT NULL, c.crashReportId DESC
     LIMIT ' . ADMIN_CRASHES_SHOWN . ' OFFSET ' . (($adminPage - 1) * ADMIN_CRASHES_SHOWN))->fetchAll();
 try {
     $adminBrowserCrashes = $db->query('SELECT browserCrashReason, browserCrashUserAgent, browserCrashHappenedTimestamp
@@ -236,12 +246,13 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" id="list" aria-labelledby="admin-list-heading">
+                <section class="card settings-card" id="list" aria-labelledby="admin-list-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-list-heading">Ore Mining Inc. crash reports</h2>
                             <p class="settings-intro">
-                                Reports kept for <?= HBHUB_MINER_CRASH_KEEP_DAYS ?> days.
+                                Reports kept for <?= HBHUB_MINER_CRASH_KEEP_DAYS ?> days. Mark one as seen once you've
+                                looked at it, so it's no longer new on the Overview.
                             </p>
                         </div>
                     </div>
@@ -251,7 +262,7 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
                     <?php else: ?>
                         <p class="settings-hint admin-list-count">
                             <?= number_format(($adminPage - 1) * ADMIN_CRASHES_SHOWN + 1) ?>&ndash;<?= number_format(($adminPage - 1) * ADMIN_CRASHES_SHOWN + count($adminCrashes)) ?>
-                            of <?= number_format($adminTotal) ?>, newest first
+                            of <?= number_format($adminTotal) ?>, new ones first
                         </p>
                         <ul class="admin-feedback-list">
                             <?php foreach ($adminCrashes as $crash): ?>
@@ -259,6 +270,7 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
                                 $crashId = (int) $crash['crashReportId'];
                                 $crashName = $crash['userName'] ?? 'Deleted User';
                                 $crashKind = $crash['crashReportKind'];
+                                $crashSeen = $crash['crashReportSeenTimestamp'] !== null;
                                 $crashReport = json_decode($crash['crashReportData'], true) ?: [];
                                 $crashSentOn = date('Y-m-d', strtotime($crash['crashReportCreatedTimestamp']));
                                 $crashTrail = is_array($crashReport['trail'] ?? null) ? $crashReport['trail'] : [];
@@ -267,14 +279,15 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
                                 $crashEarlier = array_filter(array_map(static fn (mixed $entry): ?string => adminCrashEarlierLine($entry, $crashSentOn),
                                     is_array($crashReport['earlier'] ?? null) ? $crashReport['earlier'] : []), 'is_string');
                                 ?>
-                                <li class="admin-feedback-item">
+                                <li class="admin-feedback-item<?= $crashSeen ? ' is-done' : '' ?>">
                                     <div class="admin-feedback-head">
                                         <span class="admin-feedback-from">
                                             <?= adminAvatarHtml(hbHubAvatarUrl((int) $crash['crashReportUserId'], $crash['userAvatarAttachmentId'] !== null ? (int) $crash['userAvatarAttachmentId'] : null), $crashName) ?>
                                             <a class="admin-link" href="/admin/user?user=<?= (int) $crash['crashReportUserId'] ?>"><?= htmlspecialchars($crashName) ?></a>
                                         </span>
                                         <span class="admin-small"><?= adminTime($crash['crashReportCreatedTimestamp']) ?> &middot; #<?= $crashId ?></span>
-                                        <span class="settings-status is-on"><?= htmlspecialchars(HBHUB_MINER_CRASH_KINDS[$crashKind] ?? $crashKind) ?></span>
+                                        <span class="settings-status"><?= htmlspecialchars(HBHUB_MINER_CRASH_KINDS[$crashKind] ?? $crashKind) ?></span>
+                                        <span class="settings-status<?= $crashSeen ? '' : ' is-on' ?>"><?= $crashSeen ? 'Seen' : 'New' ?></span>
                                     </div>
                                     <p class="admin-feedback-text"><strong><?= htmlspecialchars(adminCrashSummary($crashKind, $crashReport)) ?>.</strong></p>
                                     <p class="admin-feedback-text admin-small"><?= htmlspecialchars(adminCrashPageLine($crashReport, $crashSentOn)) ?></p>
@@ -337,13 +350,22 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
                                         <pre class="admin-crash-json"><?= htmlspecialchars(json_encode($crashReport, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION)) ?></pre>
                                     </details>
                                     <div class="admin-feedback-foot">
+                                        <?php if ($crashSeen): ?>
+                                            <span class="admin-small">Seen <?= adminTime($crash['crashReportSeenTimestamp']) ?><?php if ($crash['crashReportSeenByUserId'] !== null): ?>
+                                                by <a class="admin-link" href="/admin/user?user=<?= (int) $crash['crashReportSeenByUserId'] ?>"><?= htmlspecialchars($crash['seenByName']) ?></a><?php endif; ?></span>
+                                        <?php endif; ?>
                                         <!-- admin.js shows it: it copies everything above, as text, from the hidden copy next to it -->
-                                        <button type="button" class="settings-btn settings-btn-small" data-crash-copy hidden>Copy everything</button>
+                                        <button type="button" class="btn btn-compact btn-secondary btn-sm" data-crash-copy hidden>Copy everything</button>
                                         <pre hidden data-crash-copy-text><?= htmlspecialchars(adminCrashCopyText($crash, $crashReport, $crashSentOn)) ?></pre>
+                                        <form action="<?= $adminFormAction ?>" method="post">
+                                            <input type="hidden" name="action" value="<?= $crashSeen ? 'new' : 'seen' ?>">
+                                            <input type="hidden" name="crash" value="<?= $crashId ?>">
+                                            <button type="submit" class="btn btn-compact btn-sm <?= $crashSeen ? 'btn-secondary' : 'btn-primary' ?>"><?= $crashSeen ? 'Mark as new' : 'Mark as seen' ?></button>
+                                        </form>
                                         <form action="<?= $adminFormAction ?>" method="post" data-confirm="Delete this crash report? It can't be brought back.">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="crash" value="<?= $crashId ?>">
-                                            <button type="submit" class="settings-btn settings-btn-danger settings-btn-small">Delete</button>
+                                            <button type="submit" class="btn btn-compact btn-danger btn-outline btn-sm">Delete</button>
                                         </form>
                                     </div>
                                 </li>
@@ -354,17 +376,17 @@ function adminCrashSample(mixed $sample, string $sentOn): ?string
                     <?php if ($adminPages > 1): ?>
                         <nav class="admin-pages" aria-label="Pages">
                             <?php if ($adminPage > 1): ?>
-                                <a class="settings-btn" href="/admin/crashes<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/crashes<?= $adminPage > 2 ? '?page=' . ($adminPage - 1) : '' ?>#list" rel="prev">Previous</a>
                             <?php endif; ?>
                             <span class="admin-pages-text">Page <?= $adminPage ?> of <?= $adminPages ?></span>
                             <?php if ($adminPage < $adminPages): ?>
-                                <a class="settings-btn" href="/admin/crashes?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
+                                <a class="btn btn-compact btn-secondary" href="/admin/crashes?page=<?= $adminPage + 1 ?>#list" rel="next">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>
                 </section>
 
-                <section class="settings-card" aria-labelledby="admin-browser-crashes-heading">
+                <section class="card settings-card" aria-labelledby="admin-browser-crashes-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-browser-crashes-heading">What browsers said</h2>

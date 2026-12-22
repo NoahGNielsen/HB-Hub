@@ -76,6 +76,14 @@ $statement->execute($adminParameters);
 $adminEntries = $statement->fetchAll();
 
 /**
+ * One of the counts in 'overview.seenAll' ("2 feedback", "1 crash report"), with the word for one or more.
+ */
+function adminLogSeenAllCount(int $count, string $one, string $more): string
+{
+    return number_format($count) . ' ' . ($count === 1 ? $one : $more);
+}
+
+/**
  * What a row of the log says was done, as HTML, with the user and chat it was about linked to their admin panels.
  * Starts from ADMIN_LOG_ACTIONS, with the details from adminLogData where there are any.
  */
@@ -119,14 +127,29 @@ function adminLogText(array $entry): string
                 . (!empty($data['testSite']) ? ' (from a test site, where Ore Mining Inc. and Unit 01 have their own saves)' : '') : null,
         'watchdog.clear' => isset($data['count'])
             ? 'Cleared the browser error reports (' . number_format((int) $data['count']) . ((int) $data['count'] === 1 ? ' report)' : ' reports)') : null,
+        'watchdog.seenAll' => isset($data['count'])
+            ? 'Marked every browser error report as seen (' . number_format((int) $data['count']) . ((int) $data['count'] === 1 ? ' report)' : ' reports)') : null,
+        'overview.seenAll' => is_array($data) ? 'Marked everything new as seen from the Overview ('
+            . adminLogSeenAllCount((int) ($data['feedback'] ?? 0), 'feedback', 'feedback') . ', '
+            . adminLogSeenAllCount((int) ($data['watchdog'] ?? 0), 'browser error report', 'browser error reports') . ', '
+            . adminLogSeenAllCount((int) ($data['crashes'] ?? 0), 'crash report', 'crash reports') . ')' : null,
+        'watchdog.seen', 'watchdog.new' => isset($data['watchdogId'])
+            ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['watchdogId'] : null,
         'chat.background' => !empty($data['reset']) ? 'Reset the background of {chat}' : null,
         'chat.kick' => !empty($data['invite']) ? 'Took back {user}\'s ' . (!empty($data['ghost']) ? 'ghost ' : '') . 'invite to {chat}' : null,
-        'feedback.done', 'feedback.new', 'feedback.delete' => isset($data['feedbackId'])
+        'feedback.seen', 'feedback.done', 'feedback.new', 'feedback.delete', 'feedback.start' => isset($data['feedbackId'])
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['feedbackId'] : null,
         'feedback.reply' => isset($data['feedbackId']) ? 'Replied to feedback #' . (int) $data['feedbackId'] . ' and marked it as done' : null,
+        'feedback.stop' => isset($data['feedbackId']) ? 'Took feedback #' . (int) $data['feedbackId'] . ' out of progress' : null,
+        'feedback.move' => is_array($data['feedbackIds'] ?? null) && $data['feedbackIds'] !== []
+            ? 'Moved feedback ' . implode(', ', array_map(fn (mixed $id): string => '#' . (int) $id, $data['feedbackIds']))
+                . (!empty($data['folderId']) ? ' to folder #' . (int) $data['folderId'] : ' out of its folder') : null,
+        'feedback.folderNew', 'feedback.folderRename', 'feedback.folderMove', 'feedback.folderDelete' => isset($data['folderId'])
+            ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' (#' . (int) $data['folderId'] . ')' : null,
         'announcement.send', 'announcement.takeBack' => isset($data['announcementId'])
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' (#' . (int) $data['announcementId'] . ')' : null,
-        'crash.delete' => isset($data['crashReportId']) ? ADMIN_LOG_ACTIONS['crash.delete'] . ' #' . (int) $data['crashReportId'] : null,
+        'crash.seen', 'crash.new', 'crash.delete' => isset($data['crashReportId'])
+            ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['crashReportId'] : null,
         'banned.add', 'banned.remove' => isset($data['pictureId'])
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['pictureId'] : null,
         default => null,
@@ -192,7 +215,7 @@ function adminLogUrl(?int $user, ?int $chat, int $page = 1): string
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" id="list" aria-labelledby="admin-list-heading">
+                <section class="card settings-card" id="list" aria-labelledby="admin-list-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-list-heading">Admin log</h2>
@@ -209,7 +232,7 @@ function adminLogUrl(?int $user, ?int $chat, int $page = 1): string
                     <?php if ($adminFilterHtml !== null): ?>
                         <p class="settings-hint">
                             <?= $adminFilterHtml ?>
-                            <a class="settings-btn settings-btn-small" href="/admin/log">Show everything</a>
+                            <a class="btn btn-compact btn-secondary btn-sm" href="/admin/log">Show everything</a>
                         </p>
                     <?php endif; ?>
 
@@ -256,11 +279,11 @@ function adminLogUrl(?int $user, ?int $chat, int $page = 1): string
                     <?php if ($adminPages > 1): ?>
                         <nav class="admin-pages" aria-label="Pages">
                             <?php if ($adminPage > 1): ?>
-                                <a class="settings-btn" href="<?= adminLogUrl($adminFilterUser, $adminFilterChat, $adminPage - 1) ?>#list" rel="prev">Previous</a>
+                                <a class="btn btn-compact btn-secondary" href="<?= adminLogUrl($adminFilterUser, $adminFilterChat, $adminPage - 1) ?>#list" rel="prev">Previous</a>
                             <?php endif; ?>
                             <span class="admin-pages-text">Page <?= $adminPage ?> of <?= $adminPages ?></span>
                             <?php if ($adminPage < $adminPages): ?>
-                                <a class="settings-btn" href="<?= adminLogUrl($adminFilterUser, $adminFilterChat, $adminPage + 1) ?>#list" rel="next">Next</a>
+                                <a class="btn btn-compact btn-secondary" href="<?= adminLogUrl($adminFilterUser, $adminFilterChat, $adminPage + 1) ?>#list" rel="next">Next</a>
                             <?php endif; ?>
                         </nav>
                     <?php endif; ?>

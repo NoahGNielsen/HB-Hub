@@ -6,8 +6,8 @@ $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 
 $docsPath = '/docs/account';
-$docsIntro = 'Alt om din konto er på <a href="/settings">indstillingssiden</a>: åbn din profil (dit billede i
-    topbjælken), og tryk på tandhjulet. Den er en liste, ligesom indstillingerne på en telefon, i fire grupper: Profile,
+$docsIntro = 'Alt om din konto er på <a href="/settings">indstillingssiden</a>: tryk på dit billede i
+    topbjælken, og vælg <strong>Settings</strong> (eller tryk på tandhjulet på din profil). Den er en liste, ligesom indstillingerne på en telefon, i fire grupper: Profile,
     Preferences, Security og Account. Tryk på en linje for at åbne den. Det, du ændrer, bliver gemt med det samme, så
     der er ingen gem-knap.';
 include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';

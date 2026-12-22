@@ -16,8 +16,8 @@
   --ch-last: rgba(255, 214, 0, 0.42);
   --ch-selected: rgba(20, 85, 30, 0.5);
   --ch-target: rgba(20, 85, 30, 0.45);
-  --ch-check: #e5484d;
-  --ch-red: #e5484d;
+  --ch-check: var(--badge-red);
+  --ch-red: var(--badge-red);
   --ch-green: #30a46c;
   --ch-draw-orange: rgb(255, 170, 0); /* drawn on the board with the right mouse button (chessGame.js) */
   --ch-draw-red: rgb(235, 97, 80);
@@ -25,8 +25,8 @@
   --ch-draw-blue: rgb(0, 72, 186);
   --ch-pieces: "Noto Sans Symbols 2", "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif;
   max-width: 1400px;
-  margin: 24px auto;
-  padding: 0 16px;
+  margin: var(--space-6) auto;
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
@@ -40,7 +40,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .ch-heading {
@@ -48,8 +48,8 @@
 }
 
 .ch-title {
-  margin: 0 0 4px;
-  font-size: 1.6rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -57,7 +57,7 @@
 
 .ch-meta {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -65,20 +65,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Invite, Settings, Pause, Turn around, Sound and Leave game: icons, with their names in title and aria-label */
-.ch-icon-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .ch-icon {
   width: 20px;
   height: 20px;
@@ -90,21 +80,21 @@
 }
 
 /* The sound and pause buttons show the icon for how it is now (aria-pressed, set by chessGame.js) */
-.ch-icon-btn[aria-pressed="true"] .ch-icon-sound-off,
-.ch-icon-btn[aria-pressed="false"] .ch-icon-sound-on,
-.ch-icon-btn[aria-pressed="true"] .ch-icon-pause,
-.ch-icon-btn[aria-pressed="false"] .ch-icon-resume {
+.btn-icon[aria-pressed="true"] .ch-icon-sound-off,
+.btn-icon[aria-pressed="false"] .ch-icon-sound-on,
+.btn-icon[aria-pressed="true"] .ch-icon-pause,
+.btn-icon[aria-pressed="false"] .ch-icon-resume {
   display: none;
 }
 
 /* The join code: a click copies it */
 .ch-code {
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3);
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -117,11 +107,11 @@
 
 .ch-code:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .ch-code-label {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -129,13 +119,13 @@
 }
 
 .ch-code-value {
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   letter-spacing: 0.12em;
 }
 
 .ch-code-copied {
   color: var(--ch-green);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -156,7 +146,7 @@
     "play side";
   justify-content: center;
   align-items: start;
-  gap: 16px 24px;
+  gap: var(--space-4) var(--space-6);
 }
 
 .ch-play {
@@ -164,7 +154,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .ch-bar-top { order: 0; }
@@ -175,19 +165,19 @@
    under that player) */
 .ch-play .games-zoom {
   order: 3;
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 /* A player: picture, name, colour and status, the pieces they've taken, and their clock */
 .ch-bar {
   min-height: 48px;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--secondary);
 }
 
@@ -238,8 +228,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 10px;
-  font-size: 0.8rem;
+  gap: var(--space-0-5) var(--space-2);
+  font-size: var(--font-2);
 }
 
 .ch-bar-status {
@@ -250,7 +240,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  font-size: 1.05rem;
+  font-size: var(--font-5);
 }
 
 .ch-captured .ch-piece {
@@ -264,7 +254,7 @@
 
 .ch-advantage {
   margin-left: 0.4em;
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
   opacity: 0.75;
 }
@@ -272,11 +262,11 @@
 .ch-clock {
   flex: none;
   min-width: 4.5em;
-  padding: 6px 10px;
+  padding: var(--space-1) var(--space-2);
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--background);
-  font-size: 1.2rem;
+  font-size: var(--font-7);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -284,8 +274,8 @@
 }
 
 .ch-clock.is-running {
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--white);
   opacity: 1;
 }
 
@@ -294,8 +284,8 @@
 }
 
 .ch-clock.is-running.is-low {
-  background: var(--ch-red);
-  color: #fff;
+  background: var(--badge-red-solid);
+  color: var(--white);
 }
 
 /* The frame the board is in: the board's size without zooming. Zoomed in (boardZoom.js sets --board-zoom), the board
@@ -304,14 +294,14 @@
   width: 100%;
   aspect-ratio: 1;
   overflow: auto;
-  border-radius: 6px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 24px var(--shadow-soft);
   scrollbar-width: thin;
 }
 
 /* The board glows while it's the player's move, over the frame's own shadow (steady when motion is turned down) */
 .ch-board-view.is-my-turn {
-  box-shadow: 0 0 16px 4px color-mix(in srgb, var(--accent) 60%, transparent), 0 6px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 16px 4px color-mix(in srgb, var(--accent) 60%, transparent), 0 6px 24px var(--shadow-soft);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -321,8 +311,8 @@
 }
 
 @keyframes ch-board-glow {
-  0%, 100% { box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 45%, transparent), 0 6px 24px rgba(0, 0, 0, 0.25); }
-  50% { box-shadow: 0 0 22px 6px color-mix(in srgb, var(--accent) 75%, transparent), 0 6px 24px rgba(0, 0, 0, 0.25); }
+  0%, 100% { box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 45%, transparent), 0 6px 24px var(--shadow-soft); }
+  50% { box-shadow: 0 0 22px 6px color-mix(in srgb, var(--accent) 75%, transparent), 0 6px 24px var(--shadow-soft); }
 }
 
 /* The board. Its squares size the pieces (cqi: a hundredth of the board's width) */
@@ -362,7 +352,7 @@
 
 .ch-square:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: -3px;
+  outline-offset: calc(-1 * var(--space-0-5));
   z-index: 1;
 }
 
@@ -485,7 +475,7 @@
   font-size: calc(100cqi / 8 * 0.8);
 }
 
-.ch-piece.is-white { color: #fff; }
+.ch-piece.is-white { color: var(--white); }
 .ch-piece.is-black { color: #1c1c1c; }
 
 .ch-piece.is-white::after {
@@ -520,7 +510,7 @@
   transform: translate(-50%, -50%) scale(1.1);
   pointer-events: none;
   z-index: 2;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 4px 6px var(--shadow-strong));
 }
 
 /* The panels on the right */
@@ -529,29 +519,18 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.ch-panel {
-  padding: 18px 20px;
-  border-radius: var(--radius);
-  background: var(--secondary);
+  gap: var(--space-4);
 }
 
 .ch-panel-title {
-  margin: 0 0 10px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
   font-weight: 700;
-}
-
-.ch-small-btn {
-  padding: 6px 12px;
-  font-size: 0.85rem;
 }
 
 .ch-hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.45;
   opacity: 0.75;
 }
@@ -561,16 +540,16 @@
 }
 
 .ch-status {
-  margin: 0 0 10px;
-  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
   font-weight: 700;
   line-height: 1.4;
 }
 
 .ch-message {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   color: var(--ch-red);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 600;
 }
 
@@ -581,7 +560,7 @@
 .ch-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .ch-actions:empty {
@@ -591,16 +570,6 @@
 .ch-action-text {
   margin: 0;
   line-height: 1.45;
-}
-
-.ch-action-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ch-action-buttons:empty {
-  display: none;
 }
 
 /* The moves, two to a line */
@@ -620,9 +589,9 @@
 .ch-move-line {
   display: grid;
   grid-template-columns: 2.6em 1fr 1fr;
-  gap: 4px;
-  padding: 3px 6px;
-  border-radius: 6px;
+  gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-1);
+  border-radius: var(--radius-sm);
 }
 
 .ch-move-line:nth-child(odd) {
@@ -644,14 +613,14 @@
 /* The chat, the newest last */
 .ch-chat {
   max-height: 240px;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   padding: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
   list-style: none;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   line-height: 1.4;
 }
 
@@ -660,8 +629,8 @@
 }
 
 .ch-chat-item {
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
   overflow-wrap: anywhere;
 }
@@ -669,8 +638,8 @@
 .ch-chat-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: var(--space-1);
+  font-size: var(--font-2);
 }
 
 .ch-chat-name {
@@ -684,7 +653,7 @@
 }
 
 .ch-chat-text {
-  margin: 2px 0 0;
+  margin: var(--space-0-5) 0 0;
 }
 
 /* The other player's message that @mentions the user (mentions.css has the @Name itself) */
@@ -694,7 +663,7 @@
 }
 
 .ch-chat-form {
-  margin-top: 10px;
+  margin-top: var(--space-2);
 }
 
 /* The rules: a small box under the panels, opened with a click */
@@ -704,9 +673,9 @@
 }
 
 .ch-rules .casino-rule-list {
-  margin-top: 10px;
-  font-size: 0.85rem;
-  gap: 6px;
+  margin-top: var(--space-2);
+  font-size: var(--font-3);
+  gap: var(--space-1);
   line-height: 1.45;
 }
 
@@ -714,7 +683,7 @@
 .ch-promotion-choices {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .ch-promotion-choice {
@@ -724,7 +693,7 @@
   align-items: center;
   justify-content: center;
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--ch-light);
   cursor: pointer;
 }
@@ -732,18 +701,17 @@
 .ch-promotion-choice:hover,
 .ch-promotion-choice:focus-visible {
   border-color: var(--accent);
-  outline: none;
 }
 
 .ch-promotion-choice .ch-piece {
-  font-size: 3rem;
+  font-size: calc(var(--font-5) * 3);
 }
 
 /* Inviting someone */
 .ch-invite[open] {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .ch-invite p {
@@ -752,24 +720,24 @@
 
 .ch-invite-list {
   max-height: min(320px, 45dvh);
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
 .ch-invite-user {
-  padding: 6px 0;
+  padding: var(--space-1) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 /* The game's settings */
 .ch-settings .casino-choices {
-  margin: 14px 0;
+  margin: var(--space-3) 0;
 }
 
 .ch-settings .casino-choices:disabled .casino-choice {
@@ -778,7 +746,7 @@
 }
 
 /* One column: the name and buttons, then the board, then the panels */
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
   .ch-layout {
     grid-template-columns: minmax(0, min(900px, max(320px, calc(100dvh - var(--nav-top-h, 60px) - 170px))));
     grid-template-rows: auto;
@@ -795,16 +763,16 @@
 
 @media (max-width: 600px) {
   .ch {
-    margin: 12px auto;
+    margin: var(--space-3) auto;
   }
 
   .ch-title {
-    font-size: 1.3rem;
+    font-size: var(--font-7);
   }
 
   .ch-bar {
-    padding: 6px 8px;
-    gap: 8px;
+    padding: var(--space-1) var(--space-2);
+    gap: var(--space-2);
   }
 
   .ch-avatar {
@@ -813,6 +781,6 @@
   }
 
   .ch-clock {
-    font-size: 1.05rem;
+    font-size: var(--font-5);
   }
 }

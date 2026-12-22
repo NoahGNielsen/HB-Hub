@@ -1,5 +1,11 @@
 /* The Games section (games/): loaded after casino.css, whose cards, buttons, forms and lists the games use too. Further
    down: the Games home (games/index.php) and the games' skins, the colours of each game's cover and drawing. */
+:root {
+  --games-hero-start: #3a3f9c;
+  --games-hero-end: #15173f;
+  --games-status: #ffc078;
+}
+
 .games-visually-hidden {
   position: absolute;
   width: 1px;
@@ -16,7 +22,7 @@
 /* "This game is in beta" under a game's title (games/doodle/, games/spaceOreMiner/) */
 .games-beta {
   flex: none; /* the miner's page is a column that fits the screen */
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 400;
 }
 
@@ -27,46 +33,46 @@
 
 /* "You have a saved game" when opening a new one (games/matador/) */
 .games-warning {
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent) 12%, var(--background));
   opacity: 1;
 }
 
 /* Dialogs */
 .games-dialog {
-  width: min(440px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  padding: 24px;
+  width: min(440px, calc(100vw - var(--space-8)));
+  max-height: calc(100dvh - var(--space-8));
+  padding: var(--space-6);
   box-sizing: border-box;
   overflow-y: auto;
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--secondary);
   color: var(--text);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 16px 48px var(--shadow-strong);
 }
 
 .games-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--scrim);
 }
 
 .games-dialog h2 {
-  margin: 0 0 8px;
-  font-size: 1.2rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-7);
 }
 
 .games-dialog p {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-4);
   line-height: 1.5;
 }
 
 .games-dialog-actions {
-  margin-top: 12px;
+  margin-top: var(--space-3);
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .games-dialog-actions[hidden] {
@@ -78,17 +84,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-}
-
-.games-zoom-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  gap: var(--space-2);
 }
 
 .games-zoom-icon {
@@ -115,16 +111,16 @@
 /* As wide as the casino home and as far from the top bar (casino.css' .casino.casino-home), so the two headers match */
 .casino.games.games-home {
   max-width: 1120px;
-  margin: 32px auto 48px;
+  margin: var(--space-8) auto var(--space-12);
 }
 
 .games-home > section {
-  margin-top: 32px;
+  margin-top: var(--space-8);
 }
 
 /* The library's heading next to the tabs, spaced like the casino home's section heads */
 .games-home .casino-home-section-head h2 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
 }
 
 /* The header: casino.css's casino-home-hero (its shape, padding, shadow and how it folds on a phone), but a deep blue
@@ -134,25 +130,25 @@
 .games-home-hero {
   min-height: 47px;
   background:
-    radial-gradient(ellipse 80% 120% at 15% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
-    linear-gradient(160deg, #3a3f9c, #15173f 75%);
+    radial-gradient(ellipse 80% 120% at 15% 0%, var(--border), transparent 60%),
+    linear-gradient(160deg, var(--games-hero-start), var(--games-hero-end) 75%);
 }
 
 .games-home-hero::before {
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: rgb(var(--white-rgb) / 18%);
 }
 
 .games-home-hero::after {
   background:
-    url("/assets/images/icons/controler.png") left 30% top -30px / 80px no-repeat,
-    url("/assets/images/icons/dice.png") left 55% bottom -40px / 96px no-repeat;
+    url("/assets/images/icons/gamepad.svg") left 30% top -30px / 80px no-repeat,
+    url("/assets/images/icons/dice.svg") left 55% bottom -40px / 96px no-repeat;
   filter: invert(1); /* the icons are black lines */
 }
 
 /* The title, the same size as the casino home's */
 .games-home h1 {
   margin: 0;
-  font-size: clamp(2rem, 6vw, 2.6rem);
+  font-size: clamp(var(--font-9), 6vw, var(--font-10));
   line-height: 1;
   letter-spacing: -0.03em;
 }
@@ -162,13 +158,13 @@
 .games-home-status {
   margin: 0;
   justify-self: end;
-  color: #ffc078;
+  color: var(--games-status);
   font-weight: 700;
   line-height: 1.45;
   text-align: right;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .games-home-status {
     justify-self: start;
     text-align: left;
@@ -177,13 +173,13 @@
 
 /* Continue: one row that scrolls sideways (and snaps to each card) when there are more than fit */
 .games-continue-list {
-  margin: 0 -16px;
-  padding: 4px 16px 10px;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-1) var(--space-4) var(--space-2);
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 16px;
+  scroll-padding-inline: var(--space-4);
   scrollbar-width: thin;
   list-style: none;
 }
@@ -196,14 +192,11 @@
 .games-continue-item {
   width: 240px;
   height: 100%;
-  padding: 10px;
-  box-sizing: border-box;
+  padding: var(--space-2);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   border: 2px solid transparent;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: inherit;
   text-decoration: none;
   transition: border-color 0.18s ease;
@@ -219,7 +212,7 @@
 
 .games-continue-item:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* The game's drawing in a small square of its tile's colours */
@@ -229,21 +222,21 @@
   height: 52px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--game-cover);
 }
 
 .games-continue-art .games-art {
   width: 80%;
   height: 80%;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 2px 4px var(--shadow));
 }
 
 .games-continue-text {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--space-px);
 }
 
 .games-continue-name {
@@ -252,18 +245,18 @@
 
 .games-continue-detail {
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   text-overflow: ellipsis;
   white-space: nowrap;
   opacity: 0.7;
 }
 
 .games-continue-status {
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
+  gap: var(--space-1);
+  font-size: var(--font-3);
   font-weight: 700;
 }
 
@@ -297,12 +290,12 @@
    sideways on a narrow screen rather than wrapping */
 .games-tabs {
   max-width: 100%;
-  padding: 6px;
+  padding: var(--space-1);
   box-sizing: border-box;
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
   overflow-x: auto;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--secondary);
   scrollbar-width: none;
 }
@@ -313,12 +306,12 @@
 
 .games-tab {
   flex: none;
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: none;
   color: inherit;
   font: inherit;
@@ -333,7 +326,7 @@
 
 .games-tab:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .games-tab[aria-pressed="true"] {
@@ -342,7 +335,7 @@
 }
 
 .games-tab-count {
-  font-size: 0.78rem;
+  font-size: var(--font-2);
   font-variant-numeric: tabular-nums;
   opacity: 0.6;
 }
@@ -353,7 +346,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-  gap: 16px;
+  gap: var(--space-4);
   list-style: none;
 }
 
@@ -363,13 +356,10 @@
 
 .games-tile {
   height: 100%;
-  box-sizing: border-box;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   border: 2px solid transparent;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: inherit;
   text-decoration: none;
   transition: border-color 0.18s ease;
@@ -381,7 +371,7 @@
 
 .games-tile:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* The game's colours with its drawing big in the middle. The drawing tilts a little on hover */
@@ -391,7 +381,7 @@
   display: grid;
   place-items: center;
   background: var(--game-cover);
-  color: #fff;
+  color: var(--white);
 }
 
 .games-tile-cover .games-art {
@@ -435,50 +425,50 @@
 /* "2 to 4 players" in the top left corner and "Beta" in the top right */
 .games-tile-tag {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.4);
-  font-size: 0.75rem;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
+  background: rgb(var(--black-rgb) / 40%);
+  font-size: var(--font-1);
   font-weight: 700;
 }
 
 .games-tile-tag.is-beta {
   left: auto;
-  right: 10px;
+  right: var(--space-2);
 }
 
 .games-tile-body {
   flex: 1;
-  padding: 12px 14px 14px;
+  padding: var(--space-3) var(--space-3) var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .games-tile-name {
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   font-weight: 800;
 }
 
 .games-tile-short {
   flex: 1;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.4;
   opacity: 0.7;
 }
 
 /* At the bottom: what's going on at a multiplayer game, or the user's best */
 .games-tile-foot {
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
 }
 
 .games-tile-best-label {
@@ -527,14 +517,14 @@
   opacity: 1;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .games-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .games-tile-body {
-    padding: 10px 12px 12px;
+    padding: var(--space-2) var(--space-3) var(--space-3);
   }
 
   .games-tile-short {
@@ -545,7 +535,7 @@
 /* Closer to the top bar on a phone, like the casino home */
 @media (max-width: 600px) {
   .casino.games.games-home {
-    margin: 16px auto 32px;
+    margin: var(--space-4) auto var(--space-8);
   }
 }
 
@@ -567,15 +557,15 @@
   --game-to: #20252f;
   --game-mark: var(--accent);
   --game-cover:
-    radial-gradient(circle at 85% 20%, rgba(255, 255, 255, 0.16), transparent 55%),
+    radial-gradient(circle at 85% 20%, rgb(var(--white-rgb) / 16%), transparent 55%),
     linear-gradient(135deg, var(--game-from), var(--game-to));
 }
 
 /* A game's drawing (hbHubGamesHomeArt()), in white unless its skin says otherwise */
 .games-art {
-  fill: rgba(255, 255, 255, 0.9);
+  fill: rgb(var(--white-rgb) / 90%);
   stroke: none;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 6px 10px var(--shadow));
 }
 
 .games-art .games-art-mark {
@@ -609,13 +599,13 @@
 .games-skin-uno {
   --game-from: #d63a2f;
   --game-to: #2056b8;
-  --game-mark: #e8b931;
+  --game-mark: var(--gold);
 }
 
 /* The UNO cards (a card back and a Wild Draw Four) in the game's colours (yellow is --game-mark), with solid white
    borders so the card under the front one doesn't show through */
 .games-skin-uno .games-art {
-  fill: #fff;
+  fill: var(--white);
 }
 
 .games-skin-uno .games-art-red {
@@ -643,19 +633,19 @@
   font-family: "Arial Black", Arial, sans-serif;
   font-weight: 900;
   font-style: italic;
-  stroke: #1d1f24;
+  stroke: var(--ink);
   paint-order: stroke;
 }
 
 .games-skin-uno .games-art-number {
   font-size: 12px;
-  fill: #fff;
+  fill: var(--white);
   stroke-width: 1.2px;
 }
 
 .games-skin-uno .games-art-corner {
   font-size: 6px;
-  fill: #fff;
+  fill: var(--white);
   stroke-width: 0.8px;
 }
 
@@ -673,7 +663,7 @@
 }
 
 .games-skin-doodle .games-art {
-  fill: #fff;
+  fill: var(--white);
 }
 
 .games-skin-doodle .games-art-pencil {
@@ -685,7 +675,7 @@
 }
 
 .games-skin-doodle .games-art-tip {
-  fill: #1d1f24;
+  fill: var(--ink);
 }
 
 .games-skin-wordle {
@@ -710,14 +700,14 @@
 }
 
 .games-skin-minesweeper .games-art-shine {
-  fill: #fff;
+  fill: var(--white);
 }
 
 /* Sudoku: a light 3x3 box with dark numbers and lines, the picked square in the middle in orange */
 .games-skin-sudoku {
   --game-from: #2b5c8a;
   --game-to: #13253d;
-  --game-mark: #f0701f;
+  --game-mark: var(--accent-solid);
 }
 
 .games-skin-sudoku .games-art {
@@ -736,7 +726,7 @@
 }
 
 .games-skin-sudoku .games-art-digit.is-light {
-  fill: #fff;
+  fill: var(--white);
 }
 
 /* Color Connect: a dark 4x4 board with a red, a blue and a yellow line, each joining its two dots */
@@ -747,7 +737,7 @@
 }
 
 .games-skin-colorconnect .games-art {
-  fill: #1b2029;
+  fill: var(--secondary);
 }
 
 .games-skin-colorconnect .games-art-grid {
@@ -787,11 +777,11 @@
 .games-skin-solitaire {
   --game-from: #2459a8;
   --game-to: #0f2141;
-  --game-mark: #c8323c;
+  --game-mark: var(--playing-card-red);
 }
 
 .games-skin-solitaire .games-art {
-  fill: #fdfdfd;
+  fill: var(--playing-card-face);
 }
 
 /* The cards overlap, so each face gets a thin grey edge to tell it from the one under it */
@@ -803,21 +793,21 @@
 /* Face-down cards in the game's own blue back (--sol-back-ink in solitaire.css), with a white border */
 .games-skin-solitaire .games-art .games-art-back {
   fill: #1f4f9e;
-  stroke: #fdfdfd;
+  stroke: var(--playing-card-face);
   stroke-width: 1.5;
 }
 
 .games-skin-solitaire .games-art-corner {
   font: 700 7px Georgia, "Times New Roman", serif; /* the game's card font */
-  fill: #1a1d23;
+  fill: var(--playing-card-black);
 }
 
 .games-skin-solitaire .games-art-spade {
-  fill: #1a1d23;
+  fill: var(--playing-card-black);
 }
 
 .games-skin-solitaire .games-art-corner.games-art-red {
-  fill: #c8323c;
+  fill: var(--playing-card-red);
 }
 
 /* Snake: the game's terracotta and olive, a blue snake with googly eyes and a red apple */
@@ -840,7 +830,7 @@
 }
 
 .games-skin-snake .games-art-eye {
-  fill: #fff;
+  fill: var(--white);
 }
 
 .games-skin-snake .games-art-pupil {
@@ -868,7 +858,7 @@
    green seams on a green-edged road, and red wireframe towers in the distance (--game-mark) */
 .games-skin-slope {
   --game-from: #0a3a12;
-  --game-to: #000;
+  --game-to: var(--black);
   --game-mark: #ff2a2a;
   --slope-green: #2bff4a;
   --game-cover:
@@ -880,7 +870,7 @@
 
 /* A green glow round the lines instead of the usual dark shadow */
 .games-skin-slope .games-art {
-  fill: #000;
+  fill: var(--black);
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: drop-shadow(0 0 3px rgba(43, 255, 74, 0.55));

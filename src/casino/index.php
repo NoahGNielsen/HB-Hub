@@ -227,7 +227,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
             <!-- A card per game. The body comes first so a screen reader starts at the game's name (a heading, and the
                  card's link); casino.css puts the felt above it again and stretches the link over the whole card. -->
             <ul class="casino-home-games">
-                <li class="casino-home-game casino-home-game-blackjack">
+                <li class="card card-flush casino-home-game casino-home-game-blackjack">
                     <div class="casino-home-game-body">
                         <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/blackjack/">Blackjack</a></h3>
                         <div class="casino-home-game-foot">
@@ -254,7 +254,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                         </span>
                     </div>
                 </li>
-                <li class="casino-home-game casino-home-game-baccarat">
+                <li class="card card-flush casino-home-game casino-home-game-baccarat">
                     <div class="casino-home-game-body">
                         <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/baccarat/">Baccarat</a></h3>
                         <div class="casino-home-game-foot">
@@ -283,7 +283,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                         </span>
                     </div>
                 </li>
-                <li class="casino-home-game casino-home-game-roulette">
+                <li class="card card-flush casino-home-game casino-home-game-roulette">
                     <div class="casino-home-game-body">
                         <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/roulette/">Roulette</a></h3>
                         <div class="casino-home-game-foot">
@@ -311,7 +311,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                         </span>
                     </div>
                 </li>
-                <li class="casino-home-game casino-home-game-slots">
+                <li class="card card-flush casino-home-game casino-home-game-slots">
                     <div class="casino-home-game-body">
                         <h3 class="casino-home-game-name"><a class="casino-home-game-link" href="/casino/slots/">Slots</a></h3>
                         <div class="casino-home-game-foot">
@@ -337,7 +337,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
 
         <!-- The daily chips and the round's tasks side by side: what can be collected now -->
         <div class="casino-home-row">
-            <section class="casino-card casino-home-daily<?= $casinoDaily['ready'] ? ' is-ready' : '' ?>" aria-labelledby="casino-daily-title"
+            <section class="card card-game casino-home-daily<?= $casinoDaily['ready'] ? ' is-ready' : '' ?>" aria-labelledby="casino-daily-title"
                      data-casino-daily data-seconds="<?= $casinoDaily['seconds'] ?>" data-amount="<?= $casinoDaily['amount'] ?>"
                      data-day="<?= $casinoDaily['day'] ?>" data-collected="<?= $casinoDaily['collected'] ?>"
                      data-shared="<?= $casinoDaily['shared'] ? '1' : '0' ?>">
@@ -352,7 +352,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                     </div>
                     <div class="casino-home-daily-action">
                         <?php // aria-disabled, not disabled: it stays focusable once pressed, and its description says when it's ready ?>
-                        <button type="button" class="casino-btn casino-btn-primary" aria-disabled="<?= $casinoDaily['ready'] ? 'false' : 'true' ?>"
+                        <button type="button" class="btn btn-compact btn-game btn-primary" aria-disabled="<?= $casinoDaily['ready'] ? 'false' : 'true' ?>"
                                 aria-describedby="casino-daily-timer" data-casino-claim>Collect daily chips</button>
                         <p class="casino-home-daily-timer" id="casino-daily-timer" role="timer" data-casino-daily-timer>
                             <?= $casinoDaily['ready'] ? 'Your daily chips are ready.' : 'Next daily chips in ' . casinoCountdown($casinoDaily['seconds']) ?>
@@ -398,9 +398,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                             title="Day <?= $casinoDay ?>: <?= number_format($casinoChips) ?> chips">
                             <span class="casino-calendar-chip">
                                 <span class="casino-calendar-number"><span class="casino-sr-only">Day </span><?= $casinoDay ?></span>
-                                <svg class="casino-calendar-tick" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M5 12.5l4.5 4.5L19 7.5"/>
-                                </svg>
+                                <?= hbHubIcon('check', 'casino-calendar-tick') ?>
                             </span>
                             <span class="casino-calendar-short" aria-hidden="true"><?= casinoShortChips($casinoChips) ?></span>
                             <span class="casino-sr-only">: <?= number_format($casinoChips) ?> chips</span>
@@ -416,10 +414,10 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
         </div>
 
         <div class="casino-home-bottom">
-            <section class="casino-card casino-home-top" aria-labelledby="casino-top-title">
+            <section class="card card-game casino-home-top" aria-labelledby="casino-top-title">
                 <div class="casino-home-section-head">
                     <h2 id="casino-top-title">Top players</h2>
-                    <a class="casino-btn" href="/casino/leaderboard">Full leaderboard</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="/casino/leaderboard">Full leaderboard</a>
                 </div>
                 <?php if ($casinoBoard === []): ?>
                     <p class="casino-hint">Nobody has played in the casino yet. Be the first!</p>
@@ -441,7 +439,7 @@ function casinoTopPlayerHtml(array $row, int $place, int $userId, string $attrib
                 <?php endif; ?>
             </section>
 
-            <section class="casino-card casino-home-info" aria-labelledby="casino-info-title">
+            <section class="card card-game casino-home-info" aria-labelledby="casino-info-title">
                 <h2 id="casino-info-title">Good to know</h2>
                 <ul class="casino-home-facts">
                     <li>A new casino day starts at <?= HBHUB_CASINO_DAY_START ?> AM.</li>

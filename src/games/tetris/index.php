@@ -67,12 +67,12 @@ $blockfallPad = [
         <?php if ($guestGame !== null): ?>
             <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
-            <a class="casino-back" href="/games/">&larr; Games</a>
+            <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <?php endif; ?>
         <div class="casino-title-row">
             <h1>Tetris</h1>
             <?php if ($guestGame === null): ?>
-                <a class="casino-btn" href="/games/tetris/leaderboard">Leaderboard</a>
+                <a class="btn btn-compact btn-game btn-secondary" href="/games/tetris/leaderboard">Leaderboard</a>
             <?php endif; ?>
         </div>
         <?php if ($guestGame !== null): ?>
@@ -107,7 +107,7 @@ $blockfallPad = [
                     <div class="blockfall-cover" data-blockfall-cover data-state="ready">
                         <p class="blockfall-cover-title" data-blockfall-cover-title>Ready?</p>
                         <p class="blockfall-cover-text" role="status" data-blockfall-cover-text>Press Space or Enter, or the button, to start.</p>
-                        <button type="button" class="casino-btn casino-btn-primary" data-blockfall-play>Play</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-blockfall-play>Play</button>
                     </div>
                 </div>
                 <div class="blockfall-side">
@@ -122,7 +122,7 @@ $blockfallPad = [
             </div>
         </div>
 
-        <section class="casino-card casino-rules" aria-labelledby="blockfall-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="blockfall-rules-title">
             <h2 id="blockfall-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/blockfall/rules.php'; ?>
         </section>

@@ -4,37 +4,44 @@
    and games.css. The colours are the game's own, so they stay the same in light and dark mode. */
 
 /* The line above the board when a game doesn't count for the leaderboard (like Minesweeper's result line) */
+:root {
+  --snake-frame-color: #a5553a;
+  --snake-toolbar: #5b4a28;
+  --snake-overlay: rgba(60, 30, 12, 0.55);
+  --snake-overlay-light: rgba(60, 30, 12, 0.25);
+}
+
 .snake-note {
-  margin: 16px 0 0;
-  padding: 12px 16px;
-  border-radius: 10px;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--casino-down) 14%, var(--secondary));
   font-weight: 600;
 }
 
 .snake-frame {
-  margin: 20px 0 24px;
+  margin: var(--space-5) 0 var(--space-6);
   overflow: hidden;
-  border-radius: var(--radius, 14px);
-  background: #a5553a;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  border-radius: var(--radius-lg, var(--radius-md));
+  background: var(--snake-frame-color);
+  box-shadow: 0 10px 28px var(--shadow-soft);
 }
 
 .snake-bar {
-  padding: 10px 16px;
+  padding: var(--space-2) var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
-  background: #5b4a28;
-  color: #fff;
+  gap: var(--space-2) var(--space-5);
+  background: var(--snake-toolbar);
+  color: var(--white);
 }
 
 .snake-count {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 1.3rem;
+  gap: var(--space-1);
+  font-size: var(--font-7);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -67,21 +74,25 @@
   flex: 1;
 }
 
+.snake-speed select {
+  width: auto;
+}
+
 .snake-speed select,
 .snake-pause {
-  padding: 6px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid rgb(var(--white-rgb) / 28%);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--white-rgb) / 12%);
+  color: var(--white);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .snake-speed select option {
-  background: #5b4a28;
-  color: #fff;
+  background: var(--snake-toolbar);
+  color: var(--white);
 }
 
 .snake-speed select:disabled,
@@ -92,11 +103,11 @@
 
 .snake-speed select:hover:not(:disabled),
 .snake-pause:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgb(var(--white-rgb) / 20%);
 }
 
 .snake-field {
-  padding: clamp(12px, 2.5vw, 26px);
+  padding: clamp(var(--space-3), 2.5vw, calc(var(--space-6) + var(--space-0-5)));
 }
 
 /* The sand: the canvas fills it, 20 by 12 squares */
@@ -104,7 +115,7 @@
   position: relative;
   aspect-ratio: 20 / 12;
   overflow: hidden;
-  border-radius: clamp(6px, 1.2vw, 12px);
+  border-radius: clamp(var(--radius-sm), 1.2vw, var(--radius-md));
   background: #ebc464;
   touch-action: none; /* swipes steer the snake instead of scrolling */
   user-select: none;
@@ -134,14 +145,14 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  padding: 16px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  background: rgba(60, 30, 12, 0.55);
-  color: #fff;
+  gap: var(--space-2);
+  background: var(--snake-overlay);
+  color: var(--white);
   text-align: center;
 }
 
@@ -150,16 +161,16 @@
 }
 
 .snake-cover[data-state="ready"] {
-  background: rgba(60, 30, 12, 0.25);
+  background: var(--snake-overlay-light);
 }
 
 .snake-cover p {
   margin: 0;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 4px var(--scrim);
 }
 
 .snake-cover-title {
-  font-size: clamp(1.4rem, 4vw, 2.2rem);
+  font-size: clamp(var(--font-8), 4vw, calc(var(--font-5) * 2.2));
   font-weight: 800;
 }
 
@@ -181,14 +192,14 @@
   80% { transform: translateX(2px); }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .snake-bar {
-    padding: 8px 12px;
-    gap: 6px 14px;
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-1) var(--space-3);
   }
 
   .snake-count {
-    font-size: 1.1rem;
+    font-size: var(--font-6);
   }
 
   .snake-count svg {
@@ -197,6 +208,6 @@
   }
 
   .snake-cover-text {
-    font-size: 0.9rem;
+    font-size: var(--font-4);
   }
 }

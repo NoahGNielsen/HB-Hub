@@ -29,7 +29,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games doom">
-        <a class="casino-back" href="/games/">&larr; Games</a>
+        <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <div class="casino-title-row">
             <h1>Doom (1993)</h1>
         </div>

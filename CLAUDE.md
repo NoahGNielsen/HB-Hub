@@ -1,4 +1,4 @@
-Last updated 13/12-26
+Last updated 22/12-26
 # CLAUDE.md
 
 ## Rules (from the project owner)
@@ -129,6 +129,16 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   `// Default: ... | explanation` comment, is read with a fallback (`$siteConfig['key'] ?? default`), and goes in
   [docs/config.md](docs/config.md) if it's a main one.
 
+## Design
+
+- Use the shared tokens in `src/assets/css/mainStyle.css` for colors, sizes, spacing and radii. Never hardcode hex colors or pixel values in UI rules. Keep illustration details local.
+- The [type, radius and spacing scales](docs/design-tokens.md) are closed. Adding a token requires approval from both August and Noah. Otherwise use the nearest existing step. Name tokens by size and keep the minimum touch target separate from spacing.
+- Use `--background` and `--secondary` for surfaces, `--text` and `--primary` for text, and `--accent` for bright highlights. Use `--white` for labels on orange, red and green buttons, avatars and badges. Pair it with `--accent-solid`, `--danger-solid` or `--success-solid`. Use `--badge-red-solid` for red counts and badges. Use `--accent-solid-hover` and `--danger-solid-hover` for the corresponding button hover states. Check text contrast of at least 4.5:1 in every state, except white on the orange: `--accent-solid` is the bright `--accent` itself (about 3:1) because the owner wants the site's own orange on avatars, buttons and badges, so don't darken it again. The same goes for white on `--badge-red-solid`, which is the bright `--badge-red` itself (about 3.9:1).
+- Use only these max-width breakpoints for shared layouts. Use 600px for compact spacing and forms, 760px for the navigation and 960px for a single column. Write them literally in media queries because CSS custom properties cannot supply the condition.
+- Give touch targets at least 44 × 44 px. Give every interactive element a visible `:focus-visible` style. Keep the skip link first in the tab order and respect `prefers-reduced-motion`.
+- Use SVG icons from one consistent set. Do not introduce PNG or emoji icons.
+- Games may style their own content. Use shared components for the surrounding buttons, tabs, popups and settings.
+
 ## Conventions
 
 - **Includes** use `require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/...'` in pages and `__DIR__` inside
@@ -146,7 +156,8 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   `/games/ore-mining-inc/`, ...; "SHORT ADDRESSES" in `.htaccess`): always link to those. A new page in `otherPages/`
   or `userMgmt/` needs adding to both lists of names there.
 - **Security**: all SQL via prepared statements; escape output with `htmlspecialchars`. The CSP in `src/.htaccess`
-  allows no inline scripts/styles and only Giphy/Google Fonts as externals. Uploaded images exclude SVG.
+  allows no inline scripts/styles and only Giphy/Google Fonts as externals. The exception is the frontpage's CSS, which
+  is inlined and allowed by its hash (`assets/php/inlineStyles.php`, which has a copy of the CSP: change both). Uploaded images exclude SVG.
 - **Concurrency**: anything that changes shared game/wallet state runs in a transaction and locks the row first
   (`SELECT ... FOR UPDATE`). Moves carry an id so a double click only counts once.
 - **Polling**: only while the page is visible. The nav bar's numbers, casino chips and browser notifications share one
