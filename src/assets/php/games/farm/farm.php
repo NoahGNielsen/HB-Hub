@@ -239,13 +239,13 @@ const HBHUB_FARM_PLACED = ['sprinkler', 'scarecrow'];
 // (DRONE). clears: it also tills where a crop has wilted (not a sick one), which takes the crop away as the shovel would and
 // is one t job, so the tile can be planted again. The prices and speeds are first picks, not tuned with the sim yet.
 const HBHUB_FARM_DRONES = [
-    'drone' => ['name' => 'Farm Drone', 'text' => 'Harvests, tills, plants and waters, whatever a tile needs next', 'jobs' => ['h', 't', 'p', 'w'], 'every' => 3000, 'unlock' => 2500, 'costs' => [3000, 4500, 6750, 10000]],
-    'harvestDrone' => ['name' => 'Harvester Drone', 'text' => 'Only harvests, twice as fast as a Farm Drone', 'jobs' => ['h'], 'every' => 1500, 'unlock' => 8000, 'costs' => [6000, 9000, 13500]],
-    'plantDrone' => ['name' => 'Planter Drone', 'text' => 'Only plants, twice as fast as a Farm Drone', 'jobs' => ['p'], 'every' => 1500, 'unlock' => 8000, 'costs' => [5000, 7500, 11250]],
-    'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, also where a crop has wilted, twice as fast as a Farm Drone', 'jobs' => ['t'], 'clears' => true, 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
-    'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
-    'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
-    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250]],
+    'drone' => ['name' => 'Farm Drone', 'text' => 'Harvests, tills, plants and waters, whatever a tile needs next', 'jobs' => ['h', 't', 'p', 'w'], 'every' => 3000, 'unlock' => 2500, 'costs' => [3000, 4500, 6750, 10000, 15000, 22500]],
+    'harvestDrone' => ['name' => 'Harvester Drone', 'text' => 'Only harvests, twice as fast as a Farm Drone', 'jobs' => ['h'], 'every' => 1500, 'unlock' => 8000, 'costs' => [6000, 9000, 13500, 20250, 30000]],
+    'plantDrone' => ['name' => 'Planter Drone', 'text' => 'Only plants, twice as fast as a Farm Drone', 'jobs' => ['p'], 'every' => 1500, 'unlock' => 8000, 'costs' => [5000, 7500, 11250, 17000, 25000]],
+    'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, also where a crop has wilted, twice as fast as a Farm Drone', 'jobs' => ['t'], 'clears' => true, 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000, 13500, 20250]],
+    'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000, 13500, 20250]],
+    'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000, 13500, 20250]],
+    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250, 17000, 25000]],
 ];
 // The drones' shift: how long they go on after the player's last move, also with the game closed. Then they wait until the
 // next move. Like the draft's 2-hour shifts: a night away isn't worth more than an evening of playing, and it's never more

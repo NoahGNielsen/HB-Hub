@@ -34,6 +34,9 @@ if (($_POST['action'] ?? null) !== 'sync' || !is_string($tab) || !preg_match(HBH
     exit;
 }
 
+// Playing 2 hours of a big farm with every drone can take longer than PHP's usual 30 seconds, and a save that's stopped
+// halfway would be tried again and stopped every time
+set_time_limit(120);
 $result = hbHubFarmSync(hbHubDatabase(), (int) $hbHubUser['userId'], $tab, ($_POST['claim'] ?? null) === '1', (int) $from, $moves);
 if ($result === 'otherTab') {
     http_response_code(409);
