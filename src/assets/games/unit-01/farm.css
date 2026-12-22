@@ -362,16 +362,16 @@
   pointer-events: none;
 }
 
-/* Under the coins and the weather: the boosts at the left of the middle, and the goal all the way to the right side of the
-   page. When they don't fit side by side, the goal wraps onto its own line, and wrap-reverse puts that line on top, so the
-   boosts go under it and never behind it */
+/* Under the coins and the weather, from side to side: the boosts at the left edge, right under the coins (and over the
+   Shop's button), and the goal at the right edge. When they don't fit side by side, the goal wraps onto its own line, and
+   wrap-reverse puts that line on top, so the boosts go under it and never behind it */
 .farm-picture-top {
   grid-row: clear;
-  grid-column: clear-start / right-end;
+  grid-column: left-start / right-end;
   align-self: start;
   display: flex;
   flex-wrap: wrap-reverse;
-  align-items: flex-start;
+  align-items: start; /* the top: flex-start is the bottom with wrap-reverse */
   gap: 8px;
   pointer-events: none;
 }
