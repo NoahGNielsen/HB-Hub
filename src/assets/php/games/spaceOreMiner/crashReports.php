@@ -5,7 +5,8 @@
 // read them on the admin panel's Crash reports list (admin/crashes.php).
 //
 // Each one is a row in HBHub-MinerCrashReports: who sent it, the kind (HBHUB_MINER_CRASH_KINDS), the report as JSON,
-// the browser's user agent and when. The report is what the page wrote down while it ran, as made by crashReport() in
+// the browser's user agent, when, and which admin marked it as seen and when (until then it's new on the Overview's
+// Needs a look). The report is what the page wrote down while it ran, as made by crashReport() in
 // spaceOreMiner.js: {kind, hang (for a freeze: what the page was doing, for how long, whether it came back, and the
 // steps it did just before, see spaceOreMinerWatchdog.js), page (when it was opened and last heard from, the view, the
 // screen, cores, memory and graphics card, the auto switches), trail (the last things that happened: saves, errors, slow
@@ -89,6 +90,22 @@ function hbHubMinerBrowserCrashSave(PDO $db, mixed $report): void
         VALUES (?, ?, NOW() - INTERVAL ? SECOND)')
         ->execute([$reason, $userAgent, min($age, HBHUB_MINER_CRASH_KEEP_DAYS * 86400)]);
     hbHubMinerBrowserCrashSweep($db);
+}
+
+/**
+ * Marks a crash report as seen by a site admin, or as new again with $seen false, from the admin panel. A seen one
+ * stays, but isn't counted as new on the Overview's Needs a look or in the side menu. Marking it seen twice keeps who
+ * did it first. Returns whether it changed anything.
+ */
+function hbHubMinerCrashSetSeen(PDO $db, int $crashReportId, bool $seen, int $adminId): bool
+{
+    $statement = $seen
+        ? $db->prepare('UPDATE `HBHub-MinerCrashReports` SET crashReportSeenTimestamp = NOW(), crashReportSeenByUserId = ?
+            WHERE crashReportId = ? AND crashReportSeenTimestamp IS NULL')
+        : $db->prepare('UPDATE `HBHub-MinerCrashReports` SET crashReportSeenTimestamp = NULL, crashReportSeenByUserId = NULL
+            WHERE crashReportId = ? AND crashReportSeenTimestamp IS NOT NULL');
+    $statement->execute($seen ? [$adminId, $crashReportId] : [$crashReportId]);
+    return $statement->rowCount() > 0;
 }
 
 /**

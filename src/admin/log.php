@@ -119,6 +119,10 @@ function adminLogText(array $entry): string
                 . (!empty($data['testSite']) ? ' (from a test site, where Ore Mining Inc. and Unit 01 have their own saves)' : '') : null,
         'watchdog.clear' => isset($data['count'])
             ? 'Cleared the browser error reports (' . number_format((int) $data['count']) . ((int) $data['count'] === 1 ? ' report)' : ' reports)') : null,
+        'watchdog.seenAll' => isset($data['count'])
+            ? 'Marked every browser error report as seen (' . number_format((int) $data['count']) . ((int) $data['count'] === 1 ? ' report)' : ' reports)') : null,
+        'watchdog.seen', 'watchdog.new' => isset($data['watchdogId'])
+            ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['watchdogId'] : null,
         'chat.background' => !empty($data['reset']) ? 'Reset the background of {chat}' : null,
         'chat.kick' => !empty($data['invite']) ? 'Took back {user}\'s ' . (!empty($data['ghost']) ? 'ghost ' : '') . 'invite to {chat}' : null,
         'feedback.done', 'feedback.new', 'feedback.delete' => isset($data['feedbackId'])
@@ -126,7 +130,8 @@ function adminLogText(array $entry): string
         'feedback.reply' => isset($data['feedbackId']) ? 'Replied to feedback #' . (int) $data['feedbackId'] . ' and marked it as done' : null,
         'announcement.send', 'announcement.takeBack' => isset($data['announcementId'])
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' (#' . (int) $data['announcementId'] . ')' : null,
-        'crash.delete' => isset($data['crashReportId']) ? ADMIN_LOG_ACTIONS['crash.delete'] . ' #' . (int) $data['crashReportId'] : null,
+        'crash.seen', 'crash.new', 'crash.delete' => isset($data['crashReportId'])
+            ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['crashReportId'] : null,
         'banned.add', 'banned.remove' => isset($data['pictureId'])
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['pictureId'] : null,
         default => null,

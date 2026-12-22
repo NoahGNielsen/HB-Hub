@@ -77,6 +77,11 @@ const HBHUB_TOASTS = [
     'adminAnnouncementBadLink' => 'Nothing was sent: the link has to be a page on HB Hub, starting with /.',
     'adminAnnouncementTakenBack' => 'The announcement has been taken back.',
     'adminCrashDeleted' => 'The crash report has been deleted.',
+    'adminCrashSeen' => 'The crash report has been marked as seen.',
+    'adminCrashNew' => 'The crash report has been marked as new.',
+    'adminWatchdogSeen' => 'The report has been marked as seen.',
+    'adminWatchdogNew' => 'The report has been marked as new.',
+    'adminWatchdogAllSeen' => 'Every report in the list has been marked as seen.',
     'adminWatchdogCleared' => 'The browser error reports have been cleared from the list. The numbers at the top still count them.',
 ];
 

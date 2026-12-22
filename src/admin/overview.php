@@ -6,8 +6,9 @@
 //
 // A dashboard of numbers about the whole site, all worked out on each load (nothing is stored for it), laid out as a
 // grid of panels (.admin-dash: 12 columns on a wide screen, one on a phone):
-// - Needs a look: a strip at the top with new feedback, browser errors, crash reports, and locked, ghost banned and
-//   banned accounts, each linking to where it's dealt with. The first three light up when there are any.
+// - Needs a look: a strip at the top with new feedback (not marked as done), new browser errors and crash reports (not
+//   marked as seen or cleared), and locked, ghost banned and banned accounts, each linking to where it's dealt with.
+//   The first three light up when there are any, and with none of them it says All clear.
 // - four headline numbers: online now, active in the last 24 hours, messages in the last 24 hours (up or down on the
 //   24 hours before) and accounts (with how many are new this week, up or down on the week before)
 // - two bar charts of the last ADMIN_OVERVIEW_DAYS days: messages sent and new accounts each day (inline SVG, a
@@ -100,8 +101,8 @@ function adminOverviewTotals(PDO $db, int $lockoutMinutes): array
         (SELECT COUNT(*) FROM `HBHub-CasinoTransactions` WHERE transactionReason = \'dailyBonus\' AND transactionTimestamp >= UTC_TIMESTAMP() - INTERVAL 8 DAY
             AND transactionTimestamp < UTC_TIMESTAMP() - INTERVAL 7 DAY) AS dailyBonusesWeekAgo,
         (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL) AS feedback,
-        (SELECT COALESCE(SUM(watchdogCount), 0) FROM `HBHub-Watchdog` WHERE watchdogLastTimestamp > NOW() - INTERVAL 1 DAY) AS browserErrors,
-        (SELECT COUNT(*) FROM `HBHub-MinerCrashReports`) AS crashReports,
+        (SELECT COALESCE(SUM(watchdogCount), 0) FROM `HBHub-Watchdog` WHERE watchdogSeenTimestamp IS NULL AND watchdogCleared = 0) AS browserErrors,
+        (SELECT COUNT(*) FROM `HBHub-MinerCrashReports` WHERE crashReportSeenTimestamp IS NULL) AS crashReports,
         (SELECT COUNT(*) FROM `HBHub-Users` WHERE userStatus = ' . HBHUB_SESSION_STATUS_BANNED . ') AS banned,
         (SELECT COUNT(*) FROM `HBHub-Users` WHERE userStatus IS NOT NULL AND userGhostBannedTimestamp IS NOT NULL) AS ghostBanned,
         (SELECT COUNT(*) FROM `HBHub-Users` WHERE userStatus IS NOT NULL AND userStatus <> ' . HBHUB_SESSION_STATUS_BANNED . '
@@ -671,8 +672,8 @@ $adminBusiestUsers = adminOverviewBusiestUsers($db);
 // The "Needs a look" strip: label => [count, where it's dealt with, whether a count above 0 is worth pointing out]
 $adminAttention = [
     'New feedback' => [$adminTotals['feedback'], '/admin/feedback', true],
-    'Browser errors (24 h)' => [$adminTotals['browserErrors'], '/admin/watchdog', true],
-    'Crash reports' => [$adminTotals['crashReports'], '/admin/crashes', true],
+    'New browser errors' => [$adminTotals['browserErrors'], '/admin/watchdog', true],
+    'New crash reports' => [$adminTotals['crashReports'], '/admin/crashes', true],
     'Locked' => [$adminTotals['locked'], '/admin/?list=users&sort=status', false],
     'Ghost banned' => [$adminTotals['ghostBanned'], '/admin/?list=users&sort=status', false],
     'Banned' => [$adminTotals['banned'], '/admin/?list=users&sort=status', false],

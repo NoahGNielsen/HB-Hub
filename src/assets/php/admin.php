@@ -148,8 +148,9 @@ function adminPersonUserIds(PDO $db, int $userId): array
  * The side menu of the admin panel's lists: Overview (admin/overview.php, shown at /admin/), Users, Chats (both admin/index.php), People (admin/people.php), Banned
  * pictures (admin/banned.php), Feedback (admin/feedback.php), Announcements (admin/announcements.php), Crash reports (admin/crashes.php), Cosmic Engine
  * (admin/engine.php), Browser errors (admin/watchdog.php) and Admin log (admin/log.php), each with how many there are in all, or
- * for Feedback how many are new, for the Cosmic Engine how many stages of the one being built are done and for the
- * browser errors how many errors there were in the last 24 hours (the Overview has no number). $active is 'overview', 'users', 'chats', 'people', 'banned', 'feedback',
+ * for Feedback and Crash reports how many are new (not marked as done or seen), for the Cosmic Engine how many stages of
+ * the one being built are done and for the browser errors how many errors are in the reports nobody has marked as seen
+ * or cleared yet (the Overview has no number). $active is 'overview', 'users', 'chats', 'people', 'banned', 'feedback',
  * 'announcements', 'crashes', 'engine', 'watchdog' or 'log'.
  */
 function adminListsMenuHtml(PDO $db, string $active): string
@@ -158,9 +159,9 @@ function adminListsMenuHtml(PDO $db, string $active): string
         (SELECT COUNT(*) FROM `HBHub-BannedAvatars`) AS banned,
         (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL) AS feedback,
         (SELECT COUNT(*) FROM `HBHub-Announcements`) AS announcements,
-        (SELECT COUNT(*) FROM `HBHub-MinerCrashReports`) AS crashes,
+        (SELECT COUNT(*) FROM `HBHub-MinerCrashReports` WHERE crashReportSeenTimestamp IS NULL) AS crashes,
         (SELECT COALESCE((SELECT engineStage FROM `HBHub-MinerEngines` ORDER BY engineId DESC LIMIT 1), 0)) AS engine,
-        (SELECT COALESCE(SUM(watchdogCount), 0) FROM `HBHub-Watchdog` WHERE watchdogLastTimestamp > NOW() - INTERVAL 1 DAY) AS watchdog,
+        (SELECT COALESCE(SUM(watchdogCount), 0) FROM `HBHub-Watchdog` WHERE watchdogSeenTimestamp IS NULL AND watchdogCleared = 0) AS watchdog,
         (SELECT COUNT(*) FROM `HBHub-AdminLog`) AS log')->fetch();
     $totals['people'] = count(adminPersonGroups($db));
     $lists = [
@@ -184,7 +185,7 @@ function adminListsMenuHtml(PDO $db, string $active): string
         // Every list but the Overview has its number
         if (isset($totals[$list])) {
             $count = (int) $totals[$list];
-            $html .= ' <span class="settings-menu-count' . (in_array($list, ['feedback', 'watchdog'], true) && $count > 0 ? ' is-new' : '') . '">'
+            $html .= ' <span class="settings-menu-count' . (in_array($list, ['feedback', 'crashes', 'watchdog'], true) && $count > 0 ? ' is-new' : '') . '">'
                 . number_format($count) . '</span>';
         }
         $html .= '</a></li>';

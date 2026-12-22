@@ -516,12 +516,13 @@
   margin-left: auto;
 }
 
-/* Sent from the dev site: its own colour, and it takes the push to the right instead of New/Done next to it */
+/* Sent from the dev site: its own colour */
 .admin-feedback-head .admin-feedback-dev {
   background: color-mix(in srgb, var(--accent) 25%, var(--background));
 }
 
-.admin-feedback-head .admin-feedback-dev + .settings-status {
+/* Only the first tag is pushed to the right, so New/Done (or a crash report's New/Seen) sits next to the one before it */
+.admin-feedback-head .settings-status + .settings-status {
   margin-left: 0;
 }
 
@@ -531,7 +532,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Marked as done: the text fades, the buttons stay readable */
+/* Marked as done (feedback) or seen (crash reports): the text fades, the buttons stay readable */
 .admin-feedback-item.is-done .admin-feedback-text {
   opacity: 0.65;
 }
@@ -785,8 +786,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Mark all as seen and Clear the reports, under the list */
 .admin-watchdog-clear {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-top: var(--space-4);
+}
+
+/* A report marked as seen: its page and errors fade, like done feedback's text */
+.admin-list tr.is-seen .admin-message-text {
+  opacity: 0.65;
 }
 
 /* The Cosmic Engine page (admin/engine.php): its numbers as label and value side by side, and the cost boxes */
