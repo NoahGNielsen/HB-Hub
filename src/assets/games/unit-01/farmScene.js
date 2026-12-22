@@ -12,7 +12,8 @@
 //     bars: whether growing crops have their bar
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
-//   resize()                       the canvas has another size on the page
+//   resize(open)                   the canvas has another size on the page. open: {left, top, width, height}, the part of it (CSS
+//                                  pixels) with no buttons over it. The camera's middle is the middle of that, not of the canvas
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
 //   fit(s, glide, isWhole)         the whole patch in the middle, in android view. glide: moves there instead of jumping. isWhole:
@@ -24,7 +25,7 @@
 //                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it. In drone view
 //                                  it stands still and the camera moves that way instead
 //   isWalking(), standsOn()        whether it walks (or in drone view the camera moves), and the tile it stands on
-//   middleTile(s)                  the tile in the middle of the picture, which the keys work on in drone view
+//   middleTile(s)                  the tile in the middle of the open part of the picture, which the keys work on in drone view
 //   distance(tile), canReach(tile) how many tiles away the middle of that tile is, and whether it's close enough to work on
 //                                  (everything is in drone view, and further with Long Arms in the game drawn last)
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
@@ -415,6 +416,8 @@
         const p = pen(ctx);
         const STRIDE = CONFIG.stride;
         const view = { width: 0, height: 0 }; // the canvas in CSS pixels, kept so it isn't asked for (and laid out) each frame
+        let open = { left: 0, top: 0, width: 0, height: 0 }; // the part of it that no buttons are over, see resize()
+        let middle = [0, 0]; // the middle of that part, where the camera's point is
         const camera = { x: 0, y: 0, scale: 1 };
         let target = null; // where the camera is gliding to, {x, y, scale}
         const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity }; // goX, goY: see steer(). away: its back is to the camera
@@ -425,7 +428,14 @@
 
         const place = (col, row) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2];
         const placeOf = (tile) => place(tile % STRIDE, Math.floor(tile / STRIDE));
-        const toWorld = (x, y, from = camera) => [(x - view.width / 2) / from.scale + from.x, (y - view.height / 2) / from.scale + from.y];
+        const toWorld = (x, y, from = camera) => [(x - middle[0]) / from.scale + from.x, (y - middle[1]) / from.scale + from.y];
+
+        /** The camera as if its point was in the middle of the whole canvas, for what's drawn over all of it: {x, y, scale}. */
+        function centred() {
+            const [x, y] = toWorld(view.width / 2, view.height / 2);
+            return { x, y, scale: camera.scale };
+        }
+
         const isDrone = () => camera.scale < SCALE_DRONE;
         let sight = [-Infinity, -Infinity, Infinity, Infinity]; // the world in the picture this frame (draw()): left, top, right, bottom
 
@@ -440,16 +450,18 @@
         let whole = 1; // the scale that shows the whole patch
         let reach = REACH[0]; // how far the android reaches in the game drawn last
 
-        function resize() {
+        function resize(part) {
             view.width = canvas.clientWidth;
             view.height = canvas.clientHeight;
+            open = part;
+            middle = [open.left + open.width / 2, open.top + open.height / 2];
         }
 
         function measure(s) {
             const [cols, rows] = patch = R.size(s);
             reach = REACH[R.has(s, 'arms')];
             edge = [-rows * TILE_W / 2, -TILE_H / 2, cols * TILE_W / 2, (cols + rows - 1) * TILE_H / 2];
-            whole = Math.min(view.width / (edge[2] - edge[0] + TILE_W / 2), view.height / (edge[3] - edge[1] + TILE_H * 2));
+            whole = Math.min(open.width / (edge[2] - edge[0] + TILE_W / 2), open.height / (edge[3] - edge[1] + TILE_H * 2));
         }
 
         function keepInside(at) {
@@ -474,7 +486,6 @@
         }
 
         function fit(s, isGliding = false, isWhole = false) {
-            resize();
             measure(s);
             goTo({
                 x: (edge[0] + edge[2]) / 2,
@@ -483,7 +494,7 @@
             }, isGliding);
         }
 
-        function zoom(factor, x = view.width / 2, y = view.height / 2, isGliding = false) {
+        function zoom(factor, x = middle[0], y = middle[1], isGliding = false) {
             const from = { ...(target ?? camera) };
             // A small patch is in drone view before it gets tiny, and a big one can be seen whole, also when that's further
             // out than SCALE_MIN (a 60x60 farm on a small screen)
@@ -507,7 +518,7 @@
         }
 
         /** The tile under the cross in the middle of drone view (or the nearest one), which the keys work on there. */
-        const middleTile = (s) => nearestTile(s, view.width / 2, view.height / 2);
+        const middleTile = (s) => nearestTile(s, ...middle);
 
         function lookAt(tile) {
             const [x, y] = placeOf(tile);
@@ -515,14 +526,14 @@
         }
 
         /**
-         * Moves the camera just enough for the android to be well inside the picture. On a small one it stays in the middle, so
+         * Moves the camera just enough for the android to be well inside the open part of the picture. On a small one it stays in the middle, so
          * the tiles it can reach aren't under the stick.
          */
         function follow() {
             const { x, y, scale } = target ?? camera;
             const isSmall = view.width < SMALL;
-            const aside = isSmall ? 0 : Math.max(0, view.width / 2 / scale - TILE_W * 1.2);
-            const up = isSmall ? 0 : Math.max(0, view.height / 2 / scale - TILE_H * 1.7);
+            const aside = isSmall ? 0 : Math.max(0, open.width / 2 / scale - TILE_W * 1.2);
+            const up = isSmall ? 0 : Math.max(0, open.height / 2 / scale - TILE_H * 1.7);
             const at = { x: Math.min(android.x + aside, Math.max(android.x - aside, x)), y: Math.min(android.y + up, Math.max(android.y - up, y)), scale };
             if (at.x !== x || at.y !== y) goTo(at, true);
         }
@@ -546,7 +557,7 @@
 
         function pointOf(tile) {
             const [x, y] = placeOf(tile);
-            return [(x - camera.x) * camera.scale + view.width / 2, (y - camera.y) * camera.scale + view.height / 2];
+            return [(x - camera.x) * camera.scale + middle[0], (y - camera.y) * camera.scale + middle[1]];
         }
 
         // ----- Small pictures, drawn once and copied to every tile that needs them. They're drawn at the size they're shown,
@@ -601,7 +612,7 @@
         const under = document.createElement('canvas');
         const ground = under.getContext('2d', { alpha: false });
         const g = pen(ground);
-        let groundAt = null; // {x, y, scale, lens, key, soil}: the camera it was drawn for, what it depends on, and each tile's soil
+        let groundAt = null; // {x, y, scale, lens, key, soil}: the camera it was drawn for (centred()), what it depends on, and each tile's soil
 
         /** A whole number from 0 to 999 that's always the same for that spot, so the meadow looks the same every time. */
         const spotLuck = (x, y, salt) => Math.floor(R.random(x * 7919 + y, salt, 77) * 1000);
@@ -791,8 +802,9 @@
             if (groundAt?.key !== key) return false;
             const stretch = camera.scale / groundAt.scale;
             if (stretch !== 1 && (isSettled || stretch > 1.4 || stretch < 0.7)) return false;
+            const at = centred();
             const room = (size) => size * (0.5 + MARGIN) / groundAt.scale - size * 0.5 / camera.scale;
-            return Math.abs(camera.x - groundAt.x) <= room(view.width) && Math.abs(camera.y - groundAt.y) <= room(view.height);
+            return Math.abs(at.x - groundAt.x) <= room(view.width) && Math.abs(at.y - groundAt.y) <= room(view.height);
         }
 
         function drawGround(s, now, ratio, isSettled) {
@@ -807,7 +819,7 @@
             const width = Math.ceil(view.width * (1 + 2 * MARGIN) * ratio);
             const height = Math.ceil(view.height * (1 + 2 * MARGIN) * ratio);
             if (under.width !== width || under.height !== height) Object.assign(under, { width, height });
-            groundAt = { ...camera, lens: lensOf(camera, ratio, under), key, soil };
+            groundAt = { ...centred(), lens: lensOf(centred(), ratio, under), key, soil };
 
             ground.setTransform(1, 0, 0, 1, 0, 0);
             ground.fillStyle = COLOURS.meadow;
@@ -832,8 +844,9 @@
         /** Puts the ground's picture on the canvas, where it belongs for the camera now. */
         function copyGround(ratio) {
             const stretch = camera.scale / groundAt.scale;
+            const at = centred();
             const [x, y] = ['x', 'y'].map((way, n) => [canvas.width, canvas.height][n] / 2
-                + (groundAt[way] - camera[way]) * camera.scale * ratio - [under.width, under.height][n] / 2 * stretch);
+                + (groundAt[way] - at[way]) * camera.scale * ratio - [under.width, under.height][n] / 2 * stretch);
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             // On whole pixels when it isn't stretched, which is faster and as sharp as it was drawn
             if (stretch === 1) ctx.drawImage(under, Math.round(x), Math.round(y));
@@ -1678,16 +1691,16 @@
             ctx.stroke();
         }
 
-        /** Drone view's frame: the corners of a camera picture. */
+        /** Drone view's frame: the corners of a camera picture, around the part with no buttons over it. */
         function drawFrame(ratio) {
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-            const { width, height } = view;
+            const { left, top, width, height } = open;
             const [gap, long] = [14, 22];
-            for (const [x, aside] of [[gap, 1], [width - gap, -1]]) {
-                for (const [y, down] of [[gap, 1], [height - gap, -1]]) p.line(COLOURS.frame, 2.5, [x + aside * long, y], [x, y], [x, y + down * long]);
+            for (const [x, aside] of [[left + gap, 1], [left + width - gap, -1]]) {
+                for (const [y, down] of [[top + gap, 1], [top + height - gap, -1]]) p.line(COLOURS.frame, 2.5, [x + aside * long, y], [x, y], [x, y + down * long]);
             }
             for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-                p.line(COLOURS.frame, 1.5, [width / 2 + dx * 5, height / 2 + dy * 5], [width / 2 + dx * 11, height / 2 + dy * 11]);
+                p.line(COLOURS.frame, 1.5, [middle[0] + dx * 5, middle[1] + dy * 5], [middle[0] + dx * 11, middle[1] + dy * 11]);
             }
         }
 
@@ -1704,7 +1717,7 @@
             if (camera.scale !== zoomed.scale) zoomed = { scale: camera.scale, at: now };
             const isSettled = still || now - zoomed.at > SETTLE_MS;
 
-            lens = lensOf(camera, ratio, canvas);
+            lens = lensOf(centred(), ratio, canvas);
             if (isSettled || !pictureScale) pictureScale = lens[0];
             redraws = REDRAWS;
             drawGround(s, now, ratio, isSettled);

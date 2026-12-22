@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser with their shops, the Drone shop, Your drones, the Auto Trader, Contracts, the silo, the barn (and throwing things out of it) and the shop. The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser, and the popups: the shops, Your drones, the Auto Trader, Contracts, the silo and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -21,8 +21,11 @@
 // With a drone, the Drone plan button swaps the tools and the seeds for the plan's brushes, and a drag on the canvas then marks
 // an area of tiles for the drones instead of working on them (see "The drone plan").
 //
-// What the player is told goes in three places: the line by the tools (data-farm-note) says what just happened, what's on
-// a tile and what to do next (see "Tips"), the site's .toast in the corner what's worth more than that (a golden crop, a
+// The farm fills the page and the buttons are on top of it (data-farm-hud), so the camera looks at the part they leave open
+// (sizePicture()).
+//
+// What the player is told goes in three places: the line over the seeds (data-farm-note) says what just happened, what's on
+// a tile and what to do next (see "Tips"), the site's .toast at the top of the farm what's worth more than that (a golden crop, a
 // new crop or drone, welcome back and what the drones did meanwhile), and the line on the picture (data-farm-status) only that the loading or saving has trouble.
 (() => {
     const root = document.querySelector('[data-farm]');
@@ -139,14 +142,14 @@
         cantBuyFarm: 'That farm is yours already.',
     };
 
-    /** Says it on the line by the tools, for a few seconds. */
+    /** Says it on the line over the seeds, for a few seconds. */
     function say(text) {
         message = { text, until: clock() + MESSAGE_MS };
     }
 
-    const toasts = []; // the messages for the corner, the first one being shown
+    const toasts = []; // the messages for the top of the farm, the first one being shown
 
-    /** Shows it in the corner like the site's other messages (assets/php/toast.php), one at a time. */
+    /** Shows it like the site's other messages (assets/php/toast.php), but over the farm and under the buttons, one at a time. */
     function toast(text) {
         toasts.push(text);
         if (toasts.length === 1) showToast();
@@ -172,7 +175,7 @@
         });
         box.addEventListener('click', () => (hasTimer ? done() : box.classList.add('is-dismissed')));
         if (hasTimer) setTimeout(done, TOAST_MS);
-        root.append(box);
+        find('clear').append(box);
         box.querySelector('.toast-message').textContent = toasts[0]; // once it's on the page, so it's read out
     }
 
@@ -194,7 +197,7 @@
         return result;
     }
 
-    const GOLDEN = { // kind => [the text flying up, the message in the corner]
+    const GOLDEN = { // kind => [the text flying up, the toast]
         coins: (coins) => [`+${number(coins)}`, `A golden crop! You got ${plural(coins, 'coin')}.`],
         growth: () => [`Growth ×${CONFIG.goldenGrowth}`, `A golden crop! Everything grows ${CONFIG.goldenGrowth} times as fast for ${duration(CONFIG.goldenGrowthMs)}.`],
         price: () => ['Prices ×2', `A golden crop! Everything sells for twice as much for ${duration(CONFIG.goldenPriceMs)}.`],
@@ -546,8 +549,8 @@
     }
 
     // ----- Walking: WASD and the arrow keys, the way they point on the screen, or the stick on a touch screen. Enter and Space
-    // use the tool on the tile the android stands on (and on the next ones while Space is held, with the Steady Grip), + and - zoom. The keys work right away on the page, and from the tools
-    // and the seeds, so those can be changed without finding the way back. For someone who can't see the farm, what's on the
+    // use the tool on the tile the android stands on (and on the next ones while Space is held, with the Steady Grip), + and - zoom. The keys work right away on the page, and from every
+    // button on the farm, so a tool can be chosen or a popup closed without finding the way back. For someone who can't see the farm, what's on the
     // tile is said when the android stops there. In drone view the keys and the stick move the camera instead (walk() in
     // farmScene.js), as a drag may be drawing the drone plan, and they work on the tile under the cross in the middle
 
@@ -606,7 +609,7 @@
         const isOnPage = event.target === document.body;
         if (event.key === ' ' && gripTile !== null) {
             event.preventDefault(); // still held: it doesn't scroll, or press a button that was clicked meanwhile
-        } else if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-tool], [data-farm-seeds], [data-farm-fertilisers], [data-farm-open$="Shop"], [data-farm-plan-open], [data-farm-plan-layer], [data-farm-plan-brushes]'))) {
+        } else if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-hud]'))) {
             event.preventDefault(); // the page stays where it is
             if (!isHere && !isOnPage) keys.focus({ preventScroll: true }); // so Space doesn't press that button again
             held.add(event.code);
@@ -815,6 +818,7 @@
         const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells', 'farm-seed-price'];
         const inBag = open.filter((id) => R.hasSeed(state, id));
         find('seeds-empty').hidden = inBag.length > 0;
+        find('seeds').hidden = inBag.length === 0;
         fillList(find('seeds'), inBag, (id) => makeButton('farm-seed', cropIcon(id), parts, () => {
             seed = id;
             say(seedText(id));
@@ -855,7 +859,7 @@
         for (const id of open) if (openFertilisers && !openFertilisers.includes(id)) toast(`New in the Fertiliser shop: ${FERTILISERS[id].name}! ${FERTILISERS[id].text}.`);
         openFertilisers = open;
         const left = fertilisersLeft();
-        find('fertiliser-row').hidden = left.length === 0 || isPlanning;
+        find('fertilisers').hidden = left.length === 0;
         fillList(find('fertilisers'), left, (id) => makeButton('farm-fertiliser', icon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseFertiliser(id)), (button, id) => {
             button.title = `${FERTILISERS[id].text} (6)`;
             button.setAttribute('aria-pressed', String(tool === 'fertiliser' && fertiliser === id));
@@ -908,16 +912,17 @@
 
     /**
      * Fills one in. A thing that isn't open yet only says what it is and when it opens. soldOut: no buttons, as there are no
-     * more. inBarn: it's kept in the barn, so a button that buys more than there's room for can't be pressed.
+     * more. inBarn: it's kept in the barn, so a button that buys more than there's room for can't be pressed. has: how
+     * many there are in other words than "You have 3".
      */
-    function writePackRow(row, { name, isOpen, owned, unlock, text, soldOut = false, inBarn = false }) {
+    function writePackRow(row, { name, isOpen, owned, unlock, text, soldOut = false, inBarn = false, has = `You have ${number(owned ?? 0)}` }) {
         row.classList.toggle('is-locked', !isOpen);
         row.querySelector('.farm-packs').hidden = !isOpen || soldOut;
         const room = R.barnRoom(state);
         for (const button of row.querySelectorAll('button')) button.disabled = state.coins < button.dataset.price || (inBarn && room < button.dataset.count);
         write(row, {
             'farm-item-name': name,
-            'farm-pack-own': isOpen ? `You have ${number(owned ?? 0)}` : '',
+            'farm-pack-own': isOpen ? has : '',
             'farm-item-text': isOpen ? text : `Opens when you have earned ${plural(unlock, 'coin')} in all`,
         });
     }
@@ -1023,7 +1028,7 @@
             () => aOrAn(DRONES[id].name), () => buyDrone(id), [1]), (row, id) => {
             const { name, text, unlock, every } = DRONES[id];
             const price = R.droneCost(state, id);
-            writePrice(row, name, price);
+            writePrice(row, aOrAn(name), price);
             writePackRow(row, {
                 name, unlock, isOpen: open.includes(id), owned: R.droneCount(state, id), soldOut: price === null,
                 text: `Every ${duration(every)} · ${text}${price === null ? '. That\'s all of them' : ''}`,
@@ -1033,7 +1038,7 @@
             () => aOrAn(CHARGERS[id].name), () => buyCharger(id), [1]), (row, id) => {
             const { name, text, unlock, chargeMs } = CHARGERS[id];
             const price = R.chargerCost(state, id);
-            writePrice(row, name, price);
+            writePrice(row, aOrAn(name), price);
             writePackRow(row, {
                 name, unlock, isOpen: openCharger.includes(id), owned: R.chargerCount(state, id), soldOut: price === null,
                 text: `Full in ${duration(chargeMs)} · ${text}${price === null ? '. That\'s all of them' : ''}`,
@@ -1041,14 +1046,14 @@
         });
     }
 
-    /** The Drone shop's one button: the next one costs more, so it's written again each time. */
-    function writePrice(row, name, price) {
+    /** The one button in a row of the Drone shop or the Shop: the next one costs more, so it's written again each time. called: what's bought, for screen readers. */
+    function writePrice(row, called, price) {
         const button = row.querySelector('.farm-packs .casino-btn');
         if (price === null) return;
         const label = `Buy for ${plural(price, 'coin')}`;
         button.dataset.price = price;
         button.title = plural(price, 'coin');
-        button.setAttribute('aria-label', `Buy ${aOrAn(name)} for ${plural(price, 'coin')}`);
+        button.setAttribute('aria-label', `Buy ${called} for ${plural(price, 'coin')}`);
         if (button.textContent !== label) button.textContent = label;
     }
 
@@ -1213,8 +1218,9 @@
             if (R.isUnlocked(state, seed)) brushes.planCrop = seed; // what's in the hand is most likely what's planned first
             if (fertiliser) brushes.planFed = fertiliser;
         }
-        scene.fit(state, true, isOn);
         render();
+        sizePicture(); // the brushes may take more room than the seeds
+        scene.fit(state, true, isOn);
     }
 
     const layerButtons = [...root.querySelectorAll('[data-farm-plan-layer]')];
@@ -1707,7 +1713,8 @@
         const now = clock();
         const cap = R.siloCap(state);
         const count = R.siloCount(state);
-        put('silo-count', `${number(count)} / ${number(cap)}`);
+        for (const name of ['silo-count', 'silo-popup-count']) put(name, `${number(count)} / ${number(cap)}`);
+        put('silo-coins', plural(state.coins, 'coin'));
         find('silo-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
         find('silo-fill').classList.toggle('is-full', count >= cap);
 
@@ -1738,7 +1745,6 @@
         put('barn-count', `${number(count)} / ${number(cap)}`);
         find('barn-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
         find('barn-fill').classList.toggle('is-full', count >= cap);
-        find('barn-open').disabled = throwable().length === 0;
         if (count === 0) {
             put('barn-text', 'Empty. The seeds, fertiliser and sprinklers you buy are kept here.');
             return;
@@ -1803,7 +1809,7 @@
         shownWeather = now.kind;
     }
 
-    // ----- Throwing out of the barn (the Throw out popup, the move "j"): a row for each seed and fertiliser in it, and the sprinklers not put down, like the
+    // ----- Throwing out of the barn (in the Barn popup, the move "j"): a row for each seed and fertiliser in it, and the sprinklers not put down, like the
     // Auto Trader's rows, with buttons where their field is. Only written while the popup is open
 
     const THROWS = [1, 10, 'all']; // how many each button throws out
@@ -1843,7 +1849,7 @@
         if (!find('barn-list').closest('dialog').open) return;
         put('barn-popup-count', `${number(R.barnCount(state))} / ${number(R.barnCap(state))}`);
         const kept = throwable();
-        find('barn-list-empty').hidden = kept.length > 0;
+        find('barn-throw').hidden = kept.length === 0;
         fillList(find('barn-list'), kept, makeThrowRow, (row, id) => {
             const owned = inBarn(id);
             const isSprinkler = id === 'sprinkler';
@@ -1862,7 +1868,7 @@
         });
     }
 
-    // The silo's button, and the one by the coins that small screens have, where the silo is further down
+    // The button in the Silo popup, and the one by the coins
     for (const name of ['sell-all', 'quick-sell']) find(name).addEventListener('click', () => {
         const coins = Object.keys(CROPS).filter((id) => state.silo[id] > 0).reduce((total, id) => total + (sell(id)?.coins ?? 0), 0);
         say(`Sold for ${plural(coins, 'coin')}.`);
@@ -1961,23 +1967,26 @@
         render();
     }
 
+    /** The Shop's popup, with rows like the Drone shop's. Only written while it's open. */
     function renderShop() {
+        if (!find('shop').closest('dialog').open) return;
         const left = Object.keys(SHOP).filter((id) => R.cost(state, id) !== null);
-        const next = goal();
         find('shop-empty').hidden = left.length > 0;
-        fillList(find('shop'), left, (id) => makeButton('farm-item', icon(SHOP[id].icon ?? id), ['farm-item-name', 'farm-item-cost', 'farm-item-text'], () => buy(id)), (button, id) => {
-            const price = R.cost(state, id);
+        put('shop-coins', coinsAndRoom());
+        fillList(find('shop'), left, (id) => makePackRow(icon(SHOP[id].icon ?? id), 0, () => SHOP[id].name, () => buy(id), [1]), (row, id) => {
+            const { name, text } = SHOP[id];
             const owned = R.has(state, id);
-            button.classList.toggle('is-affordable', state.coins >= price && (id !== 'sprinkler' || R.barnRoom(state) > 0)); // a sprinkler goes in the barn
-            write(button, {
-                'farm-item-name': SHOP[id].name,
-                'farm-item-cost': plural(price, 'coin'),
-                'farm-item-text': `${SHOP[id].text}${owned ? `. You have ${id === 'sprinkler' ? '' : 'bought '}${owned}` : ''}`, // sprinklers can be thrown out again
-            });
+            const isSprinkler = id === 'sprinkler'; // it goes in the barn, and can be thrown out again
+            writePrice(row, isSprinkler ? aOrAn(name) : name, R.cost(state, id));
+            writePackRow(row, { name, text, owned, isOpen: true, inBarn: isSprinkler, ...(isSprinkler ? {} : { has: owned ? `Bought ${number(owned)}` : '' }) });
         });
+    }
 
+    /** What to save up for next, at the top of the page with the button that buys it. */
+    function renderGoal() {
+        const next = goal();
         find('goal-buy').disabled = !next || state.coins < R.cost(state, next);
-        if (!next) { // the line stays, so the farm under it doesn't jump
+        if (!next) { // the line stays, so nothing around it moves
             put('goal-text', 'You have reached every goal so far');
             find('goal-fill').style.width = '100%';
             return;
@@ -1995,7 +2004,7 @@
 
     find('goal-buy').addEventListener('click', () => buy(goal()));
 
-    // ----- Tips, on the line by the tools when nothing else is said there. Someone new is taken through the game one step at
+    // ----- Tips, on the line over the seeds when nothing else is said there. Someone new is taken through the game one step at
     // a time until their first sprinkler is in the ground, with an arrow over the tile to tap or a ring around the button to
     // press (data-farm-hint). After that, each tool and each thing from the shop has a tip the first time, which stays until
     // it has been used. They can be turned off under Settings, apart from what to do with a full silo and a sprinkler
@@ -2147,12 +2156,17 @@
     }
 
     let step = { text: '' }; // what nextStep() gave the last time
+    let pressed = null; // the button it had the ring around then
 
     function renderNote() {
         step = isPlanning ? { text: planHint() } : nextStep();
         if ((step.tile ?? -1) !== -1 && !step.anywhere && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
         put('note', message.until > clock() ? message.text : step.text);
         for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === step.press);
+        if (pressed === step.press) return;
+        pressed = step.press;
+        // It may be further along in a row that scrolls
+        root.querySelector('[data-farm-hud] .is-hinted')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 
     /** The line on the picture, about loading and saving. */
@@ -2184,6 +2198,7 @@
         renderWeather();
         renderBarnPopup();
         renderShop();
+        renderGoal();
         renderMarket();
         renderDrones();
         renderTrader();
@@ -2248,7 +2263,7 @@
             if (button.dataset.farmOpen === 'drones') tipDone('drones');
             if (button.dataset.farmOpen === 'contracts') tipDone('contracts');
             if (button.dataset.farmOpen === 'buyout') tipDone('buyout');
-            if (isPlaying) render(); // the Market and the three small shops are only written while they're open
+            if (isPlaying) render(); // most of the popups are only written while they're open
         });
     }
     for (const popup of root.querySelectorAll('[data-farm-popup]')) {
@@ -2443,7 +2458,15 @@
 
     let rendered = 0;
     let painted = 0;
-    let isInView = true; // on a phone the farm can be scrolled out of view, and then it isn't drawn
+
+    /** Tells the scene how big the picture is, and which part of it has no buttons over it. */
+    function sizePicture() {
+        const whole = canvas.getBoundingClientRect();
+        const { left, top, width, height } = find('clear').getBoundingClientRect();
+        scene.resize({ left: left - whole.left, top: top - whole.top, width, height });
+        isDirty = true;
+    }
+
     let crowSeen = { pecked: 0, tile: -1, crop: null }; // the crow as the last frame saw it, to tell when it ate something
 
     /** Says so when a crow ate a crop since the last frame, which can be in any R.advance(), and remembers where it sits now. */
@@ -2474,7 +2497,7 @@
             }
         }
         if (gripTile !== null) gripStep();
-        if (isInView && (!still || isDirty || time - painted > STILL_MS)) {
+        if (!still || isDirty || time - painted > STILL_MS) {
             painted = time;
             isDirty = false;
             const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
@@ -2495,23 +2518,23 @@
         isPlaying = true;
         seed = Object.keys(CROPS).find((id) => R.isUnlocked(state, id) && R.hasSeed(state, id)) ?? seed;
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
-        let fitted = 0;
-        new ResizeObserver(() => {
-            scene.resize();
-            isDirty = true;
-            if (canvas.clientWidth === fitted) return;
-            fitted = canvas.clientWidth;
-            scene.fit(state, false, isPlanning);
-            renderView();
-        }).observe(canvas);
-        new IntersectionObserver((entries) => { isInView = entries.at(-1).isIntersecting; }).observe(canvas);
-        scene.fit(state);
         scene.stand(state);
         welcomeBack();
         crowSeen = { pecked: state.pecked, tile: -1, crop: null }; // one that ate while the page was closed isn't news
         if (state.drones.length) openTip('plan');
         if (R.has(state, 'sprinkler')) openTip('market'); // before that, someone new has enough to look at
         render();
+        sizePicture(); // after the first render(), as the buttons it shows take room from the farm
+        scene.fit(state);
+        let fitted = canvas.clientWidth;
+        const resized = new ResizeObserver(() => {
+            sizePicture();
+            if (canvas.clientWidth === fitted) return;
+            fitted = canvas.clientWidth;
+            scene.fit(state, false, isPlanning);
+            renderView();
+        });
+        for (const part of [canvas, find('clear')]) resized.observe(part);
         requestAnimationFrame(frame);
     }
 

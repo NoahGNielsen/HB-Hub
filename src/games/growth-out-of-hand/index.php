@@ -6,11 +6,15 @@
 // (data-farm-waits). On the test sites it has its own save (hbHubFarmSavesTable()). Its tile on the Games home is still
 // empty (assets/php/games/home.php), as it's only on the test sites so far.
 //
+// The farm fills the whole page, and everything else is on top of it (data-farm-hud): the coins and the goal at the top, a
+// button for each shop, place and popup down the sides (one strip that scrolls on small screens), and the tools and the
+// seeds at the bottom. data-farm-clear is the part in the middle with nothing over it, where farm.js puts the farm.
+//
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
-// farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser, the silo,
-// the barn, the weather, the shop, the goal, the tips for someone new, the saving, the messages in the corner (the site's .toast) and the popups (Seed shop,
-// Fertiliser shop, Throw out, Drone shop, Your drones, Market, Auto Trader, Contracts, Stats, Settings, How to play and Playing somewhere else).
+// farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
+// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Silo, Barn, Seed shop,
+// Fertiliser shop, Drone shop, Your drones, Market, Auto Trader, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -31,143 +35,147 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games farm" data-farm data-tab="<?= bin2hex(random_bytes(16)) ?>" data-user="<?= (int) $hbHubUser['userId'] ?>"
           data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>" data-rules="<?= hbHubFarmRulesId() ?>">
-        <a class="casino-back" href="/games/">&larr; Games</a>
-        <div class="casino-title-row">
-            <h1>Growth out of hand</h1>
-            <div class="farm-title-actions">
-                <button type="button" class="casino-btn" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert>Market</button>
-                <!-- Once the Auto Trader is bought in the shop (renderTrader() in farm.js) -->
-                <button type="button" class="casino-btn" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden>Auto Trader</button>
-                <!-- Once the Truck is bought in the shop (renderContracts() in farm.js) -->
-                <button type="button" class="casino-btn" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden>Contracts</button>
-                <!-- Once enough has been earned to buy the other farms (renderBuyout() in farm.js) -->
-                <button type="button" class="casino-btn" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden>Farms</button>
-                <!-- Once there's a drone (renderDrones() in farm.js) -->
-                <button type="button" class="casino-btn" data-farm-open="drones" data-farm-hint="drones" data-farm-drones-open aria-haspopup="dialog" data-farm-waits inert hidden>Drones</button>
-                <!-- Once there's a drone (renderPlan() in farm.js). No popup: the plan is drawn on the farm itself -->
-                <button type="button" class="casino-btn" aria-pressed="false" data-farm-plan-open data-farm-hint="plan" data-farm-waits inert hidden>Drone plan</button>
-                <button type="button" class="casino-btn" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert>Stats</button>
-                <button type="button" class="casino-btn" data-farm-open="settings" aria-haspopup="dialog">Settings</button>
-                <button type="button" class="casino-btn" data-farm-open="help" aria-haspopup="dialog">How to play</button>
-            </div>
+        <h1 class="games-visually-hidden">Growth out of hand</h1>
+        <!-- The canvas can't be tabbed through, so this takes the keys for it: see "Walking" in farm.js -->
+        <div class="farm-view" tabindex="0" role="application" aria-label="Your farm. The arrow keys walk, and Enter uses the chosen tool on the tile you stand on." data-farm-keys data-farm-waits inert>
+            <canvas class="farm-canvas" role="img" aria-label="Your farm, seen from above at an angle" data-farm-canvas></canvas>
         </div>
 
-        <div class="farm-layout">
-            <section class="casino-card farm-field" aria-labelledby="farm-field-title">
-                <h2 id="farm-field-title" class="games-visually-hidden">Your farm</h2>
-                <div class="farm-top">
-                    <p class="farm-coins"><span data-farm-coins>0</span> <span class="farm-coins-unit" data-farm-coins-unit>coins</span></p>
-                    <button type="button" class="casino-btn farm-quick-sell" data-farm-quick-sell data-farm-hint="sell" disabled>Sell all</button>
-                    <div class="farm-goal" data-farm-waits inert>
-                        <div class="farm-goal-main">
-                            <p class="farm-goal-text" id="farm-goal-text" data-farm-goal-text></p>
-                            <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-goal-fill></div></div>
-                        </div>
-                        <button type="button" class="casino-btn casino-btn-primary farm-goal-buy" aria-describedby="farm-goal-text" data-farm-goal-buy data-farm-hint="goal" disabled>Buy</button>
+        <!-- Everything on top of the farm. Between its parts the mouse goes through to the farm (farm.css) -->
+        <div class="farm-hud" data-farm-hud>
+            <div class="farm-top">
+                <a class="farm-tile farm-back" href="/games/" aria-label="Back to Games"><span aria-hidden="true">&larr;</span><span class="farm-back-text">Games</span></a>
+                <p class="farm-coins"><span data-farm-coins>0</span> <span class="farm-coins-unit" data-farm-coins-unit>coins</span></p>
+                <button type="button" class="casino-btn farm-quick-sell" data-farm-quick-sell data-farm-hint="sell" data-farm-waits inert disabled>Sell all</button>
+                <div class="farm-goal" data-farm-waits inert>
+                    <div class="farm-goal-main">
+                        <p class="farm-goal-text" id="farm-goal-text" data-farm-goal-text></p>
+                        <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-goal-fill></div></div>
                     </div>
+                    <button type="button" class="casino-btn casino-btn-primary farm-goal-buy" aria-describedby="farm-goal-text" data-farm-goal-buy data-farm-hint="goal" disabled>Buy</button>
                 </div>
-                <div class="farm-picture">
-                    <div data-farm-waits inert>
-                        <!-- The canvas can't be tabbed through, so this takes the keys for it: see "Walking" in farm.js -->
-                        <div class="farm-view" tabindex="0" role="application" aria-label="Your farm. The arrow keys walk, and Enter uses the chosen tool on the tile you stand on." data-farm-keys>
-                            <canvas class="farm-canvas" role="img" aria-label="Your farm, seen from above at an angle" data-farm-canvas></canvas>
-                        </div>
-                        <!-- The top of the picture: the boosts on the left and the weather on the right, or the weather over the boosts when they don't fit side by side (farm.css) -->
-                        <div class="farm-picture-top">
-                            <p class="farm-buffs" data-farm-buffs></p>
-                            <!-- The weather now and when it changes, the same for everyone (see "Weather" in farmRules.js) -->
-                            <section class="farm-weather" aria-label="Weather">
-                                <p class="farm-weather-now" data-farm-weather-now></p>
-                                <ol class="farm-forecast" aria-label="Forecast" data-farm-forecast></ol>
-                            </section>
-                        </div>
-                        <!-- Walks the android. Only on touch screens (farm.css), as a computer has the keys -->
-                        <div class="farm-stick" aria-hidden="true" data-farm-stick><div class="farm-stick-knob" data-farm-stick-knob></div></div>
-                        <div class="farm-zoom" role="group" aria-label="Zoom the farm">
-                            <button type="button" class="farm-zoom-btn" aria-label="Zoom in" title="Zoom in" data-farm-zoom-in>
-                                <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                            </button>
-                            <button type="button" class="farm-zoom-btn" aria-label="Zoom out" title="Zoom out" data-farm-zoom-out>
-                                <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
-                            </button>
-                        </div>
-                        <!-- Only for screen readers: the picture itself shows which view it is, as drone view has a frame -->
-                        <span class="games-visually-hidden" aria-live="polite" data-farm-view>Android view</span>
-                    </div>
-                    <!-- Only about loading and saving, and empty when all is well -->
-                    <p class="farm-status" role="status" data-farm-status>Loading your farm…</p>
+            </div>
+
+            <!-- The two sides, or one strip on small screens -->
+            <div class="farm-menus">
+                <div class="farm-menu" role="group" aria-label="Shops">
+                    <button type="button" class="farm-tile" data-farm-open="shop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('shop') ?> Shop</button>
+                    <button type="button" class="farm-tile" data-farm-open="seedShop" data-farm-hint="seedShop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('seedBag') ?> Seed shop</button>
+                    <button type="button" class="farm-tile" data-farm-open="fertiliserShop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('quickGrow') ?> Fertiliser shop</button>
+                    <button type="button" class="farm-tile" data-farm-open="droneShop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('drone') ?> Drone shop</button>
                 </div>
-                <div class="farm-controls">
-                    <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
-                        <button type="button" class="farm-tool" aria-pressed="true" aria-keyshortcuts="1" title="Till, plant and harvest (1)" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> Hand</button>
-                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
-                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop or a sprinkler (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
-                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
-                        <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="5" title="Put down a sprinkler (5)" data-farm-tool="sprinkler" data-farm-hint="sprinkler" hidden><?= hbHubFarmIcon('sprinkler') ?> <span>Sprinkler (<span data-farm-spare>0</span>)</span></button>
-                    </div>
-                    <!-- The parts of the drone plan, instead of the tools while planning (see "The drone plan" in farm.js) -->
-                    <div class="farm-tools" role="group" aria-label="Drone plan" data-farm-plan-tools hidden>
-                        <button type="button" class="farm-tool" aria-pressed="true" data-farm-plan-layer="planCrop"><?= hbHubFarmIcon('seedBag') ?> Crops</button>
-                        <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="planFed"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser</button>
-                        <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="avoid"><?= hbHubFarmIcon('noWork') ?> No-work zones</button>
-                        <button type="button" class="casino-btn casino-btn-primary" data-farm-plan-done>Done</button>
-                    </div>
-                    <!-- What just happened, what's on the tile, or what to do next -->
-                    <p class="farm-note" aria-live="polite" data-farm-note></p>
+                <div class="farm-menu" role="group" aria-label="Your farm">
+                    <button type="button" class="farm-tile" data-farm-open="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
+                    <!-- The seeds, the fertiliser and the sprinklers not put down, which buying stops at (see "The barn" in farmRules.js) -->
+                    <button type="button" class="farm-tile" data-farm-open="barn" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('redBarn') ?> Barn <span class="farm-tile-count" data-farm-barn-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-barn-fill></span></span></button>
+                    <button type="button" class="farm-tile" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('market') ?> Market</button>
+                    <!-- Once the Auto Trader is bought in the shop (renderTrader() in farm.js) -->
+                    <button type="button" class="farm-tile" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('trader') ?> Auto Trader</button>
+                    <!-- Once the Truck is bought in the shop (renderContracts() in farm.js) -->
+                    <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts</button>
+                    <!-- Once enough has been earned to buy the other farms (renderBuyout() in farm.js) -->
+                    <button type="button" class="farm-tile" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('greenAcres') ?> Farms</button>
+                    <!-- Once there's a drone (renderDrones() in farm.js) -->
+                    <button type="button" class="farm-tile" data-farm-open="drones" data-farm-hint="drones" data-farm-drones-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('harvestDrone') ?> Drones</button>
+                    <!-- Once there's a drone (renderPlan() in farm.js). No popup: the plan is drawn on the farm itself -->
+                    <button type="button" class="farm-tile" aria-pressed="false" data-farm-plan-open data-farm-hint="plan" data-farm-waits inert hidden><?= hbHubFarmIcon('plan') ?> Drone plan</button>
                 </div>
-                <!-- The brushes for the chosen part of the drone plan -->
+                <div class="farm-menu farm-menu-game" role="group" aria-label="The game">
+                    <button type="button" class="farm-tile" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('stats') ?> Stats</button>
+                    <button type="button" class="farm-tile" data-farm-open="settings" aria-haspopup="dialog"><?= hbHubFarmIcon('settings') ?> Settings</button>
+                    <button type="button" class="farm-tile" data-farm-open="help" aria-haspopup="dialog"><?= hbHubFarmIcon('help') ?> How to play</button>
+                </div>
+            </div>
+
+            <!-- Nothing is over the farm here but these at its edges, so this is what the camera looks at (sizePicture() in farm.js). The toasts come here too -->
+            <div class="farm-clear" data-farm-clear>
+                <!-- The boosts on the left and the weather on the right, or the weather over the boosts when they don't fit side by side (farm.css) -->
+                <div class="farm-picture-top" data-farm-waits inert>
+                    <p class="farm-buffs" data-farm-buffs></p>
+                    <!-- The weather now and when it changes, the same for everyone (see "Weather" in farmRules.js) -->
+                    <section class="farm-weather" aria-label="Weather">
+                        <p class="farm-weather-now" data-farm-weather-now></p>
+                        <ol class="farm-forecast" aria-label="Forecast" data-farm-forecast></ol>
+                    </section>
+                </div>
+                <!-- Walks the android. Only on touch screens (farm.css), as a computer has the keys -->
+                <div class="farm-stick" aria-hidden="true" data-farm-stick data-farm-waits inert><div class="farm-stick-knob" data-farm-stick-knob></div></div>
+                <div class="farm-zoom" role="group" aria-label="Zoom the farm" data-farm-waits inert>
+                    <button type="button" class="farm-zoom-btn" aria-label="Zoom in" title="Zoom in" data-farm-zoom-in>
+                        <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    </button>
+                    <button type="button" class="farm-zoom-btn" aria-label="Zoom out" title="Zoom out" data-farm-zoom-out>
+                        <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                    </button>
+                </div>
+                <!-- Only for screen readers: the picture itself shows which view it is, as drone view has a frame -->
+                <span class="games-visually-hidden" aria-live="polite" data-farm-view>Android view</span>
+                <!-- Only about loading and saving, and empty when all is well -->
+                <p class="farm-status" role="status" data-farm-status>Loading your farm…</p>
+            </div>
+
+            <div class="farm-dock">
+                <!-- What just happened, what's on the tile, or what to do next -->
+                <div class="farm-note-space"><p class="farm-note" aria-live="polite" data-farm-note></p></div>
+                <!-- The seeds and the fertiliser there are, in one row that scrolls -->
+                <div class="farm-belt" data-farm-seed-row data-farm-waits inert>
+                    <h2 class="games-visually-hidden">Seeds and fertiliser</h2>
+                    <p class="farm-belt-empty" data-farm-seeds-empty hidden>You have no seeds. Get some in the Seed shop.</p>
+                    <ul class="farm-cards" aria-label="Seeds" data-farm-seeds></ul>
+                    <ul class="farm-cards" aria-label="Fertiliser" data-farm-fertilisers></ul>
+                </div>
+                <!-- The brushes for the chosen part of the drone plan, instead of the seeds while planning -->
                 <div class="farm-plan" data-farm-plan hidden>
-                    <h3 class="games-visually-hidden">What to plan</h3>
-                    <ul class="farm-fertilisers" data-farm-plan-brushes></ul>
-                    <p class="casino-hint">
+                    <h2 class="games-visually-hidden">What to plan</h2>
+                    <div class="farm-belt"><ul class="farm-cards" data-farm-plan-brushes></ul></div>
+                    <p class="casino-hint farm-plan-hint">
                         Crops and fertiliser that look faint aren't planned: you put them there yourself last, and the drones do
                         the same again. <span class="farm-plan-mouse">Drag with the right mouse button to clear.</span>
                     </p>
                 </div>
-                <div class="farm-seed-row" data-farm-seed-row data-farm-waits inert>
-                    <h3 class="games-visually-hidden">Seeds</h3>
-                    <div class="farm-shop-btns">
-                        <button type="button" class="casino-btn farm-shop-btn" data-farm-open="seedShop" data-farm-hint="seedShop" aria-haspopup="dialog"><?= hbHubFarmIcon('seedBag') ?> Seed shop</button>
-                        <button type="button" class="casino-btn farm-shop-btn" data-farm-open="fertiliserShop" aria-haspopup="dialog"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser shop</button>
-                        <button type="button" class="casino-btn farm-shop-btn" data-farm-open="droneShop" aria-haspopup="dialog"><?= hbHubFarmIcon('drone') ?> Drone shop</button>
-                    </div>
-                    <p class="casino-hint" data-farm-seeds-empty hidden>You have no seeds. Get some in the Seed shop.</p>
-                    <ul class="farm-seeds" data-farm-seeds></ul>
+                <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
+                    <button type="button" class="farm-tool" aria-pressed="true" aria-keyshortcuts="1" title="Till, plant and harvest (1)" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> Hand</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop or a sprinkler (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="5" title="Put down a sprinkler (5)" data-farm-tool="sprinkler" data-farm-hint="sprinkler" hidden><?= hbHubFarmIcon('sprinkler') ?> <span>Sprinkler (<span data-farm-spare>0</span>)</span></button>
                 </div>
-                <div data-farm-fertiliser-row hidden>
-                    <h3 class="games-visually-hidden">Fertiliser</h3>
-                    <ul class="farm-fertilisers" data-farm-fertilisers></ul>
+                <!-- The parts of the drone plan, instead of the tools while planning (see "The drone plan" in farm.js) -->
+                <div class="farm-tools" role="group" aria-label="Drone plan" data-farm-plan-tools hidden>
+                    <button type="button" class="farm-tool" aria-pressed="true" data-farm-plan-layer="planCrop"><?= hbHubFarmIcon('seedBag') ?> Crops</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="planFed"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="avoid"><?= hbHubFarmIcon('noWork') ?> No-work zones</button>
+                    <button type="button" class="casino-btn casino-btn-primary" data-farm-plan-done>Done</button>
                 </div>
-            </section>
-
-            <div class="farm-side" data-farm-waits inert>
-                <section class="casino-card farm-card farm-shop" aria-labelledby="farm-shop-title">
-                    <h2 id="farm-shop-title">Shop</h2>
-                    <ul class="farm-list" data-farm-shop></ul>
-                    <p class="casino-hint" data-farm-shop-empty hidden>You have bought everything there is so far. Thanks for playing!</p>
-                </section>
-                <section class="casino-card farm-card" aria-labelledby="farm-silo-title">
-                    <div class="farm-card-head">
-                        <h2 id="farm-silo-title">Silo</h2>
-                        <span class="farm-silo-count" data-farm-silo-count></span>
-                    </div>
-                    <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-silo-fill></div></div>
-                    <ul class="farm-list" data-farm-silo></ul>
-                    <p class="casino-hint" data-farm-silo-empty>Empty. What you harvest ends up here.</p>
-                    <button type="button" class="casino-btn casino-btn-primary farm-sell-all" data-farm-sell-all data-farm-hint="sell" disabled>Sell all</button>
-                </section>
-                <!-- The seeds, the fertiliser and the sprinklers not put down, which buying stops at (see "The barn" in farmRules.js) -->
-                <section class="casino-card farm-card" aria-labelledby="farm-barn-title">
-                    <div class="farm-card-head">
-                        <h2 id="farm-barn-title">Barn</h2>
-                        <span class="farm-barn-count" data-farm-barn-count></span>
-                    </div>
-                    <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-barn-fill></div></div>
-                    <p class="casino-hint" data-farm-barn-text></p>
-                    <button type="button" class="casino-btn farm-barn-open" data-farm-open="barn" data-farm-barn-open aria-haspopup="dialog" disabled>Throw out</button>
-                </section>
             </div>
         </div>
+
+        <!-- What can be bought once and for all, and the sprinklers and the land -->
+        <dialog class="games-dialog farm-popup" data-farm-popup="shop" aria-labelledby="farm-shop-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-shop-title">Shop</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p class="farm-popup-coins">You have <span data-farm-shop-coins></span></p>
+                <ul class="farm-list" data-farm-shop></ul>
+                <p class="casino-hint" data-farm-shop-empty hidden>You have bought everything there is so far. Thanks for playing!</p>
+            </div>
+        </dialog>
+
+        <dialog class="games-dialog farm-popup" data-farm-popup="silo" aria-labelledby="farm-silo-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-silo-title">Silo</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p class="farm-popup-coins">You have <span data-farm-silo-coins></span></p>
+                <p class="farm-popup-coins">In the silo: <span data-farm-silo-popup-count></span></p>
+                <ul class="farm-list" data-farm-silo></ul>
+                <p class="casino-hint" data-farm-silo-empty>Empty. What you harvest ends up here.</p>
+                <button type="button" class="casino-btn casino-btn-primary farm-sell-all" data-farm-sell-all data-farm-hint="sell" disabled>Sell all</button>
+            </div>
+        </dialog>
 
         <dialog class="games-dialog farm-popup" data-farm-popup="seedShop" aria-labelledby="farm-seed-shop-title">
             <div class="farm-popup-body">
@@ -193,17 +201,20 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Throwing seeds, fertiliser and sprinklers out of the barn, to make room (the move "j" in farmRules.js) -->
-        <dialog class="games-dialog farm-popup" data-farm-popup="barn" aria-labelledby="farm-barn-popup-title">
+        <!-- What's in the barn, and throwing it out to make room (the move "j" in farmRules.js) -->
+        <dialog class="games-dialog farm-popup" data-farm-popup="barn" aria-labelledby="farm-barn-title">
             <div class="farm-popup-body">
                 <div class="farm-popup-head">
-                    <h2 id="farm-barn-popup-title">Throw out</h2>
+                    <h2 id="farm-barn-title">Barn</h2>
                     <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
                 </div>
-                <p>Throw out seeds, fertiliser and sprinklers to make room in the barn. They're gone for good, and you get nothing back for them.</p>
                 <p class="farm-popup-coins">In the barn: <span data-farm-barn-popup-count></span></p>
-                <ul class="farm-list" data-farm-barn-list></ul>
-                <p class="casino-hint" data-farm-barn-list-empty hidden>There is nothing in the barn.</p>
+                <p data-farm-barn-text></p>
+                <div data-farm-barn-throw hidden>
+                    <h3 class="farm-popup-subtitle">Throw out</h3>
+                    <p>Throw out seeds, fertiliser and sprinklers to make room in the barn. They're gone for good, and you get nothing back for them.</p>
+                    <ul class="farm-list" data-farm-barn-list></ul>
+                </div>
             </div>
         </dialog>
 
@@ -224,8 +235,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     They run on electricity. A full battery does <?= number_format(HBHUB_FARM_DRONE_CHARGE) ?> jobs, and then the
                     drone flies off to charge. The plug in the barn charges one drone at a time, in
                     <?= intdiv(HBHUB_FARM_BARN_CHARGE_MS, 60000) ?> minutes, and the others wait in line. Charging stations
-                    charge more of them at once, and faster. Once you have a drone, <strong>Drones</strong> at the top of the
-                    page is where you upgrade, paint and sell it.
+                    charge more of them at once, and faster. Once you have a drone, <strong>Drones</strong>, by the
+                    Market, is where you upgrade, paint and sell it.
                 </p>
                 <p data-farm-drone-shift hidden></p>
                 <p data-farm-drone-power hidden></p>
