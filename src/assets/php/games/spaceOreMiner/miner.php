@@ -3059,11 +3059,12 @@ function hbHubMinerBuildingCost(array $state, string $buildingId, int $amount): 
 
 /**
  * Whether there's enough ore for something costing $cost. A tiny bit of leeway, as the script and PHP can round the
- * last digit of a big number differently.
+ * last digit of a big number differently. A cost that's overflowed to INF never is: at the ore cap (PHP_FLOAT_MAX) the
+ * leeway overflows to INF too, so every price passed (canAfford() in the script, crash report #49).
  */
 function hbHubMinerCanAfford(array $state, float $cost): bool
 {
-    return $cost <= $state['ore'] * (1 + 1e-9) + 1e-9;
+    return is_finite($cost) && $cost <= $state['ore'] * (1 + 1e-9) + 1e-9;
 }
 
 /**
@@ -4368,13 +4369,14 @@ function hbHubMinerExciteMax(array $state): int
 }
 
 /**
- * Whether there's enough of each planet currency in $costs (planet id => amount), with hbHubMinerCanAfford()'s leeway.
+ * Whether there's enough of each planet currency in $costs (planet id => amount), with hbHubMinerCanAfford()'s leeway
+ * (and its INF check).
  */
 function hbHubMinerCanPay(array $state, array $costs): bool
 {
     foreach ($costs as $planetId => $cost) {
         $planet = $state['milkyWay']['planets'][$planetId] ?? null;
-        if ($planet === null || $cost > $planet['currency'] * (1 + 1e-9) + 1e-9) {
+        if ($planet === null || !is_finite($cost) || $cost > $planet['currency'] * (1 + 1e-9) + 1e-9) {
             return false;
         }
     }

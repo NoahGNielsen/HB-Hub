@@ -419,7 +419,10 @@
             * (hasAnti(s, 'negativePrices') ? CONFIG.negativePrices : 1) * growth ** s.buildings[id] * (growth ** amount - 1) / (growth - 1));
     }
 
-    const canAfford = (s, cost) => cost <= s.ore * (1 + 1e-9) + 1e-9;
+    // A cost that's grown past the biggest number there is (Infinity) is never affordable: at the ore cap
+    // (Number.MAX_VALUE) the leeway itself overflows to Infinity, so without the check every price passed, and Max
+    // Buying's count-up in storeAmount() never stopped (crash report #49, a hang on the Max button)
+    const canAfford = (s, cost) => Number.isFinite(cost) && cost <= s.ore * (1 + 1e-9) + 1e-9;
 
     // What the upgrades bought add up to, for buildingRates(), clickValue() and autoClicks(): one pass over them here
     // instead of one in each (miner.php does the same passes inside those three, in the same order, so the numbers come
@@ -1172,9 +1175,9 @@
     const exciteMax = (s) => CONFIG.excitePerPlanet * Object.keys(PLANETS).filter((planetId) => planetOpen(s, planetId)).length
         + (hasCleared(s, 'nakedSingularity') ? CONFIG.clearedExcite : 0);
 
-    // Whether there's enough of each currency in costs ({planet: amount}), with canAfford()'s leeway
+    // Whether there's enough of each currency in costs ({planet: amount}), with canAfford()'s leeway (and its Infinity check)
     const canPay = (s, costs) => Object.entries(costs).every(([planetId, cost]) => s.milkyWay.planets[planetId] !== undefined
-        && cost <= s.milkyWay.planets[planetId].currency * (1 + 1e-9) + 1e-9);
+        && Number.isFinite(cost) && cost <= s.milkyWay.planets[planetId].currency * (1 + 1e-9) + 1e-9);
     function pay(s, costs) {
         for (const [planetId, cost] of Object.entries(costs)) {
             s.milkyWay.planets[planetId].currency = Math.max(0, s.milkyWay.planets[planetId].currency - cost);
