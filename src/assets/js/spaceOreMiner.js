@@ -2510,9 +2510,15 @@
         }
     }
 
+    // Settles once the save has loaded and the game has started (start()), for what has to wait for that (the reload
+    // after a crash report, see answerCrashes())
+    let markStarted = () => {};
+    const started = new Promise((resolve) => { markStarted = resolve; });
+
     function start() {
         if (isPlaying) return;
         isPlaying = true;
+        markStarted();
         root.classList.remove('is-loading');
         asteroid.disabled = false;
         renderAll();
@@ -8597,6 +8603,11 @@
     // earlier (sentReport()), so one yes is one report, not one per freeze (a page that struggles can freeze several
     // times before it's closed). Either way they're deleted. Closing the popup without answering keeps them, to ask
     // again next time.
+    // Whatever the answer, the browser's cache of the site is then thrown away (crash.php answers with Clear-Site-Data:
+    // "cache"), in case the crash came from old files it kept, and after a yes or no the page reloads on fresh ones,
+    // once the save has loaded (started), so what was recovered has got there first. Not after closing the popup: the
+    // next page would just ask again. Nor when the report couldn't be sent: its toast would go with the reload. A sent
+    // one's thanks is shown by the next page (the "minerCrashSent" toast crash.php leaves).
 
     const CRASH_EARLIER_MAX = 4;
     const crashDialog = root.querySelector('[data-miner-crash-dialog]');
@@ -8630,11 +8641,19 @@
         }
     }
 
+    // Settles once they're gone (or that failed), so a reload doesn't cut it short
     async function deleteHangs(ids) {
         if (ids.length === 0) return;
         try {
-            const store = (await crashDatabase()).transaction('crashes', 'readwrite').objectStore('crashes');
+            const transaction = (await crashDatabase()).transaction('crashes', 'readwrite');
+            const done = new Promise((resolve) => {
+                transaction.oncomplete = resolve;
+                transaction.onerror = resolve;
+                transaction.onabort = resolve;
+            });
+            const store = transaction.objectStore('crashes');
             for (const id of ids) store.delete(id);
+            await done;
         } catch {
             // they're asked about again next time
         }
@@ -8681,10 +8700,24 @@
         crashDialog.showModal();
     }
 
+    const CRASH_URL = '/games/ore-mining-inc/crash';
+
+    // Only has the browser throw away its cache of the site (see above); true when the server answered
+    async function clearCache() {
+        try {
+            const response = await fetch(CRASH_URL, {
+                method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams({ action: 'clearCache' }),
+            });
+            return response.ok;
+        } catch {
+            return false;
+        }
+    }
+
     async function answerCrashes(isSending) {
         if (crashesAnswered) return; // answered already (a second click before the popup closed)
+        crashesAnswered = true; // before close(), so its close event doesn't count it as closed without an answer
         crashDialog?.close();
-        crashesAnswered = true;
         for (const run of crashRuns) {
             try {
                 localStorage.removeItem(run.key);
@@ -8692,25 +8725,42 @@
                 // no storage
             }
         }
-        deleteHangs(hangIds);
-        if (!isSending) return;
+        const hangsDeleted = deleteHangs(hangIds);
+        if (IS_GUEST) return; // no popup and no crash.php for them: nothing more to do
 
-        let isSent = false;
-        try {
-            const response = await fetch('/games/ore-mining-inc/crash', {
-                method: 'POST',
-                headers: { Accept: 'application/json' },
-                body: new URLSearchParams({ action: 'report', kind: crashes[0].kind, report: JSON.stringify(sentReport()) }),
-            });
-            isSent = response.ok;
-        } catch {
-            // not sent
+        if (isSending) {
+            let isSent = false;
+            try {
+                const response = await fetch(CRASH_URL, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json' },
+                    body: new URLSearchParams({ action: 'report', kind: crashes[0].kind, report: JSON.stringify(sentReport()) }),
+                });
+                isSent = response.ok;
+            } catch {
+                // not sent
+            }
+            if (!isSent) {
+                toast('', 'Couldn\'t send the crash report, sorry.', '', 6000);
+                return;
+            }
+        } else if (!(await clearCache())) {
+            return; // the cache is as it was, so a reload wouldn't bring fresh files
         }
-        toast('', isSent ? 'Thanks! The crash report was sent, so it can be looked into.' : 'Couldn\'t send the crash report, sorry.', '', 6000);
+
+        note('Cache cleared after the crash report, reloading');
+        await Promise.all([hangsDeleted, started]);
+        location.reload();
     }
 
     root.querySelector('[data-miner-crash-send]')?.addEventListener('click', () => answerCrashes(true));
     root.querySelector('[data-miner-crash-skip]')?.addEventListener('click', () => answerCrashes(false));
+    // Closed without an answer (Esc): the reports stay to ask about next time, but the cache goes now all the same
+    crashDialog?.addEventListener('close', () => {
+        if (crashesAnswered) return;
+        note('Crash report popup closed without an answer');
+        clearCache();
+    });
 
     note('Opened on the ' + root.dataset.view + ' view');
     watchSlowFrames();

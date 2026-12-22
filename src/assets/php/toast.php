@@ -29,6 +29,8 @@ const HBHUB_TOASTS = [
     'lockedOut' => 'Too many wrong passwords or codes, so you have been logged out.',
     'accountDeleted' => 'Your account has been deleted. Goodbye!',
     'feedbackSent' => 'Thanks! Your feedback has been sent to the admins.',
+    // Ore Mining Inc. reloads right after a crash report is sent (games/spaceOreMiner/crash.php)
+    'minerCrashSent' => 'Thanks! The crash report was sent, so it can be looked into.',
     // The admin panel (admin/user.php, admin/chat.php, admin/banned.php, admin/feedback.php and admin/announcements.php)
     'adminSaved' => 'Saved.',
     'adminBanned' => 'The user has been banned.',
