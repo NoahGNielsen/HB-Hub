@@ -2,13 +2,14 @@
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
-//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, point, tool, still, bars, plan}
+//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, point, tool, still, bars, plan}
 //     The drones (s.drones) fly to the tile each one is on, and bits fly when one has done a job there, or to the charger
 //     they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
 //     (see "The crows")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
+//     square: the top left tile of a giant sprinkler's 2x2, which then has the outline instead of hover, or -1
 //     point: a tile with an arrow over it
-//     tool: what the android holds (hand, can, shovel, weeder, sprinkler, scarecrow or fertiliser). still: nothing moves by itself
+//     tool: what the android holds (hand, can, shovel, weeder, sprinkler, giantSprinkler, scarecrow or fertiliser). still: nothing moves by itself
 //     bars: whether growing crops have their bar
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
@@ -1155,6 +1156,53 @@
             ctx.globalAlpha = 1;
         }
 
+        const giantTurn = (now, still) => (still ? 0.6 : now / 900 % (Math.PI * 2)); // which way a giant sprinkler's arms point
+
+        /**
+         * A giant sprinkler, on a pad over its 2x2 tiles, with x, y in the middle of them. Its water is drawn on its own
+         * (drawGiantWater()), over the crops in front of it.
+         */
+        function drawGiantSprinkler(x, y, now, still) {
+            if (isDrone()) {
+                fillDiamond(x, y, 1.4, COLOURS.metal);
+                p.blob(x, y, 20, 14, COLOURS.water);
+                return;
+            }
+            fillDiamond(x, y + 5, 1.62, COLOURS.shadow);
+            fillDiamond(x, y + 4, 1.56, COLOURS.metalDark);
+            fillDiamond(x, y, 1.56, COLOURS.metal);
+            p.blob(x, y + 2, 30, 13, COLOURS.shadow);
+            const top = y - 66;
+            for (const [dx, dy] of [[0, -14], [-32, 0], [32, 0], [0, 15]]) p.line(COLOURS.metalDark, 5, [x, y - 32], [x + dx, y + dy]);
+            p.line(COLOURS.metalDark, 13, [x, y - 24], [x, top + 4]);
+            p.line(COLOURS.metal, 6, [x - 2, y - 24], [x - 2, top + 4]);
+            p.line(COLOURS.waterDark, 15, [x, y - 40], [x, y - 46]);
+            const turn = giantTurn(now, still);
+            const [armX, armY] = [Math.cos(turn) * 36, Math.sin(turn) * 17];
+            p.line(COLOURS.metalDark, 9, [x - armX, top - armY + 1.5], [x + armX, top + armY + 1.5]);
+            p.line(COLOURS.metal, 6, [x - armX, top - armY], [x + armX, top + armY]);
+            p.blob(x, top - 2, 9, 7.5, COLOURS.light);
+        }
+
+        /** The water from its two arms, thrown about as far as it reaches. */
+        function drawGiantWater(x, y, now, still) {
+            if (isDrone()) return;
+            const turn = giantTurn(now, still);
+            ctx.globalAlpha = 0.85;
+            for (const end of [0, Math.PI]) {
+                for (const [reach, drops] of [[200, 15], [110, 8]]) { // the long arc, and a short one for the tiles close by
+                    for (let n = 1; n <= drops; n++) { // trailing behind the arms, as on the small one
+                        const part = n / drops;
+                        const angle = turn + end - part * 0.6;
+                        const far = 36 + part * reach;
+                        const up = 66 * (1 - part * part) + 60 * part * (1 - part);
+                        p.blob(x + Math.cos(angle) * far, y - up + Math.sin(angle) * far * 0.48, 4 - part * 1.6, 4 - part * 1.6, COLOURS.water);
+                    }
+                }
+            }
+            ctx.globalAlpha = 1;
+        }
+
         /** A post with a straw head and hat, and its arms out in a patched shirt. */
         function drawScarecrow(x, y, now, still) {
             if (isDrone()) {
@@ -1212,6 +1260,11 @@
                 p.line(COLOURS.metalDark, 5, [0, 2], [0, 14]);
                 p.line(COLOURS.metal, 4, [-7, 2], [7, 2]);
                 p.blob(0, 1, 3, 2.6, COLOURS.light);
+            } else if (tool === 'giantSprinkler') {
+                p.line(COLOURS.metalDark, 7, [0, -8], [0, 18]);
+                p.line(COLOURS.waterDark, 8, [0, 4], [0, 7]);
+                p.line(COLOURS.metal, 5, [-12, -9], [12, -9]);
+                p.blob(0, -10, 4.4, 3.8, COLOURS.light);
             } else if (tool === 'scarecrow') { // its post, with the shirt and the head on top
                 p.line(COLOURS.woodDark, 3, [0, -6], [0, 20]);
                 p.line(COLOURS.woodDark, 2.4, [-8, -2], [8, -2]);
@@ -1769,6 +1822,8 @@
                 const crop = plainCrop(s, R.cropFor(tile));
                 if (tile.sprinkler) {
                     drawSprinkler(x, y, now, still);
+                } else if (tile.giantSprinkler) {
+                    if (tile.giantSprinkler === 2) drawGiantSprinkler(x - TILE_W / 2, y, now, still); // as in draw()
                 } else if (tile.scarecrow) {
                     drawScarecrow(x, y, now, still);
                 } else if (crop) {
@@ -1861,7 +1916,7 @@
             }
         }
 
-        function draw(s, now, { hover = -1, area = [], point = -1, tool = 'hand', still = false, bars = true, plan = null } = {}) {
+        function draw(s, now, { hover = -1, area = [], square = -1, point = -1, tool = 'hand', still = false, bars = true, plan = null } = {}) {
             const ratio = hbHubEffects.canvasRatio();
             const width = Math.round(view.width * ratio);
             const height = Math.round(view.height * ratio);
@@ -1898,7 +1953,8 @@
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
             if (hover !== -1) {
                 if (area.includes(hover)) fillDiamond(...placeOf(hover), 0.94, COLOURS.area);
-                diamond(...placeOf(hover), 0.96);
+                if (square === -1) diamond(...placeOf(hover), 0.96);
+                else diamond(...place(square % STRIDE + 0.5, Math.floor(square / STRIDE) + 0.5), 1.96);
                 const isNear = canReach(hover);
                 ctx.strokeStyle = isNear ? COLOURS.outline : COLOURS.tooFar;
                 ctx.lineWidth = Math.max(isNear ? 3 : 2, 2 / camera.scale);
@@ -1911,6 +1967,7 @@
             // What stands on the soil, from the back to the front, with the android in between
             const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
             const crow = watchCrows(s, now);
+            const giantSprinklers = []; // [x, y] of each, for their water
             let androidDrawn = false;
             for (let depth = 0; depth <= cols + rows - 2; depth++) {
                 if (!androidDrawn && android.y < depth * TILE_H / 2) {
@@ -1920,8 +1977,13 @@
                 for (let col = Math.max(0, depth - rows + 1); col <= Math.min(cols - 1, depth); col++) {
                     const i = (depth - col) * STRIDE + col;
                     const [x, y] = place(col, depth - col);
-                    if (!isSeen(x, y)) continue;
+                    const isGiant = s.tiles[i].giantSprinkler === 2;
+                    if (!isSeen(x, y) && !isGiant) continue; // the giant sprinkler's water can be in the picture when it isn't itself
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
+                    else if (isGiant) { // from its top right tile, which is as far back as its middle
+                        drawGiantSprinkler(x - TILE_W / 2, y, now, still);
+                        giantSprinklers.push([x - TILE_W / 2, y]);
+                    }
                     else if (s.tiles[i].scarecrow) drawScarecrow(x, y, now, still);
                     else if (s.tiles[i].sick) drawSick(s, i, x, y, now, how);
                     else if (R.isDying(s.tiles[i], now)) drawDying(s, i, x, y, now, how);
@@ -1932,6 +1994,7 @@
                 }
             }
             if (!androidDrawn) drawAndroid(now, how);
+            for (const [x, y] of giantSprinklers) drawGiantWater(x, y, now, still);
             drawFlyingCrows(crow, now, still);
             drawDrones(s, now, still);
             drawStars();

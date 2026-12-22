@@ -77,7 +77,7 @@
         clockOffset = Math.min(Math.max(clockOffset ?? least, least), serverNow - sentAt);
     }
 
-    let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, scarecrow or fertiliser
+    let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, giantSprinkler, scarecrow or fertiliser
     let seed = 'wheat';
     let fertiliser = null; // the one the fertiliser tool puts on
     let mouse = null; // where the mouse is on the canvas, [x, y]
@@ -125,6 +125,8 @@
 
     const isCrop = (id) => Object.hasOwn(CROPS, id);
     const isSeed = (id) => !Object.hasOwn(FERTILISERS, id) && !PLACED.includes(id);
+    const placedName = (id) => SHOP[id].name.toLowerCase(); // "giant sprinkler", in the middle of a sentence
+    const PLACE_BURST = { sprinkler: 'water', giantSprinkler: 'water', scarecrow: 'soil' }; // what flies when one is put down or picked up
 
     /** {crop, genes (null for a plain one), price} of that seed, or null when it's gone or not open. */
     const seedOf = (id) => R.seedOf(state, id);
@@ -172,6 +174,7 @@
         notResearched: 'You have to research that in the DNA Lab first.',
         researchNeeds: 'You no longer have everything that research takes.',
         cantPlace: 'That needs a tile with nothing on it.',
+        noRoom: 'The giant sprinkler needs 2×2 tiles with nothing on them.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
         noCrow: 'The crow has flown off already.',
@@ -298,8 +301,9 @@
 
     /** What's on a tile, for a tap the Omni-tool can't do anything with and for the arrow keys. */
     function describe(tile) {
-        const { crop, sprinkler, scarecrow, tilled, fed, sick, dying, dna } = state.tiles[tile];
+        const { crop, sprinkler, giantSprinkler, scarecrow, tilled, fed, sick, dying, dna } = state.tiles[tile];
         if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet. The shovel picks it up again.';
+        if (giantSprinkler) return 'A giant sprinkler: the tiles up to 3 away from it stay wet, except in the corners. The shovel picks it up again.';
         if (scarecrow) return `A scarecrow: half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it. The shovel picks it up again.`;
         if (sick) {
             return crop === null ? 'Sick soil: nothing can grow here, and it makes the crops next to it sick. Dig it up with the shovel.'
@@ -405,14 +409,16 @@
             const result = act('d', tile);
             if (result) {
                 scene.work('shovel');
-                scene.burst(tile, { sprinkler: 'water', scarecrow: 'soil' }[result.took] ?? (result.wasSick ? 'sick' : 'leaf'));
+                const kind = result.took ? PLACE_BURST[result.took] : result.wasSick ? 'sick' : 'leaf';
+                (result.tiles ?? [tile]).forEach((n) => scene.burst(n, kind));
             }
             if (result?.wasSick && state.sickAt === 0) say('That was the last of it. Your farm is healthy again.');
-            if (result?.took) say(`The ${result.took} is under Build, so you can put it somewhere else.`);
+            if (result?.took) say(`The ${placedName(result.took)} is under Build, so you can put it somewhere else.`);
         } else if (PLACED.includes(withTool)) {
-            if (act('s', tile, ...(withTool === 'sprinkler' ? [] : [withTool]))) {
+            const result = act('s', withTool === 'giantSprinkler' ? giantSpot(tile) : tile, ...(withTool === 'sprinkler' ? [] : [withTool]));
+            if (result) {
                 scene.work(withTool);
-                scene.burst(tile, withTool === 'sprinkler' ? 'water' : 'soil');
+                result.tiles.forEach((n) => scene.burst(n, PLACE_BURST[withTool]));
                 if (R.spare(state, withTool) === 0) tool = 'hand';
             }
         } else if (withTool === 'fertiliser') {
@@ -461,10 +467,33 @@
         return `You have no ${seedCalled(seed)} seeds. ${how}`;
     }
 
+    /**
+     * The top left tile a giant sprinkler gets when it's put down on that one: the tapped tile, or one further left or up when
+     * only that has room for all of it, as by the edges of the farm.
+     */
+    function giantSpot(tile) {
+        const spots = [[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([cols, rows]) => R.beside(state, tile, cols, rows))
+            .filter((n) => n !== -1 && !R.under(state, n, 'giantSprinkler').includes(-1));
+        return spots.find((n) => R.hasRoom(state, n, 'giantSprinkler')) ?? spots[0];
+    }
+
+    /** The top left tile of the giant sprinkler under the mouse, or of where the one in the hand would go. -1 when it's neither. */
+    function squareAt(tile) {
+        if (tile === -1 || isPlanning) return -1;
+        if (state.tiles[tile].giantSprinkler) return R.cornerOf(state, tile);
+        return tool === 'giantSprinkler' && !R.isTaken(state.tiles[tile]) ? giantSpot(tile) : -1;
+    }
+
     /** The tiles the tool would work on from that one: all around a sprinkler, a scarecrow's range, or the big can's three in a row. */
     function areaOf(tile) {
         if (tile === -1 || isPlanning || !scene.canReach(tile)) return [];
         const around = (range) => Array.from({ length: (2 * range + 1) ** 2 }, (_, n) => [n % (2 * range + 1) - range, Math.floor(n / (2 * range + 1)) - range]);
+        const square = squareAt(tile);
+        if (square !== -1) { // the 8x8 around it without the corners, as giantSprinkled() in farmRules.js
+            const far = (n) => n === -3 || n === 4;
+            const spots = Array.from({ length: 64 }, (_, n) => [n % 8 - 3, Math.floor(n / 8) - 3]).filter(([cols, rows]) => !far(cols) || !far(rows));
+            return spots.map(([cols, rows]) => R.beside(state, square, cols, rows)).filter((n) => n !== -1);
+        }
         const { sprinkler, scarecrow } = state.tiles[tile];
         let reach = [];
         if (scarecrow || (tool === 'scarecrow' && !sprinkler)) reach = around(CONFIG.scarecrowRange);
@@ -649,6 +678,7 @@
         if (tool === 'can') return tilled;
         if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
         if (tool === 'shovel') return isTaken || crop !== null || sick;
+        if (tool === 'giantSprinkler') return R.hasRoom(state, giantSpot(tile), tool);
         if (PLACED.includes(tool)) return !isTaken && crop === null && !sick;
         return dragged(tile) !== null; // the Omni-tool and the fertiliser
     }
@@ -850,13 +880,13 @@
         }
     }
 
-    /** Its button, with what's in the hand or how many there are to put down in all, and the cards in its row. */
+    /** Its button, with what's in the hand (only "Giant" for the giant sprinkler, so it fits) or how many there are to put down in all, and the cards in its row. */
     function renderBuild() {
         const left = buildsLeft();
         const isBuilding = PLACED.includes(tool);
         setPicture(buildButton, isBuilding ? tool : 'build');
         const count = (isBuilding ? [tool] : left).reduce((sum, id) => sum + R.spare(state, id), 0);
-        put('building', `${isBuilding ? SHOP[tool].name : 'Build'}${count ? ` (${number(count)})` : ''}`);
+        put('building', `${tool === 'giantSprinkler' ? 'Giant' : isBuilding ? SHOP[tool].name : 'Build'}${count ? ` (${number(count)})` : ''}`);
         buildButton.classList.toggle('is-used', isBuilding);
         find('build-empty').hidden = left.length > 0;
         find('builds').hidden = left.length === 0;
@@ -1659,7 +1689,7 @@
     function describePlan(tile) {
         const { planCrop, planFed, replant, refeed, avoid } = state.tiles[tile];
         const taken = PLACED.find((id) => state.tiles[tile][id]);
-        if (taken) return `A ${taken} stands here, so the drones leave this tile alone.`;
+        if (taken) return `A ${placedName(taken)} stands here, so the drones leave this tile alone.`;
         const names = (crop, fed) => LIST.format([crop ? seedCalled(crop) : '', fed ? FERTILISERS[fed].name : ''].filter(Boolean));
         const planned = names(planCrop, planFed);
         const byHand = names(planCrop ? null : replant, planFed ? null : refeed);
@@ -2296,9 +2326,9 @@
         const parts = [
             plural(R.sumOf(state.seeds), 'seed'),
             `${number(R.sumOf(state.fertilisers))} fertiliser`, // "fertiliser" for one and many, as everywhere on the page
-            ...spares.map((id) => plural(R.spare(state, id), id)),
+            ...spares.map((id) => plural(R.spare(state, id), placedName(id))),
         ].filter(Boolean);
-        let more = spares.length ? ` The ${spares.map((id) => `${id}s`).join(' and ')} are the ones you haven't put down.` : '';
+        let more = spares.length ? ` The ${LIST.format(spares.map((id) => `${placedName(id)}s`))} are the ones you haven't put down.` : '';
         if (count >= cap) more = ' It\'s full: plant or use some, or throw some out, before you buy more.';
         put('barn-text', `${LIST.format(parts)}.${more}`);
     }
@@ -2357,14 +2387,14 @@
 
     const THROWS = [1, 10, 'all']; // how many each button throws out
 
-    /** How many of a seed, a fertiliser, "sprinkler" or "scarecrow" there are in the barn. */
+    /** How many of a seed, a fertiliser or something in PLACED there are in the barn. */
     const inBarn = (id) => (PLACED.includes(id) ? R.spare(state, id) : (isSeed(id) ? state.seeds : state.fertilisers)[id] ?? 0);
 
     /** What there is any of: the seeds and the fertiliser in the order of the Shop, then the sprinklers and the scarecrows. */
     const throwable = () => [...Object.keys(CROPS), ...strainIds(), ...Object.keys(FERTILISERS), ...PLACED].filter((id) => inBarn(id) > 0);
 
     /** "10 wheat seeds", "10 Quick Grow" or "10 sprinklers", for the message and screen readers. */
-    const throwName = (id, count) => (PLACED.includes(id) ? plural(count, id) : isSeed(id) ? plural(count, `${seedCalled(id)} seed`) : `${number(count)} ${FERTILISERS[id].name}`);
+    const throwName = (id, count) => (PLACED.includes(id) ? plural(count, placedName(id)) : isSeed(id) ? plural(count, `${seedCalled(id)} seed`) : `${number(count)} ${FERTILISERS[id].name}`);
 
     function throwOut(id, count) {
         if (act('j', id, count)) say(`You threw out ${throwName(id, count)}.`);
@@ -2596,6 +2626,7 @@
         if (tool === 'sprinkler') {
             return { text: 'Tap the tile to put the sprinkler on. It keeps the 8 tiles around it wet.', tile: isNew ? bestForSprinkler() : -1 };
         }
+        if (tool === 'giantSprinkler') return { text: 'Tap where to put the giant sprinkler. It takes up 2×2 tiles and keeps the ones up to 3 away wet, except in the corners.' };
         if (tool === 'scarecrow') return { text: `Tap the tile to put the scarecrow on. Half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it.` };
         if (state.sickAt > 0) { // the longer it's left, the more there is to dig up
             const sick = state.tiles.filter((tile) => tile?.sick).length;
@@ -3055,7 +3086,7 @@
             const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
-            scene.draw(state, now, { hover: tile, area: areaOf(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan });
+            scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan });
         }
         if (time - rendered > RENDER_MS) {
             rendered = time;

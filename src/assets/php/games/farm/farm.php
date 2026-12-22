@@ -135,6 +135,16 @@ const HBHUB_FARM_SHOP = [
     'truck' => ['name' => 'Truck', 'text' => 'Opens Contracts: the factories order crops from you and pay extra for them', 'costs' => [5000]],
     'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertiliser by itself, every time the market moves', 'costs' => [8000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
+    // 64 of them, about as many as it takes to water a 60x60 farm, each round(20000 * 1.15^n). First picks, not tuned
+    // with the sim: from the 12th sprinkler on, seven more of those cost less and water as many tiles, but take up seven, not four
+    'giantSprinkler' => ['name' => 'Giant Sprinkler', 'text' => 'Keeps 56 tiles wet: 3 out on each side, but not the corners. Takes up 2×2 tiles', 'costs' => [
+        20000, 23000, 26450, 30417, 34980, 40227, 46261, 53200, 61180, 70358, 80911, 93048, 107005, 123056, 141514,
+        162741, 187152, 215225, 247509, 284635, 327331, 376430, 432895, 497829, 572504, 658379, 757136, 870706,
+        1001312, 1151509, 1324235, 1522871, 1751301, 2013997, 2316096, 2663510, 3063037, 3522493, 4050866, 4658496,
+        5357271, 6160862, 7084991, 8147739, 9369900, 10775385, 12391693, 14250447, 16388014, 18846216, 21673149,
+        24924121, 28662739, 32962150, 37906473, 43592444, 50131310, 57651007, 66298658, 76243456, 87679975, 100831971,
+        115956767, 133350282,
+    ]],
     // Opens HBHUB_FARM_PURGE. Not a goal, as it's no use without a Fertiliser Drone
     'purgeTank' => ['name' => 'Purge Tank', 'text' => 'Your Fertiliser Drones can stop a sickness with Purge Powder, which the Shop then sells', 'costs' => [10000]],
     // The DNA Lab below. Not a goal, like the truck and the Auto Trader
@@ -222,8 +232,8 @@ const HBHUB_FARM_FAIL_KINDS = ['wilted' => 35, 'stunted' => 30, 'wild' => 20, 's
 const HBHUB_FARM_STUNTED_HARVEST = 500;
 const HBHUB_FARM_STRAINS_MOST = 8; // the most strains one player can have at a time
 
-// What the shop sells that's put down on a tile (the move "s"), and has its id on that tile. The ones not put down are in the barn
-const HBHUB_FARM_PLACED = ['sprinkler', 'scarecrow'];
+// What the shop sells that's put down on a tile (the move "s"), and has its id on that tile (a giant sprinkler on its 2x2 tiles). The ones not put down are in the barn
+const HBHUB_FARM_PLACED = ['sprinkler', 'giantSprinkler', 'scarecrow'];
 
 // The drones the Shop sells, in the order they open in. Drones work by themselves, on their own, every `every` ms: from the
 // tile they're on, through the tiles in order, each does the first of its jobs a tile needs. jobs: h harvests a ripe crop
@@ -344,7 +354,7 @@ const HBHUB_FARM_REPUTATION_PAY = 700;
 // rest of More Land, up to 60x60, and of the Bigger Silo, the cheapest first (hbHubFarmGoals()).
 const HBHUB_FARM_GOALS = [
     ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['arms', 1], ['scarecrow', 1], ['silo', 1], ['sprinkler', 2],
-    ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['silo', 2], ['land', 6],
+    ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['silo', 2], ['land', 6], ['giantSprinkler', 1],
     ['land', 7], ['land', 8], ['silo', 3], ['land', 9], ['land', 10], ['land', 11], ['land', 12], ['silo', 4], ['land', 13], ['land', 14],
 ];
 
@@ -829,7 +839,7 @@ function hbHubFarmRoll(int $seed, int $counter, int $salt, int $below): int
 
 function hbHubFarmNewTile(): array
 {
-    return ['tilled' => false, 'sprinkler' => false, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'sick' => false, 'dying' => 0, 'dna' => null];
+    return ['tilled' => false, 'sprinkler' => false, 'giantSprinkler' => 0, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'sick' => false, 'dying' => 0, 'dna' => null];
 }
 
 /**
@@ -870,7 +880,7 @@ function hbHubFarmBeside(array $state, int $i, int $cols, int $rows): int
 }
 
 /**
- * Whether one of the 8 tiles around tile $i has a sprinkler.
+ * Whether one of the 8 tiles around tile $i has a sprinkler, or a giant one reaches it.
  */
 function hbHubFarmSprinkled(array $state, int $i): bool
 {
@@ -885,23 +895,86 @@ function hbHubFarmSprinkled(array $state, int $i): bool
             }
         }
     }
+    return hbHubFarmGiantSprinkled($state, $i);
+}
+
+/**
+ * Whether a giant sprinkler reaches tile $i: it waters the 8x8 tiles with itself in the middle, but not the four in the
+ * corners. As it's 2x2, looking at every second tile finds each one that's close enough once. The tiles furthest out to a
+ * corner only find one that has tile $i in its own corner when it's the part of it closest to tile $i.
+ */
+function hbHubFarmGiantSprinkled(array $state, int $i): bool
+{
+    if (hbHubFarmHas($state, 'giantSprinkler') === 0) {
+        return false;
+    }
+    $col = $i % HBHUB_FARM_STRIDE;
+    $row = intdiv($i, HBHUB_FARM_STRIDE);
+    $tiles = $state['tiles'];
+    foreach ([-3, -1, 1, 3] as $rows) {
+        foreach ([-3, -1, 1, 3] as $cols) {
+            if ($col + $cols < 0 || $col + $cols >= HBHUB_FARM_STRIDE) {
+                continue;
+            }
+            $part = $tiles[($row + $rows) * HBHUB_FARM_STRIDE + $col + $cols]['giantSprinkler'] ?? 0;
+            if ($part === 0) {
+                continue;
+            }
+            $closest = ($rows < 0 ? 3 : 1) + ($cols < 0 ? 1 : 0);
+            if ($rows * $cols % 9 !== 0 || $part !== $closest) {
+                return true;
+            }
+        }
+    }
     return false;
 }
 
 /**
- * Whether a sprinkler or a scarecrow stands on that tile.
+ * Whether a sprinkler, a giant one or a scarecrow stands on that tile.
  */
 function hbHubFarmIsTaken(array $tile): bool
 {
-    return $tile['sprinkler'] || $tile['scarecrow'];
+    return $tile['sprinkler'] || $tile['scarecrow'] || $tile['giantSprinkler'] > 0;
 }
 
 /**
- * How many sprinklers or scarecrows ($id, one of HBHUB_FARM_PLACED) have been bought but not put down.
+ * The tiles it ($id, one of HBHUB_FARM_PLACED) stands on with tile $i as its top left one: just that one, or a giant
+ * sprinkler's four. -1 for one outside the patch.
+ */
+function hbHubFarmUnder(array $state, int $i, string $id): array
+{
+    $spots = $id === 'giantSprinkler' ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0]];
+    return array_map(static fn (array $spot): int => hbHubFarmBeside($state, $i, $spot[0], $spot[1]), $spots);
+}
+
+/**
+ * Whether there's nothing in the way for it there.
+ */
+function hbHubFarmHasRoom(array $state, int $i, string $id): bool
+{
+    foreach (hbHubFarmUnder($state, $i, $id) as $n) {
+        if ($n === -1 || hbHubFarmIsTaken($state['tiles'][$n]) || $state['tiles'][$n]['crop'] !== null) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * The top left tile of the giant sprinkler on tile $i, or tile $i itself without one.
+ */
+function hbHubFarmCornerOf(array $state, int $i): int
+{
+    $part = max(0, $state['tiles'][$i]['giantSprinkler'] - 1);
+    return $i - $part % 2 - intdiv($part, 2) * HBHUB_FARM_STRIDE;
+}
+
+/**
+ * How many sprinklers, giant ones or scarecrows ($id, one of HBHUB_FARM_PLACED) have been bought but not put down.
  */
 function hbHubFarmSpare(array $state, string $id): int
 {
-    return hbHubFarmHas($state, $id) - count(array_filter($state['tiles'], static fn (?array $tile): bool => $tile[$id] ?? false));
+    return hbHubFarmHas($state, $id) - count(array_filter($state['tiles'], static fn (?array $tile): bool => (int) ($tile[$id] ?? 0) === 1)); // true, or a giant one's first tile
 }
 
 // ----- Growing (see "Growing" in farmRules.js)
@@ -2900,7 +2973,9 @@ function hbHubFarmMoveDig(array &$state, int $i): ?string
     foreach (HBHUB_FARM_PLACED as $id) {
         if ($tile[$id] ?? false) {
             hbHubFarmSettleAll($state);
-            $state['tiles'][$i][$id] = false;
+            foreach (hbHubFarmUnder($state, hbHubFarmCornerOf($state, $i), $id) as $n) {
+                $state['tiles'][$n][$id] = hbHubFarmNewTile()[$id];
+            }
             return null;
         }
     }
@@ -2956,27 +3031,37 @@ function hbHubFarmMovePullWeeds(array &$state, int $i): ?string
 }
 
 /**
- * ["s", tile, "scarecrow"]: put a scarecrow there, or a sprinkler without a name. Fertiliser in the soil is lost.
+ * ["s", tile, "scarecrow" or "giantSprinkler"]: put one there, or a sprinkler without a name. A giant sprinkler gets that
+ * tile as its top left one. Fertiliser in the soil is lost.
  */
 function hbHubFarmMovePlace(array &$state, int $i, mixed $id): ?string
 {
-    $tile = $state['tiles'][$i] ?? null;
     $what = $id ?? 'sprinkler';
-    if (!in_array($what, HBHUB_FARM_PLACED, true) || $tile === null || hbHubFarmIsTaken($tile) || $tile['crop'] !== null || hbHubFarmSpare($state, $what) < 1) {
+    if (!in_array($what, HBHUB_FARM_PLACED, true) || hbHubFarmSpare($state, $what) < 1) {
         return 'cantPlace';
     }
-    if ($tile['sick']) {
-        return 'isSick';
+    if (!hbHubFarmHasRoom($state, $i, $what)) {
+        return $what === 'giantSprinkler' ? 'noRoom' : 'cantPlace';
     }
-    if (hbHubFarmIsDying($tile, $state['time'])) {
-        return 'isDying';
+    $tiles = hbHubFarmUnder($state, $i, $what);
+    foreach ($tiles as $n) {
+        if ($state['tiles'][$n]['sick']) {
+            return 'isSick';
+        }
+    }
+    foreach ($tiles as $n) {
+        if (hbHubFarmIsDying($state['tiles'][$n], $state['time'])) {
+            return 'isDying';
+        }
     }
     hbHubFarmSettleAll($state);
-    $state['tiles'][$i][$what] = true;
-    $state['tiles'][$i]['tilled'] = false;
-    $state['tiles'][$i]['fed'] = null;
-    $state['tiles'][$i]['replant'] = null;
-    $state['tiles'][$i]['refeed'] = null;
+    foreach ($tiles as $part => $n) {
+        $state['tiles'][$n][$what] = $what === 'giantSprinkler' ? $part + 1 : true;
+        $state['tiles'][$n]['tilled'] = false;
+        $state['tiles'][$n]['fed'] = null;
+        $state['tiles'][$n]['replant'] = null;
+        $state['tiles'][$n]['refeed'] = null;
+    }
     return null;
 }
 
@@ -3073,7 +3158,7 @@ function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?st
 }
 
 /**
- * ["j", seed, fertiliser, "sprinkler" or "scarecrow", how many]: throw that many of it out of the barn, to make room.
+ * ["j", seed, fertiliser, "sprinkler", "giantSprinkler" or "scarecrow", how many]: throw that many of it out of the barn, to make room.
  * Nothing comes back for it. Only sprinklers and scarecrows not put down can go, and they count as never bought, so the
  * next one costs what they did.
  */

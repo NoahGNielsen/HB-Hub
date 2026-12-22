@@ -9,14 +9,15 @@
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
 //   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, dna}. crop is an id or null, left how many
+//   {tilled, sprinkler, giantSprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, dna}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
 //   replant the seed (a crop's or a strain's id) the player last planted there, which the drones plant again, or null, refeed the same for the
 //   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
 //   the kinds of drones that don't work there, [] for none (see "The drone plan"), and weeds and weedsAt whether
 //   and when weeds come up around the crop (see "Weeds"), sick whether it's sick and dying until when Purge
 //   Powder is killing what's there, or 0 (see "Sickness"), and dna what the DNA
-//   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed} (see "The DNA Lab")
+//   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed} (see "The DNA Lab"). giantSprinkler is 0,
+//   or which of the giant sprinkler's four tiles it is (see under())
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
 //   many crops have started growing, which the weeds' luck is worked out from
@@ -127,7 +128,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, dna: null });
+        const newTile = () => ({ tilled: false, sprinkler: false, giantSprinkler: 0, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, dna: null });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -148,7 +149,7 @@
             return s.tiles[row * STRIDE + col] ? row * STRIDE + col : -1;
         }
 
-        /** Whether one of the 8 tiles around tile i has a sprinkler. */
+        /** Whether one of the 8 tiles around tile i has a sprinkler, or a giant one reaches it. */
         function sprinkled(s, i) {
             const col = i % STRIDE;
             const row = Math.floor(i / STRIDE);
@@ -156,6 +157,27 @@
             for (let other = Math.max(0, row - 1); other <= bottom; other++) {
                 for (let n = other * STRIDE + left; n <= other * STRIDE + right; n++) {
                     if (n !== i && s.tiles[n]?.sprinkler) return true;
+                }
+            }
+            return giantSprinkled(s, i);
+        }
+
+        /**
+         * Whether a giant sprinkler reaches tile i: it waters the 8x8 tiles with itself in the middle, but not the four in the
+         * corners. As it's 2x2, looking at every second tile finds each one that's close enough once. The tiles furthest out to
+         * a corner only find one that has tile i in its own corner when it's the part of it closest to tile i.
+         */
+        function giantSprinkled(s, i) {
+            if (!has(s, 'giantSprinkler')) return false;
+            const col = i % STRIDE;
+            const row = Math.floor(i / STRIDE);
+            for (const rows of [-3, -1, 1, 3]) {
+                for (const cols of [-3, -1, 1, 3]) {
+                    if (col + cols < 0 || col + cols >= STRIDE) continue;
+                    const part = s.tiles[(row + rows) * STRIDE + col + cols]?.giantSprinkler;
+                    if (!part) continue;
+                    const closest = (rows < 0 ? 3 : 1) + (cols < 0 ? 1 : 0);
+                    if (rows * cols % 9 !== 0 || part !== closest) return true;
                 }
             }
             return false;
@@ -166,13 +188,26 @@
 
         const isWet = (s, i, at) => s.tiles[i].wetUntil > at || fed(s.tiles[i], 'wet') > 0 || sprinkled(s, i);
 
-        // What's bought in the shop and put down on a tile (CONFIG.placed): the sprinkler and the scarecrow. Each has its id
-        // on the tile it stands on, and nothing else can be done there until the shovel takes it back
+        // What's bought in the shop and put down on a tile (CONFIG.placed): the sprinklers and the scarecrow. Each has its id
+        // on the tile it stands on, and nothing else can be done there until the shovel takes it back. A giant sprinkler stands
+        // on 2x2 tiles, which have a number each instead: 1 and 2, and 3 and 4 in the row under them
 
-        const isTaken = (tile) => tile.sprinkler || tile.scarecrow;
+        const isTaken = (tile) => tile.sprinkler || tile.scarecrow || tile.giantSprinkler > 0;
 
-        /** How many sprinklers or scarecrows (id) have been bought but not put down. */
-        const spare = (s, id) => has(s, id) - s.tiles.filter((tile) => tile?.[id]).length;
+        /** How many sprinklers, giant ones or scarecrows (id) have been bought but not put down. */
+        const spare = (s, id) => has(s, id) - s.tiles.filter((tile) => Number(tile?.[id]) === 1).length; // true, or a giant one's first tile
+
+        /** The tiles it stands on with tile i as its top left one: just that one, or a giant sprinkler's four. -1 for one outside the patch. */
+        const under = (s, i, id) => (id === 'giantSprinkler' ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0]]).map(([cols, rows]) => beside(s, i, cols, rows));
+
+        /** Whether there's nothing in the way for it there. */
+        const hasRoom = (s, i, id) => under(s, i, id).every((n) => n !== -1 && !isTaken(s.tiles[n]) && s.tiles[n].crop === null);
+
+        /** The top left tile of the giant sprinkler on tile i, or tile i itself without one. */
+        function cornerOf(s, i) {
+            const part = Math.max(0, s.tiles[i].giantSprinkler - 1);
+            return i - part % 2 - Math.floor(part / 2) * STRIDE;
+        }
 
         // ----- Growing. A crop grows by 1 each ms, by 1 more while it's wet, by GROWTH_EXTRA more during a growth boost, by
         // sunSpeed more in the sun (see "Weather") and by what a fertiliser for it gives, and is ripe at twice its growing time (so in that time when it's wet). A tile only keeps how far it was
@@ -1566,8 +1601,9 @@
                 const took = CONFIG.placed.find((id) => tile?.[id]);
                 if (took) {
                     settleAll(s);
-                    tile[took] = false;
-                    return { took };
+                    const tiles = under(s, cornerOf(s, i), took);
+                    for (const n of tiles) s.tiles[n][took] = newTile()[took];
+                    return { took, tiles };
                 }
                 if (!tile || (tile.crop === null && !tile.sick)) return no('cantDig');
                 if (isDying(tile, s.time)) return no('isDying');
@@ -1605,20 +1641,25 @@
                 return {};
             },
 
-            // ["s", tile, "scarecrow"]: put a scarecrow there, or a sprinkler without a name. Fertiliser in the soil is lost
+            // ["s", tile, "scarecrow" or "giantSprinkler"]: put one there, or a sprinkler without a name. A giant sprinkler gets
+            // that tile as its top left one. Fertiliser in the soil is lost
             s(s, i, id = null) {
-                const tile = s.tiles[i];
                 const what = id ?? 'sprinkler';
-                if (!CONFIG.placed.includes(what) || !tile || isTaken(tile) || tile.crop !== null || spare(s, what) < 1) return no('cantPlace');
-                if (tile.sick) return no('isSick');
-                if (isDying(tile, s.time)) return no('isDying');
+                if (!CONFIG.placed.includes(what) || spare(s, what) < 1) return no('cantPlace');
+                if (!hasRoom(s, i, what)) return no(what === 'giantSprinkler' ? 'noRoom' : 'cantPlace');
+                const tiles = under(s, i, what);
+                if (tiles.some((n) => s.tiles[n].sick)) return no('isSick');
+                if (tiles.some((n) => isDying(s.tiles[n], s.time))) return no('isDying');
                 settleAll(s);
-                tile[what] = true;
-                tile.tilled = false;
-                tile.fed = null;
-                tile.replant = null;
-                tile.refeed = null;
-                return {};
+                tiles.forEach((n, part) => {
+                    const tile = s.tiles[n];
+                    tile[what] = what === 'giantSprinkler' ? part + 1 : true;
+                    tile.tilled = false;
+                    tile.fed = null;
+                    tile.replant = null;
+                    tile.refeed = null;
+                });
+                return { tiles };
             },
 
             // ["f", tile, fertiliser]: put one on it, which can make it sick. The Fertiliser Drone puts the same one there again
@@ -1665,7 +1706,7 @@
                 return { coins: -price * count };
             },
 
-            // ["j", seed, fertiliser, "sprinkler" or "scarecrow", how many]: throw that many of it out of the barn, to make
+            // ["j", seed, fertiliser, "sprinkler", "giantSprinkler" or "scarecrow", how many]: throw that many of it out of the barn, to make
             // room. Nothing comes back for it. Only sprinklers and scarecrows not put down can go, and they count as never
             // bought, so the next one costs what they did
             j(s, id, count) {
@@ -2050,7 +2091,7 @@
 
         return {
             newState, advance, apply, pack, replay, random,
-            has, size, beside, sprinkled, isWet, isTaken, spare,
+            has, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
             needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, hasWeeds, hasCrow, crowCoins, cropFor, fertiliserFor, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
