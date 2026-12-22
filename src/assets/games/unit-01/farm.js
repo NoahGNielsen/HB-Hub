@@ -18,13 +18,13 @@
 // The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and in android view
 // only the tiles close to it can be worked on. In drone view the same keys move the camera instead. That's only checked here: the server isn't told where the android is.
 //
-// With a drone, the Drone plan button swaps the tools and the seeds for the plan's brushes, and a drag on the canvas then marks
+// With a drone, the Drone plan button swaps the tools for the plan's brushes, and a drag on the canvas then marks
 // an area of tiles for the drones instead of working on them (see "The drone plan").
 //
 // The farm fills the page and the buttons are on top of it (data-farm-hud), so the camera looks at the part they leave open
 // (sizePicture()).
 //
-// What the player is told goes in three places: the line over the seeds (data-farm-note) says what just happened, what's on
+// What the player is told goes in three places: the line over the tools (data-farm-note) says what just happened, what's on
 // a tile and what to do next (see "Tips"), the site's .toast at the top of the farm what's worth more than that (a golden crop, a
 // new crop or drone, welcome back and what the drones did meanwhile), and the line on the picture (data-farm-status) only that the loading or saving has trouble.
 (() => {
@@ -142,7 +142,7 @@
         cantBuyFarm: 'That farm is yours already.',
     };
 
-    /** Says it on the line over the seeds, for a few seconds. */
+    /** Says it on the line over the tools, for a few seconds. */
     function say(text) {
         message = { text, until: clock() + MESSAGE_MS };
     }
@@ -686,6 +686,7 @@
 
     function setTool(name) {
         setPlanning(false); // it's there to be used
+        openSeeds(false);
         tool = name;
         if (['can', 'shovel', 'weeder', 'fertiliser'].includes(name)) openTip(name);
         render();
@@ -708,6 +709,45 @@
             if (button.dataset.farmTool === 'sprinkler') button.hidden = spare === 0;
         }
         put('spare', String(spare));
+        renderHeld();
+    }
+
+    // The seeds and the fertiliser are only shown while choosing one: the last button by the tools says which is in use, and
+    // opens the row with all of them over it. Choosing one closes it again, and so does anything else that's pressed
+
+    const seedRow = find('seed-row');
+    const seedsButton = find('seeds-open');
+
+    function openSeeds(isOpen) {
+        if (seedRow.hidden !== isOpen) return;
+        const hadFocus = seedRow.contains(document.activeElement);
+        seedRow.hidden = !isOpen;
+        seedsButton.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) seedRow.querySelector('[aria-pressed="true"]')?.focus(); // which also scrolls the row to it
+        else if (hadFocus) seedsButton.focus({ preventScroll: true }); // the card that was pressed is gone
+    }
+
+    seedsButton.addEventListener('click', () => openSeeds(seedRow.hidden));
+    const isChoosing = (element) => seedRow.contains(element) || seedsButton.contains(element);
+    document.addEventListener('pointerdown', (event) => {
+        if (!isChoosing(event.target)) openSeeds(false);
+    });
+    seedRow.addEventListener('focusout', (event) => {
+        if (event.relatedTarget && !isChoosing(event.relatedTarget)) openSeeds(false); // tabbed or walked away from it
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !document.querySelector('dialog[open]')) openSeeds(false);
+    });
+
+    /** The button that opens them: what's planted now, or the fertiliser when that's in the hand, and how many there are left. */
+    function renderHeld() {
+        const isFed = tool === 'fertiliser';
+        const picture = `${root.dataset.icons}#${isFed ? fertiliser : CROPS[seed].icon ?? seed}`;
+        const use = seedsButton.querySelector('use');
+        if (use.getAttribute('href') !== picture) use.setAttribute('href', picture);
+        const count = (isFed ? state.fertilisers[fertiliser] : state.seeds[seed]) ?? 0;
+        put('held', `${isFed ? FERTILISERS[fertiliser].name : CROPS[seed].name} (${number(count)})`);
+        seedsButton.classList.toggle('is-used', isFed); // no tool is, then
     }
 
     // ----- Lists of buttons: the seeds, the fertiliser, their shops, the silo and the shop. The buttons stay the same ones while the list changes, so
@@ -825,7 +865,7 @@
             setTool('hand');
         }), (button, id) => {
             button.dataset.farmHint = `seed-${id}`;
-            button.setAttribute('aria-pressed', String(seed === id));
+            button.setAttribute('aria-pressed', String(tool !== 'fertiliser' && seed === id));
             write(button, {
                 'farm-seed-name': CROPS[id].name,
                 'farm-seed-hot': hot === id ? 'Hot ×2' : '',
@@ -1211,7 +1251,8 @@
         message.until = 0;
         root.classList.toggle('is-planning', isOn);
         find('plan-open').setAttribute('aria-pressed', String(isOn));
-        for (const name of ['tools', 'seed-row']) find(name).hidden = isOn;
+        openSeeds(false);
+        find('tools').hidden = isOn;
         for (const name of ['plan-tools', 'plan']) find(name).hidden = !isOn;
         if (isOn) {
             tipDone('plan');
@@ -1219,7 +1260,7 @@
             if (fertiliser) brushes.planFed = fertiliser;
         }
         render();
-        sizePicture(); // the brushes may take more room than the seeds
+        sizePicture(); // the brushes take more room than the tools
         scene.fit(state, true, isOn);
     }
 
@@ -1982,7 +2023,7 @@
         });
     }
 
-    /** What to save up for next, at the top of the page with the button that buys it. */
+    /** What to save up for next, over the farm with the button that buys it. */
     function renderGoal() {
         const next = goal();
         find('goal-buy').disabled = !next || state.coins < R.cost(state, next);
@@ -2004,7 +2045,7 @@
 
     find('goal-buy').addEventListener('click', () => buy(goal()));
 
-    // ----- Tips, on the line over the seeds when nothing else is said there. Someone new is taken through the game one step at
+    // ----- Tips, on the line over the tools when nothing else is said there. Someone new is taken through the game one step at
     // a time until their first sprinkler is in the ground, with an arrow over the tile to tap or a ring around the button to
     // press (data-farm-hint). After that, each tool and each thing from the shop has a tip the first time, which stays until
     // it has been used. They can be turned off under Settings, apart from what to do with a full silo and a sprinkler
@@ -2162,9 +2203,10 @@
         step = isPlanning ? { text: planHint() } : nextStep();
         if ((step.tile ?? -1) !== -1 && !step.anywhere && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
         put('note', message.until > clock() ? message.text : step.text);
-        for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === step.press);
-        if (pressed === step.press) return;
-        pressed = step.press;
+        const press = seedRow.hidden && step.press?.startsWith('seed-') ? 'seeds' : step.press; // the row has to be opened first
+        for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === press);
+        if (pressed === press) return;
+        pressed = press;
         // It may be further along in a row that scrolls
         root.querySelector('[data-farm-hud] .is-hinted')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
