@@ -5,16 +5,17 @@
 // the functions at the bottom. The game is one plain object, s, made by newState():
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all, which unlocks crops. rest: hundredths of a coin the combo still owes
-// - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop: how many are left to plant}.
+// - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop or strain: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
 //   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick}. crop is an id or null, left how many
+//   {tilled, sprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dna}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
-//   replant the crop the player last planted there, which the drones plant again, or null, refeed the same for the
+//   replant the seed (a crop's or a strain's id) the player last planted there, which the drones plant again, or null, refeed the same for the
 //   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
 //   the kinds of drones that don't work there, [] for none (see "The drone plan"), and weeds and weedsAt whether
-//   and when weeds come up around the crop (see "Weeds"), and sick whether it's sick (see "Sickness")
+//   and when weeds come up around the crop (see "Weeds"), sick whether it's sick (see "Sickness"), and dna what the DNA
+//   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed} (see "The DNA Lab")
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
 //   many crops have started growing, which the weeds' luck is worked out from
@@ -24,6 +25,9 @@
 //   crop (see "Crows")
 // - sickAt: when the sickness spreads next, or 0 while nothing is sick. sickRolls: how many times luck has decided whether
 //   something gets sick, which the next time is worked out from. sickened: how many tiles have got sick (see "Sickness")
+// - strains: the seeds the player made in the DNA Lab, [{id, crop, genes}]. strainsMade: how many there have been, also the
+//   thrown out ones, which the next one's id is made from. failsAt: when a modified crop fails next (or a bit before that,
+//   when it's been harvested since), or 0 for none. failures: {kind: how many have} (see "The DNA Lab")
 // - weatherAt: when the weather is looked at next, sunUntil: until when the sun makes the crops grow faster (see "Weather")
 // - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
 //   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift]}:
@@ -83,6 +87,15 @@
     const SALT_SCARECROW = 24;
     const SALT_SICK_JUMP = 27;
     const SALT_SICK_JUMP_TILE = 28;
+    const SALT_FAILS = 29;
+    const SALT_FAIL_KIND = 30;
+    const SALT_FAIL_WHEN = 31;
+    const SALT_RESIST = 32;
+    const SALT_YIELD = 33;
+    const SALT_STUNTED = 34;
+    const SALT_TASTE = 35;
+    const SALT_CROW_GENE = 36;
+    const SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild (HBHUB_FARM_SURE_WEEDS)
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
     globalThis.hbHubFarmRules = (CONFIG) => {
@@ -90,6 +103,8 @@
         const CROP_IDS = Object.keys(CROPS);
         const FERTILISERS = CONFIG.fertilisers;
         const WEATHER = CONFIG.weather;
+        const GENES = CONFIG.genes;
+        const GENE_IDS = Object.keys(GENES);
         const STRIDE = CONFIG.stride;
 
         // ----- Luck
@@ -110,7 +125,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false });
+        const newTile = () => ({ tilled: false, sprinkler: false, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dna: null });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -164,9 +179,107 @@
         const GROWTH_EXTRA = (CONFIG.goldenGrowth - 1) * 2;
         const needs = (tile) => {
             const crop = CROPS[tile.crop];
-            return 2 * (crop.regrow && tile.left < crop.times ? crop.regrow : crop.grow);
+            return Math.floor(2 * (crop.regrow && tile.left < crop.times ? crop.regrow : crop.grow) * (100 - gene(tile, 'speed')) / 100);
         };
-        const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || fed(s.tiles[i], 'wet') || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil);
+        const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || fed(s.tiles[i], 'wet') || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil + gene(s.tiles[i], 'weather'));
+
+        // ----- The DNA Lab ('lab' in the shop; the numbers are explained at HBHUB_FARM_GENES in farm.php). There the player
+        // makes strains of a crop (the move "lab"): s.strains, each {id, crop, genes}, where genes is {gene: its level}. Each
+        // level uses up some of the genePoints there are for one strain. A strain has seeds of its own, which are bought,
+        // kept, planted, planned and traded by its id as a crop's are by the crop's (seedOf() knows both), and cost more
+        // the more points it has (strainPrice()). What's harvested is the plain crop.
+        //
+        // The crop that grows from one has its genes on the tile (tile.dna), so it stays as it is when its strain is thrown
+        // out. What a gene does is where that's worked out: look for gene(). Most genes also make the strain more unstable:
+        // strainRisk() is the chance in percent that a seed of it fails. That's drawn when it's planted (sow()), with how and
+        // when, and advance() lets it happen at tile.dna.failsAt (failBy()), unless the crop is ripe by then or gone. The
+        // kinds (CONFIG.failKinds), which stay on the tile as dna.failed:
+        // - wilted: it's dead. It can't be harvested and has to be dug up, but it doesn't spread, and the drones plant there
+        //   again after that.
+        // - stunted: it grows on, but gives stuntedHarvest thousandths of the harvest, also when it grows back.
+        // - wild: weeds come up around it and the crops on the 8 tiles around it, at once and whatever their luck was.
+        // - sick: the tile gets sick, and that spreads (see "Sickness"). One that resists it wilts instead.
+
+        /** What the genes of the crop on that tile give of that kind: its level times what each gives, 0 for a plain crop. */
+        const gene = (tile, id) => (tile.dna?.genes[id] ?? 0) * GENES[id].gives;
+
+        /** Whether what's on that tile is dead: it's sick, or a failed crop that has wilted. It doesn't grow and can't be harvested. */
+        const isDead = (tile) => tile.sick || tile.dna?.failed === 'wilted';
+
+        /** How many points those genes use. */
+        const genePoints = (genes) => GENE_IDS.reduce((sum, id) => sum + (genes[id] ?? 0) * GENES[id].points, 0);
+
+        /** The chance in percent that a seed with those genes fails. */
+        const strainRisk = (genes) => Math.max(CONFIG.riskLeast, GENE_IDS.reduce((sum, id) => sum + (genes[id] ?? 0) * GENES[id].risk, CONFIG.riskBase));
+
+        /** What one seed of that crop with those genes costs: more for each point than for the one before, more for a crop that's worth more, and at least a coin for each. */
+        function strainPrice(crop, genes) {
+            const { seed, sells, count: [least, most], times = 0 } = CROPS[crop];
+            const points = genePoints(genes);
+            const worth = sells * Math.floor((least + most) / 2) * (1 + times); // of all it gives before it's gone
+            return seed + Math.max(points, Math.ceil(worth * (CONFIG.genePrice[0] * points + CONFIG.genePrice[1] * points * points) / 1000));
+        }
+
+        /** What that seed is, a crop's or a strain's: {crop, genes (null for a plain one), price}, or null when the player can't have it. */
+        function seedOf(s, id) {
+            if (isKey(CROPS, id)) return isUnlocked(s, id) ? { crop: id, genes: null, price: CROPS[id].seed } : null;
+            const strain = s.strains.find((one) => one.id === id);
+            return strain ? { crop: strain.crop, genes: strain.genes, price: strainPrice(strain.crop, strain.genes) } : null;
+        }
+
+        /** Plants one of the player's seeds on tile i, and draws whether it will fail when it's a strain's. */
+        function sow(s, i, id) {
+            const { crop, genes } = seedOf(s, id);
+            const tile = s.tiles[i];
+            const luck = s.sown;
+            s.seeds[id]--;
+            tile.dna = genes ? { genes: { ...genes }, fails: null, failsAt: 0, failed: null } : null;
+            setCrop(s, i, crop, CROPS[crop].times ?? 0);
+            if (!genes || roll(s.seed, luck, SALT_FAILS, 100) >= strainRisk(genes)) return;
+            const [least, most] = CONFIG.failWhen;
+            let kind = roll(s.seed, luck, SALT_FAIL_KIND, 100);
+            tile.dna.fails = Object.keys(CONFIG.failKinds).find((one) => (kind -= CONFIG.failKinds[one]) < 0);
+            tile.dna.failsAt = s.time + Math.floor(Math.floor(needs(tile) / 2) * (least + roll(s.seed, luck, SALT_FAIL_WHEN, most - least + 1)) / 1000);
+            s.failsAt = s.failsAt === 0 ? tile.dna.failsAt : Math.min(s.failsAt, tile.dna.failsAt);
+        }
+
+        /** At s.failsAt: the crops that fail now do, and s.failsAt moves on to the next one. */
+        function failBy(s) {
+            let next = 0;
+            s.tiles.forEach((tile, i) => {
+                if (!tile?.dna?.fails) return;
+                if (tile.dna.failsAt > s.time) {
+                    next = next === 0 ? tile.dna.failsAt : Math.min(next, tile.dna.failsAt);
+                    return;
+                }
+                const kind = tile.dna.fails;
+                tile.dna.fails = null;
+                if (!tile.sick && !isRipe(s, i, s.time)) fail(s, i, kind);
+            });
+            s.failsAt = next;
+        }
+
+        /** The crop on tile i fails that way now. */
+        function fail(s, i, kind) {
+            const { dna } = s.tiles[i];
+            const resists = kind === 'sick' && roll(s.seed, s.sickRolls++, SALT_RESIST, 100) < gene(s.tiles[i], 'health');
+            const what = resists ? 'wilted' : kind;
+            settle(s, i);
+            dna.failed = what;
+            s.failures[what]++;
+            if (what === 'sick') sicken(s, i);
+            if (what !== 'wild') return;
+            for (const rows of [-1, 0, 1]) {
+                for (const cols of [-1, 0, 1]) {
+                    const n = beside(s, i, cols, rows);
+                    if (n === -1 || s.tiles[n].crop === null || isDead(s.tiles[n]) || hasWeeds(s, n, s.time)) continue;
+                    settle(s, n);
+                    s.tiles[n].weeds = SURE_WEEDS;
+                    s.tiles[n].weedsAt = s.time;
+                }
+            }
+            s.drones.forEach((drone) => wake(drone, s.time + 1)); // there are weeds to pull now
+        }
 
         // ----- Weeds. Each crop that starts growing (planted, or growing back after a harvest) rolls a number from 0 to 99,
         // and weeds come up around it when that's under the chance for its tile: CONFIG.weeds[1] percent with fertiliser on
@@ -178,7 +291,7 @@
         // both settle the crop first, so weedsAt works like the time the soil dries.
 
         /** Whether weeds come up around the crop on that tile, now or later. */
-        const weedsDue = (tile) => tile.crop !== null && !tile.sick && tile.weeds < CONFIG.weeds[tile.fed === null ? 0 : 1];
+        const weedsDue = (tile) => tile.crop !== null && !isDead(tile) && tile.weeds < Math.floor(CONFIG.weeds[tile.fed === null ? 0 : 1] * (100 - gene(tile, 'weeds')) / 100);
 
         /** Whether there are weeds on tile i at that time. */
         const hasWeeds = (s, i, at) => weedsDue(s.tiles[i]) && at >= s.tiles[i].weedsAt;
@@ -186,19 +299,19 @@
         /** Until when the crop on tile i grows as a wet one: until the soil dries, or the weeds come up. */
         const wetGrowthEnd = (s, i) => (weedsDue(s.tiles[i]) ? Math.min(wetEnd(s, i), s.tiles[i].weedsAt) : wetEnd(s, i));
 
-        /** How far the crop on tile i is at that time, up to needs(). A sick one has stopped. */
+        /** How far the crop on tile i is at that time, up to needs(). A sick or wilted one has stopped. */
         function grownAt(s, i, at) {
             const tile = s.tiles[i];
-            if (tile.sick) return tile.grown;
+            if (isDead(tile)) return tile.grown;
             const during = (until) => Math.max(0, Math.min(at, until) - tile.at); // how much of the time since tile.at was before until
             const grown = tile.grown + (1 + fed(tile, 'speed')) * (at - tile.at) + during(wetGrowthEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil) + CONFIG.sunSpeed * during(s.sunUntil);
             return Math.min(needs(tile), grown);
         }
 
-        /** The first ms the crop on tile i is ripe, if nothing changes until then: never for a sick one. */
+        /** The first ms the crop on tile i is ripe, if nothing changes until then: never for a sick or wilted one. */
         function ripeAt(s, i, wet = wetGrowthEnd(s, i)) { // wet: wetGrowthEnd(), when it's known already
             const tile = s.tiles[i];
-            if (tile.sick) return Infinity;
+            if (isDead(tile)) return Infinity;
             let left = needs(tile) - tile.grown;
             let at = tile.at;
             const base = 1 + fed(tile, 'speed');
@@ -212,7 +325,7 @@
             return at;
         }
 
-        const isRipe = (s, i, at) => s.tiles[i].crop !== null && !s.tiles[i].sick && grownAt(s, i, at) >= needs(s.tiles[i]);
+        const isRipe = (s, i, at) => s.tiles[i].crop !== null && !isDead(s.tiles[i]) && grownAt(s, i, at) >= needs(s.tiles[i]);
 
         function settle(s, i) {
             const tile = s.tiles[i];
@@ -223,9 +336,14 @@
 
         const settleAll = (s) => s.tiles.forEach((tile, i) => settle(s, i));
 
-        /** A new crop on the tile, or none. A crop rolls for its weeds (see "Weeds"). */
+        /**
+         * A new crop on the tile, or none. A crop rolls for its weeds (see "Weeds"). One that grows back keeps its genes and
+         * how it failed, but hasn't got anything to fail with any more. sow() is what plants a seed.
+         */
         function setCrop(s, i, crop, left) {
             Object.assign(s.tiles[i], { crop, left, grown: 0, at: s.time, weeds: NO_WEEDS, weedsAt: 0 });
+            if (s.tiles[i].dna) s.tiles[i].dna.fails = null;
+            if (crop === null) s.tiles[i].dna = null;
             if (crop === null) return;
             s.tiles[i].weeds = roll(s.seed, s.sown, SALT_WEEDS, 100);
             s.tiles[i].weedsAt = s.time + Math.floor(needs(s.tiles[i]) / 2 * CONFIG.weedsAfter / 1000);
@@ -241,7 +359,8 @@
         // also a small chance (sickJump, one for the whole field, however much of it is sick) that it jumps to a random tile
         // anywhere on the farm, with a crop or only tilled soil. It never goes away by itself, and the drones leave it alone: only the shovel (the move "d") takes it away, with the crop and its fertiliser.
         // The spreading stands still sickAwayMs after the last move, so a night away doesn't cost the farm, and goes on from
-        // the next one. A drone's bad fertiliser can still make its tile sick meanwhile.
+        // the next one. A drone's bad fertiliser can still make its tile sick meanwhile. A modified crop can also get sick by
+        // failing, and one with the gene for it gets sick less often, whichever way (see "The DNA Lab").
 
         /** Makes tile i sick. A golden crop on it, or on the giant it's part of, is lost. */
         function sicken(s, i) {
@@ -252,9 +371,12 @@
             if (s.sickAt === 0) s.sickAt = s.time + CONFIG.sickSpreadMs; // the first one
         }
 
+        /** That chance of getting sick, for what's on that tile: less when its genes resist it. */
+        const sickChance = (tile, chance) => Math.floor(chance * (100 - gene(tile, 'health')) / 100);
+
         /** Fertiliser was just put on tile i: gives back whether it was bad, and made the tile sick. */
         function spoil(s, i) {
-            const isBad = roll(s.seed, s.sickRolls++, SALT_BAD_FERTILISER, 1000) < CONFIG.sickChance;
+            const isBad = roll(s.seed, s.sickRolls++, SALT_BAD_FERTILISER, 1000) < sickChance(s.tiles[i], CONFIG.sickChance);
             if (isBad) sicken(s, i);
             return isBad;
         }
@@ -268,13 +390,16 @@
             for (const i of sick) {
                 for (const [cols, rows] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
                     const n = beside(s, i, cols, rows);
-                    if (n === -1 || s.tiles[n].crop === null || s.tiles[n].sick) continue;
-                    if (roll(s.seed, s.sickRolls++, SALT_SPREAD, 1000) < CONFIG.sickSpread) sicken(s, n);
+                    if (n === -1 || s.tiles[n].crop === null || isDead(s.tiles[n])) continue;
+                    if (roll(s.seed, s.sickRolls++, SALT_SPREAD, 1000) < sickChance(s.tiles[n], CONFIG.sickSpread)) sicken(s, n);
                 }
             }
             const luck = s.sickRolls++;
-            const well = s.tiles.flatMap((tile, i) => (tile?.tilled && !tile.sick ? [i] : []));
-            if (well.length > 0 && roll(s.seed, luck, SALT_SICK_JUMP, 1000) < CONFIG.sickJump) sicken(s, well[roll(s.seed, luck, SALT_SICK_JUMP_TILE, well.length)]);
+            const well = s.tiles.flatMap((tile, i) => (tile?.tilled && !isDead(tile) ? [i] : []));
+            if (well.length > 0 && roll(s.seed, luck, SALT_SICK_JUMP, 1000) < CONFIG.sickJump) {
+                const n = well[roll(s.seed, luck, SALT_SICK_JUMP_TILE, well.length)];
+                if (roll(s.seed, luck, SALT_RESIST, 100) >= gene(s.tiles[n], 'health')) sicken(s, n);
+            }
             s.sickAt = s.time + CONFIG.sickSpreadMs;
         }
 
@@ -422,7 +547,7 @@
         function goldenCoins(s) {
             let coins = 0;
             for (const tile of s.tiles) {
-                if (!tile || tile.crop === null || tile.sick) continue;
+                if (!tile || tile.crop === null || isDead(tile)) continue;
                 const crop = CROPS[tile.crop];
                 const count = Math.floor((crop.count[0] + crop.count[1]) / 2);
                 coins += Math.floor(crop.sells * count * CONFIG.goldenWorthMs / (crop.regrow ?? crop.grow));
@@ -457,13 +582,14 @@
         // next one is due crowWait after that, whichever way it left. A giant pumpkin is too big for a crow: none land on
         // one, and one sitting on a pumpkin that has become part of a giant since only flies off too (inGiant()).
         //
-        // Two things keep crows away, and each time the next one is due crowWait later, as after any other:
+        // Three things keep crows away, and each time the next one is due crowWait later, as after any other:
         // - A scarecrow: of the crows that would land on a tile up to scarecrowRange tiles from one (isGuarded()),
         //   scarecrowStops in 100 turn back, by luck. More of them close to the same tile don't help more, and a crow that
         //   has landed isn't afraid of one that's put down.
         // - A drone in the air: one that flies within crowScare tiles of the crow scares it off (flew()), on its way to a job
         //   or to and from the barn, where the chargers are. A crow doesn't land that close to one hovering over its last
         //   tile either. The crop is safe, but nobody gets the coins for shooing it.
+        // - The crop itself, when it has the gene for it (see "The DNA Lab"): it turns back as many as a scarecrow, or all.
 
         /** Sets when the next crow is due, counted from that time. */
         function nextCrow(s, from) {
@@ -491,7 +617,8 @@
                 if (at > to) return;
                 const tiles = ripe.filter(([, since]) => since <= at);
                 const tile = tiles[roll(s.seed, s.crows, SALT_CROW_TILE, tiles.length)][0];
-                const turnsBack = isGuarded(s, tile) && roll(s.seed, s.crows, SALT_SCARECROW, 100) < CONFIG.scarecrowStops;
+                const turnsBack = (isGuarded(s, tile) && roll(s.seed, s.crows, SALT_SCARECROW, 100) < CONFIG.scarecrowStops)
+                    || roll(s.seed, s.crows, SALT_CROW_GENE, 100) < gene(s.tiles[tile], 'crows');
                 s.crows++;
                 if (turnsBack) {
                     nextCrow(s, at);
@@ -790,10 +917,10 @@
         // use, so advance() takes the rounds and the drones' turns in the order they happen, and the drones wake when it
         // did something. As it comes with the market's rounds, it stops when the market does, an hour after the last move.
 
-        const KEEPS = [...CROP_IDS, ...Object.keys(FERTILISERS)]; // what it can keep, in the order it buys them
+        const keeps = (s) => [...CROP_IDS, ...s.strains.map(({ id }) => id), ...Object.keys(FERTILISERS)]; // what it can keep, in the order it buys them
 
         /** Whether that seed or fertiliser can be bought now, and so kept by the Auto Trader. */
-        const canKeep = (s, id) => (isKey(CROPS, id) ? isUnlocked(s, id) : isKey(FERTILISERS, id) && isOnSale(s, id));
+        const canKeep = (s, id) => (isKey(FERTILISERS, id) ? isOnSale(s, id) : seedOf(s, id) !== null);
 
         /** The Auto Trader's turn, at s.time: sell, then buy. */
         function trade(s) {
@@ -811,12 +938,12 @@
                     did = true;
                 }
             }
-            for (const id of KEEPS) {
-                const isSeed = isKey(CROPS, id);
+            for (const id of keeps(s)) {
+                const isSeed = !isKey(FERTILISERS, id);
                 const list = isSeed ? s.seeds : s.fertilisers;
                 const missing = (s.keep[id] ?? 0) - (list[id] ?? 0);
                 if (missing < 1 || !canKeep(s, id)) continue;
-                const price = isSeed ? CROPS[id].seed : FERTILISERS[id].price;
+                const price = isSeed ? seedOf(s, id).price : FERTILISERS[id].price;
                 const count = Math.min(price > 0 ? Math.min(missing, Math.floor(s.coins / price)) : missing, barnRoom(s));
                 if (count === 0) continue;
                 s.coins -= price * count;
@@ -947,17 +1074,21 @@
 
         /**
          * Takes the crop on ripe tile i into the silo, and gives back how many it gave. times: how many times as many it
-         * gives (a giant pumpkin's tiles), before the weeds take their part. The combo is the player's, so it's in the move.
+         * gives (a giant pumpkin's tiles), before its genes add to it (see "The DNA Lab"), and being stunted and the weeds take
+         * their part. The combo is the player's, so it's in the move.
          */
         function reap(s, i, times = 1) {
             const tile = s.tiles[i];
             const id = tile.crop;
             const { count: [least, most] } = CROPS[id];
             let count = (least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more')) * times;
+            count = Math.floor((count * (100 + gene(tile, 'yield')) + roll(s.seed, s.harvests, SALT_YIELD, 100)) / 100);
+            if (tile.dna?.failed === 'stunted') count = Math.floor((count * CONFIG.stuntedHarvest + roll(s.seed, s.harvests, SALT_STUNTED, 1000)) / 1000);
+            const isTasty = fed(tile, 'tasty') > 0 || roll(s.seed, s.harvests, SALT_TASTE, 100) < gene(tile, 'taste');
             if (hasWeeds(s, i, s.time)) count = Math.floor((count * CONFIG.weedyHarvest + roll(s.seed, s.harvests, SALT_WEEDY_HARVEST, 1000)) / 1000);
             s.harvests++;
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
-            if (fed(tile, 'tasty')) s.tasty[id] = tasty(s, id) + count;
+            if (isTasty) s.tasty[id] = tasty(s, id) + count;
             harvested(s, i);
             return count;
         }
@@ -1015,9 +1146,9 @@
         // before what the player last planted and put there by hand, and stay until the plan is changed: planting something
         // else, digging or a sprinkler doesn't touch them. A drone whose kind is in avoid never works on that tile, which is
         // a no-work zone for it. Only the drones look at the plan: the player can do anything anywhere. None of them work on
-        // a sick tile (see "Sickness").
+        // a sick tile (see "Sickness") or a wilted crop (see "The DNA Lab").
 
-        const cropFor = (tile) => tile.planCrop ?? tile.replant; // what the drones plant there, or null
+        const cropFor = (tile) => tile.planCrop ?? tile.replant; // the seed the drones plant there (a crop's or a strain's id), or null
         const fertiliserFor = (tile) => tile.planFed ?? tile.refeed; // and what the Fertiliser Drone puts there
 
         /**
@@ -1055,7 +1186,7 @@
          */
         function droneLook(s, kind, i, room, look) {
             const tile = s.tiles[i];
-            if (!tile || isTaken(tile) || tile.sick || tile.avoid.includes(kind)) return Infinity;
+            if (!tile || isTaken(tile) || isDead(tile) || tile.avoid.includes(kind)) return Infinity;
             const { jobs } = CONFIG.drones[kind];
             if (tile.crop === null) {
                 for (const job of jobs) {
@@ -1170,15 +1301,13 @@
                 const tile = s.tiles[i];
                 flew(s, from, spotOf(i));
                 // A giant pumpkin's crop planted or harvested can change which tiles are giants and when they're ready, also on other tiles
-                const isGiant = (job === 'h' || job === 'p') && Boolean(CROPS[job === 'h' ? tile.crop : cropFor(tile)].giant);
+                const isGiant = (job === 'h' || job === 'p') && Boolean(CROPS[job === 'h' ? tile.crop : seedOf(s, cropFor(tile)).crop].giant);
                 if (job === 'h') {
                     gather(s, i);
                 } else if (job === 't') {
                     tile.tilled = true;
                 } else if (job === 'p') {
-                    const id = cropFor(tile);
-                    s.seeds[id]--;
-                    setCrop(s, i, id, CROPS[id].times ?? 0);
+                    sow(s, i, cropFor(tile));
                 } else if (job === 'x') {
                     settle(s, i);
                     tile.weeds = NO_WEEDS;
@@ -1274,6 +1403,7 @@
             const tile = s.tiles[i];
             if (!tile?.tilled) return 'cantFertilise';
             if (tile.sick) return 'isSick';
+            if (isDead(tile)) return 'isWilted';
             if (tile.fed !== null) return 'isFed';
             return isRipe(s, i, s.time) ? 'isRipe' : null;
         }
@@ -1293,15 +1423,13 @@
                 return { tiles };
             },
 
-            // ["p", tile, crop]: plant one of its seeds
+            // ["p", tile, seed]: plant one of that crop's or strain's seeds
             p(s, i, id) {
                 const tile = s.tiles[i];
-                const crop = isKey(CROPS, id) ? CROPS[id] : null;
-                if (!tile || !tile.tilled || tile.crop !== null || !crop || !isUnlocked(s, id)) return no('cantPlant');
+                if (!tile || !tile.tilled || tile.crop !== null || !seedOf(s, id)) return no('cantPlant');
                 if (tile.sick) return no('isSick');
                 if (!hasSeed(s, id)) return no('seeds');
-                s.seeds[id]--;
-                setCrop(s, i, id, crop.times ?? 0);
+                sow(s, i, id);
                 tile.replant = id;
                 return {};
             },
@@ -1343,7 +1471,8 @@
 
             // ["d", tile]: dig up the crop, or take the sprinkler or scarecrow back to put somewhere else (it goes in the barn, also a full
             // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it.
-            // It's also what takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it
+            // It's also what takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it. Digging up a
+            // wilted crop is only clearing up, so there the drones do go on
             d(s, i) {
                 const tile = s.tiles[i];
                 const took = CONFIG.placed.find((id) => tile?.[id]);
@@ -1355,9 +1484,12 @@
                 if (!tile || (tile.crop === null && !tile.sick)) return no('cantDig');
                 if (s.golden?.tile === i) nextGolden(s, s.time);
                 const wasSick = tile.sick;
+                const wasWilted = !wasSick && isDead(tile);
                 setCrop(s, i, null, 0);
-                tile.replant = null;
-                tile.refeed = null;
+                if (!wasWilted) {
+                    tile.replant = null;
+                    tile.refeed = null;
+                }
                 if (wasSick) {
                     tile.sick = false;
                     tile.fed = null;
@@ -1420,10 +1552,10 @@
                 return { coins };
             },
 
-            // ["g", crop, how many]: get that many of its seeds in the Shop, also the free ones
+            // ["g", crop or strain, how many]: get that many of its seeds, in the Shop or the DNA Lab, also the free ones
             g(s, id, count) {
-                const price = isKey(CROPS, id) ? CROPS[id].seed : null;
-                if (price === null || !isUnlocked(s, id) || !Number.isInteger(count) || count < 1 || count > CONFIG.seedsAtOnce) return no('cantBuy');
+                const price = seedOf(s, id)?.price ?? null;
+                if (price === null || !Number.isInteger(count) || count < 1 || count > CONFIG.seedsAtOnce) return no('cantBuy');
                 if (s.coins < price * count) return no('coins');
                 if (count > barnRoom(s)) return no('barnFull');
                 s.coins -= price * count;
@@ -1451,7 +1583,7 @@
                     s.bought[id] -= count;
                     return {};
                 }
-                const list = isKey(CROPS, id) ? s.seeds : isKey(FERTILISERS, id) ? s.fertilisers : null;
+                const list = isKey(FERTILISERS, id) ? s.fertilisers : seedOf(s, id) ? s.seeds : null;
                 if (list === null || !Number.isInteger(count) || count < 1 || count > (list[id] ?? 0)) return no('cantThrow');
                 list[id] -= count;
                 return {};
@@ -1509,15 +1641,46 @@
                 return { coins: -price };
             },
 
+            // ["lab", crop, genes]: make a strain of that crop in the DNA Lab, with those genes ({gene: level}, none of them 0). Its
+            // seeds are bought with "g"
+            lab(s, crop, genes) {
+                if (!has(s, 'lab')) return no('noLab');
+                if (!isKey(CROPS, crop) || !isUnlocked(s, crop) || typeof genes !== 'object' || genes === null || Array.isArray(genes)) return no('cantSplice');
+                const isFine = Object.entries(genes).every(([id, level]) => isKey(GENES, id) && Number.isInteger(level) && level > 0 && level <= GENES[id].most
+                    && !(id === 'weather' && CROPS[crop].noWater)); // it would do nothing for one that needs no water
+                const points = isFine ? genePoints(genes) : 0;
+                if (points < 1 || points > CONFIG.genePoints) return no('cantSplice');
+                if (s.strains.some((one) => one.crop === crop && GENE_IDS.every((id) => (one.genes[id] ?? 0) === (genes[id] ?? 0)))) return no('sameStrain');
+                if (s.strains.length >= CONFIG.strainsMost) return no('labFull');
+                const id = `x${++s.strainsMade}`;
+                s.strains.push({ id, crop, genes: { ...genes } });
+                return { id };
+            },
+
+            // ["bin", strain]: throw out a strain with all of its seeds, for no coins. The ones growing go on, and where the
+            // drones would have planted it, they plant the plain crop
+            bin(s, id) {
+                const strain = s.strains.find((one) => one.id === id);
+                if (!strain) return no('noStrain');
+                s.strains.splice(s.strains.indexOf(strain), 1);
+                delete s.seeds[id];
+                delete s.keep[id];
+                for (const tile of s.tiles) {
+                    if (tile?.replant === id) tile.replant = strain.crop;
+                    if (tile?.planCrop === id) tile.planCrop = strain.crop;
+                }
+                return {};
+            },
+
             // ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan"). what: "planCrop" with a crop
-            // that's open, "planFed" with a fertiliser that's on sale, or "avoid" with a list of the kinds of drones that
+            // that's open or a strain, "planFed" with a fertiliser that's on sale, or "avoid" with a list of the kinds of drones that
             // don't work there. null, or [] for avoid, takes that part of the plan away
             l(s, tiles, what, value = null) {
                 if (!s.drones.length) return no('noDrones');
                 if (!Array.isArray(tiles) || !tiles.length || tiles.length > STRIDE * STRIDE || !tiles.every((i) => Number.isInteger(i) && s.tiles[i])) return no('cantPlan');
                 let plan = value;
                 if (what === 'planCrop') {
-                    if (value !== null && !(isKey(CROPS, value) && isUnlocked(s, value))) return no('cantPlan');
+                    if (value !== null && !seedOf(s, value)) return no('cantPlan');
                 } else if (what === 'planFed') {
                     if (value !== null && !(isKey(FERTILISERS, value) && isOnSale(s, value))) return no('cantPlan');
                 } else if (what === 'avoid' && Array.isArray(value)) {
@@ -1655,6 +1818,7 @@
                 growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
                 crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
                 sickAt: 0, sickRolls: 0, sickened: 0,
+                strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
@@ -1679,11 +1843,11 @@
 
         /**
          * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the crows,
-         * the drones, the market (with the Auto Trader after each round), the weather and a sickness that spreads do. The drones,
-         * the crows, the sickness and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
+         * the drones, the market (with the Auto Trader after each round), the weather, a sickness that spreads and modified crops
+         * that fail do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
          * how fast the crops grow, so they all take turns in the order they happen. A crow lands before anything else
          * happens (that only says where it is, or that it was kept away), and eats the crop at its time like the others. At the
-         * same moment the drones go first, then the crow, the market, the weather and the sickness.
+         * same moment the drones go first, then the crow, the market, the weather, the sickness and the failures.
          */
         function advance(s, to) {
             for (;;) {
@@ -1692,7 +1856,8 @@
                 const roundAt = s.roundAt <= Math.min(to, s.lastAction + CONFIG.marketAwayMs) ? s.roundAt : Infinity;
                 const weatherAt = s.weatherAt <= Math.min(to, s.lastAction + CONFIG.weatherAwayMs) ? s.weatherAt : Infinity;
                 const sickAt = s.sickAt > 0 && s.sickAt <= Math.min(to, s.lastAction + CONFIG.sickAwayMs) ? s.sickAt : Infinity;
-                const next = Math.min(droneAt, roundAt, weatherAt, sickAt);
+                const failsAt = s.failsAt > 0 && s.failsAt <= to ? s.failsAt : Infinity; // also away, as there's only one for each seed planted
+                const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt);
                 crowBy(s, next === Infinity ? to : next);
                 const peckAt = s.crow && s.crow.until <= to ? s.crow.until : Infinity;
                 const at = Math.min(next, peckAt);
@@ -1709,8 +1874,10 @@
                     trade(s);
                 } else if (weatherAt === at) {
                     weatherTurn(s);
-                } else {
+                } else if (sickAt === at) {
                     spread(s);
+                } else {
+                    failBy(s);
                 }
             }
             s.time = Math.max(s.time, to);
@@ -1720,7 +1887,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'lab', 'bin'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -1777,6 +1944,7 @@
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,
+            seedOf, genePoints, strainRisk, strainPrice, isDead,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };

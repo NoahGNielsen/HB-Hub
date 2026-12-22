@@ -68,6 +68,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('trader') ?> Auto Trader</button>
                     <!-- Once the Truck is bought in the shop (renderContracts() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts</button>
+                    <!-- Once the DNA Lab is bought in the shop (renderLab() in farm.js) -->
+                    <button type="button" class="farm-tile" data-farm-open="lab" data-farm-hint="lab" data-farm-lab-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('lab') ?> DNA Lab</button>
                     <!-- Once enough has been earned to buy the other farms (renderBuyout() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('greenAcres') ?> Farms</button>
                     <!-- Once there's a drone (renderDrones() in farm.js) -->
@@ -222,6 +224,54 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <h3>Charging stations</h3>
                         <ul class="farm-shelf" data-farm-shop-chargers></ul>
                     </section>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- Where crops are modified (see "The DNA Lab" in farm.js). Once it's bought in the shop. The same look as the Shop, without its awning -->
+        <dialog class="farm-window farm-lab" data-farm-popup="lab" aria-labelledby="farm-lab-title">
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-lab-title">DNA Lab</h2>
+                    <p class="farm-coins"><span data-farm-lab-coins>0</span> <span class="farm-coins-unit" data-farm-lab-coins-unit>coins</span></p>
+                    <div class="farm-shop-barn">
+                        <?= hbHubFarmIcon('redBarn') ?>
+                        <p>Barn <span class="farm-tile-count" data-farm-lab-barn-count></span></p>
+                        <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-lab-barn-fill></div></div>
+                    </div>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-window-scroll" data-farm-lab-scroll>
+                    <h3>Your strains <span class="farm-tile-count" data-farm-lab-count></span></h3>
+                    <p data-farm-lab-empty>None yet. Make one below, and buy its seeds here.</p>
+                    <ul class="farm-shelf" data-farm-lab-strains></ul>
+                    <h3>Make a new strain</h3>
+                    <p>Making one is free, but its seeds cost more for every point you use. Most genes also make the crop unstable, so more of its seeds fail.</p>
+                    <details class="farm-shop-more">
+                        <summary>When a seed fails</summary>
+                        <p>
+                            It grows for a while first, and then one of four things goes wrong. Of those that fail,
+                            <?= HBHUB_FARM_FAIL_KINDS['wilted'] ?>% wilt and have to be dug up,
+                            <?= HBHUB_FARM_FAIL_KINDS['stunted'] ?>% are stunted and give <?= intdiv(HBHUB_FARM_STUNTED_HARVEST, 10) ?>% of the harvest,
+                            <?= HBHUB_FARM_FAIL_KINDS['wild'] ?>% run wild, so weeds come up around them and the crops next to them, and
+                            <?= HBHUB_FARM_FAIL_KINDS['sick'] ?>% get sick, which spreads.
+                        </p>
+                    </details>
+                    <ul class="farm-fertilisers" aria-label="Crop" data-farm-lab-crops></ul>
+                    <ul class="farm-genes" aria-label="Genes" data-farm-lab-genes></ul>
+                </div>
+                <!-- What the new strain comes to, in sight while its genes are chosen -->
+                <div class="farm-lab-foot">
+                    <div class="farm-lab-points">
+                        <p data-farm-lab-points></p>
+                        <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-lab-points-fill></div></div>
+                    </div>
+                    <p data-farm-lab-risk></p>
+                    <p data-farm-lab-price></p>
+                    <button type="button" class="casino-btn casino-btn-primary" aria-describedby="farm-lab-trouble" data-farm-lab-make disabled>Make strain</button>
+                    <p class="farm-lab-trouble" id="farm-lab-trouble" aria-live="polite" data-farm-lab-trouble></p>
                 </div>
             </div>
         </dialog>

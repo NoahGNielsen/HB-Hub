@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser, and the popups: the Shop, Your drones, the Auto Trader, Contracts, the silo and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser, and the popups: the Shop, the DNA Lab, Your drones, the Auto Trader, Contracts, the silo and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -37,6 +37,7 @@
     const DRONES = CONFIG.drones;
     const CHARGERS = CONFIG.chargers;
     const SHOP = CONFIG.shop;
+    const GENES = CONFIG.genes; // what the DNA Lab can change in a crop
     const PLACED = CONFIG.placed; // what's bought in the shop and put down on a tile with the Build tool, where the one chosen is the tool then
     const R = hbHubFarmRules(CONFIG);
     const find = (name) => root.querySelector(`[data-farm-${name}]`);
@@ -119,6 +120,35 @@
         return [big ? `${big} ${bigName}` : '', small || !big ? `${small} ${smallName}` : ''].filter(Boolean).join(' ');
     }
 
+    // ----- Seeds: a crop's id, or the id of a strain the player made in the DNA Lab (see "The DNA Lab" in farmRules.js).
+    // Everything that's about seeds takes both
+
+    const isCrop = (id) => Object.hasOwn(CROPS, id);
+    const isSeed = (id) => !Object.hasOwn(FERTILISERS, id) && !PLACED.includes(id);
+
+    /** {crop, genes (null for a plain one), price} of that seed, or null when it's gone or not open. */
+    const seedOf = (id) => R.seedOf(state, id);
+
+    const strainIds = () => state.strains.map(({ id }) => id);
+
+    /** "Corn", or "Corn X-3" for the third strain that was made. */
+    const seedName = (id) => (isCrop(id) ? CROPS[id].name : `${CROPS[seedOf(id).crop].name} X-${id.slice(1)}`);
+
+    /** The same in the middle of a sentence: "corn" or "corn X-3". */
+    const seedCalled = (id) => seedName(id).replace(/^\S+/, (word) => word.toLowerCase());
+
+    /** Where that seed is bought. */
+    const seedShop = (id) => (isCrop(id) ? 'the Shop' : 'the DNA Lab');
+
+    /** How long it takes to get ripe while it's wet. */
+    function growTime(id) {
+        const { crop, genes } = seedOf(id);
+        return CROPS[crop].grow * (100 - (genes?.speed ?? 0) * GENES.speed.gives) / 100;
+    }
+
+    /** "Fast Growth 3 and Big Harvest 2" */
+    const genesText = (genes) => LIST.format(Object.keys(GENES).filter((id) => genes[id]).map((id) => `${GENES[id].name} ${genes[id]}`));
+
     // ----- Doing things
 
     const REFUSED = { // why a move couldn't be done (farmRules.js), for the ones worth telling
@@ -133,6 +163,10 @@
         isFed: 'There is fertiliser here already. It works until the harvest.',
         isRipe: 'This crop is ripe, so fertiliser does nothing for it. Harvest it first.',
         isSick: 'This tile is sick. Dig it up with the shovel first.',
+        isWilted: 'This crop has wilted. Dig it up with the shovel first.',
+        sameStrain: 'You have a strain just like that already.',
+        labFull: `The DNA Lab has room for ${CONFIG.strainsMost} strains. Throw one out first.`,
+        noStrain: 'That strain is gone.',
         cantPlace: 'That needs a tile with nothing on it.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
@@ -246,8 +280,8 @@
 
     /** What the hand does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
     function handMove(tile) {
-        const { crop, tilled, sick } = state.tiles[tile];
-        if (sick || R.isTaken(state.tiles[tile])) return null;
+        const { crop, tilled } = state.tiles[tile];
+        if (R.isDead(state.tiles[tile]) || R.isTaken(state.tiles[tile])) return null;
         if (crop !== null) return R.isReady(state, tile, clock()) ? ['h'] : null;
         return tilled ? ['p', seed] : ['t'];
     }
@@ -260,16 +294,18 @@
 
     /** What's on a tile, for a tap the hand can't do anything with and for the arrow keys. */
     function describe(tile) {
-        const { crop, sprinkler, scarecrow, tilled, fed, sick } = state.tiles[tile];
+        const { crop, sprinkler, scarecrow, tilled, fed, sick, dna } = state.tiles[tile];
         if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet. The shovel picks it up again.';
         if (scarecrow) return `A scarecrow: half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it. The shovel picks it up again.`;
         if (sick) {
             return crop === null ? 'Sick soil: nothing can grow here, and it makes the crops next to it sick. Dig it up with the shovel.'
                 : `${CROPS[crop].name}: sick! It can't be harvested, and it makes the crops next to it sick too. Dig it up with the shovel.`;
         }
+        if (R.isDead(state.tiles[tile])) return `Modified ${CROPS[crop].name.toLowerCase()}: it failed and wilted. It can't be harvested, so dig it up with the shovel.`;
         const now = clock();
         const isWet = R.isWet(state, tile, now);
-        const added = fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '';
+        const modified = dna ? ` Modified: ${genesText(dna.genes)}.${dna.failed === 'stunted' ? ' It failed and is stunted, so it only gives half the harvest.' : ''}` : '';
+        const added = (fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '') + modified;
         if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : 'Grass. It can be tilled.';
         if (R.hasCrow(state, tile, now)) return `${CROPS[crop].name}: a crow is about to eat it! Tap it to shoo it away.`;
         if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
@@ -278,12 +314,13 @@
         if (giant) { // the nine of them are one, ripe once all of them are
             const name = `Giant ${CROPS[crop].name.toLowerCase()}`;
             if (giant.some((n) => state.tiles[n].sick)) return `${name}: one of its nine tiles is sick, so it can't be harvested. Dig the sick one up with the shovel.`;
+            if (giant.some((n) => R.isDead(state.tiles[n]))) return `${name}: one of its nine tiles has wilted, so it can't be harvested. Dig the wilted one up with the shovel.`;
             if (R.isReady(state, tile, now)) return `${name}: ripe. Harvest it to get all nine tiles at once, with twice as many from each.${weeds}`;
             const waits = R.isRipe(state, tile, now) ? ' This tile is ripe, and waits for the rest of it.' : '';
             return `${name}: ripe in ${duration(R.readyAt(state, tile) - now)}, once all nine tiles are.${waits}${weeds}${added}`;
         }
         const alone = CROPS[crop].giant ? ` Plant nine of them in a 3×3 square and they grow into a giant one, with twice as many from each tile.` : '';
-        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}${alone}`;
+        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}${modified}${alone}`;
         const isThirsty = !CROPS[crop].noWater && !isWet && !weeds;
         return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It only grows at half speed while it is dry.' : ''}${weeds}${added}${alone}`;
     }
@@ -399,7 +436,7 @@
         if (move[0] === 'p' && !result && !R.hasSeed(state, seed)) say(outOfSeeds());
         if (!result) return;
         // Its card goes away now, but it stays the chosen one, so a drag doesn't go on with another crop
-        if (move[0] === 'p' && !R.hasSeed(state, seed)) say(`That was your last ${CROPS[seed].name.toLowerCase()} seed. Choose another crop, or buy more in the Shop.`);
+        if (move[0] === 'p' && !R.hasSeed(state, seed)) say(`That was your last ${seedCalled(seed)} seed. Choose another crop, or buy more in ${seedShop(seed)}.`);
         scene.work(move[0] === 't' ? 'hoe' : 'hand');
         if (move[0] === 't') result.tiles.forEach((n) => scene.burst(n, 'soil'));
         else scene.burst(tile, 'leaf');
@@ -407,10 +444,10 @@
 
     /** What to do without seeds for the chosen crop. */
     function outOfSeeds() {
-        const { name, seed: cost } = CROPS[seed];
-        let how = `One costs ${plural(cost, 'coin')} in the Shop. Wheat seeds are free.`;
-        if (state.coins >= cost) how = cost ? 'Buy some in the Shop.' : 'Get some in the Shop. They are free.';
-        return `You have no ${name.toLowerCase()} seeds. ${how}`;
+        const { price } = seedOf(seed);
+        let how = `One costs ${plural(price, 'coin')} in ${seedShop(seed)}. Wheat seeds are free.`;
+        if (state.coins >= price) how = price ? `Buy some in ${seedShop(seed)}.` : 'Get some in the Shop. They are free.';
+        return `You have no ${seedCalled(seed)} seeds. ${how}`;
     }
 
     /** The tiles the tool would work on from that one: all around a sprinkler, a scarecrow's range, or the big can's three in a row. */
@@ -766,11 +803,13 @@
     /** The button that opens them: what's planted now, or the fertiliser when that's in the hand, and how many there are left. */
     function renderHeld() {
         const isFed = tool === 'fertiliser';
-        const picture = `${root.dataset.icons}#${isFed ? fertiliser : CROPS[seed].icon ?? seed}`;
-        const use = seedsButton.querySelector('use');
-        if (use.getAttribute('href') !== picture) use.setAttribute('href', picture);
+        const id = isFed ? fertiliser : seed;
+        if (seedsButton.dataset.shows !== id) {
+            seedsButton.dataset.shows = id;
+            seedsButton.querySelector('.farm-icon').replaceWith(isFed ? icon(id) : seedIcon(id));
+        }
         const count = (isFed ? state.fertilisers[fertiliser] : state.seeds[seed]) ?? 0;
-        put('held', `${isFed ? FERTILISERS[fertiliser].name : CROPS[seed].name} (${number(count)})`);
+        put('held', `${isFed ? FERTILISERS[fertiliser].name : seedName(seed)} (${number(count)})`);
         seedsButton.classList.toggle('is-used', isFed); // no tool is, then
     }
 
@@ -844,6 +883,13 @@
     /** A crop's icon. The ones without a drawing of their own say which one they borrow. */
     const cropIcon = (id) => icon(CROPS[id].icon ?? id);
 
+    /** A seed's icon: its crop's, and for a strain with the DNA Lab's mark in the corner. */
+    function seedIcon(id) {
+        const svg = cropIcon(seedOf(id).crop);
+        if (!isCrop(id)) svg.append(icon('dna').firstChild);
+        return svg;
+    }
+
     /** A <button> with a picture and a <span> for each of the classes, which write() fills in. */
     function makeButton(className, picture, parts, onClick) {
         const button = document.createElement('button');
@@ -896,10 +942,15 @@
 
     /** Everything about a crop in one line, for when its seed is chosen. */
     function seedText(id) {
-        const { name, seed: cost, grow, times, regrow, noWater } = CROPS[id];
+        const { crop, genes, price } = seedOf(id);
+        const { times, regrow, noWater } = CROPS[crop];
+        const grow = growTime(id);
+        if (genes) {
+            return `${seedName(id)}: ${plural(price, 'coin')} a seed, ripe in ${duration(grow)}, and ${R.strainRisk(genes)}% of the seeds fail. Modified: ${genesText(genes)}.`;
+        }
         return [
-            `${name}: ${cost ? `${plural(cost, 'coin')} a seed` : 'free seeds'}, ripe in ${duration(grow)}${noWater ? '' : ' (slower when it is dry)'}`,
-            `sells for ${sellsFor(id, clock())} right now`,
+            `${seedName(id)}: ${price ? `${plural(price, 'coin')} a seed` : 'free seeds'}, ripe in ${duration(grow)}${noWater ? '' : ' (slower when it is dry)'}`,
+            `sells for ${sellsFor(crop, clock())} right now`,
             times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
             noWater ? 'needs no water' : '',
             grow >= LONG_MS ? 'good to plant before you leave' : '',
@@ -908,7 +959,7 @@
 
     let openCrops = null; // the ones that could be planted the last time it was drawn, to tell about a new one
 
-    /** The crops there are seeds for. The others, and what opens next, are in the Shop. */
+    /** The crops and the strains there are seeds for. The others, and what opens next, are in the Shop and the DNA Lab. */
     function renderSeeds() {
         const open = Object.keys(CROPS).filter((id) => R.isUnlocked(state, id));
         const now = clock();
@@ -916,22 +967,23 @@
         for (const id of open) if (openCrops && !openCrops.includes(id)) toast(`New crop: ${CROPS[id].name}! Buy its seeds in the Shop.`);
         openCrops = open;
         const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells', 'farm-seed-price'];
-        const inBag = open.filter((id) => R.hasSeed(state, id));
+        const inBag = [...open, ...strainIds()].filter((id) => R.hasSeed(state, id));
         find('seeds-empty').hidden = inBag.length > 0;
         find('seeds').hidden = inBag.length === 0;
-        fillList(find('seeds'), inBag, (id) => makeButton('farm-seed', cropIcon(id), parts, () => {
+        fillList(find('seeds'), inBag, (id) => makeButton('farm-seed', seedIcon(id), parts, () => {
             seed = id;
             say(seedText(id));
             setTool('hand');
         }), (button, id) => {
             button.dataset.farmHint = `seed-${id}`;
+            const { crop } = seedOf(id);
             button.setAttribute('aria-pressed', String(tool !== 'fertiliser' && seed === id));
             write(button, {
-                'farm-seed-name': CROPS[id].name,
-                'farm-seed-hot': hot === id ? 'Hot ×2' : '',
-                'farm-seed-text': `${plural(state.seeds[id], 'seed')} · ${duration(CROPS[id].grow)}`,
-                'farm-seed-sells': `Sells for ${sellsFor(id, now)}`,
-                'farm-seed-price': priceText(id, now),
+                'farm-seed-name': seedName(id),
+                'farm-seed-hot': hot === crop ? 'Hot ×2' : '',
+                'farm-seed-text': `${plural(state.seeds[id], 'seed')} · ${duration(growTime(id))}`,
+                'farm-seed-sells': `Sells for ${sellsFor(crop, now)}`,
+                'farm-seed-price': priceText(crop, now),
             });
         });
     }
@@ -1001,7 +1053,7 @@
     function buySeeds(id, count) {
         if (act('g', id, count)) {
             seed = id; // what was just bought is what's planted next
-            say(`You got ${plural(count, `${CROPS[id].name.toLowerCase()} seed`)}.`);
+            say(`You got ${plural(count, `${seedCalled(id)} seed`)}.`);
         }
         render();
     }
@@ -1140,13 +1192,187 @@
 
     function renderShop() {
         if (!find('shop-tabs').closest('dialog').open) return;
-        put('shop-coins', number(state.coins));
-        put('shop-coins-unit', state.coins === 1 ? 'coin' : 'coins');
-        const [count, cap] = [R.barnCount(state), R.barnCap(state)];
-        put('shop-barn-count', `${number(count)} / ${number(cap)}`);
-        find('shop-barn-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
-        find('shop-barn-fill').classList.toggle('is-full', count >= cap);
+        writeWindowHead('shop');
         SHELVES[shopTab](clock());
+    }
+
+    /** The coins and how full the barn is, at the top of the Shop and the DNA Lab. */
+    function writeWindowHead(name) {
+        put(`${name}-coins`, number(state.coins));
+        put(`${name}-coins-unit`, state.coins === 1 ? 'coin' : 'coins');
+        const [count, cap] = [R.barnCount(state), R.barnCap(state)];
+        put(`${name}-barn-count`, `${number(count)} / ${number(cap)}`);
+        find(`${name}-barn-fill`).style.width = `${Math.min(100, count / cap * 100)}%`;
+        find(`${name}-barn-fill`).classList.toggle('is-full', count >= cap);
+    }
+
+    // ----- The DNA Lab ('lab' in the shop, see "The DNA Lab" in farmRules.js): its button by the Market shows once it's bought.
+    // Its popup looks like the Shop. First come the player's strains with their seeds for sale, and then a new one is made: a crop,
+    // and a level for each gene. What it uses, how risky it is and what a seed costs is at the bottom all the time, with the
+    // button that makes it. Only written while the popup is open
+
+    const draft = { crop: 'wheat', genes: {} }; // the strain that's being made: genes is {gene: its level}, also 0
+
+    /** The genes of the draft that are used, as the move "lab" takes them. */
+    const draftGenes = () => Object.fromEntries(Object.entries(draft.genes).filter(([, level]) => level > 0));
+
+    /** Whether that gene does anything for that crop: one that never needs water has no use for growing on dry soil. */
+    const suits = (gene, crop) => gene !== 'weather' || !CROPS[crop].noWater;
+
+    function setGene(id, by) {
+        draft.genes[id] = Math.min(GENES[id].most, Math.max(0, (draft.genes[id] ?? 0) + by));
+        render();
+    }
+
+    function chooseDraftCrop(id) {
+        draft.crop = id;
+        for (const gene of Object.keys(draft.genes)) if (!suits(gene, id)) draft.genes[gene] = 0;
+        render();
+    }
+
+    /** Why the draft can't be made, or '' when it can. */
+    function draftTrouble() {
+        const genes = draftGenes();
+        if (state.strains.length >= CONFIG.strainsMost) return `There's room for ${CONFIG.strainsMost} strains. Throw one out first.`;
+        if (Object.keys(genes).length === 0) return 'Give it at least one gene.';
+        const isSame = (one) => one.crop === draft.crop && Object.keys(GENES).every((id) => (one.genes[id] ?? 0) === (genes[id] ?? 0));
+        return state.strains.some(isSame) ? 'You have a strain just like that already.' : '';
+    }
+
+    find('lab-make').addEventListener('click', () => {
+        const result = act('lab', draft.crop, draftGenes());
+        if (result) {
+            draft.genes = {};
+            say(`You made ${seedName(result.id)}.`);
+        }
+        render();
+        if (!result) return;
+        find('lab-scroll').scrollTop = 0; // to its seeds, which are bought next
+        find('lab-strains').querySelector(`[data-key="${result.id}"] .farm-buy`)?.focus({ preventScroll: true });
+    });
+
+    function binStrain(id) {
+        const count = state.seeds[id] ?? 0;
+        const seeds = count ? ` Your ${plural(count, 'seed')} of it go with it, for no coins.` : '';
+        if (!confirm(`Throw out ${seedName(id)}?${seeds} What's already growing isn't touched.`)) return;
+        const name = seedName(id);
+        if (act('bin', id)) say(`You threw out ${name}.`);
+        render();
+    }
+
+    /** A strain's seeds for sale: as in the Shop, with a button to throw the strain out. */
+    function makeStrainItem(id) {
+        const item = makeShopItem(seedIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS);
+        const button = make('button', 'Throw out', 'farm-lab-bin');
+        button.type = 'button';
+        button.setAttribute('aria-label', `Throw out ${seedName(id)}`);
+        button.addEventListener('click', () => binStrain(id));
+        item.querySelector('.farm-item-about').append(button);
+        return item;
+    }
+
+    /** One gene: its name, what its level does, what a level uses, and - and + around the level. */
+    function makeGeneRow(id) {
+        const row = make('div', '', 'farm-gene');
+        const about = make('div', '', 'farm-gene-about');
+        about.append(...['farm-item-name', 'farm-gene-does', 'farm-gene-cost'].map((part) => make('span', '', part)));
+        const steps = make('div', '', 'farm-gene-steps');
+        steps.setAttribute('role', 'group');
+        steps.setAttribute('aria-label', GENES[id].name);
+        const level = make('span', '', 'farm-gene-level');
+        level.setAttribute('aria-live', 'polite');
+        const [less, more] = [[-1, '−', 'less'], [1, '+', 'more']].map(([by, sign, word]) => {
+            const button = make('button', sign, 'farm-gene-step');
+            button.type = 'button';
+            button.dataset.by = by;
+            button.setAttribute('aria-label', `One level ${word} of ${GENES[id].name}`);
+            button.addEventListener('click', () => setGene(id, by));
+            return button;
+        });
+        steps.append(less, level, more);
+        row.append(about, steps);
+        return row;
+    }
+
+    function writeGeneRow(row, id, left) {
+        const { name, text, most, points, risk, gives } = GENES[id];
+        const level = draft.genes[id] ?? 0;
+        const isFit = suits(id, draft.crop);
+        const amount = Math.max(1, level) * gives; // without it, what the first level would do
+        const unstable = risk ? ` · ${risk > 0 ? '+' : '−'}${Math.abs(risk)}% risk` : ' · no risk';
+        row.classList.toggle('is-none', level === 0);
+        write(row, {
+            'farm-item-name': name,
+            'farm-gene-does': isFit ? text.replace('{n}', id === 'weather' ? amount / 60000 : amount) : `${CROPS[draft.crop].name} never needs water, so it has no use for this`,
+            'farm-gene-cost': `${plural(points, 'point')} a level${unstable}`,
+            'farm-gene-level': `${level} / ${most}`,
+        });
+        const [less, more] = row.querySelectorAll('button');
+        less.disabled = level === 0;
+        more.disabled = !isFit || level === most || points > left;
+    }
+
+    /** "35% wilt, 30% ..." is in the page's own text (index.php); this is a strain's own line. */
+    const strainText = (id, { crop, genes }) => `${genesText(genes)}. Ripe in ${duration(growTime(id))}, sells for ${sellsFor(crop, clock())} coins. ${R.strainRisk(genes)}% of the seeds fail`;
+
+    function renderLab() {
+        const hasLab = R.has(state, 'lab') > 0;
+        find('lab-open').hidden = !hasLab;
+        if (!find('lab-strains').closest('dialog').open || !hasLab) return;
+        writeWindowHead('lab');
+        find('lab-empty').hidden = state.strains.length > 0;
+        put('lab-count', `${state.strains.length} / ${CONFIG.strainsMost}`);
+        fillList(find('lab-strains'), strainIds(), makeStrainItem, (item, id) => {
+            const one = seedOf(id);
+            writeShopItem(item, {
+                name: seedName(id), price: one.price, own: youHave(state.seeds[id]), inBarn: true, text: strainText(id, one),
+                called: (count) => plural(count, `${seedCalled(id)} seed`),
+            });
+        });
+
+        const open = Object.keys(CROPS).filter((id) => R.isUnlocked(state, id));
+        if (!open.includes(draft.crop)) chooseDraftCrop(open[0]);
+        fillList(find('lab-crops'), open, (id) => makeButton('farm-fertiliser', cropIcon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseDraftCrop(id)), (button, id) => {
+            button.setAttribute('aria-pressed', String(id === draft.crop));
+            write(button, { 'farm-fertiliser-name': CROPS[id].name, 'farm-fertiliser-count': CROPS[id].seed ? plural(CROPS[id].seed, 'coin') : 'Free' });
+        });
+        const genes = draftGenes();
+        const points = R.genePoints(genes);
+        fillList(find('lab-genes'), Object.keys(GENES), makeGeneRow, (row, id) => writeGeneRow(row, id, CONFIG.genePoints - points));
+
+        put('lab-points', `${points} / ${plural(CONFIG.genePoints, 'point')}`);
+        find('lab-points-fill').style.width = `${points / CONFIG.genePoints * 100}%`;
+        put('lab-risk', points ? `${R.strainRisk(genes)}% fail` : 'No risk');
+        const price = R.strainPrice(draft.crop, genes);
+        put('lab-price', price ? `${plural(price, 'coin')} a seed` : 'Free seeds');
+        const trouble = draftTrouble();
+        put('lab-trouble', trouble);
+        find('lab-make').disabled = trouble !== '';
+    }
+
+    // A modified crop that fails says so, with bits flying from its tile
+
+    const FAILED = { // kind => [the bits, what happened]
+        wilted: ['soil', 'it wilted. Dig it up with the shovel.'],
+        stunted: ['leaf', 'it\'s stunted, and only gives half the harvest.'],
+        wild: ['weed', 'it ran wild, and weeds came up all around it.'],
+        sick: ['sick', 'it got sick. Dig it up with the shovel before it spreads.'],
+    };
+    let failsSeen = { count: 0, at: 0, text: '' }; // how many had failed in the last frame, when that was, and what was said about it
+
+    /** Tells about the ones that failed since the last frame, which can be in any R.advance(). It never takes the line from another message. */
+    function watchFailures() {
+        const count = R.sumOf(state.failures);
+        if (count > failsSeen.count) {
+            const failed = state.tiles.flatMap((tile, i) => (tile?.dna?.failed && tile.dna.failsAt > failsSeen.at ? [i] : []));
+            for (const i of failed) scene.burst(i, FAILED[state.tiles[i].dna.failed][0]);
+            if (failed.length && (message.until <= clock() || message.text === failsSeen.text)) {
+                const { crop, dna } = state.tiles[failed[0]];
+                failsSeen.text = failed.length === 1 ? `Your modified ${CROPS[crop].name.toLowerCase()} failed: ${FAILED[dna.failed][1]}` : `${number(failed.length)} of your modified crops failed.`;
+                say(failsSeen.text);
+            }
+        }
+        failsSeen = { ...failsSeen, count, at: state.time };
     }
 
     // The drones and their charging stations
@@ -1239,7 +1465,7 @@
     const isForAll = (kinds) => kinds.length === ALL_DRONES.length;
     const droneNames = (kinds) => LIST.format(kinds.map((id) => `${DRONES[id].name}s`)); // "Farm Drones and Water Drones"
     const hasDroneFor = (job) => state.drones.some(({ kind }) => DRONES[kind].jobs.includes(job));
-    const planName = (id) => (layer === 'planCrop' ? CROPS[id].name.toLowerCase() : FERTILISERS[id].name);
+    const planName = (id) => (layer === 'planCrop' ? seedCalled(id) : FERTILISERS[id].name);
 
     /** What the brush puts on the tiles, as the move "l" takes it. */
     function brushValue(isErasing = false) {
@@ -1270,7 +1496,7 @@
             } else if (value === null) {
                 say(`Took the ${layer === 'planCrop' ? 'crop' : 'fertiliser'} off the plan on ${where}.`);
             } else if (layer === 'planCrop') {
-                say(`The drones plant ${planName(value)} on ${where} now.${R.hasSeed(state, value) ? '' : ' You have no seeds for it: get some in the Shop.'}`);
+                say(`The drones plant ${planName(value)} on ${where} now.${R.hasSeed(state, value) ? '' : ` You have no seeds for it: get some in ${seedShop(value)}.`}`);
             } else {
                 say(`The drones put ${planName(value)} on ${where} now.${state.fertilisers[value] > 0 ? '' : ' You have none of it: buy some in the Shop.'}`);
             }
@@ -1283,7 +1509,7 @@
         const { planCrop, planFed, replant, refeed, avoid } = state.tiles[tile];
         const taken = PLACED.find((id) => state.tiles[tile][id]);
         if (taken) return `A ${taken} stands here, so the drones leave this tile alone.`;
-        const names = (crop, fed) => LIST.format([crop ? CROPS[crop].name.toLowerCase() : '', fed ? FERTILISERS[fed].name : ''].filter(Boolean));
+        const names = (crop, fed) => LIST.format([crop ? seedCalled(crop) : '', fed ? FERTILISERS[fed].name : ''].filter(Boolean));
         const planned = names(planCrop, planFed);
         const byHand = names(planCrop ? null : replant, planFed ? null : refeed);
         let zone = '';
@@ -1335,7 +1561,7 @@
     /** One brush: its picture, name and how many the player has. key: the part of the plan, then the id, "all" or "clear". */
     function makeBrush(key) {
         const id = key.split(':')[1];
-        const picture = Object.hasOwn(CROPS, id) ? cropIcon(id) : icon({ clear: 'eraser', all: 'noWork' }[id] ?? id);
+        const picture = seedOf(id) ? seedIcon(id) : icon({ clear: 'eraser', all: 'noWork' }[id] ?? id);
         return makeButton('farm-fertiliser', picture, ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseBrush(id));
     }
 
@@ -1344,7 +1570,7 @@
         const brush = brushes[layer];
         if (id === 'clear') return [layer === 'avoid' ? 'Clear zone' : 'Clear', '', brush === null];
         if (id === 'all') return ['All drones', '', brush !== null && isForAll(brush)];
-        if (layer === 'planCrop') return [CROPS[id].name, plural(state.seeds[id] ?? 0, 'seed'), brush === id];
+        if (layer === 'planCrop') return [seedName(id), plural(state.seeds[id] ?? 0, 'seed'), brush === id];
         if (layer === 'planFed') return [FERTILISERS[id].name, `${number(state.fertilisers[id] ?? 0)} left`, brush === id];
         return [DRONES[id].name, `You have ${number(R.droneCount(state, id))}`, brush !== null && !isForAll(brush) && brush.includes(id)];
     }
@@ -1358,7 +1584,7 @@
         }
         for (const button of layerButtons) button.setAttribute('aria-pressed', String(button.dataset.farmPlanLayer === layer));
         const open = {
-            planCrop: Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)),
+            planCrop: [...Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)), ...strainIds()],
             planFed: Object.keys(FERTILISERS).filter((id) => R.isOnSale(state, id)),
             avoid: ['all', ...ALL_DRONES.filter((id) => R.isDroneOnSale(state, id))],
         }[layer];
@@ -1382,7 +1608,7 @@
         for (const name of ['plan-tools', 'plan']) find(name).hidden = !isOn;
         if (isOn) {
             tipDone('plan');
-            if (R.isUnlocked(state, seed)) brushes.planCrop = seed; // what's in the hand is most likely what's planned first
+            if (seedOf(seed)) brushes.planCrop = seed; // what's in the hand is most likely what's planned first
             if (fertiliser) brushes.planFed = fertiliser;
         }
         render();
@@ -1604,12 +1830,12 @@
     }
 
     /** The name of a seed or a fertiliser, as the Auto Trader's rows call it. */
-    const keepName = (id) => (Object.hasOwn(CROPS, id) ? `${CROPS[id].name} seeds` : FERTILISERS[id].name);
+    const keepName = (id) => (isSeed(id) ? `${seedName(id)} seeds` : FERTILISERS[id].name);
 
     /** One row: as Your drones' upgrades (makePackRow()), with a field for how many to keep where their buttons are. */
     function makeKeepRow(id) {
         const row = make('div', '', 'farm-pack-row');
-        row.append(Object.hasOwn(CROPS, id) ? cropIcon(id) : icon(id), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        row.append(isSeed(id) ? seedIcon(id) : icon(id), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
         const label = make('label', 'Keep ', 'farm-packs farm-trader-keep');
         const field = document.createElement('input');
         Object.assign(field, { type: 'number', className: 'casino-input', min: 0, max: CONFIG.traderKeepMost, step: 1, inputMode: 'numeric' });
@@ -1637,13 +1863,12 @@
         const { sold, got, spent } = state.traded;
         put('trader-done', `So far it has sold ${plural(sold, 'crop')} for ${plural(got, 'coin')} and spent ${plural(spent, 'coin')} on seeds and fertiliser.`);
 
-        const open = [...Object.keys(CROPS), ...Object.keys(FERTILISERS)].filter((id) => R.canKeep(state, id));
+        const open = [...Object.keys(CROPS), ...strainIds(), ...Object.keys(FERTILISERS)].filter((id) => R.canKeep(state, id));
         fillList(find('trader-keep'), open, makeKeepRow, (row, id) => {
-            const isSeed = Object.hasOwn(CROPS, id);
-            const price = isSeed ? CROPS[id].seed : FERTILISERS[id].price;
+            const price = isSeed(id) ? seedOf(id).price : FERTILISERS[id].price;
             write(row, {
                 'farm-item-name': keepName(id),
-                'farm-pack-own': `You have ${number((isSeed ? state.seeds : state.fertilisers)[id] ?? 0)}`,
+                'farm-pack-own': `You have ${number((isSeed(id) ? state.seeds : state.fertilisers)[id] ?? 0)}`,
                 'farm-item-text': price ? `${plural(price, 'coin')} each` : 'Free',
             });
             const field = row.querySelector('input');
@@ -1982,13 +2207,13 @@
     const THROWS = [1, 10, 'all']; // how many each button throws out
 
     /** How many of a seed, a fertiliser, "sprinkler" or "scarecrow" there are in the barn. */
-    const inBarn = (id) => (PLACED.includes(id) ? R.spare(state, id) : (Object.hasOwn(CROPS, id) ? state.seeds : state.fertilisers)[id] ?? 0);
+    const inBarn = (id) => (PLACED.includes(id) ? R.spare(state, id) : (isSeed(id) ? state.seeds : state.fertilisers)[id] ?? 0);
 
     /** What there is any of: the seeds and the fertiliser in the order of the Shop, then the sprinklers and the scarecrows. */
-    const throwable = () => [...Object.keys(CROPS), ...Object.keys(FERTILISERS), ...PLACED].filter((id) => inBarn(id) > 0);
+    const throwable = () => [...Object.keys(CROPS), ...strainIds(), ...Object.keys(FERTILISERS), ...PLACED].filter((id) => inBarn(id) > 0);
 
     /** "10 wheat seeds", "10 Quick Grow" or "10 sprinklers", for the message and screen readers. */
-    const throwName = (id, count) => (PLACED.includes(id) ? plural(count, id) : Object.hasOwn(CROPS, id) ? plural(count, `${CROPS[id].name.toLowerCase()} seed`) : `${number(count)} ${FERTILISERS[id].name}`);
+    const throwName = (id, count) => (PLACED.includes(id) ? plural(count, id) : isSeed(id) ? plural(count, `${seedCalled(id)} seed`) : `${number(count)} ${FERTILISERS[id].name}`);
 
     function throwOut(id, count) {
         if (act('j', id, count)) say(`You threw out ${throwName(id, count)}.`);
@@ -1999,7 +2224,7 @@
     /** One row: as the Auto Trader's (makeKeepRow()), with a button for each of THROWS. */
     function makeThrowRow(id) {
         const row = make('div', '', 'farm-pack-row');
-        row.append(Object.hasOwn(CROPS, id) ? cropIcon(id) : icon(id), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        row.append(isSeed(id) ? seedIcon(id) : icon(id), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
         const packs = make('div', '', 'farm-packs');
         for (const count of THROWS) {
             const button = make('button', `Toss ${count}`, 'casino-btn');
@@ -2176,6 +2401,7 @@
         grip: ['Steady Grip: hold Space and walk. The tool you have chosen is used on every tile you step on.', 'grip'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
+        lab: ['DNA Lab: open it by the Market to modify a crop, so it grows faster, gives more or stays well. Its seeds cost more, and some fail.', 'openLab', 'lab'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
         trader: ['Auto Trader: open it by the Market to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'trader'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
@@ -2210,7 +2436,7 @@
         return best === -1 || scene.distance(i) < scene.distance(best) ? i : best;
     }, -1);
 
-    const closestDry = (now) => closestTile((tile, i) => tile.crop !== null && !tile.sick && !CROPS[tile.crop].noWater && !R.isWet(state, i, now));
+    const closestDry = (now) => closestTile((tile, i) => tile.crop !== null && !R.isDead(tile) && !CROPS[tile.crop].noWater && !R.isWet(state, i, now));
 
     /** What to do next: {text, tile: the one to tap, press: the data-farm-hint of the button to press, anywhere: the tile can be tapped from afar}. */
     function nextStep() {
@@ -2292,7 +2518,7 @@
             return { text: `You can afford radish seeds now. Radishes usually sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}. Open the Shop.`, press: 'shopSeeds' };
         }
         if (closestTile((tile) => tile.tilled && tile.crop === null) !== -1 && !R.hasSeed(state, seed)) {
-            return { text: outOfSeeds(), press: state.coins < CROPS[seed].seed && R.hasSeed(state, 'wheat') ? 'seed-wheat' : 'shopSeeds' };
+            return { text: outOfSeeds(), press: state.coins < seedOf(seed).price && R.hasSeed(state, 'wheat') ? 'seed-wheat' : 'shopSeeds' };
         }
         if (closestTile((tile) => tile.crop !== null) === -1) {
             const bare = closestTile((tile) => tile.tilled);
@@ -2336,6 +2562,8 @@
 
     function render() {
         const now = clock();
+        if (!seedOf(seed)) seed = 'wheat'; // its strain was thrown out
+        if (brushes.planCrop !== null && !seedOf(brushes.planCrop)) brushes.planCrop = 'wheat';
         put('coins', number(state.coins));
         put('coins-unit', state.coins === 1 ? 'coin' : 'coins');
         const combo = state.combo.until > now ? R.comboPercent(state) : 0;
@@ -2355,6 +2583,7 @@
         renderWeather();
         renderBarnPopup();
         renderShop();
+        renderLab();
         renderGoal();
         renderMarket();
         renderDrones();
@@ -2391,6 +2620,11 @@
         const trader = R.has(state, 'trader') ? [
             ['Sold by the Auto Trader', `${plural(sold, 'crop')} for ${plural(got, 'coin')}`], ['Spent by the Auto Trader', plural(spent, 'coin')],
         ] : [];
+        const { wilted, stunted, wild, sick } = state.failures;
+        const lab = R.has(state, 'lab') ? [
+            ['Strains made', number(state.strainsMade)], ['Modified crops that wilted', number(wilted)], ['Modified crops stunted', number(stunted)],
+            ['Modified crops that ran wild', number(wild)], ['Modified crops that got sick', number(sick)],
+        ] : [];
         const contracted = state.contracted;
         const contracts = R.has(state, 'truck') ? [
             ['Contracts done', `${number(contracted.done)} for ${plural(contracted.got, 'coin')}`], ['Contracts missed', number(contracted.missed)], ['Contracts broken', `${number(contracted.broken)} for ${plural(contracted.fines, 'coin')} in fines`],
@@ -2403,7 +2637,7 @@
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
             ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)],
             ['Crows shooed', number(state.shooed)], ['Crows scared off by drones', number(state.scared)], ['Crops eaten by crows', number(state.pecked)],
-            ['Tiles that got sick', number(state.sickened)], ...drones, ...trader, ...contracts, ...owned, ...bought,
+            ['Tiles that got sick', number(state.sickened)], ...lab, ...drones, ...trader, ...contracts, ...owned, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -2419,6 +2653,7 @@
             root.querySelector(`[data-farm-popup="${button.dataset.farmOpen}"]`).showModal();
             if (button.dataset.farmOpen === 'market') tipDone('market');
             if (button.dataset.farmOpen === 'trader') tipDone('trader');
+            if (button.dataset.farmOpen === 'lab') tipDone('openLab');
             if (button.dataset.farmOpen === 'drones') tipDone('drones');
             if (button.dataset.farmOpen === 'contracts') tipDone('contracts');
             if (button.dataset.farmOpen === 'buyout') tipDone('buyout');
@@ -2640,6 +2875,7 @@
         const now = clock();
         R.advance(state, now);
         watchCrow();
+        watchFailures();
         const still = hbHubEffects.reducedMotion.matches;
         if (scene.isWalking()) {
             isDirty = true;
@@ -2675,11 +2911,12 @@
     function start() {
         for (const key of leftKeys) localStorage.removeItem(key); // only there when storage works
         isPlaying = true;
-        seed = Object.keys(CROPS).find((id) => R.isUnlocked(state, id) && R.hasSeed(state, id)) ?? seed;
+        seed = [...Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)), ...strainIds()].find((id) => R.hasSeed(state, id)) ?? seed;
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
         scene.stand(state);
         welcomeBack();
         crowSeen = { pecked: state.pecked, tile: -1, crop: null }; // one that ate while the page was closed isn't news
+        failsSeen = { count: R.sumOf(state.failures), at: state.time, text: '' }; // nor is a modified crop that failed: welcomeBack() counts them
         if (state.drones.length) openTip('plan');
         if (R.has(state, 'sprinkler')) openTip('market'); // before that, someone new has enough to look at
         render();
@@ -2704,6 +2941,7 @@
         const before = { ...state.droneDone };
         const traded = { ...state.traded };
         const { missed } = state.contracted;
+        const failedBefore = R.sumOf(state.failures);
         const factory = state.contract?.factory;
         const paidBefore = state.owned.reduce((sum, one) => sum + one.got, 0);
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
@@ -2716,15 +2954,19 @@
         const trader = deals.length ? ` Your Auto Trader ${LIST.format(deals)}.` : '';
         const paid = state.owned.reduce((sum, one) => sum + one.got, 0) - paidBefore;
         const farms = paid ? ` Your farms paid you ${plural(paid, 'coin')}.` : '';
+        const failed = R.sumOf(state.failures) - failedBefore;
+        const failures = failed ? ` ${plural(failed, 'modified crop')} failed.` : '';
         const contracts = state.contracted.missed > missed ? ` Your contract ran out, and what you got upfront was paid back.${ranOut(factory)}` : '';
         const ripe = state.tiles.filter((tile, i) => tile && R.isReady(state, i, now)).length;
-        const growing = state.tiles.filter((tile) => tile && tile.crop !== null && !tile.sick).length - ripe;
+        const growing = state.tiles.filter((tile) => tile && tile.crop !== null && !R.isDead(tile)).length - ripe;
         const sick = state.tiles.filter((tile) => tile?.sick).length;
         let waiting = 'Your soil is ready for something new.';
         if (ripe) waiting = `${plural(ripe, 'crop')} got ripe while you were away.`;
         else if (growing) waiting = `${plural(growing, 'crop')} ${growing === 1 ? 'is' : 'are'} still growing.`;
+        const wilted = state.tiles.filter((tile) => tile && R.isDead(tile)).length - sick;
+        if (wilted) waiting += ` ${plural(wilted, 'crop')} wilted: dig ${wilted === 1 ? 'it' : 'them'} up to use the soil again.`;
         if (sick) waiting += ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} sick: dig ${sick === 1 ? 'it' : 'them'} up before it spreads.`;
-        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${trader}${farms}${contracts} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
+        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${trader}${farms}${contracts}${failures} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
     }
 
     const [leftKeys, left] = readRuns();

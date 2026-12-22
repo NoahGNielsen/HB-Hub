@@ -90,6 +90,7 @@
         weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
         plan: 'rgba(16, 32, 58, 0.42)', zone: '#e5484d', zoneFill: 'rgba(229, 72, 77, 0.3)',
         sick: '#8e44ad', sickDark: '#5b2a73', sickLight: '#c9a2dc', sickTint: 'rgba(74, 44, 62, 0.62)',
+        wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop, and the label on a stick by a modified one
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
@@ -940,14 +941,14 @@
 
         /**
          * How far the giant pumpkin with that top left tile is at that time: the part of the way of its slowest tile, so the
-         * nine grow as one and it's ripe once all of them are. It never is with a sick tile in it.
+         * nine grow as one and it's ripe once all of them are. It never is with a sick or wilted tile in it.
          */
         function giantPart(s, corner, now) {
             let part = 1;
             for (let row = 0; row < 3; row++) {
                 for (let col = 0; col < 3; col++) {
                     const n = corner + row * STRIDE + col;
-                    part = Math.min(part, s.tiles[n].sick ? 0.99 : 1, R.grownAt(s, n, now) / R.needs(s.tiles[n]));
+                    part = Math.min(part, R.isDead(s.tiles[n]) ? 0.99 : 1, R.grownAt(s, n, now) / R.needs(s.tiles[n]));
                 }
             }
             return part;
@@ -1010,6 +1011,38 @@
             }
         }
 
+        /** A modified crop that has wilted (see "The DNA Lab" in farmRules.js): brown and hanging. In drone view a brown tile. */
+        function drawWilted(s, i, x, y) {
+            const tile = s.tiles[i];
+            if (isDrone()) {
+                fillDiamond(x, y, 0.8, COLOURS.wilted);
+                fillDiamond(x, y, 0.4, COLOURS.wiltedDark);
+                return;
+            }
+            const stage = Math.min(STAGES - 1, Math.floor(tile.grown / R.needs(tile) * STAGES) + 1); // big enough to see that it's hanging
+            const picture = pictureOf(`wilted ${tile.crop} ${stage} ${i % 2}`, BOX, (brush) => {
+                brush.save();
+                brush.transform(1, 0, -0.45, 0.62, 0, 4); // leaning over and lower
+                paintCrop(brush, tile.crop, stage, false, i % 2);
+                brush.restore();
+                brush.globalCompositeOperation = 'source-atop'; // only on the crop itself
+                brush.fillStyle = COLOURS.wiltedTint;
+                brush.fillRect(BOX.left, BOX.top, BOX.width, BOX.height);
+                brush.globalCompositeOperation = 'source-over';
+                paintLabel(brush);
+            });
+            copyPicture(ctx, lens, picture, BOX, x, y);
+        }
+
+        /** The label on a stick at the front of a modified crop's tile, so it can be told from a plain one. */
+        function paintLabel(brush) {
+            const b = pen(brush);
+            b.line(COLOURS.label, 1.8, [-22, 17], [-22, 7]);
+            b.box(COLOURS.label, -28, -1, 12, 9, 2);
+            b.line(COLOURS.labelMark, 1.6, [-26, 1.5], [-18, 5.5]);
+            b.line(COLOURS.labelMark, 1.6, [-26, 5.5], [-18, 1.5]);
+        }
+
         function drawCrop(s, i, x, y, now, how) {
             const { still, bars, giants, giantParts } = how;
             const tile = s.tiles[i];
@@ -1047,7 +1080,14 @@
             }
             const bob = ripe && !still ? Math.abs(Math.sin(now / 320 + i)) * 2 : 0;
             const stage = ripe ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES));
-            const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}`, BOX, (brush) => paintCrop(brush, tile.crop, stage, golden, i % 2));
+            const isStunted = tile.dna?.failed === 'stunted'; // half as many, so it's drawn smaller
+            const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}${tile.dna ? ' modified' : ''}${isStunted ? ' stunted' : ''}`, BOX, (brush) => {
+                brush.save();
+                if (isStunted) brush.scale(0.6, 0.6);
+                paintCrop(brush, tile.crop, stage, golden, i % 2);
+                brush.restore();
+                if (tile.dna) paintLabel(brush);
+            });
             copyPicture(ctx, lens, picture, BOX, x, y - bob);
             if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
             if (golden) {
@@ -1557,7 +1597,7 @@
                 if (one.job && (Math.hypot(toX - one.x, toY - one.y) < 6 || now - one.at > DRONE_BURST_MS)) {
                     const tile = s.tiles[one.tile];
                     const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser' }[one.job];
-                    burst(one.tile, kind, kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? R.cropFor(tile));
+                    burst(one.tile, kind, kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? plainCrop(s, R.cropFor(tile)));
                     one.job = null;
                 }
             });
@@ -1657,6 +1697,9 @@
             p.line(COLOURS.visor, 1.8 * size, [left + 1.5 * size, top + 4 * size], [left + 12.5 * size, top + 4 * size]);
         }
 
+        /** The crop that seed grows into: a strain's from the DNA Lab, or its own id. undefined without one. */
+        const plainCrop = (s, id) => R.seedOf(s, id)?.crop;
+
         function drawPlan(s, { area, what, value }, hover, now, still) {
             const inArea = new Set(area); // a plan can be the whole farm, 3,600 tiles
             const tiles = s.tiles.map((tile, i) => (tile && inArea.has(i) ? { ...tile, [what]: value } : tile));
@@ -1670,7 +1713,7 @@
                 const { planCrop, avoid } = tile;
                 fillDiamond(x, y, 0.97, COLOURS.plan);
                 if (R.isTaken(tile)) return;
-                if (planCrop) fillDiamond(x, y, 0.97, FRUIT[planCrop][0], 0.4);
+                if (planCrop) fillDiamond(x, y, 0.97, FRUIT[plainCrop(s, planCrop)][0], 0.4);
                 if (avoid.length) drawZone(x, y);
             });
             if (area.length) {
@@ -1686,13 +1729,13 @@
                 ctx.stroke();
             }
             each((tile, x, y, i) => { // row by row is also from the back to the front
-                const crop = R.cropFor(tile);
+                const crop = plainCrop(s, R.cropFor(tile));
                 if (tile.sprinkler) {
                     drawSprinkler(x, y, now, still);
                 } else if (tile.scarecrow) {
                     drawScarecrow(x, y, now, still);
                 } else if (crop) {
-                    const picture = pictureOf(`${crop} ${STAGES} false ${i % 2}`, BOX, (brush) => paintCrop(brush, crop, STAGES, false, i % 2)); // as in drawCrop()
+                    const picture = pictureOf(`${crop} ${STAGES} false ${i % 2}`, BOX, (brush) => paintCrop(brush, crop, STAGES, false, i % 2)); // as in drawCrop(), and a strain as the plain crop
                     faintly(!tile.planCrop, () => copyPicture(ctx, lens, picture, BOX, x, y));
                 }
             });
@@ -1844,6 +1887,7 @@
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
                     else if (s.tiles[i].scarecrow) drawScarecrow(x, y, now, still);
                     else if (s.tiles[i].sick) drawSick(s, i, x, y, now, how);
+                    else if (R.isDead(s.tiles[i])) drawWilted(s, i, x, y);
                     else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, how);
                     if (crow?.tile === i) drawSittingCrow(crow, now, still);
                     if (crowWaits?.tile === i && !isDrone()) drawCrow(...crowSpot(i), now, still);
