@@ -242,27 +242,39 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
+                <div class="farm-shop-tabs" role="tablist" aria-label="DNA Lab" data-farm-lab-tabs>
+                    <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-strains" aria-controls="farm-lab-strains" aria-selected="true" data-farm-lab-tab="strains"><?= hbHubFarmIcon('seedBag') ?> Strains</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-research" aria-controls="farm-lab-research" aria-selected="false" tabindex="-1" data-farm-lab-tab="research"><?= hbHubFarmIcon('lab') ?> Research</button>
+                </div>
                 <div class="farm-window-scroll" data-farm-lab-scroll>
-                    <h3>Your strains <span class="farm-tile-count" data-farm-lab-count></span></h3>
-                    <p data-farm-lab-empty>None yet. Make one below, and buy its seeds here.</p>
-                    <ul class="farm-shelf" data-farm-lab-strains></ul>
-                    <h3>Make a new strain</h3>
-                    <p>Making one is free, but its seeds cost more for every point you use. Most genes also make the crop unstable, so more of its seeds fail.</p>
-                    <details class="farm-shop-more">
-                        <summary>When a seed fails</summary>
-                        <p>
-                            It grows for a while first, and then one of four things goes wrong. Of those that fail,
-                            <?= HBHUB_FARM_FAIL_KINDS['wilted'] ?>% wilt and have to be dug up, by you or a Tiller Drone,
-                            <?= HBHUB_FARM_FAIL_KINDS['stunted'] ?>% are stunted and give <?= intdiv(HBHUB_FARM_STUNTED_HARVEST, 10) ?>% of the harvest,
-                            <?= HBHUB_FARM_FAIL_KINDS['wild'] ?>% run wild, so weeds come up around them and the crops next to them, and
-                            <?= HBHUB_FARM_FAIL_KINDS['sick'] ?>% get sick, which spreads.
-                        </p>
-                    </details>
-                    <ul class="farm-fertilisers" aria-label="Crop" data-farm-lab-crops></ul>
-                    <ul class="farm-genes" aria-label="Genes" data-farm-lab-genes></ul>
+                    <section id="farm-lab-strains" role="tabpanel" aria-labelledby="farm-lab-tab-strains">
+                        <h3>Your strains <span class="farm-tile-count" data-farm-lab-count></span></h3>
+                        <p data-farm-lab-empty>None yet. Make one below, and buy its seeds here.</p>
+                        <ul class="farm-shelf" data-farm-lab-strains></ul>
+                        <h3>Make a new strain</h3>
+                        <p>Use the genes you have researched. Making a strain is free, but its seeds cost more for every point you use. Most genes also make the crop unstable, so more of its seeds fail.</p>
+                        <details class="farm-shop-more">
+                            <summary>When a seed fails</summary>
+                            <p>
+                                It grows for a while first, and then one of four things goes wrong. Of those that fail,
+                                <?= HBHUB_FARM_FAIL_KINDS['wilted'] ?>% wilt and have to be dug up, by you or a Tiller Drone,
+                                <?= HBHUB_FARM_FAIL_KINDS['stunted'] ?>% are stunted and give <?= intdiv(HBHUB_FARM_STUNTED_HARVEST, 10) ?>% of the harvest,
+                                <?= HBHUB_FARM_FAIL_KINDS['wild'] ?>% run wild, so weeds come up around them and the crops next to them, and
+                                <?= HBHUB_FARM_FAIL_KINDS['sick'] ?>% get sick, which spreads.
+                            </p>
+                        </details>
+                        <ul class="farm-fertilisers" aria-label="Crop" data-farm-lab-crops></ul>
+                        <ul class="farm-genes" aria-label="Genes" data-farm-lab-genes></ul>
+                    </section>
+                    <!-- What each level of a gene costs (HBHUB_FARM_GENES), before a strain can have it -->
+                    <section id="farm-lab-research" role="tabpanel" aria-labelledby="farm-lab-tab-research" hidden>
+                        <p>Research a gene before you use it in a strain, one level at a time. It takes coins, crops from your silo and, for most genes, fertiliser from your barn.</p>
+                        <p data-farm-lab-selling hidden>Your Auto Trader is selling crops by itself, also the ones you save up for research. You can turn that off in Auto Trader, by the Market.</p>
+                        <ul class="farm-genes" aria-label="Genes to research" data-farm-lab-research></ul>
+                    </section>
                 </div>
                 <!-- What the new strain comes to, in sight while its genes are chosen -->
-                <div class="farm-lab-foot">
+                <div class="farm-lab-foot" data-farm-lab-foot>
                     <div class="farm-lab-points">
                         <p data-farm-lab-points></p>
                         <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-lab-points-fill></div></div>

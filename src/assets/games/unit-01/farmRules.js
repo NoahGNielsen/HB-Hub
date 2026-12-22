@@ -26,6 +26,7 @@
 //   crop (see "Crows")
 // - sickAt: when the sickness spreads next, or 0 while nothing is sick. sickRolls: how many times luck has decided whether
 //   something gets sick, which the next time is worked out from. sickened: how many tiles have got sick (see "Sickness")
+// - researched: {gene: how many of its levels the player has researched in the DNA Lab}, without the ones with none
 // - strains: the seeds the player made in the DNA Lab, [{id, crop, genes}]. strainsMade: how many there have been, also the
 //   thrown out ones, which the next one's id is made from. failsAt: when a modified crop fails next (or a bit before that,
 //   when it's been harvested since), or 0 for none. failures: {kind: how many have} (see "The DNA Lab")
@@ -212,6 +213,15 @@
 
         /** Whether Purge Powder is still working on that tile at that time (see "Sickness"), with a crop on it or not. */
         const isDying = (tile, at) => tile.dying > at;
+
+        // A level of a gene has to be researched (the move "research") before a strain can have it, one level after the other.
+        // Each costs coins, crops from the silo and, for most genes, a fertiliser from the barn (research in CONFIG.genes).
+
+        /** How many levels of that gene the player has researched, which is the highest a new strain can have. */
+        const researched = (s, id) => s.researched[id] ?? 0;
+
+        /** What its next level costs to research: {coins, crops, fertilisers (left out when it takes none)}, or null when there are no more. */
+        const researchCost = (s, id) => GENES[id].research[researched(s, id)] ?? null;
 
         /** How many points those genes use. */
         const genePoints = (genes) => GENE_IDS.reduce((sum, id) => sum + (genes[id] ?? 0) * GENES[id].points, 0);
@@ -1712,8 +1722,27 @@
                 return { coins: -price };
             },
 
-            // ["lab", crop, genes]: make a strain of that crop in the DNA Lab, with those genes ({gene: level}, none of them 0). Its
-            // seeds are bought with "g"
+            // ["research", gene]: research the next level of that gene in the DNA Lab. It takes the coins, the crops out of the
+            // silo (the tasty ones last) and the fertiliser out of the barn
+            research(s, id) {
+                if (!has(s, 'lab')) return no('noLab');
+                const cost = isKey(GENES, id) ? researchCost(s, id) : null;
+                if (!cost) return no('cantResearch');
+                if (s.coins < cost.coins) return no('coins');
+                const [crops, fertilisers] = [Object.entries(cost.crops), Object.entries(cost.fertilisers ?? {})];
+                if (crops.some(([crop, count]) => (s.silo[crop] ?? 0) < count) || fertilisers.some(([one, count]) => (s.fertilisers[one] ?? 0) < count)) return no('researchNeeds');
+                s.coins -= cost.coins;
+                for (const [crop, count] of crops) {
+                    s.silo[crop] -= count;
+                    if (tasty(s, crop) > s.silo[crop]) s.tasty[crop] = s.silo[crop];
+                }
+                for (const [one, count] of fertilisers) s.fertilisers[one] -= count;
+                s.researched[id] = researched(s, id) + 1;
+                return { coins: -cost.coins, level: s.researched[id] };
+            },
+
+            // ["lab", crop, genes]: make a strain of that crop in the DNA Lab, with those genes ({gene: level}, none of them 0),
+            // which all have to be researched that far. Its seeds are bought with "g"
             lab(s, crop, genes) {
                 if (!has(s, 'lab')) return no('noLab');
                 if (!isKey(CROPS, crop) || !isUnlocked(s, crop) || typeof genes !== 'object' || genes === null || Array.isArray(genes)) return no('cantSplice');
@@ -1721,6 +1750,7 @@
                     && !(id === 'weather' && CROPS[crop].noWater)); // it would do nothing for one that needs no water
                 const points = isFine ? genePoints(genes) : 0;
                 if (points < 1 || points > CONFIG.genePoints) return no('cantSplice');
+                if (Object.entries(genes).some(([id, level]) => level > researched(s, id))) return no('notResearched');
                 if (s.strains.some((one) => one.crop === crop && GENE_IDS.every((id) => (one.genes[id] ?? 0) === (genes[id] ?? 0)))) return no('sameStrain');
                 if (s.strains.length >= CONFIG.strainsMost) return no('labFull');
                 const id = `x${++s.strainsMade}`;
@@ -1889,7 +1919,7 @@
                 growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
                 crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
                 sickAt: 0, sickRolls: 0, sickened: 0,
-                strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
+                researched: {}, strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0, k: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
@@ -1958,7 +1988,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'lab', 'bin'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'research', 'lab', 'bin'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -2015,7 +2045,7 @@
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,
-            seedOf, genePoints, strainRisk, strainPrice, isDead, isDying,
+            seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, isDead, isDying,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };

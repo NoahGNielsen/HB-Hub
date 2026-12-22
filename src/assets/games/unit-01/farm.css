@@ -1436,6 +1436,10 @@
   border-radius: var(--radius);
 }
 
+.farm-lab .farm-shop-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .farm-lab .farm-window-scroll h3:first-child {
   margin-top: 0;
 }
@@ -1535,6 +1539,68 @@
   min-width: 3em;
   font-weight: 700;
   text-align: center;
+}
+
+/* The Research tab: a gene's next level, with what it takes as a row of small icons and how much of it there is */
+.farm-research {
+  height: 100%;
+  padding: 10px 12px 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-research .farm-item-about {
+  align-self: auto;
+}
+
+.farm-research.is-none .farm-item-own {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.farm-research-needs {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  list-style: none;
+}
+
+.farm-research-need {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.farm-research-need .farm-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.farm-research-count {
+  font-weight: 700;
+}
+
+.farm-research-need.is-enough .farm-research-count {
+  color: var(--farm-growth);
+}
+
+.farm-research .farm-research-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.farm-research .farm-item-buy {
+  margin-top: auto;
+  align-self: stretch;
 }
 
 .farm-lab-foot {

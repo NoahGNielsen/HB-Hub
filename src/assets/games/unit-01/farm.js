@@ -169,6 +169,8 @@
         sameStrain: 'You have a strain just like that already.',
         labFull: `The DNA Lab has room for ${CONFIG.strainsMost} strains. Throw one out first.`,
         noStrain: 'That strain is gone.',
+        notResearched: 'You have to research that in the DNA Lab first.',
+        researchNeeds: 'You no longer have everything that research takes.',
         cantPlace: 'That needs a tile with nothing on it.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
@@ -1042,30 +1044,40 @@
     // more. Seeds, fertiliser and drones open as more is earned, and the next one to open is there too. Only the tab that's
     // open is written, and only while the popup is
 
-    const shopTabs = [...root.querySelectorAll('[data-farm-shop-tab]')];
-    let shopTab = 'seeds';
-
-    function showShopTab(name) {
-        shopTab = name;
-        for (const tab of shopTabs) {
-            const isOn = tab.dataset.farmShopTab === name;
-            tab.setAttribute('aria-selected', String(isOn));
-            tab.tabIndex = isOn ? 0 : -1; // the arrow keys go to the others
-            document.getElementById(tab.getAttribute('aria-controls')).hidden = !isOn;
-        }
-        find('shop-scroll').scrollTop = 0;
-        if (isPlaying) renderShop();
+    /**
+     * The tabs of a popup: data-farm-<popup>-tab on each and data-farm-<popup>-tabs around them. onShow(name) is called when one
+     * is opened. Gives back the function that opens one.
+     */
+    function makeTabs(popup, onShow) {
+        const tabs = [...root.querySelectorAll(`[data-farm-${popup}-tab]`)];
+        const nameOf = (tab) => tab.getAttribute(`data-farm-${popup}-tab`);
+        const show = (name) => {
+            for (const tab of tabs) {
+                const isOn = nameOf(tab) === name;
+                tab.setAttribute('aria-selected', String(isOn));
+                tab.tabIndex = isOn ? 0 : -1; // the arrow keys go to the others
+                document.getElementById(tab.getAttribute('aria-controls')).hidden = !isOn;
+            }
+            find(`${popup}-scroll`).scrollTop = 0;
+            onShow(name);
+        };
+        for (const tab of tabs) tab.addEventListener('click', () => show(nameOf(tab)));
+        find(`${popup}-tabs`).addEventListener('keydown', (event) => {
+            const now = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+            const last = tabs.length - 1;
+            const next = { ArrowRight: now === last ? 0 : now + 1, ArrowLeft: now === 0 ? last : now - 1, Home: 0, End: last }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            show(nameOf(tabs[next]));
+            tabs[next].focus();
+        });
+        return show;
     }
 
-    for (const tab of shopTabs) tab.addEventListener('click', () => showShopTab(tab.dataset.farmShopTab));
-    find('shop-tabs').addEventListener('keydown', (event) => {
-        const now = shopTabs.findIndex((tab) => tab.dataset.farmShopTab === shopTab);
-        const last = shopTabs.length - 1;
-        const next = { ArrowRight: now === last ? 0 : now + 1, ArrowLeft: now === 0 ? last : now - 1, Home: 0, End: last }[event.key];
-        if (next === undefined) return;
-        event.preventDefault();
-        showShopTab(shopTabs[next].dataset.farmShopTab);
-        shopTabs[next].focus();
+    let shopTab = 'seeds';
+    const showShopTab = makeTabs('shop', (name) => {
+        shopTab = name;
+        if (isPlaying) renderShop();
     });
 
     function buySeeds(id, count) {
@@ -1237,9 +1249,25 @@
     }
 
     // ----- The DNA Lab ('lab' in the shop, see "The DNA Lab" in farmRules.js): its button by the Market shows once it's bought.
-    // Its popup looks like the Shop. First come the player's strains with their seeds for sale, and then a new one is made: a crop,
-    // and a level for each gene. What it uses, how risky it is and what a seed costs is at the bottom all the time, with the
-    // button that makes it. Only written while the popup is open
+    // Its popup looks like the Shop, with two tabs. Strains: first the player's strains with their seeds for sale, and then a new
+    // one is made: a crop, and a level for each gene, up to what's researched. What it uses, how risky it is and what a seed
+    // costs is at the bottom all the time, with the button that makes it. Research: each gene with its next level, what that
+    // takes and how much of it there is, and the button that researches it. Only the tab that's open is written, and only
+    // while the popup is
+
+    let labTab = 'strains';
+    const showLabTab = makeTabs('lab', (name) => {
+        labTab = name;
+        find('lab-foot').hidden = name !== 'strains';
+        if (isPlaying) renderLab();
+    });
+
+    /** What that many levels of a gene do: "Grows 30% faster". */
+    function geneDoes(id, level) {
+        const { text, gives, risk } = GENES[id];
+        const amounts = { weather: level * gives / 60000, stable: level * -risk };
+        return text.replace('{n}', amounts[id] ?? level * gives);
+    }
 
     const draft = { crop: 'wheat', genes: {} }; // the strain that's being made: genes is {gene: its level}, also 0
 
@@ -1250,7 +1278,7 @@
     const suits = (gene, crop) => gene !== 'weather' || !CROPS[crop].noWater;
 
     function setGene(id, by) {
-        draft.genes[id] = Math.min(GENES[id].most, Math.max(0, (draft.genes[id] ?? 0) + by));
+        draft.genes[id] = Math.min(R.researched(state, id), Math.max(0, (draft.genes[id] ?? 0) + by));
         render();
     }
 
@@ -1264,6 +1292,7 @@
     function draftTrouble() {
         const genes = draftGenes();
         if (state.strains.length >= CONFIG.strainsMost) return `There's room for ${CONFIG.strainsMost} strains. Throw one out first.`;
+        if (R.sumOf(state.researched) === 0) return 'Research a gene first.';
         if (Object.keys(genes).length === 0) return 'Give it at least one gene.';
         const isSame = (one) => one.crop === draft.crop && Object.keys(GENES).every((id) => (one.genes[id] ?? 0) === (genes[id] ?? 0));
         return state.strains.some(isSame) ? 'You have a strain just like that already.' : '';
@@ -1325,31 +1354,107 @@
     }
 
     function writeGeneRow(row, id, left) {
-        const { name, text, most, points, risk, gives } = GENES[id];
+        const { name, most, points, risk } = GENES[id];
+        const researched = R.researched(state, id);
         const level = draft.genes[id] ?? 0;
         const isFit = suits(id, draft.crop);
-        const amount = Math.max(1, level) * gives; // without it, what the first level would do
         const unstable = risk ? ` · ${risk > 0 ? '+' : '−'}${Math.abs(risk)}% risk` : ' · no risk';
+        let does = geneDoes(id, Math.max(1, level)); // without it, what the first level would do
+        if (!isFit) does = `${CROPS[draft.crop].name} never needs water, so it has no use for this`;
+        const more = researched && researched < most ? ' · more with research' : '';
         row.classList.toggle('is-none', level === 0);
         write(row, {
             'farm-item-name': name,
-            'farm-gene-does': isFit ? text.replace('{n}', id === 'weather' ? amount / 60000 : amount) : `${CROPS[draft.crop].name} never needs water, so it has no use for this`,
-            'farm-gene-cost': `${plural(points, 'point')} a level${unstable}`,
-            'farm-gene-level': `${level} / ${most}`,
+            'farm-gene-does': does,
+            'farm-gene-cost': researched ? `${plural(points, 'point')} a level${unstable}${more}` : 'Not researched yet',
+            'farm-gene-level': `${level} / ${researched}`,
         });
-        const [less, more] = row.querySelectorAll('button');
-        less.disabled = level === 0;
-        more.disabled = !isFit || level === most || points > left;
+        const [minus, plus] = row.querySelectorAll('button');
+        minus.disabled = level === 0;
+        plus.disabled = !isFit || level >= researched || points > left;
     }
 
     /** "35% wilt, 30% ..." is in the page's own text (index.php); this is a strain's own line. */
     const strainText = (id, { crop, genes }) => `${genesText(genes)}. Ripe in ${duration(growTime(id))}, sells for ${sellsFor(crop, clock())} coins. ${R.strainRisk(genes)}% of the seeds fail`;
+
+    function research(id) {
+        const result = act('research', id);
+        if (result) say(`You researched ${GENES[id].name} level ${result.level}.`);
+        render();
+    }
+
+    /** One gene to research: its name, how far it is, what the next level does, what that takes and the button. */
+    function makeResearchItem(id) {
+        const item = make('div', '', 'farm-research');
+        const about = make('div', '', 'farm-item-about');
+        about.append(...['farm-item-name', 'farm-item-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        const needs = make('ul', '', 'farm-research-needs');
+        needs.setAttribute('aria-label', 'What it takes');
+        const buttons = make('div', '', 'farm-item-buy');
+        buttons.append(makeBuy(1, () => research(id)));
+        item.append(about, needs, make('p', '', 'farm-research-hint'), buttons);
+        return item;
+    }
+
+    /** How to get what a level takes, when it isn't on sale or open yet, or ''. */
+    function researchHint(crops, fertilisers) {
+        const crop = crops.find((id) => !R.isUnlocked(state, id));
+        if (crop) return `${CROPS[crop].name} opens when you have earned ${plural(CROPS[crop].unlock, 'coin')} in all`;
+        const closed = fertilisers.find((id) => !R.isOnSale(state, id));
+        if (!closed) return '';
+        const { name, needs, unlock } = FERTILISERS[closed];
+        return needs && !R.has(state, needs) ? `Buy the ${SHOP[needs].name} in the Shop to get ${name}` : `${name} opens when you have earned ${plural(unlock, 'coin')} in all`;
+    }
+
+    function writeResearchItem(item, id) {
+        const { name, most } = GENES[id];
+        const level = R.researched(state, id);
+        const cost = R.researchCost(state, id);
+        item.classList.toggle('is-none', level === 0);
+        const own = level ? `Level ${level} of ${most} researched` : 'Not researched yet';
+        write(item.querySelector('.farm-item-about'), {
+            'farm-item-name': name,
+            'farm-item-own': cost ? own : 'Fully researched',
+            'farm-item-text': cost ? `Level ${level + 1}: ${geneDoes(id, level + 1)}` : geneDoes(id, level),
+        });
+        const [needs, hint, buttons] = ['.farm-research-needs', '.farm-research-hint', '.farm-item-buy'].map((part) => item.querySelector(part));
+        needs.hidden = buttons.hidden = !cost;
+        const [crops, fertilisers] = [cost?.crops ?? {}, cost?.fertilisers ?? {}];
+        const all = { ...crops, ...fertilisers };
+        const inStock = (one) => (isCrop(one) ? state.silo : state.fertilisers)[one] ?? 0;
+        fillList(needs, Object.keys(all), (one) => {
+            const need = make('div', '', 'farm-research-need');
+            need.append(isCrop(one) ? cropIcon(one) : icon(one), make('span', '', 'farm-research-what'), make('span', '', 'farm-research-count'));
+            return need;
+        }, (need, one) => {
+            need.classList.toggle('is-enough', inStock(one) >= all[one]);
+            write(need, { 'farm-research-what': isCrop(one) ? CROPS[one].name : FERTILISERS[one].name, 'farm-research-count': `${number(inStock(one))} / ${number(all[one])}` });
+        });
+        const words = researchHint(Object.keys(crops), Object.keys(fertilisers));
+        if (hint.textContent !== words) hint.textContent = words;
+        hint.hidden = words === '';
+        if (!cost) return;
+        const button = buttons.querySelector('.farm-buy');
+        writeBuy(button, 'Research for', name, cost.coins);
+        button.setAttribute('aria-label', `Research ${name} level ${level + 1} for ${plural(cost.coins, 'coin')}`);
+        button.disabled = state.coins < cost.coins || Object.keys(all).some((one) => inStock(one) < all[one]);
+    }
+
+    function renderResearch() {
+        find('lab-selling').hidden = !R.has(state, 'trader') || state.sellAt === null;
+        fillList(find('lab-research'), Object.keys(GENES), makeResearchItem, writeResearchItem);
+    }
 
     function renderLab() {
         const hasLab = R.has(state, 'lab') > 0;
         find('lab-open').hidden = !hasLab;
         if (!find('lab-strains').closest('dialog').open || !hasLab) return;
         writeWindowHead('lab');
+        if (labTab === 'research') renderResearch();
+        else renderStrains();
+    }
+
+    function renderStrains() {
         find('lab-empty').hidden = state.strains.length > 0;
         put('lab-count', `${state.strains.length} / ${CONFIG.strainsMost}`);
         fillList(find('lab-strains'), strainIds(), makeStrainItem, (item, id) => {
@@ -2448,7 +2553,7 @@
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         purgeTank: ['Purge Tank: buy Purge Powder in the Shop, under Fertiliser. Your Fertiliser Drones put it on a tile as soon as it gets sick, and a Tiller Drone can clear what wilts from it.', 'purgePowder'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
-        lab: ['DNA Lab: open it by the Market to modify a crop, so it grows faster, gives more or stays well. Its seeds cost more, and some fail.', 'openLab', 'lab'],
+        lab: ['DNA Lab: open it by the Market. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
         trader: ['Auto Trader: open it by the Market to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'trader'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
@@ -2672,7 +2777,7 @@
         ] : [];
         const { wilted, stunted, wild, sick } = state.failures;
         const lab = R.has(state, 'lab') ? [
-            ['Strains made', number(state.strainsMade)], ['Modified crops that wilted', number(wilted)], ['Modified crops stunted', number(stunted)],
+            ['Gene levels researched', number(R.sumOf(state.researched))], ['Strains made', number(state.strainsMade)], ['Modified crops that wilted', number(wilted)], ['Modified crops stunted', number(stunted)],
             ['Modified crops that ran wild', number(wild)], ['Modified crops that got sick', number(sick)],
         ] : [];
         const contracted = state.contracted;
@@ -2700,6 +2805,7 @@
         button.addEventListener('click', () => {
             if (button.dataset.farmOpen === 'stats') renderStats();
             if (button.dataset.farmOpen === 'shop' && step.press === 'shopSeeds') showShopTab('seeds'); // the tips sent them here for seeds
+            if (button.dataset.farmOpen === 'lab' && R.sumOf(state.researched) === 0) showLabTab('research'); // there's nothing to make a strain with yet
             root.querySelector(`[data-farm-popup="${button.dataset.farmOpen}"]`).showModal();
             if (button.dataset.farmOpen === 'market') tipDone('market');
             if (button.dataset.farmOpen === 'trader') tipDone('trader');

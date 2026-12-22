@@ -138,7 +138,7 @@ const HBHUB_FARM_SHOP = [
     // Opens HBHUB_FARM_PURGE. Not a goal, as it's no use without a Fertiliser Drone
     'purgeTank' => ['name' => 'Purge Tank', 'text' => 'Your Fertiliser Drones can stop a sickness with Purge Powder, which the Shop then sells', 'costs' => [10000]],
     // The DNA Lab below. Not a goal, like the truck and the Auto Trader
-    'lab' => ['name' => 'DNA Lab', 'text' => 'Modify your crops: make seeds that grow faster, give more or stay well, but can also fail', 'costs' => [20000]],
+    'lab' => ['name' => 'DNA Lab', 'text' => 'Research genes and modify your crops with them, so they grow faster, give more or stay well, but can also fail', 'costs' => [20000]],
 ];
 
 // The DNA Lab (see "The DNA Lab" in farmRules.js), where the player makes strains: a crop with some of these genes, each in
@@ -150,18 +150,62 @@ const HBHUB_FARM_SHOP = [
 // have it). health: percent less chance that it gets sick, of a bad fertiliser, a sick neighbour or by failing. weeds:
 // percent less chance of weeds. crows: percent of the crows that turn back from it, on top of a scarecrow's. taste: the
 // chance in percent that a harvest is tasty, like with Flavour Feed. stable: nothing but its risk.
+// research: what it costs to research each level, one after the other, before a strain can have it (the owner's idea, also
+// that it takes crops and a fertiliser that has to do with the gene, when there is one): coins, crops from the silo and
+// fertilisers from the barn. There's one for each level up to most. Nobody has the coins for a level before its crops are
+// open, and the crops for the first levels fit in the smallest silo. Disease Resistance takes Purge Powder, so it needs
+// the Purge Tank too.
 // A seed's risk is RISK_BASE and its genes', and never under RISK_LEAST: no strain is quite safe.
 // The owner's idea is that every gene costs, that the strong ones make the crop unstable, that health only costs, and that
 // there's a most for the points. All the numbers here are untuned first picks. The id is also what the page's texts go by.
 const HBHUB_FARM_GENES = [
-    'speed' => ['name' => 'Fast Growth', 'text' => 'Grows {n}% faster', 'most' => 5, 'points' => 1, 'risk' => 3, 'gives' => 10],
-    'yield' => ['name' => 'Big Harvest', 'text' => '{n}% more crops from each tile', 'most' => 5, 'points' => 2, 'risk' => 5, 'gives' => 20],
-    'weather' => ['name' => 'Weatherproof', 'text' => 'Grows on for {n} min after the soil has dried, also in a drought', 'most' => 3, 'points' => 1, 'risk' => 2, 'gives' => 60000],
-    'health' => ['name' => 'Disease Resistance', 'text' => '{n}% less likely to get sick', 'most' => 4, 'points' => 1, 'risk' => 0, 'gives' => 25],
-    'weeds' => ['name' => 'Weed Resistance', 'text' => '{n}% less likely to get weeds', 'most' => 3, 'points' => 1, 'risk' => 1, 'gives' => 30],
-    'crows' => ['name' => 'Bitter Leaves', 'text' => '{n}% of the crows leave it alone', 'most' => 2, 'points' => 1, 'risk' => 1, 'gives' => 50],
-    'taste' => ['name' => 'Sweet Taste', 'text' => '{n}% chance of a tasty harvest, which sells for 50% more', 'most' => 4, 'points' => 1, 'risk' => 2, 'gives' => 25],
-    'stable' => ['name' => 'Stabiliser', 'text' => 'Makes the crop less likely to fail', 'most' => 5, 'points' => 1, 'risk' => -4, 'gives' => 0],
+    'speed' => ['name' => 'Fast Growth', 'text' => 'Grows {n}% faster', 'most' => 5, 'points' => 1, 'risk' => 3, 'gives' => 10, 'research' => [
+        ['coins' => 3000, 'crops' => ['wheat' => 40, 'radish' => 20], 'fertilisers' => ['quickGrow' => 10]],
+        ['coins' => 8000, 'crops' => ['radish' => 60, 'carrot' => 40], 'fertilisers' => ['quickGrow' => 20]],
+        ['coins' => 20000, 'crops' => ['carrot' => 100, 'lettuce' => 100], 'fertilisers' => ['quickGrow' => 40]],
+        ['coins' => 50000, 'crops' => ['lettuce' => 200, 'corn' => 100], 'fertilisers' => ['quickGrow' => 70]],
+        ['coins' => 125000, 'crops' => ['corn' => 300, 'chili' => 100], 'fertilisers' => ['quickGrow' => 100]],
+    ]],
+    'yield' => ['name' => 'Big Harvest', 'text' => '{n}% more crops from each tile', 'most' => 5, 'points' => 2, 'risk' => 5, 'gives' => 20, 'research' => [
+        ['coins' => 5000, 'crops' => ['potato' => 60], 'fertilisers' => ['boneMeal' => 10]],
+        ['coins' => 15000, 'crops' => ['potato' => 150], 'fertilisers' => ['boneMeal' => 20]],
+        ['coins' => 40000, 'crops' => ['potato' => 150, 'peanut' => 50], 'fertilisers' => ['boneMeal' => 40]],
+        ['coins' => 100000, 'crops' => ['peanut' => 300], 'fertilisers' => ['boneMeal' => 70]],
+        ['coins' => 250000, 'crops' => ['peanut' => 400, 'pumpkin' => 100], 'fertilisers' => ['boneMeal' => 100]],
+    ]],
+    'weather' => ['name' => 'Weatherproof', 'text' => 'Grows on for {n} min after the soil has dried, also in a drought', 'most' => 3, 'points' => 1, 'risk' => 2, 'gives' => 60000, 'research' => [
+        ['coins' => 3000, 'crops' => ['onion' => 40], 'fertilisers' => ['waterGel' => 10]],
+        ['coins' => 8000, 'crops' => ['onion' => 100], 'fertilisers' => ['waterGel' => 30]],
+        ['coins' => 20000, 'crops' => ['onion' => 150, 'squash' => 10], 'fertilisers' => ['waterGel' => 60]],
+    ]],
+    'health' => ['name' => 'Disease Resistance', 'text' => '{n}% less likely to get sick', 'most' => 4, 'points' => 1, 'risk' => 0, 'gives' => 25, 'research' => [
+        ['coins' => 3000, 'crops' => ['carrot' => 50], 'fertilisers' => ['purge' => 5]],
+        ['coins' => 8000, 'crops' => ['corn' => 100], 'fertilisers' => ['purge' => 10]],
+        ['coins' => 20000, 'crops' => ['tomato' => 100, 'cabbage' => 30], 'fertilisers' => ['purge' => 20]],
+        ['coins' => 50000, 'crops' => ['chili' => 100, 'cabbage' => 60], 'fertilisers' => ['purge' => 40]],
+    ]],
+    'weeds' => ['name' => 'Weed Resistance', 'text' => '{n}% less likely to get weeds', 'most' => 3, 'points' => 1, 'risk' => 1, 'gives' => 30, 'research' => [
+        ['coins' => 2000, 'crops' => ['lettuce' => 50]],
+        ['coins' => 6000, 'crops' => ['lettuce' => 120]],
+        ['coins' => 15000, 'crops' => ['lettuce' => 200, 'cabbage' => 40]],
+    ]],
+    'crows' => ['name' => 'Bitter Leaves', 'text' => '{n}% of the crows leave it alone', 'most' => 2, 'points' => 1, 'risk' => 1, 'gives' => 50, 'research' => [
+        ['coins' => 5000, 'crops' => ['radish' => 80]],
+        ['coins' => 25000, 'crops' => ['radish' => 200, 'chili' => 50]],
+    ]],
+    'taste' => ['name' => 'Sweet Taste', 'text' => '{n}% chance of a tasty harvest, which sells for 50% more', 'most' => 4, 'points' => 1, 'risk' => 2, 'gives' => 25, 'research' => [
+        ['coins' => 4000, 'crops' => ['carrot' => 50], 'fertilisers' => ['flavourFeed' => 10]],
+        ['coins' => 10000, 'crops' => ['corn' => 80], 'fertilisers' => ['flavourFeed' => 20]],
+        ['coins' => 25000, 'crops' => ['tomato' => 150], 'fertilisers' => ['flavourFeed' => 40]],
+        ['coins' => 60000, 'crops' => ['tomato' => 250, 'pumpkin' => 50], 'fertilisers' => ['flavourFeed' => 80]],
+    ]],
+    'stable' => ['name' => 'Stabiliser', 'text' => 'Takes {n}% off the risk that a seed fails', 'most' => 5, 'points' => 1, 'risk' => -4, 'gives' => 0, 'research' => [
+        ['coins' => 5000, 'crops' => ['potato' => 50], 'fertilisers' => ['rootBooster' => 5]],
+        ['coins' => 12000, 'crops' => ['corn' => 100], 'fertilisers' => ['rootBooster' => 10]],
+        ['coins' => 30000, 'crops' => ['corn' => 150, 'cabbage' => 30], 'fertilisers' => ['rootBooster' => 20]],
+        ['coins' => 70000, 'crops' => ['cabbage' => 50, 'pumpkin' => 100], 'fertilisers' => ['rootBooster' => 40]],
+        ['coins' => 150000, 'crops' => ['squash' => 20, 'pumpkin' => 200], 'fertilisers' => ['rootBooster' => 80]],
+    ]],
 ];
 const HBHUB_FARM_GENE_POINTS = 10;
 const HBHUB_FARM_RISK_BASE = 2;
@@ -913,6 +957,23 @@ function hbHubFarmIsWilted(array $tile): bool
 function hbHubFarmIsDying(array $tile, int $at): bool
 {
     return $tile['dying'] > $at;
+}
+
+/**
+ * How many levels of that gene the player has researched, which is the highest a new strain can have.
+ */
+function hbHubFarmResearched(array $state, string $gene): int
+{
+    return $state['researched'][$gene] ?? 0;
+}
+
+/**
+ * What the next level of that gene costs to research: ['coins', 'crops', 'fertilisers' (left out when it takes none)], or
+ * null when there are no more.
+ */
+function hbHubFarmResearchCost(array $state, string $gene): ?array
+{
+    return HBHUB_FARM_GENES[$gene]['research'][hbHubFarmResearched($state, $gene)] ?? null;
 }
 
 /**
@@ -3364,8 +3425,43 @@ function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
 }
 
 /**
- * ["lab", crop, genes]: make a strain of that crop in the DNA Lab, with those genes ({gene: level}, none of them 0). Its
- * seeds are bought with "g".
+ * ["research", gene]: research the next level of that gene in the DNA Lab. It takes the coins, the crops out of the silo
+ * (the tasty ones last) and the fertiliser out of the barn.
+ */
+function hbHubFarmMoveResearch(array &$state, mixed $gene): ?string
+{
+    if (hbHubFarmHas($state, 'lab') === 0) {
+        return 'noLab';
+    }
+    $cost = is_string($gene) && isset(HBHUB_FARM_GENES[$gene]) ? hbHubFarmResearchCost($state, $gene) : null;
+    if ($cost === null) {
+        return 'cantResearch';
+    }
+    if ($state['coins'] < $cost['coins']) {
+        return 'coins';
+    }
+    $fertilisers = $cost['fertilisers'] ?? [];
+    if (array_any($cost['crops'], static fn (int $count, string $id): bool => ($state['silo'][$id] ?? 0) < $count)
+        || array_any($fertilisers, static fn (int $count, string $id): bool => ($state['fertilisers'][$id] ?? 0) < $count)) {
+        return 'researchNeeds';
+    }
+    $state['coins'] -= $cost['coins'];
+    foreach ($cost['crops'] as $id => $count) {
+        $state['silo'][$id] -= $count;
+        if (hbHubFarmTasty($state, $id) > $state['silo'][$id]) {
+            $state['tasty'][$id] = $state['silo'][$id];
+        }
+    }
+    foreach ($fertilisers as $id => $count) {
+        $state['fertilisers'][$id] -= $count;
+    }
+    $state['researched'][$gene] = hbHubFarmResearched($state, $gene) + 1;
+    return null;
+}
+
+/**
+ * ["lab", crop, genes]: make a strain of that crop in the DNA Lab, with those genes ({gene: level}, none of them 0), which
+ * all have to be researched that far. Its seeds are bought with "g".
  */
 function hbHubFarmMoveSplice(array &$state, mixed $crop, mixed $genes): ?string
 {
@@ -3384,6 +3480,9 @@ function hbHubFarmMoveSplice(array &$state, mixed $crop, mixed $genes): ?string
     $points = hbHubFarmGenePoints($genes);
     if ($points < 1 || $points > HBHUB_FARM_GENE_POINTS) {
         return 'cantSplice';
+    }
+    if (array_any($genes, static fn (int $level, string $id): bool => $level > hbHubFarmResearched($state, $id))) {
+        return 'notResearched';
     }
     if (array_any($state['strains'], static fn (array $one): bool => $one['crop'] === $crop && $one['genes'] == $genes)) { // == is the same levels in any order
         return 'sameStrain';
@@ -3435,7 +3534,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'growthUntil' => 0, 'priceUntil' => 0, 'weatherAt' => 0, 'sunUntil' => 0,
         'crow' => null, 'crowAt' => 0, 'crows' => 0, 'shooed' => 0, 'scared' => 0, 'pecked' => 0,
         'sickAt' => 0, 'sickRolls' => 0, 'sickened' => 0,
-        'strains' => [], 'strainsMade' => 0, 'failsAt' => 0, 'failures' => ['wilted' => 0, 'stunted' => 0, 'wild' => 0, 'sick' => 0],
+        'researched' => [], 'strains' => [], 'strainsMade' => 0, 'failsAt' => 0, 'failures' => ['wilted' => 0, 'stunted' => 0, 'wild' => 0, 'sick' => 0],
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
         'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0, 'k' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
@@ -3515,10 +3614,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'lab', 'bin'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'research', 'lab', 'bin'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'lab', 'bin'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'research', 'lab', 'bin'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -3560,6 +3659,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'n' => hbHubFarmMoveBreakContract($state),
         'l' => hbHubFarmMovePlan($state, $first, $move[2] ?? null, $move[3] ?? null),
         'q' => hbHubFarmMoveBuyFarm($state, $first),
+        'research' => hbHubFarmMoveResearch($state, $first),
         'lab' => hbHubFarmMoveSplice($state, $first, $move[2] ?? null),
         'bin' => hbHubFarmMoveBin($state, $first),
     };
@@ -3678,6 +3778,13 @@ function hbHubFarmNormalize(array $saved): array
         $state['drones'][$n] = $drone;
     }
     $state['failures'] += $new['failures']; // and ways to fail that are new
+    if (!isset($saved['researched'])) { // from before research: what the player's strains have counts as researched
+        foreach ($state['strains'] as ['genes' => $genes]) {
+            foreach ($genes as $id => $level) {
+                $state['researched'][$id] = max(hbHubFarmResearched($state, $id), $level);
+            }
+        }
+    }
     $state['traded'] += $new['traded']; // and what's new that the Auto Trader counts
     $state['contracted'] = array_intersect_key($state['contracted'], $new['contracted']) + $new['contracted']; // and the contracts
     $state['offers'] = array_map(static fn (array $offer): array => $offer + ['rounds' => HBHUB_FARM_CONTRACT_ROUNDS], $state['offers']); // drawn before reputation
@@ -3704,7 +3811,7 @@ function hbHubFarmNormalize(array $saved): array
  */
 function hbHubFarmView(array $state): array
 {
-    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'milestones', 'keep'] as $key) {
+    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'milestones', 'keep', 'researched'] as $key) {
         $state[$key] = (object) $state[$key];
     }
     return $state;
