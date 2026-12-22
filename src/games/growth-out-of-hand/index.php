@@ -8,7 +8,7 @@
 //
 // The farm fills the whole page, and everything else is on top of it (data-farm-hud): the coins and the weather at the
 // top with the goal under them, a button for the Shop and each place and popup down the sides (one strip that scrolls on small
-// screens), and the tools at the bottom, with a button that opens the seeds and the fertiliser. data-farm-clear is
+// screens), and the tools at the bottom, with a button that opens the seeds and the fertiliser and one, Build, that opens the sprinklers and the scarecrows. data-farm-clear is
 // the part in the middle with nothing over it, where farm.js puts the farm.
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
@@ -115,7 +115,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
 
             <div class="farm-dock">
-                <!-- Both of these go up over the farm when they need more room than one line -->
+                <!-- These go up over the farm when they need more room than one line -->
                 <div class="farm-note-space">
                     <!-- What just happened, what's on the tile, or what to do next -->
                     <p class="farm-note" aria-live="polite" data-farm-note></p>
@@ -125,6 +125,12 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <p class="farm-belt-empty" data-farm-seeds-empty hidden>You have no seeds. Get some in the Shop.</p>
                         <ul class="farm-cards" aria-label="Seeds" data-farm-seeds></ul>
                         <ul class="farm-cards" aria-label="Fertiliser" data-farm-fertilisers></ul>
+                    </div>
+                    <!-- The sprinklers and scarecrows not put down yet, in the same kind of row, for the Build tool -->
+                    <div class="farm-belt" id="farm-build-row" data-farm-build-row hidden>
+                        <h2 class="games-visually-hidden">Build</h2>
+                        <p class="farm-belt-empty" data-farm-build-empty hidden>You have nothing to build. Buy a sprinkler or a scarecrow in the Shop.</p>
+                        <ul class="farm-cards" aria-label="What to build" data-farm-builds></ul>
                     </div>
                 </div>
                 <!-- The brushes for the chosen part of the drone plan, instead of the seeds while planning -->
@@ -141,8 +147,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop, a sprinkler or a scarecrow (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
-                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="5" title="Put down a sprinkler (5)" data-farm-tool="sprinkler" data-farm-hint="sprinkler" hidden><?= hbHubFarmIcon('sprinkler') ?> <span>Sprinkler (<span data-farm-spare-sprinkler>0</span>)</span></button>
-                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="7" title="Put down a scarecrow (7)" data-farm-tool="scarecrow" data-farm-hint="scarecrow" hidden><?= hbHubFarmIcon('scarecrow') ?> <span>Scarecrow (<span data-farm-spare-scarecrow>0</span>)</span></button>
+                    <!-- What's put down on the farm: the sprinklers and the scarecrows. It shows the one in the hand, and opens the row to choose one (renderBuild() in farm.js) -->
+                    <button type="button" class="farm-tool farm-held" aria-expanded="false" aria-controls="farm-build-row" aria-keyshortcuts="5" title="Build a sprinkler or a scarecrow (5)" data-farm-build-open data-farm-hint="build"><?= hbHubFarmIcon('build') ?> <span><span class="games-visually-hidden">Choose what to build: </span><span data-farm-building>Build</span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                     <!-- What's planted or put on now, and opens the row to choose something else (renderHeld() in farm.js) -->
                     <button type="button" class="farm-tool farm-held" aria-expanded="false" aria-controls="farm-seed-row" title="Choose what to plant, or a fertiliser" data-farm-seeds-open data-farm-hint="seeds"><?= hbHubFarmIcon('seedBag') ?> <span><span class="games-visually-hidden">Change seeds or fertiliser: </span><span data-farm-held>Seeds</span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                 </div>

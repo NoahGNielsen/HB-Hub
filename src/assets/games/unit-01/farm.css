@@ -605,7 +605,7 @@
   height: 28px;
 }
 
-/* The last one, which opens the seeds and the fertiliser, with an arrow that turns over while they're open */
+/* Build and the last one, which open a row with what to build, or the seeds and the fertiliser, with an arrow that turns over while it's open */
 .farm-held-arrow {
   width: 16px;
   height: 16px;
@@ -706,7 +706,7 @@
   opacity: 0.8;
 }
 
-/* In the row with the seeds, as tall as they are */
+/* In the row with the seeds, and what to build in its own, as tall as the seeds are */
 .farm-cards .farm-fertiliser {
   height: 100%;
   display: grid;
@@ -812,7 +812,7 @@
 }
 
 /* The seeds and the sides scroll, which would cut a ring around them off */
-.farm :is(.farm-seed, .farm-tile).is-hinted {
+.farm :is(.farm-seed, .farm-tile, .farm-belt .farm-fertiliser).is-hinted {
   box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent);
   animation-name: farm-hint-inside;
 }
@@ -1787,7 +1787,7 @@
     font-size: 0.85rem;
   }
 
-  /* As wide as the screen, the same for each, but no narrower than its longest word (with both a sprinkler and a scarecrow to put down there are 7) */
+  /* As wide as the screen, the same for each, but no narrower than its longest word (there are 6) */
   .farm-tools {
     display: grid;
     grid-auto-flow: column;

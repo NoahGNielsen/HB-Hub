@@ -11,7 +11,7 @@
 // On the canvas, a tap uses the chosen tool on the tile. With a mouse it counts when the button goes down, and the right
 // button always waters. On a touch screen it counts when the finger goes up again, since it may turn into a drag (which
 // moves the picture) or a pinch (which zooms). With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
-// planted, fertilised or harvested does the same to every tile on the way. In drone view the hands can't reach: only golden crops,
+// planted, fertilised or harvested does the same to every tile on the way. Sprinklers and scarecrows are put down with the Build tool, where one of them is chosen first. In drone view the hands can't reach: only golden crops,
 // crows, sprinklers and scarecrows work there, and a tap on anything else goes down to it. A tap on a crow shoos it with any tool, from anywhere. With the keyboard, Enter or Space uses the tool on
 // the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on.
 //
@@ -37,7 +37,7 @@
     const DRONES = CONFIG.drones;
     const CHARGERS = CONFIG.chargers;
     const SHOP = CONFIG.shop;
-    const PLACED = CONFIG.placed; // what's bought in the shop and put down on a tile, each with a tool of the same name
+    const PLACED = CONFIG.placed; // what's bought in the shop and put down on a tile with the Build tool, where the one chosen is the tool then
     const R = hbHubFarmRules(CONFIG);
     const find = (name) => root.querySelector(`[data-farm-${name}]`);
     const canvas = find('canvas');
@@ -360,7 +360,7 @@
                 scene.burst(tile, { sprinkler: 'water', scarecrow: 'soil' }[result.took] ?? (result.wasSick ? 'sick' : 'leaf'));
             }
             if (result?.wasSick && state.sickAt === 0) say('That was the last of it. Your farm is healthy again.');
-            if (result?.took) say(`Choose the ${result.took} to put it somewhere else.`);
+            if (result?.took) say(`The ${result.took} is under Build, so you can put it somewhere else.`);
         } else if (PLACED.includes(withTool)) {
             if (act('s', tile, ...(withTool === 'sprinkler' ? [] : [withTool]))) {
                 scene.work(withTool);
@@ -700,7 +700,7 @@
 
     function setTool(name) {
         setPlanning(false); // it's there to be used
-        openSeeds(false);
+        closeRows();
         tool = name;
         if (['can', 'shovel', 'weeder', 'fertiliser'].includes(name)) openTip(name);
         render();
@@ -711,49 +711,57 @@
     document.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
         if (isPlanning) return; // there are no tools to see then
-        const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 6 is the fertiliser's
+        const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's and 6 the fertiliser's
         if (isPlaying && button && !button.hidden) setTool(button.dataset.farmTool);
+        if (isPlaying && event.key === '5') nextBuild();
         if (isPlaying && event.key === '6') nextFertiliser();
     });
 
     function renderTools() {
-        for (const button of toolButtons) {
-            const name = button.dataset.farmTool;
-            button.setAttribute('aria-pressed', String(name === tool));
-            if (!PLACED.includes(name)) continue;
-            const spare = R.spare(state, name);
-            button.hidden = spare === 0;
-            put(`spare-${name}`, String(spare));
-        }
+        for (const button of toolButtons) button.setAttribute('aria-pressed', String(button.dataset.farmTool === tool));
         renderHeld();
+        renderBuild();
     }
 
-    // The seeds and the fertiliser are only shown while choosing one: the last button by the tools says which is in use, and
-    // opens the row with all of them over it. Choosing one closes it again, and so does anything else that's pressed
+    // What there's more than one of is only shown while choosing: the seeds and the fertiliser, and what can be built. A
+    // button by the tools says which is in use, and opens the row with all of them over it. Choosing one closes it again, and
+    // so does anything else that's pressed
+
+    /** Makes the button open and close the row. Gives back open(isOpen), which does the same. */
+    function makeRow(row, button) {
+        const open = (isOpen) => {
+            if (row.hidden !== isOpen) return;
+            const hadFocus = row.contains(document.activeElement);
+            row.hidden = !isOpen;
+            button.setAttribute('aria-expanded', String(isOpen));
+            if (isOpen) (row.querySelector('[aria-pressed="true"]') ?? row.querySelector('button'))?.focus(); // which also scrolls the row to it
+            else if (hadFocus) button.focus({ preventScroll: true }); // the card that was pressed is gone
+        };
+        button.addEventListener('click', () => open(row.hidden));
+        const isChoosing = (element) => row.contains(element) || button.contains(element);
+        document.addEventListener('pointerdown', (event) => {
+            if (!isChoosing(event.target)) open(false);
+        });
+        row.addEventListener('focusout', (event) => {
+            if (event.relatedTarget && !isChoosing(event.relatedTarget)) open(false); // tabbed or walked away from it
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !document.querySelector('dialog[open]')) open(false);
+        });
+        return open;
+    }
 
     const seedRow = find('seed-row');
     const seedsButton = find('seeds-open');
+    const buildRow = find('build-row');
+    const buildButton = find('build-open');
+    const openSeeds = makeRow(seedRow, seedsButton);
+    const openBuild = makeRow(buildRow, buildButton);
 
-    function openSeeds(isOpen) {
-        if (seedRow.hidden !== isOpen) return;
-        const hadFocus = seedRow.contains(document.activeElement);
-        seedRow.hidden = !isOpen;
-        seedsButton.setAttribute('aria-expanded', String(isOpen));
-        if (isOpen) seedRow.querySelector('[aria-pressed="true"]')?.focus(); // which also scrolls the row to it
-        else if (hadFocus) seedsButton.focus({ preventScroll: true }); // the card that was pressed is gone
+    function closeRows() {
+        openSeeds(false);
+        openBuild(false);
     }
-
-    seedsButton.addEventListener('click', () => openSeeds(seedRow.hidden));
-    const isChoosing = (element) => seedRow.contains(element) || seedsButton.contains(element);
-    document.addEventListener('pointerdown', (event) => {
-        if (!isChoosing(event.target)) openSeeds(false);
-    });
-    seedRow.addEventListener('focusout', (event) => {
-        if (event.relatedTarget && !isChoosing(event.relatedTarget)) openSeeds(false); // tabbed or walked away from it
-    });
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !document.querySelector('dialog[open]')) openSeeds(false);
-    });
 
     /** The button that opens them: what's planted now, or the fertiliser when that's in the hand, and how many there are left. */
     function renderHeld() {
@@ -764,6 +772,42 @@
         const count = (isFed ? state.fertilisers[fertiliser] : state.seeds[seed]) ?? 0;
         put('held', `${isFed ? FERTILISERS[fertiliser].name : CROPS[seed].name} (${number(count)})`);
         seedsButton.classList.toggle('is-used', isFed); // no tool is, then
+    }
+
+    // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as cards that choose
+    // which one to put down (5 on the keyboard goes through them)
+
+    const buildsLeft = () => PLACED.filter((id) => R.spare(state, id) > 0);
+
+    /** Takes the first one, or the one after when there's already one in the hand. With none, it says where to get them, as the row does. */
+    function nextBuild() {
+        const left = buildsLeft();
+        if (left.length) {
+            setTool(left[(left.indexOf(tool) + 1) % left.length]);
+        } else {
+            say(find('build-empty').textContent);
+            render();
+        }
+    }
+
+    /** Its button, with what's in the hand or how many there are to put down in all, and the cards in its row. */
+    function renderBuild() {
+        const left = buildsLeft();
+        const isBuilding = PLACED.includes(tool);
+        const picture = `${root.dataset.icons}#${isBuilding ? tool : 'build'}`;
+        const use = buildButton.querySelector('use');
+        if (use.getAttribute('href') !== picture) use.setAttribute('href', picture);
+        const count = (isBuilding ? [tool] : left).reduce((sum, id) => sum + R.spare(state, id), 0);
+        put('building', `${isBuilding ? SHOP[tool].name : 'Build'}${count ? ` (${number(count)})` : ''}`);
+        buildButton.classList.toggle('is-used', isBuilding);
+        find('build-empty').hidden = left.length > 0;
+        find('builds').hidden = left.length === 0;
+        fillList(find('builds'), left, (id) => makeButton('farm-fertiliser', icon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => setTool(id)), (button, id) => {
+            button.dataset.farmHint = `build-${id}`;
+            button.title = `${SHOP[id].text} (5)`;
+            button.setAttribute('aria-pressed', String(tool === id));
+            write(button, { 'farm-fertiliser-name': SHOP[id].name, 'farm-fertiliser-count': `${number(R.spare(state, id))} left` });
+        });
     }
 
     // ----- Lists of buttons: the seeds, the fertiliser, the silo and the Shop. The buttons stay the same ones while the list changes, so
@@ -1333,7 +1377,7 @@
         message.until = 0;
         root.classList.toggle('is-planning', isOn);
         find('plan-open').setAttribute('aria-pressed', String(isOn));
-        openSeeds(false);
+        closeRows();
         find('tools').hidden = isOn;
         for (const name of ['plan-tools', 'plan']) find(name).hidden = !isOn;
         if (isOn) {
@@ -1948,7 +1992,7 @@
 
     function throwOut(id, count) {
         if (act('j', id, count)) say(`You threw out ${throwName(id, count)}.`);
-        if (PLACED.includes(tool) && R.spare(state, tool) === 0) tool = 'hand'; // its button is gone
+        if (PLACED.includes(tool) && R.spare(state, tool) === 0) tool = 'hand'; // its card is gone
         render();
     }
 
@@ -2225,7 +2269,7 @@
     /** From the first harvest to the first sprinkler. */
     function newStep() {
         const now = clock();
-        if (R.spare(state, 'sprinkler') > 0) return { text: 'You have a sprinkler. Choose it to put it down.', press: 'sprinkler' };
+        if (R.spare(state, 'sprinkler') > 0) return { text: 'You have a sprinkler. Choose it under Build to put it down.', press: 'build-sprinkler' };
         const next = goal();
         const missing = R.cost(state, next) - state.coins;
         if (missing <= 0) return { text: `You can buy: ${SHOP[next].name}. ${SHOP[next].text}.`, press: 'goal' };
@@ -2274,7 +2318,9 @@
         step = isPlanning ? { text: planHint() } : nextStep();
         if ((step.tile ?? -1) !== -1 && !step.anywhere && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
         put('note', message.until > clock() ? message.text : step.text);
-        const press = seedRow.hidden && step.press?.startsWith('seed-') ? 'seeds' : step.press; // the row has to be opened first
+        let { press } = step;
+        if (seedRow.hidden && press?.startsWith('seed-')) press = 'seeds'; // the row has to be opened first
+        if (buildRow.hidden && press?.startsWith('build-')) press = 'build';
         for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === press);
         if (pressed === press) return;
         pressed = press;
