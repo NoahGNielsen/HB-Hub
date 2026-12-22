@@ -19,6 +19,10 @@
 // Pages under the frontpage's top bar (homeNav.php) instead of the app's nav panel set $headerHomeNav = true before
 // including this, so they don't wait for navPanel.css, which they don't use.
 //
+// The frontpage has its stylesheets inside the page: it sets $headerInlineCss (from hbHubInlineStyles() in
+// inlineStyles.php) before including this, which goes in a <style> here instead of the link to mainStyle.css. The file
+// itself is then fetched in the background (prefetch: after everything this page needs), so the next page has it ready.
+//
 // The keywords tag holds the school's names (HB Hub is made by and for students at HANSENBERG, though it's not run by
 // the school, see the terms) on every page, plus the page's own: a page sets $headerKeywords (a list of words)
 // before including this, and the free games (guestGames.php) bring theirs in $guestGame['keywords']. Google ignores
@@ -87,7 +91,12 @@ $headerKeywords = array_unique([
 <meta name="apple-mobile-web-app-title" content="HB Hub">
 <meta name="theme-color" content="#161a21">
 <link rel="preload" href="/assets/fonts/raleway-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<?php if (isset($headerInlineCss)): ?>
+<style><?= $headerInlineCss ?></style>
+<link rel="prefetch" as="style" href="/assets/css/mainStyle.css?v=<?= filemtime(__DIR__ . '/../css/mainStyle.css') ?>">
+<?php else: ?>
 <link rel="stylesheet" href="/assets/css/mainStyle.css?v=<?= filemtime(__DIR__ . '/../css/mainStyle.css') ?>">
+<?php endif; ?>
 <?php if (empty($headerHomeNav)): ?>
 <link rel="stylesheet" href="/assets/css/navPanel.css?v=<?= filemtime(__DIR__ . '/../css/navPanel.css') ?>">
 <?php endif; ?>

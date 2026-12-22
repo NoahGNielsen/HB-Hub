@@ -156,7 +156,8 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   `/games/ore-mining-inc/`, ...; "SHORT ADDRESSES" in `.htaccess`): always link to those. A new page in `otherPages/`
   or `userMgmt/` needs adding to both lists of names there.
 - **Security**: all SQL via prepared statements; escape output with `htmlspecialchars`. The CSP in `src/.htaccess`
-  allows no inline scripts/styles and only Giphy/Google Fonts as externals. Uploaded images exclude SVG.
+  allows no inline scripts/styles and only Giphy/Google Fonts as externals. The exception is the frontpage's CSS, which
+  is inlined and allowed by its hash (`assets/php/inlineStyles.php`, which has a copy of the CSP: change both). Uploaded images exclude SVG.
 - **Concurrency**: anything that changes shared game/wallet state runs in a transaction and locks the row first
   (`SELECT ... FOR UPDATE`). Moves carry an id so a double click only counts once.
 - **Polling**: only while the page is visible. The nav bar's numbers, casino chips and browser notifications share one

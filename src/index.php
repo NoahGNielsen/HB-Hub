@@ -82,6 +82,11 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
     }
     $homeChessSquares[] = ['class' => $homeClass, 'piece' => $homePieceHtml];
 }
+
+// The page's stylesheets, put in the page itself by header.php so the first paint doesn't wait on them. Has to run
+// before any output, as it sends a header.
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/inlineStyles.php';
+$headerInlineCss = hbHubInlineStyles(['mainStyle.css', 'homepage.css']);
 ?>
 <!DOCTYPE html>
 <html lang="da" class="home">
@@ -92,7 +97,6 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
     $headerKeywords = ['HANSENBERG chat', 'HTX klassechat', 'skolechat', 'klassechat', 'Matador online', 'UNO online', 'skak online'];
     include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php';
     ?>
-    <link rel="stylesheet" href="/assets/css/homepage.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/homepage.css') ?>">
     <title>HB Hub - Chat, casino og spil for elever på HANSENBERG</title>
     <meta name="description" content="HB Hub er lavet af en elev til eleverne på HANSENBERG Tekniske Gymnasium (HTX): klassechats, private beskeder, casino med legechips, og Matador, skak, UNO og Wordle.">
     <meta property="og:title" content="HB Hub - Hele skolen samlet ét sted">
