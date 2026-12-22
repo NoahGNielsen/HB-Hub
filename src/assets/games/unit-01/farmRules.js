@@ -794,7 +794,9 @@
          * Sells up to count of them at that time, each one to the factory that pays the most by then, and gives back [the
          * coins, how many were sold]. The tasty ones go first, while the price is best. least: it stops before one whose
          * price times the player's bonus (both in thousandths, priceBonus()) is under that, so 0 sells them all. The player
-         * doesn't get the coins here, and nothing leaves the silo: that's sold().
+         * doesn't get the coins here, and nothing leaves the silo: that's sold(). Once the factory that pays the most is
+         * full, one more changes nothing there, so all the rest sell at that price and are counted at once: a big silo holds
+         * 100,000, and the page works out what it's worth all the time.
          */
         function sale(s, crop, count, at, least = 0) {
             const { sells, fills } = CROPS[crop];
@@ -805,7 +807,15 @@
                 const n = bestFactory(s, crop);
                 const price = factoryPrice(s, n, crop);
                 if (price * bonus < least) break;
-                thousandths += price + (sold < tasty(s, crop) ? Math.floor(price * CONFIG.tastyBonus / 1000) : 0);
+                const extra = Math.floor(price * CONFIG.tastyBonus / 1000); // for a tasty one
+                const [stock, , , drift] = s.stores[n][crop];
+                if (stock === CONFIG.stockFull && drift <= 0) {
+                    const rest = count - sold;
+                    thousandths += price * rest + extra * Math.max(0, Math.min(rest, tasty(s, crop) - sold));
+                    sold = count;
+                    break;
+                }
+                thousandths += price + (sold < tasty(s, crop) ? extra : 0);
                 deliver(s, n, crop, fills);
             }
             return [Math.floor(sells * thousandths * bonus / 1000000), sold];

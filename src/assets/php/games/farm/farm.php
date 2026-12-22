@@ -125,7 +125,7 @@ const HBHUB_FARM_SHOP = [
         12914, 14851, 17078, 19640, 22586, 25974, 29870, 34350, 39503, 45428, 52242, 60079, 69091, 79454, 91372,
         105078, 120840, 138966, 159811,
     ]],
-    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, then 1,000, 2,500 and 8,000 with the next ones', 'costs' => [1500, 15000, 50000, 150000]],
+    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, then 1,000, 2,500, 8,000, 20,000, 50,000 and 100,000 with the next ones', 'costs' => [1500, 15000, 50000, 150000, 400000, 1000000, 2000000]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
     // Only the page uses this one too (see "Walking" in farm.js): each tile is an ordinary move. It needs a keyboard, so it isn't
     // one of the goals below
@@ -341,7 +341,7 @@ const HBHUB_FARM_REPUTATION_SIZE = 1000;
 const HBHUB_FARM_REPUTATION_PAY = 700;
 
 // The order the goal on the page goes through the shop: [what, which one of them]. After these it goes on through the
-// rest of More Land, up to 60x60 (hbHubFarmGoals()).
+// rest of More Land, up to 60x60, and of the Bigger Silo, the cheapest first (hbHubFarmGoals()).
 const HBHUB_FARM_GOALS = [
     ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['arms', 1], ['scarecrow', 1], ['silo', 1], ['sprinkler', 2],
     ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['silo', 2], ['land', 6],
@@ -383,7 +383,7 @@ const HBHUB_FARM_SUN_SPEED = 1;
 const HBHUB_FARM_WEEDS = [5, 49];
 const HBHUB_FARM_WEEDS_AFTER = 250;
 const HBHUB_FARM_WEEDY_HARVEST = 500;
-const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000]; // crops it holds, before the bigger silo and after each one bought (the 3rd's and 4th's 50,000 and 150,000 coins are first picks, not tuned with the sim)
+const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000, 20000, 50000, 100000]; // crops it holds, before the bigger silo and after each one bought (the prices from the 3rd on are first picks, not tuned with the sim)
 // What the barn holds before and after the Bigger Barn: seeds, fertiliser and the sprinklers and scarecrows not put down, all
 // counted together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
 const HBHUB_FARM_BARN = [300, 1000];
@@ -628,13 +628,21 @@ function hbHubFarmIcon(string $name): string
 }
 
 /**
- * The goals on the page: HBHUB_FARM_GOALS, and then every More Land after the last one there.
+ * The goals on the page: HBHUB_FARM_GOALS, and then every More Land and Bigger Silo after the last ones there, the
+ * cheapest first.
  */
 function hbHubFarmGoals(): array
 {
-    $last = max(array_map(static fn (array $goal): int => $goal[0] === 'land' ? $goal[1] : 0, HBHUB_FARM_GOALS));
-    $more = $last < count(HBHUB_FARM_SHOP['land']['costs']) ? range($last + 1, count(HBHUB_FARM_SHOP['land']['costs'])) : [];
-    return [...HBHUB_FARM_GOALS, ...array_map(static fn (int $n): array => ['land', $n], $more)];
+    $more = [];
+    foreach (['land', 'silo'] as $id) {
+        $last = max(array_map(static fn (array $goal): int => $goal[0] === $id ? $goal[1] : 0, HBHUB_FARM_GOALS));
+        for ($n = $last + 1; $n <= count(HBHUB_FARM_SHOP[$id]['costs']); $n++) {
+            $more[] = [$id, $n];
+        }
+    }
+    $price = static fn (array $goal): int => HBHUB_FARM_SHOP[$goal[0]]['costs'][$goal[1] - 1];
+    usort($more, static fn (array $a, array $b): int => $price($a) <=> $price($b));
+    return [...HBHUB_FARM_GOALS, ...$more];
 }
 
 /**
@@ -1886,7 +1894,8 @@ function hbHubFarmPriceBonus(array $state, string $crop, int $at): int
  * Sells up to $count of them at that time, each one to the factory that pays the most by then, and gives back [the coins,
  * how many were sold]. The tasty ones go first, while the price is best. $least: it stops before one whose price times
  * the player's bonus (both in thousandths, hbHubFarmPriceBonus()) is under that, so 0 sells them all. The player doesn't
- * get the coins here, and nothing leaves the silo: that's hbHubFarmSold().
+ * get the coins here, and nothing leaves the silo: that's hbHubFarmSold(). Once the factory that pays the most is full, one
+ * more changes nothing there, so all the rest sell at that price and are counted at once: a big silo holds 100,000.
  */
 function hbHubFarmSale(array &$state, string $crop, int $count, int $at, int $least = 0): array
 {
@@ -1899,7 +1908,15 @@ function hbHubFarmSale(array &$state, string $crop, int $count, int $at, int $le
         if ($price * $bonus < $least) {
             break;
         }
-        $thousandths += $price + ($sold < hbHubFarmTasty($state, $crop) ? intdiv($price * HBHUB_FARM_TASTY_BONUS, 1000) : 0);
+        $extra = intdiv($price * HBHUB_FARM_TASTY_BONUS, 1000); // for a tasty one
+        [$stock, , , $drift] = $state['stores'][$n][$crop];
+        if ($stock === HBHUB_FARM_STOCK_FULL && $drift <= 0) {
+            $rest = $count - $sold;
+            $thousandths += $price * $rest + $extra * max(0, min($rest, hbHubFarmTasty($state, $crop) - $sold));
+            $sold = $count;
+            break;
+        }
+        $thousandths += $price + ($sold < hbHubFarmTasty($state, $crop) ? $extra : 0);
         hbHubFarmDeliver($state, $n, $crop, $fills);
     }
     return [intdiv($sells * $thousandths * $bonus, 1000000), $sold];
