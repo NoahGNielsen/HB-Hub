@@ -174,20 +174,21 @@
   background: var(--casino-down);
 }
 
-/* The two sides: a button for each shop on the left, for each place and what the shops open on the right, and for the game
-   itself (Stats, Settings, How to play) in the bottom left corner. Each is one panel with a thin line between its buttons,
-   like the zoom buttons, and scrolls when it doesn't fit */
+/* The two sides: a button for each shop on the left, for each place and what the shops open on the right, both halfway down,
+   and for the game itself (Stats, Settings, How to play) in the bottom left corner. Each is one panel with a thin line between
+   its buttons, like the zoom buttons, and scrolls when it doesn't fit. More of the farm shows through them than the rest */
 .farm-menus {
   display: contents;
 }
 
 .farm-menu {
   --farm-line: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  --farm-panel: color-mix(in srgb, var(--secondary) 65%, transparent);
   grid-area: left;
   min-width: 150px; /* so the side is as wide whatever is in the silo and the barn, and before the later buttons are there */
   max-height: 100%;
   box-sizing: border-box;
-  align-self: start;
+  align-self: center;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -203,6 +204,13 @@
 .farm-menu + .farm-menu-game {
   grid-area: left;
   align-self: end;
+}
+
+/* Halfway down, the shops would be over the game's own buttons under them */
+@media (max-height: 620px) {
+  .farm-menu:first-child {
+    align-self: start;
+  }
 }
 
 /* Its picture, and its name beside it */
