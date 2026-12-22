@@ -77,7 +77,7 @@
         clockOffset = Math.min(Math.max(clockOffset ?? least, least), serverNow - sentAt);
     }
 
-    let tool = 'hand'; // hand (called Farm on the page), can, shovel, weeder, sprinkler, scarecrow or fertiliser
+    let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, scarecrow or fertiliser
     let seed = 'wheat';
     let fertiliser = null; // the one the fertiliser tool puts on
     let mouse = null; // where the mouse is on the canvas, [x, y]
@@ -279,7 +279,7 @@
         say(`A crow ate your ${CROPS[crop].name.toLowerCase()}! Tap a crow to shoo it away before it eats.${scarecrowHint()}`);
     }
 
-    /** What the Farm tool does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
+    /** What the Omni-tool does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
     function handMove(tile) {
         const { crop, tilled } = state.tiles[tile];
         if (R.isDead(state.tiles[tile]) || R.isTaken(state.tiles[tile])) return null;
@@ -293,7 +293,7 @@
         return tool === 'hand' ? handMove(tile) : null;
     }
 
-    /** What's on a tile, for a tap the Farm tool can't do anything with and for the arrow keys. */
+    /** What's on a tile, for a tap the Omni-tool can't do anything with and for the arrow keys. */
     function describe(tile) {
         const { crop, sprinkler, scarecrow, tilled, fed, sick, dna } = state.tiles[tile];
         if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet. The shovel picks it up again.';
@@ -640,7 +640,7 @@
         if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
         if (tool === 'shovel') return isTaken || crop !== null || sick;
         if (PLACED.includes(tool)) return !isTaken && crop === null && !sick;
-        return dragged(tile) !== null; // the Farm tool and the fertiliser
+        return dragged(tile) !== null; // the Omni-tool and the fertiliser
     }
 
     /** Space is held with the Steady Grip: uses the tool when the android has stepped on another tile. */
@@ -652,7 +652,7 @@
         const before = tool;
         use(tile);
         tipDone('grip');
-        if (tool !== before) gripTile = null; // that was the last one, and the Farm tool shouldn't go on by itself
+        if (tool !== before) gripTile = null; // that was the last one, and the Omni-tool shouldn't go on by itself
     }
 
     document.addEventListener('keydown', (event) => {
@@ -745,7 +745,7 @@
     }
 
     for (const button of toolButtons) {
-        if (button.dataset.farmTool !== 'hand') button.addEventListener('click', () => setTool(button.dataset.farmTool)); // Farm opens a row too, see makeRow()
+        if (button.dataset.farmTool !== 'hand') button.addEventListener('click', () => setTool(button.dataset.farmTool)); // the Omni-tool opens a row too, see makeRow()
     }
 
     document.addEventListener('keydown', (event) => {
@@ -764,7 +764,7 @@
     }
 
     // What there's more than one of is only shown while choosing: the seeds and the fertiliser, and what can be built. The
-    // Farm and Build say which is in use, and open the row with all of them over the tools. Choosing one closes it again, and
+    // The Omni-tool and Build say which is in use, and open the row with all of them over the tools. Choosing one closes it again, and
     // so does anything else that's pressed
 
     /** Makes the button open and close the row, after onPress() if there's one. Gives back open(isOpen), which does the same. */
@@ -814,7 +814,7 @@
         if (use.getAttribute('href') !== picture) use.setAttribute('href', picture);
     }
 
-    /** The Farm tool's button: what it plants now, or the fertiliser when that's what it puts on, and how many there are left. */
+    /** The Omni-tool's button: what it plants now, or the fertiliser when that's what it puts on, and how many there are left. */
     function renderHand() {
         const isFed = tool === 'fertiliser';
         setPicture(handButton, isFed ? fertiliser : 'hand');
@@ -2516,17 +2516,17 @@
         const ripe = closestTile((tile, i) => R.isReady(state, i, now));
         const dry = closestDry(now);
         if (closestTile((tile) => tile.crop !== null) === -1) {
-            if (bare === -1) return withTool('hand', grass, 'Tap a tile to till the soil.', 'Choose Farm to till the soil.');
+            if (bare === -1) return withTool('hand', grass, 'Tap a tile to till the soil.', 'Choose the Omni-tool to till the soil.');
             if (!R.hasSeed(state, seed)) return { text: 'Now you need seeds. Get some wheat in the Shop: it is free.', press: 'shopSeeds' };
-            return withTool('hand', bare, 'Tap the tilled soil to plant wheat.', 'Choose Farm to plant.');
+            return withTool('hand', bare, 'Tap the tilled soil to plant wheat.', 'Choose the Omni-tool to plant.');
         }
-        if (ripe !== -1) return withTool('hand', ripe, 'Ripe crops sparkle. Tap it to harvest it.', 'Ripe crops sparkle. Choose Farm to harvest.');
+        if (ripe !== -1) return withTool('hand', ripe, 'Ripe crops sparkle. Tap it to harvest it.', 'Ripe crops sparkle. Choose the Omni-tool to harvest.');
         if (dry !== -1 && !settings.seen.includes('watered')) {
             return withTool('can', dry, 'Tap your crop to water it.', 'Choose the watering can: dry crops only grow at half speed.');
         }
         if (bare !== -1 && !R.hasSeed(state, seed)) return { text: 'Get more wheat seeds in the Shop, so you can plant the rest.', press: 'shopSeeds' };
-        if (bare !== -1) return withTool('hand', bare, 'Plant this one too while you wait.', 'Choose Farm again to plant some more.');
-        if (grass !== -1) return withTool('hand', grass, 'Till and plant the rest while you wait.', 'Choose Farm again to plant some more.');
+        if (bare !== -1) return withTool('hand', bare, 'Plant this one too while you wait.', 'Choose the Omni-tool again to plant some more.');
+        if (grass !== -1) return withTool('hand', grass, 'Till and plant the rest while you wait.', 'Choose the Omni-tool again to plant some more.');
         if (dry !== -1) return withTool('can', dry, 'Water the rest too.', 'Choose the watering can again and water the rest.');
         return { text: 'Now they grow. They sparkle when they are ripe.' };
     }
@@ -2546,7 +2546,7 @@
             return { text: `Your crops are in the silo. Sell them, ${hasRadish ? 'so you can buy better seeds' : 'and the coins you earn open new crops'}.`, press: 'sell' };
         }
         if (closestTile((tile, i) => R.isReady(state, i, now)) !== -1) {
-            if (tool !== 'hand') return { text: 'Ripe crops sparkle. Choose Farm to harvest.', press: 'hand' };
+            if (tool !== 'hand') return { text: 'Ripe crops sparkle. Choose the Omni-tool to harvest.', press: 'hand' };
             if (state.harvests < 12) return { text: 'Harvest quickly one after another for a combo: it pays extra.' };
         } else if (state.harvests < 12) {
             const dry = closestDry(now);
@@ -2561,8 +2561,8 @@
         }
         if (closestTile((tile) => tile.crop !== null) === -1) {
             const bare = closestTile((tile) => tile.tilled);
-            return bare !== -1 ? withTool('hand', bare, 'Plant something again.', 'Choose Farm to plant something again.')
-                : withTool('hand', closestTile((tile) => !R.isTaken(tile)), 'The soil has to be tilled again after a harvest.', 'Choose Farm to till the soil again.');
+            return bare !== -1 ? withTool('hand', bare, 'Plant something again.', 'Choose the Omni-tool to plant something again.')
+                : withTool('hand', closestTile((tile) => !R.isTaken(tile)), 'The soil has to be tilled again after a harvest.', 'Choose the Omni-tool to till the soil again.');
         }
         return { text: '' };
     }

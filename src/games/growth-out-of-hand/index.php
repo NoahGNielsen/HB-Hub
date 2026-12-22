@@ -8,7 +8,7 @@
 //
 // The farm fills the whole page, and everything else is on top of it (data-farm-hud): the coins and the weather at the
 // top with the goal under them, a button for the Shop and each place and popup down the sides (one strip that scrolls on small
-// screens), and the tools at the bottom, where Farm also opens the seeds and the fertiliser, and Build the sprinklers and the scarecrows. data-farm-clear is
+// screens), and the tools at the bottom, where the Omni-tool also opens the seeds and the fertiliser, and Build the sprinklers and the scarecrows. data-farm-clear is
 // the part in the middle with nothing over it, where farm.js puts the farm.
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
@@ -146,7 +146,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
                     <!-- It also opens the row to choose what it plants or puts on, and says which that is now (renderHand() in farm.js) -->
-                    <button type="button" class="farm-tool farm-held" aria-pressed="true" aria-expanded="false" aria-controls="farm-seed-row" aria-keyshortcuts="1" title="Till, plant and harvest (1), and choose what to plant or a fertiliser" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> <span>Farm <span class="farm-held-now" data-farm-held></span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+                    <button type="button" class="farm-tool farm-held" aria-pressed="true" aria-expanded="false" aria-controls="farm-seed-row" aria-keyshortcuts="1" title="Till, plant and harvest (1), and choose what to plant or a fertiliser" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> <span>Omni-tool <span class="farm-held-now" data-farm-held></span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop, a sprinkler or a scarecrow (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>

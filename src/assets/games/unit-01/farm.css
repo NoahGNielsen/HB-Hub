@@ -605,7 +605,7 @@
   height: 28px;
 }
 
-/* What the Farm tool plants or puts on, under its name */
+/* What the Omni-tool plants or puts on, under its name */
 .farm-held-now {
   display: block;
   font-size: 0.75rem;
@@ -613,7 +613,7 @@
   line-height: 1.2;
 }
 
-/* Farm and Build, which open a row with the seeds and the fertiliser, or what to build, with an arrow that turns over while it's open */
+/* The Omni-tool and Build, which open a row with the seeds and the fertiliser, or what to build, with an arrow that turns over while it's open */
 .farm-held-arrow {
   width: 16px;
   height: 16px;
@@ -1947,7 +1947,7 @@
     grid-auto-columns: minmax(min-content, 1fr);
   }
 
-  /* Farm is wider, so what it plants fits on one line */
+  /* The Omni-tool is wider, so what it plants fits on one line */
   .farm-tools[data-farm-tools] {
     grid-template-columns: minmax(min-content, 1.7fr);
   }
