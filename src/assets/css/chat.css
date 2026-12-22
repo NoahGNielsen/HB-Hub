@@ -1362,10 +1362,10 @@ a.chat-message-reply:hover .chat-message-reply-text {
   opacity: 0.7;
 }
 
-/* The icons are drawn on a 24-unit grid, so 24px keeps their 2px lines crisp */
+/* Bigger than the other chat icons, so they hold their own next to Send; 1.75 lines in the SVGs come out at about 2.3px */
 .chat-composer .btn-icon img {
-  width: var(--space-6);
-  height: var(--space-6);
+  width: var(--space-8);
+  height: var(--space-8);
 }
 
 .chat-attach {
