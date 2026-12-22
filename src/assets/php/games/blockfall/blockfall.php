@@ -8,6 +8,8 @@
 // are the server's own, never the numbers the page sends. So THE RULES ARE IN BOTH FILES (the "Rules" part below and
 // in blockfall.js) and have to give exactly the same game: a rule change goes in both, or every game ends as "bad
 // moves". There are no floats anywhere in them, only whole numbers, so both sides always agree.
+// Tetris Climb (../climb/climb.php and climbRules.js) moves its pieces by these rules too: its PHP uses the functions and
+// tables here, and climbRules.js has a copy, so a change goes there as well (tools/climb/parity.sh checks it).
 //
 // The rules, as both sides play them:
 // - The game moves on in ticks of HBHUB_BLOCKFALL_TICK_MS (10 ms). On each tick, the inputs pressed on it are made

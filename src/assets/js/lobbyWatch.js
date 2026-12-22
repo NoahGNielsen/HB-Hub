@@ -1,6 +1,6 @@
 // "Games to watch" in a multiplayer game's lobby (assets/php/games/lobbyWatch.php): the public games being played that
 // their host lets people watch (spectator mode, assets/php/games/spectators.php). The lobby's own script (chessLobby.js,
-// unoLobby.js, matadorLobby.js, doodleLobby.js) asks for the lobby's lists, and hands this the rooms to watch with the
+// unoLobby.js, matadorLobby.js, doodleLobby.js, climbLobby.js) asks for the lobby's lists, and hands this the rooms to watch with the
 // lobby:watch event: detail {rooms: [{id, code, name, players: [names], tags: [short texts]}], seat: roomId|null}. Each
 // room is a row like the lobby's others (lobby.css), with a link to watch it at the game page in data-lobby-watch,
 // ?watch=code. Someone sitting in a game of the same kind can't watch one, so the button is off for them ("In a

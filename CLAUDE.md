@@ -54,7 +54,7 @@ Last updated 22/12-26
 ## What this is
 
 HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's school, with a virtual-chip casino
-(Blackjack, Baccarat, Roulette, Slots) and games (Matador, chess, UNO, Doodle Chain, Wordle, Minesweeper, Sudoku, Color Connect, Solitaire, Snake, Tetris, Slope, Doom, Pengeby, Ore Mining Inc.). The feature list is in
+(Blackjack, Baccarat, Roulette, Slots) and games (Matador, chess, UNO, Doodle Chain, Wordle, Minesweeper, Sudoku, Color Connect, Solitaire, Snake, Tetris, Tetris Climb, Slope, Doom, Pengeby, Ore Mining Inc.). The feature list is in
 [docs/features/](docs/features/index.md); keep it up to date when a feature changes.
 
 - **PHP 8.4 + PDO + MySQL 8.4.** No framework, no Composer packages, no build step.
@@ -120,6 +120,10 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Tetris** (the falling-block puzzle; its pages are at `games/tetris/`, but its JS, CSS, PHP library and `HBHub-BlockfallGames` table still carry its old name, Blockfall) is built the same way: the rules are in both `assets/js/blockfall.js` and
   `assets/php/games/blockfall/blockfall.php` ("Rules" part, function by function, whole numbers only, 10 ms ticks), and
   the server replays every input. A rule change goes in both.
+- **Tetris Climb** (`games/tetris/climb/`, `assets/php/games/climb/`): the well's rules are in `climb.php` (which uses
+  `blockfall.php`'s functions for how pieces move) and copied in `assets/js/climbRules.js`. A change to either goes in both,
+  and so does one to how pieces move in Tetris. `tools/climb/parity.sh` (needs Docker) plays random games on both sides and
+  compares every step. The server's copy is always the real game: when a page disagrees it's told to carry on from that.
 - **`userSettings` JSON**: always read with a default - older accounts lack newer keys. `defaultUserSettings.json` /
   `defaultChatSettings.json` document the shape; update them when adding a setting.
 - **Notifications**: types are `"section.kind"`; add a section with a file in `assets/php/notificationTypes/` and call

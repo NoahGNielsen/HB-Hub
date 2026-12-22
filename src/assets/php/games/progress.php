@@ -7,7 +7,7 @@
 //
 // Not in here, as there's nothing of the player's own to reset on the server:
 // - Solitaire and Doom, which only save in the player's browser.
-// - The results of games against others (chess, Matador, UNO, Battleships, Doodle Chain): they're what happened in a
+// - The results of games against others (chess, Matador, UNO, Battleships, Doodle Chain, Tetris Climb): they're what happened in a
 //   game other people were in too. Chips are changed under Casino on the same page.
 //
 // A game that's open while it's reset has to cope with its row being gone, and not save the old game over the new one:

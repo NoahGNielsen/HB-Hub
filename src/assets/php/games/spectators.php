@@ -1,5 +1,5 @@
 <?php
-// Spectator mode for the multiplayer games (chess, UNO, Matador and Doodle Chain): watching a game without playing in it.
+// Spectator mode for the multiplayer games (chess, UNO, Matador, Doodle Chain and Tetris Climb): watching a game without playing in it.
 //
 // It's a room setting, "spectators" in the room's state (roomState), true or false. It's on in every new room (each game's
 // NewState()), but off in rooms from before it started on, which don't have it (hence hbHubGamesSpectatorsOn() reads

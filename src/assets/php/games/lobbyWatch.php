@@ -1,5 +1,5 @@
 <?php
-// "Games to watch" in a multiplayer game's lobby (chess, UNO, Matador and Doodle Chain): the public games being played
+// "Games to watch" in a multiplayer game's lobby (chess, UNO, Matador, Doodle Chain and Tetris Climb): the public games being played
 // whose host has spectator mode on (spectators.php). Included in the lobby's list of rooms; the page sets $lobbyWatchUrl
 // to its game page (like "/games/chess/game") first. lobbyWatch.js fills it in, from the rooms in the lobby's JSON
 // ("watch") that the lobby's own script hands it with the lobby:watch event on every update.

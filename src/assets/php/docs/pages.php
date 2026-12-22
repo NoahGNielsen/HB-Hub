@@ -61,6 +61,7 @@ const HBHUB_DOCS_SECTIONS = [
             '/docs/games/solitaire' => ['Solitaire', 'Kabalen: byg de fire bunker op fra es til konge ved at flytte kort mellem de syv rækker.'],
             '/docs/games/snake' => ['Snake', 'Styr slangen hen til æblerne, og bliv længere uden at ramme kanten eller dig selv.'],
             '/docs/games/tetris' => ['Tetris', 'Stabl de faldende brikker, ryd hele linjer, og lad ikke brønden blive fuld.'],
+            '/docs/games/tetris-climb' => ['Tetris Climb', 'Tetris for 2-6 spillere: klatr op ad tårnet, og send rubble til de andre.'],
             '/docs/games/ore-mining-inc' => ['Ore Mining Inc.', 'Et clickerspil: min en asteroide, byg et mineselskab og prestige på tværs af multiverset.'],
         ],
     ],

@@ -1,5 +1,5 @@
 <?php
-// The "Spectator mode" choice in a multiplayer game's settings dialog (chess, UNO, Matador and Doodle Chain), included
+// The "Spectator mode" choice in a multiplayer game's settings dialog (chess, UNO, Matador, Doodle Chain and Tetris Climb), included
 // inside the dialog's form. Unlike the game's other settings it isn't saved with the form's Save button: the game's
 // script sends it as the "spectators" action as soon as the host picks one (spectators.php), also during a game, and
 // fills it in from the game's "spectators". Everyone but the host only sees it (the script disables it for them).

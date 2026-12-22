@@ -229,7 +229,7 @@ function termsNumber(int $number): string
                                 i UNO allerede har spillet alle dine kort. I Matador tæller nederlaget, selv om du vender tilbage.
                             </li>
                             <li>
-                                I skak, Matador, UNO og Doodle Chain er tilskuere slået til i et nyt spil, og værten kan slå dem fra. Mens de er slået til, kan alle med spillets kode (og
+                                I skak, Matador, UNO, Doodle Chain og Tetris Climb er tilskuere slået til i et nyt spil, og værten kan slå dem fra. Mens de er slået til, kan alle med spillets kode (og
                                 ved offentlige spil alle) se spillet uden at spille med. Tilskuere kan ikke gøre noget i spillet eller
                                 læse dets chat, og du kan ikke se med, mens du selv er med i et spil af samme slags.
                             </li>
@@ -283,6 +283,13 @@ function termsNumber(int $number): string
                                 tæller kun som spillet, hvis det er sat op eller ned i fart, hvis serveren ikke kan spille det
                                 samme spil, hvis det holdes pause mere end 10 gange, eller hvis et tastetryk eller tryk på en
                                 knap kommer fra kode. Et nyt spil afslutter det igangværende.
+                            </li>
+                            <li>
+                                <strong>Tetris Climb:</strong> Serveren bestemmer brikkerne og spiller med på sin egen kopi af
+                                alles brønde, og det er altid dens spil, der gælder. Er din side ikke enig, fortsætter du fra serverens kopi. Et
+                                spil kan ikke holdes på pause, og er du væk i mere end 20 sekunder, er du ude. Forlader du en runde, eller er du
+                                væk så længe, kommer du efter alle, der blev, men din højde tæller stadig på ranglisten. Runder med
+                                bots, værten tilføjer i spillet, er øvelse og tæller ikke. Dine egne bots og scripts er stadig snyd.
                             </li>
                             <li>
                                 <strong>Slope:</strong> Når kuglen dør, sendes den score, spillet selv har gemt, til ranglisten.

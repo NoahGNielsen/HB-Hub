@@ -854,6 +854,21 @@
 .games-skin-blockfall .games-art .is-mint { fill: #06d6a0; }
 .games-skin-blockfall .games-art .is-violet { fill: #9b5de5; }
 
+/* Tetris Climb: a night sky over the tower's floors, Tetris's blocks, and grey rubble */
+.games-skin-climb {
+  --game-from: #3d7dc9;
+  --game-to: #16132f;
+  --game-mark: #ffd166;
+}
+
+.games-skin-climb .games-art .is-coral { fill: #ff6b6b; }
+.games-skin-climb .games-art .is-sky { fill: #4ea8de; }
+.games-skin-climb .games-art .is-sun { fill: #ffd166; }
+.games-skin-climb .games-art .is-mint { fill: #06d6a0; }
+.games-skin-climb .games-art .is-violet { fill: #9b5de5; }
+.games-skin-climb .games-art .games-art-pole { fill: var(--white); }
+.games-skin-climb .games-art .games-art-rubble { fill: #c3c6d4; }
+
 /* Slope: black with the game's neon green wireframe (a faint grid on the cover like its walls), the black ball with
    green seams on a green-edged road, and red wireframe towers in the distance (--game-mark) */
 .games-skin-slope {

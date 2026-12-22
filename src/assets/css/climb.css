@@ -1,0 +1,456 @@
+/* Tetris Climb (games/tetris/climb/game): the bar with the height, the tower next to the well, the column of rubble on its
+   way, the other players' small wells and what happened. The frame, the well, the hold and next pieces and the buttons for
+   phones are Tetris's (blockfall.css, loaded before this). Everything in the canvases is drawn by climbGame.js, which also
+   sets --climb-seat, a player's colour, on what belongs to them. */
+
+:root {
+  --climb-danger: #ff2f45;
+}
+
+.climb-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.climb-title {
+  margin: 0;
+  font-size: var(--font-8);
+  overflow-wrap: anywhere;
+}
+
+.climb-meta {
+  margin: 0;
+  font-size: var(--font-4);
+  opacity: 0.75;
+}
+
+.climb-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.climb-header-actions .btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.climb-code {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.climb-code:hover {
+  border-color: var(--accent);
+}
+
+.climb-code:focus-visible,
+.climb-rival-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-0-5);
+}
+
+.climb-code-label {
+  font-size: var(--font-1);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.climb-layout {
+  margin-top: var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.climb-frame {
+  margin: 0;
+  scroll-margin-top: calc(var(--nav-top-h, 0px) + var(--space-2));
+}
+
+.climb-side {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The bar */
+.climb-height {
+  min-width: 5.5ch;
+  font-size: var(--font-9);
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.climb-floor {
+  display: grid;
+  gap: var(--space-0-5);
+  font-size: var(--font-4);
+  font-weight: 700;
+}
+
+.climb-next-floor {
+  font-size: var(--font-1);
+  font-weight: 600;
+}
+
+.climb-progress {
+  width: 150px;
+  height: 6px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: rgb(var(--white-rgb) / 20%);
+}
+
+.climb-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.climb-progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.climb-progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.climb-records {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) 0;
+  min-height: 1.5em;
+  font-size: var(--font-3);
+  text-align: center;
+}
+
+/* The tower, the hold piece, the rubble on its way, the well and the next pieces */
+.climb-field {
+  grid-template-columns: minmax(80px, 130px) minmax(44px, 84px) auto minmax(44px, 84px);
+  padding-block: var(--space-3);
+}
+
+/* The canvases fill boxes that take their height from the well: a canvas in the row itself would make the row grow with it */
+.climb-tower,
+.climb-gauge {
+  position: relative;
+  align-self: stretch;
+  overflow: hidden;
+}
+
+.climb-tower {
+  border-radius: var(--radius-md);
+}
+
+.climb-tower canvas,
+.climb-gauge canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.climb-well-wrap {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.climb-gauge {
+  width: 12px;
+  border-radius: var(--radius-xs);
+  background: rgb(var(--white-rgb) / 8%);
+}
+
+.climb .blockfall-well {
+  width: clamp(170px, calc((100svh - 370px) / 2), 320px);
+}
+
+.climb-incoming {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
+  min-height: 2.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.climb-incoming-item {
+  padding: var(--space-0-5) var(--space-2);
+  border: 2px solid var(--climb-seat);
+  border-radius: var(--radius-full);
+  font-size: var(--font-3);
+  font-weight: 700;
+}
+
+.climb-incoming-item.is-ready {
+  background: var(--climb-seat);
+  color: var(--blockfall-end);
+  box-shadow: 0 0 0 2px var(--climb-danger);
+}
+
+/* The players */
+.climb-panel-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-5);
+  font-weight: 800;
+}
+
+summary.climb-panel-title {
+  margin: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.climb-hint {
+  margin: 0;
+  font-size: var(--font-3);
+  color: color-mix(in srgb, var(--text) 80%, transparent);
+}
+
+.climb-players {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.climb-players-next {
+  margin-top: var(--space-4);
+}
+
+.climb-players[hidden],
+.climb-bots[hidden] {
+  display: none;
+}
+
+.climb-player {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.climb-player-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.climb-avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid;
+  border-radius: var(--radius-full);
+  font-weight: 800;
+}
+
+.climb-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.climb-bots {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.climb-bots .casino-label,
+.climb-bots .climb-hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* A player's small well, which is also the button to follow them */
+.climb-rival {
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.climb-rival.is-followed {
+  border-color: var(--accent);
+}
+
+.climb-rival-button {
+  width: 100%;
+  padding: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.climb-rival-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.climb-rival-button:disabled {
+  cursor: default;
+}
+
+.climb-rival-board {
+  width: 45px;
+  flex: none;
+  border-radius: var(--radius-xs);
+  background: var(--blockfall-well-bg);
+}
+
+.climb-rival.is-out .climb-rival-board {
+  opacity: 0.45;
+}
+
+/* The player's colour as a dot: as the text's own colour it couldn't be read in light mode */
+.climb-rival-name::before {
+  content: "";
+  width: 0.65em;
+  height: 0.65em;
+  margin-right: var(--space-1);
+  display: inline-block;
+  border-radius: var(--radius-full);
+  background: var(--climb-seat);
+}
+
+.climb-rival-height {
+  font-size: var(--font-6);
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.climb-rival-incoming {
+  font-size: var(--font-2);
+  font-weight: 700;
+}
+
+.climb-rival.is-hit {
+  animation: climb-hit 0.7s ease-out;
+}
+
+@keyframes climb-hit {
+  0% { box-shadow: 0 0 0 4px var(--climb-seat); }
+  100% { box-shadow: 0 0 0 4px transparent; }
+}
+
+/* What happened */
+.climb-feed {
+  margin: 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-1);
+  list-style: none;
+  font-size: var(--font-3);
+}
+
+.climb-feed-item {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.climb-feed-item.is-you {
+  background: color-mix(in srgb, var(--climb-danger) 18%, transparent);
+}
+
+.climb-feed-item.is-ko,
+.climb-feed-item.is-floor {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+@media (max-width: 960px) {
+  .climb-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The small wells side by side, right under the game */
+  .climb-players:not(.climb-players-next):has(.climb-rival) {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  /* The tower gets narrow, and the hold piece goes over the next ones */
+  .climb-field {
+    grid-template-columns: minmax(48px, 64px) auto minmax(44px, 56px);
+    grid-template-rows: auto 1fr;
+  }
+
+  .climb-tower,
+  .climb-well-wrap {
+    grid-row: span 2;
+  }
+
+  .climb-hold-side {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .climb-well-wrap {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .climb-next-side {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .climb-height {
+    font-size: var(--font-8);
+  }
+
+  .climb-progress {
+    width: 100px;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .climb .blockfall-well {
+    width: clamp(140px, calc((100svh - 470px) / 2), 320px);
+  }
+
+  /* The bar, the well and the buttons have to be on the screen at once */
+  .climb.is-playing .climb-records {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .climb-rival.is-hit {
+    animation: none;
+  }
+}

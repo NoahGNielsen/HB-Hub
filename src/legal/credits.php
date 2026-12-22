@@ -193,6 +193,8 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                         en brønd på 10 gange 20, en brik på hold og den næste i forvejen
                         og hastighederne (HB Hub har lagt flere levels ind imellem og efter dem). Koden er skrevet på ny til HB Hub, med sit eget udseende, og
                         brikkerne og pointene bliver holdt på HB Hubs server, til ranglisterne.
+                        <a href="/games/tetris/climb/">Tetris Climb</a> bygger videre på det. Idéen om at klatre og sende rækker til hinanden er inspireret
+                        af TETR.IO, men der er ingen kode, grafik eller lyd derfra, og HB Hub har intet med det at gøre.
                     </p>
                     <p class="credits-license">ISC-licens (angivet i package.json)</p>
                 </div>

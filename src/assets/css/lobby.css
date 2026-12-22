@@ -25,7 +25,8 @@
 .lobby-matador,
 .lobby-chess,
 .lobby-uno,
-.lobby-doodle {
+.lobby-doodle,
+.lobby-climb {
   margin-top: var(--space-4);
 }
 
@@ -78,6 +79,14 @@
   /* Dotted paper */
   --lobby-pattern: radial-gradient(rgb(var(--white-rgb) / 14%) 1.5px, transparent 1.5px) 0 0 / 18px 18px;
   --lobby-tint: #ffd23f;
+}
+
+.lobby-climb {
+  --lobby-from: #3d7dc9;
+  --lobby-to: #16132f;
+  /* The floors of the tower */
+  --lobby-pattern: repeating-linear-gradient(0deg, rgb(var(--white-rgb) / 8%) 0 2px, transparent 2px 28px);
+  --lobby-tint: #06d6a0;
 }
 
 /* The way back to the casino or the games */

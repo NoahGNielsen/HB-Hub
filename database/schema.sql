@@ -488,6 +488,63 @@ CREATE TABLE `HBHub-ChessSeats` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-ClimbResults`
+--
+
+CREATE TABLE `HBHub-ClimbResults` (
+  `resultId` bigint UNSIGNED NOT NULL,
+  `roomId` int UNSIGNED DEFAULT NULL COMMENT 'The room it was played in, NULL once the room is gone',
+  `roomType` tinyint UNSIGNED NOT NULL COMMENT 'The room''s type then: 1 Public, 3 Code',
+  `userId` int UNSIGNED NOT NULL,
+  `playerResult` tinyint UNSIGNED NOT NULL COMMENT '0 Topped out\r\n1 Still up when the time ran out\r\n2 Left or lost the connection before the round was over',
+  `playerPlace` tinyint UNSIGNED NOT NULL COMMENT '1 is the winner. Two who are alike share a place',
+  `playerHeight` int UNSIGNED NOT NULL COMMENT 'The highest they got, in cm',
+  `playerLines` smallint UNSIGNED NOT NULL,
+  `playerSent` smallint UNSIGNED NOT NULL COMMENT 'Rows of rubble sent to others',
+  `playerBlocked` smallint UNSIGNED NOT NULL COMMENT 'Rows of rubble on their way that they cancelled',
+  `playerKos` tinyint UNSIGNED NOT NULL COMMENT 'Players who topped out on their rubble',
+  `playerMs` int UNSIGNED NOT NULL COMMENT 'How long they were up',
+  `gamePlayers` tinyint UNSIGNED NOT NULL COMMENT 'How many started the round, bots included (2-6)',
+  `gameBots` tinyint UNSIGNED NOT NULL COMMENT 'How many of them were bots. Above 0 it is practice: not in the records or on the leaderboard',
+  `gameMinutes` tinyint UNSIGNED NOT NULL COMMENT 'How long the round was: 3, 5 or 10',
+  `resultLeaderboard` tinyint UNSIGNED NOT NULL DEFAULT '1' COMMENT '0 when they had the leaderboards turned off in their settings',
+  `resultTimestamp` datetime NOT NULL COMMENT 'UTC, when the round ended'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tetris Climb rounds, one row per person per round (src/assets/php/games/climb/results.php), for the leaderboard';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `HBHub-ClimbRooms`
+--
+
+CREATE TABLE `HBHub-ClimbRooms` (
+  `roomId` int UNSIGNED NOT NULL,
+  `roomName` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `roomType` tinyint UNSIGNED NOT NULL COMMENT '1 Public (listed in the lobby)\r\n3 Code (anyone with the code can join)',
+  `roomCode` char(6) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'Join code: capital letters and digits, without 0 O 1 I L',
+  `roomHostUserId` int UNSIGNED DEFAULT NULL,
+  `roomPhase` tinyint UNSIGNED NOT NULL DEFAULT '1' COMMENT '1 Waiting for players\r\n2 Being played\r\n3 Over, the players still there (the same as in roomState)',
+  `roomState` json NOT NULL COMMENT 'The round (src/assets/php/games/climb/game.php). Never sent to players as it is, as it has the secret that decides the pieces',
+  `roomCreatedTimestamp` datetime NOT NULL COMMENT 'UTC'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `HBHub-ClimbSeats`
+--
+
+CREATE TABLE `HBHub-ClimbSeats` (
+  `roomId` int UNSIGNED NOT NULL,
+  `userId` int UNSIGNED NOT NULL,
+  `seatNumber` tinyint UNSIGNED NOT NULL COMMENT '1-6, the player''s seat in roomState. Bots have no row',
+  `seatJoinedTimestamp` datetime NOT NULL COMMENT 'UTC',
+  `seatLastSeenTimestamp` datetime NOT NULL COMMENT 'UTC, kept up to date while the game is open, to tell who is away'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-DeviceFingerprints`
 --
 
@@ -1601,6 +1658,33 @@ ALTER TABLE `HBHub-ChessSeats`
   ADD KEY `seatLastSeen` (`seatLastSeenTimestamp`);
 
 --
+-- Indexes for table `HBHub-ClimbResults`
+--
+ALTER TABLE `HBHub-ClimbResults`
+  ADD PRIMARY KEY (`resultId`),
+  ADD KEY `userId` (`userId`),
+  ADD KEY `record` (`gameMinutes`,`gameBots`,`playerHeight`),
+  ADD KEY `resultTimestamp` (`resultTimestamp`),
+  ADD KEY `fk_climbresults_room` (`roomId`);
+
+--
+-- Indexes for table `HBHub-ClimbRooms`
+--
+ALTER TABLE `HBHub-ClimbRooms`
+  ADD PRIMARY KEY (`roomId`),
+  ADD UNIQUE KEY `roomCode` (`roomCode`),
+  ADD KEY `typePhase` (`roomType`,`roomPhase`),
+  ADD KEY `fk_climbrooms_host` (`roomHostUserId`);
+
+--
+-- Indexes for table `HBHub-ClimbSeats`
+--
+ALTER TABLE `HBHub-ClimbSeats`
+  ADD PRIMARY KEY (`roomId`,`seatNumber`),
+  ADD UNIQUE KEY `userId` (`userId`) COMMENT 'One game of Tetris Climb at a time',
+  ADD KEY `seatLastSeen` (`seatLastSeenTimestamp`);
+
+--
 -- Indexes for table `HBHub-DeviceFingerprints`
 --
 ALTER TABLE `HBHub-DeviceFingerprints`
@@ -2103,6 +2187,18 @@ ALTER TABLE `HBHub-ChessRooms`
   MODIFY `roomId` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `HBHub-ClimbResults`
+--
+ALTER TABLE `HBHub-ClimbResults`
+  MODIFY `resultId` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `HBHub-ClimbRooms`
+--
+ALTER TABLE `HBHub-ClimbRooms`
+  MODIFY `roomId` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `HBHub-DoodleEntries`
 --
 ALTER TABLE `HBHub-DoodleEntries`
@@ -2439,6 +2535,26 @@ ALTER TABLE `HBHub-ChessRooms`
 ALTER TABLE `HBHub-ChessSeats`
   ADD CONSTRAINT `fk_chessseats_room` FOREIGN KEY (`roomId`) REFERENCES `HBHub-ChessRooms` (`roomId`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_chessseats_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-ClimbResults`
+--
+ALTER TABLE `HBHub-ClimbResults`
+  ADD CONSTRAINT `fk_climbresults_room` FOREIGN KEY (`roomId`) REFERENCES `HBHub-ClimbRooms` (`roomId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_climbresults_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-ClimbRooms`
+--
+ALTER TABLE `HBHub-ClimbRooms`
+  ADD CONSTRAINT `fk_climbrooms_host` FOREIGN KEY (`roomHostUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `HBHub-ClimbSeats`
+--
+ALTER TABLE `HBHub-ClimbSeats`
+  ADD CONSTRAINT `fk_climbseats_room` FOREIGN KEY (`roomId`) REFERENCES `HBHub-ClimbRooms` (`roomId`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_climbseats_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-DeviceFingerprints`

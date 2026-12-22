@@ -5,7 +5,7 @@
 //   HBHUB_GAMES_HOME_ART has each game's drawing, written once and used at every size (hbHubGamesHomeArt()).
 //   The colours of a game's tile and drawing are in games.css (games-skin-<key>).
 // - hbHubGamesHomeTable(): the Continue row at the top, the games the user has going: the multiplayer game they sit
-//   at in Matador, Chess, UNO and Doodle Chain (and whether it's their turn), a saved Matador game, today's Wordle
+//   at in Matador, Chess, UNO, Doodle Chain and Tetris Climb (and whether it's their turn), a saved Matador game, today's Wordle
 //   while it isn't done, and an unfinished Sudoku or Color Connect puzzle.
 // - hbHubGamesHomeLive(): for the multiplayer games, how many public games are waiting for players and how many
 //   people sit at a game right now. Only numbers, never who.
@@ -19,6 +19,8 @@ require_once __DIR__ . '/chess/room.php';
 require_once __DIR__ . '/uno/room.php';
 require_once __DIR__ . '/matador/room.php'; // and save.php
 require_once __DIR__ . '/doodle/room.php';
+require_once __DIR__ . '/climb/room.php';
+require_once __DIR__ . '/climb/available.php';
 require_once __DIR__ . '/wordle/wordle.php';
 require_once __DIR__ . '/minesweeper/minesweeper.php';
 require_once __DIR__ . '/sudoku/sudoku.php';
@@ -65,6 +67,10 @@ const HBHUB_GAMES_HOME_GAMES = [
     'doodle' => [
         'name' => 'Doodle Chain', 'href' => '/games/doodle/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '3 to 20 players', 'beta' => true,
         'short' => 'Write, draw, guess, and laugh at how far it got from the start.',
+    ],
+    'climb' => [
+        'name' => 'Tetris Climb', 'href' => '/games/tetris/climb/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 6 players', 'beta' => true,
+        'short' => 'Clear lines to climb the tower, and bury the others in rubble.',
     ],
     'wordle' => [
         'name' => 'Wordle', 'href' => '/games/wordle/', 'group' => HBHUB_GAMES_HOME_PUZZLES,
@@ -179,6 +185,18 @@ const HBHUB_GAMES_HOME_ART = [
             <path class="games-art-tip" d="M44.5 58.5h3L46 61z"/>
             <rect class="games-art-mark" x="41" y="18" width="10" height="5" rx="2"/>
         </g>
+        SVG,
+    'climb' => <<<'SVG'
+        <!-- A tower of blocks with a flag on top, and a piece of rubble falling past it -->
+        <rect class="games-art-pole" x="30" y="4" width="3" height="15"/>
+        <path class="games-art-mark" d="M33 4L47 9L33 14Z"/>
+        <rect class="is-mint" x="26" y="19" width="11" height="11" rx="3"/>
+        <rect class="is-coral" x="20" y="31" width="11" height="11" rx="3"/>
+        <rect class="is-sky" x="32" y="31" width="11" height="11" rx="3"/>
+        <rect class="is-violet" x="14" y="43" width="11" height="11" rx="3"/>
+        <rect class="is-sun" x="26" y="43" width="11" height="11" rx="3"/>
+        <rect class="is-coral" x="38" y="43" width="11" height="11" rx="3"/>
+        <rect class="games-art-rubble" x="50" y="22" width="9" height="9" rx="1" transform="rotate(18 54 26)"/>
         SVG,
     'wordle' => <<<'SVG'
         <rect class="games-art-mark" x="6" y="12" width="15" height="15" rx="3"/>
@@ -345,6 +363,7 @@ function hbHubGamesHomeTable(PDO $db, int $userId): array
         hbHubGamesHomeFleet($db, $userId),
         hbHubGamesHomeUno($db, $userId),
         hbHubGamesHomeDoodle($db, $userId),
+        hbHubGamesHomeClimb($db, $userId),
         hbHubGamesHomeWordle($db, $userId),
         hbHubGamesHomePuzzle('sudoku', hbHubSudokuCurrent($db, $userId), HBHUB_SUDOKU_LEVELS, 'hbHubSudokuTime'),
         hbHubGamesHomePuzzle('colorconnect', hbHubColorConnectCurrent($db, $userId), HBHUB_COLOR_CONNECT_LEVELS, 'hbHubColorConnectTime'),
@@ -478,6 +497,31 @@ function hbHubGamesHomeDoodle(PDO $db, int $userId): array
 }
 
 /**
+ * The Tetris Climb game the user sits at. A round doesn't wait for anyone, so one they're still up in is their turn.
+ */
+function hbHubGamesHomeClimb(PDO $db, int $userId): array
+{
+    if (!hbHubClimbAvailable($db)) {
+        return [];
+    }
+    $seat = hbHubClimbUserSeat($db, $userId);
+    $room = $seat !== null ? hbHubClimbRoom($db, $seat['roomId']) : null;
+    if ($room === null) {
+        return [];
+    }
+
+    $state = $room['state'];
+    $href = '/games/tetris/climb/game?room=' . $room['roomId'];
+    $detail = hbHubGamesHomePlayers($state['players']);
+    if ($state['phase'] !== 'playing') {
+        return [hbHubGamesHomePiece('climb', $href, $detail, $state['phase'] === 'ended' ? 'Round over' : 'Waiting to start')];
+    }
+    $index = hbHubClimbIndexOfUser($state, $userId);
+    $isUp = $index !== null && $state['game']['players'][$index]['status'] === 'playing';
+    return [hbHubGamesHomePiece('climb', $href, $detail, $isUp ? 'You\'re climbing!' : 'Playing', $isUp)];
+}
+
+/**
  * Today's Wordle, in the first language the user hasn't finished today (none once both are done).
  */
 function hbHubGamesHomeWordle(PDO $db, int $userId): array
@@ -557,11 +601,12 @@ function hbHubGamesHomeLive(PDO $db): array
         'chess' => ['Chess', HBHUB_CHESS_ROOM_PUBLIC, HBHUB_CHESS_PHASES['lobby'], HBHUB_CHESS_GRACE_SECONDS],
         'uno' => ['Uno', HBHUB_UNO_ROOM_PUBLIC, HBHUB_UNO_PHASES['lobby'], HBHUB_UNO_GRACE_SECONDS],
         'doodle' => ['Doodle', HBHUB_DOODLE_ROOM_PUBLIC, HBHUB_DOODLE_PHASES['lobby'], HBHUB_DOODLE_GRACE_SECONDS],
+        'climb' => ['Climb', HBHUB_CLIMB_ROOM_PUBLIC, HBHUB_CLIMB_PHASES['lobby'], HBHUB_CLIMB_GRACE_SECONDS],
     ];
 
     $live = [];
     foreach ($games as $game => [$table, $publicType, $lobbyPhase, $graceSeconds]) {
-        if ($game === 'battleships' && !hbHubBattleshipsAvailable($db)) {
+        if (($game === 'battleships' && !hbHubBattleshipsAvailable($db)) || ($game === 'climb' && !hbHubClimbAvailable($db))) {
             continue;
         }
         $statement = $db->prepare('SELECT

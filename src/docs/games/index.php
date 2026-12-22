@@ -31,6 +31,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                     <tr><td><a href="/docs/games/solitaire">Solitaire</a></td><td>Kabalen: byg de fire bunker op fra es til konge.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/snake">Snake</a></td><td>Klassikeren: spis æblerne, og bliv længere uden at ramme kanten eller dig selv.</td><td>Kun dig</td></tr>
                                     <tr><td><a href="/docs/games/tetris">Tetris</a></td><td>Puslespillet med faldende brikker: ryd hele linjer, før brønden bliver fuld.</td><td>Kun dig</td></tr>
+                                    <tr><td><a href="/docs/games/tetris-climb">Tetris Climb</a></td><td>Tetris mod hinanden: klatr højest op ad tårnet, og send rubble til de andre.</td><td>2-6</td></tr>
                                     <tr><td><a href="/docs/games/ore-mining-inc">Ore Mining Inc.</a></td><td>Et clickerspil om at mine asteroider, og siden hele multiverset.</td><td>Kun dig</td></tr>
                                 </tbody>
                             </table>
@@ -39,7 +40,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
 
                     <section id="rooms" aria-labelledby="docs-rooms">
                         <h2 id="docs-rooms">At åbne et spil</h2>
-                        <p>Matador, skak, UNO og Doodle Chain spilles i rum. Åbn et, eller gå med i et, på spillets side:</p>
+                        <p>Matador, skak, UNO, Doodle Chain og Tetris Climb spilles i rum. Åbn et, eller gå med i et, på spillets side:</p>
                         <div class="docs-table-wrap">
                             <table class="docs-table">
                                 <thead>
@@ -51,7 +52,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                                 </tbody>
                             </table>
                         </div>
-                        <p>Værten kan også invitere folk. De får en <a href="/docs/notifications">notifikation</a>, og invitationen venter på spillets side (ikke i Doodle Chain endnu).</p>
+                        <p>Værten kan også invitere folk. De får en <a href="/docs/notifications">notifikation</a>, og invitationen venter på spillets side (ikke i Doodle Chain og Tetris Climb endnu).</p>
                         <p>Hvert spil har en kode, uanset hvilken slags det er, så du altid kan sende den til en ven. Koder springer bogstaver over, der ligner hinanden, som 0 og O.</p>
                     </section>
 
@@ -70,7 +71,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                     <section id="watch" aria-labelledby="docs-watch">
                         <h2 id="docs-watch">At se med</h2>
                         <p>
-                            I Matador, skak, UNO og Doodle Chain kan værten slå <strong>Spectator mode</strong> til og fra i spillets
+                            I Matador, skak, UNO, Doodle Chain og Tetris Climb kan værten slå <strong>Spectator mode</strong> til og fra i spillets
                             indstillinger, når som helst, også midt i et spil. Den er slået til i et nyt spil, indtil værten slår den fra, og
                             der står <strong>Spectators can watch</strong> under spillets navn, mens den er slået til.
                         </p>
@@ -93,7 +94,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <li><strong>Spilchat:</strong> hvert spil i Matador, skak og UNO har sin egen chat, med <a href="/docs/chat/mentions">@omtaler</a>. Den følger de samme regler som den normale chat.</li>
                             <li><strong>Din tur:</strong> i Matador og UNO spiller der en lyd, når det er din tur, så du kan kigge på noget andet, mens du venter.</li>
                             <li><strong>Tidsgrænser:</strong> ture har en tidsgrænse, så ingen kan få spillet til at vente. Hvad der sker, når den løber ud, er forskelligt i hvert spil.</li>
-                            <li><strong>At gå:</strong> i skak og UNO tæller det som et nederlag at forlade et spil, der bliver spillet. I Matador bliver din plads holdt til dig, og i Doodle Chain spiller de andre bare videre uden dig. At holde spillet lukket et stykke tid tæller som at forlade det.</li>
+                            <li><strong>At gå:</strong> i skak og UNO tæller det som et nederlag at forlade et spil, der bliver spillet. I Matador bliver din plads holdt til dig, og i Doodle Chain spiller de andre bare videre uden dig. Forlader du en runde i Tetris Climb, kommer du efter alle, der blev. At holde spillet lukket et stykke tid tæller som at forlade det.</li>
                         </ul>
                     </section>
 

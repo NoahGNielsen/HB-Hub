@@ -31,6 +31,7 @@
 // (profile, block, login), Activity (sessions, messages, attachments, chats, casino, games) and the Danger zone (ghost ban, ban,
 // delete) last.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/climb/available.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/admin.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/adminAccounts.php'; // ban, ghost ban, block, log out and delete, shared with admin/person.php
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/bannedAvatars.php';
@@ -367,6 +368,13 @@ if (($_GET['export'] ?? null) === '1') {
             LEFT JOIN `HBHub-DoodleRooms` r ON r.roomId = s.roomId WHERE s.userId = ?', $one),
         'results' => adminExportRows($db, 'SELECT * FROM `HBHub-DoodleResults` WHERE userId = ? ORDER BY resultId DESC', $one),
     ];
+    if (hbHubClimbAvailable($db)) {
+        $games['climb'] = [
+            'seats' => adminExportRows($db, 'SELECT s.*, r.roomName FROM `HBHub-ClimbSeats` s
+                LEFT JOIN `HBHub-ClimbRooms` r ON r.roomId = s.roomId WHERE s.userId = ?', $one),
+            'results' => adminExportRows($db, 'SELECT * FROM `HBHub-ClimbResults` WHERE userId = ? ORDER BY resultId DESC', $one),
+        ];
+    }
     $games['wordle'] = adminExportRows($db, 'SELECT gameLanguage, gameDate, gameGuesses, gameResult, gameStartTimestamp, gameEndTimestamp
         FROM `HBHub-WordleGames` WHERE userId = ? ORDER BY gameDate DESC, gameLanguage', $one);
     $games['wordleRandom'] = adminExportRows($db, 'SELECT gameLanguage, gameWord, gameGuesses, gameResult, gameStartTimestamp, gameEndTimestamp

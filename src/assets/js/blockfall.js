@@ -7,7 +7,7 @@
 // THE RULES ARE ALSO IN assets/php/games/blockfall/blockfall.php, which plays every game along with this one for the
 // leaderboard: the "Rules" part below is the same as its "Rules" part, function by function, and a change to one goes
 // in the other, or every game ends as "bad moves". They're only whole numbers, so both sides always agree. The
-// rules themselves are written out at the top of blockfall.php.
+// rules themselves are written out at the top of blockfall.php. climbRules.js (Tetris Climb) has a copy of how pieces move.
 //
 // The game moves on in ticks of TICK_MS (10 ms), however fast the screen draws: each frame plays the ticks the time
 // since the last one covers (at most 250 ms of them, so a hidden or frozen tab doesn't race to catch up). A key press is

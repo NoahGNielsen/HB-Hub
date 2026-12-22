@@ -38,6 +38,7 @@
 // The casino's and the games' tables keep their times in UTC (UTC_TIMESTAMP()), the users', chats' and messages' in
 // the database's own time (NOW(), CURDATE()), so each query goes by its table's clock.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/climb/available.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/admin.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/pageViews.php';
@@ -234,6 +235,8 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
         'Matador' => ['HBHub-MatadorResults', 'resultTimestamp', '1', $gameKey, 'playerLeft = 0'],
         'UNO' => ['HBHub-UnoResults', 'resultTimestamp', '1', $gameKey, null],
         'Doodle Chain' => ['HBHub-DoodleResults', 'resultTimestamp', 'playerLeft = 0', $gameKey, null],
+        // Rounds with bots are practice, but still played
+        'Tetris Climb' => ['HBHub-ClimbResults', 'resultTimestamp', '1', $gameKey, null],
         'Wordle' => ['HBHub-WordleGames', 'gameStartTimestamp', 'gameResult <> 0 OR gameDate < CURDATE()', null, null],
         'Minesweeper' => ['HBHub-MinesweeperGames', 'gameEndTimestamp', 'gameResult IN (1, 2)', null, null],
         'Sudoku' => ['HBHub-SudokuGames', 'gameEndTimestamp', 'gameResult IN (1, 2)', null, null],
@@ -242,6 +245,9 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
         'Tetris' => ['HBHub-BlockfallGames', 'gameEndTimestamp', 'gameResult = 1', null, null],
         'Slope' => ['HBHub-SlopeGames', 'gameEndTimestamp', 'gameResult = 1', null, null],
     ];
+    if (!hbHubClimbAvailable($db)) { // its migration hasn't been run yet
+        unset($tables['Tetris Climb']);
+    }
     $games = [];
     foreach ($tables as $name => [$table, $column, $finished, $key, $gameRows]) {
         $inWeek = $column . ' >= ' . $from . ($weeksAgo > 0 ? ' AND ' . $column . ' < ' . $to : '');
