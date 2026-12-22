@@ -85,33 +85,36 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
             </div>
 
+            <!-- Under the coins and the weather: the boosts on the left and the next goal at the right side, or the goal over the boosts when they don't fit side by side (farm.css) -->
+            <div class="farm-picture-top" data-farm-waits inert>
+                <p class="farm-buffs" data-farm-buffs></p>
+                <div class="farm-goal">
+                    <div class="farm-goal-main">
+                        <p class="farm-goal-text" id="farm-goal-text" data-farm-goal-text></p>
+                        <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-goal-fill></div></div>
+                    </div>
+                    <button type="button" class="casino-btn casino-btn-primary farm-goal-buy" aria-describedby="farm-goal-text" data-farm-goal-buy data-farm-hint="goal" disabled>Buy</button>
+                </div>
+            </div>
+
             <!-- Nothing is over the farm here but these at its edges, so this is what the camera looks at (sizePicture() in farm.js). The toasts come here too -->
             <div class="farm-clear" data-farm-clear>
-                <!-- The boosts on the left and the next goal on the right, or the goal over the boosts when they don't fit side by side (farm.css) -->
-                <div class="farm-picture-top" data-farm-waits inert>
-                    <p class="farm-buffs" data-farm-buffs></p>
-                    <div class="farm-goal">
-                        <div class="farm-goal-main">
-                            <p class="farm-goal-text" id="farm-goal-text" data-farm-goal-text></p>
-                            <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-goal-fill></div></div>
-                        </div>
-                        <button type="button" class="casino-btn casino-btn-primary farm-goal-buy" aria-describedby="farm-goal-text" data-farm-goal-buy data-farm-hint="goal" disabled>Buy</button>
-                    </div>
-                </div>
                 <!-- Walks the android. Only on touch screens (farm.css), as a computer has the keys -->
                 <div class="farm-stick" aria-hidden="true" data-farm-stick data-farm-waits inert><div class="farm-stick-knob" data-farm-stick-knob></div></div>
-                <div class="farm-zoom" role="group" aria-label="Zoom the farm" data-farm-waits inert>
-                    <button type="button" class="farm-zoom-btn" aria-label="Zoom in" title="Zoom in" data-farm-zoom-in>
-                        <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                    </button>
-                    <button type="button" class="farm-zoom-btn" aria-label="Zoom out" title="Zoom out" data-farm-zoom-out>
-                        <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
-                    </button>
-                </div>
                 <!-- Only for screen readers: the picture itself shows which view it is, as drone view has a frame -->
                 <span class="games-visually-hidden" aria-live="polite" data-farm-view>Android view</span>
                 <!-- Only about loading and saving, and empty when all is well -->
                 <p class="farm-status" role="status" data-farm-status>Loading your farm…</p>
+            </div>
+
+            <!-- In the bottom right corner -->
+            <div class="farm-zoom" role="group" aria-label="Zoom the farm" data-farm-waits inert>
+                <button type="button" class="farm-zoom-btn" aria-label="Zoom in" title="Zoom in" data-farm-zoom-in>
+                    <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                </button>
+                <button type="button" class="farm-zoom-btn" aria-label="Zoom out" title="Zoom out" data-farm-zoom-out>
+                    <svg class="games-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
             </div>
 
             <div class="farm-dock">

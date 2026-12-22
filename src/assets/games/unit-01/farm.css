@@ -8,6 +8,7 @@
   --farm-panel: color-mix(in srgb, var(--secondary) 88%, transparent); /* everything on top of the farm */
   --farm-panel-hover: color-mix(in srgb, var(--text) 14%, var(--secondary));
   --farm-gap: 10px;
+  --farm-zoom-size: 36px; /* each of the two zoom buttons */
   max-width: none;
   height: calc(100dvh - var(--nav-top-h, 0px));
   margin: 0;
@@ -176,14 +177,18 @@
 
 /* The two sides: a button for each shop on the left, for each place and what the shops open on the right, both halfway down,
    and for the game itself (Stats, Settings, How to play) in the bottom left corner. Each is one panel with a thin line between
-   its buttons, like the zoom buttons, and scrolls when it doesn't fit. More of the farm shows through them than the rest */
+   its buttons, and scrolls when it doesn't fit. More of the farm shows through them, and the zoom buttons, than the rest */
 .farm-menus {
   display: contents;
 }
 
-.farm-menu {
+.farm-menu,
+.farm-zoom {
   --farm-line: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
   --farm-panel: color-mix(in srgb, var(--secondary) 65%, transparent);
+}
+
+.farm-menu {
   grid-area: left;
   min-width: 150px; /* so the side is as wide whatever is in the silo and the barn, and before the later buttons are there */
   max-height: 100%;
@@ -197,13 +202,19 @@
   background: var(--farm-panel);
 }
 
+/* Between the goal over it and the zoom buttons under it. The same room is kept at both ends, so it's still halfway down */
 .farm-menu + .farm-menu {
+  --farm-ends: calc(2 * var(--farm-zoom-size) + var(--farm-gap));
   grid-area: right;
+  max-height: calc(100% - 2 * var(--farm-ends));
+  margin-block: var(--farm-ends);
 }
 
 .farm-menu + .farm-menu-game {
   grid-area: left;
   align-self: end;
+  max-height: 100%;
+  margin-block: 0;
 }
 
 /* Halfway down, the shops would be over the game's own buttons under them */
@@ -266,25 +277,25 @@
   background: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
-/* The middle, with the goal, the zoom buttons and the stick in its corners. The stick is on touch screens only */
+/* The middle, with the stick in its corner, on touch screens only */
 .farm-clear {
   grid-area: clear;
   position: relative;
 }
 
-/* + over -, with a thin line between them */
+/* + over -, with a thin line between them, in the bottom right corner of the page */
 .farm-zoom {
-  position: absolute;
-  right: 0;
-  bottom: 0;
+  grid-area: right;
+  align-self: end;
+  justify-self: end;
   overflow: hidden;
   border-radius: 12px;
   background: var(--farm-panel);
 }
 
 .farm-zoom-btn {
-  width: 36px;
-  height: 36px;
+  width: var(--farm-zoom-size);
+  height: var(--farm-zoom-size);
   padding: 0;
   display: grid;
   place-items: center;
@@ -295,7 +306,23 @@
 }
 
 .farm-zoom-btn + .farm-zoom-btn {
-  border-top: 1px solid color-mix(in srgb, var(--text) 15%, transparent);
+  border-top: var(--farm-line);
+}
+
+/* Beside each other when there's less height, so there's more room for the buttons over them */
+@media (min-width: 861px) and (min-height: 521px) and (max-height: 700px) {
+  .farm-menu + .farm-menu:not(.farm-menu-game) {
+    --farm-ends: calc(44px + var(--farm-gap)); /* the goal's height, as it's the tallest of the two */
+  }
+
+  .farm-zoom {
+    display: flex;
+  }
+
+  .farm-zoom-btn + .farm-zoom-btn {
+    border-top: none;
+    border-left: var(--farm-line);
+  }
 }
 
 .farm-zoom-btn:hover {
@@ -342,13 +369,13 @@
   pointer-events: none;
 }
 
-/* The top of the middle: the boosts on the left and the goal on the right. When they don't fit side by side, the
-   goal wraps onto its own line, and wrap-reverse puts that line on top, so the boosts go under it and never behind it */
+/* Under the coins and the weather: the boosts at the left of the middle, and the goal all the way to the right side of the
+   page. When they don't fit side by side, the goal wraps onto its own line, and wrap-reverse puts that line on top, so the
+   boosts go under it and never behind it */
 .farm-picture-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  grid-row: clear;
+  grid-column: clear-start / right-end;
+  align-self: start;
   display: flex;
   flex-wrap: wrap-reverse;
   align-items: flex-start;
@@ -428,7 +455,7 @@
 
 /* Loading and saving, on the picture so nothing moves when it comes and goes */
 .farm-status {
-  max-width: calc(100% - 60px); /* beside the zoom buttons */
+  max-width: 100%;
   position: absolute;
   bottom: 0;
   left: 0;
@@ -447,17 +474,16 @@
 }
 
 @media (hover: none) and (pointer: coarse) {
+  .casino.farm {
+    --farm-zoom-size: 44px;
+  }
+
   .farm-stick {
     display: grid;
   }
 
   .farm-status {
     bottom: 104px; /* over the stick */
-  }
-
-  .farm-zoom-btn {
-    width: 44px;
-    height: 44px;
   }
 }
 
@@ -1253,11 +1279,23 @@
 
   .farm-menu:nth-child(n) {
     min-width: 0;
+    max-height: none;
+    margin-block: 0;
     grid-area: auto;
     align-self: auto;
     flex: none;
     flex-direction: row;
     overflow: hidden;
+  }
+
+  /* In the corners of the middle, as there's no side for them */
+  .farm-picture-top,
+  .farm-zoom {
+    grid-area: clear;
+  }
+
+  .farm-status {
+    max-width: calc(100% - 60px); /* beside the zoom buttons */
   }
 
   .farm-tile {
