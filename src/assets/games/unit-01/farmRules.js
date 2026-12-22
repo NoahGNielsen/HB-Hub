@@ -194,8 +194,8 @@
         // strainRisk() is the chance in percent that a seed of it fails. That's drawn when it's planted (sow()), with how and
         // when, and advance() lets it happen at tile.dna.failsAt (failBy()), unless the crop is ripe by then or gone. The
         // kinds (CONFIG.failKinds), which stay on the tile as dna.failed:
-        // - wilted: it's dead. It can't be harvested and has to be dug up, but it doesn't spread, and the drones plant there
-        //   again after that.
+        // - wilted: it's dead. It can't be harvested and has to be dug up, or tilled by a Tiller Drone, but it doesn't
+        //   spread, and the drones plant there again after that.
         // - stunted: it grows on, but gives stuntedHarvest thousandths of the harvest, also when it grows back.
         // - wild: weeds come up around it and the crops on the 8 tiles around it, at once and whatever their luck was.
         // - sick: the tile gets sick, and that spreads (see "Sickness"). One that resists it wilts instead.
@@ -204,7 +204,10 @@
         const gene = (tile, id) => (tile.dna?.genes[id] ?? 0) * GENES[id].gives;
 
         /** Whether what's on that tile is dead: it's sick, or a failed crop that has wilted. It doesn't grow and can't be harvested. */
-        const isDead = (tile) => tile.sick || tile.dna?.failed === 'wilted';
+        const isDead = (tile) => tile.sick || isWilted(tile);
+
+        /** Whether what's on that tile is a failed crop that has wilted, and isn't sick. */
+        const isWilted = (tile) => !tile.sick && tile.dna?.failed === 'wilted';
 
         /** How many points those genes use. */
         const genePoints = (genes) => GENE_IDS.reduce((sum, id) => sum + (genes[id] ?? 0) * GENES[id].points, 0);
@@ -268,6 +271,7 @@
             dna.failed = what;
             s.failures[what]++;
             if (what === 'sick') sicken(s, i);
+            if (what === 'wilted') s.drones.forEach((drone) => { if (CONFIG.drones[drone.kind].clears) wake(drone, s.time + 1); }); // it's work for them now
             if (what !== 'wild') return;
             for (const rows of [-1, 0, 1]) {
                 for (const cols of [-1, 0, 1]) {
@@ -1146,7 +1150,8 @@
         // before what the player last planted and put there by hand, and stay until the plan is changed: planting something
         // else, digging or a sprinkler doesn't touch them. A drone whose kind is in avoid never works on that tile, which is
         // a no-work zone for it. Only the drones look at the plan: the player can do anything anywhere. None of them work on
-        // a sick tile (see "Sickness") or a wilted crop (see "The DNA Lab").
+        // a sick tile (see "Sickness"). A wilted crop (see "The DNA Lab") is only work for the kinds with `clears`, the Tiller
+        // Drone: tilling there ("t") takes the crop away as the shovel does, so the tile can be planted again.
 
         const cropFor = (tile) => tile.planCrop ?? tile.replant; // the seed the drones plant there (a crop's or a strain's id), or null
         const fertiliserFor = (tile) => tile.planFed ?? tile.refeed; // and what the Fertiliser Drone puts there
@@ -1164,7 +1169,7 @@
          */
         function droneSkips(s, tile, job, room) {
             if (job === 'h') return tile.crop === null || !room;
-            if (job === 't') return tile.crop !== null || tile.tilled;
+            if (job === 't') return tile.tilled && !isWilted(tile);
             if (job === 'p') return tile.crop !== null || !tile.tilled || cropFor(tile) === null || !hasSeed(s, cropFor(tile));
             if (job === 'x') return !weedsDue(tile);
             if (job === 'f') return !canRefeed(s, tile);
@@ -1182,12 +1187,14 @@
          * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f" or "w"), or
          * else the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming
          * up, the golden crop on it or its giant fading), Infinity for never. room: whether the silo has room for a harvest.
-         * look: lookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f.
+         * look: lookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f. A wilted crop is only
+         * work for the drones that clear them (`clears`), and a sick tile for none.
          */
         function droneLook(s, kind, i, room, look) {
             const tile = s.tiles[i];
-            if (!tile || isTaken(tile) || isDead(tile) || tile.avoid.includes(kind)) return Infinity;
-            const { jobs } = CONFIG.drones[kind];
+            if (!tile || isTaken(tile) || tile.avoid.includes(kind)) return Infinity;
+            const { jobs, clears } = CONFIG.drones[kind];
+            if (isDead(tile)) return isWilted(tile) && clears ? 't' : Infinity;
             if (tile.crop === null) {
                 for (const job of jobs) {
                     if (job === 't' ? !tile.tilled : job === 'p' ? tile.tilled && cropFor(tile) !== null && hasSeed(s, cropFor(tile)) : job === 'f' && canRefeed(s, tile)) return job;
@@ -1300,11 +1307,13 @@
                 }
                 const tile = s.tiles[i];
                 flew(s, from, spotOf(i));
-                // A giant pumpkin's crop planted or harvested can change which tiles are giants and when they're ready, also on other tiles
-                const isGiant = (job === 'h' || job === 'p') && Boolean(CROPS[job === 'h' ? tile.crop : seedOf(s, cropFor(tile)).crop].giant);
+                // A giant pumpkin's crop planted, harvested or cleared can change which tiles are giants and when they're ready, also on other tiles
+                const crop = job === 'p' ? seedOf(s, cropFor(tile)).crop : job === 'h' || job === 't' ? tile.crop : null;
+                const isGiant = crop !== null && Boolean(CROPS[crop].giant);
                 if (job === 'h') {
                     gather(s, i);
                 } else if (job === 't') {
+                    if (crop !== null) setCrop(s, i, null, 0); // a wilted one: its fertiliser stays in the soil, and it's planted again, as after the shovel
                     tile.tilled = true;
                 } else if (job === 'p') {
                     sow(s, i, cropFor(tile));
@@ -1484,7 +1493,7 @@
                 if (!tile || (tile.crop === null && !tile.sick)) return no('cantDig');
                 if (s.golden?.tile === i) nextGolden(s, s.time);
                 const wasSick = tile.sick;
-                const wasWilted = !wasSick && isDead(tile);
+                const wasWilted = isWilted(tile);
                 setCrop(s, i, null, 0);
                 if (!wasWilted) {
                     tile.replant = null;

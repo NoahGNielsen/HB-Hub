@@ -252,7 +252,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <summary>When a seed fails</summary>
                         <p>
                             It grows for a while first, and then one of four things goes wrong. Of those that fail,
-                            <?= HBHUB_FARM_FAIL_KINDS['wilted'] ?>% wilt and have to be dug up,
+                            <?= HBHUB_FARM_FAIL_KINDS['wilted'] ?>% wilt and have to be dug up, by you or a Tiller Drone,
                             <?= HBHUB_FARM_FAIL_KINDS['stunted'] ?>% are stunted and give <?= intdiv(HBHUB_FARM_STUNTED_HARVEST, 10) ?>% of the harvest,
                             <?= HBHUB_FARM_FAIL_KINDS['wild'] ?>% run wild, so weeds come up around them and the crops next to them, and
                             <?= HBHUB_FARM_FAIL_KINDS['sick'] ?>% get sick, which spreads.

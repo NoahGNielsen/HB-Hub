@@ -161,7 +161,7 @@ const HBHUB_FARM_RISK_LEAST = 1;
 // Each point is at least a coin, so more points always cost more, also on the cheap crops
 const HBHUB_FARM_GENE_PRICE = [5, 3];
 // A seed that fails does it [soonest, latest] thousandths into the time the crop needs when it's wet, in one of these ways
-// (in percent, 100 in all): wilted: dead, and has to be dug up. stunted: gives STUNTED_HARVEST thousandths of the harvest.
+// (in percent, 100 in all): wilted: dead, and has to be dug up or tilled by a Tiller Drone. stunted: gives STUNTED_HARVEST thousandths of the harvest.
 // wild: weeds come up around it and the crops around it. sick: the tile gets sick, and that spreads.
 const HBHUB_FARM_FAIL_WHEN = [200, 600];
 const HBHUB_FARM_FAIL_KINDS = ['wilted' => 35, 'stunted' => 30, 'wild' => 20, 'sick' => 15];
@@ -182,12 +182,13 @@ const HBHUB_FARM_PLACED = ['sprinkler', 'scarecrow'];
 // drone's battery (HBHUB_FARM_DRONE_CHARGE below).
 // unlock: coins earned in all before it's on sale. costs: the price of the 1st, 2nd... one of that kind, and there are no
 // more after the last. The id is also the name of its icon in icons.svg, and its colour on the farm is in farmScene.js
-// (DRONE). The prices and speeds are first picks, not tuned with the sim yet.
+// (DRONE). clears: it also tills where a crop has wilted (not a sick one), which takes the crop away as the shovel would and
+// is one t job, so the tile can be planted again. The prices and speeds are first picks, not tuned with the sim yet.
 const HBHUB_FARM_DRONES = [
     'drone' => ['name' => 'Farm Drone', 'text' => 'Harvests, tills, plants and waters, whatever a tile needs next', 'jobs' => ['h', 't', 'p', 'w'], 'every' => 3000, 'unlock' => 2500, 'costs' => [3000, 4500, 6750, 10000]],
     'harvestDrone' => ['name' => 'Harvester Drone', 'text' => 'Only harvests, twice as fast as a Farm Drone', 'jobs' => ['h'], 'every' => 1500, 'unlock' => 8000, 'costs' => [6000, 9000, 13500]],
     'plantDrone' => ['name' => 'Planter Drone', 'text' => 'Only plants, twice as fast as a Farm Drone', 'jobs' => ['p'], 'every' => 1500, 'unlock' => 8000, 'costs' => [5000, 7500, 11250]],
-    'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, twice as fast as a Farm Drone', 'jobs' => ['t'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
+    'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, also where a crop has wilted, twice as fast as a Farm Drone', 'jobs' => ['t'], 'clears' => true, 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself', 'jobs' => ['f'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250]],
@@ -882,7 +883,15 @@ function hbHubFarmGene(array $tile, string $id): int
  */
 function hbHubFarmIsDead(array $tile): bool
 {
-    return $tile['sick'] || ($tile['dna']['failed'] ?? null) === 'wilted';
+    return $tile['sick'] || hbHubFarmIsWilted($tile);
+}
+
+/**
+ * Whether what's on that tile is a failed crop that has wilted, and isn't sick.
+ */
+function hbHubFarmIsWilted(array $tile): bool
+{
+    return !$tile['sick'] && ($tile['dna']['failed'] ?? null) === 'wilted';
 }
 
 /**
@@ -1004,6 +1013,12 @@ function hbHubFarmFail(array &$state, int $i, string $kind): void
     $state['failures'][$what]++;
     if ($what === 'sick') {
         hbHubFarmSicken($state, $i);
+    } elseif ($what === 'wilted') {
+        foreach ($state['drones'] as $n => $drone) {
+            if (HBHUB_FARM_DRONES[$drone['kind']]['clears'] ?? false) {
+                hbHubFarmWake($state, $n, $state['time'] + 1); // it's work for them now
+            }
+        }
     }
     if ($what !== 'wild') {
         return;
@@ -2304,13 +2319,17 @@ function hbHubFarmLookOf(): array
  * What tile $i has for a drone of that kind now: the job it would do there ('h', 't', 'p', 'x', 'f' or 'w'), or else
  * the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming up, the
  * golden crop on it or its giant fading), HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest.
- * $look: hbHubFarmLookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f.
+ * $look: hbHubFarmLookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f. A wilted crop is
+ * only work for the drones that clear them ('clears' in HBHUB_FARM_DRONES), and a sick tile for none.
  */
 function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, array &$look): string|int
 {
     $tile = $state['tiles'][$i];
-    if ($tile === null || hbHubFarmIsTaken($tile) || hbHubFarmIsDead($tile) || in_array($kind, $tile['avoid'], true)) {
+    if ($tile === null || hbHubFarmIsTaken($tile) || in_array($kind, $tile['avoid'], true)) {
         return HBHUB_FARM_NEVER;
+    }
+    if (hbHubFarmIsDead($tile)) {
+        return hbHubFarmIsWilted($tile) && (HBHUB_FARM_DRONES[$kind]['clears'] ?? false) ? 't' : HBHUB_FARM_NEVER;
     }
     $jobs = HBHUB_FARM_DRONES[$kind]['jobs'];
     if ($tile['crop'] === null) {
@@ -2367,7 +2386,7 @@ function hbHubFarmDroneSkips(array $state, array $tile, string $job, bool $room)
 {
     return match ($job) {
         'h' => $tile['crop'] === null || !$room,
-        't' => $tile['crop'] !== null || $tile['tilled'],
+        't' => $tile['tilled'] && !hbHubFarmIsWilted($tile),
         'p' => $tile['crop'] !== null || !$tile['tilled'] || hbHubFarmCropFor($tile) === null || !hbHubFarmHasSeed($state, hbHubFarmCropFor($tile)),
         'x' => !hbHubFarmWeedsDue($tile),
         'f' => !hbHubFarmCanRefeed($state, $tile),
@@ -2497,11 +2516,19 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             continue;
         }
         hbHubFarmFlew($state, $from, hbHubFarmSpotOf($i));
-        // A giant pumpkin's crop planted or harvested can change which tiles are giants and when they're ready, also on other tiles
-        $isGiant = ($job === 'h' || $job === 'p') && isset(HBHUB_FARM_CROPS[$job === 'h' ? $state['tiles'][$i]['crop'] : hbHubFarmSeedOf($state, hbHubFarmCropFor($state['tiles'][$i]))['crop']]['giant']);
+        // A giant pumpkin's crop planted, harvested or cleared can change which tiles are giants and when they're ready, also on other tiles
+        $crop = match ($job) {
+            'h', 't' => $state['tiles'][$i]['crop'],
+            'p' => hbHubFarmSeedOf($state, hbHubFarmCropFor($state['tiles'][$i]))['crop'],
+            default => null,
+        };
+        $isGiant = $crop !== null && isset(HBHUB_FARM_CROPS[$crop]['giant']);
         if ($job === 'h') {
             hbHubFarmGather($state, $i);
         } elseif ($job === 't') {
+            if ($crop !== null) { // a wilted one: its fertiliser stays in the soil, and it's planted again, as after the shovel
+                hbHubFarmSetCrop($state, $i, null, 0);
+            }
             $state['tiles'][$i]['tilled'] = true;
         } elseif ($job === 'p') {
             hbHubFarmSow($state, $i, hbHubFarmCropFor($state['tiles'][$i]));
@@ -2694,7 +2721,7 @@ function hbHubFarmMoveDig(array &$state, int $i): ?string
         hbHubFarmNextGolden($state, $state['time']);
     }
     hbHubFarmSetCrop($state, $i, null, 0);
-    if ($tile['sick'] || !hbHubFarmIsDead($tile)) {
+    if (!hbHubFarmIsWilted($tile)) {
         $state['tiles'][$i]['replant'] = null;
         $state['tiles'][$i]['refeed'] = null;
     }

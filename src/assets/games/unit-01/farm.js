@@ -301,7 +301,7 @@
             return crop === null ? 'Sick soil: nothing can grow here, and it makes the crops next to it sick. Dig it up with the shovel.'
                 : `${CROPS[crop].name}: sick! It can't be harvested, and it makes the crops next to it sick too. Dig it up with the shovel.`;
         }
-        if (R.isDead(state.tiles[tile])) return `Modified ${CROPS[crop].name.toLowerCase()}: it failed and wilted. It can't be harvested, so dig it up with the shovel.`;
+        if (R.isDead(state.tiles[tile])) return `Modified ${CROPS[crop].name.toLowerCase()}: it failed and wilted. It can't be harvested, so dig it up with the shovel, or let a Tiller Drone do it.`;
         const now = clock();
         const isWet = R.isWet(state, tile, now);
         const modified = dna ? ` Modified: ${genesText(dna.genes)}.${dna.failed === 'stunted' ? ' It failed and is stunted, so it only gives half the harvest.' : ''}` : '';
@@ -1360,7 +1360,7 @@
     // A modified crop that fails says so, with bits flying from its tile
 
     const FAILED = { // kind => [the bits, what happened]
-        wilted: ['soil', 'it wilted. Dig it up with the shovel.'],
+        wilted: ['soil', 'it wilted. Dig it up with the shovel, or let a Tiller Drone do it.'],
         stunted: ['leaf', 'it\'s stunted, and only gives half the harvest.'],
         wild: ['weed', 'it ran wild, and weeds came up all around it.'],
         sick: ['sick', 'it got sick. Dig it up with the shovel before it spreads.'],
