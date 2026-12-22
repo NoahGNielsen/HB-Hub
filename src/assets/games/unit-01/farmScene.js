@@ -31,7 +31,7 @@
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden)    a text flying up from a tile
-//   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, gold, fruit (of that crop) or fertiliser (of that kind)
+//   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
 // or a drought's haze, on the screen and not in the world, so it's the same at every zoom (see "The weather").
@@ -89,6 +89,7 @@
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
         weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
         plan: 'rgba(16, 32, 58, 0.42)', zone: '#e5484d', zoneFill: 'rgba(229, 72, 77, 0.3)',
+        sick: '#8e44ad', sickDark: '#5b2a73', sickLight: '#c9a2dc', sickTint: 'rgba(74, 44, 62, 0.62)',
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
@@ -112,6 +113,7 @@
     const GRAINS = [[-37, 0], [-30, -4], [-29, 5], [37, 0], [30, -4], [29, 5], [-7, -17], [7, -17], [0, -20]]; // where they lie on a tile, out by its corners
     const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
     const WEEDS = [[-34, 2, 1], [33, -1, 0.85], [11, 15, 1.1]]; // where weeds come up on a tile, between the plants: [x, y, size]
+    const MOULD = [[-30, 1, 5], [-13, 9, 4], [6, 15, 5.5], [24, 5, 4.5], [13, -10, 4], [-12, -11, 4.5], [0, 1, 3.5]]; // the spots on a sick tile: [x, y, size]
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
     const GIANT_BOX = { left: -130, top: -110, width: 260, height: 175 }; // and a giant pumpkin's, around the middle of its 3x3
@@ -938,14 +940,14 @@
 
         /**
          * How far the giant pumpkin with that top left tile is at that time: the part of the way of its slowest tile, so the
-         * nine grow as one and it's ripe once all of them are.
+         * nine grow as one and it's ripe once all of them are. It never is with a sick tile in it.
          */
         function giantPart(s, corner, now) {
             let part = 1;
             for (let row = 0; row < 3; row++) {
                 for (let col = 0; col < 3; col++) {
                     const n = corner + row * STRIDE + col;
-                    part = Math.min(part, R.grownAt(s, n, now) / R.needs(s.tiles[n]));
+                    part = Math.min(part, s.tiles[n].sick ? 0.99 : 1, R.grownAt(s, n, now) / R.needs(s.tiles[n]));
                 }
             }
             return part;
@@ -969,6 +971,42 @@
             } else {
                 const twinkle = (n) => (still ? 0 : 3 * Math.sin(now / 240 + corner + n * 2));
                 stars.push([x + 62, y - 80, 7 + twinkle(0)], [x - 58, y - 52, 6 + twinkle(1)], [x + 36, y - 14, 5 + twinkle(2)]);
+            }
+        }
+
+        /**
+         * A sick tile (see "Sickness" in farmRules.js): purple mould on the soil and on the crop, when there is one, which has
+         * gone dark, and spores rising from it. In drone view a purple tile that beats, so it's found on a big farm.
+         */
+        function drawSick(s, i, x, y, now, { still }) {
+            const tile = s.tiles[i];
+            const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 300);
+            if (isDrone()) {
+                fillDiamond(x, y, 0.95, COLOURS.sick, 0.75 + 0.25 * pulse);
+                fillDiamond(x, y, 0.45, COLOURS.sickDark);
+                return;
+            }
+            fillDiamond(x, y, 0.94, COLOURS.sick, 0.3 + 0.15 * pulse);
+            const stage = tile.crop === null ? -1 : Math.min(STAGES, Math.floor(tile.grown / R.needs(tile) * STAGES));
+            const picture = pictureOf(`sick ${tile.crop} ${stage} ${i % 2}`, BOX, (brush) => {
+                if (tile.crop !== null) {
+                    paintCrop(brush, tile.crop, stage, false, i % 2);
+                    brush.globalCompositeOperation = 'source-atop'; // only on the crop itself
+                    brush.fillStyle = COLOURS.sickTint;
+                    brush.fillRect(BOX.left, BOX.top, BOX.width, BOX.height);
+                    brush.globalCompositeOperation = 'source-over';
+                }
+                const b = pen(brush);
+                for (const [dx, dy, size] of MOULD) {
+                    b.blob(dx, dy, size, size * 0.7, COLOURS.sickDark);
+                    b.blob(dx - size * 0.2, dy - size * 0.2, size * 0.55, size * 0.4, COLOURS.sickLight);
+                }
+            });
+            copyPicture(ctx, lens, picture, BOX, x, y);
+            if (still) return;
+            for (let n = 0; n < 5; n++) {
+                const part = (now / 2600 + n / 5 + i * 0.13) % 1;
+                p.blob(x + Math.sin(n * 2.4 + part * 3) * 26, y + Math.cos(n * 2.4) * 10 - part * 44, 2.6 * (1 - part), 2.6 * (1 - part), COLOURS.sickLight);
             }
         }
 
@@ -1445,6 +1483,7 @@
             const colours = {
                 soil: [COLOURS.dry, COLOURS.dryRow, COLOURS.grassBlade], water: [COLOURS.water, COLOURS.waterLight], leaf: [COLOURS.leaf, COLOURS.leafDark],
                 weed: [COLOURS.weed, COLOURS.weedLight, COLOURS.dry],
+                sick: [COLOURS.sick, COLOURS.sickDark, COLOURS.sickLight],
                 gold: [COLOURS.golden, COLOURS.sparkle], fruit: [...(FRUIT[id] ?? []), COLOURS.leafLight],
                 fertiliser: [FERTILISER[id] ?? COLOURS.dry],
             }[kind];
@@ -1804,6 +1843,7 @@
                     if (!isSeen(x, y)) continue;
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
                     else if (s.tiles[i].scarecrow) drawScarecrow(x, y, now, still);
+                    else if (s.tiles[i].sick) drawSick(s, i, x, y, now, how);
                     else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, how);
                     if (crow?.tile === i) drawSittingCrow(crow, now, still);
                     if (crowWaits?.tile === i && !isDrone()) drawCrow(...crowSpot(i), now, still);

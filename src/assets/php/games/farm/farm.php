@@ -438,6 +438,16 @@ const HBHUB_FARM_CROW_SCARE = 1;
 const HBHUB_FARM_SCARECROW_RANGE = 5;
 const HBHUB_FARM_SCARECROW_STOPS = 50;
 
+// Sickness (see "Sickness" in farmRules.js): the chance in thousandths that a fertiliser put on a tile, by hand or by a
+// drone, is bad and makes the tile sick. Every SICK_SPREAD_MS each sick tile makes each crop right next to it (not
+// diagonally) sick too, SICK_SPREAD times in a thousand. Only the shovel takes it away. It stops spreading once nothing has
+// been done for SICK_AWAY_MS, like the crows, so nobody comes back to a farm that's all sick: by then it has got about 4
+// tiles away from where it started. All of them are untuned first picks.
+const HBHUB_FARM_SICK_CHANCE = 10;
+const HBHUB_FARM_SICK_SPREAD_MS = 60000;
+const HBHUB_FARM_SICK_SPREAD = 250;
+const HBHUB_FARM_SICK_AWAY_MS = 600000;
+
 // The tap limit: a tap counts as TAP_MS and a tile in a drag as DRAG_MS, so 20 taps a second can go on forever, with
 // TAP_BURST_MS of them saved up at most. A fast player gets to about 10.
 const HBHUB_FARM_TAP_MS = 50;
@@ -482,6 +492,8 @@ const HBHUB_FARM_SALT_WEATHER = 20;
 const HBHUB_FARM_SALT_WEATHER_STAY = 21;
 const HBHUB_FARM_SALT_CROW_WAIT = 22;
 const HBHUB_FARM_SALT_CROW_TILE = 23;
+const HBHUB_FARM_SALT_BAD_FERTILISER = 25;
+const HBHUB_FARM_SALT_SPREAD = 26;
 const HBHUB_FARM_SALT_SCARECROW = 24;
 const HBHUB_FARM_NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll
 const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
@@ -624,6 +636,10 @@ function hbHubFarmConfig(): array
         'crowLeast' => HBHUB_FARM_CROW_LEAST,
         'crowFirstMs' => HBHUB_FARM_CROW_FIRST_MS,
         'crowAwayMs' => HBHUB_FARM_CROW_AWAY_MS,
+        'sickChance' => HBHUB_FARM_SICK_CHANCE,
+        'sickSpreadMs' => HBHUB_FARM_SICK_SPREAD_MS,
+        'sickSpread' => HBHUB_FARM_SICK_SPREAD,
+        'sickAwayMs' => HBHUB_FARM_SICK_AWAY_MS,
         'crowScare' => HBHUB_FARM_CROW_SCARE,
         'scarecrowRange' => HBHUB_FARM_SCARECROW_RANGE,
         'scarecrowStops' => HBHUB_FARM_SCARECROW_STOPS,
@@ -685,7 +701,7 @@ function hbHubFarmRoll(int $seed, int $counter, int $salt, int $below): int
 
 function hbHubFarmNewTile(): array
 {
-    return ['tilled' => false, 'sprinkler' => false, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0];
+    return ['tilled' => false, 'sprinkler' => false, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'sick' => false];
 }
 
 /**
@@ -795,7 +811,7 @@ function hbHubFarmWetEnd(array $state, int $i): int
  */
 function hbHubFarmWeedsDue(array $tile): bool
 {
-    return $tile['crop'] !== null && $tile['weeds'] < HBHUB_FARM_WEEDS[$tile['fed'] === null ? 0 : 1];
+    return $tile['crop'] !== null && !$tile['sick'] && $tile['weeds'] < HBHUB_FARM_WEEDS[$tile['fed'] === null ? 0 : 1];
 }
 
 /**
@@ -816,11 +832,14 @@ function hbHubFarmWetGrowthEnd(array $state, int $i): int
 }
 
 /**
- * How far the crop on tile $i is at that time, up to hbHubFarmNeeds().
+ * How far the crop on tile $i is at that time, up to hbHubFarmNeeds(). A sick one has stopped.
  */
 function hbHubFarmGrownAt(array $state, int $i, int $at): int
 {
     $tile = $state['tiles'][$i];
+    if ($tile['sick']) {
+        return $tile['grown'];
+    }
     // How much of the time since tile.at was before the crop stopped growing as a wet one, before the growth boost ended
     // and before the sun went in
     $wet = max(0, min($at, hbHubFarmWetGrowthEnd($state, $i)) - $tile['at']);
@@ -831,12 +850,15 @@ function hbHubFarmGrownAt(array $state, int $i, int $at): int
 }
 
 /**
- * The first ms the crop on tile $i is ripe, if nothing changes until then. $wet: hbHubFarmWetGrowthEnd(), when it's known
- * already.
+ * The first ms the crop on tile $i is ripe, if nothing changes until then: never for a sick one. $wet:
+ * hbHubFarmWetGrowthEnd(), when it's known already.
  */
 function hbHubFarmRipeAt(array $state, int $i, ?int $wet = null): int
 {
     $tile = $state['tiles'][$i];
+    if ($tile['sick']) {
+        return HBHUB_FARM_NEVER;
+    }
     $wet ??= hbHubFarmWetGrowthEnd($state, $i);
     $boost = $state['growthUntil'];
     $sun = $state['sunUntil'];
@@ -865,7 +887,7 @@ function hbHubFarmIsWet(array $state, int $i, int $at): bool
 
 function hbHubFarmIsRipe(array $state, int $i, int $at): bool
 {
-    return $state['tiles'][$i]['crop'] !== null && hbHubFarmGrownAt($state, $i, $at) >= hbHubFarmNeeds($state['tiles'][$i]);
+    return $state['tiles'][$i]['crop'] !== null && !$state['tiles'][$i]['sick'] && hbHubFarmGrownAt($state, $i, $at) >= hbHubFarmNeeds($state['tiles'][$i]);
 }
 
 /**
@@ -900,6 +922,54 @@ function hbHubFarmSetCrop(array &$state, int $i, ?string $crop, int $left): void
     $state['tiles'][$i]['weeds'] = hbHubFarmRoll($state['seed'], $state['sown'], HBHUB_FARM_SALT_WEEDS, 100);
     $state['tiles'][$i]['weedsAt'] = $state['time'] + intdiv(intdiv(hbHubFarmNeeds($state['tiles'][$i]), 2) * HBHUB_FARM_WEEDS_AFTER, 1000);
     $state['sown']++;
+}
+
+// ----- Sickness (see "Sickness" in farmRules.js and HBHUB_FARM_SICK_CHANCE)
+
+/**
+ * Makes tile $i sick. A golden crop on it, or on the giant it's part of, is lost.
+ */
+function hbHubFarmSicken(array &$state, int $i): void
+{
+    if ($state['golden'] !== null && in_array($state['golden']['tile'], hbHubFarmGiantOf($state, $i) ?? [$i], true)) {
+        hbHubFarmNextGolden($state, $state['time']);
+    }
+    hbHubFarmSettle($state, $i);
+    $state['tiles'][$i]['sick'] = true;
+    $state['sickened']++;
+    if ($state['sickAt'] === 0) {
+        $state['sickAt'] = $state['time'] + HBHUB_FARM_SICK_SPREAD_MS; // the first one
+    }
+}
+
+/**
+ * Fertiliser was just put on tile $i: when it was bad, it makes the tile sick.
+ */
+function hbHubFarmSpoil(array &$state, int $i): void
+{
+    if (hbHubFarmRoll($state['seed'], $state['sickRolls']++, HBHUB_FARM_SALT_BAD_FERTILISER, 1000) < HBHUB_FARM_SICK_CHANCE) {
+        hbHubFarmSicken($state, $i);
+    }
+}
+
+/**
+ * At the state's sickAt: each sick tile can make the crops right next to it sick. The new ones wait for the next time.
+ */
+function hbHubFarmSpread(array &$state): void
+{
+    $sick = array_keys(array_filter($state['tiles'], static fn (?array $tile): bool => $tile !== null && $tile['sick']));
+    foreach ($sick as $i) {
+        foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as [$cols, $rows]) {
+            $n = hbHubFarmBeside($state, $i, $cols, $rows);
+            if ($n === -1 || $state['tiles'][$n]['crop'] === null || $state['tiles'][$n]['sick']) {
+                continue;
+            }
+            if (hbHubFarmRoll($state['seed'], $state['sickRolls']++, HBHUB_FARM_SALT_SPREAD, 1000) < HBHUB_FARM_SICK_SPREAD) {
+                hbHubFarmSicken($state, $n);
+            }
+        }
+    }
+    $state['sickAt'] = $state['time'] + HBHUB_FARM_SICK_SPREAD_MS;
 }
 
 // ----- Giant pumpkins (see "Giant pumpkins" in farmRules.js and 'giant' in HBHUB_FARM_CROPS)
@@ -1112,7 +1182,7 @@ function hbHubFarmGoldenCoins(array $state): int
 {
     $coins = 0;
     foreach ($state['tiles'] as $tile) {
-        if ($tile === null || $tile['crop'] === null) {
+        if ($tile === null || $tile['crop'] === null || $tile['sick']) {
             continue;
         }
         $crop = HBHUB_FARM_CROPS[$tile['crop']];
@@ -1992,7 +2062,7 @@ function hbHubFarmLookOf(): array
 function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, array &$look): string|int
 {
     $tile = $state['tiles'][$i];
-    if ($tile === null || hbHubFarmIsTaken($tile) || in_array($kind, $tile['avoid'], true)) {
+    if ($tile === null || hbHubFarmIsTaken($tile) || $tile['sick'] || in_array($kind, $tile['avoid'], true)) {
         return HBHUB_FARM_NEVER;
     }
     $jobs = HBHUB_FARM_DRONES[$kind]['jobs'];
@@ -2198,6 +2268,7 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             hbHubFarmSettle($state, $i);
             $state['fertilisers'][$id]--;
             $state['tiles'][$i]['fed'] = $id;
+            hbHubFarmSpoil($state, $i);
         } else {
             hbHubFarmWater($state, $i);
         }
@@ -2295,6 +2366,9 @@ function hbHubFarmMovePlant(array &$state, int $i, mixed $id): ?string
     if ($tile === null || !$tile['tilled'] || $tile['crop'] !== null || $crop === null || !hbHubFarmIsUnlocked($state, $id)) {
         return 'cantPlant';
     }
+    if ($tile['sick']) {
+        return 'isSick';
+    }
     if (!hbHubFarmHasSeed($state, $id)) {
         return 'seeds';
     }
@@ -2356,7 +2430,8 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
 
 /**
  * ["d", tile]: dig up the crop, or take the sprinkler or scarecrow back to put somewhere else (it goes in the barn, also a full one).
- * Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it.
+ * Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it. It's also what
+ * takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it.
  */
 function hbHubFarmMoveDig(array &$state, int $i): ?string
 {
@@ -2368,7 +2443,7 @@ function hbHubFarmMoveDig(array &$state, int $i): ?string
             return null;
         }
     }
-    if ($tile === null || $tile['crop'] === null) {
+    if ($tile === null || ($tile['crop'] === null && !$tile['sick'])) {
         return 'cantDig';
     }
     if (($state['golden']['tile'] ?? null) === $i) {
@@ -2377,6 +2452,13 @@ function hbHubFarmMoveDig(array &$state, int $i): ?string
     hbHubFarmSetCrop($state, $i, null, 0);
     $state['tiles'][$i]['replant'] = null;
     $state['tiles'][$i]['refeed'] = null;
+    if ($tile['sick']) {
+        $state['tiles'][$i]['sick'] = false;
+        $state['tiles'][$i]['fed'] = null;
+        if (!in_array(true, array_column($state['tiles'], 'sick'), true)) {
+            $state['sickAt'] = 0; // that was the last of it
+        }
+    }
     return null;
 }
 
@@ -2417,6 +2499,9 @@ function hbHubFarmMovePlace(array &$state, int $i, mixed $id): ?string
     if (!in_array($what, HBHUB_FARM_PLACED, true) || $tile === null || hbHubFarmIsTaken($tile) || $tile['crop'] !== null || hbHubFarmSpare($state, $what) < 1) {
         return 'cantPlace';
     }
+    if ($tile['sick']) {
+        return 'isSick';
+    }
     hbHubFarmSettleAll($state);
     $state['tiles'][$i][$what] = true;
     $state['tiles'][$i]['tilled'] = false;
@@ -2427,13 +2512,17 @@ function hbHubFarmMovePlace(array &$state, int $i, mixed $id): ?string
 }
 
 /**
- * ["f", tile, fertiliser]: put one on it. The Fertiliser Drone puts the same one there again after the harvest.
+ * ["f", tile, fertiliser]: put one on it, which can make it sick. The Fertiliser Drone puts the same one there again after
+ * the harvest.
  */
 function hbHubFarmMoveFertilise(array &$state, int $i, mixed $id): ?string
 {
     $tile = $state['tiles'][$i] ?? null;
     if ($tile === null || !$tile['tilled'] || !is_string($id) || !isset(HBHUB_FARM_FERTILISERS[$id])) {
         return 'cantFertilise';
+    }
+    if ($tile['sick']) {
+        return 'isSick';
     }
     if ($tile['fed'] !== null) {
         return 'isFed';
@@ -2448,6 +2537,7 @@ function hbHubFarmMoveFertilise(array &$state, int $i, mixed $id): ?string
     $state['fertilisers'][$id]--;
     $state['tiles'][$i]['fed'] = $id;
     $state['tiles'][$i]['refeed'] = $id;
+    hbHubFarmSpoil($state, $i);
     return null;
 }
 
@@ -2889,6 +2979,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'sown' => 0,
         'growthUntil' => 0, 'priceUntil' => 0, 'weatherAt' => 0, 'sunUntil' => 0,
         'crow' => null, 'crowAt' => 0, 'crows' => 0, 'shooed' => 0, 'scared' => 0, 'pecked' => 0,
+        'sickAt' => 0, 'sickRolls' => 0, 'sickened' => 0,
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
         'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
@@ -2918,10 +3009,11 @@ function hbHubFarmGoldensBy(array &$state, int $to): void
 
 /**
  * Plays the game forward to that time. Crops need nothing for it, only the golden ones, the crows, the drones, the market
- * (with the Auto Trader after each round) and the weather do. The drones, the crows and the golden crops change the same
- * tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather how fast the crops grow, so they
+ * (with the Auto Trader after each round), the weather and a sickness that spreads do. The drones, the crows, the sickness
+ * and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather how fast the crops grow, so they
  * all take turns in the order they happen. A crow lands before anything else happens (that only says where it is, or that
- * it was kept away), and eats the crop at its time like the others. At the same moment the drones go first, then the crow, then the market.
+ * it was kept away), and eats the crop at its time like the others. At the same moment the drones go first, then the crow,
+ * the market, the weather and the sickness.
  */
 function hbHubFarmAdvance(array &$state, int $to): void
 {
@@ -2930,7 +3022,8 @@ function hbHubFarmAdvance(array &$state, int $to): void
         $droneAt = $n === -1 ? HBHUB_FARM_NEVER : $state['drones'][$n]['next'];
         $roundAt = $state['roundAt'] <= min($to, $state['lastAction'] + HBHUB_FARM_MARKET_AWAY_MS) ? $state['roundAt'] : HBHUB_FARM_NEVER;
         $weatherAt = $state['weatherAt'] <= min($to, $state['lastAction'] + HBHUB_FARM_WEATHER_AWAY_MS) ? $state['weatherAt'] : HBHUB_FARM_NEVER;
-        $next = min($droneAt, $roundAt, $weatherAt);
+        $sickAt = $state['sickAt'] > 0 && $state['sickAt'] <= min($to, $state['lastAction'] + HBHUB_FARM_SICK_AWAY_MS) ? $state['sickAt'] : HBHUB_FARM_NEVER;
+        $next = min($droneAt, $roundAt, $weatherAt, $sickAt);
         hbHubFarmCrowBy($state, $next === HBHUB_FARM_NEVER ? $to : $next);
         $peckAt = $state['crow'] !== null && $state['crow']['until'] <= $to ? $state['crow']['until'] : HBHUB_FARM_NEVER;
         $at = min($next, $peckAt);
@@ -2947,8 +3040,10 @@ function hbHubFarmAdvance(array &$state, int $to): void
             hbHubFarmMarketRound($state);
             hbHubFarmContractRound($state);
             hbHubFarmTrade($state);
-        } else {
+        } elseif ($weatherAt === $at) {
             hbHubFarmWeatherTurn($state);
+        } else {
+            hbHubFarmSpread($state);
         }
     }
     $state['time'] = max($state['time'], $to);
@@ -3022,6 +3117,9 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
     }
     if ($state['weatherAt'] <= $state['time']) {
         hbHubFarmWeatherTurn($state); // and so did the weather
+    }
+    if ($state['sickAt'] > 0 && $state['sickAt'] <= $state['time']) {
+        $state['sickAt'] = $state['time'] + HBHUB_FARM_SICK_SPREAD_MS; // and a sickness
     }
     foreach (array_keys($state['drones']) as $n) {
         hbHubFarmWake($state, $n, $state['time'] + 1); // something changed, and a new shift starts

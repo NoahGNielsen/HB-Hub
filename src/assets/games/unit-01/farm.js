@@ -132,6 +132,7 @@
         cantFertilise: 'Only tilled soil can be fertilised.',
         isFed: 'There is fertiliser here already. It works until the harvest.',
         isRipe: 'This crop is ripe, so fertiliser does nothing for it. Harvest it first.',
+        isSick: 'This tile is sick. Dig it up with the shovel first.',
         cantPlace: 'That needs a tile with nothing on it.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
@@ -245,8 +246,8 @@
 
     /** What the hand does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
     function handMove(tile) {
-        const { crop, tilled } = state.tiles[tile];
-        if (R.isTaken(state.tiles[tile])) return null;
+        const { crop, tilled, sick } = state.tiles[tile];
+        if (sick || R.isTaken(state.tiles[tile])) return null;
         if (crop !== null) return R.isReady(state, tile, clock()) ? ['h'] : null;
         return tilled ? ['p', seed] : ['t'];
     }
@@ -259,9 +260,13 @@
 
     /** What's on a tile, for a tap the hand can't do anything with and for the arrow keys. */
     function describe(tile) {
-        const { crop, sprinkler, scarecrow, tilled, fed } = state.tiles[tile];
+        const { crop, sprinkler, scarecrow, tilled, fed, sick } = state.tiles[tile];
         if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet. The shovel picks it up again.';
         if (scarecrow) return `A scarecrow: half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it. The shovel picks it up again.`;
+        if (sick) {
+            return crop === null ? 'Sick soil: nothing can grow here, and it makes the crops next to it sick. Dig it up with the shovel.'
+                : `${CROPS[crop].name}: sick! It can't be harvested, and it makes the crops next to it sick too. Dig it up with the shovel.`;
+        }
         const now = clock();
         const isWet = R.isWet(state, tile, now);
         const added = fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '';
@@ -272,6 +277,7 @@
         const giant = R.giantOf(state, tile);
         if (giant) { // the nine of them are one, ripe once all of them are
             const name = `Giant ${CROPS[crop].name.toLowerCase()}`;
+            if (giant.some((n) => state.tiles[n].sick)) return `${name}: one of its nine tiles is sick, so it can't be harvested. Dig the sick one up with the shovel.`;
             if (R.isReady(state, tile, now)) return `${name}: ripe. Harvest it to get all nine tiles at once, with twice as many from each.${weeds}`;
             const waits = R.isRipe(state, tile, now) ? ' This tile is ripe, and waits for the rest of it.' : '';
             return `${name}: ripe in ${duration(R.readyAt(state, tile) - now)}, once all nine tiles are.${waits}${weeds}${added}`;
@@ -351,8 +357,9 @@
             const result = act('d', tile);
             if (result) {
                 scene.work('shovel');
-                scene.burst(tile, { sprinkler: 'water', scarecrow: 'soil' }[result.took] ?? 'leaf');
+                scene.burst(tile, { sprinkler: 'water', scarecrow: 'soil' }[result.took] ?? (result.wasSick ? 'sick' : 'leaf'));
             }
+            if (result?.wasSick && state.sickAt === 0) say('That was the last of it. Your farm is healthy again.');
             if (result?.took) say(`Choose the ${result.took} to put it somewhere else.`);
         } else if (PLACED.includes(withTool)) {
             if (act('s', tile, ...(withTool === 'sprinkler' ? [] : [withTool]))) {
@@ -361,13 +368,15 @@
                 if (R.spare(state, withTool) === 0) tool = 'hand';
             }
         } else if (withTool === 'fertiliser') {
-            if (act('f', tile, fertiliser)) {
+            const result = act('f', tile, fertiliser);
+            if (result) {
                 scene.work('fertiliser');
-                scene.burst(tile, 'fertiliser', fertiliser);
+                scene.burst(tile, result.sick ? 'sick' : 'fertiliser', fertiliser);
                 if (!state.fertilisers[fertiliser]) {
                     tool = 'hand';
                     say(`That was your last ${FERTILISERS[fertiliser].name}. Buy more in the Fertiliser shop.`);
                 }
+                if (result.sick) say(`That fertiliser was bad! It made ${state.tiles[tile].crop === null ? 'the soil' : `your ${CROPS[state.tiles[tile].crop].name.toLowerCase()}`} sick. Dig it up with the shovel before it spreads.`);
             }
         } else {
             useHand(tile);
@@ -585,14 +594,14 @@
 
     /** Whether the chosen tool can do something on that tile. When not, holding Space goes past it without a word. */
     function worksOn(tile) {
-        const { crop, tilled } = state.tiles[tile];
+        const { crop, tilled, sick } = state.tiles[tile];
         const isTaken = R.isTaken(state.tiles[tile]);
         if (R.hasCrow(state, tile, clock())) return true; // every tool shoos it, see use()
         if (state.golden?.tile === tile && tool !== 'shovel') return true; // every other tool harvests it
         if (tool === 'can') return tilled;
         if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
-        if (tool === 'shovel') return isTaken || crop !== null;
-        if (PLACED.includes(tool)) return !isTaken && crop === null;
+        if (tool === 'shovel') return isTaken || crop !== null || sick;
+        if (PLACED.includes(tool)) return !isTaken && crop === null && !sick;
         return dragged(tile) !== null; // the hand and the fertiliser
     }
 
@@ -2054,13 +2063,14 @@
     // ----- Tips, on the line over the tools when nothing else is said there. Someone new is taken through the game one step at
     // a time until their first sprinkler is in the ground, with an arrow over the tile to tap or a ring around the button to
     // press (data-farm-hint). After that, each tool and each thing from the shop has a tip the first time, which stays until
-    // it has been used. They can be turned off under Settings, apart from what to do with a full silo, a sprinkler and a scarecrow
+    // it has been used. They can be turned off under Settings, apart from what to do with a sickness, a full silo, a sprinkler
+    // and a scarecrow
 
     const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it]
         can: ['Tap tilled soil to water it. It stays wet for a minute, and dry crops only grow at half speed.', 'w'],
-        shovel: ['Tap a crop to dig it up, or a sprinkler or scarecrow to pick it up again.', 'd'],
+        shovel: ['Tap a crop to dig it up, also a sick one, or a sprinkler or scarecrow to pick it up again.', 'd'],
         weeder: ['Tap weeds to pull them. They come up around some crops, more often with fertiliser, drink their water and take half the harvest.', 'x'],
-        fertiliser: ['Tap tilled soil or a growing crop to put the fertiliser on it. One works until the harvest.', 'f'],
+        fertiliser: ['Tap tilled soil or a growing crop to put the fertiliser on it. One works until the harvest. Now and then one is bad and makes the tile sick.', 'f'],
         land: ['Your farm got bigger. Till the new tiles to plant on them.', 't'],
         hoe: ['Better Hoe: tilling a tile now also tills one next to it.', 't'],
         bigCan: ['Big Watering Can: it now also waters the tile on each side.', 'w'],
@@ -2106,7 +2116,7 @@
         return best === -1 || scene.distance(i) < scene.distance(best) ? i : best;
     }, -1);
 
-    const closestDry = (now) => closestTile((tile, i) => tile.crop !== null && !CROPS[tile.crop].noWater && !R.isWet(state, i, now));
+    const closestDry = (now) => closestTile((tile, i) => tile.crop !== null && !tile.sick && !CROPS[tile.crop].noWater && !R.isWet(state, i, now));
 
     /** What to do next: {text, tile: the one to tap, press: the data-farm-hint of the button to press, anywhere: the tile can be tapped from afar}. */
     function nextStep() {
@@ -2115,6 +2125,11 @@
             return { text: 'Tap the tile to put the sprinkler on. It keeps the 8 tiles around it wet.', tile: isNew ? bestForSprinkler() : -1 };
         }
         if (tool === 'scarecrow') return { text: `Tap the tile to put the scarecrow on. Half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it.` };
+        if (state.sickAt > 0) { // the longer it's left, the more there is to dig up
+            const sick = state.tiles.filter((tile) => tile?.sick).length;
+            const text = sick === 1 ? 'A tile is sick, and it spreads! Dig it up with the shovel.' : `${number(sick)} tiles are sick, and it spreads! Dig them up with the shovel.`;
+            return { text, tile: closestTile((tile) => tile.sick), press: tool === 'shovel' ? undefined : 'shovel' };
+        }
         if (R.siloCount(state) >= R.siloCap(state)) return { text: REFUSED.siloFull, press: 'sell' };
         if (!settings.tips) return { text: '' };
         if (state.crow && state.shooed === 0 && R.hasCrow(state, state.crow.tile, clock())) {
@@ -2197,7 +2212,7 @@
     function bestForSprinkler() {
         const reach = (i) => [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => R.beside(state, i, cols, rows))).filter((n) => n !== -1).length;
         return state.tiles.reduce((best, tile, i) => {
-            if (!tile || tile.crop !== null || R.isTaken(tile)) return best;
+            if (!tile || tile.crop !== null || tile.sick || R.isTaken(tile)) return best;
             return best === -1 || reach(i) > reach(best) ? i : best;
         }, -1);
     }
@@ -2293,7 +2308,8 @@
         const rows = [
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
             ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)],
-            ['Crows shooed', number(state.shooed)], ['Crows scared off by drones', number(state.scared)], ['Crops eaten by crows', number(state.pecked)], ...drones, ...trader, ...contracts, ...owned, ...bought,
+            ['Crows shooed', number(state.shooed)], ['Crows scared off by drones', number(state.scared)], ['Crops eaten by crows', number(state.pecked)],
+            ['Tiles that got sick', number(state.sickened)], ...drones, ...trader, ...contracts, ...owned, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -2607,10 +2623,12 @@
         const farms = paid ? ` Your farms paid you ${plural(paid, 'coin')}.` : '';
         const contracts = state.contracted.missed > missed ? ` Your contract ran out, and what you got upfront was paid back.${ranOut(factory)}` : '';
         const ripe = state.tiles.filter((tile, i) => tile && R.isReady(state, i, now)).length;
-        const growing = state.tiles.filter((tile) => tile && tile.crop !== null).length - ripe;
+        const growing = state.tiles.filter((tile) => tile && tile.crop !== null && !tile.sick).length - ripe;
+        const sick = state.tiles.filter((tile) => tile?.sick).length;
         let waiting = 'Your soil is ready for something new.';
         if (ripe) waiting = `${plural(ripe, 'crop')} got ripe while you were away.`;
         else if (growing) waiting = `${plural(growing, 'crop')} ${growing === 1 ? 'is' : 'are'} still growing.`;
+        if (sick) waiting += ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} sick: dig ${sick === 1 ? 'it' : 'them'} up before it spreads.`;
         toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${trader}${farms}${contracts} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
     }
 

@@ -9,12 +9,12 @@
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
 //   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt}. crop is an id or null, left how many
+//   {tilled, sprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
 //   replant the crop the player last planted there, which the drones plant again, or null, refeed the same for the
 //   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
 //   the kinds of drones that don't work there, [] for none (see "The drone plan"), and weeds and weedsAt whether
-//   and when weeds come up around the crop (see "Weeds")
+//   and when weeds come up around the crop (see "Weeds"), and sick whether it's sick (see "Sickness")
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
 //   many crops have started growing, which the weeds' luck is worked out from
@@ -22,6 +22,8 @@
 // - crow: {tile, until} or null. crowAt: when the next one is due. crows: how many have come, which their luck is worked
 //   out from. shooed, scared and pecked: how many the player shooed away, how many a drone scared off and how many ate a
 //   crop (see "Crows")
+// - sickAt: when the sickness spreads next, or 0 while nothing is sick. sickRolls: how many times luck has decided whether
+//   something gets sick, which the next time is worked out from. sickened: how many tiles have got sick (see "Sickness")
 // - weatherAt: when the weather is looked at next, sunUntil: until when the sun makes the crops grow faster (see "Weather")
 // - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
 //   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift]}:
@@ -76,6 +78,8 @@
     const SALT_WEATHER_STAY = 21;
     const SALT_CROW_WAIT = 22;
     const SALT_CROW_TILE = 23;
+    const SALT_BAD_FERTILISER = 25;
+    const SALT_SPREAD = 26;
     const SALT_SCARECROW = 24;
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
@@ -104,7 +108,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0 });
+        const newTile = () => ({ tilled: false, sprinkler: false, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -168,11 +172,11 @@
         // or right away when fertiliser put on after that makes them due. They drink the water, so the crop grows as if it
         // was dry (also with a sprinkler, Water Gel or when it needs no water), and the harvest gives weedyHarvest thousandths
         // of what it would have, rounded up or down by luck. The Weeder pulls them (the move "x"), which sets weeds to
-        // NO_WEEDS. Only a move changes whether they're due, and it settles the crop first, so weedsAt works like the time
-        // the soil dries.
+        // NO_WEEDS. Only a move or the crop getting sick (then they don't matter any more) changes whether they're due, and
+        // both settle the crop first, so weedsAt works like the time the soil dries.
 
         /** Whether weeds come up around the crop on that tile, now or later. */
-        const weedsDue = (tile) => tile.crop !== null && tile.weeds < CONFIG.weeds[tile.fed === null ? 0 : 1];
+        const weedsDue = (tile) => tile.crop !== null && !tile.sick && tile.weeds < CONFIG.weeds[tile.fed === null ? 0 : 1];
 
         /** Whether there are weeds on tile i at that time. */
         const hasWeeds = (s, i, at) => weedsDue(s.tiles[i]) && at >= s.tiles[i].weedsAt;
@@ -180,17 +184,19 @@
         /** Until when the crop on tile i grows as a wet one: until the soil dries, or the weeds come up. */
         const wetGrowthEnd = (s, i) => (weedsDue(s.tiles[i]) ? Math.min(wetEnd(s, i), s.tiles[i].weedsAt) : wetEnd(s, i));
 
-        /** How far the crop on tile i is at that time, up to needs(). */
+        /** How far the crop on tile i is at that time, up to needs(). A sick one has stopped. */
         function grownAt(s, i, at) {
             const tile = s.tiles[i];
+            if (tile.sick) return tile.grown;
             const during = (until) => Math.max(0, Math.min(at, until) - tile.at); // how much of the time since tile.at was before until
             const grown = tile.grown + (1 + fed(tile, 'speed')) * (at - tile.at) + during(wetGrowthEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil) + CONFIG.sunSpeed * during(s.sunUntil);
             return Math.min(needs(tile), grown);
         }
 
-        /** The first ms the crop on tile i is ripe, if nothing changes until then. */
+        /** The first ms the crop on tile i is ripe, if nothing changes until then: never for a sick one. */
         function ripeAt(s, i, wet = wetGrowthEnd(s, i)) { // wet: wetGrowthEnd(), when it's known already
             const tile = s.tiles[i];
+            if (tile.sick) return Infinity;
             let left = needs(tile) - tile.grown;
             let at = tile.at;
             const base = 1 + fed(tile, 'speed');
@@ -204,7 +210,7 @@
             return at;
         }
 
-        const isRipe = (s, i, at) => s.tiles[i].crop !== null && grownAt(s, i, at) >= needs(s.tiles[i]);
+        const isRipe = (s, i, at) => s.tiles[i].crop !== null && !s.tiles[i].sick && grownAt(s, i, at) >= needs(s.tiles[i]);
 
         function settle(s, i) {
             const tile = s.tiles[i];
@@ -222,6 +228,45 @@
             s.tiles[i].weeds = roll(s.seed, s.sown, SALT_WEEDS, 100);
             s.tiles[i].weedsAt = s.time + Math.floor(needs(s.tiles[i]) / 2 * CONFIG.weedsAfter / 1000);
             s.sown++;
+        }
+
+        // ----- Sickness (the numbers are explained at HBHUB_FARM_SICK_CHANCE in farm.php). Now and then the fertiliser put on a
+        // tile, by the player or a drone, is bad (spoil()), and makes the tile sick. A sick crop stops growing, also a ripe
+        // one, and can't be harvested, so a giant pumpkin with a sick tile can't either, and golden crops and crows want
+        // nothing to do with it. When there was only soil the soil is sick, and nothing can be planted or put there. Every
+        // sickSpreadMs all the sick tiles, also the ones with only soil, can make the crops right next to them sick
+        // (spread()), so bare soil, grass, sprinklers and scarecrows keep it from getting any further. It never goes away by itself, and
+        // the drones leave it alone: only the shovel (the move "d") takes it away, with the crop and its fertiliser.
+        // The spreading stands still sickAwayMs after the last move, so a night away doesn't cost the farm, and goes on from
+        // the next one. A drone's bad fertiliser can still make its tile sick meanwhile.
+
+        /** Makes tile i sick. A golden crop on it, or on the giant it's part of, is lost. */
+        function sicken(s, i) {
+            if (s.golden && (giantOf(s, i) ?? [i]).includes(s.golden.tile)) nextGolden(s, s.time);
+            settle(s, i);
+            s.tiles[i].sick = true;
+            s.sickened++;
+            if (s.sickAt === 0) s.sickAt = s.time + CONFIG.sickSpreadMs; // the first one
+        }
+
+        /** Fertiliser was just put on tile i: gives back whether it was bad, and made the tile sick. */
+        function spoil(s, i) {
+            const isBad = roll(s.seed, s.sickRolls++, SALT_BAD_FERTILISER, 1000) < CONFIG.sickChance;
+            if (isBad) sicken(s, i);
+            return isBad;
+        }
+
+        /** At s.sickAt: each sick tile can make the crops right next to it sick. The new ones wait for the next time. */
+        function spread(s) {
+            const sick = s.tiles.flatMap((tile, i) => (tile?.sick ? [i] : []));
+            for (const i of sick) {
+                for (const [cols, rows] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                    const n = beside(s, i, cols, rows);
+                    if (n === -1 || s.tiles[n].crop === null || s.tiles[n].sick) continue;
+                    if (roll(s.seed, s.sickRolls++, SALT_SPREAD, 1000) < CONFIG.sickSpread) sicken(s, n);
+                }
+            }
+            s.sickAt = s.time + CONFIG.sickSpreadMs;
         }
 
         // ----- Giant pumpkins. Nine tiles of a crop with `giant` (the pumpkin) in a 3x3 square grow into one giant: it can
@@ -368,7 +413,7 @@
         function goldenCoins(s) {
             let coins = 0;
             for (const tile of s.tiles) {
-                if (!tile || tile.crop === null) continue;
+                if (!tile || tile.crop === null || tile.sick) continue;
                 const crop = CROPS[tile.crop];
                 const count = Math.floor((crop.count[0] + crop.count[1]) / 2);
                 coins += Math.floor(crop.sells * count * CONFIG.goldenWorthMs / (crop.regrow ?? crop.grow));
@@ -960,7 +1005,8 @@
         // The drone plan (the move "l"): what the player wants on each tile, however it looks now. planCrop and planFed go
         // before what the player last planted and put there by hand, and stay until the plan is changed: planting something
         // else, digging or a sprinkler doesn't touch them. A drone whose kind is in avoid never works on that tile, which is
-        // a no-work zone for it. Only the drones look at the plan: the player can do anything anywhere.
+        // a no-work zone for it. Only the drones look at the plan: the player can do anything anywhere. None of them work on
+        // a sick tile (see "Sickness").
 
         const cropFor = (tile) => tile.planCrop ?? tile.replant; // what the drones plant there, or null
         const fertiliserFor = (tile) => tile.planFed ?? tile.refeed; // and what the Fertiliser Drone puts there
@@ -1000,7 +1046,7 @@
          */
         function droneLook(s, kind, i, room, look) {
             const tile = s.tiles[i];
-            if (!tile || isTaken(tile) || tile.avoid.includes(kind)) return Infinity;
+            if (!tile || isTaken(tile) || tile.sick || tile.avoid.includes(kind)) return Infinity;
             const { jobs } = CONFIG.drones[kind];
             if (tile.crop === null) {
                 for (const job of jobs) {
@@ -1132,6 +1178,7 @@
                     const id = fertiliserFor(tile);
                     s.fertilisers[id]--;
                     tile.fed = id;
+                    spoil(s, i);
                 } else {
                     water(s, i);
                 }
@@ -1217,6 +1264,7 @@
         function cantFertilise(s, i) {
             const tile = s.tiles[i];
             if (!tile?.tilled) return 'cantFertilise';
+            if (tile.sick) return 'isSick';
             if (tile.fed !== null) return 'isFed';
             return isRipe(s, i, s.time) ? 'isRipe' : null;
         }
@@ -1241,6 +1289,7 @@
                 const tile = s.tiles[i];
                 const crop = isKey(CROPS, id) ? CROPS[id] : null;
                 if (!tile || !tile.tilled || tile.crop !== null || !crop || !isUnlocked(s, id)) return no('cantPlant');
+                if (tile.sick) return no('isSick');
                 if (!hasSeed(s, id)) return no('seeds');
                 s.seeds[id]--;
                 setCrop(s, i, id, crop.times ?? 0);
@@ -1284,7 +1333,8 @@
             },
 
             // ["d", tile]: dig up the crop, or take the sprinkler or scarecrow back to put somewhere else (it goes in the barn, also a full
-            // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it
+            // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it.
+            // It's also what takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it
             d(s, i) {
                 const tile = s.tiles[i];
                 const took = CONFIG.placed.find((id) => tile?.[id]);
@@ -1293,12 +1343,18 @@
                     tile[took] = false;
                     return { took };
                 }
-                if (!tile || tile.crop === null) return no('cantDig');
+                if (!tile || (tile.crop === null && !tile.sick)) return no('cantDig');
                 if (s.golden?.tile === i) nextGolden(s, s.time);
+                const wasSick = tile.sick;
                 setCrop(s, i, null, 0);
                 tile.replant = null;
                 tile.refeed = null;
-                return {};
+                if (wasSick) {
+                    tile.sick = false;
+                    tile.fed = null;
+                    if (!s.tiles.some((one) => one?.sick)) s.sickAt = 0; // that was the last of it
+                }
+                return { wasSick };
             },
 
             // ["m", tile]: shoo the crow away from it, for a few coins (see "Crows")
@@ -1324,6 +1380,7 @@
                 const tile = s.tiles[i];
                 const what = id ?? 'sprinkler';
                 if (!CONFIG.placed.includes(what) || !tile || isTaken(tile) || tile.crop !== null || spare(s, what) < 1) return no('cantPlace');
+                if (tile.sick) return no('isSick');
                 settleAll(s);
                 tile[what] = true;
                 tile.tilled = false;
@@ -1333,7 +1390,8 @@
                 return {};
             },
 
-            // ["f", tile, fertiliser]: put one on it. The Fertiliser Drone puts the same one there again after the harvest
+            // ["f", tile, fertiliser]: put one on it, which can make it sick. The Fertiliser Drone puts the same one there again
+            // after the harvest
             f(s, i, id) {
                 const why = isKey(FERTILISERS, id) ? cantFertilise(s, i) : 'cantFertilise';
                 if (why) return no(why);
@@ -1342,7 +1400,7 @@
                 s.fertilisers[id]--;
                 s.tiles[i].fed = id;
                 s.tiles[i].refeed = id;
-                return {};
+                return { sick: spoil(s, i) };
             },
 
             // ["v", crop, how many]: sell them from the silo
@@ -1587,6 +1645,7 @@
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
                 growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
                 crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
+                sickAt: 0, sickRolls: 0, sickened: 0,
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
@@ -1611,11 +1670,11 @@
 
         /**
          * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the crows,
-         * the drones, the market (with the Auto Trader after each round) and the weather do. The drones, the crows and the
-         * golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
+         * the drones, the market (with the Auto Trader after each round), the weather and a sickness that spreads do. The drones,
+         * the crows, the sickness and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
          * how fast the crops grow, so they all take turns in the order they happen. A crow lands before anything else
          * happens (that only says where it is, or that it was kept away), and eats the crop at its time like the others. At the
-         * same moment the drones go first, then the crow, then the market.
+         * same moment the drones go first, then the crow, the market, the weather and the sickness.
          */
         function advance(s, to) {
             for (;;) {
@@ -1623,7 +1682,8 @@
                 const droneAt = n === -1 ? Infinity : s.drones[n].next;
                 const roundAt = s.roundAt <= Math.min(to, s.lastAction + CONFIG.marketAwayMs) ? s.roundAt : Infinity;
                 const weatherAt = s.weatherAt <= Math.min(to, s.lastAction + CONFIG.weatherAwayMs) ? s.weatherAt : Infinity;
-                const next = Math.min(droneAt, roundAt, weatherAt);
+                const sickAt = s.sickAt > 0 && s.sickAt <= Math.min(to, s.lastAction + CONFIG.sickAwayMs) ? s.sickAt : Infinity;
+                const next = Math.min(droneAt, roundAt, weatherAt, sickAt);
                 crowBy(s, next === Infinity ? to : next);
                 const peckAt = s.crow && s.crow.until <= to ? s.crow.until : Infinity;
                 const at = Math.min(next, peckAt);
@@ -1638,8 +1698,10 @@
                     marketRound(s);
                     contractRound(s);
                     trade(s);
-                } else {
+                } else if (weatherAt === at) {
                     weatherTurn(s);
+                } else {
+                    spread(s);
                 }
             }
             s.time = Math.max(s.time, to);
@@ -1668,6 +1730,7 @@
             if (s.time - s.lastAction > CONFIG.crowAwayMs && !s.crow && s.crowAt <= s.time) nextCrow(s, s.time); // and so are the crows
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
             if (s.weatherAt <= s.time) weatherTurn(s); // and so did the weather
+            if (s.sickAt > 0 && s.sickAt <= s.time) s.sickAt = s.time + CONFIG.sickSpreadMs; // and a sickness
             s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and a new shift starts
             s.lastAction = s.time;
             if (isTap) s.tapTime = tapTime;
