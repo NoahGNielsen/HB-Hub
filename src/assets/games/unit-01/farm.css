@@ -618,16 +618,17 @@
   flex: none;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 0;
   font-size: 0.6rem;
-  line-height: 1.12;
+  line-height: 1.05;
   letter-spacing: -0.02em;
   text-align: center;
 }
 
+/* As big as it can be with two lines of text under it */
 .farm-dock .farm-tool .farm-icon {
-  width: calc(var(--farm-slot) * 0.4);
-  height: calc(var(--farm-slot) * 0.4);
+  width: calc(var(--farm-slot) - 26px);
+  height: calc(var(--farm-slot) - 26px);
 }
 
 /* What the Omni-tool plants or puts on, under its name, on one line: a long name is cut off, but never how many there are */
