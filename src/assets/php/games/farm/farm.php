@@ -67,6 +67,10 @@ const HBHUB_FARM_CROPS = [
 // wet: the tile stays wet. more: how many more crops the harvest gives. tasty: they sell for TASTY_BONUS more.
 // again: after the crop's last harvest it grows back once, so this one waits for the last harvest. The id is also the name
 // of its icon in icons.svg, and its colour on the farm is in farmScene.js (FERTILISER).
+// needs: what has to be bought in the Shop (HBHUB_FARM_SHOP) before it's sold at all.
+// HBHUB_FARM_PURGE is another sort: it's never put on a tile to work there, by hand or in the drone plan. The Fertiliser
+// Drones spread it on sick tiles by themselves, before anything else, and it kills all that grows on the tile and the 8
+// around it, and the sickness with it (see "Sickness" in farmRules.js). That's the owner's idea, the prices are untuned.
 // The prices are fixed, so each one only pays on some crops: a fast, cheap crop isn't worth much of any of them.
 const HBHUB_FARM_FERTILISERS = [
     'waterGel' => ['name' => 'Water Gel', 'text' => 'Keeps the tile wet until the harvest', 'unlock' => 300, 'price' => 6, 'wet' => true],
@@ -74,7 +78,9 @@ const HBHUB_FARM_FERTILISERS = [
     'flavourFeed' => ['name' => 'Flavour Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'unlock' => 4000, 'price' => 20, 'tasty' => true],
     'boneMeal' => ['name' => 'Bone Meal', 'text' => 'One more crop from the harvest', 'unlock' => 10000, 'price' => 50, 'more' => 1],
     'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'unlock' => 25000, 'price' => 30, 'again' => true],
+    'purge' => ['name' => 'Purge Powder', 'text' => 'Fertiliser Drones put it on sick tiles. It kills everything there and on the 8 tiles around', 'unlock' => 0, 'price' => 40, 'needs' => 'purgeTank'],
 ];
+const HBHUB_FARM_PURGE = 'purge';
 const HBHUB_FARM_TASTY_BONUS = 500; // thousandths on top of what the factory pays for each tasty crop
 
 // What the shop sells, in the order the player is guided through it. costs: the price of the 1st, 2nd, 3rd... one, and
@@ -127,6 +133,8 @@ const HBHUB_FARM_SHOP = [
     'truck' => ['name' => 'Truck', 'text' => 'Opens Contracts: the factories order crops from you and pay extra for them', 'costs' => [5000]],
     'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertiliser by itself, every time the market moves', 'costs' => [8000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
+    // Opens HBHUB_FARM_PURGE. Not a goal, as it's no use without a Fertiliser Drone
+    'purgeTank' => ['name' => 'Purge Tank', 'text' => 'Your Fertiliser Drones can stop a sickness with Purge Powder, which the Shop then sells', 'costs' => [10000]],
     // The DNA Lab below. Not a goal, like the truck and the Auto Trader
     'lab' => ['name' => 'DNA Lab', 'text' => 'Modify your crops: make seeds that grow faster, give more or stay well, but can also fail', 'costs' => [20000]],
 ];
@@ -191,7 +199,7 @@ const HBHUB_FARM_DRONES = [
     'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, also where a crop has wilted, twice as fast as a Farm Drone', 'jobs' => ['t'], 'clears' => true, 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
     'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000]],
-    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself', 'jobs' => ['f'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250]],
+    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250]],
 ];
 // The drones' shift: how long they go on after the player's last move, also with the game closed. Then they wait until the
 // next move. Like the draft's 2-hour shifts: a night away isn't worth more than an evening of playing, and it's never more
@@ -482,7 +490,7 @@ const HBHUB_FARM_SCARECROW_STOPS = 50;
 // drone, is bad and makes the tile sick. Every SICK_SPREAD_MS each sick tile makes each crop right next to it (not
 // diagonally) sick too, SICK_SPREAD times in a thousand, and SICK_JUMP times in a thousand one random tile anywhere on the
 // farm, with a crop or only tilled soil, gets sick as well (one chance for the whole field, not one for each sick tile).
-// Only the shovel takes it away. It stops spreading once nothing has been done for SICK_AWAY_MS, like the crows, so nobody
+// Only the shovel and Purge Powder (HBHUB_FARM_PURGE) take it away. It stops spreading once nothing has been done for SICK_AWAY_MS, like the crows, so nobody
 // comes back to a farm that's all sick: by then it has got about 4 tiles away from where it started, and from where it
 // jumped to. SICK_JUMP is the owner's number, the others are untuned first picks.
 const HBHUB_FARM_SICK_CHANCE = 10;
@@ -594,6 +602,7 @@ function hbHubFarmConfig(): array
         'sizes' => HBHUB_FARM_SIZES,
         'crops' => HBHUB_FARM_CROPS,
         'fertilisers' => HBHUB_FARM_FERTILISERS,
+        'purge' => HBHUB_FARM_PURGE,
         'tastyBonus' => HBHUB_FARM_TASTY_BONUS,
         'shop' => HBHUB_FARM_SHOP,
         'goals' => hbHubFarmGoals(),
@@ -1013,6 +1022,7 @@ function hbHubFarmFail(array &$state, int $i, string $kind): void
     $state['failures'][$what]++;
     if ($what === 'sick') {
         hbHubFarmSicken($state, $i);
+        hbHubFarmCallPurge($state);
     } elseif ($what === 'wilted') {
         foreach ($state['drones'] as $n => $drone) {
             if (HBHUB_FARM_DRONES[$drone['kind']]['clears'] ?? false) {
@@ -1228,6 +1238,63 @@ function hbHubFarmSpread(array &$state): void
         }
     }
     $state['sickAt'] = $state['time'] + HBHUB_FARM_SICK_SPREAD_MS;
+    hbHubFarmCallPurge($state);
+}
+
+/**
+ * Something got sick outside a move and a drone's turn, which wake the drones themselves: the ones that can purge it look
+ * for it now.
+ */
+function hbHubFarmCallPurge(array &$state): void
+{
+    if (!hbHubFarmHasPurge($state)) {
+        return;
+    }
+    foreach ($state['drones'] as $n => $drone) {
+        if (in_array('k', HBHUB_FARM_DRONES[$drone['kind']]['jobs'], true)) {
+            hbHubFarmWake($state, $n, $state['time'] + 1);
+        }
+    }
+}
+
+/**
+ * Whether the player has any Purge Powder. It can only be bought with the Purge Tank, so that's all it takes.
+ */
+function hbHubFarmHasPurge(array $state): bool
+{
+    return ($state['fertilisers'][HBHUB_FARM_PURGE] ?? 0) > 0;
+}
+
+/**
+ * A drone puts Purge Powder on tile $i: everything on it and the 8 tiles around it dies, as when a sick crop is dug up. The
+ * crops, the fertiliser and the sickness are gone, also from healthy tiles, and a golden crop is lost. The soil stays
+ * tilled, sprinklers and scarecrows stay, and the drones plant and fertilise there again as before.
+ */
+function hbHubFarmPurge(array &$state, int $i): void
+{
+    $area = [];
+    foreach ([-1, 0, 1] as $rows) {
+        foreach ([-1, 0, 1] as $cols) {
+            $n = hbHubFarmBeside($state, $i, $cols, $rows);
+            if ($n !== -1 && !hbHubFarmIsTaken($state['tiles'][$n])) {
+                $area[] = $n;
+            }
+        }
+    }
+    $state['fertilisers'][HBHUB_FARM_PURGE]--;
+    if ($state['golden'] !== null && in_array($state['golden']['tile'], $area, true)) {
+        hbHubFarmNextGolden($state, $state['time']);
+    }
+    foreach ($area as $n) {
+        if ($state['tiles'][$n]['crop'] !== null) {
+            hbHubFarmSetCrop($state, $n, null, 0);
+        }
+        $state['tiles'][$n]['fed'] = null;
+        $state['tiles'][$n]['sick'] = false;
+    }
+    if (!in_array(true, array_column($state['tiles'], 'sick'), true)) {
+        $state['sickAt'] = 0; // that was the last of it
+    }
 }
 
 // ----- Giant pumpkins (see "Giant pumpkins" in farmRules.js and 'giant' in HBHUB_FARM_CROPS)
@@ -2011,11 +2078,20 @@ function hbHubFarmCommissionOf(int $worth): int
 // ----- The Auto Trader (see "The Auto Trader" in farmRules.js and HBHUB_FARM_TRADER_KEEP_MOST)
 
 /**
+ * Whether the Shop sells that fertiliser now: enough has been earned, and the upgrade it needs has been bought.
+ */
+function hbHubFarmIsOnSale(array $state, string $id): bool
+{
+    ['unlock' => $unlock] = $one = HBHUB_FARM_FERTILISERS[$id];
+    return $state['earned'] >= $unlock && (!isset($one['needs']) || hbHubFarmHas($state, $one['needs']) > 0);
+}
+
+/**
  * Whether that seed or fertiliser can be bought now, and so kept by the Auto Trader.
  */
 function hbHubFarmCanKeep(array $state, string $id): bool
 {
-    return isset(HBHUB_FARM_FERTILISERS[$id]) ? $state['earned'] >= HBHUB_FARM_FERTILISERS[$id]['unlock'] : hbHubFarmSeedOf($state, $id) !== null;
+    return isset(HBHUB_FARM_FERTILISERS[$id]) ? hbHubFarmIsOnSale($state, $id) : hbHubFarmSeedOf($state, $id) !== null;
 }
 
 /**
@@ -2306,6 +2382,14 @@ function hbHubFarmCanRefeed(array $state, array $tile): bool
 }
 
 /**
+ * Whether a drone of that kind can purge that tile: it's sick, and the player has powder for it.
+ */
+function hbHubFarmCanPurge(array $state, array $tile, string $kind): bool
+{
+    return $tile['sick'] && hbHubFarmHasPurge($state) && in_array('k', HBHUB_FARM_DRONES[$kind]['jobs'], true) && !in_array($kind, $tile['avoid'], true);
+}
+
+/**
  * What hbHubFarmDroneLook() works out once for all the tiles, until a drone's job changes one: of: hbHubFarmGiants(), and
  * ready: when each giant can be harvested, by its top left tile. Both are filled in once a giant's crop is looked at, so
  * a farm without them doesn't look for giants.
@@ -2316,17 +2400,21 @@ function hbHubFarmLookOf(): array
 }
 
 /**
- * What tile $i has for a drone of that kind now: the job it would do there ('h', 't', 'p', 'x', 'f' or 'w'), or else
+ * What tile $i has for a drone of that kind now: the job it would do there ('h', 't', 'p', 'x', 'f', 'w' or 'k'), or else
  * the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming up, the
  * golden crop on it or its giant fading), HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest.
  * $look: hbHubFarmLookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f. A wilted crop is
- * only work for the drones that clear them ('clears' in HBHUB_FARM_DRONES), and a sick tile for none.
+ * only work for the drones that clear them ('clears' in HBHUB_FARM_DRONES), and a sick tile only for the ones that can
+ * purge it (k).
  */
 function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, array &$look): string|int
 {
     $tile = $state['tiles'][$i];
     if ($tile === null || hbHubFarmIsTaken($tile) || in_array($kind, $tile['avoid'], true)) {
         return HBHUB_FARM_NEVER;
+    }
+    if ($tile['sick'] && hbHubFarmCanPurge($state, $tile, $kind)) {
+        return 'k';
     }
     if (hbHubFarmIsDead($tile)) {
         return hbHubFarmIsWilted($tile) && (HBHUB_FARM_DRONES[$kind]['clears'] ?? false) ? 't' : HBHUB_FARM_NEVER;
@@ -2503,11 +2591,13 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
     [$col, $row] = [$drone['tile'] % HBHUB_FARM_STRIDE, intdiv($drone['tile'], HBHUB_FARM_STRIDE)];
     $start = $row >= $rows ? 0 : ($row * $cols + min($col, $cols)) % $open;
     $jobs = HBHUB_FARM_DRONES[$drone['kind']]['jobs'];
-    $only = count($jobs) === 1 ? $jobs[0] : null; // a drone with one job passes most tiles by (hbHubFarmDroneSkips())
+    $usual = array_values(array_diff($jobs, ['k']));
+    $only = count($usual) === 1 ? $usual[0] : null; // a drone with one job passes most tiles by (hbHubFarmDroneSkips())
+    $isUrgent = $state['sickAt'] > 0 && in_array('k', $jobs, true) && hbHubFarmHasPurge($state) && array_any($state['tiles'], static fn (?array $tile): bool => $tile !== null && hbHubFarmCanPurge($state, $tile, $drone['kind'])); // then it passes all the others by
     for ($k = 0; $k < $open; $k++) {
         $spot = ($start + $k) % $open;
         $i = intdiv($spot, $cols) * HBHUB_FARM_STRIDE + $spot % $cols;
-        if ($only !== null && hbHubFarmDroneSkips($state, $state['tiles'][$i], $only, $room)) {
+        if ($isUrgent ? !hbHubFarmCanPurge($state, $state['tiles'][$i], $drone['kind']) : $only !== null && hbHubFarmDroneSkips($state, $state['tiles'][$i], $only, $room)) {
             continue;
         }
         $job = hbHubFarmDroneLook($state, $drone['kind'], $i, $room, $look);
@@ -2541,6 +2631,8 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
             $state['fertilisers'][$id]--;
             $state['tiles'][$i]['fed'] = $id;
             hbHubFarmSpoil($state, $i);
+        } elseif ($job === 'k') {
+            hbHubFarmPurge($state, $i);
         } else {
             hbHubFarmWater($state, $i);
         }
@@ -2554,11 +2646,11 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
         $roomNow = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
         $lookNow = hbHubFarmLookOf();
         $looks = []; // the same for every drone of a kind
-        foreach ($state['drones'] as $m => $other) { // the others this tile has work for now, or sooner than they'd look, and all of them after a giant's
+        foreach ($state['drones'] as $m => $other) { // the others this tile has work for now, or sooner than they'd look, and all of them after a giant's and a purge, which change other tiles too
             if ($m === $n || $other['plug'] !== -1) {
                 continue;
             }
-            $found = $isGiant ? $state['time'] + 1 : ($looks[$other['kind']] ??= hbHubFarmDroneLook($state, $other['kind'], $i, $roomNow, $lookNow));
+            $found = $isGiant || $job === 'k' ? $state['time'] + 1 : ($looks[$other['kind']] ??= hbHubFarmDroneLook($state, $other['kind'], $i, $roomNow, $lookNow));
             $at = is_int($found) ? $found : $state['time'] + 1;
             if ($at < $other['next']) {
                 hbHubFarmWake($state, $m, $at);
@@ -2786,10 +2878,13 @@ function hbHubFarmMovePlace(array &$state, int $i, mixed $id): ?string
 
 /**
  * ["f", tile, fertiliser]: put one on it, which can make it sick. The Fertiliser Drone puts the same one there again after
- * the harvest.
+ * the harvest. Purge Powder is only for the drones.
  */
 function hbHubFarmMoveFertilise(array &$state, int $i, mixed $id): ?string
 {
+    if ($id === HBHUB_FARM_PURGE) {
+        return 'onlyDrones';
+    }
     $tile = $state['tiles'][$i] ?? null;
     if ($tile === null || !$tile['tilled'] || !is_string($id) || !isset(HBHUB_FARM_FERTILISERS[$id])) {
         return 'cantFertilise';
@@ -2856,7 +2951,7 @@ function hbHubFarmMoveGetSeeds(array &$state, mixed $id, mixed $count): ?string
 function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?string
 {
     $one = is_string($id) ? HBHUB_FARM_FERTILISERS[$id] ?? null : null;
-    if ($one === null || $state['earned'] < $one['unlock'] || !is_int($count) || $count < 1) {
+    if ($one === null || !hbHubFarmIsOnSale($state, $id) || !is_int($count) || $count < 1) {
         return 'cantBuy';
     }
     if ($state['coins'] < $one['price'] * $count) {
@@ -3026,7 +3121,7 @@ function hbHubFarmMovePaintDrone(array &$state, mixed $no, mixed $skin): ?string
 
 /**
  * ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan" in farmRules.js). $what: 'planCrop' with
- * a crop that's open or a strain, 'planFed' with a fertiliser that's on sale, or 'avoid' with a list of the kinds of drones that don't
+ * a crop that's open or a strain, 'planFed' with a fertiliser that's on sale (not Purge Powder), or 'avoid' with a list of the kinds of drones that don't
  * work there. null, or [] for avoid, takes that part of the plan away.
  */
 function hbHubFarmMovePlan(array &$state, mixed $tiles, mixed $what, mixed $value): ?string
@@ -3043,7 +3138,7 @@ function hbHubFarmMovePlan(array &$state, mixed $tiles, mixed $what, mixed $valu
             return 'cantPlan';
         }
     } elseif ($what === 'planFed') {
-        if ($value !== null && !(is_string($value) && isset(HBHUB_FARM_FERTILISERS[$value]) && $state['earned'] >= HBHUB_FARM_FERTILISERS[$value]['unlock'])) {
+        if ($value !== null && !(is_string($value) && isset(HBHUB_FARM_FERTILISERS[$value]) && $value !== HBHUB_FARM_PURGE && hbHubFarmIsOnSale($state, $value))) {
             return 'cantPlan';
         }
     } elseif ($what === 'avoid' && is_array($value) && array_is_list($value)) {
@@ -3313,7 +3408,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'sickAt' => 0, 'sickRolls' => 0, 'sickened' => 0,
         'strains' => [], 'strainsMade' => 0, 'failsAt' => 0, 'failures' => ['wilted' => 0, 'stunted' => 0, 'wild' => 0, 'sick' => 0],
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
-        'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0],
+        'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0, 'k' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
         'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]), 'owned' => [],

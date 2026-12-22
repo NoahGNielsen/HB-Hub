@@ -160,6 +160,7 @@
         cantThrow: 'You don\'t have that many of it in the barn.',
         cantWater: 'Only tilled soil can be watered.',
         cantFertilise: 'Only tilled soil can be fertilised.',
+        onlyDrones: 'Only a Fertiliser Drone can put that on the farm.',
         isFed: 'There is fertiliser here already. It works until the harvest.',
         isRipe: 'This crop is ripe, so fertiliser does nothing for it. Harvest it first.',
         isSick: 'This tile is sick. Dig it up with the shovel first.',
@@ -999,7 +1000,8 @@
 
     let openFertilisers = null; // the ones the shop sold the last time it was drawn, to tell about a new one
 
-    const fertilisersLeft = () => Object.keys(FERTILISERS).filter((id) => state.fertilisers[id] > 0);
+    const handFertilisers = Object.keys(FERTILISERS).filter((id) => id !== CONFIG.purge); // Purge Powder is only for the drones
+    const fertilisersLeft = () => handFertilisers.filter((id) => state.fertilisers[id] > 0);
 
     function chooseFertiliser(id) {
         fertiliser = id;
@@ -1065,8 +1067,15 @@
         render();
     }
 
+    const canPurge = () => state.drones.some(({ kind }) => DRONES[kind].jobs.includes('k')); // whether there's a drone for the Purge Powder
+
     function buyFertiliser(id, count) {
-        if (act('c', id, count)) {
+        if (id === CONFIG.purge) {
+            if (act('c', id, count)) {
+                tipDone('purgePowder');
+                say(`You got ${number(count)} ${FERTILISERS[id].name}. ${canPurge() ? 'Your Fertiliser Drones use it' : 'You need a Fertiliser Drone to use it'} when a tile gets sick.`);
+            }
+        } else if (act('c', id, count)) {
             fertiliser = id; // and it's in the hand, ready to use
             say(`You got ${number(count)} ${FERTILISERS[id].name}.`);
             setTool('fertiliser');
@@ -1111,13 +1120,14 @@
     /**
      * Fills one in. own: how many there are, in words. price: of one, or null when there are no more. called(count): what that
      * many are called, for screen readers. inBarn: it's kept in the barn, so a button that buys more than there's room for can't
-     * be pressed. A thing that isn't open yet only says what it is and when it opens, with a bar for how far that is.
+     * be pressed. A thing that isn't open yet only says what it is and when it opens, with a bar for how far that is, or
+     * without one when it takes an upgrade. needs: that upgrade's id in SHOP, or null.
      */
-    function writeShopItem(item, { name, own, text, price, called, isOpen = true, unlock = 0, inBarn = false }) {
+    function writeShopItem(item, { name, own, text, price, called, isOpen = true, unlock = 0, needs = null, inBarn = false }) {
         item.classList.toggle('is-locked', !isOpen);
         item.querySelector('.farm-item-buy').hidden = !isOpen || price === null;
         item.classList.toggle('is-none', own === youHave(0));
-        item.querySelector('.farm-bar').hidden = isOpen;
+        item.querySelector('.farm-bar').hidden = isOpen || needs !== null;
         item.querySelector('.farm-bar-fill').style.width = `${isOpen ? 0 : Math.min(100, state.earned / unlock * 100)}%`;
         const buttons = item.querySelectorAll('.farm-buy');
         const room = R.barnRoom(state);
@@ -1126,7 +1136,8 @@
             writeBuy(button, buttons.length > 1 ? `Buy ${count}` : 'Buy for', called(count), price * count);
             button.disabled = state.coins < price * count || (inBarn && room < count);
         }
-        for (const [part, words] of [['name', name], ['own', isOpen ? own : ''], ['text', isOpen ? text : `Opens when you have earned ${plural(unlock, 'coin')} in all`]]) {
+        const opens = needs ? `Opens when you have bought the ${SHOP[needs].name} under Upgrades` : `Opens when you have earned ${plural(unlock, 'coin')} in all`;
+        for (const [part, words] of [['name', name], ['own', isOpen ? own : ''], ['text', isOpen ? text : opens]]) {
             const span = item.querySelector(`.farm-item-${part}`);
             if (span.textContent !== words) span.textContent = words;
             span.hidden = words === '';
@@ -1134,7 +1145,10 @@
     }
 
     /** The ones of them that are open, and the next one. */
-    const onShelf = (ids, isOpen) => ids.slice(0, ids.filter(isOpen).length + 1);
+    function onShelf(ids, isOpen) {
+        const next = ids.find((id) => !isOpen(id));
+        return ids.filter((id) => id === next || isOpen(id)); // not always the first ones, as an upgrade can open one before its turn
+    }
 
     const youHave = (count = 0) => `You have ${number(count)}`;
 
@@ -1153,9 +1167,9 @@
         fertiliser() {
             const isOpen = (id) => R.isOnSale(state, id);
             fillList(find('shop-fertiliser'), onShelf(Object.keys(FERTILISERS), isOpen), (id) => makeShopItem(icon(id), 'plotSoil', (count) => buyFertiliser(id, count), PACKS), (item, id) => {
-                const { name, price, text, unlock } = FERTILISERS[id];
+                const { name, price, text, unlock, needs } = FERTILISERS[id];
                 writeShopItem(item, {
-                    name, price, text, unlock, isOpen: isOpen(id), own: youHave(state.fertilisers[id]), inBarn: true,
+                    name, price, text, unlock, needs, isOpen: isOpen(id), own: youHave(state.fertilisers[id]), inBarn: true,
                     called: (count) => `${number(count)} ${name}`,
                 });
             });
@@ -1382,6 +1396,21 @@
         failsSeen = { ...failsSeen, count, at: state.time };
     }
 
+    // A drone that purges a sick tile (the job "k") says so too, as it takes the healthy crops around it as well
+
+    let purgesSeen = null; // how many there had been in the last frame
+
+    function watchPurges() {
+        const count = state.droneDone.k;
+        if (purgesSeen !== null && count > purgesSeen) {
+            const left = state.fertilisers[CONFIG.purge];
+            const { name } = FERTILISERS[CONFIG.purge];
+            const healthy = state.sickAt === 0 ? ' Your farm is healthy again.' : '';
+            say(`A Fertiliser Drone purged a sick tile and what was around it.${healthy}${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
+        }
+        purgesSeen = count;
+    }
+
     // The drones and their charging stations
 
     let openDrones = null; // the ones the Shop sold the last time it looked, to tell about a new one
@@ -1592,7 +1621,7 @@
         for (const button of layerButtons) button.setAttribute('aria-pressed', String(button.dataset.farmPlanLayer === layer));
         const open = {
             planCrop: [...Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)), ...strainIds()],
-            planFed: Object.keys(FERTILISERS).filter((id) => R.isOnSale(state, id)),
+            planFed: handFertilisers.filter((id) => R.isOnSale(state, id)),
             avoid: ['all', ...ALL_DRONES.filter((id) => R.isDroneOnSale(state, id))],
         }[layer];
         fillList(find('plan-brushes'), [...open, 'clear'].map((id) => `${layer}:${id}`), makeBrush, (button, key) => {
@@ -1653,7 +1682,7 @@
 
     const UPGRADES = CONFIG.droneUpgrades;
     const SKINS = CONFIG.droneSkins;
-    const JOBS = [['h', 'Harvested'], ['t', 'Tilled'], ['p', 'Planted'], ['x', 'Weeded'], ['f', 'Fertilised'], ['w', 'Watered']]; // in the order they're shown
+    const JOBS = [['h', 'Harvested'], ['t', 'Tilled'], ['p', 'Planted'], ['x', 'Weeded'], ['f', 'Fertilised'], ['w', 'Watered'], ['k', 'Purged']]; // in the order they're shown
     let chosenDrone = null; // the number of the one that's shown
 
     const droneName = (drone) => `${DRONES[drone.kind].name} #${drone.no}`;
@@ -1760,7 +1789,7 @@
         put('drone-name', droneName(drone));
         put('drone-status', doing);
         find('drone-fill').style.width = `${battery * 100}%`;
-        const did = JOBS.filter(([job]) => Object.hasOwn(drone.did, job));
+        const did = JOBS.filter(([job]) => Object.hasOwn(drone.did, job) && (job !== 'k' || R.has(state, 'purgeTank') > 0));
         const full = R.droneBattery(drone);
         const rows = [
             ['Jobs done', number(R.sumOf(drone.did))],
@@ -2407,6 +2436,7 @@
         seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row. It works with fertiliser too.', 'dragPlant'],
         grip: ['Steady Grip: hold Space and walk. The tool you have chosen is used on every tile you step on.', 'grip'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
+        purgeTank: ['Purge Tank: buy Purge Powder in the Shop, under Fertiliser. Your Fertiliser Drones put it on a tile as soon as it gets sick.', 'purgePowder'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         lab: ['DNA Lab: open it by the Market to modify a crop, so it grows faster, gives more or stays well. Its seeds cost more, and some fail.', 'openLab', 'lab'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
@@ -2454,7 +2484,9 @@
         if (tool === 'scarecrow') return { text: `Tap the tile to put the scarecrow on. Half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it.` };
         if (state.sickAt > 0) { // the longer it's left, the more there is to dig up
             const sick = state.tiles.filter((tile) => tile?.sick).length;
-            const text = sick === 1 ? 'A tile is sick, and it spreads! Dig it up with the shovel.' : `${number(sick)} tiles are sick, and it spreads! Dig them up with the shovel.`;
+            const isPurging = canPurge() && state.fertilisers[CONFIG.purge] > 0;
+            const [them, it] = sick === 1 ? ['A tile is', 'it'] : [`${number(sick)} tiles are`, 'them'];
+            const text = `${them} sick, and it spreads! ${isPurging ? `Your Fertiliser Drones purge ${it} when they can, or dig ${it} up yourself` : `Dig ${it} up`} with the shovel.`;
             return { text, tile: closestTile((tile) => tile.sick), press: tool === 'shovel' ? undefined : 'shovel' };
         }
         if (R.siloCount(state) >= R.siloCap(state)) return { text: REFUSED.siloFull, press: 'sell' };
@@ -2618,10 +2650,11 @@
             const item = SHOP[id] ?? DRONES[id] ?? CHARGERS[id] ?? (id === 'buyout' ? { name: 'Other farm', costs: CONFIG.buyoutCosts } : null);
             return item ? [[item.name + (item.costs.length > 1 ? ` ${count}` : ''), `after ${playingTime(played)}`]] : [];
         });
-        const { h, t, p, x, f, w } = state.droneDone;
+        const { h, t, p, x, f, w, k } = state.droneDone;
         const drones = state.dronesMade ? [
             ['Harvested by drones', number(h)], ['Tilled by drones', number(t)], ['Planted by drones', number(p)],
             ['Weeded by drones', number(x)], ['Fertilised by drones', number(f)], ['Watered by drones', number(w)],
+            ...(R.has(state, 'purgeTank') ? [['Sick tiles purged by drones', number(k)]] : []),
         ] : [];
         const { sold, got, spent } = state.traded;
         const trader = R.has(state, 'trader') ? [
@@ -2883,6 +2916,7 @@
         R.advance(state, now);
         watchCrow();
         watchFailures();
+        watchPurges();
         const still = hbHubEffects.reducedMotion.matches;
         if (scene.isWalking()) {
             isDirty = true;
@@ -2953,7 +2987,7 @@
         const paidBefore = state.owned.reduce((sum, one) => sum + one.got, 0);
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
-        const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered']]
+        const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered'], ['k', 'purged sick tiles']]
             .filter(([job]) => state.droneDone[job] > before[job]).map(([job, verb]) => `${verb} ${plural(state.droneDone[job] - before[job], 'time')}`);
         const drones = did.length ? ` Your drones ${LIST.format(did)}.` : '';
         const [sold, got, spent] = ['sold', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);

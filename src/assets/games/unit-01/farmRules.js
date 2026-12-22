@@ -270,7 +270,10 @@
             settle(s, i);
             dna.failed = what;
             s.failures[what]++;
-            if (what === 'sick') sicken(s, i);
+            if (what === 'sick') {
+                sicken(s, i);
+                callPurge(s);
+            }
             if (what === 'wilted') s.drones.forEach((drone) => { if (CONFIG.drones[drone.kind].clears) wake(drone, s.time + 1); }); // it's work for them now
             if (what !== 'wild') return;
             for (const rows of [-1, 0, 1]) {
@@ -361,7 +364,9 @@
         // sickSpreadMs all the sick tiles, also the ones with only soil, can make the crops right next to them sick
         // (spread()), so bare soil, grass, sprinklers and scarecrows keep it from getting any further that way. But each time there's
         // also a small chance (sickJump, one for the whole field, however much of it is sick) that it jumps to a random tile
-        // anywhere on the farm, with a crop or only tilled soil. It never goes away by itself, and the drones leave it alone: only the shovel (the move "d") takes it away, with the crop and its fertiliser.
+        // anywhere on the farm, with a crop or only tilled soil. It never goes away by itself: the shovel (the move "d") takes
+        // it away, with the crop and its fertiliser, and so does a Fertiliser Drone with Purge Powder (purge()), once the
+        // player has bought the Purge Tank and some of the powder. The other drones leave a sick tile alone.
         // The spreading stands still sickAwayMs after the last move, so a night away doesn't cost the farm, and goes on from
         // the next one. A drone's bad fertiliser can still make its tile sick meanwhile. A modified crop can also get sick by
         // failing, and one with the gene for it gets sick less often, whichever way (see "The DNA Lab").
@@ -405,6 +410,33 @@
                 if (roll(s.seed, luck, SALT_RESIST, 100) >= gene(s.tiles[n], 'health')) sicken(s, n);
             }
             s.sickAt = s.time + CONFIG.sickSpreadMs;
+            callPurge(s);
+        }
+
+        /** Something got sick outside a move and a drone's turn, which wake the drones themselves: the ones that can purge it look for it now. */
+        function callPurge(s) {
+            if (!hasPurge(s)) return;
+            for (const drone of s.drones) if (CONFIG.drones[drone.kind].jobs.includes('k')) wake(drone, s.time + 1);
+        }
+
+        /** Whether the player has any Purge Powder (CONFIG.purge). It can only be bought with the Purge Tank, so that's all it takes. */
+        const hasPurge = (s) => (s.fertilisers[CONFIG.purge] ?? 0) > 0;
+
+        /**
+         * A drone puts Purge Powder on tile i: everything on it and the 8 tiles around it dies, as when a sick crop is dug
+         * up. The crops, the fertiliser and the sickness are gone, also from healthy tiles, and a golden crop is lost. The
+         * soil stays tilled, sprinklers and scarecrows stay, and the drones plant and fertilise there again as before.
+         */
+        function purge(s, i) {
+            const area = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows))).filter((n) => n !== -1 && !isTaken(s.tiles[n]));
+            s.fertilisers[CONFIG.purge]--;
+            if (s.golden && area.includes(s.golden.tile)) nextGolden(s, s.time);
+            for (const n of area) {
+                if (s.tiles[n].crop !== null) setCrop(s, n, null, 0);
+                s.tiles[n].fed = null;
+                s.tiles[n].sick = false;
+            }
+            if (!s.tiles.some((tile) => tile?.sick)) s.sickAt = 0; // that was the last of it
         }
 
         // ----- Giant pumpkins. Nine tiles of a crop with `giant` (the pumpkin) in a 3x3 square grow into one giant: it can
@@ -710,7 +742,8 @@
         const barnRoom = (s) => Math.max(0, barnCap(s) - barnCount(s));
         const isUnlocked = (s, crop) => s.earned >= CROPS[crop].unlock;
         const hasSeed = (s, crop) => (s.seeds[crop] ?? 0) > 0;
-        const isOnSale = (s, fertiliser) => s.earned >= FERTILISERS[fertiliser].unlock;
+        /** Whether the Shop sells that fertiliser now: enough has been earned, and the upgrade it needs has been bought. */
+        const isOnSale = (s, fertiliser) => s.earned >= FERTILISERS[fertiliser].unlock && (!FERTILISERS[fertiliser].needs || has(s, FERTILISERS[fertiliser].needs) > 0);
         const tasty = (s, crop) => s.tasty[crop] ?? 0; // how many of them in the silo are (Flavour Feed)
 
         /** The crop that sells for more that day, the same for everyone. */
@@ -1132,6 +1165,8 @@
         // planted there ("p", with the player's seeds), pull weeds ("x"), put the plan's fertiliser, or else the one the player
         // last put there, on a tile once it has none ("f", with the player's fertiliser, on tilled soil or a crop that isn't ripe yet), or water
         // a growing crop that's dry ("w"). They work in their shift: up to droneShiftMs after the player's last move.
+        // One job goes before all others, wherever on the farm it is: a drone that can purge ("k", the Fertiliser Drone) goes
+        // to the first sick tile while the player has Purge Powder (purge()), and only does the rest when nothing is sick.
         //
         // They run on electricity: each job uses one charge of a drone's battery, and a full one has droneCharge. After the
         // last one it goes to the charger that has it full again soonest (plugIn()): the barn's own plug, or a charging
@@ -1141,7 +1176,7 @@
         //
         // A drone that finds nothing to do sleeps until the first moment it could have something, if nothing else changes
         // (a crop getting ripe or dry, weeds coming up, a golden crop fading). A move wakes them all again. A drone's job only changes its
-        // own tile (and fills the silo or uses a seed or fertiliser, which only ever takes work away), so it only wakes the others that
+        // own tile (and fills the silo or uses a seed or fertiliser, which only ever takes work away), but for a giant's and a purge, so it only wakes the others that
         // tile has work for now, and brings forward the ones it will have work for sooner than they'd look. That keeps
         // hours of drones cheap to play again. Its looks stay on its own beat: next is always that many ms after the time
         // it was bought.
@@ -1149,9 +1184,10 @@
         // The drone plan (the move "l"): what the player wants on each tile, however it looks now. planCrop and planFed go
         // before what the player last planted and put there by hand, and stay until the plan is changed: planting something
         // else, digging or a sprinkler doesn't touch them. A drone whose kind is in avoid never works on that tile, which is
-        // a no-work zone for it. Only the drones look at the plan: the player can do anything anywhere. None of them work on
-        // a sick tile (see "Sickness"). A wilted crop (see "The DNA Lab") is only work for the kinds with `clears`, the Tiller
-        // Drone: tilling there ("t") takes the crop away as the shovel does, so the tile can be planted again.
+        // a no-work zone for it, though a purge right outside the zone still reaches into it. Only the drones look at the
+        // plan: the player can do anything anywhere. None of them work on a sick tile (see "Sickness"), but to purge it. A
+        // wilted crop (see "The DNA Lab") is only work for the kinds with `clears`, the Tiller Drone: tilling there ("t")
+        // takes the crop away as the shovel does, so the tile can be planted again.
 
         const cropFor = (tile) => tile.planCrop ?? tile.replant; // the seed the drones plant there (a crop's or a strain's id), or null
         const fertiliserFor = (tile) => tile.planFed ?? tile.refeed; // and what the Fertiliser Drone puts there
@@ -1161,6 +1197,9 @@
          * none now, and the player has one of it.
          */
         const canRefeed = (s, tile) => tile.tilled && tile.fed === null && fertiliserFor(tile) !== null && (s.fertilisers[fertiliserFor(tile)] ?? 0) > 0;
+
+        /** Whether a drone of that kind can purge that tile: it's sick, and the player has powder for it. */
+        const canPurge = (s, tile, kind) => tile.sick && hasPurge(s) && CONFIG.drones[kind].jobs.includes('k') && !tile.avoid.includes(kind);
 
         /**
          * Whether a drone that does only that job can pass that tile by without droneLook(): only when it would find
@@ -1184,16 +1223,17 @@
         const lookOf = () => ({ of: null, ready: {} });
 
         /**
-         * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f" or "w"), or
+         * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f", "w" or "k"), or
          * else the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming
          * up, the golden crop on it or its giant fading), Infinity for never. room: whether the silo has room for a harvest.
          * look: lookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f. A wilted crop is only
-         * work for the drones that clear them (`clears`), and a sick tile for none.
+         * work for the drones that clear them (`clears`), and a sick tile only for the ones that can purge it (k).
          */
         function droneLook(s, kind, i, room, look) {
             const tile = s.tiles[i];
             if (!tile || isTaken(tile) || tile.avoid.includes(kind)) return Infinity;
             const { jobs, clears } = CONFIG.drones[kind];
+            if (canPurge(s, tile, kind)) return 'k';
             if (isDead(tile)) return isWilted(tile) && clears ? 't' : Infinity;
             if (tile.crop === null) {
                 for (const job of jobs) {
@@ -1295,11 +1335,13 @@
             const [col, row] = [drone.tile % STRIDE, Math.floor(drone.tile / STRIDE)];
             const start = row >= rows ? 0 : (row * cols + Math.min(col, cols)) % open;
             const { jobs } = CONFIG.drones[drone.kind];
-            const only = jobs.length === 1 ? jobs[0] : null; // a drone with one job passes most tiles by (droneSkips())
+            const usual = jobs.filter((job) => job !== 'k');
+            const only = usual.length === 1 ? usual[0] : null; // a drone with one job passes most tiles by (droneSkips())
+            const isUrgent = s.sickAt > 0 && jobs.includes('k') && hasPurge(s) && s.tiles.some((tile) => tile && canPurge(s, tile, drone.kind)); // then it passes all the others by
             for (let k = 0; k < open; k++) {
                 const spot = (start + k) % open;
                 const i = Math.floor(spot / cols) * STRIDE + spot % cols;
-                if (only !== null && droneSkips(s, s.tiles[i], only, room)) continue;
+                if (isUrgent ? !canPurge(s, s.tiles[i], drone.kind) : only !== null && droneSkips(s, s.tiles[i], only, room)) continue;
                 const job = droneLook(s, drone.kind, i, room, look);
                 if (typeof job === 'number') {
                     until = Math.min(until, job);
@@ -1326,6 +1368,8 @@
                     s.fertilisers[id]--;
                     tile.fed = id;
                     spoil(s, i);
+                } else if (job === 'k') {
+                    purge(s, i);
                 } else {
                     water(s, i);
                 }
@@ -1341,9 +1385,9 @@
                 const roomNow = siloCount(s) < siloCap(s);
                 const lookNow = lookOf();
                 const looks = {}; // the same for every drone of a kind
-                s.drones.forEach((other, m) => { // the others this tile has work for now, or sooner than they'd look, and all of them after a giant's
+                s.drones.forEach((other, m) => { // the others this tile has work for now, or sooner than they'd look, and all of them after a giant's and a purge, which change other tiles too
                     if (m === n || other.plug !== -1) return;
-                    const found = isGiant ? s.time + 1 : looks[other.kind] ??= droneLook(s, other.kind, i, roomNow, lookNow);
+                    const found = isGiant || job === 'k' ? s.time + 1 : looks[other.kind] ??= droneLook(s, other.kind, i, roomNow, lookNow);
                     const at = typeof found === 'number' ? found : s.time + 1;
                     if (at < other.next) wake(other, at);
                 });
@@ -1541,8 +1585,9 @@
             },
 
             // ["f", tile, fertiliser]: put one on it, which can make it sick. The Fertiliser Drone puts the same one there again
-            // after the harvest
+            // after the harvest. Purge Powder is only for the drones
             f(s, i, id) {
+                if (id === CONFIG.purge) return no('onlyDrones');
                 const why = isKey(FERTILISERS, id) ? cantFertilise(s, i) : 'cantFertilise';
                 if (why) return no(why);
                 if (!(s.fertilisers[id] > 0)) return no('fertilisers');
@@ -1682,7 +1727,7 @@
             },
 
             // ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan"). what: "planCrop" with a crop
-            // that's open or a strain, "planFed" with a fertiliser that's on sale, or "avoid" with a list of the kinds of drones that
+            // that's open or a strain, "planFed" with a fertiliser that's on sale (not Purge Powder), or "avoid" with a list of the kinds of drones that
             // don't work there. null, or [] for avoid, takes that part of the plan away
             l(s, tiles, what, value = null) {
                 if (!s.drones.length) return no('noDrones');
@@ -1691,7 +1736,7 @@
                 if (what === 'planCrop') {
                     if (value !== null && !seedOf(s, value)) return no('cantPlan');
                 } else if (what === 'planFed') {
-                    if (value !== null && !(isKey(FERTILISERS, value) && isOnSale(s, value))) return no('cantPlan');
+                    if (value !== null && !(isKey(FERTILISERS, value) && value !== CONFIG.purge && isOnSale(s, value))) return no('cantPlan');
                 } else if (what === 'avoid' && Array.isArray(value)) {
                     plan = Object.keys(CONFIG.drones).filter((kind) => value.includes(kind)); // always in the same order
                     if (plan.length !== value.length) return no('cantPlan');
@@ -1829,7 +1874,7 @@
                 sickAt: 0, sickRolls: 0, sickened: 0,
                 strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
                 farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
-                drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0 },
+                drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0, k: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],

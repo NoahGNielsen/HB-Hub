@@ -101,7 +101,7 @@
         pumpkin: ['#f57c1f', '#c4520e'],
     };
     const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
-        waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6',
+        waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6', purge: '#e3d33b',
     };
     const DRONE = { // each kind's body (when it isn't painted: CONFIG.droneSkins) and what hangs under it, the same colours as its icon in icons.svg
         drone: ['#f0701f', '#c98a4b'], harvestDrone: ['#d9342b', '#b98451'], plantDrone: ['#3f9138', '#c9a06a'],
@@ -1597,7 +1597,14 @@
                 if (one.job && (Math.hypot(toX - one.x, toY - one.y) < 6 || now - one.at > DRONE_BURST_MS)) {
                     const tile = s.tiles[one.tile];
                     const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser' }[one.job];
-                    burst(one.tile, kind, kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? plainCrop(s, R.cropFor(tile)));
+                    if (one.job === 'k') { // on the tile and the 8 around it
+                        for (const rows of [-1, 0, 1]) {
+                            for (const cols of [-1, 0, 1]) {
+                                const n = R.beside(s, one.tile, cols, rows);
+                                if (n !== -1) burst(n, 'fertiliser', CONFIG.purge);
+                            }
+                        }
+                    } else burst(one.tile, kind, kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? plainCrop(s, R.cropFor(tile)));
                     one.job = null;
                 }
             });
