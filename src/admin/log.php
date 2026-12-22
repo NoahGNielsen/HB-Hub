@@ -137,9 +137,15 @@ function adminLogText(array $entry): string
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['watchdogId'] : null,
         'chat.background' => !empty($data['reset']) ? 'Reset the background of {chat}' : null,
         'chat.kick' => !empty($data['invite']) ? 'Took back {user}\'s ' . (!empty($data['ghost']) ? 'ghost ' : '') . 'invite to {chat}' : null,
-        'feedback.seen', 'feedback.done', 'feedback.new', 'feedback.delete' => isset($data['feedbackId'])
+        'feedback.seen', 'feedback.done', 'feedback.new', 'feedback.delete', 'feedback.start' => isset($data['feedbackId'])
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' #' . (int) $data['feedbackId'] : null,
         'feedback.reply' => isset($data['feedbackId']) ? 'Replied to feedback #' . (int) $data['feedbackId'] . ' and marked it as done' : null,
+        'feedback.stop' => isset($data['feedbackId']) ? 'Took feedback #' . (int) $data['feedbackId'] . ' out of progress' : null,
+        'feedback.move' => is_array($data['feedbackIds'] ?? null) && $data['feedbackIds'] !== []
+            ? 'Moved feedback ' . implode(', ', array_map(fn (mixed $id): string => '#' . (int) $id, $data['feedbackIds']))
+                . (!empty($data['folderId']) ? ' to folder #' . (int) $data['folderId'] : ' out of its folder') : null,
+        'feedback.folderNew', 'feedback.folderRename', 'feedback.folderMove', 'feedback.folderDelete' => isset($data['folderId'])
+            ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' (#' . (int) $data['folderId'] . ')' : null,
         'announcement.send', 'announcement.takeBack' => isset($data['announcementId'])
             ? ADMIN_LOG_ACTIONS[$entry['adminLogAction']] . ' (#' . (int) $data['announcementId'] . ')' : null,
         'crash.seen', 'crash.new', 'crash.delete' => isset($data['crashReportId'])

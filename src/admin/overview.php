@@ -700,7 +700,7 @@ $adminBusiestChats = adminOverviewBusiestChats($db);
 $adminBusiestUsers = adminOverviewBusiestUsers($db);
 // The "Needs a look" strip: label => [count, where it's dealt with, whether a count above 0 is worth pointing out]
 $adminAttention = [
-    'New feedback' => [$adminTotals['feedback'], '/admin/feedback', true],
+    'New feedback' => [$adminTotals['feedback'], '/admin/feedback?view=all&status=new', true],
     'New browser errors' => [$adminTotals['browserErrors'], '/admin/watchdog', true],
     'New crash reports' => [$adminTotals['crashReports'], '/admin/crashes', true],
     'Locked' => [$adminTotals['locked'], '/admin/?list=users&sort=status', false],

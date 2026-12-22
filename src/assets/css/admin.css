@@ -294,6 +294,16 @@
   overflow-wrap: anywhere;
 }
 
+/* What the admin should know first, like what's in the folder they're deleting (data-warning) */
+.admin-reason-warning {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--settings-danger) 45%, transparent);
+  border-radius: var(--radius-md);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 /* A deleted message is still shown, faded */
 .admin-messages tr.is-deleted td {
   opacity: 0.55;
@@ -552,6 +562,278 @@
 /* Reply, and mark completed, until admin.js shows it */
 .admin-feedback-foot form[hidden] {
   display: none;
+}
+
+/* In progress: who's on it and since when, and picking who, between the text and the buttons */
+.settings-status.is-progress {
+  background: var(--accent-solid);
+  color: var(--white);
+}
+
+.admin-feedback-item.is-progress {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.admin-feedback-work,
+.settings .admin-feedback-work form,
+.settings .admin-feedback-move {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.admin-feedback-work > :first-child {
+  margin-right: auto;
+}
+
+.settings .admin-feedback-work .btn,
+.settings .admin-feedback-move .btn,
+.settings .admin-folder-tools details form .btn {
+  align-self: center;
+}
+
+.admin-explorer select {
+  width: auto;
+  max-width: 100%;
+  min-height: var(--target-min);
+}
+
+/* The tick box and the drag handle (shown by feedbackExplorer.js), both big enough for a finger */
+.admin-feedback-pick,
+.admin-feedback-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  margin: calc(-1 * var(--space-2));
+  cursor: pointer;
+}
+
+.admin-feedback-pick input {
+  width: var(--space-5);
+  height: var(--space-5);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.admin-feedback-grip {
+  cursor: grab;
+  opacity: 0.7;
+}
+
+/* No dragging with a finger: Move selected does the same */
+@media (hover: none) {
+  .settings .admin-feedback-grip {
+    display: none;
+  }
+}
+
+/* ---------- The feedback's folders (feedbackExplorer.php): the tree on the left, the open folder on the right ---------- */
+
+/* Room for the tree next to the feedback */
+.settings.settings-page.admin-feedback-page {
+  max-width: 1400px;
+}
+
+.admin-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.admin-folder-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.admin-folder-main > .settings-hint,
+.admin-feedback-message {
+  margin: 0;
+}
+
+/* What just happened: stays at the bottom of the screen while scrolling, so the list doesn't jump */
+.admin-feedback-message:not(:empty) {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 1;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--nav-side-bg);
+  box-shadow: 0 var(--space-1) var(--space-5) var(--shadow-strong);
+}
+
+.admin-feedback-message.is-error:not(:empty) {
+  border-color: var(--settings-danger);
+}
+
+.admin-folder-tree ul,
+.admin-folder-grid,
+.admin-folder-path ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A folder inside another one is moved in a bit, with a line down from it */
+.admin-folder-tree ul ul {
+  margin-left: var(--space-4);
+  border-left: 1px solid var(--settings-line);
+}
+
+.admin-folder-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-folder-link:hover {
+  background: var(--nav-hover);
+}
+
+.admin-folder-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--secondary));
+}
+
+.admin-folder-link > .ui-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.admin-folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-folder-counts {
+  flex: none;
+  display: flex;
+  gap: var(--space-1);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The folder something is held over, and what's being dragged */
+.admin-explorer [data-drop-folder].is-drop {
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 25%, var(--secondary));
+}
+
+.admin-explorer .is-dragged {
+  opacity: 0.5;
+}
+
+.admin-folder-path ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.admin-folder-path li {
+  display: flex;
+  align-items: center;
+}
+
+.admin-folder-path a,
+.admin-folder-path span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.admin-folder-path [aria-current] {
+  font-weight: 800;
+}
+
+.admin-folder-tools,
+.admin-feedback-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.admin-folder-tools summary {
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.admin-folder-tools summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The open one gets its own line, with its form under the button */
+.admin-folder-tools details[open] {
+  flex-basis: 100%;
+}
+
+.settings .admin-folder-tools details form {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--background);
+}
+
+.admin-folder-tools details .input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.admin-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-2);
+}
+
+.admin-folder-grid .admin-folder-link {
+  height: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--settings-line);
+  background: var(--background);
+}
+
+.admin-feedback-filter [aria-current] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--secondary));
+}
+
+.admin-feedback-filter .btn > span {
+  margin-left: var(--space-1);
+  opacity: 0.75;
+}
+
+/* Above the bottom bar on a phone */
+@media (max-width: 760px) {
+  .admin-feedback-message:not(:empty) {
+    bottom: calc(68px + var(--space-3));
+  }
+}
+
+/* The tree goes on top once there's no room next to it */
+@media (max-width: 960px) {
+  .admin-explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Crash reports (admin/crashes.php), in the same boxes as feedback: the trail and the whole report scroll in their

@@ -7,6 +7,8 @@
 // which has to be filled in and is sent as `reply`. Those forms are hidden until this shows them, as they need the popup.
 // On admin/person.php the buttons that wouldn't change any ticked account are greyed out,
 // and the chat's Background card shows the gradient as it's picked. On admin/crashes.php, Copy everything copies a crash report. (The pictures in the lists load two at a time, from pictureQueue.js.)
+// A form with data-warning shows that text in the popup too (deleting a feedback folder that isn't empty), and one with
+// data-no-reason is sent without the popup.
 // Without JS the forms are sent straight away with no reason and there's no preview.
 (() => {
     const main = document.querySelector('main.admin');
@@ -16,9 +18,11 @@
     const dialog = document.createElement('dialog');
     dialog.className = 'card admin-reason';
     dialog.setAttribute('aria-labelledby', 'admin-reason-title');
+    dialog.setAttribute('aria-describedby', 'admin-reason-warning');
     dialog.innerHTML = `
         <form class="admin-reason-form" method="dialog">
             <h2 class="admin-reason-title" id="admin-reason-title"></h2>
+            <p class="admin-reason-warning" id="admin-reason-warning"></p>
             <div class="settings-field">
                 <label class="settings-label" for="admin-reason-text"><span data-reason-label></span> <span class="settings-optional">(optional)</span></label>
                 <textarea class="input input-compact" id="admin-reason-text" rows="3" maxlength="500" aria-describedby="admin-reason-hint"></textarea>
@@ -32,6 +36,7 @@
     main.append(dialog);
     const title = dialog.querySelector('.admin-reason-title');
     const text = dialog.querySelector('textarea');
+    const warning = dialog.querySelector('.admin-reason-warning');
     const ok = dialog.querySelector('[data-reason-ok]');
     const fieldLabel = dialog.querySelector('[data-reason-label]');
     const optional = dialog.querySelector('.settings-optional');
@@ -44,7 +49,7 @@
     // Capture, so it runs before anything else listening for the form being sent
     document.addEventListener('submit', (event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || form.method !== 'post' || !main.contains(form) || form.dataset.reasonGiven === '1') return;
+        if (!(form instanceof HTMLFormElement) || form.method !== 'post' || !main.contains(form) || form.dataset.reasonGiven === '1' || 'noReason' in form.dataset) return;
         event.preventDefault();
 
         const submitter = event.submitter instanceof HTMLButtonElement ? event.submitter : null;
@@ -65,6 +70,8 @@
             hint.textContent = 'Why you\'re doing it. It\'s saved in the admin log with what you did.';
             ok.textContent = label;
         }
+        warning.textContent = form.dataset.warning ?? '';
+        warning.hidden = !form.dataset.warning;
         optional.hidden = isReply;
         text.required = isReply;
         const isDanger = submitter?.classList.contains('btn-danger') ?? false;

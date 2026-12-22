@@ -583,8 +583,25 @@ CREATE TABLE `HBHub-Feedback` (
   `feedbackDoneTimestamp` datetime DEFAULT NULL COMMENT 'NULL while it is new',
   `feedbackSeenByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who marked it as seen (looked at, but not done yet)',
   `feedbackSeenTimestamp` datetime DEFAULT NULL COMMENT 'When an admin marked it as seen (Mark as seen, or Mark everything as seen on the Overview). Only feedback that is neither seen nor done is new (counted in the admin panel''s Needs a look and on Admin in the side bar)',
+  `feedbackFolderId` int UNSIGNED DEFAULT NULL COMMENT 'The folder it is in (HBHub-FeedbackFolders), NULL for right under Feedback, where new feedback lands',
+  `feedbackProgressUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin working on it',
+  `feedbackProgressTimestamp` datetime DEFAULT NULL COMMENT 'When that admin got it. In progress only while it is seen, not done, and this is not older than feedbackSeenTimestamp (HBHUB_FEEDBACK_PROGRESS_SQL)',
   `feedbackCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Feedback sent from the Feedback button in the side bar, read on the admin panel (src/assets/php/feedback.php)';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `HBHub-FeedbackFolders`
+--
+
+CREATE TABLE `HBHub-FeedbackFolders` (
+  `folderId` int UNSIGNED NOT NULL,
+  `folderParentId` int UNSIGNED DEFAULT NULL COMMENT 'The folder it is in, NULL at the top (right under Feedback). Deleting that one deletes this one too',
+  `folderName` varchar(60) NOT NULL COMMENT 'Not used twice in the same folder, whatever the capitals (checked by feedbackFolders.php)',
+  `folderCreatedByUserId` int UNSIGNED DEFAULT NULL COMMENT 'The site admin who made it',
+  `folderCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='The site admins'' folders for the feedback, shared by all of them (src/assets/php/feedbackFolders.php)';
 
 -- --------------------------------------------------------
 
@@ -1631,7 +1648,17 @@ ALTER TABLE `HBHub-Feedback`
   ADD PRIMARY KEY (`feedbackId`),
   ADD KEY `userTime` (`feedbackUserId`,`feedbackCreatedTimestamp`),
   ADD KEY `fk_feedback_done` (`feedbackDoneByUserId`),
-  ADD KEY `fk_feedback_seen` (`feedbackSeenByUserId`);
+  ADD KEY `fk_feedback_seen` (`feedbackSeenByUserId`),
+  ADD KEY `fk_feedback_folder` (`feedbackFolderId`),
+  ADD KEY `fk_feedback_progress` (`feedbackProgressUserId`);
+
+--
+-- Indexes for table `HBHub-FeedbackFolders`
+--
+ALTER TABLE `HBHub-FeedbackFolders`
+  ADD PRIMARY KEY (`folderId`),
+  ADD KEY `fk_feedbackFolder_parent` (`folderParentId`),
+  ADD KEY `fk_feedbackFolder_creator` (`folderCreatedByUserId`);
 
 --
 -- Indexes for table `HBHub-GifCache`
@@ -2100,6 +2127,12 @@ ALTER TABLE `HBHub-Feedback`
   MODIFY `feedbackId` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `HBHub-FeedbackFolders`
+--
+ALTER TABLE `HBHub-FeedbackFolders`
+  MODIFY `folderId` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `HBHub-MatadorChat`
 --
 ALTER TABLE `HBHub-MatadorChat`
@@ -2445,8 +2478,17 @@ ALTER TABLE `HBHub-DoodleSeats`
 --
 ALTER TABLE `HBHub-Feedback`
   ADD CONSTRAINT `fk_feedback_done` FOREIGN KEY (`feedbackDoneByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_feedback_folder` FOREIGN KEY (`feedbackFolderId`) REFERENCES `HBHub-FeedbackFolders` (`folderId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_feedback_progress` FOREIGN KEY (`feedbackProgressUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_feedback_seen` FOREIGN KEY (`feedbackSeenByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_feedback_user` FOREIGN KEY (`feedbackUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `HBHub-FeedbackFolders`
+--
+ALTER TABLE `HBHub-FeedbackFolders`
+  ADD CONSTRAINT `fk_feedbackFolder_creator` FOREIGN KEY (`folderCreatedByUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_feedbackFolder_parent` FOREIGN KEY (`folderParentId`) REFERENCES `HBHub-FeedbackFolders` (`folderId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-LoginDevices`

@@ -309,8 +309,9 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h3>Feedback og meddelelser</h3>
                         <p>
                             Feedback, du sender via Feedback-knappen, gemmes med din konto, tidspunktet, den side, du var på (kun
-                            stien, fx <code>/chat/</code>), og om den kom fra en af vores testsider (og hvilken). Side-admins kan markere den som
-                            set eller færdig, hvilket gemmer hvem og hvornår, og eventuelt svare. Svaret sendes til dig som en notifikation
+                            stien, fx <code>/chat/</code>), og om den kom fra en af vores testsider (og hvilken). Side-admins kan lægge den i
+                            mapper, de selv opretter, og markere den som set, i gang (med hvilken side-admin der arbejder på den) eller
+                            færdig, hvilket gemmer hvem og hvornår, og eventuelt svare. Svaret sendes til dig som en notifikation
                             fra "An admin" og gemmes i notifikationen og i adminloggen.
                         </p>
                         <p>
