@@ -90,7 +90,7 @@
         weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
         plan: 'rgba(16, 32, 58, 0.42)', zone: '#e5484d', zoneFill: 'rgba(229, 72, 77, 0.3)',
         sick: '#8e44ad', sickDark: '#5b2a73', sickLight: '#c9a2dc', sickTint: 'rgba(74, 44, 62, 0.62)',
-        wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop, and the label on a stick by a modified one
+        wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop (and one that's dying of Purge Powder, more and more), and the label on a stick by a modified one
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
@@ -115,6 +115,7 @@
     const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
     const WEEDS = [[-34, 2, 1], [33, -1, 0.85], [11, 15, 1.1]]; // where weeds come up on a tile, between the plants: [x, y, size]
     const MOULD = [[-30, 1, 5], [-13, 9, 4], [6, 15, 5.5], [24, 5, 4.5], [13, -10, 4], [-12, -11, 4.5], [0, 1, 3.5]]; // the spots on a sick tile: [x, y, size]
+    const WILTING = 8; // the steps a crop wilts in while Purge Powder is killing it
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
     const GIANT_BOX = { left: -130, top: -110, width: 260, height: 175 }; // and a giant pumpkin's, around the middle of its 3x3
@@ -1011,25 +1012,54 @@
             }
         }
 
-        /** A modified crop that has wilted (see "The DNA Lab" in farmRules.js): brown and hanging. In drone view a brown tile. */
-        function drawWilted(s, i, x, y) {
+        /**
+         * A tile Purge Powder is working on (see "Sickness" in farmRules.js): the powder on the soil and yellow dust rising from
+         * it, with a bar for how long is left, while the crop there wilts little by little. In drone view the tile goes from
+         * yellow to brown.
+         */
+        function drawDying(s, i, x, y, now, { still, bars }) {
+            const left = Math.min(1, (s.tiles[i].dying - now) / CONFIG.purgeMs);
+            if (isDrone()) {
+                if (s.tiles[i].crop !== null) drawWilted(s, i, x, y);
+                fillDiamond(x, y, 0.95, FERTILISER.purge, 0.25 + 0.65 * left);
+                return;
+            }
+            fillDiamond(x, y, 0.94, FERTILISER.purge, 0.15 + 0.3 * left);
+            drawFertiliser(CONFIG.purge, x, y);
+            if (s.tiles[i].crop !== null) drawWilted(s, i, x, y, Math.floor((1 - left) * WILTING) / WILTING);
+            if (bars) drawBar(x, y + 15, left, FERTILISER.purge);
+            if (still) return;
+            for (let n = 0; n < 5; n++) {
+                const part = (now / 2200 + n / 5 + i * 0.13) % 1;
+                p.blob(x + Math.sin(n * 2.4 + part * 3) * 28, y + Math.cos(n * 2.4) * 10 - part * 40, 2.6 * (1 - part), 2.6 * (1 - part), FERTILISER.purge);
+            }
+        }
+
+        /**
+         * A crop that has wilted, as a modified one that failed or after Purge Powder: brown and hanging. In drone view a brown
+         * tile. part: how far it is with that, from 0 to 1.
+         */
+        function drawWilted(s, i, x, y, part = 1) {
             const tile = s.tiles[i];
             if (isDrone()) {
                 fillDiamond(x, y, 0.8, COLOURS.wilted);
                 fillDiamond(x, y, 0.4, COLOURS.wiltedDark);
                 return;
             }
-            const stage = Math.min(STAGES - 1, Math.floor(tile.grown / R.needs(tile) * STAGES) + 1); // big enough to see that it's hanging
-            const picture = pictureOf(`wilted ${tile.crop} ${stage} ${i % 2}`, BOX, (brush) => {
+            const grown = tile.grown / R.needs(tile);
+            const stage = grown >= 1 ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES) + 1); // big enough to see that it's hanging
+            const picture = pictureOf(`wilted ${part} ${tile.crop} ${stage} ${i % 2}${tile.dna ? ' modified' : ''}`, BOX, (brush) => {
                 brush.save();
-                brush.transform(1, 0, -0.45, 0.62, 0, 4); // leaning over and lower
+                brush.transform(1, 0, -0.45 * part, 1 - 0.38 * part, 0, 4 * part); // leaning over and lower
                 paintCrop(brush, tile.crop, stage, false, i % 2);
                 brush.restore();
                 brush.globalCompositeOperation = 'source-atop'; // only on the crop itself
                 brush.fillStyle = COLOURS.wiltedTint;
+                brush.globalAlpha = part;
                 brush.fillRect(BOX.left, BOX.top, BOX.width, BOX.height);
+                brush.globalAlpha = 1;
                 brush.globalCompositeOperation = 'source-over';
-                paintLabel(brush);
+                if (tile.dna) paintLabel(brush);
             });
             copyPicture(ctx, lens, picture, BOX, x, y);
         }
@@ -1894,6 +1924,7 @@
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
                     else if (s.tiles[i].scarecrow) drawScarecrow(x, y, now, still);
                     else if (s.tiles[i].sick) drawSick(s, i, x, y, now, how);
+                    else if (R.isDying(s.tiles[i], now)) drawDying(s, i, x, y, now, how);
                     else if (R.isDead(s.tiles[i])) drawWilted(s, i, x, y);
                     else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, how);
                     if (crow?.tile === i) drawSittingCrow(crow, now, still);

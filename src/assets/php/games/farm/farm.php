@@ -70,7 +70,8 @@ const HBHUB_FARM_CROPS = [
 // needs: what has to be bought in the Shop (HBHUB_FARM_SHOP) before it's sold at all.
 // HBHUB_FARM_PURGE is another sort: it's never put on a tile to work there, by hand or in the drone plan. The Fertiliser
 // Drones spread it on sick tiles by themselves, before anything else, and it kills all that grows on the tile and the 8
-// around it, and the sickness with it (see "Sickness" in farmRules.js). That's the owner's idea, the prices are untuned.
+// around it, and the sickness with it (see "Sickness" in farmRules.js). The crops take PURGE_MS to die, and then they've
+// wilted and have to be cleared by a Tiller Drone (or the shovel). That's the owner's idea, the prices are untuned.
 // The prices are fixed, so each one only pays on some crops: a fast, cheap crop isn't worth much of any of them.
 const HBHUB_FARM_FERTILISERS = [
     'waterGel' => ['name' => 'Water Gel', 'text' => 'Keeps the tile wet until the harvest', 'unlock' => 300, 'price' => 6, 'wet' => true],
@@ -78,9 +79,10 @@ const HBHUB_FARM_FERTILISERS = [
     'flavourFeed' => ['name' => 'Flavour Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'unlock' => 4000, 'price' => 20, 'tasty' => true],
     'boneMeal' => ['name' => 'Bone Meal', 'text' => 'One more crop from the harvest', 'unlock' => 10000, 'price' => 50, 'more' => 1],
     'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'unlock' => 25000, 'price' => 30, 'again' => true],
-    'purge' => ['name' => 'Purge Powder', 'text' => 'Fertiliser Drones put it on sick tiles. It kills everything there and on the 8 tiles around', 'unlock' => 0, 'price' => 40, 'needs' => 'purgeTank'],
+    'purge' => ['name' => 'Purge Powder', 'text' => 'Fertiliser Drones put it on sick tiles. Everything there and on the 8 tiles around wilts, and a Tiller Drone can clear it', 'unlock' => 0, 'price' => 40, 'needs' => 'purgeTank'],
 ];
 const HBHUB_FARM_PURGE = 'purge';
+const HBHUB_FARM_PURGE_MS = 10000; // the owner's number
 const HBHUB_FARM_TASTY_BONUS = 500; // thousandths on top of what the factory pays for each tasty crop
 
 // What the shop sells, in the order the player is guided through it. costs: the price of the 1st, 2nd, 3rd... one, and
@@ -603,6 +605,7 @@ function hbHubFarmConfig(): array
         'crops' => HBHUB_FARM_CROPS,
         'fertilisers' => HBHUB_FARM_FERTILISERS,
         'purge' => HBHUB_FARM_PURGE,
+        'purgeMs' => HBHUB_FARM_PURGE_MS,
         'tastyBonus' => HBHUB_FARM_TASTY_BONUS,
         'shop' => HBHUB_FARM_SHOP,
         'goals' => hbHubFarmGoals(),
@@ -774,7 +777,7 @@ function hbHubFarmRoll(int $seed, int $counter, int $salt, int $below): int
 
 function hbHubFarmNewTile(): array
 {
-    return ['tilled' => false, 'sprinkler' => false, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'sick' => false, 'dna' => null];
+    return ['tilled' => false, 'sprinkler' => false, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'sick' => false, 'dying' => 0, 'dna' => null];
 }
 
 /**
@@ -888,7 +891,7 @@ function hbHubFarmGene(array $tile, string $id): int
 }
 
 /**
- * Whether what's on that tile is dead: it's sick, or a failed crop that has wilted. It doesn't grow and can't be harvested.
+ * Whether what's on that tile is dead: it's sick, or it has wilted. It doesn't grow and can't be harvested.
  */
 function hbHubFarmIsDead(array $tile): bool
 {
@@ -896,11 +899,20 @@ function hbHubFarmIsDead(array $tile): bool
 }
 
 /**
- * Whether what's on that tile is a failed crop that has wilted, and isn't sick.
+ * Whether what's on that tile is a crop that has wilted, and isn't sick: it failed, or Purge Powder killed it, also while
+ * it's still dying of that (hbHubFarmIsDying()).
  */
 function hbHubFarmIsWilted(array $tile): bool
 {
-    return !$tile['sick'] && ($tile['dna']['failed'] ?? null) === 'wilted';
+    return !$tile['sick'] && $tile['crop'] !== null && ($tile['dying'] > 0 || ($tile['dna']['failed'] ?? null) === 'wilted');
+}
+
+/**
+ * Whether Purge Powder is still working on that tile at that time (see "Sickness"), with a crop on it or not.
+ */
+function hbHubFarmIsDying(array $tile, int $at): bool
+{
+    return $tile['dying'] > $at;
 }
 
 /**
@@ -1003,7 +1015,7 @@ function hbHubFarmFailBy(array &$state): void
             continue;
         }
         $state['tiles'][$i]['dna']['fails'] = null;
-        if (!$state['tiles'][$i]['sick'] && !hbHubFarmIsRipe($state, $i, $state['time'])) {
+        if (!hbHubFarmIsDead($state['tiles'][$i]) && !hbHubFarmIsRipe($state, $i, $state['time'])) {
             hbHubFarmFail($state, $i, $dna['fails']);
         }
     }
@@ -1161,7 +1173,7 @@ function hbHubFarmSettleAll(array &$state): void
  */
 function hbHubFarmSetCrop(array &$state, int $i, ?string $crop, int $left): void
 {
-    $state['tiles'][$i] = ['crop' => $crop, 'left' => $left, 'grown' => 0, 'at' => $state['time'], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0]
+    $state['tiles'][$i] = ['crop' => $crop, 'left' => $left, 'grown' => 0, 'at' => $state['time'], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'dying' => 0]
         + $state['tiles'][$i];
     if ($state['tiles'][$i]['dna'] !== null) {
         $state['tiles'][$i]['dna']['fails'] = null;
@@ -1230,7 +1242,7 @@ function hbHubFarmSpread(array &$state): void
         }
     }
     $luck = $state['sickRolls']++;
-    $well = array_keys(array_filter($state['tiles'], static fn (?array $tile): bool => $tile !== null && $tile['tilled'] && !hbHubFarmIsDead($tile)));
+    $well = array_keys(array_filter($state['tiles'], static fn (?array $tile): bool => $tile !== null && $tile['tilled'] && !hbHubFarmIsDead($tile) && !hbHubFarmIsDying($tile, $state['time'])));
     if ($well !== [] && hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_SICK_JUMP, 1000) < HBHUB_FARM_SICK_JUMP) {
         $n = $well[hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_SICK_JUMP_TILE, count($well))];
         if (hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_RESIST, 100) >= hbHubFarmGene($state['tiles'][$n], 'health')) {
@@ -1266,9 +1278,10 @@ function hbHubFarmHasPurge(array $state): bool
 }
 
 /**
- * A drone puts Purge Powder on tile $i: everything on it and the 8 tiles around it dies, as when a sick crop is dug up. The
- * crops, the fertiliser and the sickness are gone, also from healthy tiles, and a golden crop is lost. The soil stays
- * tilled, sprinklers and scarecrows stay, and the drones plant and fertilise there again as before.
+ * A drone puts Purge Powder on tile $i: everything on it and the 8 tiles around it starts dying, also what's healthy (see
+ * "Sickness" in farmRules.js). The fertiliser and the sickness are gone at once, and so is a golden crop on one of them or
+ * on a giant that reaches in. What's dying or has wilted there already stays as it is. Soil with nothing on it stays
+ * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilise there again.
  */
 function hbHubFarmPurge(array &$state, int $i): void
 {
@@ -1276,21 +1289,22 @@ function hbHubFarmPurge(array &$state, int $i): void
     foreach ([-1, 0, 1] as $rows) {
         foreach ([-1, 0, 1] as $cols) {
             $n = hbHubFarmBeside($state, $i, $cols, $rows);
-            if ($n !== -1 && !hbHubFarmIsTaken($state['tiles'][$n])) {
+            if ($n !== -1 && $state['tiles'][$n]['tilled']) {
                 $area[] = $n;
             }
         }
     }
     $state['fertilisers'][HBHUB_FARM_PURGE]--;
-    if ($state['golden'] !== null && in_array($state['golden']['tile'], $area, true)) {
+    if ($state['golden'] !== null && array_intersect(hbHubFarmGiantOf($state, $state['golden']['tile']) ?? [$state['golden']['tile']], $area) !== []) {
         hbHubFarmNextGolden($state, $state['time']);
     }
     foreach ($area as $n) {
-        if ($state['tiles'][$n]['crop'] !== null) {
-            hbHubFarmSetCrop($state, $n, null, 0);
-        }
+        hbHubFarmSettle($state, $n); // before the fertiliser goes, which changes how fast it grew
         $state['tiles'][$n]['fed'] = null;
         $state['tiles'][$n]['sick'] = false;
+        if (!hbHubFarmIsWilted($state['tiles'][$n]) && !hbHubFarmIsDying($state['tiles'][$n], $state['time'])) {
+            $state['tiles'][$n]['dying'] = $state['time'] + HBHUB_FARM_PURGE_MS;
+        }
     }
     if (!in_array(true, array_column($state['tiles'], 'sick'), true)) {
         $state['sickAt'] = 0; // that was the last of it
@@ -2402,7 +2416,7 @@ function hbHubFarmLookOf(): array
 /**
  * What tile $i has for a drone of that kind now: the job it would do there ('h', 't', 'p', 'x', 'f', 'w' or 'k'), or else
  * the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming up, the
- * golden crop on it or its giant fading), HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest.
+ * golden crop on it or its giant fading, Purge Powder being done), HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest.
  * $look: hbHubFarmLookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f. A wilted crop is
  * only work for the drones that clear them ('clears' in HBHUB_FARM_DRONES), and a sick tile only for the ones that can
  * purge it (k).
@@ -2415,6 +2429,9 @@ function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, arra
     }
     if ($tile['sick'] && hbHubFarmCanPurge($state, $tile, $kind)) {
         return 'k';
+    }
+    if (hbHubFarmIsDying($tile, $state['time'])) {
+        return $tile['crop'] === null || (HBHUB_FARM_DRONES[$kind]['clears'] ?? false) ? $tile['dying'] : HBHUB_FARM_NEVER;
     }
     if (hbHubFarmIsDead($tile)) {
         return hbHubFarmIsWilted($tile) && (HBHUB_FARM_DRONES[$kind]['clears'] ?? false) ? 't' : HBHUB_FARM_NEVER;
@@ -2732,6 +2749,9 @@ function hbHubFarmMovePlant(array &$state, int $i, mixed $id): ?string
     if ($tile['sick']) {
         return 'isSick';
     }
+    if (hbHubFarmIsDying($tile, $state['time'])) {
+        return 'isDying';
+    }
     if (!hbHubFarmHasSeed($state, $id)) {
         return 'seeds';
     }
@@ -2794,7 +2814,7 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
  * ["d", tile]: dig up the crop, or take the sprinkler or scarecrow back to put somewhere else (it goes in the barn, also a full one).
  * Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it. It's also what
  * takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it. Digging up a wilted crop is only
- * clearing up, so there the drones do go on.
+ * clearing up, so there the drones do go on. One that's still dying has to wilt first.
  */
 function hbHubFarmMoveDig(array &$state, int $i): ?string
 {
@@ -2808,6 +2828,9 @@ function hbHubFarmMoveDig(array &$state, int $i): ?string
     }
     if ($tile === null || ($tile['crop'] === null && !$tile['sick'])) {
         return 'cantDig';
+    }
+    if (hbHubFarmIsDying($tile, $state['time'])) {
+        return 'isDying';
     }
     if (($state['golden']['tile'] ?? null) === $i) {
         hbHubFarmNextGolden($state, $state['time']);
@@ -2867,6 +2890,9 @@ function hbHubFarmMovePlace(array &$state, int $i, mixed $id): ?string
     if ($tile['sick']) {
         return 'isSick';
     }
+    if (hbHubFarmIsDying($tile, $state['time'])) {
+        return 'isDying';
+    }
     hbHubFarmSettleAll($state);
     $state['tiles'][$i][$what] = true;
     $state['tiles'][$i]['tilled'] = false;
@@ -2891,6 +2917,9 @@ function hbHubFarmMoveFertilise(array &$state, int $i, mixed $id): ?string
     }
     if ($tile['sick']) {
         return 'isSick';
+    }
+    if (hbHubFarmIsDying($tile, $state['time'])) {
+        return 'isDying';
     }
     if (hbHubFarmIsDead($tile)) {
         return 'isWilted';

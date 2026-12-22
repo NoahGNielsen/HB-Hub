@@ -165,6 +165,7 @@
         isRipe: 'This crop is ripe, so fertiliser does nothing for it. Harvest it first.',
         isSick: 'This tile is sick. Dig it up with the shovel first.',
         isWilted: 'This crop has wilted. Dig it up with the shovel first.',
+        isDying: 'Purge Powder is still working here. Wait until it is done.',
         sameStrain: 'You have a strain just like that already.',
         labFull: `The DNA Lab has room for ${CONFIG.strainsMost} strains. Throw one out first.`,
         noStrain: 'That strain is gone.',
@@ -282,7 +283,7 @@
     /** What the Omni-tool does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
     function handMove(tile) {
         const { crop, tilled } = state.tiles[tile];
-        if (R.isDead(state.tiles[tile]) || R.isTaken(state.tiles[tile])) return null;
+        if (R.isDead(state.tiles[tile]) || R.isDying(state.tiles[tile], clock()) || R.isTaken(state.tiles[tile])) return null;
         if (crop !== null) return R.isReady(state, tile, clock()) ? ['h'] : null;
         return tilled ? ['p', seed] : ['t'];
     }
@@ -295,15 +296,22 @@
 
     /** What's on a tile, for a tap the Omni-tool can't do anything with and for the arrow keys. */
     function describe(tile) {
-        const { crop, sprinkler, scarecrow, tilled, fed, sick, dna } = state.tiles[tile];
+        const { crop, sprinkler, scarecrow, tilled, fed, sick, dying, dna } = state.tiles[tile];
         if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet. The shovel picks it up again.';
         if (scarecrow) return `A scarecrow: half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it. The shovel picks it up again.`;
         if (sick) {
             return crop === null ? 'Sick soil: nothing can grow here, and it makes the crops next to it sick. Dig it up with the shovel.'
                 : `${CROPS[crop].name}: sick! It can't be harvested, and it makes the crops next to it sick too. Dig it up with the shovel.`;
         }
-        if (R.isDead(state.tiles[tile])) return `Modified ${CROPS[crop].name.toLowerCase()}: it failed and wilted. It can't be harvested, so dig it up with the shovel, or let a Tiller Drone do it.`;
         const now = clock();
+        if (R.isDying(state.tiles[tile], now)) {
+            return crop === null ? `Soil with Purge Powder on it: it can be used again in ${duration(dying - now)}.`
+                : `${CROPS[crop].name}: Purge Powder is killing it. It wilts in ${duration(dying - now)}, and then a Tiller Drone or the shovel can clear it.`;
+        }
+        if (R.isDead(state.tiles[tile])) {
+            const what = dna?.failed === 'wilted' ? `Modified ${CROPS[crop].name.toLowerCase()}: it failed and wilted` : `${CROPS[crop].name}: wilted`;
+            return `${what}. It can't be harvested, so dig it up with the shovel, or let a Tiller Drone do it.`;
+        }
         const isWet = R.isWet(state, tile, now);
         const modified = dna ? ` Modified: ${genesText(dna.genes)}.${dna.failed === 'stunted' ? ' It failed and is stunted, so it only gives half the harvest.' : ''}` : '';
         const added = (fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '') + modified;
@@ -1396,7 +1404,7 @@
         failsSeen = { ...failsSeen, count, at: state.time };
     }
 
-    // A drone that purges a sick tile (the job "k") says so too, as it takes the healthy crops around it as well
+    // A drone that purges a sick tile (the job "k") says so too, as it kills the healthy crops around it as well, and what's to do after that
 
     let purgesSeen = null; // how many there had been in the last frame
 
@@ -1406,7 +1414,8 @@
             const left = state.fertilisers[CONFIG.purge];
             const { name } = FERTILISERS[CONFIG.purge];
             const healthy = state.sickAt === 0 ? ' Your farm is healthy again.' : '';
-            say(`A Fertiliser Drone purged a sick tile and what was around it.${healthy}${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
+            const clearing = state.drones.some(({ kind }) => DRONES[kind].clears) ? 'your Tiller Drone clears it' : 'it has to be dug up, by you or a Tiller Drone';
+            say(`A Fertiliser Drone purged a sick tile. What grows there and around it wilts in ${duration(CONFIG.purgeMs)}, and then ${clearing}.${healthy}${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
         }
         purgesSeen = count;
     }
@@ -2436,7 +2445,7 @@
         seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row. It works with fertiliser too.', 'dragPlant'],
         grip: ['Steady Grip: hold Space and walk. The tool you have chosen is used on every tile you step on.', 'grip'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
-        purgeTank: ['Purge Tank: buy Purge Powder in the Shop, under Fertiliser. Your Fertiliser Drones put it on a tile as soon as it gets sick.', 'purgePowder'],
+        purgeTank: ['Purge Tank: buy Purge Powder in the Shop, under Fertiliser. Your Fertiliser Drones put it on a tile as soon as it gets sick, and a Tiller Drone can clear what wilts from it.', 'purgePowder'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         lab: ['DNA Lab: open it by the Market to modify a crop, so it grows faster, gives more or stays well. Its seeds cost more, and some fail.', 'openLab', 'lab'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],

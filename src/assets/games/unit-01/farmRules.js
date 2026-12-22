@@ -9,12 +9,13 @@
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
 //   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dna}. crop is an id or null, left how many
+//   {tilled, sprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, dna}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
 //   replant the seed (a crop's or a strain's id) the player last planted there, which the drones plant again, or null, refeed the same for the
 //   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
 //   the kinds of drones that don't work there, [] for none (see "The drone plan"), and weeds and weedsAt whether
-//   and when weeds come up around the crop (see "Weeds"), sick whether it's sick (see "Sickness"), and dna what the DNA
+//   and when weeds come up around the crop (see "Weeds"), sick whether it's sick and dying until when Purge
+//   Powder is killing what's there, or 0 (see "Sickness"), and dna what the DNA
 //   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed} (see "The DNA Lab")
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
@@ -125,7 +126,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dna: null });
+        const newTile = () => ({ tilled: false, sprinkler: false, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, dna: null });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -203,11 +204,14 @@
         /** What the genes of the crop on that tile give of that kind: its level times what each gives, 0 for a plain crop. */
         const gene = (tile, id) => (tile.dna?.genes[id] ?? 0) * GENES[id].gives;
 
-        /** Whether what's on that tile is dead: it's sick, or a failed crop that has wilted. It doesn't grow and can't be harvested. */
+        /** Whether what's on that tile is dead: it's sick, or it has wilted. It doesn't grow and can't be harvested. */
         const isDead = (tile) => tile.sick || isWilted(tile);
 
-        /** Whether what's on that tile is a failed crop that has wilted, and isn't sick. */
-        const isWilted = (tile) => !tile.sick && tile.dna?.failed === 'wilted';
+        /** Whether what's on that tile is a crop that has wilted, and isn't sick: it failed, or Purge Powder killed it, also while it's still dying of that (isDying()). */
+        const isWilted = (tile) => !tile.sick && tile.crop !== null && (tile.dying > 0 || tile.dna?.failed === 'wilted');
+
+        /** Whether Purge Powder is still working on that tile at that time (see "Sickness"), with a crop on it or not. */
+        const isDying = (tile, at) => tile.dying > at;
 
         /** How many points those genes use. */
         const genePoints = (genes) => GENE_IDS.reduce((sum, id) => sum + (genes[id] ?? 0) * GENES[id].points, 0);
@@ -257,7 +261,7 @@
                 }
                 const kind = tile.dna.fails;
                 tile.dna.fails = null;
-                if (!tile.sick && !isRipe(s, i, s.time)) fail(s, i, kind);
+                if (!isDead(tile) && !isRipe(s, i, s.time)) fail(s, i, kind);
             });
             s.failsAt = next;
         }
@@ -348,7 +352,7 @@
          * how it failed, but hasn't got anything to fail with any more. sow() is what plants a seed.
          */
         function setCrop(s, i, crop, left) {
-            Object.assign(s.tiles[i], { crop, left, grown: 0, at: s.time, weeds: NO_WEEDS, weedsAt: 0 });
+            Object.assign(s.tiles[i], { crop, left, grown: 0, at: s.time, weeds: NO_WEEDS, weedsAt: 0, dying: 0 });
             if (s.tiles[i].dna) s.tiles[i].dna.fails = null;
             if (crop === null) s.tiles[i].dna = null;
             if (crop === null) return;
@@ -367,6 +371,10 @@
         // anywhere on the farm, with a crop or only tilled soil. It never goes away by itself: the shovel (the move "d") takes
         // it away, with the crop and its fertiliser, and so does a Fertiliser Drone with Purge Powder (purge()), once the
         // player has bought the Purge Tank and some of the powder. The other drones leave a sick tile alone.
+        // The powder ends the sickness at once, but takes purgeMs to kill what grows there: tile.dying is when it's done.
+        // Until then nothing can be planted, put or dug up on the tile and it can't get sick. After that the crop has
+        // wilted, as a modified one that failed, so a Tiller Drone or the shovel has to clear it before the next one is
+        // planted. Nothing happens at that moment itself: tile.dying stays until the crop is cleared, and says it's dead.
         // The spreading stands still sickAwayMs after the last move, so a night away doesn't cost the farm, and goes on from
         // the next one. A drone's bad fertiliser can still make its tile sick meanwhile. A modified crop can also get sick by
         // failing, and one with the gene for it gets sick less often, whichever way (see "The DNA Lab").
@@ -404,7 +412,7 @@
                 }
             }
             const luck = s.sickRolls++;
-            const well = s.tiles.flatMap((tile, i) => (tile?.tilled && !isDead(tile) ? [i] : []));
+            const well = s.tiles.flatMap((tile, i) => (tile?.tilled && !isDead(tile) && !isDying(tile, s.time) ? [i] : []));
             if (well.length > 0 && roll(s.seed, luck, SALT_SICK_JUMP, 1000) < CONFIG.sickJump) {
                 const n = well[roll(s.seed, luck, SALT_SICK_JUMP_TILE, well.length)];
                 if (roll(s.seed, luck, SALT_RESIST, 100) >= gene(s.tiles[n], 'health')) sicken(s, n);
@@ -423,18 +431,21 @@
         const hasPurge = (s) => (s.fertilisers[CONFIG.purge] ?? 0) > 0;
 
         /**
-         * A drone puts Purge Powder on tile i: everything on it and the 8 tiles around it dies, as when a sick crop is dug
-         * up. The crops, the fertiliser and the sickness are gone, also from healthy tiles, and a golden crop is lost. The
-         * soil stays tilled, sprinklers and scarecrows stay, and the drones plant and fertilise there again as before.
+         * A drone puts Purge Powder on tile i: everything on it and the 8 tiles around it starts dying, also what's healthy
+         * (see "Sickness"). The fertiliser and the sickness are gone at once, and so is a golden crop on one of them or on a
+         * giant that reaches in. What's dying or has wilted there already stays as it is. Soil with nothing on it stays
+         * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilise there again.
          */
         function purge(s, i) {
-            const area = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows))).filter((n) => n !== -1 && !isTaken(s.tiles[n]));
+            const area = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows))).filter((n) => n !== -1 && s.tiles[n].tilled);
             s.fertilisers[CONFIG.purge]--;
-            if (s.golden && area.includes(s.golden.tile)) nextGolden(s, s.time);
+            if (s.golden && (giantOf(s, s.golden.tile) ?? [s.golden.tile]).some((n) => area.includes(n))) nextGolden(s, s.time);
             for (const n of area) {
-                if (s.tiles[n].crop !== null) setCrop(s, n, null, 0);
-                s.tiles[n].fed = null;
-                s.tiles[n].sick = false;
+                const tile = s.tiles[n];
+                settle(s, n); // before the fertiliser goes, which changes how fast it grew
+                tile.fed = null;
+                tile.sick = false;
+                if (!isWilted(tile) && !isDying(tile, s.time)) tile.dying = s.time + CONFIG.purgeMs;
             }
             if (!s.tiles.some((tile) => tile?.sick)) s.sickAt = 0; // that was the last of it
         }
@@ -1187,7 +1198,8 @@
         // a no-work zone for it, though a purge right outside the zone still reaches into it. Only the drones look at the
         // plan: the player can do anything anywhere. None of them work on a sick tile (see "Sickness"), but to purge it. A
         // wilted crop (see "The DNA Lab") is only work for the kinds with `clears`, the Tiller Drone: tilling there ("t")
-        // takes the crop away as the shovel does, so the tile can be planted again.
+        // takes the crop away as the shovel does, so the tile can be planted again. While Purge Powder is killing what's on
+        // a tile none of them do anything there, and the ones with work there afterwards wait for it.
 
         const cropFor = (tile) => tile.planCrop ?? tile.replant; // the seed the drones plant there (a crop's or a strain's id), or null
         const fertiliserFor = (tile) => tile.planFed ?? tile.refeed; // and what the Fertiliser Drone puts there
@@ -1225,7 +1237,7 @@
         /**
          * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f", "w" or "k"), or
          * else the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming
-         * up, the golden crop on it or its giant fading), Infinity for never. room: whether the silo has room for a harvest.
+         * up, the golden crop on it or its giant fading, Purge Powder being done), Infinity for never. room: whether the silo has room for a harvest.
          * look: lookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f. A wilted crop is only
          * work for the drones that clear them (`clears`), and a sick tile only for the ones that can purge it (k).
          */
@@ -1234,6 +1246,7 @@
             if (!tile || isTaken(tile) || tile.avoid.includes(kind)) return Infinity;
             const { jobs, clears } = CONFIG.drones[kind];
             if (canPurge(s, tile, kind)) return 'k';
+            if (isDying(tile, s.time)) return tile.crop === null || clears ? tile.dying : Infinity;
             if (isDead(tile)) return isWilted(tile) && clears ? 't' : Infinity;
             if (tile.crop === null) {
                 for (const job of jobs) {
@@ -1456,6 +1469,7 @@
             const tile = s.tiles[i];
             if (!tile?.tilled) return 'cantFertilise';
             if (tile.sick) return 'isSick';
+            if (isDying(tile, s.time)) return 'isDying';
             if (isDead(tile)) return 'isWilted';
             if (tile.fed !== null) return 'isFed';
             return isRipe(s, i, s.time) ? 'isRipe' : null;
@@ -1481,6 +1495,7 @@
                 const tile = s.tiles[i];
                 if (!tile || !tile.tilled || tile.crop !== null || !seedOf(s, id)) return no('cantPlant');
                 if (tile.sick) return no('isSick');
+                if (isDying(tile, s.time)) return no('isDying');
                 if (!hasSeed(s, id)) return no('seeds');
                 sow(s, i, id);
                 tile.replant = id;
@@ -1525,7 +1540,7 @@
             // ["d", tile]: dig up the crop, or take the sprinkler or scarecrow back to put somewhere else (it goes in the barn, also a full
             // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it.
             // It's also what takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it. Digging up a
-            // wilted crop is only clearing up, so there the drones do go on
+            // wilted crop is only clearing up, so there the drones do go on. One that's still dying has to wilt first
             d(s, i) {
                 const tile = s.tiles[i];
                 const took = CONFIG.placed.find((id) => tile?.[id]);
@@ -1535,6 +1550,7 @@
                     return { took };
                 }
                 if (!tile || (tile.crop === null && !tile.sick)) return no('cantDig');
+                if (isDying(tile, s.time)) return no('isDying');
                 if (s.golden?.tile === i) nextGolden(s, s.time);
                 const wasSick = tile.sick;
                 const wasWilted = isWilted(tile);
@@ -1575,6 +1591,7 @@
                 const what = id ?? 'sprinkler';
                 if (!CONFIG.placed.includes(what) || !tile || isTaken(tile) || tile.crop !== null || spare(s, what) < 1) return no('cantPlace');
                 if (tile.sick) return no('isSick');
+                if (isDying(tile, s.time)) return no('isDying');
                 settleAll(s);
                 tile[what] = true;
                 tile.tilled = false;
@@ -1998,7 +2015,7 @@
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,
-            seedOf, genePoints, strainRisk, strainPrice, isDead,
+            seedOf, genePoints, strainRisk, strainPrice, isDead, isDying,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };
