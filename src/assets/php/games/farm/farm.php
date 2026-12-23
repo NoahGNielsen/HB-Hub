@@ -37,55 +37,56 @@ const HBHUB_FARM_SIZES = [ // [columns, rows] after 0, 1, 2... expansions: one f
     [56, 55], [56, 56], [57, 56], [57, 57], [58, 57], [58, 58], [59, 58], [59, 59], [60, 59], [60, 60],
 ];
 
-// id => unlock: coins earned in all before it can be planted. seed: what one seed costs in the Shop
+// id => seed: what one seed costs in the Shop
 // (0 is free, but they're still taken there before planting). grow: ms to ripe while wet (dry crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
 // thousandths of a factory's storage one of them takes up. regrow and times: ripe again after that long, that many times.
 // noWater: always grows at full speed. giant: nine of them in a 3x3 square grow into one giant, which is harvested all at
 // once and gives this many times as many on each tile (see "Giant pumpkins" in farmRules.js). The order is the one they're shown in, and the hot crop is picked from it, so a new
-// crop changes which one is hot. They're listed in the order they open in, which the page counts on. The id is also the name
-// of its icon in icons.svg.
+// crop changes which one is hot. All but wheat are unlocked under Progress (HBHUB_FARM_TREE), and they're listed in the order
+// they usually are. The id is also the name of its icon in icons.svg.
 const HBHUB_FARM_CROPS = [
-    'wheat' => ['name' => 'Wheat', 'unlock' => 0, 'seed' => 0, 'grow' => 15000, 'sells' => 2, 'count' => [1, 1], 'fills' => 5],
-    'radish' => ['name' => 'Radish', 'unlock' => 20, 'seed' => 3, 'grow' => 30000, 'sells' => 8, 'count' => [1, 1], 'fills' => 10],
-    'carrot' => ['name' => 'Carrot', 'unlock' => 100, 'seed' => 5, 'grow' => 45000, 'sells' => 14, 'count' => [1, 1], 'fills' => 10],
-    'lettuce' => ['name' => 'Lettuce', 'unlock' => 500, 'seed' => 6, 'grow' => 60000, 'sells' => 8, 'count' => [1, 1], 'fills' => 10, 'regrow' => 20000, 'times' => 3],
-    'potato' => ['name' => 'Potato', 'unlock' => 1500, 'seed' => 10, 'grow' => 60000, 'sells' => 9, 'count' => [2, 4], 'fills' => 5],
-    'squash' => ['name' => 'Winter Squash', 'unlock' => 2500, 'seed' => 50, 'grow' => 28800000, 'sells' => 400, 'count' => [1, 1], 'fills' => 10, 'noWater' => true],
-    'onion' => ['name' => 'Onion', 'unlock' => 4000, 'seed' => 15, 'grow' => 180000, 'sells' => 50, 'count' => [1, 1], 'fills' => 10, 'noWater' => true],
-    'corn' => ['name' => 'Corn', 'unlock' => 6000, 'seed' => 25, 'grow' => 120000, 'sells' => 60, 'count' => [1, 1], 'fills' => 10],
-    'cabbage' => ['name' => 'Cabbage', 'unlock' => 10000, 'seed' => 60, 'grow' => 2700000, 'sells' => 250, 'count' => [1, 1], 'fills' => 10],
-    'tomato' => ['name' => 'Tomato', 'unlock' => 15000, 'seed' => 40, 'grow' => 120000, 'sells' => 35, 'count' => [1, 1], 'fills' => 10, 'regrow' => 60000, 'times' => 5],
-    'peanut' => ['name' => 'Peanut', 'unlock' => 25000, 'seed' => 60, 'grow' => 180000, 'sells' => 25, 'count' => [1, 9], 'fills' => 5],
-    'chili' => ['name' => 'Chili', 'unlock' => 40000, 'seed' => 120, 'grow' => 240000, 'sells' => 36, 'count' => [1, 1], 'fills' => 10, 'regrow' => 45000, 'times' => 10],
-    'pumpkin' => ['name' => 'Pumpkin', 'unlock' => 60000, 'seed' => 150, 'grow' => 360000, 'sells' => 360, 'count' => [1, 1], 'fills' => 20, 'giant' => 2],
+    'wheat' => ['name' => 'Wheat', 'seed' => 0, 'grow' => 15000, 'sells' => 2, 'count' => [1, 1], 'fills' => 5],
+    'radish' => ['name' => 'Radish', 'seed' => 3, 'grow' => 30000, 'sells' => 8, 'count' => [1, 1], 'fills' => 10],
+    'carrot' => ['name' => 'Carrot', 'seed' => 5, 'grow' => 45000, 'sells' => 14, 'count' => [1, 1], 'fills' => 10],
+    'lettuce' => ['name' => 'Lettuce', 'seed' => 6, 'grow' => 60000, 'sells' => 8, 'count' => [1, 1], 'fills' => 10, 'regrow' => 20000, 'times' => 3],
+    'potato' => ['name' => 'Potato', 'seed' => 10, 'grow' => 60000, 'sells' => 9, 'count' => [2, 4], 'fills' => 5],
+    'squash' => ['name' => 'Winter Squash', 'seed' => 50, 'grow' => 28800000, 'sells' => 400, 'count' => [1, 1], 'fills' => 10, 'noWater' => true],
+    'onion' => ['name' => 'Onion', 'seed' => 15, 'grow' => 180000, 'sells' => 50, 'count' => [1, 1], 'fills' => 10, 'noWater' => true],
+    'corn' => ['name' => 'Corn', 'seed' => 25, 'grow' => 120000, 'sells' => 60, 'count' => [1, 1], 'fills' => 10],
+    'cabbage' => ['name' => 'Cabbage', 'seed' => 60, 'grow' => 2700000, 'sells' => 250, 'count' => [1, 1], 'fills' => 10],
+    'tomato' => ['name' => 'Tomato', 'seed' => 40, 'grow' => 120000, 'sells' => 35, 'count' => [1, 1], 'fills' => 10, 'regrow' => 60000, 'times' => 5],
+    'peanut' => ['name' => 'Peanut', 'seed' => 60, 'grow' => 180000, 'sells' => 25, 'count' => [1, 9], 'fills' => 5],
+    'chili' => ['name' => 'Chili', 'seed' => 120, 'grow' => 240000, 'sells' => 36, 'count' => [1, 1], 'fills' => 10, 'regrow' => 45000, 'times' => 10],
+    'pumpkin' => ['name' => 'Pumpkin', 'seed' => 150, 'grow' => 360000, 'sells' => 360, 'count' => [1, 1], 'fills' => 20, 'giant' => 2],
 ];
 
-// The fertiliser the Shop sells, in the order they open in. id => unlock: coins earned in all before it can be bought. price:
-// what one costs. One goes on a tile, in tilled soil or on a crop that isn't ripe yet, and works until that tile's next
+// The fertiliser the Shop sells, once it's unlocked under Progress (HBHUB_FARM_TREE). id => price: what one costs. One goes on a tile, in tilled soil or on a crop that isn't ripe yet, and works until that tile's next
 // harvest, also for a crop that ripens again. Then there's room for a new one. The rest is what it does:
 // speed: how much more the crop grows each ms, where a wet crop grows by 2 and a dry one by 1 (so 1 is 50% faster when wet).
 // wet: the tile stays wet. more: how many more crops the harvest gives. tasty: they sell for TASTY_BONUS more.
 // again: after the crop's last harvest it grows back once, so this one waits for the last harvest. The id is also the name
 // of its icon in icons.svg, and its colour on the farm is in farmScene.js (FERTILISER).
-// needs: what has to be bought in the Shop (HBHUB_FARM_SHOP) before it's sold at all.
+// needs: the upgrade (HBHUB_FARM_SHOP) that opens it instead, as it isn't in the tree itself.
 // HBHUB_FARM_PURGE is another sort: it's never put on a tile to work there, by hand or in the drone plan. The Fertiliser
 // Drones spread it on sick tiles by themselves, before anything else, and it kills all that grows on the tile and the 8
 // around it, and the sickness with it (see "Sickness" in farmRules.js). The crops take PURGE_MS to die, and then they've
 // wilted and have to be cleared by a Tiller Drone (or the shovel). That's the owner's idea, the prices are untuned.
 // The prices are fixed, so each one only pays on some crops: a fast, cheap crop isn't worth much of any of them.
 const HBHUB_FARM_FERTILISERS = [
-    'waterGel' => ['name' => 'Water Gel', 'text' => 'Keeps the tile wet until the harvest', 'unlock' => 300, 'price' => 6, 'wet' => true],
-    'quickGrow' => ['name' => 'Quick Grow', 'text' => 'The crop grows 50% faster', 'unlock' => 1500, 'price' => 10, 'speed' => 1],
-    'flavourFeed' => ['name' => 'Flavour Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'unlock' => 4000, 'price' => 20, 'tasty' => true],
-    'boneMeal' => ['name' => 'Bone Meal', 'text' => 'One more crop from the harvest', 'unlock' => 10000, 'price' => 50, 'more' => 1],
-    'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'unlock' => 25000, 'price' => 30, 'again' => true],
-    'purge' => ['name' => 'Purge Powder', 'text' => 'Fertiliser Drones put it on sick tiles. Everything there and on the 8 tiles around wilts, and a Tiller Drone can clear it', 'unlock' => 0, 'price' => 40, 'needs' => 'purgeTank'],
+    'waterGel' => ['name' => 'Water Gel', 'text' => 'Keeps the tile wet until the harvest', 'price' => 6, 'wet' => true],
+    'quickGrow' => ['name' => 'Quick Grow', 'text' => 'The crop grows 50% faster', 'price' => 10, 'speed' => 1],
+    'flavourFeed' => ['name' => 'Flavour Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'price' => 20, 'tasty' => true],
+    'boneMeal' => ['name' => 'Bone Meal', 'text' => 'One more crop from the harvest', 'price' => 50, 'more' => 1],
+    'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'price' => 30, 'again' => true],
+    'purge' => ['name' => 'Purge Powder', 'text' => 'Fertiliser Drones put it on sick tiles. Everything there and on the 8 tiles around wilts, and a Tiller Drone can clear it', 'price' => 40, 'needs' => 'purgeTank'],
 ];
 const HBHUB_FARM_PURGE = 'purge';
 const HBHUB_FARM_PURGE_MS = 10000; // the owner's number
 const HBHUB_FARM_TASTY_BONUS = 500; // thousandths on top of what the factory pays for each tasty crop
 
-// What the shop sells, in the order the player is guided through it. costs: the price of the 1st, 2nd, 3rd... one, and
+// What there's one or a few of. The ones in HBHUB_FARM_TREE without a cost there are upgrades, which are bought under Progress
+// (the move "unlock"). The rest is bought in the Shop (the move "b"): More Land, and what's put down on the farm
+// (HBHUB_FARM_PLACED), once that's unlocked. costs: the price of the 1st, 2nd, 3rd... one, and
 // there are no more after the last. The sprinkler's go up 15% each. tools/farm/sim.mjs says how long it takes to buy it all.
 // More Land has one cost for each size after the first in HBHUB_FARM_SIZES: up to 6x6 by 20,000, from there to 10x10
 // about 35% more each, and then 100 more up to 60x60, from 300,000 and 4.5% more each (to 3 figures), so the last is
@@ -127,8 +128,8 @@ const HBHUB_FARM_SHOP = [
     ]],
     'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, then 1,000, 2,500, 8,000, 20,000, 50,000 and 100,000 with the next ones', 'costs' => [1500, 15000, 50000, 150000, 400000, 1000000, 2000000]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
-    // Only the page uses this one too (see "Walking" in farm.js): each tile is an ordinary move. It needs a keyboard, so it isn't
-    // one of the goals below
+    // Only the page uses this one too (see "Walking" in farm.js): each tile is an ordinary move. It needs a
+    // keyboard, so nothing in the tree needs it
     'grip' => ['name' => 'Steady Grip', 'text' => 'Hold Space while you walk to use your tool on every tile you step on', 'costs' => [2500]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
     'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertiliser, sprinklers and scarecrows instead of 300', 'costs' => [3000]],
@@ -145,9 +146,9 @@ const HBHUB_FARM_SHOP = [
         24924121, 28662739, 32962150, 37906473, 43592444, 50131310, 57651007, 66298658, 76243456, 87679975, 100831971,
         115956767, 133350282,
     ]],
-    // Opens HBHUB_FARM_PURGE. Not a goal, as it's no use without a Fertiliser Drone
+    // Opens HBHUB_FARM_PURGE
     'purgeTank' => ['name' => 'Purge Tank', 'text' => 'Your Fertiliser Drones can stop a sickness with Purge Powder, which the Shop then sells', 'costs' => [10000]],
-    // The DNA Lab below. Not a goal, like the truck and the Auto Trader
+    // The DNA Lab below
     'lab' => ['name' => 'DNA Lab', 'text' => 'Research genes and modify your crops with them, so they grow faster, give more or stay well, but can also fail', 'costs' => [20000]],
 ];
 
@@ -240,7 +241,7 @@ const HBHUB_FARM_STRAINS_MOST = 8; // the most strains one player can have at a 
 // What the shop sells that's put down on a tile (the move "s"), and has its id on that tile (a giant sprinkler on its 2x2 tiles). The ones not put down are in the barn
 const HBHUB_FARM_PLACED = ['sprinkler', 'giantSprinkler', 'scarecrow'];
 
-// The drones the Shop sells, in the order they open in. Drones work by themselves, on their own, every `every` ms: from the
+// The drones the Shop sells, each kind once it's unlocked under Progress (HBHUB_FARM_TREE). Drones work by themselves, on their own, every `every` ms: from the
 // tile they're on, through the tiles in order, each does the first of its jobs a tile needs. jobs: h harvests a ripe crop
 // (not a golden one, and only with room in the silo), t tills grass, p plants tilled soil with the crop the player
 // planned for it, or else last planted there and didn't dig up (with the player's seeds), x pulls weeds, f puts the
@@ -249,18 +250,18 @@ const HBHUB_FARM_PLACED = ['sprinkler', 'giantSprinkler', 'scarecrow'];
 // keeps its kind away (see "The drone plan" in farmRules.js). The Farm Drone does h, t, p and w;
 // the others only one, but twice as fast. A player taps a lot faster than any of them. Each job uses one charge of the
 // drone's battery (HBHUB_FARM_DRONE_CHARGE below).
-// unlock: coins earned in all before it's on sale. costs: the price of the 1st, 2nd... one of that kind, and there are no
+// costs: the price of the 1st, 2nd... one of that kind, and there are no
 // more after the last. The id is also the name of its icon in icons.svg, and its colour on the farm is in farmScene.js
 // (DRONE). clears: it also tills where a crop has wilted (not a sick one), which takes the crop away as the shovel would and
 // is one t job, so the tile can be planted again. The prices and speeds are first picks, not tuned with the sim yet.
 const HBHUB_FARM_DRONES = [
-    'drone' => ['name' => 'Farm Drone', 'text' => 'Harvests, tills, plants and waters, whatever a tile needs next', 'jobs' => ['h', 't', 'p', 'w'], 'every' => 3000, 'unlock' => 2500, 'costs' => [3000, 4500, 6750, 10000, 15000, 22500]],
-    'harvestDrone' => ['name' => 'Harvester Drone', 'text' => 'Only harvests, twice as fast as a Farm Drone', 'jobs' => ['h'], 'every' => 1500, 'unlock' => 8000, 'costs' => [6000, 9000, 13500, 20250, 30000]],
-    'plantDrone' => ['name' => 'Planter Drone', 'text' => 'Only plants, twice as fast as a Farm Drone', 'jobs' => ['p'], 'every' => 1500, 'unlock' => 8000, 'costs' => [5000, 7500, 11250, 17000, 25000]],
-    'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, also where a crop has wilted, twice as fast as a Farm Drone', 'jobs' => ['t'], 'clears' => true, 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000, 13500, 20250]],
-    'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000, 13500, 20250]],
-    'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x'], 'every' => 1500, 'unlock' => 8000, 'costs' => [4000, 6000, 9000, 13500, 20250]],
-    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'unlock' => 10000, 'costs' => [5000, 7500, 11250, 17000, 25000]],
+    'drone' => ['name' => 'Farm Drone', 'text' => 'Harvests, tills, plants and waters, whatever a tile needs next', 'jobs' => ['h', 't', 'p', 'w'], 'every' => 3000, 'costs' => [3000, 4500, 6750, 10000, 15000, 22500]],
+    'harvestDrone' => ['name' => 'Harvester Drone', 'text' => 'Only harvests, twice as fast as a Farm Drone', 'jobs' => ['h'], 'every' => 1500, 'costs' => [6000, 9000, 13500, 20250, 30000]],
+    'plantDrone' => ['name' => 'Planter Drone', 'text' => 'Only plants, twice as fast as a Farm Drone', 'jobs' => ['p'], 'every' => 1500, 'costs' => [5000, 7500, 11250, 17000, 25000]],
+    'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, also where a crop has wilted, twice as fast as a Farm Drone', 'jobs' => ['t'], 'clears' => true, 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
+    'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
+    'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x'], 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
+    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'costs' => [5000, 7500, 11250, 17000, 25000]],
 ];
 // The drones' shift: how long they go on after the player's last move, also with the game closed. Then they wait until the
 // next move. Like the draft's 2-hour shifts: a night away isn't worth more than an evening of playing, and it's never more
@@ -270,14 +271,14 @@ const HBHUB_FARM_DRONE_SHIFT_MS = 7200000;
 // Electricity (see "Drones" in farmRules.js): a full battery does DRONE_CHARGE jobs. A drone whose battery is flat goes to
 // the charger that has it full again soonest and waits its turn there, as each charges one drone at a time: the barn's own
 // plug, which everyone has and which takes BARN_CHARGE_MS for a full battery, or a charging station from the Shop.
-// HBHUB_FARM_CHARGERS is sold like the drones: unlock and costs as there, and chargeMs: how long it takes for a full
+// HBHUB_FARM_CHARGERS is sold like the drones: costs as there, and chargeMs: how long it takes for a full
 // battery. The id is also the name of its icon in icons.svg. The numbers are first picks, not tuned with the sim yet.
 const HBHUB_FARM_DRONE_CHARGE = 300;
 const HBHUB_FARM_BARN_CHARGE_MS = 1200000;
 const HBHUB_FARM_CHARGED = ['charge' => HBHUB_FARM_DRONE_CHARGE, 'plug' => -1, 'chargeFrom' => 0, 'chargedAt' => 0]; // a new drone's battery
 const HBHUB_FARM_CHARGERS = [
-    'charger' => ['name' => 'Charging Station', 'text' => 'Charges one drone at a time, faster than the plug in the barn', 'chargeMs' => 480000, 'unlock' => 2500, 'costs' => [1500, 2250, 3375, 5000]],
-    'fastCharger' => ['name' => 'Fast Charging Station', 'text' => 'Charges one drone at a time, four times as fast as a Charging Station', 'chargeMs' => 120000, 'unlock' => 10000, 'costs' => [8000, 12000, 18000]],
+    'charger' => ['name' => 'Charging Station', 'text' => 'Charges one drone at a time, faster than the plug in the barn', 'chargeMs' => 480000, 'costs' => [1500, 2250, 3375, 5000]],
+    'fastCharger' => ['name' => 'Fast Charging Station', 'text' => 'Charges one drone at a time, four times as fast as a Charging Station', 'chargeMs' => 120000, 'costs' => [8000, 12000, 18000]],
 ];
 
 // What can be done with one drone in the Drones popup (see "One drone" in farmRules.js). The numbers are first picks, not
@@ -356,12 +357,126 @@ const HBHUB_FARM_REPUTATION_FALL_MS = 43200000;
 const HBHUB_FARM_REPUTATION_SIZE = 1000;
 const HBHUB_FARM_REPUTATION_PAY = 700;
 
-// The order the goal on the page goes through the shop: [what, which one of them]. After these it goes on through the
-// rest of More Land, up to 60x60, and of the Bigger Silo, the cheapest first (hbHubFarmGoals()).
-const HBHUB_FARM_GOALS = [
-    ['land', 1], ['sprinkler', 1], ['hoe', 1], ['land', 2], ['can', 1], ['gloves', 1], ['land', 3], ['arms', 1], ['scarecrow', 1], ['silo', 1], ['sprinkler', 2],
-    ['seedBag', 1], ['land', 4], ['wheelbarrow', 1], ['barn', 1], ['sprinkler', 3], ['land', 5], ['sprinkler', 4], ['tiller', 1], ['silo', 2], ['land', 6], ['giantSprinkler', 1],
-    ['land', 7], ['land', 8], ['silo', 3], ['land', 9], ['land', 10], ['land', 11], ['land', 12], ['silo', 4], ['land', 13], ['land', 14],
+// Progress (see "Progress" in farmRules.js, and the popup of that name). The game is in chapters, one after the other: a
+// chapter's tasks have to be done before the player can start the next one, and each chapter opens more of the tree below.
+// A save has the number of the chapter it's in, from 1, so a new one goes at the end: whoever had done all of them is in it
+// right away. name and text: what the page calls it and says about it, which is where a story can go later (text can be
+// as long as it needs to be). tasks: each has a text, how many it takes (count) and what's counted (what, see
+// hbHubFarmTaskCount()): picked is how many of the crop id have been harvested, by hand or by drones, and bought how many
+// of id from the shop the player has. The rest is of everything: caught (golden crops), drones (bought), jobs (that drones have
+// done), contracts (done), traded (crops the Auto Trader sold), research (gene levels), strains (made) and farms (bought).
+// The chapters, tasks and prices are first picks: a sim that plays through it is in docs/plans/farming-game-execution.md.
+const HBHUB_FARM_CHAPTERS = [
+    ['name' => 'A patch of dirt', 'text' => 'A small patch, a bag of wheat and your own two hands. See what grows here.', 'tasks' => [
+        ['text' => 'Harvest wheat', 'what' => 'picked', 'id' => 'wheat', 'count' => 10],
+        ['text' => 'Harvest radishes', 'what' => 'picked', 'id' => 'radish', 'count' => 10],
+        ['text' => 'Buy More Land in the Shop', 'what' => 'bought', 'id' => 'land', 'count' => 1],
+    ]],
+    ['name' => 'Running water', 'text' => 'Dry soil slows everything down. It is time the water came by itself.', 'tasks' => [
+        ['text' => 'Buy a Sprinkler', 'what' => 'bought', 'id' => 'sprinkler', 'count' => 1],
+        ['text' => 'Harvest carrots', 'what' => 'picked', 'id' => 'carrot', 'count' => 25],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 2],
+    ]],
+    ['name' => 'Full hands', 'text' => 'The patch is a field now. Better tools let one android keep up with it.', 'tasks' => [
+        ['text' => 'Harvest potatoes', 'what' => 'picked', 'id' => 'potato', 'count' => 60],
+        ['text' => 'Catch golden crops', 'what' => 'caught', 'count' => 2],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 4],
+    ]],
+    ['name' => 'Help from above', 'text' => 'Two hands are not enough any more. The first drones are ready to fly, and the factories have heard of you.', 'tasks' => [
+        ['text' => 'Buy a drone', 'what' => 'drones', 'count' => 1],
+        ['text' => 'Let your drones do jobs', 'what' => 'jobs', 'count' => 100],
+        ['text' => 'Harvest corn', 'what' => 'picked', 'id' => 'corn', 'count' => 50],
+        ['text' => 'Finish a contract', 'what' => 'contracts', 'count' => 1],
+    ]],
+    ['name' => 'Machines', 'text' => 'A drone for every job, and someone to sell what they bring in.', 'tasks' => [
+        ['text' => 'Buy drones', 'what' => 'drones', 'count' => 4],
+        ['text' => 'Harvest tomatoes', 'what' => 'picked', 'id' => 'tomato', 'count' => 150],
+        ['text' => 'Let the Auto Trader sell crops', 'what' => 'traded', 'count' => 100],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 6],
+    ]],
+    ['name' => 'Better by design', 'text' => 'Why settle for the crops you have? In the DNA Lab you make your own, for better or worse.', 'tasks' => [
+        ['text' => 'Research gene levels', 'what' => 'research', 'count' => 3],
+        ['text' => 'Make a strain in the DNA Lab', 'what' => 'strains', 'count' => 1],
+        ['text' => 'Harvest peanuts', 'what' => 'picked', 'id' => 'peanut', 'count' => 300],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 10],
+    ]],
+    ['name' => 'Out of hand', 'text' => 'The neighbours are looking over the fence. Soon it may be your fence.', 'tasks' => [
+        ['text' => 'Harvest pumpkins', 'what' => 'picked', 'id' => 'pumpkin', 'count' => 500],
+        ['text' => 'Buy one of the other farms', 'what' => 'farms', 'count' => 1],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 14],
+    ]],
+];
+
+// The tree under Progress: everything that's unlocked there, once the player is in its chapter and has what it needs.
+// id => chapter: its number in HBHUB_FARM_CHAPTERS, from 1. needs: the ids that have to be unlocked first. cost: what
+// unlocking it costs, for what's then bought in the Shop as often as the player likes: a crop's seeds, a fertiliser, a kind of
+// drone or charging station, something to put down on the farm, or the other farms (buyout). What has no cost here is an upgrade in
+// HBHUB_FARM_SHOP, with a price for each of its levels there: unlocking it buys the first, and then the next ones.
+// place: where the page draws it, [column, row], with the rows counted from the top of its chapter. The columns are the
+// crops (1 and 2), the fertiliser (3), tools (4 and 5), sprinklers (6), storage and trade (7) and drones (8 to 10). A thing
+// goes under the one it needs or beside it, with nothing in between, as a line is drawn from one to the other.
+// What isn't here is open from the start (wheat and More Land), or with something else (Purge Powder with its tank).
+const HBHUB_FARM_TREE = [
+    'radish' => ['chapter' => 1, 'needs' => [], 'cost' => 15, 'place' => [1, 1]],
+    'carrot' => ['chapter' => 1, 'needs' => ['radish'], 'cost' => 40, 'place' => [1, 2]],
+    'hoe' => ['chapter' => 1, 'needs' => [], 'place' => [4, 1]],
+
+    'lettuce' => ['chapter' => 2, 'needs' => ['carrot'], 'cost' => 100, 'place' => [1, 1]],
+    'waterGel' => ['chapter' => 2, 'needs' => [], 'cost' => 80, 'place' => [3, 1]],
+    'gloves' => ['chapter' => 2, 'needs' => ['hoe'], 'place' => [4, 1]],
+    'can' => ['chapter' => 2, 'needs' => ['hoe'], 'place' => [5, 1]],
+    'sprinkler' => ['chapter' => 2, 'needs' => [], 'cost' => 100, 'place' => [6, 1]],
+
+    'potato' => ['chapter' => 3, 'needs' => ['lettuce'], 'cost' => 300, 'place' => [1, 1]],
+    'squash' => ['chapter' => 3, 'needs' => ['lettuce'], 'cost' => 400, 'place' => [2, 1]],
+    'quickGrow' => ['chapter' => 3, 'needs' => ['waterGel'], 'cost' => 300, 'place' => [3, 1]],
+    'arms' => ['chapter' => 3, 'needs' => ['gloves'], 'place' => [4, 1]],
+    'seedBag' => ['chapter' => 3, 'needs' => ['arms'], 'place' => [4, 2]],
+    'grip' => ['chapter' => 3, 'needs' => ['arms'], 'place' => [5, 1]],
+    'scarecrow' => ['chapter' => 3, 'needs' => ['sprinkler'], 'cost' => 200, 'place' => [6, 1]],
+    'silo' => ['chapter' => 3, 'needs' => [], 'place' => [7, 1]],
+    'barn' => ['chapter' => 3, 'needs' => ['silo'], 'place' => [7, 2]],
+
+    'corn' => ['chapter' => 4, 'needs' => ['potato'], 'cost' => 1200, 'place' => [1, 1]],
+    'onion' => ['chapter' => 4, 'needs' => ['squash'], 'cost' => 800, 'place' => [2, 1]],
+    'flavourFeed' => ['chapter' => 4, 'needs' => ['quickGrow'], 'cost' => 800, 'place' => [3, 1]],
+    'wheelbarrow' => ['chapter' => 4, 'needs' => ['seedBag'], 'place' => [4, 1]],
+    'truck' => ['chapter' => 4, 'needs' => ['barn'], 'place' => [7, 1]],
+    'drone' => ['chapter' => 4, 'needs' => [], 'cost' => 1000, 'place' => [8, 1]],
+    'charger' => ['chapter' => 4, 'needs' => ['drone'], 'cost' => 500, 'place' => [10, 1]],
+
+    'tomato' => ['chapter' => 5, 'needs' => ['corn'], 'cost' => 3000, 'place' => [1, 1]],
+    'cabbage' => ['chapter' => 5, 'needs' => ['onion'], 'cost' => 2000, 'place' => [2, 1]],
+    'boneMeal' => ['chapter' => 5, 'needs' => ['flavourFeed'], 'cost' => 2000, 'place' => [3, 1]],
+    'tiller' => ['chapter' => 5, 'needs' => ['wheelbarrow'], 'place' => [4, 1]],
+    'trader' => ['chapter' => 5, 'needs' => ['truck'], 'place' => [7, 1]],
+    'harvestDrone' => ['chapter' => 5, 'needs' => ['drone'], 'cost' => 2000, 'place' => [8, 1]],
+    'plantDrone' => ['chapter' => 5, 'needs' => ['harvestDrone'], 'cost' => 2000, 'place' => [8, 2]],
+    'tillDrone' => ['chapter' => 5, 'needs' => ['plantDrone'], 'cost' => 2000, 'place' => [8, 3]],
+    'waterDrone' => ['chapter' => 5, 'needs' => ['drone'], 'cost' => 2000, 'place' => [9, 1]],
+    'weedDrone' => ['chapter' => 5, 'needs' => ['waterDrone'], 'cost' => 2000, 'place' => [9, 2]],
+    'feedDrone' => ['chapter' => 5, 'needs' => ['weedDrone'], 'cost' => 3000, 'place' => [9, 3]],
+    'fastCharger' => ['chapter' => 5, 'needs' => ['charger'], 'cost' => 3000, 'place' => [10, 1]],
+
+    'peanut' => ['chapter' => 6, 'needs' => ['tomato'], 'cost' => 6000, 'place' => [1, 1]],
+    'rootBooster' => ['chapter' => 6, 'needs' => ['boneMeal'], 'cost' => 6000, 'place' => [3, 1]],
+    'lab' => ['chapter' => 6, 'needs' => [], 'place' => [5, 1]],
+    'giantSprinkler' => ['chapter' => 6, 'needs' => ['scarecrow'], 'cost' => 8000, 'place' => [6, 1]],
+    'purgeTank' => ['chapter' => 6, 'needs' => ['feedDrone'], 'place' => [9, 1]],
+
+    'pumpkin' => ['chapter' => 7, 'needs' => ['peanut'], 'cost' => 20000, 'place' => [1, 1]],
+    'chili' => ['chapter' => 7, 'needs' => ['cabbage'], 'cost' => 12000, 'place' => [2, 1]],
+    'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 50000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres'],
+];
+
+// Until 24 Dec 2026 these opened by themselves once that many coins had been earned in all. Only for the saves from then:
+// hbHubFarmOldProgress()
+const HBHUB_FARM_OLD_UNLOCKS = [
+    'radish' => 20, 'carrot' => 100, 'lettuce' => 500, 'potato' => 1500, 'squash' => 2500, 'onion' => 4000, 'corn' => 6000,
+    'cabbage' => 10000, 'tomato' => 15000, 'peanut' => 25000, 'chili' => 40000, 'pumpkin' => 60000,
+    'waterGel' => 300, 'quickGrow' => 1500, 'flavourFeed' => 4000, 'boneMeal' => 10000, 'rootBooster' => 25000,
+    'drone' => 2500, 'harvestDrone' => 8000, 'plantDrone' => 8000, 'tillDrone' => 8000, 'waterDrone' => 8000,
+    'weedDrone' => 8000, 'feedDrone' => 10000, 'charger' => 2500, 'fastCharger' => 10000, 'buyout' => 250000,
 ];
 
 const HBHUB_FARM_SEEDS_AT_ONCE = 100; // the most seeds one purchase gives, as the free ones have no price to stop it
@@ -493,7 +608,7 @@ const HBHUB_FARM_FARM_LOAD = 520;
 const HBHUB_FARM_FARM_ROUNDS = 5;
 const HBHUB_FARM_FARM_LEAST = 400;
 
-// Buying out the other farms (see "Buying farms" in farmRules.js). Once BUYOUT_UNLOCK coins have been earned in all, each of
+// Buying out the other farms (see "Buying farms" in farmRules.js). Once that's unlocked under Progress ('buyout' in HBHUB_FARM_TREE), each of
 // the farms above can be bought. BUYOUT_COSTS: the price of the 1st, 2nd, 3rd... one bought, whichever farm it is, one for
 // each farm, so every one costs more than the last. A bought farm goes on as before, picking its own crop and bringing it
 // to the factory that pays the most, and pays the player COMMISSION ten-thousandths of what each of its loads sells for: as
@@ -502,8 +617,7 @@ const HBHUB_FARM_FARM_LEAST = 400;
 // it stands still with the market. A load is worth about 4,000 coins at the usual prices (from 208 for wheat to 20,800 for
 // winter squash), and in 20 games of 10 hours a bought farm paid 17,800 an hour of play on average (10,300 to 27,500), so
 // the first one pays for itself in about 28 hours and the last ones never do. The 17.25% and that buying one is very
-// expensive are the owner's; the prices and the unlock are first picks, not tuned with the sim.
-const HBHUB_FARM_BUYOUT_UNLOCK = 250000;
+// expensive are the owner's; the prices are first picks, not tuned with the sim.
 const HBHUB_FARM_BUYOUT_COSTS = [
     500000, 750000, 1100000, 1700000, 2500000, 3800000, 5700000, 8500000, 13000000, 19000000, 29000000, 43000000, 65000000,
     97000000, 146000000,
@@ -644,24 +758,6 @@ function hbHubFarmIcon(string $name): string
 }
 
 /**
- * The goals on the page: HBHUB_FARM_GOALS, and then every More Land and Bigger Silo after the last ones there, the
- * cheapest first.
- */
-function hbHubFarmGoals(): array
-{
-    $more = [];
-    foreach (['land', 'silo'] as $id) {
-        $last = max(array_map(static fn (array $goal): int => $goal[0] === $id ? $goal[1] : 0, HBHUB_FARM_GOALS));
-        for ($n = $last + 1; $n <= count(HBHUB_FARM_SHOP[$id]['costs']); $n++) {
-            $more[] = [$id, $n];
-        }
-    }
-    $price = static fn (array $goal): int => HBHUB_FARM_SHOP[$goal[0]]['costs'][$goal[1] - 1];
-    usort($more, static fn (array $a, array $b): int => $price($a) <=> $price($b));
-    return [...HBHUB_FARM_GOALS, ...$more];
-}
-
-/**
  * Everything above, for the page's data-config and the tools: what farmRules.js calls CONFIG.
  */
 function hbHubFarmConfig(): array
@@ -676,7 +772,8 @@ function hbHubFarmConfig(): array
         'purgeMs' => HBHUB_FARM_PURGE_MS,
         'tastyBonus' => HBHUB_FARM_TASTY_BONUS,
         'shop' => HBHUB_FARM_SHOP,
-        'goals' => hbHubFarmGoals(),
+        'chapters' => HBHUB_FARM_CHAPTERS,
+        'tree' => HBHUB_FARM_TREE,
         'drones' => HBHUB_FARM_DRONES,
         'genes' => HBHUB_FARM_GENES,
         'genePoints' => HBHUB_FARM_GENE_POINTS,
@@ -760,7 +857,6 @@ function hbHubFarmConfig(): array
         'farmLoad' => HBHUB_FARM_FARM_LOAD,
         'farmRounds' => HBHUB_FARM_FARM_ROUNDS,
         'farmLeast' => HBHUB_FARM_FARM_LEAST,
-        'buyoutUnlock' => HBHUB_FARM_BUYOUT_UNLOCK,
         'buyoutCosts' => HBHUB_FARM_BUYOUT_COSTS,
         'commission' => HBHUB_FARM_COMMISSION,
         'hotSeed' => HBHUB_FARM_HOT_SEED,
@@ -1934,7 +2030,7 @@ function hbHubFarmBarnRoom(array $state): int
 
 function hbHubFarmIsUnlocked(array $state, string $crop): bool
 {
-    return $state['earned'] >= HBHUB_FARM_CROPS[$crop]['unlock'];
+    return hbHubFarmIsOpen($state, $crop);
 }
 
 /**
@@ -2240,7 +2336,7 @@ function hbHubFarmMarketRound(array &$state): void
     $state['roundAt'] += HBHUB_FARM_MARKET_MS;
 }
 
-// ----- Buying farms (see "Buying farms" in farmRules.js and HBHUB_FARM_BUYOUT_UNLOCK)
+// ----- Buying farms (see "Buying farms" in farmRules.js and HBHUB_FARM_BUYOUT_COSTS)
 
 /**
  * Whether the player has bought farm $n (its number in HBHUB_FARM_FARMS).
@@ -2252,7 +2348,7 @@ function hbHubFarmIsFarmOwned(array $state, int $n): bool
 
 function hbHubFarmIsBuyoutOpen(array $state): bool
 {
-    return $state['earned'] >= HBHUB_FARM_BUYOUT_UNLOCK;
+    return hbHubFarmIsOpen($state, 'buyout');
 }
 
 /**
@@ -2283,12 +2379,12 @@ function hbHubFarmCommissionOf(int $worth): int
 // ----- The Auto Trader (see "The Auto Trader" in farmRules.js and HBHUB_FARM_TRADER_KEEP_MOST)
 
 /**
- * Whether the Shop sells that fertiliser now: enough has been earned, and the upgrade it needs has been bought.
+ * Whether the Shop sells that fertiliser now: it has been unlocked, or the upgrade it needs has been bought.
  */
 function hbHubFarmIsOnSale(array $state, string $id): bool
 {
-    ['unlock' => $unlock] = $one = HBHUB_FARM_FERTILISERS[$id];
-    return $state['earned'] >= $unlock && (!isset($one['needs']) || hbHubFarmHas($state, $one['needs']) > 0);
+    $needs = HBHUB_FARM_FERTILISERS[$id]['needs'] ?? null;
+    return hbHubFarmIsOpen($state, $id) && ($needs === null || hbHubFarmHas($state, $needs) > 0);
 }
 
 /**
@@ -2543,6 +2639,7 @@ function hbHubFarmReap(array &$state, int $i, int $times = 1): int
     $isTasty = hbHubFarmFed($state['tiles'][$i], 'tasty') > 0
         || hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_TASTE, 100) < hbHubFarmGene($state['tiles'][$i], 'taste');
     $state['harvests']++;
+    $state['picked'][$id] = ($state['picked'][$id] ?? 0) + $count;
     $state['silo'][$id] = ($state['silo'][$id] ?? 0) + $count; // the last harvest always fits, also when it's a bit more than there's room for
     if ($isTasty) {
         $state['tasty'][$id] = hbHubFarmTasty($state, $id) + $count;
@@ -3267,7 +3364,7 @@ function hbHubFarmMoveThrowOut(array &$state, mixed $id, mixed $count): ?string
 function hbHubFarmMoveBuyDrone(array &$state, mixed $id): ?string
 {
     $drone = is_string($id) ? HBHUB_FARM_DRONES[$id] ?? null : null;
-    $price = $drone !== null && $state['earned'] >= $drone['unlock'] ? $drone['costs'][hbHubFarmDroneCount($state, $id)] ?? null : null;
+    $price = $drone !== null && hbHubFarmIsOpen($state, $id) ? $drone['costs'][hbHubFarmDroneCount($state, $id)] ?? null : null;
     if ($price === null) {
         return 'soldOut';
     }
@@ -3436,7 +3533,7 @@ function hbHubFarmMovePlan(array &$state, mixed $tiles, mixed $what, mixed $valu
 function hbHubFarmMoveBuyCharger(array &$state, mixed $id): ?string
 {
     $charger = is_string($id) ? HBHUB_FARM_CHARGERS[$id] ?? null : null;
-    $price = $charger !== null && $state['earned'] >= $charger['unlock'] ? $charger['costs'][hbHubFarmChargerCount($state, $id)] ?? null : null;
+    $price = $charger !== null && hbHubFarmIsOpen($state, $id) ? $charger['costs'][hbHubFarmChargerCount($state, $id)] ?? null : null;
     if ($price === null) {
         return 'soldOut';
     }
@@ -3545,12 +3642,12 @@ function hbHubFarmMoveBreakContract(array &$state): ?string
 }
 
 /**
- * ["b", id]: buy the next one of it in the shop. A sprinkler or scarecrow goes in the barn until it's put down, and the
- * truck brings the first contracts to choose from.
+ * ["b", id]: buy the next one of it in the shop: More Land, or something to put down, once that's unlocked. A sprinkler or
+ * scarecrow goes in the barn until it's put down.
  */
 function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
 {
-    $price = is_string($id) && isset(HBHUB_FARM_SHOP[$id]) ? hbHubFarmCost($state, $id) : null;
+    $price = is_string($id) && isset(HBHUB_FARM_SHOP[$id]) && hbHubFarmIsOpen($state, $id) ? hbHubFarmCost($state, $id) : null;
     if ($price === null) {
         return 'soldOut';
     }
@@ -3561,10 +3658,119 @@ function hbHubFarmMoveBuy(array &$state, mixed $id): ?string
         return 'barnFull';
     }
     $state['coins'] -= $price;
-    $state['bought'][$id] = hbHubFarmHas($state, $id) + 1;
-    $state['milestones'][$id . $state['bought'][$id]] ??= $state['played']; // not again after one was thrown out
+    hbHubFarmGet($state, $id);
     if ($id === 'land') {
         hbHubFarmOpenTiles($state);
+    }
+    return null;
+}
+
+/**
+ * The player has one more of that thing in the shop.
+ */
+function hbHubFarmGet(array &$state, string $id): void
+{
+    $state['bought'][$id] = hbHubFarmHas($state, $id) + 1;
+    $state['milestones'][$id . $state['bought'][$id]] ??= $state['played']; // not again after one was thrown out
+}
+
+// ----- Progress (see "Progress" in farmRules.js, and HBHUB_FARM_CHAPTERS and HBHUB_FARM_TREE)
+
+/**
+ * Whether the player can have that thing in the shop, crop, fertiliser, kind of drone...: it has been unlocked, or it isn't
+ * in the tree. Not for an upgrade, which isn't opened but bought (hbHubFarmHas()).
+ */
+function hbHubFarmIsOpen(array $state, string $id): bool
+{
+    return isset($state['opened'][$id]) || !isset(HBHUB_FARM_TREE[$id]);
+}
+
+/**
+ * Whether that part of the tree has been unlocked, an upgrade by buying its first level.
+ */
+function hbHubFarmIsReached(array $state, string $id): bool
+{
+    return isset(HBHUB_FARM_TREE[$id]['cost']) ? isset($state['opened'][$id]) : hbHubFarmHas($state, $id) > 0;
+}
+
+/**
+ * What unlocking that part of the tree costs, or an upgrade's next level. null when there's nothing more to get.
+ */
+function hbHubFarmUnlockCost(array $state, string $id): ?int
+{
+    if (!isset(HBHUB_FARM_TREE[$id]['cost'])) {
+        return hbHubFarmCost($state, $id);
+    }
+    return isset($state['opened'][$id]) ? null : HBHUB_FARM_TREE[$id]['cost'];
+}
+
+/**
+ * How far the player is with a task (in HBHUB_FARM_CHAPTERS), which can be more than it takes.
+ */
+function hbHubFarmTaskCount(array $state, array $task): int
+{
+    return match ($task['what']) {
+        'picked' => $state['picked'][$task['id']] ?? 0,
+        'bought' => hbHubFarmHas($state, $task['id']),
+        'caught' => $state['caught'],
+        'drones' => $state['dronesMade'],
+        'jobs' => array_sum($state['droneDone']),
+        'contracts' => $state['contracted']['done'],
+        'traded' => $state['traded']['sold'],
+        'research' => array_sum($state['researched']),
+        'strains' => $state['strainsMade'],
+        'farms' => count($state['owned']),
+    };
+}
+
+/**
+ * Whether every task of the chapter the player is in is done. Never after the last chapter, where there are none.
+ */
+function hbHubFarmIsChapterDone(array $state): bool
+{
+    $chapter = HBHUB_FARM_CHAPTERS[$state['chapter'] - 1] ?? null;
+    return $chapter !== null && array_all($chapter['tasks'], static fn (array $task): bool => hbHubFarmTaskCount($state, $task) >= $task['count']);
+}
+
+/**
+ * ["chapter"]: start the next chapter, once this one's tasks are done. After the last one, the chapter is one more than
+ * there are.
+ */
+function hbHubFarmMoveChapter(array &$state): ?string
+{
+    if (!hbHubFarmIsChapterDone($state)) {
+        return 'chapterNotDone';
+    }
+    $state['chapter']++;
+    $state['milestones']['chapter' . $state['chapter']] = $state['played'];
+    return null;
+}
+
+/**
+ * ["unlock", id]: unlock that part of the tree, or get an upgrade's next level. The truck brings the first contracts to
+ * choose from.
+ */
+function hbHubFarmMoveUnlock(array &$state, mixed $id): ?string
+{
+    $node = is_string($id) ? HBHUB_FARM_TREE[$id] ?? null : null;
+    $price = $node !== null ? hbHubFarmUnlockCost($state, $id) : null;
+    if ($price === null) {
+        return 'soldOut';
+    }
+    if ($node['chapter'] > $state['chapter']) {
+        return 'laterChapter';
+    }
+    if (!array_all($node['needs'], static fn (string $other): bool => hbHubFarmIsReached($state, $other))) {
+        return 'needsOther';
+    }
+    if ($state['coins'] < $price) {
+        return 'coins';
+    }
+    $state['coins'] -= $price;
+    if (isset($node['cost'])) {
+        $state['opened'][$id] = $state['played'];
+    } else {
+        hbHubFarmGet($state, $id);
     }
     if ($id === 'truck') {
         hbHubFarmNewOffers($state);
@@ -3684,6 +3890,7 @@ function hbHubFarmNewState(int $seed, int $now): array
     $state = [
         'version' => HBHUB_FARM_VERSION, 'seed' => $seed, 'time' => $now,
         'coins' => 0, 'earned' => 0, 'rest' => 0,
+        'chapter' => 1, 'opened' => [], 'picked' => [],
         'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
@@ -3771,10 +3978,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin', 'unlock', 'chapter'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin', 'unlock', 'chapter'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -3818,6 +4025,8 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'research' => hbHubFarmMoveResearch($state, $first),
         'lab' => hbHubFarmMoveSplice($state, $first, $move[2] ?? null),
         'bin' => hbHubFarmMoveBin($state, $first),
+        'unlock' => hbHubFarmMoveUnlock($state, $first),
+        'chapter' => hbHubFarmMoveChapter($state),
     };
     if ($why !== null) {
         $state['played'] = $before;
@@ -3905,6 +4114,31 @@ function hbHubFarmRenumber(array $saved): array
 }
 
 /**
+ * A save from before there were chapters: what had opened by itself by then (HBHUB_FARM_OLD_UNLOCKS) is unlocked, and the
+ * player is in the last chapter that anything they have is from. What the shop just sold then, to put down on the farm, is
+ * unlocked up to that chapter.
+ */
+function hbHubFarmOldProgress(array $state): array
+{
+    foreach (HBHUB_FARM_OLD_UNLOCKS as $id => $earned) {
+        if ($state['earned'] >= $earned) {
+            $state['opened'][$id] = $state['played'];
+        }
+    }
+    foreach (HBHUB_FARM_TREE as $id => $node) {
+        if (isset($state['opened'][$id]) || hbHubFarmHas($state, $id) > 0) {
+            $state['chapter'] = max($state['chapter'], $node['chapter']);
+        }
+    }
+    foreach (HBHUB_FARM_PLACED as $id) {
+        if (HBHUB_FARM_TREE[$id]['chapter'] <= $state['chapter']) {
+            $state['opened'][$id] = $state['played'];
+        }
+    }
+    return $state;
+}
+
+/**
  * A game as it came out of the database, with what a save from before an update doesn't have yet.
  */
 function hbHubFarmNormalize(array $saved): array
@@ -3943,6 +4177,9 @@ function hbHubFarmNormalize(array $saved): array
         }
     }
     $state['traded'] += $new['traded']; // and what's new that the Auto Trader counts
+    if (!isset($saved['chapter'])) {
+        $state = hbHubFarmOldProgress($state);
+    }
     $state['contracted'] = array_intersect_key($state['contracted'], $new['contracted']) + $new['contracted']; // and the contracts
     $state['offers'] = array_map(static fn (array $offer): array => $offer + ['rounds' => HBHUB_FARM_CONTRACT_ROUNDS], $state['offers']); // drawn before reputation
     $state['reputation'] += $new['reputation']; // and factories that are new
@@ -3971,7 +4208,7 @@ function hbHubFarmNormalize(array $saved): array
  */
 function hbHubFarmView(array $state): array
 {
-    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'milestones', 'keep', 'researched'] as $key) {
+    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'milestones', 'keep', 'researched', 'opened', 'picked'] as $key) {
         $state[$key] = (object) $state[$key];
     }
     return $state;

@@ -1,20 +1,20 @@
 <?php
 // Growth out of hand: the farming game. You're a farm android with a small patch: till, plant, water and harvest by hand, sell the
-// crops, and buy tools and sprinklers that take over the work. The plan is docs/plans/farming-game-execution.md.
+// crops, unlock better tools, machines and new crops chapter by chapter, and buy what takes over the work. The plan is docs/plans/farming-game-execution.md.
 //
 // The game is saved: farm.js gets it from save.php, and nothing on the page can be used before it's there
 // (data-farm-waits). On the test sites it has its own save (hbHubFarmSavesTable()). Its tile on the Games home is still
 // empty (assets/php/games/home.php), as it's only on the test sites so far.
 //
 // The farm fills the whole page, and everything else is on top of it (data-farm-hud): the coins and the weather at the
-// top with the goal under them, a button for the Shop and each place and popup down the sides (one strip that scrolls on small
+// top with the goal under them, a button for the Shop, Progress and each place and popup down the sides (one strip that scrolls on small
 // screens), and the tools at the bottom, where the Omni-tool also opens the seeds and the fertiliser, and Build the sprinklers and the scarecrows. data-farm-clear is
 // the part in the middle with nothing over it, where farm.js puts the farm.
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
-// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Silo, Barn,
+// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, Silo, Barn,
 // Your drones, Market, Auto Trader, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
@@ -57,20 +57,22 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <!-- The two sides, or one strip on small screens -->
             <div class="farm-menus">
                 <div class="farm-menu">
-                    <button type="button" class="farm-tile" data-farm-open="shop" data-farm-hint="shopSeeds" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('shop') ?> Shop</button>
+                    <button type="button" class="farm-tile" data-farm-open="shop" data-farm-hint="shop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('shop') ?> Shop</button>
+                    <!-- The chapters and the tree with everything there is to unlock. The bar is how many of the chapter's tasks are done -->
+                    <button type="button" class="farm-tile" data-farm-open="progress" data-farm-hint="progress" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('progress') ?> Progress <span class="farm-tile-count" data-farm-progress-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-progress-fill></span></span></button>
                 </div>
                 <div class="farm-menu" role="group" aria-label="Your farm">
                     <button type="button" class="farm-tile" data-farm-open="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
                     <!-- The seeds, the fertiliser and the sprinklers and scarecrows not put down, which buying stops at (see "The barn" in farmRules.js) -->
                     <button type="button" class="farm-tile" data-farm-open="barn" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('redBarn') ?> Barn <span class="farm-tile-count" data-farm-barn-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-barn-fill></span></span></button>
                     <button type="button" class="farm-tile" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('market') ?> Market</button>
-                    <!-- Once the Auto Trader is bought in the shop (renderTrader() in farm.js) -->
+                    <!-- Once the Auto Trader is unlocked under Progress (renderTrader() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('trader') ?> Auto Trader</button>
-                    <!-- Once the Truck is bought in the shop (renderContracts() in farm.js) -->
+                    <!-- Once the Truck is unlocked under Progress (renderContracts() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts</button>
-                    <!-- Once the DNA Lab is bought in the shop (renderLab() in farm.js) -->
+                    <!-- Once the DNA Lab is unlocked under Progress (renderLab() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="lab" data-farm-hint="lab" data-farm-lab-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('lab') ?> DNA Lab</button>
-                    <!-- Once enough has been earned to buy the other farms (renderBuyout() in farm.js) -->
+                    <!-- Once buying the other farms is unlocked under Progress (renderBuyout() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('greenAcres') ?> Farms</button>
                     <!-- Once there's a drone (renderDrones() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="drones" data-farm-hint="drones" data-farm-drones-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('harvestDrone') ?> Drones</button>
@@ -183,7 +185,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-shop-tabs" role="tablist" aria-label="What to buy" data-farm-shop-tabs>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-seeds" aria-controls="farm-shop-seeds" aria-selected="true" data-farm-shop-tab="seeds"><?= hbHubFarmIcon('seedBag') ?> Seeds</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-fertiliser" aria-controls="farm-shop-fertiliser" aria-selected="false" tabindex="-1" data-farm-shop-tab="fertiliser"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser</button>
-                    <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-upgrades" aria-controls="farm-shop-upgrades" aria-selected="false" tabindex="-1" data-farm-shop-tab="upgrades"><?= hbHubFarmIcon('hoe') ?> Upgrades</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-farm" aria-controls="farm-shop-farm" aria-selected="false" tabindex="-1" data-farm-shop-tab="farm"><?= hbHubFarmIcon('sprinkler') ?> Farm</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-drones" aria-controls="farm-shop-drones" aria-selected="false" tabindex="-1" data-farm-shop-tab="drones"><?= hbHubFarmIcon('drone') ?> Drones</button>
                 </div>
                 <div class="farm-window-scroll" data-farm-shop-scroll>
@@ -195,10 +197,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <p>Put it on tilled soil or a growing crop. There's room for one on each tile, and it works until the harvest.</p>
                         <ul class="farm-shelf" data-farm-shop-fertiliser></ul>
                     </section>
-                    <!-- What can be bought once and for all, and the sprinklers, the scarecrows and the land -->
-                    <section id="farm-shop-upgrades" role="tabpanel" aria-labelledby="farm-shop-tab-upgrades" hidden>
-                        <ul class="farm-shelf" data-farm-shop-upgrades></ul>
-                        <p data-farm-shop-empty hidden>You have bought everything there is so far. Thanks for playing!</p>
+                    <!-- The land, and what's put down on it. The tools and the other upgrades are under Progress -->
+                    <section id="farm-shop-farm" role="tabpanel" aria-labelledby="farm-shop-tab-farm" hidden>
+                        <p>More land, and what you put down on it. Tools and other upgrades are under <strong>Progress</strong>.</p>
+                        <ul class="farm-shelf" data-farm-shop-farm></ul>
                     </section>
                     <section id="farm-shop-drones" role="tabpanel" aria-labelledby="farm-shop-tab-drones" hidden>
                         <p>Drones work the farm by themselves, until <?= intdiv(HBHUB_FARM_DRONE_SHIFT_MS, 3600000) ?> hours after your last move, also with the game closed.</p>
@@ -227,7 +229,55 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Where crops are modified (see "The DNA Lab" in farm.js). Once it's bought in the shop. The same look as the Shop, without its awning -->
+        <!-- The chapter the player is in, and the tree with everything there is to unlock (see "Progress" in farm.js, which makes the
+             tree itself). The same look and tabs as the Shop, without its awning. What's chosen in the tree is at the bottom, in sight all the time -->
+        <dialog class="farm-window farm-progress" data-farm-popup="progress" aria-labelledby="farm-progress-title">
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-progress-title">Progress</h2>
+                    <p class="farm-coins"><span data-farm-progress-coins>0</span> <span class="farm-coins-unit" data-farm-progress-coins-unit>coins</span></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-shop-tabs" role="tablist" aria-label="Progress" data-farm-progress-tabs>
+                    <button type="button" class="farm-tool" role="tab" id="farm-progress-tab-chapter" aria-controls="farm-progress-chapter" aria-selected="true" data-farm-progress-tab="chapter"><?= hbHubFarmIcon('stats') ?> Chapter</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-progress-tab-unlock" aria-controls="farm-progress-unlock" aria-selected="false" tabindex="-1" data-farm-progress-tab="unlock"><?= hbHubFarmIcon('progress') ?> Unlock</button>
+                </div>
+                <div class="farm-window-scroll" data-farm-progress-scroll>
+                    <section id="farm-progress-chapter" role="tabpanel" aria-labelledby="farm-progress-tab-chapter">
+                        <div class="farm-chapter">
+                            <div>
+                                <p class="farm-chapter-number" data-farm-chapter-number></p>
+                                <h3 tabindex="-1" data-farm-chapter-name></h3>
+                                <p data-farm-chapter-text></p>
+                                <button type="button" class="casino-btn casino-btn-primary" data-farm-chapter-next disabled>Start the next chapter</button>
+                            </div>
+                            <ul class="farm-tasks" aria-label="Tasks" data-farm-tasks></ul>
+                        </div>
+                        <h3>All chapters</h3>
+                        <ul class="farm-chapters" data-farm-chapters></ul>
+                    </section>
+                    <section id="farm-progress-unlock" role="tabpanel" aria-labelledby="farm-progress-tab-unlock" hidden>
+                        <div class="farm-tree">
+                            <svg class="farm-branches" aria-hidden="true" data-farm-branches></svg>
+                            <div data-farm-tree></div>
+                        </div>
+                    </section>
+                </div>
+                <div class="farm-lab-foot farm-progress-foot" data-farm-progress-foot hidden>
+                    <div class="farm-progress-icon" data-farm-thing-icon></div>
+                    <div>
+                        <p data-farm-thing-name></p>
+                        <p class="farm-progress-text" data-farm-thing-text></p>
+                    </div>
+                    <p class="farm-progress-text" id="farm-thing-why" aria-live="polite" data-farm-thing-why></p>
+                    <button type="button" class="casino-btn casino-btn-primary" aria-describedby="farm-thing-why" data-farm-thing-unlock>Unlock</button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- Where crops are modified (see "The DNA Lab" in farm.js). Once it's unlocked under Progress. The same look as the Shop, without its awning -->
         <dialog class="farm-window farm-lab" data-farm-popup="lab" aria-labelledby="farm-lab-title">
             <div class="farm-window-body">
                 <div class="farm-window-head">

@@ -4,7 +4,9 @@
 // window.hbHubFarmRules(CONFIG) takes the numbers from hbHubFarmConfig() in assets/php/games/farm/farm.php and gives back
 // the functions at the bottom. The game is one plain object, s, made by newState():
 // - time: the last moment it has been played up to. All times are Unix ms
-// - coins: to spend. earned: in all, which unlocks crops. rest: hundredths of a coin the combo still owes
+// - coins: to spend. earned: in all. rest: hundredths of a coin the combo still owes
+// - chapter: the number of the one the player is in, from 1. opened: {id: the playing time it was unlocked at}, for what the
+//   tree has besides upgrades. picked: {crop: how many have been harvested} (see "Progress")
 // - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop or strain: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
 //   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
@@ -812,10 +814,10 @@
         const barnCap = (s) => CONFIG.barn[has(s, 'barn')];
         const barnCount = (s) => sumOf(s.seeds) + sumOf(s.fertilisers) + CONFIG.placed.reduce((sum, id) => sum + spare(s, id), 0);
         const barnRoom = (s) => Math.max(0, barnCap(s) - barnCount(s));
-        const isUnlocked = (s, crop) => s.earned >= CROPS[crop].unlock;
+        const isUnlocked = (s, crop) => isOpen(s, crop);
         const hasSeed = (s, crop) => (s.seeds[crop] ?? 0) > 0;
-        /** Whether the Shop sells that fertiliser now: enough has been earned, and the upgrade it needs has been bought. */
-        const isOnSale = (s, fertiliser) => s.earned >= FERTILISERS[fertiliser].unlock && (!FERTILISERS[fertiliser].needs || has(s, FERTILISERS[fertiliser].needs) > 0);
+        /** Whether the Shop sells that fertiliser now: it has been unlocked, or the upgrade it needs has been bought. */
+        const isOnSale = (s, fertiliser) => isOpen(s, fertiliser) && (!FERTILISERS[fertiliser].needs || has(s, FERTILISERS[fertiliser].needs) > 0);
         const tasty = (s, crop) => s.tasty[crop] ?? 0; // how many of them in the silo are (Flavour Feed)
 
         /** The crop that sells for more that day, the same for everyone. */
@@ -884,6 +886,61 @@
 
         /** The price of the next one of that thing in the shop, or null when there are no more. */
         const cost = (s, id) => CONFIG.shop[id].costs[has(s, id)] ?? null;
+
+        /** The player has one more of that thing in the shop. */
+        function get(s, id) {
+            s.bought[id] = has(s, id) + 1;
+            s.milestones[id + s.bought[id]] ??= s.played; // not again after one was thrown out
+        }
+
+        // ----- Progress (CONFIG.chapters and CONFIG.tree, explained at HBHUB_FARM_CHAPTERS and HBHUB_FARM_TREE in farm.php). The
+        // game is in chapters, and each has tasks: once they're all done, the player can start the next one (the move
+        // "chapter"), which opens more of the tree. What's in the tree is unlocked for coins (the move "unlock"), after what
+        // it needs. Some of it is upgrades, which the player then has (s.bought), and the rest is what the Shop sells from
+        // then on (s.opened): seeds, fertiliser, drones, and things to put down on the farm. The tasks are counted from the rest
+        // of the game, so nothing about them is saved. After the last chapter, s.chapter is one more than there are, so
+        // a player who has done everything goes on in the next one that's added.
+
+        /** Whether the player can have that thing in the shop, crop, fertiliser, kind of drone...: it has been unlocked, or it isn't in the tree. Not for an upgrade, which isn't opened but bought (has()). */
+        const isOpen = (s, id) => isKey(s.opened, id) || !isKey(CONFIG.tree, id);
+
+        /** Whether that part of the tree is an upgrade, with a price for each level in the shop. */
+        const isUpgrade = (id) => CONFIG.tree[id].cost === undefined;
+
+        /** Whether that part of the tree has been unlocked, an upgrade by buying its first level. */
+        const isReached = (s, id) => (isUpgrade(id) ? has(s, id) > 0 : isKey(s.opened, id));
+
+        /** What unlocking that part of the tree costs, or an upgrade's next level. null when there's nothing more to get. */
+        function unlockCost(s, id) {
+            if (isUpgrade(id)) return cost(s, id);
+            return isKey(s.opened, id) ? null : CONFIG.tree[id].cost;
+        }
+
+        /** Why that part of the tree can't be unlocked now, or null when it can. */
+        function cantUnlock(s, id) {
+            const price = unlockCost(s, id);
+            if (price === null) return 'soldOut';
+            if (CONFIG.tree[id].chapter > s.chapter) return 'laterChapter';
+            if (!CONFIG.tree[id].needs.every((other) => isReached(s, other))) return 'needsOther';
+            return s.coins < price ? 'coins' : null;
+        }
+
+        /** How far the player is with a task (in CONFIG.chapters), which can be more than it takes. */
+        const taskCount = (s, { what, id }) => ({
+            picked: () => s.picked[id] ?? 0,
+            bought: () => has(s, id),
+            caught: () => s.caught,
+            drones: () => s.dronesMade,
+            jobs: () => sumOf(s.droneDone),
+            contracts: () => s.contracted.done,
+            traded: () => s.traded.sold,
+            research: () => sumOf(s.researched),
+            strains: () => s.strainsMade,
+            farms: () => s.owned.length,
+        })[what]();
+
+        /** Whether every task of the chapter the player is in is done. Never after the last chapter, where there are none. */
+        const isChapterDone = (s) => CONFIG.chapters[s.chapter - 1]?.tasks.every((task) => taskCount(s, task) >= task.count) ?? false;
 
         // ----- The market: the factories, the other farms and the prices. The numbers are explained at HBHUB_FARM_MARKET_MS
         // in farm.php
@@ -1009,14 +1066,14 @@
             s.roundAt += CONFIG.marketMs;
         }
 
-        // ----- Buying farms (the move "q"; the numbers are explained at HBHUB_FARM_BUYOUT_UNLOCK in farm.php). Once the
-        // player has earned buyoutUnlock in all, the other farms can be bought, each for the next of buyoutCosts, and s.owned
+        // ----- Buying farms (the move "q"; the numbers are explained at HBHUB_FARM_BUYOUT_COSTS in farm.php). Once the
+        // player has unlocked it under Progress (isBuyoutOpen()), the other farms can be bought, each for the next of buyoutCosts, and s.owned
         // has the ones that are. A bought farm goes on as before: it picks its crop and brings its loads to the factory that
         // pays the most, like the others. For each load the player gets commission ten-thousandths of what it sells for, in
         // marketRound(), so it stands still with the market. The coins count as earned, as they're the farm's harvest.
 
         const isFarmOwned = (s, n) => s.owned.some((one) => one.farm === n);
-        const isBuyoutOpen = (s) => s.earned >= CONFIG.buyoutUnlock;
+        const isBuyoutOpen = (s) => isOpen(s, 'buyout');
 
         /** The price of the next farm bought, or null when there are no more. */
         const buyoutCost = (s) => CONFIG.buyoutCosts[s.owned.length] ?? null;
@@ -1236,6 +1293,7 @@
             const isTasty = fed(tile, 'tasty') > 0 || roll(s.seed, s.harvests, SALT_TASTE, 100) < gene(tile, 'taste');
             if (hasWeeds(s, i, s.time)) count = Math.floor((count * CONFIG.weedyHarvest + roll(s.seed, s.harvests, SALT_WEEDY_HARVEST, 1000)) / 1000);
             s.harvests++;
+            s.picked[id] = (s.picked[id] ?? 0) + count;
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
             if (isTasty) s.tasty[id] = tasty(s, id) + count;
             if (contractNeeds(s, id) > 0) fillContract(s);
@@ -1523,13 +1581,13 @@
         }
 
         const droneCount = (s, kind) => s.drones.filter((drone) => drone.kind === kind).length;
-        const isDroneOnSale = (s, kind) => s.earned >= CONFIG.drones[kind].unlock;
+        const isDroneOnSale = (s, kind) => isOpen(s, kind);
 
         /** The price of the next drone of that kind, or null when there are no more. */
         const droneCost = (s, kind) => CONFIG.drones[kind].costs[droneCount(s, kind)] ?? null;
 
         const chargerCount = (s, kind) => s.chargers.filter((id) => id === kind).length;
-        const isChargerOnSale = (s, kind) => s.earned >= CONFIG.chargers[kind].unlock;
+        const isChargerOnSale = (s, kind) => isOpen(s, kind);
 
         /** The price of the next charging station of that kind, or null when there are no more. */
         const chargerCost = (s, kind) => CONFIG.chargers[kind].costs[chargerCount(s, kind)] ?? null;
@@ -1965,19 +2023,38 @@
                 return { coins: -fine };
             },
 
-            // ["b", id]: buy the next one of it in the shop. A sprinkler or scarecrow goes in the barn until it's put down, and
-            // the truck brings the first contracts to choose from
+            // ["b", id]: buy the next one of it in the shop: More Land, or something to put down, once that's unlocked. A
+            // sprinkler or scarecrow goes in the barn until it's put down
             b(s, id) {
-                const price = isKey(CONFIG.shop, id) ? cost(s, id) : null;
+                const price = isKey(CONFIG.shop, id) && isOpen(s, id) ? cost(s, id) : null;
                 if (price === null) return no('soldOut');
                 if (s.coins < price) return no('coins');
                 if (CONFIG.placed.includes(id) && barnRoom(s) < 1) return no('barnFull');
                 s.coins -= price;
-                s.bought[id] = has(s, id) + 1;
-                s.milestones[id + s.bought[id]] ??= s.played; // not again after one was thrown out
+                get(s, id);
                 if (id === 'land') openTiles(s);
+                return { coins: -price };
+            },
+
+            // ["unlock", id]: unlock that part of the tree, or get an upgrade's next level. The truck brings the first contracts
+            // to choose from
+            unlock(s, id) {
+                const why = isKey(CONFIG.tree, id) ? cantUnlock(s, id) : 'soldOut';
+                if (why) return no(why);
+                const price = unlockCost(s, id);
+                s.coins -= price;
+                if (isUpgrade(id)) get(s, id);
+                else s.opened[id] = s.played;
                 if (id === 'truck') newOffers(s);
                 return { coins: -price };
+            },
+
+            // ["chapter"]: start the next chapter, once this one's tasks are done
+            chapter(s) {
+                if (!isChapterDone(s)) return no('chapterNotDone');
+                s.chapter++;
+                s.milestones[`chapter${s.chapter}`] = s.played;
+                return {};
             },
         };
 
@@ -1990,6 +2067,7 @@
             const s = {
                 version: CONFIG.version, seed, time: now,
                 coins: 0, earned: 0, rest: 0,
+                chapter: 1, opened: {}, picked: {},
                 bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
@@ -2066,7 +2144,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin', 'unlock', 'chapter'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -2125,6 +2203,7 @@
             isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
+            isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
         };
     };
 })();

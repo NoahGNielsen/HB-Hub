@@ -1,5 +1,5 @@
 /* Growth out of hand (games/growth-out-of-hand/), the farming game: the farm on its canvas fills the page, and on top of it are the
-   coins, the weather and the goal, a button for the Shop and each place and popup down the sides, and the tools at the bottom, with the
+   coins, the weather and the goal, a button for the Shop, Progress and each place and popup down the sides, and the tools at the bottom, with the
    seeds over them while choosing one. Then the popups. Loaded after casino.css and games.css; farm.js fills it all in. The farm's own colours are in farmScene.js, and the
    icons' in assets/games/unit-01/icons.svg. */
 .casino.farm {
@@ -1086,7 +1086,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop and the DNA Lab have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress and the DNA Lab have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -1431,12 +1431,12 @@
   margin-bottom: 8px;
 }
 
-/* The DNA Lab: no awning, so the top has round corners too */
-.farm-lab .farm-window-body {
+/* The DNA Lab and Progress: no awning, so the top has round corners too */
+:is(.farm-lab, .farm-progress) .farm-window-body {
   border-radius: var(--radius);
 }
 
-.farm-lab .farm-shop-tabs {
+:is(.farm-lab, .farm-progress) .farm-shop-tabs {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -1635,6 +1635,228 @@
   font-weight: 400;
   text-align: right;
   opacity: 0.85;
+}
+
+/* Progress. First the chapter: what it's about beside its tasks */
+.farm-chapter {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 32px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.farm-chapter .farm-chapter-number {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--farm-growth);
+}
+
+.farm-chapter h3 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+  outline: none; /* it only has the focus so it's read out when a chapter starts */
+}
+
+.farm-tasks {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  list-style: none;
+}
+
+.farm-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-task .farm-bar {
+  grid-column: 1 / -1;
+}
+
+.farm-task.is-done .farm-task-count {
+  color: var(--farm-growth);
+}
+
+/* All the chapters, one under the other. The finished ones have their text too */
+.farm-chapters {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.farm-chapter-row {
+  padding: 10px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  font-size: 0.9rem;
+}
+
+.farm-chapter-title {
+  font-weight: 700;
+}
+
+.farm-chapter-story {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+}
+
+.farm-chapter-row.is-done .farm-tree-state {
+  color: var(--farm-growth);
+  opacity: 1;
+}
+
+/* The other tab is the tree: a part for each chapter, with a strip that has its name. The things stand in the same ten columns in all of
+   them, and the lines between them (drawBranches() in farm.js) are behind it all */
+.farm-tree {
+  position: relative;
+}
+
+.farm-branches {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+.farm-branches path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 25%, transparent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.farm-branches path.is-reached {
+  stroke: var(--farm-growth);
+}
+
+.farm-tree-chapter {
+  position: relative;
+}
+
+.farm-tree .farm-tree-title {
+  margin: 0;
+  padding: 6px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 10%, var(--secondary)); /* not see-through, as the lines go behind it */
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.farm-tree-state {
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.farm-tree-things {
+  margin: 0;
+  padding: 24px 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 24px 4px;
+  list-style: none;
+}
+
+.farm-thing {
+  width: 100%;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* In front of the lines, so not see-through either */
+.farm-thing .farm-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  padding: 8px;
+  border: 2px solid color-mix(in srgb, var(--text) 25%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 8%, var(--secondary));
+}
+
+.farm-thing-name,
+.farm-thing-state {
+  padding: 0 3px;
+  background: var(--secondary);
+}
+
+.farm-thing-state {
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.farm-thing.is-reached .farm-icon {
+  border-color: var(--farm-growth);
+}
+
+.farm-thing.is-reached .farm-thing-state {
+  color: var(--farm-growth);
+  opacity: 1;
+}
+
+.farm-thing.is-ready .farm-icon {
+  border-color: var(--accent);
+}
+
+.farm-thing.is-locked .farm-icon use {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.farm-thing:hover .farm-icon {
+  background: color-mix(in srgb, var(--text) 16%, var(--secondary));
+}
+
+.farm-thing[aria-pressed="true"] .farm-icon {
+  background: color-mix(in srgb, var(--accent) 25%, var(--secondary));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 80%, transparent);
+}
+
+/* The chosen one, in the same kind of foot as the DNA Lab's */
+.farm-progress-foot {
+  min-height: 72px; /* the same with one line of text as with two, so the tree over it doesn't move */
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
+}
+
+.farm-progress-icon .farm-icon {
+  width: 44px;
+  height: 44px;
+  display: block;
+}
+
+.farm-lab-foot .farm-progress-text {
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 /* The other popups. The padding is on the inside, so a click on the dialog itself is always outside it, which closes it. */
@@ -1909,6 +2131,23 @@
   }
 }
 
+/* Too narrow for the tree's ten columns: the things in a chapter are just after each other, and what one needs is said at the bottom */
+@media (max-width: 860px) {
+  .farm-branches {
+    display: none;
+  }
+
+  .farm-tree-things {
+    padding: 14px 0 20px;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 14px 4px;
+  }
+
+  .farm-tree-things li {
+    grid-area: auto !important; /* over the place farm.js gives it */
+  }
+}
+
 /* A phone on its side: the least there can be, on one row each */
 @media (max-height: 520px) {
   .casino.farm {
@@ -2111,6 +2350,20 @@
   }
 
   .farm-lab-foot .casino-btn {
+    grid-column: 1 / -1;
+  }
+
+  .farm-chapter {
+    padding: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-progress-foot {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .farm-progress-foot #farm-thing-why {
+    min-height: 1.4em; /* so nothing moves when it goes away */
     grid-column: 1 / -1;
   }
 
