@@ -120,6 +120,9 @@
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
     const GIANT_BOX = { left: -130, top: -110, width: 260, height: 175 }; // and a giant pumpkin's, around the middle of its 3x3
+    const TOWER_BOX = { left: -74, top: -86, width: 148, height: 128 }; // and a giant sprinkler's, around the middle of its 2x2
+    const TOWER_TOP = 82; // how high up its arms turn
+    const TOWER_ARMS = [[42, 194, 15], [26, 120, 8]]; // its long arms and its short ones across: how long they are, how far past the end they throw, and in how many drops
     const BARNS = [ // the barn before and after the Bigger Barn: its size in tiles, how high its walls, its roof over them and its door are, and where the windows are along its side
         { wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
         { wide: 1.55, long: 1.75, high: 48, roof: 36, door: 33, windows: [[0.16, 0.38], [0.62, 0.84]] },
@@ -418,6 +421,67 @@
         ctx.scale(3.4, 3.4);
         pumpkinFruit(p, c, 1, true);
         ctx.restore();
+    }
+
+    /**
+     * A giant sprinkler around 0, 0, the middle of its 2x2: a small water tower on wooden legs in a round stone basin. Not
+     * its arms and the rings in the basin, which move (see drawGiantSprinkler()).
+     */
+    function paintTower(ctx) {
+        const p = pen(ctx);
+        /** The side of something round that stands at 0, y, as seen from the front, from one angle to another: Math.PI is its left edge and 0 its right. */
+        const side = (colour, y, wide, deep, high, from = Math.PI, to = 0) => {
+            ctx.beginPath();
+            ctx.ellipse(0, y, wide, deep, 0, from, to, true);
+            ctx.ellipse(0, y - high, wide, deep, 0, to, from);
+            ctx.closePath();
+            ctx.fillStyle = colour;
+            ctx.fill();
+        };
+        p.blob(3, 5, 69, 34, COLOURS.shadow);
+
+        // The basin: its wall with the joints between the stones, the rim and the water
+        side(COLOURS.stone, 2, 64, 31, 9);
+        side(COLOURS.metalDark, 2, 64, 31, 9, 1.05);
+        for (let n = 1; n < 10; n++) {
+            const angle = n * Math.PI / 10;
+            const [x, y] = [Math.cos(angle) * 64, 2 + Math.sin(angle) * 31];
+            p.line(COLOURS.shadow, 1.4, [x, y - 1], [x, y - 8]);
+        }
+        p.blob(0, -7, 64, 31, COLOURS.metal);
+        p.blob(0, -7, 55, 25.5, COLOURS.metalDark);
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, -7, 55, 25.5, 0, 0, Math.PI * 2);
+        ctx.clip();
+        p.blob(0, -3, 55, 25.5, COLOURS.waterDark);
+        p.blob(-3, 0, 48, 21, COLOURS.water);
+        ctx.restore();
+
+        // The legs, the two at the back first, and the pipe up to the tank
+        p.blob(0, -4, 25, 10, COLOURS.waterDark);
+        for (const x of [-1, 1]) p.line(COLOURS.woodDark, 4, [x * 13, -13], [x * 11, -38]);
+        p.line(COLOURS.metalDark, 6, [0, -6], [0, -34]);
+        p.line(COLOURS.metal, 2.4, [-1.2, -6], [-1.2, -34]);
+        p.line(COLOURS.woodDark, 2.6, [-19, -7], [17, -24]);
+        p.line(COLOURS.woodDark, 2.6, [19, -7], [-17, -24]);
+        for (const x of [-1, 1]) {
+            p.line(COLOURS.woodDark, 5.4, [x * 20, -2], [x * 16, -32]);
+            p.line(COLOURS.woodLight, 2.4, [x * 20 - 0.9, -2], [x * 16 - 0.9, -32]);
+        }
+
+        // The tank, with a drop on the front, and the roof
+        side(COLOURS.android, -32, 24, 10, 28);
+        side(COLOURS.androidShade, -32, 24, 10, 28, 1.05);
+        side(COLOURS.androidDark, -32, 24, 10, 3);
+        p.blob(-3, -32, 4.6, 4.6, COLOURS.waterDark);
+        p.shape(COLOURS.waterDark, [-7.2, -34], [-3, -42.5], [1.2, -34]);
+        p.blob(-4.6, -31.6, 1.3, 1.6, COLOURS.waterLight);
+        p.blob(0, -59, 27, 11.5, COLOURS.band);
+        p.shape(COLOURS.light, [-27, -60], [0, -77], [27, -60]);
+        p.blob(0, -60, 27, 11, COLOURS.light);
+        p.shape(COLOURS.band, [0, -77], [27, -60], [22, -53.6], [12, -50.2]);
+        p.line(COLOURS.metalDark, 6, [0, -74], [0, -TOWER_TOP]);
     }
 
     globalThis.hbHubFarmScene = (canvas, R, CONFIG) => {
@@ -1156,50 +1220,65 @@
             ctx.globalAlpha = 1;
         }
 
-        const giantTurn = (now, still) => (still ? 0.6 : now / 900 % (Math.PI * 2)); // which way a giant sprinkler's arms point
+        const giantTurn = (now, still) => (still ? 0.6 : now / 900 % (Math.PI * 2)); // which way a giant sprinkler's long arms point
 
         /**
-         * A giant sprinkler, on a pad over its 2x2 tiles, with x, y in the middle of them. Its water is drawn on its own
+         * A giant sprinkler, on its 2x2 tiles, with x, y in the middle of them. Its water is drawn on its own
          * (drawGiantWater()), over the crops in front of it.
          */
         function drawGiantSprinkler(x, y, now, still) {
-            if (isDrone()) {
-                fillDiamond(x, y, 1.4, COLOURS.metal);
-                p.blob(x, y, 20, 14, COLOURS.water);
+            if (isDrone()) { // the basin and the roof
+                p.blob(x, y, 64, 32, COLOURS.metal);
+                p.blob(x, y, 52, 25, COLOURS.water);
+                p.blob(x, y - 6, 27, 16, COLOURS.light);
                 return;
             }
-            fillDiamond(x, y + 5, 1.62, COLOURS.shadow);
-            fillDiamond(x, y + 4, 1.56, COLOURS.metalDark);
-            fillDiamond(x, y, 1.56, COLOURS.metal);
-            p.blob(x, y + 2, 30, 13, COLOURS.shadow);
-            const top = y - 66;
-            for (const [dx, dy] of [[0, -14], [-32, 0], [32, 0], [0, 15]]) p.line(COLOURS.metalDark, 5, [x, y - 32], [x + dx, y + dy]);
-            p.line(COLOURS.metalDark, 13, [x, y - 24], [x, top + 4]);
-            p.line(COLOURS.metal, 6, [x - 2, y - 24], [x - 2, top + 4]);
-            p.line(COLOURS.waterDark, 15, [x, y - 40], [x, y - 46]);
+            copyPicture(ctx, lens, pictureOf('tower', TOWER_BOX, paintTower), TOWER_BOX, x, y);
+            for (const [aside, down, wait] of [[-36, -3, 0], [35, -2, 0.55], [2, 9, 0.3]]) { // rings where it drips in the basin
+                const part = still ? 0.5 : (now / 1700 + wait) % 1;
+                ctx.globalAlpha = 1 - part;
+                ctx.strokeStyle = COLOURS.waterLight;
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.ellipse(x + aside, y + down, 2 + part * 8, 1 + part * 3.6, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            const top = y - TOWER_TOP;
             const turn = giantTurn(now, still);
-            const [armX, armY] = [Math.cos(turn) * 36, Math.sin(turn) * 17];
-            p.line(COLOURS.metalDark, 9, [x - armX, top - armY + 1.5], [x + armX, top + armY + 1.5]);
-            p.line(COLOURS.metal, 6, [x - armX, top - armY], [x + armX, top + armY]);
-            p.blob(x, top - 2, 9, 7.5, COLOURS.light);
+            const ends = TOWER_ARMS.flatMap(([long], n) => [0, Math.PI].map((end) => turn + end + n * Math.PI / 2).map((angle) => [Math.cos(angle) * long, Math.sin(angle) * long * 0.48]));
+            for (const [aside, down] of ends.sort((one, other) => one[1] - other[1])) { // from the back to the front
+                p.line(COLOURS.metalDark, 6.5, [x, top + 1.5], [x + aside, top + down + 1.5]);
+                p.line(COLOURS.metal, 4, [x, top], [x + aside, top + down]);
+                p.blob(x + aside, top + down, 4.2, 4.2, COLOURS.waterDark);
+            }
+            p.blob(x, top, 7.5, 6, COLOURS.metalDark);
+            p.blob(x, top - 2, 7, 5.6, COLOURS.light);
         }
 
-        /** The water from its two arms, thrown about as far as it reaches. */
+        /** The water from its arms: the long ones throw it about as far as it reaches, the short ones on the tiles close by. */
         function drawGiantWater(x, y, now, still) {
             if (isDrone()) return;
             const turn = giantTurn(now, still);
-            ctx.globalAlpha = 0.85;
-            for (const end of [0, Math.PI]) {
-                for (const [reach, drops] of [[200, 15], [110, 8]]) { // the long arc, and a short one for the tiles close by
+            TOWER_ARMS.forEach(([long, reach, drops], across) => {
+                for (const end of [0, Math.PI]) {
+                    const from = turn + end + across * Math.PI / 2;
+                    ctx.globalAlpha = 0.85;
                     for (let n = 1; n <= drops; n++) { // trailing behind the arms, as on the small one
                         const part = n / drops;
-                        const angle = turn + end - part * 0.6;
-                        const far = 36 + part * reach;
-                        const up = 66 * (1 - part * part) + 60 * part * (1 - part);
+                        const angle = from - part * 0.6;
+                        const far = long + part * reach;
+                        const up = TOWER_TOP * (1 - part * part) + 60 * part * (1 - part);
                         p.blob(x + Math.cos(angle) * far, y - up + Math.sin(angle) * far * 0.48, 4 - part * 1.6, 4 - part * 1.6, COLOURS.water);
                     }
+                    ctx.globalAlpha = 0.6; // and a splash where it lands
+                    ctx.strokeStyle = COLOURS.waterLight;
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.ellipse(x + Math.cos(from - 0.6) * (long + reach), y + Math.sin(from - 0.6) * (long + reach) * 0.48, 9, 4.2, 0, 0, Math.PI * 2);
+                    ctx.stroke();
                 }
-            }
+            });
             ctx.globalAlpha = 1;
         }
 
@@ -1260,11 +1339,13 @@
                 p.line(COLOURS.metalDark, 5, [0, 2], [0, 14]);
                 p.line(COLOURS.metal, 4, [-7, 2], [7, 2]);
                 p.blob(0, 1, 3, 2.6, COLOURS.light);
-            } else if (tool === 'giantSprinkler') {
-                p.line(COLOURS.metalDark, 7, [0, -8], [0, 18]);
-                p.line(COLOURS.waterDark, 8, [0, 4], [0, 7]);
-                p.line(COLOURS.metal, 5, [-12, -9], [12, -9]);
-                p.blob(0, -10, 4.4, 3.8, COLOURS.light);
+            } else if (tool === 'giantSprinkler') { // its tank, with the roof and the arms
+                for (const side of [-1, 1]) p.line(COLOURS.woodDark, 2.6, [side * 5, 8], [side * 7, 19]);
+                p.box(COLOURS.android, -8, -3, 16, 13, 3);
+                p.box(COLOURS.waterDark, -8, 2, 16, 3.4, 0);
+                p.shape(COLOURS.light, [-10, -2], [0, -9], [10, -2]);
+                p.line(COLOURS.metal, 3, [-10, -11], [10, -11]);
+                p.blob(0, -11, 2.8, 2.5, COLOURS.light);
             } else if (tool === 'scarecrow') { // its post, with the shirt and the head on top
                 p.line(COLOURS.woodDark, 3, [0, -6], [0, 20]);
                 p.line(COLOURS.woodDark, 2.4, [-8, -2], [8, -2]);
