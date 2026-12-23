@@ -60,6 +60,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="shop" data-farm-hint="shop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('shop') ?> Shop</button>
                     <!-- The chapters and the tree with everything there is to unlock. The bar is how many of the chapter's tasks are done -->
                     <button type="button" class="farm-tile" data-farm-open="progress" data-farm-hint="progress" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('progress') ?> Progress <span class="farm-tile-count" data-farm-progress-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-progress-fill></span></span></button>
+                    <!-- Once the DNA Lab is unlocked under Progress (renderLab() in farm.js) -->
+                    <button type="button" class="farm-tile" data-farm-open="lab" data-farm-hint="lab" data-farm-lab-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('lab') ?> DNA Lab</button>
                 </div>
                 <div class="farm-menu" role="group" aria-label="Your farm">
                     <button type="button" class="farm-tile" data-farm-open="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
@@ -70,8 +72,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('trader') ?> Auto Trader</button>
                     <!-- Once the Truck is unlocked under Progress (renderContracts() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts</button>
-                    <!-- Once the DNA Lab is unlocked under Progress (renderLab() in farm.js) -->
-                    <button type="button" class="farm-tile" data-farm-open="lab" data-farm-hint="lab" data-farm-lab-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('lab') ?> DNA Lab</button>
                     <!-- Once buying the other farms is unlocked under Progress (renderBuyout() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('greenAcres') ?> Farms</button>
                     <!-- Once there's a drone (renderDrones() in farm.js) -->

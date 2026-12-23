@@ -175,7 +175,7 @@
   background: var(--casino-down);
 }
 
-/* The two sides: the Shop's button on the left, one for each place and what the Shop opens on the right, both halfway down,
+/* The two sides: the Shop, Progress and the DNA Lab on the left, one for each place and what's opened later on the right, both halfway down,
    and for the game itself (Stats, Settings, How to play) in the bottom left corner. Each is one panel with a thin line between
    its buttons, and scrolls when it doesn't fit. More of the farm shows through them, and the zoom buttons, than the rest */
 .farm-menus {
@@ -215,6 +215,13 @@
   align-self: end;
   max-height: 100%;
   margin-block: 0;
+}
+
+/* Just under the coins when there's little height, or it reaches down over the one in the corner */
+@media (min-width: 861px) and (min-height: 521px) and (max-height: 600px) {
+  .farm-menu:first-child {
+    align-self: start;
+  }
 }
 
 /* Its picture, and its name beside it */

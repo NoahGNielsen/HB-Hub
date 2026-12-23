@@ -1285,7 +1285,7 @@
         find(`${name}-barn-fill`).classList.toggle('is-full', count >= cap);
     }
 
-    // ----- The DNA Lab ('lab' in the shop, see "The DNA Lab" in farmRules.js): its button by the Market shows once it's bought.
+    // ----- The DNA Lab ('lab' in the shop, see "The DNA Lab" in farmRules.js): its button by the Shop shows once it's bought.
     // Its popup looks like the Shop, with two tabs. Strains: first the player's strains with their seeds for sale (the one being
     // made says how long that takes instead), and then a new one is made: a crop, and a level for each gene, up to what's
     // researched. What it uses, how risky it is, what a seed costs, and what making it costs and how long it takes is at the
@@ -2857,7 +2857,7 @@
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         purgeTank: ['Purge Tank: buy Purge Powder in the Shop, under Fertiliser. Your Fertiliser Drones put it on a tile as soon as it gets sick, and a Tiller Drone can clear what wilts from it.', 'purgePowder'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
-        lab: ['DNA Lab: open it by the Market. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
+        lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
         trader: ['Auto Trader: open it by the Market to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'trader'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
