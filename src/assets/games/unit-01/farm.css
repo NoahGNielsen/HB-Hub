@@ -2139,11 +2139,6 @@
     grid-column: 1 / -1;
   }
 
-  /* A taken contract's row has two buttons, Deliver and Break */
-  .farm-contract-packs {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .farm-packs.farm-trader-keep {
     display: flex;
   }

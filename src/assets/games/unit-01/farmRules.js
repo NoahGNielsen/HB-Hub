@@ -1047,9 +1047,8 @@
             let did = false;
             if (s.sellAt !== null) {
                 for (const id of CROP_IDS) {
-                    const spare = (s.silo[id] ?? 0) - contractNeeds(s, id); // what the contract still needs stays
-                    if (spare < 1) continue;
-                    const [coins, count] = sale(s, id, spare, s.time, s.sellAt * 10000);
+                    if (!s.silo[id]) continue;
+                    const [coins, count] = sale(s, id, s.silo[id], s.time, s.sellAt * 10000);
                     if (count === 0) continue;
                     sold(s, id, count, coins);
                     s.traded.sold += count;
@@ -1079,11 +1078,13 @@
         // until the player takes one of them (the move "a"): it becomes s.contract, with {got, until} more: {crop: how many
         // have been delivered} and the round of the market it runs out at, the others are gone, and contractUpfront of its
         // coins are paid at once.
-        // The player delivers from the silo (the move "y"), as much as there is, so it can be filled bit by bit, and the
-        // rest is paid once got is all of wants. Breaking it (the move "n") costs contractFine, and one that runs out only
+        // What the silo has of what it asks for goes straight into it when it's taken, and so does what the player and the
+        // drones harvest from then on (reap()), until it has enough: only the rest goes in the silo, so a full one doesn't
+        // stop those harvests (canStore()). The silo never has a crop the contract still needs. The rest of the coins are
+        // paid once got is all of wants (fillContract()). Breaking it (the move "n") costs contractFine, and one that runs out only
         // has to pay back the upfront part. Either way what was delivered is gone. After it's over, s.offersAt is the round
         // the next offers come at. That's looked at after each round of the market, before the Auto Trader, so it all
-        // stands still with the market. The Auto Trader doesn't sell what the contract still needs. s.contracted counts
+        // stands still with the market. s.contracted counts
         // them: {made, done, missed, broken, got: coins from the done ones, fines: coins paid for the broken ones}, where
         // made is how many have been drawn, which a new one's luck is worked out from.
         //
@@ -1192,8 +1193,37 @@
         const contractNeeds = (s, crop) => (s.contract && isKey(s.contract.wants, crop) ? s.contract.wants[crop] - s.contract.got[crop] : 0);
 
         /**
-         * Takes the crop on ripe tile i into the silo, and gives back how many it gave. times: how many times as many it
-         * gives (a giant pumpkin's tiles), before its genes add to it (see "The DNA Lab"), and being stunted and the weeds take
+         * Moves what the silo has of what the contract still needs into it, the plain crops before the tasty ones, and gives
+         * back {crop: how many}. When that was the last of it, the contract pays the rest and is over.
+         */
+        function fillContract(s) {
+            const { contract } = s;
+            const gave = {};
+            for (const id of Object.keys(contract.wants)) {
+                const count = Math.min(contractNeeds(s, id), s.silo[id] ?? 0);
+                if (count < 1) continue;
+                s.silo[id] -= count;
+                if (tasty(s, id) > s.silo[id]) s.tasty[id] = s.silo[id];
+                contract.got[id] += count;
+                gave[id] = count;
+            }
+            if (Object.keys(contract.wants).every((id) => contract.got[id] === contract.wants[id])) {
+                earn(s, contract.pays);
+                s.coins -= contractUpfront(contract); // paid when it was taken
+                s.contracted.done++;
+                s.contracted.got += contract.pays;
+                addReputation(s, contract.factory, CONFIG.reputationStep);
+                contractOver(s);
+            }
+            return gave;
+        }
+
+        /** Whether there's somewhere to put a harvest of the crop: room in the silo, or a contract that still needs it. */
+        const canStore = (s, crop, room = siloCount(s) < siloCap(s)) => room || contractNeeds(s, crop) > 0;
+
+        /**
+         * Takes the crop on ripe tile i into the contract, as far as that needs it, and the rest into the silo, and gives back
+         * how many it gave. times: how many times as many it gives (a giant pumpkin's tiles), before its genes add to it (see "The DNA Lab"), and being stunted and the weeds take
          * their part. The combo is the player's, so it's in the move.
          */
         function reap(s, i, times = 1) {
@@ -1208,6 +1238,7 @@
             s.harvests++;
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
             if (isTasty) s.tasty[id] = tasty(s, id) + count;
+            if (contractNeeds(s, id) > 0) fillContract(s);
             harvested(s, i);
             return count;
         }
@@ -1243,7 +1274,7 @@
 
         // ----- Drones (CONFIG.drones). Each one looks for work every `every` ms of its kind: from the tile it's on, through
         // the tiles in order, it does the first of its jobs that a tile needs: harvest a ripe crop ("h", not a golden one,
-        // and only with room in the silo), till grass ("t"), plant tilled soil with the crop the plan has for it, or else the one the player last
+        // and only with room in the silo or a contract that needs it), till grass ("t"), plant tilled soil with the crop the plan has for it, or else the one the player last
         // planted there ("p", with the player's seeds), pull weeds ("x"), put the plan's fertiliser, or else the one the player
         // last put there, on a tile once it has none ("f", with the player's fertiliser, on tilled soil or a crop that isn't ripe yet), or water
         // a growing crop that's dry ("w"). They work in their shift: up to droneShiftMs after the player's last move.
@@ -1290,7 +1321,7 @@
          * goes through thousands of tiles for each job.
          */
         function droneSkips(s, tile, job, room) {
-            if (job === 'h') return tile.crop === null || !room;
+            if (job === 'h') return tile.crop === null || !canStore(s, tile.crop, room);
             if (job === 't') return tile.tilled && !isWilted(tile);
             if (job === 'p') return tile.crop !== null || !tile.tilled || cropFor(tile) === null || !hasSeed(s, cropFor(tile));
             if (job === 'x') return !weedsDue(tile);
@@ -1308,7 +1339,7 @@
         /**
          * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f", "w" or "k"), or
          * else the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming
-         * up, the golden crop on it or its giant fading, Purge Powder being done), Infinity for never. room: whether the silo has room for a harvest.
+         * up, the golden crop on it or its giant fading, Purge Powder being done), Infinity for never. room: whether the silo has room for a harvest (canStore()).
          * look: lookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f. A wilted crop is only
          * work for the drones that clear them (`clears`), and a sick tile only for the ones that can purge it (k).
          */
@@ -1325,7 +1356,7 @@
                 }
                 return Infinity;
             }
-            const picks = room && jobs.includes('h');
+            const picks = jobs.includes('h') && canStore(s, tile.crop, room);
             const feeds = jobs.includes('f') && canRefeed(s, tile);
             const waters = jobs.includes('w');
             const weeds = weedsDue(tile);
@@ -1587,15 +1618,15 @@
             },
 
             // ["h", tile]: harvest it, or all of its giant pumpkin, and catch the golden crop if it's there. A full silo stops
-            // the harvest, not the catch. A giant is one harvest for the combo
+            // the harvest, but not the catch, or a crop the contract needs. A giant is one harvest for the combo
             h(s, i) {
                 const tile = s.tiles[i];
                 if (!tile || !isReady(s, i, s.time)) return no('notRipe');
                 const giant = giantOf(s, i);
                 const golden = s.golden && (giant ?? [i]).includes(s.golden.tile) ? catchGolden(s) : null;
-                if (siloCount(s) >= siloCap(s)) return golden ? { golden } : no('siloFull');
-
                 const id = tile.crop;
+                if (!canStore(s, id)) return golden ? { golden } : no('siloFull');
+
                 const weedy = (giant ?? [i]).some((n) => hasWeeds(s, n, s.time));
                 const { tiles, count } = gather(s, i);
                 s.combo.count = s.time < s.combo.until ? s.combo.count + 1 : 0;
@@ -1911,40 +1942,14 @@
             },
 
             // ["a", number]: take that one of the offers. The upfront part is paid now, but only counts as earned once the
-            // contract is done. The other offers are gone
+            // contract is done. What the silo has for it goes in right away, which can be all of it. The other offers are gone
             a(s, n) {
                 const offer = Number.isInteger(n) ? s.offers[n] : undefined;
                 if (!offer) return no('noOffer');
                 s.contract = { ...offer, got: Object.fromEntries(Object.keys(offer.wants).map((id) => [id, 0])), until: s.rounds + offer.rounds };
                 s.offers = [];
                 s.coins += contractUpfront(offer);
-                return { coins: contractUpfront(offer) };
-            },
-
-            // ["y"]: deliver what the silo has of what the contract still needs, the plain crops before the tasty ones.
-            // When that was the last of it, the contract pays the rest
-            y(s) {
-                const { contract } = s;
-                if (!contract) return no('noContract');
-                const gave = {};
-                for (const [id, wants] of Object.entries(contract.wants)) {
-                    const count = Math.min(wants - contract.got[id], s.silo[id] ?? 0);
-                    if (count < 1) continue;
-                    s.silo[id] -= count;
-                    if (tasty(s, id) > s.silo[id]) s.tasty[id] = s.silo[id];
-                    contract.got[id] += count;
-                    gave[id] = count;
-                }
-                if (!Object.keys(gave).length) return no('nothingToDeliver');
-                const isDone = Object.keys(contract.wants).every((id) => contract.got[id] === contract.wants[id]);
-                if (!isDone) return { gave, isDone, coins: 0 };
-                earn(s, contract.pays);
-                s.coins -= contractUpfront(contract); // paid when it was taken
-                s.contracted.done++;
-                s.contracted.got += contract.pays;
-                addReputation(s, contract.factory, CONFIG.reputationStep);
-                contractOver(s);
-                return { gave, isDone, coins: contract.pays - contractUpfront(contract) };
+                return { coins: contractUpfront(offer), gave: fillContract(s) };
             },
 
             // ["n"]: break the contract, for the fine. What was delivered for it is gone
@@ -2061,7 +2066,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'research', 'lab', 'bin'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off

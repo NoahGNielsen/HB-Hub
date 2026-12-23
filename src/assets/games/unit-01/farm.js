@@ -183,7 +183,6 @@
         noOffer: 'That contract is gone.',
         noContract: 'That contract is gone. New ones come in a few minutes.',
         noDrone: 'That drone is gone.',
-        nothingToDeliver: 'Your silo has none of what the contract still needs.',
         cantBuyFarm: 'That farm is yours already.',
     };
 
@@ -2085,14 +2084,14 @@
 
     // Contracts ('truck' in the shop, see "Contracts" in farmRules.js): its button by the Market shows once the truck is
     // bought. Its popup has a list of rows like Your drones' upgrades: one for each contract to choose from, with a Take button, or only
-    // the one the player took, with how much is in, how long it has left, and Deliver and Break. While there are neither, it
+    // the one the player took, with how much is in, how long it has left, and Break: the crops go in by themselves. While there are neither, it
     // has one that says when the next ones come. Under it, a row for each factory with its reputation (see "Reputation" in
     // farmRules.js): a bar, what it does to its contracts and when it falls. Only written while the popup is open
 
-    const CONTRACT_BUTTONS = { offer: [['a', 'Take']], taken: [['y', 'Deliver'], ['n', 'Break']], wait: [] }; // [move, label] in each kind of row
+    const CONTRACT_BUTTONS = { offer: [['a', 'Take']], taken: [['n', 'Break']], wait: [] }; // [move, label] in each kind of row
 
-    let missedBefore = null; // how many contracts had run out the last time render() looked, to tell when one does
-    let lastFactory = null; // the factory of the contract render() last saw, to name it when it has run out
+    let contractedBefore = null; // state.contracted the last time render() looked, to tell when a contract is done or has run out
+    let lastContract = null; // the contract render() last saw, or that was just taken, to tell about it when it's over
 
     /** When the market's round number `round` is, as far as can be told now: null while the market stands still. */
     function roundTime(round, now) {
@@ -2111,8 +2110,9 @@
     /** What a contract from factory n running out did to its reputation, for the messages, or nothing when it isn't known. */
     const ranOut = (n) => (n === null || n === undefined ? '' : ` Your reputation with ${CONFIG.factories[n].name} is ${percentDown(R.reputation(state, n))} now.`);
 
-    /** Whether the silo has anything that contract still needs. */
-    const canDeliver = ({ wants, got }) => Object.keys(wants).some((id) => got[id] < wants[id] && state.silo[id] > 0);
+    /** What a done contract paid at the end and did to the reputation, for the messages: "The contract from ... is done! ..." */
+    const doneText = (contract) => `${contract ? `The contract from ${CONFIG.factories[contract.factory].name}` : 'Your contract'} is done!`
+        + (contract ? ` You got the last ${plural(contract.pays - R.contractUpfront(contract), 'coin')}, and your reputation there is ${percentDown(R.reputation(state, contract.factory))} now.` : '');
 
     function contractMove(kind, n) {
         const contract = kind === 'a' ? state.offers[n] : state.contract;
@@ -2120,14 +2120,12 @@
         const name = CONFIG.factories[contract.factory].name; // as the Market's tables call them
         if (kind === 'n' && !confirm(`Break the contract from ${name}? It costs a fine of ${plural(R.contractFine(contract), 'coin')} and takes ${percentDown(CONFIG.reputationLoss)} off your reputation there, and what you delivered is gone.`)) return;
         const result = act(...(kind === 'a' ? [kind, n] : [kind]));
-        const known = () => percentDown(R.reputation(state, contract.factory)); // after the move
-        if (result && kind === 'a') say(`You took the contract from ${name} and got ${plural(result.coins, 'coin')} upfront.`);
-        if (result && kind === 'n') say(`You broke the contract from ${name} and paid a fine of ${plural(-result.coins, 'coin')}. Your reputation there fell to ${known()}. New ones come in a few minutes.`);
-        if (result && kind === 'y') {
+        if (result && kind === 'a') {
+            lastContract = contract; // it can be done already, from what was in the silo
             const gave = LIST.format(Object.keys(CROPS).filter((id) => result.gave[id]).map((id) => `${number(result.gave[id])} ${CROPS[id].name.toLowerCase()}`));
-            if (result.isDone) say(`The contract from ${name} is done! You got the last ${plural(result.coins, 'coin')}, and your reputation there is ${known()} now.`);
-            else say(`You delivered ${gave} to ${name}.`);
+            say(`You took the contract from ${name} and got ${plural(result.coins, 'coin')} upfront. ${gave ? `${gave} went in from your silo.` : 'What you harvest for it goes straight in.'}`);
         }
+        if (result && kind === 'n') say(`You broke the contract from ${name} and paid a fine of ${plural(-result.coins, 'coin')}. Your reputation there fell to ${percentDown(R.reputation(state, contract.factory))}. New ones come in a few minutes.`);
         render();
     }
 
@@ -2138,7 +2136,7 @@
         row.append(icon(kind === 'wait' ? 'truck' : CONFIG.factories[factory].icon), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
         row.classList.toggle('is-locked', kind === 'wait');
         if (!CONTRACT_BUTTONS[kind].length) return row;
-        const packs = make('div', '', 'farm-packs farm-contract-packs');
+        const packs = make('div', '', 'farm-packs');
         for (const [move, label] of CONTRACT_BUTTONS[kind]) {
             const button = make('button', label, 'casino-btn');
             button.type = 'button';
@@ -2169,9 +2167,7 @@
             'farm-pack-own': `Pays ${plural(contract.pays - R.contractUpfront(contract), 'coin')} more`,
             'farm-item-text': `${contractText(contract)} · ${at === null ? 'waits with the market' : `${duration(at - now)} left`} · ${plural(fine, 'coin')} to break`,
         });
-        const [deliver, stop] = row.querySelectorAll('button');
-        deliver.disabled = !canDeliver(contract);
-        deliver.setAttribute('aria-label', `Deliver to ${name}`);
+        const stop = row.querySelector('button');
         stop.disabled = state.coins < fine;
         stop.setAttribute('aria-label', `Break the contract from ${name} for a fine of ${plural(fine, 'coin')}`);
     }
@@ -2222,9 +2218,10 @@
         const hasTruck = R.has(state, 'truck') > 0;
         find('contracts-open').hidden = !hasTruck;
         const { done, missed, broken, got, fines } = state.contracted;
-        if (missedBefore !== null && missed > missedBefore) toast(`Your contract ran out, and what you got upfront was paid back.${ranOut(lastFactory)}`);
-        missedBefore = missed;
-        lastFactory = state.contract?.factory ?? lastFactory;
+        if (contractedBefore && done > contractedBefore.done) toast(doneText(lastContract));
+        if (contractedBefore && missed > contractedBefore.missed) toast(`Your contract ran out, and what you got upfront was paid back.${ranOut(lastContract?.factory)}`);
+        contractedBefore = { done, missed };
+        lastContract = state.contract ?? lastContract;
         if (!find('contracts').closest('dialog').open || !hasTruck) return;
         const now = clock();
         const { offers, contract } = state;
@@ -3149,15 +3146,15 @@
         requestAnimationFrame(frame);
     }
 
-    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, what the farms paid, whether the contract ran out, and what's waiting. */
+    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, what the farms paid, whether the contract was done or ran out, and what's waiting. */
     function welcomeBack() {
         const now = clock();
         const away = now - state.lastAction;
         const before = { ...state.droneDone };
         const traded = { ...state.traded };
-        const { missed } = state.contracted;
+        const { done, missed } = state.contracted;
         const failedBefore = R.sumOf(state.failures);
-        const factory = state.contract?.factory;
+        const { contract } = state;
         const paidBefore = state.owned.reduce((sum, one) => sum + one.got, 0);
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
@@ -3171,7 +3168,8 @@
         const farms = paid ? ` Your farms paid you ${plural(paid, 'coin')}.` : '';
         const failed = R.sumOf(state.failures) - failedBefore;
         const failures = failed ? ` ${plural(failed, 'modified crop')} failed.` : '';
-        const contracts = state.contracted.missed > missed ? ` Your contract ran out, and what you got upfront was paid back.${ranOut(factory)}` : '';
+        let contracts = state.contracted.missed > missed ? ` Your contract ran out, and what you got upfront was paid back.${ranOut(contract?.factory)}` : '';
+        if (state.contracted.done > done) contracts = ` ${doneText(contract)}`;
         const ripe = state.tiles.filter((tile, i) => tile && R.isReady(state, i, now)).length;
         const growing = state.tiles.filter((tile) => tile && tile.crop !== null && !R.isDead(tile)).length - ripe;
         const sick = state.tiles.filter((tile) => tile?.sick).length;

@@ -412,7 +412,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     The factories order crops from you here, and pay at least <?= intdiv(HBHUB_FARM_CONTRACT_PAY, 10) ?>% of their
                     usual price for them, whatever the market pays. Choose one of <?= HBHUB_FARM_CONTRACT_OFFERS ?> contracts. You get
                     <?= intdiv(HBHUB_FARM_CONTRACT_UPFRONT, 10) ?>% of the money upfront, and the rest once all of it is
-                    delivered from your silo, a bit at a time if you want.
+                    in. What your silo has for it goes in right away, and so does what you and your drones harvest for it, also
+                    when the silo is full.
                 </p>
                 <p>
                     You have one contract at a time, for <?= HBHUB_FARM_CONTRACT_ROUNDS ?> minutes or more. Breaking it costs a fine of
@@ -432,7 +433,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </p>
                 <p>
                     Like the market, contracts stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
-                    move. The Auto Trader doesn't sell what yours still needs.
+                    move.
                 </p>
                 <p class="farm-popup-coins">In the silo: <span data-farm-contracts-silo></span></p>
                 <h3 class="farm-market-title" data-farm-contracts-title></h3>

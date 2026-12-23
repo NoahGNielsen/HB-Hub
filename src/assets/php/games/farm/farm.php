@@ -325,7 +325,8 @@ const HBHUB_FARM_TRADER_PERCENT_MOST = 1000; // the highest sellAt
 // contract asks for 1 to CONTRACT_KINDS of the crops that factory uses, only ones the player can plant and that are ripe
 // within CONTRACT_GROW_MOST, and of each as many as CONTRACT_TILES thousandths of the farm's tiles give ([least, most], a
 // crop's middle count for each tile). It pays CONTRACT_PAY thousandths of their usual price, and the market's price
-// doesn't count: CONTRACT_UPFRONT thousandths of that when it's taken, and the rest once all of it is delivered. Breaking
+// doesn't count: CONTRACT_UPFRONT thousandths of that when it's taken, and the rest once all of it is in. What's in the
+// silo for it and what's harvested for it goes in by itself (the owner's idea). Breaking
 // it costs a fine of CONTRACT_FINE thousandths of what it pays in all, and the upfront part is kept. It lasts
 // CONTRACT_ROUNDS rounds of the market, and one that runs out costs no fine, but the upfront part is paid back. The next
 // offers come CONTRACT_WAIT ([fewest, most]) rounds after it's done, missed or broken. Counted in rounds, it all stands
@@ -2310,11 +2311,10 @@ function hbHubFarmTrade(array &$state): void
     $did = false;
     if ($state['sellAt'] !== null) {
         foreach (array_keys(HBHUB_FARM_CROPS) as $id) {
-            $spare = ($state['silo'][$id] ?? 0) - hbHubFarmContractNeeds($state, $id); // what the contract still needs stays
-            if ($spare < 1) {
+            if (($state['silo'][$id] ?? 0) < 1) {
                 continue;
             }
-            [$coins, $count] = hbHubFarmSale($state, $id, $spare, $state['time'], $state['sellAt'] * 10000);
+            [$coins, $count] = hbHubFarmSale($state, $id, $state['silo'][$id], $state['time'], $state['sellAt'] * 10000);
             if ($count > 0) {
                 hbHubFarmSold($state, $id, $count, $coins);
                 $state['traded']['sold'] += $count;
@@ -2487,9 +2487,46 @@ function hbHubFarmContractNeeds(array $state, string $crop): int
 }
 
 /**
- * Takes the crop on ripe tile $i into the silo, and gives back how many it gave. $times: how many times as many it gives
- * (a giant pumpkin's tiles), before its genes add to it (see "The DNA Lab"), and being stunted and the weeds take their
- * part. The combo is the player's, so it's in hbHubFarmMoveHarvest().
+ * Moves what the silo has of what the contract still needs into it, the plain crops before the tasty ones. When that was
+ * the last of it, the contract pays the rest and is over.
+ */
+function hbHubFarmFillContract(array &$state): void
+{
+    foreach (array_keys($state['contract']['wants']) as $id) {
+        $count = min(hbHubFarmContractNeeds($state, $id), $state['silo'][$id] ?? 0);
+        if ($count < 1) {
+            continue;
+        }
+        $state['silo'][$id] -= $count;
+        if (hbHubFarmTasty($state, $id) > $state['silo'][$id]) {
+            $state['tasty'][$id] = $state['silo'][$id];
+        }
+        $state['contract']['got'][$id] += $count;
+    }
+    $contract = $state['contract'];
+    if ($contract['got'] == $contract['wants']) { // in any order
+        hbHubFarmEarn($state, $contract['pays']);
+        $state['coins'] -= hbHubFarmContractUpfront($contract); // paid when it was taken
+        $state['contracted']['done']++;
+        $state['contracted']['got'] += $contract['pays'];
+        hbHubFarmReputationAdd($state, $contract['factory'], HBHUB_FARM_REPUTATION_STEP);
+        hbHubFarmContractOver($state);
+    }
+}
+
+/**
+ * Whether there's somewhere to put a harvest of the crop: room in the silo ($room, worked out here when it's null), or a
+ * contract that still needs it.
+ */
+function hbHubFarmCanStore(array $state, string $crop, ?bool $room = null): bool
+{
+    return ($room ?? hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state)) || hbHubFarmContractNeeds($state, $crop) > 0;
+}
+
+/**
+ * Takes the crop on ripe tile $i into the contract, as far as that needs it, and the rest into the silo, and gives back
+ * how many it gave. $times: how many times as many it gives (a giant pumpkin's tiles), before its genes add to it (see
+ * "The DNA Lab"), and being stunted and the weeds take their part. The combo is the player's, so it's in hbHubFarmMoveHarvest().
  */
 function hbHubFarmReap(array &$state, int $i, int $times = 1): int
 {
@@ -2509,6 +2546,9 @@ function hbHubFarmReap(array &$state, int $i, int $times = 1): int
     $state['silo'][$id] = ($state['silo'][$id] ?? 0) + $count; // the last harvest always fits, also when it's a bit more than there's room for
     if ($isTasty) {
         $state['tasty'][$id] = hbHubFarmTasty($state, $id) + $count;
+    }
+    if (hbHubFarmContractNeeds($state, $id) > 0) {
+        hbHubFarmFillContract($state);
     }
     hbHubFarmHarvested($state, $i);
     return $count;
@@ -2606,7 +2646,7 @@ function hbHubFarmLookOf(): array
 /**
  * What tile $i has for a drone of that kind now: the job it would do there ('h', 't', 'p', 'x', 'f', 'w' or 'k'), or else
  * the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming up, the
- * golden crop on it or its giant fading, Purge Powder being done), HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest.
+ * golden crop on it or its giant fading, Purge Powder being done), HBHUB_FARM_NEVER for never. $room: whether the silo has room for a harvest (hbHubFarmCanStore()).
  * $look: hbHubFarmLookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f. A wilted crop is
  * only work for the drones that clear them ('clears' in HBHUB_FARM_DRONES), and a sick tile only for the ones that can
  * purge it (k).
@@ -2636,7 +2676,7 @@ function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, arra
         }
         return HBHUB_FARM_NEVER;
     }
-    $picks = $room && in_array('h', $jobs, true);
+    $picks = in_array('h', $jobs, true) && hbHubFarmCanStore($state, $tile['crop'], $room);
     $feeds = in_array('f', $jobs, true) && hbHubFarmCanRefeed($state, $tile);
     $waters = in_array('w', $jobs, true);
     $weeds = hbHubFarmWeedsDue($tile);
@@ -2680,7 +2720,7 @@ function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, arra
 function hbHubFarmDroneSkips(array $state, array $tile, string $job, bool $room): bool
 {
     return match ($job) {
-        'h' => $tile['crop'] === null || !$room,
+        'h' => $tile['crop'] === null || !hbHubFarmCanStore($state, $tile['crop'], $room),
         't' => $tile['tilled'] && !hbHubFarmIsWilted($tile),
         'p' => $tile['crop'] !== null || !$tile['tilled'] || hbHubFarmCropFor($tile) === null || !hbHubFarmHasSeed($state, hbHubFarmCropFor($tile)),
         'x' => !hbHubFarmWeedsDue($tile),
@@ -2974,7 +3014,7 @@ function hbHubFarmMoveWater(array &$state, int $i): ?string
 
 /**
  * ["h", tile]: harvest it, or all of its giant pumpkin, and catch the golden crop if it's there. A full silo stops the
- * harvest, not the catch. A giant is one harvest for the combo.
+ * harvest, but not the catch, or a crop the contract needs. A giant is one harvest for the combo.
  */
 function hbHubFarmMoveHarvest(array &$state, int $i): ?string
 {
@@ -2985,7 +3025,7 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
     if ($isGolden) {
         hbHubFarmCatchGolden($state);
     }
-    if (hbHubFarmSiloCount($state) >= hbHubFarmSiloCap($state)) {
+    if (!hbHubFarmCanStore($state, $state['tiles'][$i]['crop'])) {
         return $isGolden ? null : 'siloFull';
     }
 
@@ -3469,7 +3509,7 @@ function hbHubFarmMoveSellAt(array &$state, mixed $percent): ?string
 
 /**
  * ["a", number]: take that one of the offers. The upfront part is paid now, but only counts as earned once the contract is
- * done. The other offers are gone.
+ * done. What the silo has for it goes in right away, which can be all of it. The other offers are gone.
  */
 function hbHubFarmMoveTakeContract(array &$state, mixed $n): ?string
 {
@@ -3480,43 +3520,7 @@ function hbHubFarmMoveTakeContract(array &$state, mixed $n): ?string
     $state['contract'] = $offer + ['got' => array_fill_keys(array_keys($offer['wants']), 0), 'until' => $state['rounds'] + $offer['rounds']];
     $state['offers'] = [];
     $state['coins'] += hbHubFarmContractUpfront($offer);
-    return null;
-}
-
-/**
- * ["y"]: deliver what the silo has of what the contract still needs, the plain crops before the tasty ones. When that was
- * the last of it, the contract pays the rest.
- */
-function hbHubFarmMoveDeliver(array &$state): ?string
-{
-    $contract = $state['contract'];
-    if ($contract === null) {
-        return 'noContract';
-    }
-    $gave = 0;
-    foreach ($contract['wants'] as $id => $wants) {
-        $count = min($wants - $contract['got'][$id], $state['silo'][$id] ?? 0);
-        if ($count < 1) {
-            continue;
-        }
-        $state['silo'][$id] -= $count;
-        if (hbHubFarmTasty($state, $id) > $state['silo'][$id]) {
-            $state['tasty'][$id] = $state['silo'][$id];
-        }
-        $state['contract']['got'][$id] += $count;
-        $gave += $count;
-    }
-    if ($gave === 0) {
-        return 'nothingToDeliver';
-    }
-    if ($state['contract']['got'] === $contract['wants']) {
-        hbHubFarmEarn($state, $contract['pays']);
-        $state['coins'] -= hbHubFarmContractUpfront($contract); // paid when it was taken
-        $state['contracted']['done']++;
-        $state['contracted']['got'] += $contract['pays'];
-        hbHubFarmReputationAdd($state, $contract['factory'], HBHUB_FARM_REPUTATION_STEP);
-        hbHubFarmContractOver($state);
-    }
+    hbHubFarmFillContract($state);
     return null;
 }
 
@@ -3767,10 +3771,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'research', 'lab', 'bin'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'y', 'n', 'l', 'q', 'research', 'lab', 'bin'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -3808,7 +3812,6 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'k' => hbHubFarmMoveKeep($state, $first, $move[2] ?? null),
         'o' => hbHubFarmMoveSellAt($state, $first),
         'a' => hbHubFarmMoveTakeContract($state, $first),
-        'y' => hbHubFarmMoveDeliver($state),
         'n' => hbHubFarmMoveBreakContract($state),
         'l' => hbHubFarmMovePlan($state, $first, $move[2] ?? null, $move[3] ?? null),
         'q' => hbHubFarmMoveBuyFarm($state, $first),
@@ -3956,6 +3959,9 @@ function hbHubFarmNormalize(array $saved): array
     $tile = hbHubFarmNewTile();
     $state['tiles'] = array_map(static fn (?array $one): ?array => $one === null ? null : array_intersect_key($one, $tile) + $tile, $state['tiles']);
     hbHubFarmOpenTiles($state); // a patch that got bigger
+    if ($state['contract'] !== null) {
+        hbHubFarmFillContract($state); // from before the crops went in by themselves
+    }
     return $state;
 }
 
