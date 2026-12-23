@@ -2,10 +2,10 @@
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
-//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, point, tool, still, bars, plan}
+//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, point, tool, still, bars, plan, covered}
 //     The drones (s.drones) fly to the tile each one is on, and bits fly when one has done a job there, or to the charger
 //     they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
-//     (see "The crows")
+//     (see "The crows"). A truck comes to the loading station by the silo for each contract (see "The truck")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     square: the top left tile of a giant sprinkler's 2x2, which then has the outline instead of hover, or -1
 //     point: a tile with an arrow over it
@@ -13,12 +13,14 @@
 //     bars: whether growing crops have their bar
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
+//     covered: a popup is over the farm, so the truck for a new contract waits with driving in until it can be seen
 //   resize(open)                   the canvas has another size on the page. open: {left, top, width, height}, the part of it (CSS
 //                                  pixels) with no buttons over it. The camera's middle is the middle of that, not of the canvas
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
-//   fit(s, glide, isWhole)         the whole patch in the middle, in android view. glide: moves there instead of jumping. isWhole:
-//                                  all of a big patch, however small that makes it
+//   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station beside it once the truck
+//                                  is bought (not on a small canvas). glide: moves there instead of jumping. isWhole: all of a
+//                                  big patch, however small that makes it
 //   zoom(factor, x, y, glide), pan(x, y)      moves the camera, zooming around that point
 //   lookAt(tile)                   android view over that tile
 //   isDrone()                      whether it's zoomed out to drone view
@@ -93,6 +95,8 @@
         hose: '#3d5266', // the ones hanging from the giant sprinkler's arms
         sick: '#8e44ad', sickDark: '#5b2a73', sickLight: '#c9a2dc', sickTint: 'rgba(74, 44, 62, 0.62)',
         wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop (and one that's dying of Purge Powder, more and more), and the label on a stick by a modified one
+        road: '#8a7c68', roadEdge: '#5f5747', roadRut: '#75684f', dust: 'rgba(196, 180, 150, 0.5)', concrete: '#9aa1a8', concreteEdge: '#747b83',
+        cabDark: '#c4520e', // the truck's side, as light is its front
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
@@ -128,6 +132,13 @@
         { wide: 24, high: 70, bands: [22, 46], glass: [10, 60], room: 1.1 },
         { wide: 42, high: 128, bands: [26, 58, 90], glass: [16, 106], room: 1.95, hasLadder: true },
     ];
+    const SILO_ROW = -1.75; // the row the silos stand in, and the loading station beside them
+    const ROAD = { aside: 0.85, wide: 0.5 }; // how many tiles the middle of the road is past the patch's last column, and half its width
+    const ROAD_TO_SILO = -1.2 - ROAD.aside; // the first silo, in columns from the middle of the road
+    const TRUCK = { speed: 0.005, pull: 0.000004, stop: SILO_ROW + 0.36, stay: 1500 }; // tiles a ms at most, how fast it gets there (and brakes), the row it stops at with its bed under the spout, and the ms it stays there at least
+    const STATION_ROOM = 3.6 * TILE_W / 2; // how far past the patch's right corner the loading station goes, in world pixels
+    const TRUCK_BOX = { left: -80, top: -82, width: 160, height: 136 }; // what the truck's picture covers around its middle
+    const STATION_BOX = { left: -116, top: -152, width: 180, height: 204 }; // and the front of the loading station's, with the pipe from the silo
     const BARNS = [ // the barn before and after the Bigger Barn: its size in tiles, how high its walls, its roof over them and its door are, and where the windows are along its side
         { wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
         { wide: 1.55, long: 1.75, high: 48, roof: 36, door: 33, windows: [[0.16, 0.38], [0.62, 0.84]] },
@@ -473,6 +484,70 @@
         p.shape(COLOURS.waterDark, [5.7, 1], [9, -6.5], [12.3, 1.6]);
     }
 
+    /**
+     * A block seen from the front, around 0, 0: from one column, row and height to another (in tiles, and world pixels up),
+     * with the colours of its top, its front (to the left) and its side (to the right).
+     */
+    function paintBlock(b, [left, right], [back, front], [low, high], [top, face, side]) {
+        const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
+        b.shape(side, at(right, back, low), at(right, front, low), at(right, front, high), at(right, back, high));
+        b.shape(face, at(left, front, low), at(right, front, low), at(right, front, high), at(left, front, high));
+        b.shape(top, at(left, back, high), at(right, back, high), at(right, front, high), at(left, front, high));
+    }
+
+    /** The truck, with its middle at 0, 0, driving down to the left: an open wooden bed at the back and an orange cab, as its icon in icons.svg. */
+    function paintTruck(ctx) {
+        const b = pen(ctx);
+        const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
+        const wide = 0.33;
+        b.shape(COLOURS.shadow, at(-wide - 0.06, -1.06, 0), at(wide + 0.1, -1.06, 0), at(wide + 0.1, 1.04, 0), at(-wide - 0.06, 1.04, 0));
+        b.box(COLOURS.visor, at(-wide, 0.93, 0)[0], at(-wide, 0.93, 0)[1] - 9, 7, 11, 3); // the front wheel on the far side
+        paintBlock(b, [-wide + 0.04, wide - 0.04], [-1, 0.96], [6, 11], [COLOURS.metalDark, COLOURS.metalDark, COLOURS.visor]);
+        // The bed, open at the top, so the station can fill it
+        paintBlock(b, [-wide, wide], [-1, 0.28], [11, 31], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
+        const rim = 0.06;
+        const [far, near, back, front] = [-wide + rim, wide - rim, -1 + rim, 0.28 - rim];
+        b.shape(COLOURS.wiltedDark, at(far, back, 31), at(near, back, 31), at(near, front, 31), at(far, front, 31));
+        ctx.save();
+        ctx.clip(); // to the opening it just filled
+        b.shape(COLOURS.wood, at(far, back, 31), at(far, front, 31), at(far, front, 23), at(far, back, 23)); // the insides of its two far walls
+        b.shape(COLOURS.woodDark, at(far, back, 31), at(near, back, 31), at(near, back, 23), at(far, back, 23));
+        ctx.restore();
+        for (const up of [17.5, 24]) b.line(COLOURS.wiltedDark, 1.3, at(wide, -1, up), at(wide, 0.28, up));
+        for (const row of [-0.99, -0.57, -0.15, 0.27]) b.line(COLOURS.wood, 2.4, at(wide, row, 12), at(wide, row, 30));
+        // The cab, with its windscreen to the front and a window in the door
+        paintBlock(b, [-wide, wide], [0.4, 1], [8, 25], [COLOURS.eye, COLOURS.light, COLOURS.cabDark]);
+        paintBlock(b, [-wide, wide], [0.4, 0.92], [25, 42], [COLOURS.eye, COLOURS.light, COLOURS.cabDark]);
+        b.shape(COLOURS.water, at(-wide + 0.06, 0.92, 26.5), at(wide - 0.06, 0.92, 26.5), at(wide - 0.06, 0.92, 38.5), at(-wide + 0.06, 0.92, 38.5));
+        b.shape(COLOURS.waterLight, at(-wide + 0.12, 0.92, 26.5), at(-wide + 0.26, 0.92, 26.5), at(-wide + 0.36, 0.92, 38.5), at(-wide + 0.22, 0.92, 38.5));
+        b.shape(COLOURS.waterDark, at(wide, 0.52, 27), at(wide, 0.84, 27), at(wide, 0.84, 38), at(wide, 0.52, 38));
+        b.shape(COLOURS.visor, at(-0.17, 1, 12), at(0.17, 1, 12), at(0.17, 1, 19), at(-0.17, 1, 19));
+        for (const col of [-0.25, 0.25]) b.blob(...at(col, 1, 15.5), 2.6, 3, COLOURS.sparkle);
+        b.line(COLOURS.metal, 3.4, at(-wide + 0.02, 1.02, 9), at(wide, 1.02, 9)); // the bumper
+        for (const row of [-0.74, -0.38, 0.7]) {
+            b.blob(...at(wide + 0.02, row, 7), 6.4, 7.6, COLOURS.visor, -0.35);
+            b.blob(...at(wide + 0.04, row, 7), 2.7, 3.3, COLOURS.metal, -0.35);
+        }
+    }
+
+    /**
+     * What's in front of a truck in the loading station, or over it, with the middle of the station at 0, 0: the spout, the two
+     * front posts, the roof with its hopper, and the pipe that comes from the top of the silo beside it.
+     */
+    function paintStation(ctx) {
+        const b = pen(ctx);
+        const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
+        const none = [COLOURS.metal, COLOURS.metal, COLOURS.metalDark];
+        paintBlock(b, [-0.09, 0.09], [-0.09, 0.09], [38, 60], none);
+        for (const row of [-0.42, 0.42]) paintBlock(b, [0.56, 0.64], [row - 0.04, row + 0.04], [0, 58], none);
+        paintBlock(b, [-0.72, 0.72], [-0.52, 0.52], [57, 64], [COLOURS.roofLight, COLOURS.light, COLOURS.cabDark]);
+        paintBlock(b, [-0.3, 0.3], [-0.26, 0.26], [64, 84], none);
+        b.shape(COLOURS.visor, at(-0.24, -0.2, 84), at(0.24, -0.2, 84), at(0.24, 0.2, 84), at(-0.24, 0.2, 84));
+        const pipe = [at(ROAD_TO_SILO, 0, 84), at(-0.1, 0, 98), at(0, 0, 96), at(0, 0, 84)];
+        b.line(COLOURS.metalDark, 8, ...pipe);
+        b.line(COLOURS.metal, 4.5, ...pipe);
+    }
+
     globalThis.hbHubFarmScene = (canvas, R, CONFIG) => {
         const ctx = canvas.getContext('2d', { alpha: false });
         const p = pen(ctx);
@@ -549,10 +624,12 @@
 
         function fit(s, isGliding = false, isWhole = false) {
             measure(s);
+            const right = edge[2] + (R.has(s, 'truck') && view.width >= SMALL ? STATION_ROOM : 0);
+            const all = Math.min(whole, open.width / (right - edge[0] + TILE_W / 2));
             goTo({
-                x: (edge[0] + edge[2]) / 2,
+                x: (edge[0] + right) / 2,
                 y: (edge[1] + edge[3]) / 2 - TILE_H / 4,
-                scale: Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, whole) : SCALE_DRONE, whole)),
+                scale: Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, all) : SCALE_DRONE, all)),
             }, isGliding);
         }
 
@@ -781,7 +858,7 @@
             const kinds = [SILOS[0], ...Array(giants).fill(SILOS[1]), ...Array(bought % SILOS_PER_GIANT).fill(SILOS[0])];
             let col = R.size(s)[0] - 1.2 + SILOS[0].room / 2;
             return kinds.map((kind) => {
-                const [x, y] = place(col - kind.room / 2, -1.75);
+                const [x, y] = place(col - kind.room / 2, SILO_ROW);
                 col -= kind.room;
                 return { x, y, ...kind };
             });
@@ -820,6 +897,33 @@
             for (const { x, y, glass: [across, up] } of silosOf(s)) {
                 const full = (up - 8) * part;
                 p.box(colour, x - across / 2 + 2, y - 6 - full, across - 4, full, 2);
+            }
+        }
+
+        /**
+         * The road: past the patch's right side and the silos, straight on out of the picture both ways, with ruts from the
+         * wheels, and the concrete the loading station and the first silo stand on. The station's two back posts are here too,
+         * as the truck is always in front of them. The rest of it is over the truck (drawStation()).
+         */
+        function drawRoad(cols, rows) {
+            const middle = cols + ROAD.aside;
+            const [far, near] = [-120, rows + 120]; // out of the picture at every zoom
+            const strip = (colour, from, to) => g.shape(colour, corner(middle + from, far), corner(middle + to, far), corner(middle + to, near), corner(middle + from, near));
+            strip(COLOURS.roadEdge, -ROAD.wide - 0.05, ROAD.wide + 0.05);
+            strip(COLOURS.road, -ROAD.wide, ROAD.wide);
+            for (const side of [-1, 1]) strip(COLOURS.roadRut, side * 0.29 - 0.09, side * 0.29 + 0.09);
+            const slab = (colour, more, down) => {
+                const at = (col, row) => corner(middle + col, SILO_ROW + row, -down);
+                g.shape(colour, at(ROAD_TO_SILO, -0.36 - more), at(-0.74 - more, -0.36 - more), at(-0.74 - more, -0.66 - more), at(0.74 + more, -0.66 - more),
+                    at(0.74 + more, 0.66 + more), at(-0.74 - more, 0.66 + more), at(-0.74 - more, 0.36 + more), at(ROAD_TO_SILO, 0.36 + more));
+            };
+            slab(COLOURS.concreteEdge, 0.04, 2);
+            slab(COLOURS.concrete, 0, 0);
+            for (const side of [-0.4, 0.4]) g.line(COLOURS.golden, 2, corner(middle + side, SILO_ROW - 0.6), corner(middle + side, SILO_ROW + 0.6)); // where to park
+            for (const row of [-0.42, 0.42]) {
+                const [x, y] = corner(middle - 0.6, SILO_ROW + row);
+                g.box(COLOURS.metalDark, x - 2.6, y - 58, 5.2, 59, 1.5);
+                g.box(COLOURS.metal, x - 2.6, y - 58, 2.8, 58, 1.5);
             }
         }
 
@@ -919,10 +1023,11 @@
             drawTree(-2.9, 0.1, 1.05);
             drawTree(0.3, -3, 1.15);
             drawTree(-1.9, -1.8, 0.9);
-            drawTree(cols + 1.4, -2.4, 1);
+            drawTree(cols - 0.7, -4.2, 1); // behind the silos, on the far side of the road
             drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
             drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawCharger(s.chargers[n], at));
+            drawRoad(cols, rows);
             silosOf(s).reverse().forEach(drawSilo); // the newest is furthest back
             drawFence(cols, rows);
             drawSides(cols, rows);
@@ -1861,6 +1966,79 @@
             });
         }
 
+        // ----- The truck: one drives in from the top right when the player takes a contract, stops under the loading station and
+        // stays while it lasts. When it's done, broken or missed, the truck drives on down the road and out of the picture. A
+        // contract the silo can fill at once is over as it's taken, and gets a truck that only stops for a moment. It isn't in
+        // the save: when the game is opened with a contract, its truck is already there. With still it only comes and goes
+
+        let truck = null; // {at: the row it's at, or null while it waits to drive in, speed: tiles a ms, stopped: when it did, leaves}
+        let driven = 0; // when it last moved
+        let doneBefore = null; // how many contracts were done then; null until the first draw
+
+        /** How many tiles up the road from the station is out of the picture: at least a few, and not so many that it takes ages. */
+        function awayFrom([x, y]) {
+            const far = Math.min((sight[2] - x) / (TILE_W / 2), (y - sight[1]) / (TILE_H / 2)) + 1.5;
+            return Math.min(30, Math.max(6, far));
+        }
+
+        const truckPlace = (s) => place(R.size(s)[0] + ROAD.aside, truck.at);
+
+        function driveTruck(s, now, still, covered) {
+            const ms = Math.min(200, now - driven);
+            driven = now;
+            const isWanted = s.contract !== null;
+            const isFirst = doneBefore === null;
+            const isNew = isWanted || (!isFirst && s.contracted.done > doneBefore);
+            doneBefore = s.contracted.done;
+            if (still || (isFirst && isWanted)) {
+                truck = isWanted ? { at: TRUCK.stop, speed: 0, stopped: -Infinity, leaves: false } : null;
+                return;
+            }
+            if (isNew && (!truck || (isWanted && truck.leaves))) truck = { at: null, speed: TRUCK.speed, stopped: null, leaves: false };
+            if (!truck) return;
+            if (truck.at === null) {
+                if (covered) return;
+                truck.at = TRUCK.stop - awayFrom(place(R.size(s)[0] + ROAD.aside, TRUCK.stop));
+            }
+            if (truck.leaves) {
+                truck.speed = Math.min(TRUCK.speed, truck.speed + TRUCK.pull * ms);
+                truck.at += truck.speed * ms;
+                const [x, y] = truckPlace(s);
+                const isOut = x < sight[0] - TILE_W || x > sight[2] + TILE_W || y < sight[1] - TILE_W || y > sight[3] + TILE_W;
+                if (truck.at > TRUCK.stop + 4 && (isOut || truck.at > R.size(s)[1] + 30)) truck = null;
+                return;
+            }
+            const left = TRUCK.stop - truck.at;
+            if (left > 0) {
+                truck.speed = Math.min(TRUCK.speed, Math.sqrt(2 * TRUCK.pull * left)); // braking so it stops right there
+                truck.at = Math.min(TRUCK.stop, truck.at + Math.max(truck.speed, TRUCK.speed / 50) * ms);
+                return;
+            }
+            truck.speed = 0;
+            truck.stopped ??= now;
+            if (!isWanted && now - truck.stopped > TRUCK.stay) truck.leaves = true;
+        }
+
+        /** The truck, with dust behind it while it drives, and over it the front of the loading station, which is always there. */
+        function drawStation(s, now, still) {
+            if (truck && truck.at !== null) {
+                const [x, y] = truckPlace(s);
+                const isDriving = !still && truck.speed > 0;
+                if (isDriving && !isDrone() && !isPlain()) {
+                    for (let n = 0; n < 6; n++) {
+                        const part = (now / 700 + n / 6) % 1;
+                        const [behindX, behindY] = place(n % 2 ? 0.3 : -0.3, -1.05 - part * 1.1);
+                        ctx.globalAlpha = (1 - part) * truck.speed / TRUCK.speed;
+                        p.blob(x + behindX, y + behindY - part * 9, 4 + part * 8, 3 + part * 5, COLOURS.dust);
+                    }
+                    ctx.globalAlpha = 1;
+                }
+                const bounce = isDriving ? Math.abs(Math.sin(now / 70)) * 1.2 * truck.speed / TRUCK.speed : 0;
+                copyPicture(ctx, lens, pictureOf('truck', TRUCK_BOX, paintTruck), TRUCK_BOX, x, y - bounce);
+            }
+            copyPicture(ctx, lens, pictureOf('station', STATION_BOX, paintStation), STATION_BOX, ...place(R.size(s)[0] + ROAD.aside, SILO_ROW));
+        }
+
         // ----- The drone plan (the plan option): what the drones are told to do on each tile instead of what's there now. A
         // planned crop stands there ripe on a tile in its colour, and a planned fertiliser is a sack in its own. What the player
         // only put there by hand, which the drones do again without a plan, is faint. A no-work zone has red stripes, with a
@@ -2038,7 +2216,7 @@
             }
         }
 
-        function draw(s, now, { hover = -1, area = [], square = -1, point = -1, tool = 'hand', still = false, bars = true, plan = null } = {}) {
+        function draw(s, now, { hover = -1, area = [], square = -1, point = -1, tool = 'hand', still = false, bars = true, plan = null, covered = false } = {}) {
             const ratio = hbHubEffects.canvasRatio();
             const width = Math.round(view.width * ratio);
             const height = Math.round(view.height * ratio);
@@ -2064,7 +2242,9 @@
             const [cols, rows] = R.size(s);
             flyDrones(s, now, still);
             drawSiloLevels(s);
+            driveTruck(s, now, still, covered);
             if (plan) { // without the drones and the android, as they'd be in the way
+                drawStation(s, now, still);
                 bits = [];
                 drawPlan(s, plan, hover, now, still);
                 drawFrame(ratio);
@@ -2116,6 +2296,7 @@
                 }
             }
             if (!androidDrawn) drawAndroid(now, how);
+            drawStation(s, now, still); // the road is in front of the patch
             for (const [x, y] of giantSprinklers) drawGiantBoom(x, y, now, still, true);
             drawFlyingCrows(crow, now, still);
             drawDrones(s, now, still);
