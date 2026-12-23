@@ -123,6 +123,11 @@
     const TOWER_BOX = { left: -74, top: -86, width: 148, height: 128 }; // and a giant sprinkler's, around the middle of its 2x2
     const TOWER_TOP = 82; // how high up its arms turn
     const TOWER_ARMS = [[42, 194, 15], [26, 120, 8]]; // its long arms and its short ones across: how long they are, how far past the end they throw, and in how many drops
+    const SILOS_PER_GIANT = 3; // how many bigger silos are drawn as one giant instead
+    const SILOS = [ // a small silo and a giant one: half its width, how high its wall is, how far up the bands around it are, how wide its window is and how far up it goes, and how many tiles it takes in the row
+        { wide: 24, high: 70, bands: [22, 46], glass: [10, 60], room: 1.1 },
+        { wide: 42, high: 128, bands: [26, 58, 90], glass: [16, 106], room: 1.95, hasLadder: true },
+    ];
     const BARNS = [ // the barn before and after the Bigger Barn: its size in tiles, how high its walls, its roof over them and its door are, and where the windows are along its side
         { wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
         { wide: 1.55, long: 1.75, high: 48, roof: 36, door: 33, windows: [[0.16, 0.38], [0.62, 0.84]] },
@@ -782,23 +787,42 @@
         }
 
         /**
-         * Where the silos stand: one, and another next to it for each bigger silo that's bought. They go away from the picture's
+         * The silos and where they stand, [{x, y, ...one of SILOS}]: the one from the start, a giant one for every
+         * SILOS_PER_GIANT bigger silos that are bought, and a small one for each of the rest. They go away from the picture's
          * edge, so a new one is in view.
          */
-        const siloPlaces = (s) => Array.from({ length: R.has(s, 'silo') + 1 }, (_, n) => place(R.size(s)[0] - 1.2 - n * 1.1, -1.75));
+        function silosOf(s) {
+            const bought = R.has(s, 'silo');
+            const giants = Math.floor(bought / SILOS_PER_GIANT);
+            const kinds = [SILOS[0], ...Array(giants).fill(SILOS[1]), ...Array(bought % SILOS_PER_GIANT).fill(SILOS[0])];
+            let col = R.size(s)[0] - 1.2 + SILOS[0].room / 2;
+            return kinds.map((kind) => {
+                const [x, y] = place(col - kind.room / 2, -1.75);
+                col -= kind.room;
+                return { x, y, ...kind };
+            });
+        }
 
-        function drawSilo([x, y]) {
-            g.blob(x + 4, y + 3, 36, 16, COLOURS.shadow);
-            const metal = ground.createLinearGradient(x - 24, 0, x + 24, 0);
+        function drawSilo({ x, y, wide, high, bands, glass: [across, up], hasLadder }) {
+            const size = wide / SILOS[0].wide;
+            const top = y - high;
+            g.blob(x + 4 * size, y + 3 * size, 36 * size, 16 * size, COLOURS.shadow);
+            const metal = ground.createLinearGradient(x - wide, 0, x + wide, 0);
             metal.addColorStop(0, COLOURS.metalDark);
             metal.addColorStop(0.35, COLOURS.metal);
             metal.addColorStop(1, COLOURS.metalDark);
-            g.blob(x, y, 24, 11, metal);
-            g.shape(metal, [x - 24, y], [x + 24, y], [x + 24, y - 70], [x - 24, y - 70]);
-            g.blob(x, y - 70, 24, 17, COLOURS.roofLight);
-            g.blob(x - 5, y - 74, 14, 10, COLOURS.metal);
-            for (const up of [22, 46]) g.bend(COLOURS.metalDark, 1.4, [x - 24, y - up], [x, y - up + 20], [x + 24, y - up]);
-            g.box(COLOURS.visor, x - 5, y - 60, 10, 56, 4);
+            g.blob(x, y, wide, 11 * size, metal);
+            g.shape(metal, [x - wide, y], [x + wide, y], [x + wide, top], [x - wide, top]);
+            g.blob(x, top, wide, 17 * size, COLOURS.roofLight);
+            g.blob(x - 5 * size, top - 4 * size, 14 * size, 10 * size, COLOURS.metal);
+            for (const band of bands) g.bend(COLOURS.metalDark, 1.4 * size, [x - wide, y - band], [x, y - band + 20 * size], [x + wide, y - band]);
+            if (hasLadder) {
+                const [left, right, foot] = [x + wide * 0.5, x + wide * 0.72, y + 6 * size];
+                for (let rung = 8; rung < high; rung += 8) g.line(COLOURS.visor, 1.6, [left, foot - rung], [right, foot - rung - 1.5]);
+                g.line(COLOURS.visor, 2, [left, foot], [left, top + 11 * size]);
+                g.line(COLOURS.visor, 2, [right, foot - 1.5], [right, top + 9 * size]);
+            }
+            g.box(COLOURS.visor, x - across / 2, y - up, across, up - 4, 4);
         }
 
         /**
@@ -809,7 +833,10 @@
             const part = Math.min(1, R.siloCount(s) / R.siloCap(s)); // the last harvest can be a bit more than there's room for
             if (part <= 0) return;
             const colour = part >= 1 ? COLOURS.arrow : COLOURS.golden;
-            for (const [x, y] of siloPlaces(s)) p.box(colour, x - 3, y - 6 - 52 * part, 6, 52 * part, 2);
+            for (const { x, y, glass: [across, up] } of silosOf(s)) {
+                const full = (up - 8) * part;
+                p.box(colour, x - across / 2 + 2, y - 6 - full, across - 4, full, 2);
+            }
         }
 
         function drawFence(cols, rows) {
@@ -912,7 +939,7 @@
             drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
             drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawCharger(s.chargers[n], at));
-            siloPlaces(s).reverse().forEach(drawSilo); // the newest is furthest back
+            silosOf(s).reverse().forEach(drawSilo); // the newest is furthest back
             drawFence(cols, rows);
             drawSides(cols, rows);
             soil.forEach((kind, i) => { if (kind) drawSoil(i, kind); });
