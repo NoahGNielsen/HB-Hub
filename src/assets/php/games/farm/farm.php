@@ -224,6 +224,11 @@ const HBHUB_FARM_RISK_LEAST = 1;
 // sells for in all its harvests, so each point costs more than the one before, and 10 of them 35%.
 // Each point is at least a coin, so more points always cost more, also on the cheap crops
 const HBHUB_FARM_GENE_PRICE = [5, 3];
+// Making a strain costs coins and takes time, and both grow with how advanced it is (the owner's idea): with p points it's
+// [0] + [1] * p * p, so 2,500 coins and 1 min 15 s with 1 point, 14,500 and 7 min 15 s with 5, and 52,000 and 26 min with
+// 10. The DNA Lab makes one at a time, also while the game is closed. Untuned first picks
+const HBHUB_FARM_MAKE_COST = [2000, 500]; // coins
+const HBHUB_FARM_MAKE_MS = [60000, 15000];
 // A seed that fails does it [soonest, latest] thousandths into the time the crop needs when it's wet, in one of these ways
 // (in percent, 100 in all): wilted: dead, and has to be dug up or tilled by a Tiller Drone. stunted: gives STUNTED_HARVEST thousandths of the harvest.
 // wild: weeds come up around it and the crops around it. sick: the tile gets sick, and that spreads.
@@ -677,6 +682,8 @@ function hbHubFarmConfig(): array
         'riskBase' => HBHUB_FARM_RISK_BASE,
         'riskLeast' => HBHUB_FARM_RISK_LEAST,
         'genePrice' => HBHUB_FARM_GENE_PRICE,
+        'makeCost' => HBHUB_FARM_MAKE_COST,
+        'makeMs' => HBHUB_FARM_MAKE_MS,
         'failWhen' => HBHUB_FARM_FAIL_WHEN,
         'failKinds' => HBHUB_FARM_FAIL_KINDS,
         'stuntedHarvest' => HBHUB_FARM_STUNTED_HARVEST,
@@ -1094,6 +1101,30 @@ function hbHubFarmStrainPrice(string $crop, array $genes): int
 }
 
 /**
+ * What it costs to make a strain with those genes.
+ */
+function hbHubFarmMakeCost(array $genes): int
+{
+    return HBHUB_FARM_MAKE_COST[0] + HBHUB_FARM_MAKE_COST[1] * hbHubFarmGenePoints($genes) ** 2;
+}
+
+/**
+ * How long it takes to make a strain with those genes, in ms.
+ */
+function hbHubFarmMakeMs(array $genes): int
+{
+    return HBHUB_FARM_MAKE_MS[0] + HBHUB_FARM_MAKE_MS[1] * hbHubFarmGenePoints($genes) ** 2;
+}
+
+/**
+ * The strain the DNA Lab is making now, or null.
+ */
+function hbHubFarmInLab(array $state): ?array
+{
+    return array_find($state['strains'], static fn (array $one): bool => $one['madeAt'] > $state['time']);
+}
+
+/**
  * The player's strain with that id, or null.
  */
 function hbHubFarmStrain(array $state, mixed $id): ?array
@@ -1103,7 +1134,7 @@ function hbHubFarmStrain(array $state, mixed $id): ?array
 
 /**
  * What that seed is, a crop's or a strain's: ['crop', 'genes' (null for a plain one), 'price'], or null when the player
- * can't have it.
+ * can't have it. Also a strain that's still being made, which has no seeds to buy yet (hbHubFarmIsMade()).
  */
 function hbHubFarmSeedOf(array $state, mixed $id): ?array
 {
@@ -1112,6 +1143,14 @@ function hbHubFarmSeedOf(array $state, mixed $id): ?array
     }
     $strain = hbHubFarmStrain($state, $id);
     return $strain === null ? null : ['crop' => $strain['crop'], 'genes' => $strain['genes'], 'price' => hbHubFarmStrainPrice($strain['crop'], $strain['genes'])];
+}
+
+/**
+ * Whether the DNA Lab isn't still making that seed. A plain crop's are always made.
+ */
+function hbHubFarmIsMade(array $state, string $id): bool
+{
+    return (hbHubFarmStrain($state, $id)['madeAt'] ?? 0) <= $state['time'];
 }
 
 /**
@@ -2256,7 +2295,7 @@ function hbHubFarmIsOnSale(array $state, string $id): bool
  */
 function hbHubFarmCanKeep(array $state, string $id): bool
 {
-    return isset(HBHUB_FARM_FERTILISERS[$id]) ? hbHubFarmIsOnSale($state, $id) : hbHubFarmSeedOf($state, $id) !== null;
+    return isset(HBHUB_FARM_FERTILISERS[$id]) ? hbHubFarmIsOnSale($state, $id) : hbHubFarmSeedOf($state, $id) !== null && hbHubFarmIsMade($state, $id);
 }
 
 /**
@@ -3126,6 +3165,9 @@ function hbHubFarmMoveGetSeeds(array &$state, mixed $id, mixed $count): ?string
     if ($price === null || !is_int($count) || $count < 1 || $count > HBHUB_FARM_SEEDS_AT_ONCE) {
         return 'cantBuy';
     }
+    if (!hbHubFarmIsMade($state, $id)) {
+        return 'notMade';
+    }
     if ($state['coins'] < $price * $count) {
         return 'coins';
     }
@@ -3563,7 +3605,8 @@ function hbHubFarmMoveResearch(array &$state, mixed $gene): ?string
 
 /**
  * ["lab", crop, genes]: make a strain of that crop in the DNA Lab, with those genes ({gene: level}, none of them 0), which
- * all have to be researched that far. Its seeds are bought with "g".
+ * all have to be researched that far. It costs coins and takes a while, one strain at a time, and then its seeds are bought
+ * with "g".
  */
 function hbHubFarmMoveSplice(array &$state, mixed $crop, mixed $genes): ?string
 {
@@ -3592,14 +3635,22 @@ function hbHubFarmMoveSplice(array &$state, mixed $crop, mixed $genes): ?string
     if (count($state['strains']) >= HBHUB_FARM_STRAINS_MOST) {
         return 'labFull';
     }
+    if (hbHubFarmInLab($state) !== null) {
+        return 'labBusy';
+    }
+    $cost = hbHubFarmMakeCost($genes);
+    if ($state['coins'] < $cost) {
+        return 'coins';
+    }
+    $state['coins'] -= $cost;
     $state['strainsMade']++;
-    $state['strains'][] = ['id' => 'x' . $state['strainsMade'], 'crop' => $crop, 'genes' => $genes];
+    $state['strains'][] = ['id' => 'x' . $state['strainsMade'], 'crop' => $crop, 'genes' => $genes, 'madeAt' => $state['time'] + hbHubFarmMakeMs($genes)];
     return null;
 }
 
 /**
- * ["bin", strain]: throw out a strain with all of its seeds, for no coins. The ones growing go on, and where the drones
- * would have planted it, they plant the plain crop.
+ * ["bin", strain]: throw out a strain with all of its seeds, for no coins, also one that's still being made. The ones
+ * growing go on, and where the drones would have planted it, they plant the plain crop.
  */
 function hbHubFarmMoveBin(array &$state, mixed $id): ?string
 {
@@ -3880,6 +3931,7 @@ function hbHubFarmNormalize(array $saved): array
         $state['drones'][$n] = $drone;
     }
     $state['failures'] += $new['failures']; // and ways to fail that are new
+    $state['strains'] = array_map(static fn (array $one): array => $one + ['madeAt' => 0], $state['strains']); // from before making one took time
     if (!isset($saved['researched'])) { // from before research: what the player's strains have counts as researched
         foreach ($state['strains'] as ['genes' => $genes]) {
             foreach ($genes as $id => $level) {

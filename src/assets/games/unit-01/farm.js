@@ -170,6 +170,8 @@
         isDying: 'Purge Powder is still working here. Wait until it is done.',
         sameStrain: 'You have a strain just like that already.',
         labFull: `The DNA Lab has room for ${CONFIG.strainsMost} strains. Throw one out first.`,
+        labBusy: 'The DNA Lab can only make one strain at a time.',
+        notMade: 'The DNA Lab is still making that strain.',
         noStrain: 'That strain is gone.',
         notResearched: 'You have to research that in the DNA Lab first.',
         researchNeeds: 'You no longer have everything that research takes.',
@@ -1172,14 +1174,18 @@
      * Fills one in. own: how many there are, in words. price: of one, or null when there are no more. called(count): what that
      * many are called, for screen readers. inBarn: it's kept in the barn, so a button that buys more than there's room for can't
      * be pressed. A thing that isn't open yet only says what it is and when it opens, with a bar for how far that is, or
-     * without one when it takes an upgrade. needs: that upgrade's id in SHOP, or null.
+     * without one when it takes an upgrade. needs: that upgrade's id in SHOP, or null. opens and progress (from 0 to 1): what
+     * it says and how far it is, when it's something else than coins to earn or an upgrade that opens it.
      */
-    function writeShopItem(item, { name, own, text, price, called, isOpen = true, unlock = 0, needs = null, inBarn = false }) {
+    function writeShopItem(item, {
+        name, own, text, price, called, isOpen = true, unlock = 0, needs = null, inBarn = false, progress = state.earned / unlock,
+        opens = needs ? `Opens when you have bought the ${SHOP[needs].name} under Upgrades` : `Opens when you have earned ${plural(unlock, 'coin')} in all`,
+    }) {
         item.classList.toggle('is-locked', !isOpen);
         item.querySelector('.farm-item-buy').hidden = !isOpen || price === null;
         item.classList.toggle('is-none', own === youHave(0));
         item.querySelector('.farm-bar').hidden = isOpen || needs !== null;
-        item.querySelector('.farm-bar-fill').style.width = `${isOpen ? 0 : Math.min(100, state.earned / unlock * 100)}%`;
+        item.querySelector('.farm-bar-fill').style.width = `${isOpen ? 0 : Math.min(100, progress * 100)}%`;
         const buttons = item.querySelectorAll('.farm-buy');
         const room = R.barnRoom(state);
         for (const button of price === null ? [] : buttons) {
@@ -1187,7 +1193,6 @@
             writeBuy(button, buttons.length > 1 ? `Buy ${count}` : 'Buy for', called(count), price * count);
             button.disabled = state.coins < price * count || (inBarn && room < count);
         }
-        const opens = needs ? `Opens when you have bought the ${SHOP[needs].name} under Upgrades` : `Opens when you have earned ${plural(unlock, 'coin')} in all`;
         for (const [part, words] of [['name', name], ['own', isOpen ? own : ''], ['text', isOpen ? text : opens]]) {
             const span = item.querySelector(`.farm-item-${part}`);
             if (span.textContent !== words) span.textContent = words;
@@ -1279,9 +1284,10 @@
     }
 
     // ----- The DNA Lab ('lab' in the shop, see "The DNA Lab" in farmRules.js): its button by the Market shows once it's bought.
-    // Its popup looks like the Shop, with two tabs. Strains: first the player's strains with their seeds for sale, and then a new
-    // one is made: a crop, and a level for each gene, up to what's researched. What it uses, how risky it is and what a seed
-    // costs is at the bottom all the time, with the button that makes it. Research: each gene with its next level, what that
+    // Its popup looks like the Shop, with two tabs. Strains: first the player's strains with their seeds for sale (the one being
+    // made says how long that takes instead), and then a new one is made: a crop, and a level for each gene, up to what's
+    // researched. What it uses, how risky it is, what a seed costs, and what making it costs and how long it takes is at the
+    // bottom all the time, with the button that makes it. Research: each gene with its next level, what that
     // takes and how much of it there is, and the button that researches it. Only the tab that's open is written, and only
     // while the popup is
 
@@ -1322,28 +1328,33 @@
     function draftTrouble() {
         const genes = draftGenes();
         if (state.strains.length >= CONFIG.strainsMost) return `There's room for ${CONFIG.strainsMost} strains. Throw one out first.`;
+        if (R.inLab(state)) return `The lab is busy making ${seedName(R.inLab(state).id)}.`; // not for how long: it's read aloud each time it changes
         if (R.sumOf(state.researched) === 0) return 'Research a gene first.';
         if (Object.keys(genes).length === 0) return 'Give it at least one gene.';
         const isSame = (one) => one.crop === draft.crop && Object.keys(GENES).every((id) => (one.genes[id] ?? 0) === (genes[id] ?? 0));
-        return state.strains.some(isSame) ? 'You have a strain just like that already.' : '';
+        if (state.strains.some(isSame)) return REFUSED.sameStrain;
+        return state.coins < R.makeCost(genes) ? REFUSED.coins : '';
     }
 
     find('lab-make').addEventListener('click', () => {
         const result = act('lab', draft.crop, draftGenes());
         if (result) {
             draft.genes = {};
-            say(`You made ${seedName(result.id)}.`);
+            say(`The DNA Lab is making ${seedName(result.id)}.`);
         }
         render();
         if (!result) return;
-        find('lab-scroll').scrollTop = 0; // to its seeds, which are bought next
-        find('lab-strains').querySelector(`[data-key="${result.id}"] .farm-buy`)?.focus({ preventScroll: true });
+        find('lab-scroll').scrollTop = 0; // to how long it takes, and its seeds after that
+        const item = find('lab-strains').querySelector(`[data-key="${result.id}"]`);
+        item.tabIndex = -1; // the button just pressed can't have the focus any more
+        item.focus({ preventScroll: true });
     });
 
     function binStrain(id) {
         const count = state.seeds[id] ?? 0;
         const seeds = count ? ` Your ${plural(count, 'seed')} of it go with it, for no coins.` : '';
-        if (!confirm(`Throw out ${seedName(id)}?${seeds} What's already growing isn't touched.`)) return;
+        const what = R.isMade(state, id) ? `${seeds} What's already growing isn't touched.` : ` It isn't done yet, and you don't get the ${plural(R.makeCost(seedOf(id).genes), 'coin')} back.`;
+        if (!confirm(`Throw out ${seedName(id)}?${what}`)) return;
         const name = seedName(id);
         if (act('bin', id)) say(`You threw out ${name}.`);
         render();
@@ -1489,7 +1500,9 @@
         put('lab-count', `${state.strains.length} / ${CONFIG.strainsMost}`);
         fillList(find('lab-strains'), strainIds(), makeStrainItem, (item, id) => {
             const one = seedOf(id);
+            const left = state.strains.find((strain) => strain.id === id).madeAt - state.time;
             writeShopItem(item, {
+                isOpen: left <= 0, progress: 1 - left / R.makeMs(one.genes), opens: `${genesText(one.genes)}. Ready in ${duration(left)}`,
                 name: seedName(id), price: one.price, own: youHave(state.seeds[id]), inBarn: true, text: strainText(id, one),
                 called: (count) => plural(count, `${seedCalled(id)} seed`),
             });
@@ -1510,9 +1523,22 @@
         put('lab-risk', points ? `${R.strainRisk(genes)}% fail` : 'No risk');
         const price = R.strainPrice(draft.crop, genes);
         put('lab-price', price ? `${plural(price, 'coin')} a seed` : 'Free seeds');
+        put('lab-cost', points ? `${plural(R.makeCost(genes), 'coin')} and ${duration(R.makeMs(genes))} to make` : '');
         const trouble = draftTrouble();
         put('lab-trouble', trouble);
         find('lab-make').disabled = trouble !== '';
+    }
+
+    let labSeen = null; // the strain that was being made in the last frame
+
+    /** Tells when a strain is done. It waits for its turn when the line says something else. */
+    function watchLab() {
+        const making = R.inLab(state)?.id ?? null;
+        if (labSeen !== null && labSeen !== making && seedOf(labSeen)) { // not one that was thrown out
+            if (message.until > clock()) return;
+            say(`${seedName(labSeen)} is ready. Buy its seeds in the DNA Lab.`);
+        }
+        labSeen = making;
     }
 
     // A modified crop that fails says so, with bits flying from its tile
@@ -3063,6 +3089,7 @@
         R.advance(state, now);
         watchCrow();
         watchFailures();
+        watchLab();
         watchPurges();
         const still = hbHubEffects.reducedMotion.matches;
         if (scene.isWalking()) {

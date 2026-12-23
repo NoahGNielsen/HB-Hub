@@ -28,9 +28,10 @@
 // - sickAt: when the sickness spreads next, or 0 while nothing is sick. sickRolls: how many times luck has decided whether
 //   something gets sick, which the next time is worked out from. sickened: how many tiles have got sick (see "Sickness")
 // - researched: {gene: how many of its levels the player has researched in the DNA Lab}, without the ones with none
-// - strains: the seeds the player made in the DNA Lab, [{id, crop, genes}]. strainsMade: how many there have been, also the
-//   thrown out ones, which the next one's id is made from. failsAt: when a modified crop fails next (or a bit before that,
-//   when it's been harvested since), or 0 for none. failures: {kind: how many have} (see "The DNA Lab")
+// - strains: the seeds the player made in the DNA Lab, [{id, crop, genes, madeAt}], where madeAt is when it's done
+//   being made. strainsMade: how many there have been, also the thrown out ones, which the next one's id is made from.
+//   failsAt: when a modified crop fails next (or a bit before that, when it's been harvested since), or 0 for none.
+//   failures: {kind: how many have} (see "The DNA Lab")
 // - weatherAt: when the weather is looked at next, sunUntil: until when the sun makes the crops grow faster (see "Weather")
 // - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
 //   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift]}:
@@ -221,10 +222,13 @@
         const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || fed(s.tiles[i], 'wet') || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil + gene(s.tiles[i], 'weather'));
 
         // ----- The DNA Lab ('lab' in the shop; the numbers are explained at HBHUB_FARM_GENES in farm.php). There the player
-        // makes strains of a crop (the move "lab"): s.strains, each {id, crop, genes}, where genes is {gene: its level}. Each
+        // makes strains of a crop (the move "lab"): s.strains, each {id, crop, genes, madeAt}, where genes is {gene: its level}. Each
         // level uses up some of the genePoints there are for one strain. A strain has seeds of its own, which are bought,
         // kept, planted, planned and traded by its id as a crop's are by the crop's (seedOf() knows both), and cost more
         // the more points it has (strainPrice()). What's harvested is the plain crop.
+        // Making one costs coins and takes time, more of both the more points it has (makeCost(), makeMs()), and there's only
+        // one in the lab at a time (inLab()). Until madeAt its seeds can't be bought, by the player or the Auto Trader, but
+        // nothing happens at that moment, so advance() doesn't stop there.
         //
         // The crop that grows from one has its genes on the tile (tile.dna), so it stays as it is when its strain is thrown
         // out. What a gene does is where that's worked out: look for gene(). Most genes also make the strain more unstable:
@@ -272,7 +276,19 @@
             return seed + Math.max(points, Math.ceil(worth * (CONFIG.genePrice[0] * points + CONFIG.genePrice[1] * points * points) / 1000));
         }
 
-        /** What that seed is, a crop's or a strain's: {crop, genes (null for a plain one), price}, or null when the player can't have it. */
+        /** What it costs to make a strain with those genes. */
+        const makeCost = (genes) => CONFIG.makeCost[0] + CONFIG.makeCost[1] * genePoints(genes) ** 2;
+
+        /** How long it takes to make a strain with those genes, in ms. */
+        const makeMs = (genes) => CONFIG.makeMs[0] + CONFIG.makeMs[1] * genePoints(genes) ** 2;
+
+        /** The strain the DNA Lab is making now, or null. */
+        const inLab = (s) => s.strains.find((one) => one.madeAt > s.time) ?? null;
+
+        /** Whether the DNA Lab isn't still making that seed. A plain crop's are always made. */
+        const isMade = (s, id) => (s.strains.find((one) => one.id === id)?.madeAt ?? 0) <= s.time;
+
+        /** What that seed is, a crop's or a strain's: {crop, genes (null for a plain one), price}, or null when the player can't have it. Also a strain that's still being made, which has no seeds to buy yet (isMade()). */
         function seedOf(s, id) {
             if (isKey(CROPS, id)) return isUnlocked(s, id) ? { crop: id, genes: null, price: CROPS[id].seed } : null;
             const strain = s.strains.find((one) => one.id === id);
@@ -1023,7 +1039,7 @@
         const keeps = (s) => [...CROP_IDS, ...s.strains.map(({ id }) => id), ...Object.keys(FERTILISERS)]; // what it can keep, in the order it buys them
 
         /** Whether that seed or fertiliser can be bought now, and so kept by the Auto Trader. */
-        const canKeep = (s, id) => (isKey(FERTILISERS, id) ? isOnSale(s, id) : seedOf(s, id) !== null);
+        const canKeep = (s, id) => (isKey(FERTILISERS, id) ? isOnSale(s, id) : seedOf(s, id) !== null && isMade(s, id));
 
         /** The Auto Trader's turn, at s.time: sell, then buy. */
         function trade(s) {
@@ -1688,6 +1704,7 @@
             g(s, id, count) {
                 const price = seedOf(s, id)?.price ?? null;
                 if (price === null || !Number.isInteger(count) || count < 1 || count > CONFIG.seedsAtOnce) return no('cantBuy');
+                if (!isMade(s, id)) return no('notMade');
                 if (s.coins < price * count) return no('coins');
                 if (count > barnRoom(s)) return no('barnFull');
                 s.coins -= price * count;
@@ -1793,7 +1810,8 @@
             },
 
             // ["lab", crop, genes]: make a strain of that crop in the DNA Lab, with those genes ({gene: level}, none of them 0),
-            // which all have to be researched that far. Its seeds are bought with "g"
+            // which all have to be researched that far. It costs coins and takes a while, one strain at a time, and then its
+            // seeds are bought with "g"
             lab(s, crop, genes) {
                 if (!has(s, 'lab')) return no('noLab');
                 if (!isKey(CROPS, crop) || !isUnlocked(s, crop) || typeof genes !== 'object' || genes === null || Array.isArray(genes)) return no('cantSplice');
@@ -1804,13 +1822,17 @@
                 if (Object.entries(genes).some(([id, level]) => level > researched(s, id))) return no('notResearched');
                 if (s.strains.some((one) => one.crop === crop && GENE_IDS.every((id) => (one.genes[id] ?? 0) === (genes[id] ?? 0)))) return no('sameStrain');
                 if (s.strains.length >= CONFIG.strainsMost) return no('labFull');
+                if (inLab(s)) return no('labBusy');
+                const cost = makeCost(genes);
+                if (s.coins < cost) return no('coins');
+                s.coins -= cost;
                 const id = `x${++s.strainsMade}`;
-                s.strains.push({ id, crop, genes: { ...genes } });
-                return { id };
+                s.strains.push({ id, crop, genes: { ...genes }, madeAt: s.time + makeMs(genes) });
+                return { id, coins: -cost };
             },
 
-            // ["bin", strain]: throw out a strain with all of its seeds, for no coins. The ones growing go on, and where the
-            // drones would have planted it, they plant the plain crop
+            // ["bin", strain]: throw out a strain with all of its seeds, for no coins, also one that's still being made. The
+            // ones growing go on, and where the drones would have planted it, they plant the plain crop
             bin(s, id) {
                 const strain = s.strains.find((one) => one.id === id);
                 if (!strain) return no('noStrain');
@@ -2096,7 +2118,7 @@
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,
-            seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, isDead, isDying,
+            seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
         };
     };

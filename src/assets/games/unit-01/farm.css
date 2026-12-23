@@ -1404,7 +1404,7 @@
   border-radius: 10px;
 }
 
-/* Not open yet: the bar shows how much of what it takes has been earned */
+/* Not open yet, or a strain that's still being made: the bar shows how far it is */
 .farm-item.is-locked .farm-item-picture {
   filter: grayscale(1);
   opacity: 0.5;
@@ -1624,12 +1624,15 @@
   margin-top: 4px;
 }
 
-.farm-lab-foot .farm-lab-trouble {
+:is(.farm-lab-cost, .farm-lab-trouble) {
   min-height: 1.4em; /* so nothing moves when it goes away */
-  grid-column: 1 / -1;
+  line-height: 1.4;
+}
+
+.farm-lab-foot .farm-lab-trouble {
+  grid-column: 2 / -1;
   font-size: 0.85rem;
   font-weight: 400;
-  line-height: 1.4;
   text-align: right;
   opacity: 0.85;
 }
@@ -2111,7 +2114,8 @@
     grid-column: 1 / -1;
   }
 
-  .farm-lab-foot .farm-lab-trouble {
+  :is(.farm-lab-cost, .farm-lab-foot .farm-lab-trouble) {
+    grid-column: 1 / -1;
     text-align: center;
   }
 

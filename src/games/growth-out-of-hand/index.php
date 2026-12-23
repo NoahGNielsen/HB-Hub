@@ -252,7 +252,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <p data-farm-lab-empty>None yet. Make one below, and buy its seeds here.</p>
                         <ul class="farm-shelf" data-farm-lab-strains></ul>
                         <h3>Make a new strain</h3>
-                        <p>Use the genes you have researched. Making a strain is free, but its seeds cost more for every point you use. Most genes also make the crop unstable, so more of its seeds fail.</p>
+                        <p>Use the genes you have researched. The more points you use, the more coins and time it takes to make the strain, and the more its seeds cost. The lab makes one strain at a time, also while the game is closed. Most genes also make the crop unstable, so more of its seeds fail.</p>
                         <details class="farm-shop-more">
                             <summary>When a seed fails</summary>
                             <p>
@@ -282,6 +282,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <p data-farm-lab-risk></p>
                     <p data-farm-lab-price></p>
                     <button type="button" class="casino-btn casino-btn-primary" aria-describedby="farm-lab-trouble" data-farm-lab-make disabled>Make strain</button>
+                    <p class="farm-lab-cost" data-farm-lab-cost></p>
                     <p class="farm-lab-trouble" id="farm-lab-trouble" aria-live="polite" data-farm-lab-trouble></p>
                 </div>
             </div>
