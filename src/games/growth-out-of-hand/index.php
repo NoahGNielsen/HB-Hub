@@ -233,8 +233,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         </dialog>
 
         <!-- The chapter the player is in, and the tree with everything there is to unlock (see "Progress" in farm.js, which makes the
-             tree itself). The same look and tabs as the Shop, without its awning. What's chosen in the tree is at the bottom, in sight all the time -->
+             tree itself). A window as the Shop, but it's the ground under the farm: turf on top instead of the awning, with a plant for each
+             chapter, and layers of soil under it, which the tree's roots grow down through. What's chosen in the tree is at the bottom, in sight all the time -->
         <dialog class="farm-window farm-progress" data-farm-popup="progress" aria-labelledby="farm-progress-title">
+            <div class="farm-turf" aria-hidden="true"><ul class="farm-turf-plants" data-farm-turf></ul></div>
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-progress-title">Progress</h2>
@@ -244,8 +246,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </button>
                 </div>
                 <div class="farm-shop-tabs" role="tablist" aria-label="Progress" data-farm-progress-tabs>
-                    <button type="button" class="farm-tool" role="tab" id="farm-progress-tab-chapter" aria-controls="farm-progress-chapter" aria-selected="true" data-farm-progress-tab="chapter"><?= hbHubFarmIcon('stats') ?> Chapter</button>
-                    <button type="button" class="farm-tool" role="tab" id="farm-progress-tab-unlock" aria-controls="farm-progress-unlock" aria-selected="false" tabindex="-1" data-farm-progress-tab="unlock"><?= hbHubFarmIcon('progress') ?> Unlock</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-progress-tab-chapter" aria-controls="farm-progress-chapter" aria-selected="true" data-farm-progress-tab="chapter"><?= hbHubFarmIcon('sign') ?> Chapter</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-progress-tab-unlock" aria-controls="farm-progress-unlock" aria-selected="false" tabindex="-1" data-farm-progress-tab="unlock"><?= hbHubFarmIcon('roots') ?> Unlock</button>
                 </div>
                 <div class="farm-window-scroll" data-farm-progress-scroll>
                     <section id="farm-progress-chapter" role="tabpanel" aria-labelledby="farm-progress-tab-chapter">
@@ -255,16 +257,19 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                                 <h3 data-farm-chapter-name></h3>
                                 <p data-farm-chapter-text></p>
                                 <p class="farm-chapter-reward" data-farm-chapter-reward></p>
-                                <button type="button" class="casino-btn casino-btn-primary" data-farm-chapter-next disabled>Start the next chapter</button>
                             </div>
-                            <ul class="farm-tasks" aria-label="Tasks" data-farm-tasks></ul>
+                            <div class="farm-chapter-go" data-farm-chapter-go>
+                                <button type="button" class="casino-btn casino-btn-primary" aria-describedby="farm-chapter-left" data-farm-chapter-next disabled>Start the next chapter</button>
+                                <p id="farm-chapter-left" data-farm-chapter-left></p>
+                            </div>
                         </div>
-                        <h3>All chapters</h3>
+                        <ul class="farm-tasks" aria-label="Tasks" data-farm-tasks></ul>
+                        <h3 class="farm-chapters-title">All chapters</h3>
                         <ul class="farm-chapters" data-farm-chapters></ul>
                     </section>
                     <section id="farm-progress-unlock" role="tabpanel" aria-labelledby="farm-progress-tab-unlock" hidden>
                         <div class="farm-tree">
-                            <svg class="farm-branches" aria-hidden="true" data-farm-branches></svg>
+                            <svg class="farm-roots" aria-hidden="true" data-farm-roots></svg>
                             <div data-farm-tree></div>
                         </div>
                     </section>
@@ -283,6 +288,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 
         <!-- A finished chapter: its reward, the one that starts now and what can be unlocked in it (nextChapter() in farm.js) -->
         <dialog class="farm-window farm-progress farm-done" data-farm-popup="chapter-done" aria-labelledby="farm-done-title">
+            <div class="farm-turf" aria-hidden="true"></div>
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-done-title" data-farm-done-title></h2>

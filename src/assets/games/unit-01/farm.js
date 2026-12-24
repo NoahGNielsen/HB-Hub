@@ -2764,16 +2764,18 @@
     }
 
     // ----- Progress (see "Progress" in farmRules.js; the chapters and the tree are HBHUB_FARM_CHAPTERS and HBHUB_FARM_TREE in farm.php).
-    // Its popup looks like the Shop, without the awning, with two tabs. Chapter: the one the player is in, with its text, its tasks and
-    // the button that starts the next one, and then a list of them all, where the texts of the finished ones can be read again.
+    // Its popup is the ground under the farm, with a layer of soil for each chapter, and turf on top where a plant for each chapter
+    // grows (the crop it's about): the finished ones' are full-grown, and the one the player is in grows with its tasks. It has two tabs.
+    // Chapter: the one the player is in on a wooden sign, with its text and the button that starts the next one, its tasks as seed packets
+    // under it, and then all the layers with what the chapters are called, where the texts of the finished ones can be read again.
     // Unlock: the tree, with a part for each chapter, which opens at the one that's chosen in it. Each thing is a button (data-thing)
-    // that only chooses it: what it does, what it costs and the button that unlocks it are at the bottom all the time. The lines from each
-    // thing to the ones it opens are drawn behind them (drawBranches()), but not on a small screen, where the things in a chapter are
+    // that only chooses it: what it does, what it costs and the button that unlocks it are at the bottom all the time. What's locked is
+    // stuck in a rock. The roots from each thing to the ones it opens are drawn behind them (drawRoots()), but not on a small screen, where the things in a chapter are
     // just after each other (farm.css). The goal over the farm is the first task that isn't done. A finished task gets a toast, and
     // starting the next chapter pays the reward and opens a popup of its own (data-farm-popup="chapter-done", nextChapter())
 
     const tree = find('tree');
-    const branches = find('branches');
+    const roots = find('roots');
     const progressPopup = tree.closest('dialog');
     const NO_MORE_CHAPTERS = 'There are no more chapters so far. Keep growing: the farm can still get bigger.';
     let chosenThing = null; // its id in TREE, or null until the tree is shown, which then chooses one
@@ -2831,6 +2833,10 @@
             if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
             if (id === 'truck' || id === 'lab') scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the lab behind it
+            const thing = things.get(id);
+            thing.classList.remove('is-new');
+            void thing.offsetWidth; // so it jumps again for the next level
+            thing.classList.add('is-new');
         }
         render();
     }
@@ -2914,30 +2920,62 @@
 
     const things = new Map([...tree.querySelectorAll('[data-thing]')].map((button) => [button.dataset.thing, button]));
 
-    /** Draws the lines between the things, from where they are now: down from one to the ones under it, or straight across to one beside it. */
-    function drawBranches() {
+    /** One path in an SVG. */
+    function makePath(className, d) {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('class', className);
+        path.setAttribute('d', d);
+        return path;
+    }
+
+    /** A root straight down from y to end, as the rest of a path: it bends a bit to one side and then the other on the way. */
+    function rootDown(x, y, end) {
+        const bends = Math.max(1, Math.round((end - y) / 44));
+        const step = (end - y) / bends;
+        return Array.from({ length: bends }, (_, n) => `Q${x + (n % 2 ? -7 : 7)} ${y + (n + 0.5) * step} ${x} ${y + (n + 1) * step}`).join('');
+    }
+
+    /**
+     * Draws the roots, from where the things are now: down from each to the ones under it, or straight across to one beside it.
+     * What needs nothing has its root from the turf, beside its column when there's something else in it higher up. Each root is
+     * a <g> with the dead root, the thin ones on its sides, and the living one that grows along it (farm.css).
+     */
+    function drawRoots() {
         const from = tree.getBoundingClientRect();
         if (!from.width) return;
         const at = (id) => {
             const box = things.get(id).getBoundingClientRect();
-            return { left: box.left - from.left, right: box.right - from.left, middle: (box.left + box.right) / 2 - from.left, top: box.top - from.top, bottom: box.bottom - from.top };
+            return { x: (box.left + box.right) / 2 - from.left, wide: box.width, top: box.top - from.top + 6, bottom: box.bottom - from.top };
         };
-        const lines = Object.entries(TREE).flatMap(([id, { chapter, needs, place: [, row] }]) => needs.map((other) => {
-            const [one, two] = [at(other), at(id)];
-            const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            const isBeside = TREE[other].chapter === chapter && TREE[other].place[1] === row;
-            const turn = two.top - 10;
-            const y = one.top + 34; // the middle of the picture
-            line.setAttribute('d', isBeside ? `M${one.middle} ${y}H${two.middle}` : `M${one.middle} ${one.bottom}V${turn}H${two.middle}V${two.top}`);
-            line.dataset.from = other;
-            return line;
+        const drawn = Object.entries(TREE).flatMap(([id, { chapter, needs, place: [column, row] }]) => (needs.length ? needs : [null]).map((other) => {
+            const to = at(id);
+            let line;
+            let [x, y] = [to.x, 0];
+            if (other && TREE[other].chapter === chapter && TREE[other].place[1] === row) {
+                const one = at(other);
+                y = to.top + 30; // the middle of the picture
+                line = `M${one.x} ${y}C${one.x + 60} ${y + 14} ${to.x - 60} ${y - 14} ${to.x} ${y}`;
+            } else {
+                if (other) [x, y] = [at(other).x, at(other).bottom];
+                else if (Object.values(TREE).some((one) => one.place[0] === column && one.chapter < chapter)) x += to.wide / 2 + 2;
+                const turn = x === to.x ? to.top : Math.max(y, to.top - 60); // where it leaves its column for the other one
+                line = `M${x} ${y}${turn > y ? rootDown(x, y, turn) : ''}${turn < to.top ? `C${x} ${turn + 40} ${to.x} ${to.top - 40} ${to.x} ${to.top}` : ''}`;
+            }
+            let hairs = '';
+            for (let down = y + 30, side = 1; down < to.top - 34; down += 37, side = -side) hairs += `M${x} ${down}q${side * 5} 3 ${side * 13} 13`;
+            const root = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            root.dataset.to = id;
+            if (other) root.dataset.from = other;
+            root.append(makePath('farm-root', line), makePath('farm-root-hairs', hairs), makePath('farm-root-alive', line));
+            root.lastChild.setAttribute('pathLength', '1');
+            return root;
         }));
-        branches.setAttribute('viewBox', `0 0 ${from.width} ${from.height}`);
-        branches.replaceChildren(...lines);
+        roots.setAttribute('viewBox', `0 0 ${from.width} ${from.height}`);
+        roots.replaceChildren(...drawn);
     }
 
     new ResizeObserver(() => { // also when the tree is shown
-        drawBranches();
+        drawRoots();
         if (isPlaying) renderProgress();
         const isShown = treeWidth === 0 && tree.clientWidth > 0;
         treeWidth = tree.clientWidth;
@@ -2946,6 +2984,22 @@
             scroll.scrollTop += things.get(chosenThing).closest('.farm-tree-chapter').getBoundingClientRect().top - scroll.getBoundingClientRect().top - 12;
         }
     }).observe(tree);
+
+    /** The crop that chapter is about, which grows for it on the turf: the first its tasks ask for. */
+    const cropOf = ({ tasks }) => tasks.find(({ what }) => what === 'picked')?.id ?? 'wheat';
+
+    // What's on a task's seed packet when it isn't about something with an id
+    const TASK_ICONS = { caught: 'wheat', drones: 'drone', jobs: 'harvestDrone', contracts: 'truck', traded: 'trader', research: 'lab', strains: 'testTube', farms: 'greenAcres' };
+
+    /** That thing on its bit of the farm: soil for what's planted or spread, and grass for the rest. */
+    const onGround = (id, picture) => [icon(isCrop(id) || FERTILISERS[id] ? 'plotSoil' : 'plotGrass'), icon(picture)];
+
+    /** Marks a chapter's part as finished, or as one that's still to come. */
+    function markChapter(part, n) {
+        part.classList.toggle('is-done', n < state.chapter);
+        part.classList.toggle('is-here', n === state.chapter);
+        part.classList.toggle('is-later', n > state.chapter);
+    }
 
     function renderProgress() {
         const chapter = CHAPTERS[state.chapter - 1];
@@ -2968,6 +3022,15 @@
         find('progress-fill').style.width = `${doneTasks / (chapter?.tasks.length ?? 1) * 100}%`;
         if (!progressPopup.open) return;
 
+        const grown = chapter ? chapter.tasks.reduce((sum, task) => sum + Math.min(1, R.taskCount(state, task) / task.count), 0) / chapter.tasks.length : 1;
+        fillList(find('turf'), CHAPTERS.map((one, n) => String(n + 1)), (key) => {
+            const plant = make('span', '', 'farm-turf-plant');
+            plant.append(cropIcon(cropOf(CHAPTERS[key - 1])));
+            return plant;
+        }, (plant, key) => {
+            markChapter(plant, Number(key));
+            plant.style.setProperty('--grown', key < state.chapter ? 1 : grown);
+        });
         put('chapter-number', chapter ? `Chapter ${state.chapter} of ${CHAPTERS.length}` : 'Every chapter is done');
         put('chapter-name', chapter ? chapter.name : 'You made it all the way');
         put('chapter-text', chapter ? chapter.text : NO_MORE_CHAPTERS);
@@ -2977,28 +3040,43 @@
             const row = make('div', '', 'farm-task');
             const bar = make('div', '', 'farm-bar');
             bar.append(make('div', '', 'farm-bar-fill'));
-            row.append(make('span', '', 'farm-task-text'), make('span', '', 'farm-task-count'), bar);
+            row.append(make('div', '', 'farm-task-picture'), make('span', '', 'farm-task-text'), make('span', '', 'farm-task-count'), bar);
             return row;
         }, (row, key) => {
             const task = chapter.tasks[key];
             const count = Math.min(task.count, R.taskCount(state, task));
+            const picture = row.querySelector('.farm-task-picture');
+            const about = task.id ?? task.what;
+            if (picture.dataset.of !== about) { // the packets are the same ones in every chapter
+                picture.dataset.of = about;
+                picture.replaceChildren(...(about === 'land' ? [icon('land')] : onGround(task.what === 'caught' ? 'wheat' : task.id, task.id ?? TASK_ICONS[task.what])));
+            }
             row.classList.toggle('is-done', count === task.count);
             write(row, { 'farm-task-text': task.text, 'farm-task-count': count === task.count ? 'Done' : `${number(count)} / ${number(task.count)}` });
             row.querySelector('.farm-bar-fill').style.width = `${count / task.count * 100}%`;
         });
         const button = find('chapter-next');
-        button.hidden = !chapter;
+        find('chapter-go').hidden = !chapter;
         button.disabled = !isDone;
+        put('chapter-left', chapter ? `${doneTasks} of ${chapter.tasks.length} tasks done` : '');
         put('chapter-next', state.chapter < CHAPTERS.length ? `Start chapter ${state.chapter + 1}` : 'Finish the last chapter');
 
         const stateOf = (n) => (n < state.chapter ? 'Done' : n === state.chapter ? 'You are here' : `Opens after chapter ${n - 1}`);
-        fillList(find('chapters'), CHAPTERS.map((one, n) => String(n + 1)), () => {
+        fillList(find('chapters'), CHAPTERS.map((one, n) => String(n + 1)), (key) => {
             const row = make('div', '', 'farm-chapter-row');
-            row.append(make('span', '', 'farm-chapter-title'), make('span', '', 'farm-tree-state'), make('span', '', 'farm-chapter-story'));
+            const root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            root.setAttribute('class', 'farm-taproot');
+            root.setAttribute('viewBox', '0 0 20 100');
+            root.setAttribute('preserveAspectRatio', 'none');
+            root.setAttribute('aria-hidden', 'true');
+            root.append(makePath('', 'M10 0Q17 25 10 50T10 100'));
+            const knot = make('div', '', 'farm-knot');
+            knot.append(cropIcon(cropOf(CHAPTERS[key - 1])));
+            row.append(root, knot, make('span', '', 'farm-chapter-title'), make('span', '', 'farm-tree-state'), make('span', '', 'farm-chapter-story'));
             return row;
         }, (row, key) => {
             const { name, text } = CHAPTERS[key - 1];
-            row.classList.toggle('is-done', key < state.chapter);
+            markChapter(row, Number(key));
             // The one they're in has its text over the list, and the rest is a surprise
             write(row, { 'farm-chapter-title': `Chapter ${key}: ${name}`, 'farm-tree-state': stateOf(Number(key)), 'farm-chapter-story': key < state.chapter ? text : '' });
         });
@@ -3006,6 +3084,7 @@
         if (!tree.clientWidth) return; // the other tab is open
         tree.querySelectorAll('.farm-tree-state').forEach((span, n) => {
             if (span.textContent !== stateOf(n + 1)) span.textContent = stateOf(n + 1);
+            markChapter(tree.children[n], n + 1);
         });
         const isHere = (id) => Number(TREE[id].chapter === state.chapter);
         const ids = Object.keys(TREE).sort((one, other) => isHere(other) - isHere(one)); // this chapter's before the rest
@@ -3021,7 +3100,8 @@
             const levels = R.isUpgrade(id) && isReached && SHOP[id].costs.length > 1 ? `Level ${R.has(state, id)} of ${SHOP[id].costs.length}` : '';
             write(thing, { 'farm-thing-name': aboutThing(id).name, 'farm-thing-state': levels || (isReached ? 'Unlocked' : plural(price, 'coin')) });
         }
-        for (const line of branches.children) line.classList.toggle('is-reached', R.isReached(state, line.dataset.from));
+        // A root is alive once what it comes from is unlocked, and one from the turf once its chapter has started
+        for (const { classList, dataset } of roots.children) classList.toggle('is-alive', dataset.from ? R.isReached(state, dataset.from) : TREE[dataset.to].chapter <= state.chapter);
 
         const about = aboutThing(chosenThing);
         const price = R.unlockCost(state, chosenThing);
@@ -3031,7 +3111,7 @@
         const picture = find('thing-icon');
         if (picture.dataset.of !== chosenThing) {
             picture.dataset.of = chosenThing;
-            picture.replaceChildren(icon(about.icon));
+            picture.replaceChildren(...onGround(chosenThing, about.icon));
         }
         put('thing-name', about.name);
         put('thing-text', about.text);

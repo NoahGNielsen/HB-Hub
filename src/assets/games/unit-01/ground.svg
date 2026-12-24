@@ -1,0 +1,14 @@
+<!-- Stones and grains for the soil in the Progress popup in Growth out of hand (.farm-progress in farm.css). See-through, so it goes on
+     a layer of any colour, and it repeats both ways -->
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="360" viewBox="0 0 440 360">
+<ellipse cx="202" cy="198" rx="7.3" ry="5.8" fill="#fff" fill-opacity=".05"/><path d="M197.5 196.7Q199.7 193.8 203.4 194.4" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="381" cy="169" rx="8.9" ry="6.7" fill="#fff" fill-opacity=".05"/><path d="M375.9 167.4Q378.5 164.1 383.0 164.8" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="100" cy="184" rx="9.1" ry="7.0" fill="#fff" fill-opacity=".05"/><path d="M94.7 181.6Q97.5 178.1 102.0 178.8" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="269" cy="270" rx="11.8" ry="7.9" fill="#fff" fill-opacity=".05"/><path d="M262.3 267.9Q265.8 263.9 271.7 264.7" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="64" cy="275" rx="8.4" ry="6.3" fill="#fff" fill-opacity=".05"/><path d="M59.4 273.5Q61.9 270.3 66.1 271.0" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="294" cy="39" rx="7.6" ry="5.0" fill="#fff" fill-opacity=".05"/><path d="M289.0 37.4Q291.2 34.9 295.0 35.4" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="403" cy="323" rx="11.5" ry="8.9" fill="#fff" fill-opacity=".05"/><path d="M396.3 320.5Q399.8 316.0 405.5 316.9" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="90" cy="31" rx="11.9" ry="8.0" fill="#fff" fill-opacity=".05"/><path d="M82.7 28.2Q86.3 24.2 92.2 25.0" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="190" cy="58" rx="14.3" ry="9.4" fill="#fff" fill-opacity=".05"/><path d="M181.6 55.2Q185.9 50.4 193.0 51.4" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-linecap="round"/>
+<path d="M11 99h3.2M30 67h2.8M248 51h2.8M384 348h4.3M298 210h1.7M19 11h5.6M303 342h1.1M275 174h4.7M140 355h1.4M237 263h5.5M318 251h5.0M394 128h4.4M388 310h3.1M341 307h3.9M270 139h3.9M263 33h4.2M427 313h4.6M169 262h3.9M192 298h1.4M324 15h4.0M209 86h4.5M216 220h5.6M113 9h2.5M293 76h1.8M390 236h3.2M384 119h4.3M89 156h5.0M393 313h2.9M252 116h1.7M215 298h5.2M307 338h2.4M76 163h2.4M95 150h4.1M214 115h5.2" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="3" stroke-linecap="round"/>
+</svg>
