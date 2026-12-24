@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser, and the popups: Progress, the Shop, the DNA Lab, Your drones, Contracts, the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser, and the popups: Progress, the Shop, the DNA Lab, the Market (with a graph of each crop's price), Your drones, Contracts, the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -960,7 +960,7 @@
         const coins = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - part) ** 3)); // slower at the end
         if (coins === counting.shown) return;
         counting.shown = coins;
-        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-']) {
+        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-']) {
             put(`${name}coins`, number(coins));
             put(`${name}coins-unit`, coins === 1 ? 'coin' : 'coins');
         }
@@ -1032,12 +1032,22 @@
     /** What one of that crop sells for now, in thousandths of its usual price, with everything that counts. */
     const priceNow = (id, now) => R.marketPrice(state, id) * R.priceBonus(state, id, now) / 1000;
 
-    /** "120%, rising": what it sells for now, and how that has moved since right before the market's last round. */
-    function priceText(id, now) {
+    /** 'rising', 'falling' or 'steady': how the market's best price has moved since right before its last round. */
+    function wayOf(id) {
         const moved = R.marketPrice(state, id) - state.pricesBefore[id];
-        let way = 'steady';
-        if (Math.abs(moved) >= STEADY) way = moved > 0 ? 'rising' : 'falling';
-        return `${Math.round(priceNow(id, now) / 10)}%, ${way}`;
+        if (Math.abs(moved) < STEADY) return 'steady';
+        return moved > 0 ? 'rising' : 'falling';
+    }
+
+    /** "120%, rising": what it sells for now, and which way that goes. */
+    function priceText(id, now) {
+        return `${Math.round(priceNow(id, now) / 10)}%, ${wayOf(id)}`;
+    }
+
+    /** What one of the crop sells for at that price (in thousandths of the usual one), in coins: 9.6 or 14. */
+    function coinsAt(id, price) {
+        const coins = CROPS[id].sells * price / 1000;
+        return coins < 10 ? Math.round(coins * 10) / 10 : Math.round(coins);
     }
 
     /**
@@ -1045,8 +1055,7 @@
      * price: in thousandths, when it's not the best one.
      */
     function coinsForOne(id, now, price = priceNow(id, now)) {
-        const coins = CROPS[id].sells * price / 1000;
-        return number(coins < 10 ? Math.round(coins * 10) / 10 : Math.round(coins));
+        return number(coinsAt(id, price));
     }
 
     /** What one harvest of it sells for now: the same, or "2-4 × 9.6" when a harvest gives more than one. */
@@ -2758,9 +2767,6 @@
         render();
     });
 
-    // ----- The market: how much it has grown, every crop's best price with who pays it and how many farms sell it, then what each factory pays for
-    // its crops, how full its storage is and how much it wants, and what each farm sells. It's only written while its popup is open, and only when something in it changed
-
     /** An element with that text. */
     function make(tag, text, className = '') {
         const part = document.createElement(tag);
@@ -2778,67 +2784,325 @@
         part.replaceChildren(...rows.map(build));
     }
 
-    function renderMarket() {
-        if (!find('market').closest('dialog').open) return;
-        const now = clock();
-        const size = R.marketSize(state);
-        const times = Math.floor(size / 100) / 10; // 1.8, and only what it has reached
-        let grown = '';
-        if (times > 1) grown = ` They now take ${number(times)} times as many as at the start${size === CONFIG.marketMost ? ', and that\'s the most they will' : ''}.`;
-        put('market-size', `The market grows with time, so the factories need more and more of the same crops, and the other farms bring more too.${grown}`);
-        const hot = R.hotCrop(now);
-        const named = (ids) => LIST.format(ids.map((id) => CROPS[id].name)).toLowerCase();
-        const percent = (thousandths) => `${Math.round(thousandths / 10)}%`;
-        const cropCell = (id, isHot = false) => {
-            const cell = make('th', '');
-            cell.scope = 'row';
-            const name = make('span', `${CROPS[id].name} `);
-            if (isHot) name.append(make('span', 'Hot ×2', 'farm-seed-hot'));
-            const both = make('span', '', 'farm-market-crop');
-            both.append(cropIcon(id), name);
-            cell.append(both);
-            return cell;
-        };
-        const line = ([name, picture, does], tag = 'li') => {
-            const item = make(tag, '');
-            const text = make('span', ` ${does}`);
-            text.prepend(make('strong', name));
-            item.append(icon(picture), text);
-            return item;
-        };
+    // ----- The Market: its popup is the market's price board. The list has every crop with a small graph and what it sells for, and
+    // the rest is about the one that's chosen there (quote): the graph of its best price (state.prices), what now is like compared with that, the
+    // factories that buy it, what's about to move the price, what planting it pays, and the buttons that sell it. The
+    // percentages here are the market's own prices, as only they are in the graph, so the hot crop's ×2 is written beside
+    // them. It's only written while the popup is open, and each part only when something in it changed
 
-        fillRows('market', Object.keys(CROPS).map((id) => [id, coinsForOne(id, now), priceText(id, now), CONFIG.factories[R.bestFactory(state, id)].name, R.sellers(state, id), hot === id]), ([id, sells, price, buyer, farms, isHot]) => {
-            const row = document.createElement('tr');
-            const pays = make('td', sells);
-            pays.append(make('span', price, 'farm-market-way'));
-            row.append(cropCell(id, isHot), pays, make('td', buyer, 'farm-market-buyer'), make('td', number(farms)));
+    const RANGES = [[30, '30 min'], [60, '1 hour'], [CONFIG.pricesKept, `${CONFIG.pricesKept / 60} hours`]]; // rounds, which are a minute each
+    const QUOTE_ROUNDS = 30; // how far back the small graphs go
+    const GRAPH = { least: 400, most: 1900, lines: [500, 1000, 1500], left: 46, right: 14, top: 8, bottom: 24 }; // thousandths of the usual price, which are never outside this, and the room round the graph
+    const GOOD = 0.7; // now is a good time to sell when the price is higher than this part of the graph, and a bad one when it's lower than as much
+    const VERDICT_ROUNDS = 5; // with a graph shorter than this, there's nothing to compare with
+    const ROOM_MOST = 20000; // how many crops to try selling, to see how many it takes before the price is under the usual one
+
+    let quote = null; // the chosen crop, or null until the popup has been open
+    let range = 60; // one of RANGES
+    let pointed = null; // the point in the graph that's pointed at, as how many rounds ago it was, or null
+    const marketPopup = find('market').closest('dialog');
+    const graph = find('graph');
+    const percent = (thousandths) => `${Math.round(thousandths / 10)}%`;
+
+    /** One of the shapes in an <svg>. */
+    function shape(tag, attributes, className = '') {
+        const part = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [name, value] of Object.entries(attributes)) part.setAttribute(name, value);
+        if (className) part.setAttribute('class', className);
+        return part;
+    }
+
+    /** The crop's best price before each of the last rounds, the oldest first, and what it is now at the end. */
+    const pricesOf = (id, rounds) => [...state.prices[id].slice(-rounds), R.marketPrice(state, id)];
+
+    /** The line through those points, for a <path>. */
+    const lineOf = (points) => `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`;
+
+    /** A crop in the list, which is chosen with a click. */
+    function makeQuote(id) {
+        const button = make('button', '', 'farm-quote');
+        button.type = 'button';
+        const small = shape('svg', { viewBox: '0 0 72 28', 'aria-hidden': 'true' }, 'farm-quote-line');
+        small.append(shape('path', { d: 'M0 16.6H72' }, 'is-usual'), shape('path', {}, 'is-price'));
+        const about = make('span', '', 'farm-quote-about');
+        about.append(make('span', CROPS[id].name, 'farm-quote-crop'), make('span', '', 'farm-quote-more'));
+        const pays = make('span', '', 'farm-quote-pays');
+        pays.append(make('span', '', 'farm-quote-coins'), make('span', '', 'farm-quote-percent'));
+        button.append(cropIcon(id), about, small, pays);
+        button.addEventListener('click', () => {
+            quote = id;
+            pointed = null;
+            find('market').scrollTop = 0;
+            render();
+        });
+        return button;
+    }
+
+    function writeQuote(button, id, now) {
+        const way = wayOf(id);
+        const has = state.silo[id] ?? 0;
+        const isHot = R.hotCrop(now) === id;
+        const prices = pricesOf(id, QUOTE_ROUNDS);
+        const key = [prices, way, has, isHot, quote === id, coinsForOne(id, now)].join();
+        if (button.dataset.shows === key) return;
+        button.dataset.shows = key;
+        button.setAttribute('aria-pressed', String(quote === id));
+        const small = prices.map((price, n) => [70 - (prices.length - 1 - n) * 68 / QUOTE_ROUNDS, 27 - (price - GRAPH.least) * 26 / (GRAPH.most - GRAPH.least)]);
+        button.querySelector('.is-price').setAttribute('d', lineOf(small));
+        const more = button.querySelector('.farm-quote-more');
+        more.textContent = [isHot ? 'Hot ×2' : '', has ? `${number(has)} in silo` : ''].filter(Boolean).join(' · ');
+        more.classList.toggle('is-hot', isHot);
+        button.querySelector('.farm-quote-coins').textContent = coinsForOne(id, now);
+        const part = button.querySelector('.farm-quote-percent');
+        part.className = `farm-quote-percent is-${way}`;
+        part.replaceChildren(percent(R.marketPrice(state, id)), make('span', `, ${way}`, 'games-visually-hidden'));
+    }
+
+    /** Draws the graph of those prices, which end now. The colour between it and the usual price says which side of it it's on. */
+    function drawGraph(prices) {
+        const plot = find('graph-plot');
+        const [width, height] = [plot.clientWidth, plot.clientHeight];
+        const key = [quote, range, width, height, pointed, ...prices].join();
+        if (!width || plot.dataset.shows === key) return;
+        plot.dataset.shows = key;
+        const { least, most, lines, left, right, top, bottom } = GRAPH;
+        const xOf = (ago) => width - right - ago * (width - left - right) / range;
+        const yOf = (price) => top + (most - price) * (height - top - bottom) / (most - least);
+        const points = prices.map((price, n) => [xOf(prices.length - 1 - n), yOf(price)]);
+        const usual = yOf(1000);
+        const svg = shape('svg', { viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
+        const label = (x, y, text, anchor) => {
+            const part = shape('text', { x, y, 'text-anchor': anchor });
+            part.textContent = text;
+            return part;
+        };
+        for (const price of lines) {
+            const y = Math.round(yOf(price)) + 0.5;
+            svg.append(shape('path', { d: `M${left} ${y}H${width - right}` }, price === 1000 ? 'is-usual' : 'is-grid'), label(left - 8, y + 4, percent(price), 'end'));
+        }
+        for (const [ago, anchor] of [[range, 'start'], [range / 2, 'middle'], [0, 'end']]) svg.append(label(xOf(ago), height - 6, ago ? `${ago} min ago` : 'Now', anchor));
+        if (points.length > 1) {
+            const area = `${lineOf(points)}L${points.at(-1)[0].toFixed(1)} ${usual}L${points[0][0].toFixed(1)} ${usual}Z`;
+            for (const [name, y, high] of [['over', top, usual - top], ['under', usual, height - bottom - usual]]) {
+                const clip = shape('clipPath', { id: `farm-graph-${name}` });
+                clip.append(shape('rect', { x: 0, y, width, height: high }));
+                svg.append(clip, shape('path', { d: area, 'clip-path': `url(#farm-graph-${name})` }, `is-${name}`));
+            }
+            svg.append(shape('path', { d: lineOf(points) }, 'is-price'));
+        }
+        const at = points.length - 1 - (pointed ?? 0);
+        if (pointed !== null) svg.append(shape('path', { d: `M${points[at][0].toFixed(1)} ${top}V${height - bottom}` }, 'is-pointed'));
+        svg.append(shape('circle', { cx: points[at][0], cy: points[at][1], r: 5 }, 'is-dot'));
+        plot.replaceChildren(svg);
+
+        const tip = find('graph-tip');
+        tip.hidden = pointed === null;
+        if (pointed !== null) {
+            tip.replaceChildren(make('strong', percent(prices[at])), ` ${plural(coinsAt(quote, prices[at]), 'coin')}, ${agoText(pointed)}`);
+            const half = tip.offsetWidth / 2;
+            tip.style.left = `${Math.min(width - half, Math.max(half, points[at][0]))}px`;
+            tip.style.top = points[at][1] > height / 2 ? `${top}px` : `${height - bottom - tip.offsetHeight}px`; // away from the line
+        }
+    }
+
+    const agoText = (rounds) => (rounds ? `${rounds} min ago` : 'now');
+
+    /** Points at that many rounds ago in the graph, as far as it goes. */
+    function pointAt(rounds) {
+        pointed = Math.max(0, Math.min(pricesOf(quote, range).length - 1, rounds));
+        renderMarket();
+    }
+
+    graph.addEventListener('pointermove', (event) => {
+        if (!isPlaying) return;
+        const { left, width } = find('graph-plot').getBoundingClientRect();
+        pointAt(Math.round((left + width - GRAPH.right - event.clientX) * range / (width - GRAPH.left - GRAPH.right)));
+    });
+    for (const event of ['pointerleave', 'blur']) graph.addEventListener(event, () => {
+        pointed = null;
+        if (isPlaying) renderMarket();
+    });
+    graph.addEventListener('keydown', (event) => {
+        const now = pointed ?? 0;
+        const to = { ArrowLeft: now + 1, ArrowDown: now + 1, ArrowRight: now - 1, ArrowUp: now - 1, PageDown: now + 10, PageUp: now - 10, Home: range, End: 0 }[event.key];
+        if (to === undefined || !isPlaying) return;
+        event.preventDefault();
+        pointAt(to);
+    });
+
+    for (const [rounds, name] of RANGES) {
+        const button = make('button', name);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(rounds === range));
+        button.addEventListener('click', () => {
+            range = rounds;
+            pointed = null;
+            for (const one of find('quote-ranges').children) one.setAttribute('aria-pressed', String(one === button));
+            render();
+        });
+        find('quote-ranges').append(button);
+    }
+
+    /** What the price now is like compared with those before it: [the verdict, what it's from]. */
+    function verdict(prices) {
+        const before = prices.slice(0, -1);
+        if (before.length < VERDICT_ROUNDS) return ['The graph has just started.', 'It gets a new point every minute.'];
+        const now = prices.at(-1);
+        const lower = before.filter((price) => price < now).length / before.length;
+        const higher = before.filter((price) => price > now).length / before.length;
+        let text = 'An average time to sell.';
+        if (lower >= GOOD) text = 'A good time to sell.';
+        if (higher >= GOOD) text = 'A bad time to sell.';
+        const average = before.reduce((sum, price) => sum + price, 0) / before.length;
+        return [text, `In the last ${before.length} min the price was ${percent(Math.min(...before))} to ${percent(Math.max(...before))}, and ${percent(average)} on average.`];
+    }
+
+    /** What a tile with the crop pays each minute at the price now, while it's wet and harvested right away: all its harvests, less the seed. */
+    function tilePays(id, now) {
+        const { seed: price, grow, regrow = 0, times = 0, count: [least, most] } = CROPS[id];
+        const bonus = R.priceBonus({ ...state, priceUntil: 0 }, id, now); // not a golden crop's, which is gone before it's ripe
+        const coins = (least + most) / 2 * (1 + times) * CROPS[id].sells * R.marketPrice(state, id) * bonus / 1000000 - price;
+        return coins / ((grow + times * regrow) / 60000);
+    }
+
+    /** What's about to move the price, and what the crop pays to plant: [[an icon, the text], ...] */
+    function quoteFacts(id, now) {
+        const facts = [];
+        const farms = state.farms.flatMap((crop, n) => (crop === id ? [n] : []));
+        if (farms.length) {
+            const names = LIST.format(farms.map((n) => CONFIG.farms[n].name + (R.isFarmOwned(state, n) ? ' (yours)' : '')));
+            const next = Math.min(...farms.map((n) => R.nextLoad(state, n)));
+            const when = isMoving(now) ? ` The next load comes in ${duration(next - now)}, and then the price usually falls.` : '';
+            facts.push([CONFIG.farms[farms[0]].icon, `${names} ${farms.length === 1 ? 'sells' : 'sell'} it too.${when}`]);
+        } else facts.push(['greenAcres', 'None of the other farms sell it now, so the price can go up.']);
+        const uses = CONFIG.factories.filter((factory, n) => state.factories[n].includes(id));
+        if (uses.length) facts.push([uses[0].icon, `${LIST.format(uses.map(({ name }) => name))} ${uses.length === 1 ? 'is' : 'are'} making something with it, and ${uses.length === 1 ? 'uses' : 'use'} up the stock faster.`]);
+        else facts.push(['bakery', 'No factory is making something with it now, so the stock lasts longer.']);
+        if (R.isUnlocked(state, id)) {
+            const open = Object.keys(CROPS).filter((crop) => R.isUnlocked(state, crop));
+            const pays = tilePays(id, now);
+            const place = open.filter((crop) => tilePays(crop, now) > pays).length + 1;
+            const coins = plural(pays < 10 ? Math.round(pays * 10) / 10 : Math.round(pays), 'coin');
+            facts.push(['seedBag', `Planting it earns about ${coins} a minute on each tile at this price${open.length > 1 ? `, which is no. ${place} of the ${open.length} crops you can plant` : ''}.`]);
+        } else facts.push(['progress', 'You can\'t plant it yet. It\'s unlocked under Progress.']);
+        return facts;
+    }
+
+    /** Whether the market moves now: it stands still a while after the last move. */
+    const isMoving = (now) => state.lastAction + CONFIG.marketAwayMs > now;
+
+    /** How many of them can be sold while the price is at least the usual one. */
+    const goodSale = (id, count, now) => R.trySale(state, id, count, now, 1000 * R.priceBonus(state, id, now)).sold;
+
+    function sellQuote(count) {
+        const done = count > 0 ? act('v', quote, count) : null;
+        if (done) say(`Sold for ${plural(done.coins, 'coin')}.`);
+        render();
+        if (!document.activeElement?.matches(':enabled') || document.activeElement.hidden) root.querySelector('.farm-quote[aria-pressed="true"]').focus(); // the button is gone or greyed out now
+    }
+    find('quote-all').addEventListener('click', () => sellQuote(state.silo[quote] ?? 0));
+    find('quote-some').addEventListener('click', () => sellQuote(goodSale(quote, state.silo[quote] ?? 0, clock())));
+
+    /** The bottom: how many of the chosen crop there are, what selling them does to the price, and the buttons. */
+    function renderQuoteSale(now) {
+        const name = CROPS[quote].name;
+        const has = state.silo[quote] ?? 0;
+        const price = R.marketPrice(state, quote);
+        const [all, some] = [find('quote-all'), find('quote-some')];
+        put('quote-have', has ? `${number(has)} ${name} in your silo` : `No ${name} in your silo`);
+        const sale = R.trySale(state, quote, has, now);
+        const good = goodSale(quote, has || ROOM_MOST, now);
+        const [from, to] = [percent(price), percent(sale.price)];
+        let room = `Selling ${has === 1 ? 'it' : 'them all'} ${from === to ? 'doesn\'t change the price' : `takes the price from ${from} to ${to}`}.`;
+        if (!has) {
+            room = 'It pays less than usual now.';
+            if (good > 0) room = good < ROOM_MOST ? `You could sell ${number(good)} before the price is under 100%.` : 'You could sell a lot before the price is under 100%.';
+        }
+        put('quote-room', room);
+        all.disabled = has === 0;
+        put('quote-all', has ? `Sell all for ${number(sale.coins)}` : 'Sell all');
+        some.hidden = good === 0 || good >= has;
+        if (!some.hidden) {
+            put('quote-some', `Sell ${number(good)} for ${number(R.saleValue(state, quote, good, now))}`);
+            some.title = 'As many as you can sell before the price is under 100%';
+        }
+    }
+
+    /** The factories that buy the chosen crop, the one that pays the most first, as that's where the player's go. */
+    function renderBuyers(now) {
+        const buyers = CONFIG.factories.flatMap(({ name, icon: picture, uses }, n) => (uses.includes(quote) ? [{ n, name, picture, price: R.factoryPrice(state, n, quote) }] : []));
+        const best = R.bestFactory(state, quote);
+        buyers.sort((a, b) => (b.n === best) - (a.n === best) || b.price - a.price || a.n - b.n);
+        const bonus = R.priceBonus(state, quote, now) / 1000;
+        fillRows('buyers', buyers.map(({ n, name, picture, price }) => [name, picture, n === best, Math.round(state.stores[n][quote][0] / 10), coinsForOne(quote, now, price * bonus), percent(price)]), ([name, picture, isBest, stock, coins, price]) => {
+            const row = make('tr', '', isBest ? 'is-best' : '');
+            const buyer = make('th', '');
+            buyer.scope = 'row';
+            const both = make('span', '', 'farm-buyer');
+            both.append(icon(picture), make('span', name));
+            if (isBest) both.append(make('span', 'Buys yours', 'farm-buyer-best'));
+            buyer.append(both);
+            const has = make('td', '');
+            const bar = make('span', '', 'farm-bar');
+            const fill = make('span', '', 'farm-bar-fill');
+            fill.style.width = `${stock}%`;
+            bar.append(fill);
+            has.append(bar, make('span', `${stock}%`));
+            const pays = make('td', coins);
+            pays.append(make('span', price));
+            row.append(buyer, has, pays);
             return row;
         });
-        fillRows('factories', CONFIG.factories.map(({ name, icon: picture, uses }, n) => [
-            [name, picture, `uses mostly ${named(state.factories[n])} now`],
-            uses.map((id) => [id, coinsForOne(id, now, R.factoryPrice(state, n, id) * R.priceBonus(state, id, now) / 1000), percent(state.stores[n][id][0]), percent(R.demand(state, n, id))]),
-        ]), ([factory, crops]) => {
-            const table = make('table', '', 'farm-market');
-            const caption = make('caption', '');
-            caption.append(line(factory, 'span'));
-            const head = document.createElement('tr');
-            for (const title of ['Crop', 'Pays', 'Supply', 'Demand']) {
-                const cell = make('th', title);
-                cell.scope = 'col';
-                head.append(cell);
-            }
-            const top = document.createElement('thead');
-            top.append(head);
-            const body = document.createElement('tbody');
-            for (const [id, ...numbers] of crops) {
-                const row = document.createElement('tr');
-                row.append(cropCell(id), ...numbers.map((text) => make('td', text)));
-                body.append(row);
-            }
-            table.append(caption, top, body);
-            return table;
+    }
+
+    function renderMarket() {
+        if (!marketPopup.open) return;
+        const now = clock();
+        const ids = Object.keys(CROPS);
+        // The first time, it's the crop in the silo that's worth the most, or else the one that was planted last
+        quote ??= ids.filter((id) => state.silo[id] > 0).map((id) => [id, R.saleValue(state, id, state.silo[id], now)]).sort(([, a], [, b]) => b - a)[0]?.[0] ?? seedOf(seed).crop;
+        put('market-next', isMoving(now) ? `Prices move in ${duration(state.roundAt - now)}` : 'Prices move again after your next move');
+
+        const isOpen = (id) => R.isUnlocked(state, id) || state.silo[id] > 0;
+        fillList(find('quotes'), ids.filter(isOpen), makeQuote, (button, id) => writeQuote(button, id, now));
+        fillList(find('quotes-later'), ids.filter((id) => !isOpen(id)), makeQuote, (button, id) => writeQuote(button, id, now));
+        find('quotes-locked').hidden = ids.every(isOpen);
+
+        const { name, sells } = CROPS[quote];
+        const picture = find('quote-icon');
+        if (picture.dataset.shows !== quote) {
+            picture.dataset.shows = quote;
+            picture.replaceChildren(cropIcon(quote));
+            graph.dataset.key = quote; // its colour
+        }
+        put('quote-name', name);
+        const bonus = R.priceBonus(state, quote, now) / 1000;
+        const times = bonus > 1 ? `, ×${bonus} now` : '';
+        put('quote-coins', `${plural(coinsAt(quote, R.marketPrice(state, quote) * bonus), 'coin')}:`);
+        put('quote-price', `${percent(R.marketPrice(state, quote))} of the usual ${number(sells)}${times}, ${wayOf(quote)}`);
+
+        const prices = pricesOf(quote, range);
+        if (pointed !== null) pointed = Math.min(pointed, prices.length - 1);
+        drawGraph(prices);
+        const at = pointed ?? 0;
+        graph.setAttribute('aria-valuemax', prices.length - 1);
+        graph.setAttribute('aria-valuenow', prices.length - 1 - at);
+        graph.setAttribute('aria-valuetext', `${percent(prices.at(-1 - at))}, ${agoText(at)}`);
+        const [text, from] = verdict(prices);
+        put('quote-verdict', text);
+        put('quote-range', from);
+        renderBuyers(now);
+        fillRows('quote-facts', quoteFacts(quote, now), ([sign, fact]) => {
+            const item = make('li', '');
+            item.append(icon(sign), make('span', fact));
+            return item;
         });
-        fillRows('farms', CONFIG.farms.map(({ name, icon: picture }, n) => [name, picture, `sells ${named([state.farms[n]])}${R.isFarmOwned(state, n) ? ' · yours' : ''}`]), (farm) => line(farm));
+
+        const size = R.marketSize(state);
+        const grown = Math.floor(size / 100) / 10; // 1.8, and only what it has reached
+        const most = size === CONFIG.marketMost ? ', and that\'s the most they will' : '';
+        put('market-size', `The market grows with time, so the factories need more and more of the same crops, and the other farms bring more too.${grown > 1 ? ` They now take ${number(grown)} times as many as at the start${most}.` : ''}`);
+        renderQuoteSale(now);
     }
 
     function buy(id) {
@@ -3290,7 +3554,7 @@
         purgeTank: ['Purge Tank: buy Purge Powder in the Shop, under Fertiliser. Your Fertiliser Drones put it on a tile as soon as it gets sick, and a Tiller Drone can clear what wilts from it.', 'purgePowder'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
-        market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
+        market: ['Prices move all the time. Open Market to see how, and when it is a good time to sell.', 'market', 'market'],
         trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertiliser it buys for you is on each of them in the Shop.', 'trader', 'silo'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
         plan: ['Drone controller: choose it with your tools to draw what your drones plant where, and where they stay away.', 'plan', 'plan'],
@@ -3566,6 +3830,7 @@
         if (name === 'contracts') tipDone('contracts');
         if (name === 'buyout') tipDone('buyout');
         if (isPlaying) render(); // most of the popups are only written while they're open
+        if (name === 'market') root.querySelector('.farm-quote[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 
     for (const button of root.querySelectorAll('[data-farm-open]')) button.addEventListener('click', () => openPopup(button.dataset.farmOpen));

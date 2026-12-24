@@ -40,7 +40,8 @@
 //   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift, part]}:
 //   how full its storage is, how much it wants on top since it has waited, what it pays over its own price to outbid the
 //   others, how much more or less (under 0) it wants just now, and what the player's last crop left over (see deliverOne()).
-//   pricesBefore: {crop: the best price right before the last round}. rounds: how many the market has had. roundAt: when
+//   pricesBefore: {crop: the best price right before the last round}. prices: {crop: the same for each of the last
+//   CONFIG.pricesKept rounds, the oldest first}, for the graph in the Market popup. rounds: how many the market has had. roundAt: when
 //   the next one is (see "The market")
 // - drones: the ones the player has, in the order they were bought: {kind, next, tile, goal, there, job, done, charge, plug,
 //   chargeFrom, chargedAt, no, paid, since, skin, did, upgrades}.
@@ -930,8 +931,27 @@
             if (tasty(s, crop) > s.silo[crop]) s.tasty[crop] = s.silo[crop];
         }
 
-        /** What count of them would sell for at that time, without selling them (only here: the server doesn't need it). */
-        const saleValue = (s, crop, count, at) => sale({ ...s, stores: structuredClone(s.stores) }, crop, count, at)[0];
+        /**
+         * What selling up to count of them at that time would do, without selling them (only here: the server doesn't need
+         * it): {coins, sold: how many, price: the best price after it}. least: as in sale().
+         */
+        function trySale(s, crop, count, at, least = 0) {
+            const after = { ...s, stores: structuredClone(s.stores) };
+            const [coins, sold] = sale(after, crop, count, at, least);
+            return { coins, sold, price: marketPrice(after, crop) };
+        }
+
+        /** What count of them would sell for at that time. */
+        const saleValue = (s, crop, count, at) => trySale(s, crop, count, at).coins;
+
+        /**
+         * When that farm brings its next load, if it doesn't choose another crop before that: the time of one of the next
+         * CONFIG.farmHarvest rounds, as in marketRound(). Only here too.
+         */
+        function nextLoad(s, n) {
+            const { farmHarvest } = CONFIG;
+            return s.roundAt + (farmHarvest - (s.rounds + n) % farmHarvest) % farmHarvest * CONFIG.marketMs;
+        }
 
         /** The price of the next one of that thing in the shop, or null when there are no more. */
         const cost = (s, id) => CONFIG.shop[id].costs[has(s, id)] ?? null;
@@ -1045,6 +1065,7 @@
             });
             s.stores = CONFIG.factories.map(({ uses }) => Object.fromEntries(uses.map((id) => [id, [CONFIG.stockStart, 0, 0, 0, 0]])));
             s.pricesBefore = Object.fromEntries(CROP_IDS.map((id) => [id, marketPrice(s, id)]));
+            s.prices = Object.fromEntries(CROP_IDS.map((id) => [id, []]));
         }
 
         /** Moves every factory's demand for each of its crops a bit away from what's missing in its storage, or back towards it. */
@@ -1090,6 +1111,10 @@
         function marketRound(s) {
             const counter = s.rounds * CONFIG.marketStride;
             s.pricesBefore = Object.fromEntries(CROP_IDS.map((id) => [id, marketPrice(s, id)]));
+            for (const id of CROP_IDS) {
+                s.prices[id].push(s.pricesBefore[id]);
+                if (s.prices[id].length > CONFIG.pricesKept) s.prices[id].shift();
+            }
             const chances = CROP_IDS.map((id) => Math.max(1, s.pricesBefore[id] - CONFIG.farmLeast) ** 2);
             const total = chances.reduce((sum, chance) => sum + chance, 0);
 
@@ -2206,7 +2231,7 @@
                 crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
                 sickAt: 0, sickRolls: 0, sickened: 0,
                 researched: {}, strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
-                farms: [], factories: [], stores: [], pricesBefore: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
+                farms: [], factories: [], stores: [], pricesBefore: {}, prices: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0, k: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, missed: 0, broken: 0, got: 0, fines: 0 },
@@ -2332,7 +2357,7 @@
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
-            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, poor, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
+            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, poor, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
         };
     };

@@ -577,6 +577,7 @@ const HBHUB_FARM_MARKET_GROWS = 5; // so 30% an hour, and 5 times as big after 1
 const HBHUB_FARM_MARKET_MOST = 5000;
 const HBHUB_FARM_MARKET_MS = 60000;
 const HBHUB_FARM_MARKET_AWAY_MS = 3600000;
+const HBHUB_FARM_PRICES_KEPT = 120; // rounds: how far back the save remembers every crop's best price, for the graph in the Market popup. Nothing in the game depends on it
 const HBHUB_FARM_STOCK_FULL = 1000;
 const HBHUB_FARM_STOCK_START = 375; // in a new game, where every price is 1000
 const HBHUB_FARM_STOCK_LOW = 300;
@@ -867,6 +868,7 @@ function hbHubFarmConfig(): array
         'comboMax' => HBHUB_FARM_COMBO_MAX,
         'marketMs' => HBHUB_FARM_MARKET_MS,
         'marketAwayMs' => HBHUB_FARM_MARKET_AWAY_MS,
+        'pricesKept' => HBHUB_FARM_PRICES_KEPT,
         'marketStride' => HBHUB_FARM_MARKET_STRIDE,
         'marketGrows' => HBHUB_FARM_MARKET_GROWS,
         'marketMost' => HBHUB_FARM_MARKET_MOST,
@@ -2350,6 +2352,7 @@ function hbHubFarmOpenMarket(array &$state): void
     }
     foreach ($ids as $id) {
         $state['pricesBefore'][$id] = hbHubFarmMarketPrice($state, $id);
+        $state['prices'][$id] = [];
     }
 }
 
@@ -2411,6 +2414,10 @@ function hbHubFarmMarketRound(array &$state): void
     foreach (HBHUB_FARM_CROPS as $id => $crop) {
         $price = hbHubFarmMarketPrice($state, $id);
         $state['pricesBefore'][$id] = $price;
+        $state['prices'][$id][] = $price;
+        if (count($state['prices'][$id]) > HBHUB_FARM_PRICES_KEPT) {
+            array_shift($state['prices'][$id]);
+        }
         $chances[$id] = max(1, $price - HBHUB_FARM_FARM_LEAST) ** 2;
     }
 
@@ -4136,7 +4143,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'crow' => null, 'crowAt' => 0, 'crows' => 0, 'shooed' => 0, 'scared' => 0, 'pecked' => 0,
         'sickAt' => 0, 'sickRolls' => 0, 'sickened' => 0,
         'researched' => [], 'strains' => [], 'strainsMade' => 0, 'failsAt' => 0, 'failures' => ['wilted' => 0, 'stunted' => 0, 'wild' => 0, 'sick' => 0],
-        'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
+        'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'prices' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
         'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0, 'k' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
@@ -4385,7 +4392,7 @@ function hbHubFarmNormalize(array $saved): array
     }
     $new = hbHubFarmNewState((int) $saved['seed'], (int) $saved['time']);
     $state = ['version' => HBHUB_FARM_VERSION] + array_intersect_key($saved, $new) + $new;
-    foreach (['farms', 'factories', 'stores', 'pricesBefore'] as $key) {
+    foreach (['farms', 'factories', 'stores', 'pricesBefore', 'prices'] as $key) {
         $state[$key] += $new[$key]; // ones that are new in the market
     }
     $state['droneDone'] += $new['droneDone']; // and jobs that are new for the drones

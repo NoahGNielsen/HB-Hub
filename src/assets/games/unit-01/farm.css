@@ -1081,7 +1081,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Silo and the Barn have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Silo, the Barn and the Market have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -2378,7 +2378,7 @@ button.farm-bay:hover {
   align-self: end;
 }
 
-/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo and the Barn have it */
+/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn and the Market have it */
 .farm-window-foot {
   padding: 12px 24px;
   display: grid;
@@ -3194,19 +3194,19 @@ button.farm-bay:hover {
 }
 
 /* The ripe crops' colours, as FRUIT in farmScene.js */
-.farm-silo [data-key="wheat"] { --crop: #f0c552; --crop-dark: #c8962f; }
-.farm-silo [data-key="radish"] { --crop: #ee4f77; --crop-dark: #bb2f55; }
-.farm-silo [data-key="carrot"] { --crop: #ff9436; --crop-dark: #d96f1c; }
-.farm-silo [data-key="lettuce"] { --crop: #a6e06a; --crop-dark: #6fae3f; }
-.farm-silo [data-key="potato"] { --crop: #d9b27c; --crop-dark: #ab8250; }
-.farm-silo [data-key="squash"] { --crop: #f0953a; --crop-dark: #c26a1d; }
-.farm-silo [data-key="onion"] { --crop: #f2e3c2; --crop-dark: #c9a56a; }
-.farm-silo [data-key="corn"] { --crop: #ffe066; --crop-dark: #dcae2c; }
-.farm-silo [data-key="cabbage"] { --crop: #9fd8c0; --crop-dark: #62a58a; }
-.farm-silo [data-key="tomato"] { --crop: #ee4534; --crop-dark: #b92a20; }
-.farm-silo [data-key="peanut"] { --crop: #d8a866; --crop-dark: #a3743a; }
-.farm-silo [data-key="chili"] { --crop: #ff5a2a; --crop-dark: #c23410; }
-.farm-silo [data-key="pumpkin"] { --crop: #f57c1f; --crop-dark: #c4520e; }
+:is(.farm-silo, .farm-market) [data-key="wheat"] { --crop: #f0c552; --crop-dark: #c8962f; }
+:is(.farm-silo, .farm-market) [data-key="radish"] { --crop: #ee4f77; --crop-dark: #bb2f55; }
+:is(.farm-silo, .farm-market) [data-key="carrot"] { --crop: #ff9436; --crop-dark: #d96f1c; }
+:is(.farm-silo, .farm-market) [data-key="lettuce"] { --crop: #a6e06a; --crop-dark: #6fae3f; }
+:is(.farm-silo, .farm-market) [data-key="potato"] { --crop: #d9b27c; --crop-dark: #ab8250; }
+:is(.farm-silo, .farm-market) [data-key="squash"] { --crop: #f0953a; --crop-dark: #c26a1d; }
+:is(.farm-silo, .farm-market) [data-key="onion"] { --crop: #f2e3c2; --crop-dark: #c9a56a; }
+:is(.farm-silo, .farm-market) [data-key="corn"] { --crop: #ffe066; --crop-dark: #dcae2c; }
+:is(.farm-silo, .farm-market) [data-key="cabbage"] { --crop: #9fd8c0; --crop-dark: #62a58a; }
+:is(.farm-silo, .farm-market) [data-key="tomato"] { --crop: #ee4534; --crop-dark: #b92a20; }
+:is(.farm-silo, .farm-market) [data-key="peanut"] { --crop: #d8a866; --crop-dark: #a3743a; }
+:is(.farm-silo, .farm-market) [data-key="chili"] { --crop: #ff5a2a; --crop-dark: #c23410; }
+:is(.farm-silo, .farm-market) [data-key="pumpkin"] { --crop: #f57c1f; --crop-dark: #c4520e; }
 
 .farm-window-scroll .farm-silo-full {
   margin: 0 0 10px;
@@ -3414,7 +3414,7 @@ button.farm-bay:hover {
   opacity: 1;
 }
 
-.farm-window:is(.farm-silo, .farm-barn) button:focus-visible {
+.farm-window:is(.farm-silo, .farm-barn, .farm-market) button:focus-visible {
   outline-color: var(--text);
 }
 
@@ -3736,6 +3736,478 @@ button.farm-bay:hover {
   cursor: not-allowed;
 }
 
+/* The Market: its price board, hanging in ropes from a beam. A dark green board in a wooden frame, with what's written on it in chalk, and the
+   shelf under it has the chosen crop's buttons */
+.farm-market {
+  --farm-ropes: var(--farm-awning-height, 64px);
+  --farm-wood: #b98451;
+  --farm-ink: #2e1b0e; /* the text on the shelf */
+  --farm-good: #a9e67c; /* rising, and over the usual price */
+  --farm-bad: #ffb3a1;
+  --text: #f4f5ec;
+  --secondary: #20352f;
+  --background: rgba(244, 245, 236, 0.16); /* the bars */
+  min-height: var(--farm-window-most); /* so the window is as high whichever crop is chosen */
+}
+
+.farm-ropes {
+  --rope: repeating-linear-gradient(160deg, #e2c08f 0 4px, #a9814f 4px 7px);
+  height: var(--farm-ropes);
+  margin: 0 calc(-1 * var(--farm-awning-out)) -4px;
+  position: relative;
+  flex: none;
+  background:
+    var(--rope) 14% 0 / 9px 100% no-repeat,
+    var(--rope) 86% 0 / 9px 100% no-repeat;
+}
+
+/* The beam */
+.farm-ropes::before {
+  content: "";
+  height: min(26px, 70%);
+  position: absolute;
+  inset: 0 0 auto;
+  border-radius: 5px;
+  background: linear-gradient(rgba(255, 244, 224, 0.28) 3px, transparent 0 calc(100% - 6px), rgba(46, 27, 14, 0.35) 0), #8a5c36;
+}
+
+.farm-market .farm-window-body {
+  border: 12px solid;
+  border-color: #cf9c66 #a87343 #8a5c36 var(--farm-wood);
+  border-radius: 10px;
+  background:
+    radial-gradient(60% 40% at 72% 30%, rgba(244, 245, 236, 0.07), transparent),
+    radial-gradient(40% 50% at 20% 80%, rgba(244, 245, 236, 0.05), transparent),
+    var(--secondary);
+}
+
+.farm-market .farm-window-head {
+  padding: 12px 8px 10px 20px;
+}
+
+.farm-window-head .farm-market-next {
+  margin-right: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-market-room {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  border-top: var(--farm-line);
+}
+
+.farm-market .farm-window-scroll {
+  padding: 14px 20px 20px;
+  border-top: none;
+}
+
+/* The list: every crop with a small graph, what one sells for and how that is compared with the usual price */
+.farm-quotes {
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: var(--farm-line);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
+}
+
+.farm-quotes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.farm-quotes h3 {
+  margin: 14px 8px 4px;
+  font-size: 0.85rem;
+}
+
+.farm-quote {
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 8px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 72px 52px;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: left;
+  cursor: var(--farm-point);
+}
+
+.farm-quote:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.farm-quote[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  box-shadow: inset 4px 0 var(--accent);
+}
+
+.farm-window.farm-market .farm-quote:focus-visible {
+  outline-offset: -2px; /* the list cuts off what's outside it */
+}
+
+.farm-quote .farm-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.farm-quote-about span,
+.farm-quote-pays span:not(.games-visually-hidden) {
+  display: block;
+}
+
+.farm-quote-crop,
+.farm-quote-coins {
+  font-weight: 700;
+}
+
+.farm-quote-more,
+.farm-quote-percent {
+  font-size: 0.75rem;
+}
+
+.farm-quote-more.is-hot {
+  color: var(--casino-gold);
+  font-weight: 700;
+}
+
+.farm-quote-pays {
+  text-align: right;
+}
+
+/* Which way it's going, as an arrow too */
+.farm-quote-percent.is-rising {
+  color: var(--farm-good);
+}
+
+.farm-quote-percent.is-falling {
+  color: var(--farm-bad);
+}
+
+.farm-quote-percent.is-rising::before {
+  content: "\25B2\00A0" / "";
+}
+
+.farm-quote-percent.is-falling::before {
+  content: "\25BC\00A0" / "";
+}
+
+.farm-quote-line {
+  width: 72px;
+  height: 28px;
+  fill: none;
+}
+
+.farm-quote-line .is-usual {
+  stroke: color-mix(in srgb, var(--text) 30%, transparent);
+}
+
+.farm-quote-line .is-price {
+  stroke: var(--crop);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The chosen crop */
+.farm-quote-head {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.farm-quote-head .farm-icon {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+
+.farm-market .farm-quote-head :is(h3, p) {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.farm-market .farm-quote-head h3 {
+  font-size: 1.25rem;
+}
+
+.farm-quote-head p {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-ranges {
+  display: flex;
+  gap: 4px;
+}
+
+.farm-ranges button {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: var(--farm-point);
+}
+
+.farm-ranges button:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.farm-ranges button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--secondary);
+}
+
+/* Its graph: the line has the crop's colour, and what's between it and the usual price is green over it and red under it */
+.farm-graph {
+  margin: 10px 0 8px;
+  position: relative;
+  border-radius: 6px;
+}
+
+.farm-graph:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.farm-graph-plot {
+  height: 190px;
+}
+
+.farm-graph-plot svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+}
+
+.farm-graph text {
+  fill: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.farm-graph .is-grid {
+  stroke: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.farm-graph .is-usual {
+  stroke: color-mix(in srgb, var(--text) 60%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.farm-graph .is-over {
+  fill: var(--farm-good);
+  opacity: 0.16;
+}
+
+.farm-graph .is-under {
+  fill: var(--farm-bad);
+  opacity: 0.16;
+}
+
+.farm-graph .is-price {
+  stroke: var(--crop);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.farm-graph .is-pointed {
+  stroke: color-mix(in srgb, var(--text) 60%, transparent);
+}
+
+.farm-graph .is-dot {
+  fill: var(--crop);
+  stroke: var(--secondary);
+  stroke-width: 2;
+}
+
+.farm-market .farm-graph-tip {
+  margin: 0;
+  padding: 3px 10px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--secondary);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.farm-market .farm-window-scroll h4 {
+  margin: 18px 0 6px;
+  font-size: 1rem;
+}
+
+.farm-market .farm-quote-verdict {
+  margin: 0;
+}
+
+/* The factories that buy it */
+.farm-buyers {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-buyers :is(th, td) {
+  padding: 5px 0 5px 16px;
+  text-align: right;
+}
+
+.farm-buyers :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.farm-buyers thead th {
+  font-size: 0.8rem;
+}
+
+.farm-buyers tbody tr {
+  border-top: var(--farm-line);
+}
+
+.farm-buyers tbody th {
+  font-weight: 500;
+}
+
+.farm-buyers .is-best :is(th, td) {
+  font-weight: 700;
+}
+
+.farm-buyer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.farm-market :is(.farm-buyer, .farm-quote-facts) .farm-icon {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+.farm-buyer-best {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--farm-good);
+  color: var(--secondary);
+  font-size: 0.75rem;
+}
+
+.farm-buyers td .farm-bar {
+  width: 80px;
+  height: 6px;
+  margin-right: 8px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.farm-buyers .farm-bar-fill {
+  background: var(--text);
+}
+
+.farm-buyers td > span:last-child {
+  min-width: 3.4em; /* 180%, so what's before it lines up */
+  display: inline-block;
+}
+
+.farm-quote-facts {
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  list-style: none;
+}
+
+.farm-quote-facts li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+/* The shelf */
+.farm-market .farm-window-foot {
+  --text: var(--farm-ink);
+  min-height: 72px;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 4px 10px;
+  border-top: 5px solid #e0b27c;
+  background: var(--farm-wood);
+  color: var(--text);
+}
+
+.farm-quote-stock {
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.farm-quote-stock .farm-quote-have {
+  font-size: 1.05rem;
+}
+
+.farm-market .farm-window-foot .casino-btn {
+  min-height: 46px;
+  border: none;
+  background: var(--farm-ink);
+  color: #fff4e0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-market .farm-window-foot .casino-btn:hover:enabled {
+  background: #4b3019;
+}
+
+.farm-market .farm-window-foot .casino-btn-primary,
+.farm-market .farm-window-foot .casino-btn-primary:hover:enabled {
+  background: var(--accent);
+  color: #fff;
+}
+
+.farm-market .farm-window-foot .casino-btn:disabled {
+  background: rgba(46, 27, 14, 0.25);
+  color: var(--farm-ink);
+  opacity: 1;
+}
+
+.farm-market .farm-window-foot button:focus-visible {
+  outline-color: var(--farm-ink);
+}
+
 /* The other popups. The padding is on the inside, so a click on the dialog itself is always outside it, which closes it. */
 .games-dialog.farm-popup {
   width: min(640px, calc(100vw - 32px));
@@ -3813,113 +4285,11 @@ button.farm-bay:hover {
   text-align: right;
 }
 
-/* The market: a row for each crop, then a table like it for each factory, and what each farm sells */
-.farm-market {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.farm-market :is(th, td) {
-  padding: 6px 8px;
-  text-align: right;
-}
-
-.farm-market :is(th, td):first-child {
-  padding-left: 0;
-  text-align: left;
-}
-
-.farm-market :is(th, td):last-child {
-  padding-right: 0;
-}
-
-.farm-market thead th {
-  font-size: 0.85rem;
-  opacity: 0.8;
-}
-
-.farm-market tbody tr {
-  border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
-}
-
-.farm-market td {
-  font-weight: 700;
-}
-
-.farm-market-crop {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.farm-market-way {
-  display: block;
-  font-size: 0.85rem;
-  font-weight: 400;
-  white-space: nowrap;
-  opacity: 0.8;
-}
-
-.farm-market .farm-market-buyer {
-  font-weight: 400;
-}
-
-.farm-factories {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  align-items: start;
-  gap: 20px 24px;
-}
-
-.farm-factories .farm-market {
-  font-size: 0.9rem;
-}
-
-.farm-factories .farm-icon {
-  width: 24px;
-  height: 24px;
-}
-
-.farm-factories caption {
-  margin-bottom: 4px;
-  line-height: 1.45;
-  text-align: left;
-}
-
-.farm-factories caption > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.farm-factories caption .farm-icon {
-  width: 32px;
-  height: 32px;
-}
-
-/* The Market's parts and the parts of Your drones */
+/* The parts of Contracts, Farms and Your drones */
 .farm-market-title,
 .farm-popup-subtitle {
   margin: 20px 0 8px;
   font-size: 1.05rem;
-}
-
-.farm-market-list {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 4px 16px;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  list-style: none;
-}
-
-.farm-market-list li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 /* On smaller screens the Shop's tabs have their name under the picture too */
@@ -4110,6 +4480,31 @@ button.farm-bay:hover {
 
   .farm-barn .farm-window-foot {
     min-height: 68px;
+  }
+
+  .farm-ropes {
+    background: none; /* only the beam, right on the board */
+  }
+
+  .farm-market .farm-window-body {
+    border-width: 6px;
+  }
+
+  .farm-market .farm-window-head {
+    padding-block: 2px;
+  }
+
+  .farm-graph-plot {
+    height: 130px;
+  }
+
+  .farm-market .farm-window-foot {
+    min-height: 54px;
+  }
+
+  .farm-market .farm-window-foot .casino-btn {
+    min-height: 38px;
+    padding-block: 4px;
   }
 
   .farm-window-head {
@@ -4354,6 +4749,84 @@ button.farm-bay:hover {
     border-width: 0 5px;
   }
 
+  .farm-market .farm-window-body {
+    border-width: 8px;
+  }
+
+  .farm-market .farm-window-head {
+    padding: 10px 4px 8px 12px;
+  }
+
+  .farm-window-head .farm-market-next {
+    margin-right: 6px;
+    grid-area: 2 / 2;
+  }
+
+  /* The list is a row over the rest, that scrolls to the side */
+  .farm-market-room {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-quotes {
+    display: flex;
+    overflow: auto hidden;
+    border-right: none;
+    border-bottom: var(--farm-line);
+  }
+
+  .farm-quotes ul {
+    display: flex;
+  }
+
+  .farm-quotes h3,
+  .farm-quote :is(.farm-quote-about, .farm-quote-line) {
+    display: none;
+  }
+
+  .farm-quote {
+    width: 104px;
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .farm-quote[aria-pressed="true"] {
+    box-shadow: inset 0 -4px var(--accent);
+  }
+
+  .farm-market .farm-window-scroll {
+    padding: 10px 12px 16px;
+  }
+
+  .farm-quote-head {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .farm-ranges {
+    grid-column: 1 / -1;
+  }
+
+  .farm-buyers td .farm-bar {
+    width: 36px;
+  }
+
+  .farm-buyers :is(th, td) {
+    padding-left: 8px;
+  }
+
+  .farm-market .farm-window-foot {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .farm-quote-stock {
+    flex: 1 1 100%;
+  }
+
+  .farm-market .farm-window-foot .casino-btn {
+    padding-inline: 10px;
+    flex: 1;
+  }
+
   .farm-barn .farm-window-foot {
     min-height: 150px; /* so nothing moves when a crate is chosen */
   }
@@ -4479,19 +4952,6 @@ button.farm-bay:hover {
 
   .farm-packs .casino-btn:only-child {
     grid-column: 1 / -1;
-  }
-
-  .farm-market :is(th, td) {
-    padding-inline: 4px;
-  }
-
-  .farm-market thead th {
-    font-size: 0.75rem;
-  }
-
-  :is(.farm-market, .farm-market-list) .farm-icon {
-    width: 24px;
-    height: 24px;
   }
 
   .farm-drones {

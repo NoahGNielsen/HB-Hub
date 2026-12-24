@@ -516,28 +516,74 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <dialog class="games-dialog farm-popup" data-farm-popup="market" aria-labelledby="farm-market-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
+        <!-- What every crop sells for, on the market's price board: choose one in the list to see how its price has moved, whether it's a good time to
+             sell it, who buys it, what moves it next and what planting it pays, and sell it at the bottom (see "The Market" in farm.js and farm.css) -->
+        <dialog class="farm-window farm-market" data-farm-popup="market" aria-labelledby="farm-market-title">
+            <div class="farm-ropes" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
                     <h2 id="farm-market-title">Market</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                    <p class="farm-market-next" data-farm-market-next></p>
+                    <p class="farm-coins"><span data-farm-market-coins>0</span> <span class="farm-coins-unit" data-farm-market-coins-unit>coins</span></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <p>
-                    Each factory has its own prices: the less it has of a crop, the more it wants it and the more it pays. When it
-                    needs a crop badly, it outbids the others, and when it has had too little for a long time, it goes on wanting a
-                    lot. Demand also drifts by itself: with a big order, a factory wants a lot for a few minutes even when it has
-                    plenty, and in a quiet time it wants little. What you sell goes to the factory that pays the most, and fills it
-                    up like the other farms' crops do, so its price falls. The market moves once a minute.
-                </p>
-                <p data-farm-market-size></p>
-                <table class="farm-market">
-                    <thead><tr><th scope="col">Crop</th><th scope="col">Sells for</th><th scope="col">Best buyer</th><th scope="col">Farms</th></tr></thead>
-                    <tbody data-farm-market></tbody>
-                </table>
-                <h3 class="farm-market-title">Factories</h3>
-                <div class="farm-factories" data-farm-factories></div>
-                <h3 class="farm-market-title">Other farms</h3>
-                <ul class="farm-market-list" data-farm-farms></ul>
+                <div class="farm-market-room">
+                    <nav class="farm-quotes" aria-label="Choose a crop">
+                        <ul data-farm-quotes></ul>
+                        <div data-farm-quotes-locked>
+                            <h3>Not unlocked yet</h3>
+                            <ul data-farm-quotes-later></ul>
+                        </div>
+                    </nav>
+                    <div class="farm-window-scroll" data-farm-market>
+                        <div class="farm-quote-head">
+                            <div data-farm-quote-icon></div>
+                            <div>
+                                <h3 data-farm-quote-name></h3>
+                                <p><strong data-farm-quote-coins></strong> <span data-farm-quote-price></span></p>
+                            </div>
+                            <div class="farm-ranges" role="group" aria-label="How far back the graph goes" data-farm-quote-ranges></div>
+                        </div>
+                        <!-- The arrow keys go through the graph's points, as the mouse does -->
+                        <div class="farm-graph" role="slider" tabindex="0" aria-label="Price history" aria-valuemin="0" data-farm-graph>
+                            <div class="farm-graph-plot" data-farm-graph-plot></div>
+                            <p class="farm-graph-tip" aria-hidden="true" data-farm-graph-tip hidden></p>
+                        </div>
+                        <p class="farm-quote-verdict"><strong data-farm-quote-verdict></strong> <span data-farm-quote-range></span></p>
+                        <h4>Who buys it</h4>
+                        <table class="farm-buyers">
+                            <thead><tr><th scope="col">Factory</th><th scope="col">In stock</th><th scope="col">Pays</th></tr></thead>
+                            <tbody data-farm-buyers></tbody>
+                        </table>
+                        <h4>What comes next</h4>
+                        <ul class="farm-quote-facts" data-farm-quote-facts></ul>
+                        <details class="farm-shop-more">
+                            <summary>How the market works</summary>
+                            <p>
+                                What you sell goes to the factory that pays the most. The less a factory has of a crop, the more it
+                                pays, and each one you sell fills it up a bit, so the price falls until the factory has used some of
+                                it. When two factories need a crop badly, they outbid each other. Now and then one gets a big order
+                                and wants a lot, or has a quiet time and wants little. The other farms sell too, and go after the
+                                crops that pay well, so a high price doesn't last.
+                            </p>
+                            <p data-farm-market-size></p>
+                            <p>
+                                Prices move once a minute. They stand still from <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour
+                                after your last move until you're back, and that time isn't in the graph.
+                            </p>
+                        </details>
+                    </div>
+                </div>
+                <div class="farm-window-foot">
+                    <div class="farm-quote-stock">
+                        <p class="farm-quote-have" data-farm-quote-have></p>
+                        <p data-farm-quote-room></p>
+                    </div>
+                    <button type="button" class="casino-btn" data-farm-quote-some></button>
+                    <button type="button" class="casino-btn casino-btn-primary" data-farm-quote-all></button>
+                </div>
             </div>
         </dialog>
 
