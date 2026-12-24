@@ -142,7 +142,9 @@
         { wide: 24, high: 70, bands: [22, 46], glass: [10, 60], room: 1.1 },
         { wide: 42, high: 128, bands: [26, 58, 90], glass: [16, 106], room: 1.95, hasLadder: true },
     ];
-    const SILO_PIPE = { row: 0.1, up: 15 }; // the pipe from each silo to the next one and to the loading station: how far in front of their middle it is, in rows, and how high up
+    // The pipe along the front of the silos that takes the crops from all of them to the loading station: how far in front of
+    // their middle it is, in rows, how high up, and half as thick as it and the short pipe from each silo are
+    const SILO_PIPE = { row: 0.76, up: 20, thick: 7, branch: 5.5 };
     const SILO_ROW = -1.75; // the row the silos stand in, and the loading station beside them
     const ROAD = { aside: 0.85, wide: 0.5 }; // how many tiles the middle of the road is past the patch's last column, and half its width
     const ROAD_TO_SILO = -1.2 - ROAD.aside; // the first silo, in columns from the middle of the road
@@ -161,8 +163,8 @@
     const TRUCK_BOX = { left: -80, top: -82, width: 160, height: 136 }; // what the truck's picture covers around its middle
     const STATION_BOX = { left: -80, top: -200, width: 144, height: 236 }; // and the front of the loading station's, with the pipe from its lift
     // The loading station: how far its legs are from its middle (in columns and rows), how high up its deck, the top of its bin
-    // and the top of the bin's roof are, half the bin's width, how high its lift is and how many columns that's from the middle
-    const STATION = { legs: [0.6, 0.44], deck: 82, bin: 118, roof: 137, wide: 31, lift: 148, liftAt: -1.18 };
+    // and the top of the bin's roof are, half the bin's width, how high its lift is, how many columns that's from the middle, and half the width and the height of its foot
+    const STATION = { legs: [0.6, 0.44], deck: 82, bin: 118, roof: 137, wide: 31, lift: 148, liftAt: -1.18, foot: [0.24, 34] };
     const BARN_ROW = -0.9; // the row the barn's front is in, from the patch's last one
     const BARNS = [ // the barn before and after the Bigger Barn: the column its side along the fence is in, its size in tiles, how high its walls, its roof over them and its door are, and where the windows are along its side
         { side: -1.45, wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
@@ -172,9 +174,6 @@
     // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is
     const LAB = { at: [-2.25, -2.25], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
     const ONE_PLANT = ['squash', 'pumpkin']; // the crops with one big plant on a tile, instead of four
-
-    /** How many columns the wall of one of SILOS is from its middle, where the pipe goes through it. */
-    const siloWall = ({ wide }) => Math.sqrt((wide / TILE_W) ** 2 * 2 - SILO_PIPE.row ** 2);
 
     /** The small shapes everything is made of, on that canvas. */
     function pen(ctx) {
@@ -628,18 +627,66 @@
     }
 
     /**
-     * A pipe along the columns, from one wall to another: a flange where it comes out of the first one, and a collar where it goes
-     * in behind the edge of the second one, which is at that x and is painted over the pipe's end afterwards.
+     * A straight steel pipe along the columns or the rows, from one point to another nearer one, half as thick as that. A short
+     * one is a ring around another pipe, or on the wall it goes through.
      */
-    function paintPipe(b, [x, y], [toX, toY], edge) {
-        b.blob(x + 0.8, y + 0.5, 6.6, 8.2, COLOURS.visor, -0.35);
-        b.blob(x + 1.6, y + 0.8, 5.8, 7.4, COLOURS.light, -0.35);
-        b.line(COLOURS.metalDark, 8, [x, y], [toX, toY]);
-        b.line(COLOURS.metal, 4.5, [x, y - 1.2], [toX, toY - 1.2]);
-        const slope = (toY - y) / (toX - x);
-        const collar = (aside, colour) => b.blob(edge + aside, y + (edge + aside - x) * slope, 2.6, 6.6, colour, Math.atan(slope));
-        collar(-1, COLOURS.cabDark);
-        collar(-2.6, COLOURS.light);
+    function paintPipe(b, [x, y], [toX, toY], thick, [lit, body, shade] = [COLOURS.metal, COLOURS.androidDark, COLOURS.metalDark]) {
+        const turn = Math.atan2(toY - y, toX - x);
+        const way = toX < x ? -1 : 1; // so that up is up
+        const [upX, upY] = [Math.sin(turn) * thick * way, -Math.cos(turn) * thick * way];
+        const strip = (colour, low, high) => b.shape(colour, [x + upX * low, y + upY * low], [toX + upX * low, toY + upY * low],
+            [toX + upX * high, toY + upY * high], [x + upX * high, y + upY * high]);
+        b.blob(x, y, thick * 0.6, thick, body, turn);
+        strip(body, -1, 1);
+        strip(shade, -1, -0.4);
+        strip(lit, 0.1, 0.75);
+        b.blob(toX, toY, thick * 0.6, thick, shade, turn);
+    }
+
+    /**
+     * The pipe that takes the crops from every silo to the lift, with the middle of the loading station at 0, 0. silos: the one by
+     * the station first, each with the column it's in from there. It lies on posts in front of them, each silo has a short pipe
+     * into it, and at the lift it turns in to the front of its foot.
+     */
+    function paintSiloPipes(ctx, silos) {
+        const b = pen(ctx);
+        const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
+        const { row, up, thick, branch } = SILO_PIPE;
+        const { liftAt, foot } = STATION;
+        const [start, turn] = [silos.at(-1).col - 0.3, 0.2]; // where it starts, and how much of a tile it turns in
+
+        b.line(COLOURS.shadow, thick * 1.6, at(start, row, 0), at(liftAt, row, 0), at(liftAt, foot[0], 0));
+        for (const col of [...silos.map((silo) => silo.col), liftAt - turn]) {
+            const [x, y] = at(col, row, 0);
+            b.blob(x, y, 6, 3, COLOURS.concrete);
+            b.line(COLOURS.roof, 4, [x, y], [x, y - up]);
+        }
+
+        for (const { col, wide } of silos) {
+            const wall = wide * Math.SQRT2 / TILE_W; // rows from its middle
+            paintPipe(b, at(col, wall - 0.03, up), at(col, wall + 0.03, up), branch + 1.8);
+            paintPipe(b, at(col, wall + 0.03, up), at(col, row, up), branch);
+        }
+
+        // Along the front of them from the far end, with a ring at each silo, and each bit over the ring behind it
+        ctx.lineCap = 'butt'; // the ends of the bend are flat against its rings
+        const joints = [start, ...silos.map((silo) => silo.col).reverse(), liftAt - turn];
+        joints.forEach((col, n) => {
+            const long = n && n < joints.length - 1 ? 0.13 : 0.035; // half of the ring
+            paintPipe(b, at(col - long, row, up), at(col + long, row, up), thick + 1.8);
+            if (n < joints.length - 1) paintPipe(b, at(col + long, row, up), at(joints[n + 1], row, up), thick);
+        });
+
+        // And round the corner into the lift's foot, which is further back
+        paintPipe(b, at(liftAt, foot[0], up), at(liftAt, foot[0] + 0.06, up), thick + 1.8);
+        paintPipe(b, at(liftAt, foot[0] + 0.06, up), at(liftAt, row - turn, up), thick);
+        paintPipe(b, at(liftAt, row - turn - 0.035, up), at(liftAt, row - turn + 0.035, up), thick + 1.8);
+        const [from, corner, to] = [at(liftAt - turn + 0.035, row, up), at(liftAt, row, up), at(liftAt, row - turn + 0.035, up)];
+        for (const [end, tilt] of [[from, 0.46], [to, -0.46]]) b.blob(...end, thick * 0.6, thick, COLOURS.androidDark, tilt);
+        const higher = (by) => [from, corner, to].map(([x, y]) => [x, y - by]);
+        b.bend(COLOURS.metalDark, thick * 2, from, corner, to);
+        b.bend(COLOURS.androidDark, thick * 1.4, ...higher(thick * 0.3));
+        b.bend(COLOURS.metal, thick * 0.65, ...higher(thick * 0.42));
     }
 
     /** One of the loading station's four legs, standing at x, y: white as the android, on a steel foot and with an orange joint. */
@@ -654,20 +701,19 @@
     }
 
     /**
-     * The loading station's lift, with the middle of the station at 0, 0: its foot with the chute from the silo, the shaft with
+     * The loading station's lift, with the middle of the station at 0, 0: its foot that the pipe from the silos goes into, the shaft with
      * its bands, and the motor on top. It's behind the truck, as the station's back legs are.
      */
     function paintLift(ctx) {
         const b = pen(ctx);
         const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
-        const { lift, liftAt } = STATION;
+        const { lift, liftAt, foot } = STATION;
         const block = (by, low, high, colours) => paintBlock(b, [liftAt - by, liftAt + by], [-by, by], [low, high], colours);
         const orange = [COLOURS.eye, COLOURS.light, COLOURS.cabDark];
         const steel = [COLOURS.metal, COLOURS.metal, COLOURS.metalDark];
-        paintPipe(b, at(ROAD_TO_SILO + siloWall(SILOS[0]), SILO_PIPE.row, SILO_PIPE.up), at(liftAt - 0.2, SILO_PIPE.row, 13), at(liftAt - 0.2, 0.2, 0)[0]);
-        block(0.2, 0, 26, [COLOURS.roofLight, COLOURS.metalDark, COLOURS.roof]);
+        block(foot[0], 0, foot[1], [COLOURS.roofLight, COLOURS.metalDark, COLOURS.roof]);
         const shaft = (from) => block(0.12, from, lift, [COLOURS.android, COLOURS.android, COLOURS.androidShade]);
-        shaft(26);
+        shaft(foot[1]);
         for (const up of [46, 78, 110]) {
             block(0.135, up, up + 3, steel);
             shaft(up + 3); // over the band's top, so only its edge shows around the shaft
@@ -722,14 +768,13 @@
 
         // The pipe from the top of the lift to the middle of the roof
         const [from, bend, down] = [at(liftAt + 0.19, 0, lift + 7), at(0, 0, roof + 11), at(0, 0, roof + 3)];
-        b.blob(from[0], from[1], 5.8, 7, COLOURS.visor, -0.35);
-        b.blob(from[0] + 0.8, from[1] + 0.4, 5, 6.2, COLOURS.metal, -0.35);
-        b.line(COLOURS.metalDark, 8, from, bend, down);
-        b.line(COLOURS.metal, 4.5, [from[0], from[1] - 1.2], [bend[0] - 0.8, bend[1] - 0.8], [down[0] - 0.8, down[1]]);
-        drum([roof - 1, 8.5], [roof + 4, 8.5], [COLOURS.light, COLOURS.cabDark, COLOURS.light]);
-        b.blob(0, -roof - 4, 5.5, 2.7, COLOURS.visor);
-        b.line(COLOURS.metalDark, 8, bend, down);
-        b.line(COLOURS.metal, 4.5, [bend[0] - 0.8, bend[1] - 0.8], [down[0] - 0.8, down[1]]);
+        paintPipe(b, from, at(liftAt + 0.23, 0, lift + 7), 7);
+        b.line(COLOURS.metalDark, 11, from, bend, down);
+        b.line(COLOURS.metal, 6, [from[0] + 1, from[1] - 1.5], [bend[0] - 1, bend[1] - 1.2], [down[0] - 1, down[1]]);
+        drum([roof - 2, 10], [roof + 4, 10], [COLOURS.light, COLOURS.cabDark, COLOURS.light]);
+        b.blob(0, -roof - 4, 7.2, 3.6, COLOURS.visor);
+        b.line(COLOURS.metalDark, 11, bend, down);
+        b.line(COLOURS.metal, 6, [bend[0] - 1, bend[1] - 1.2], [down[0] - 1, down[1]]);
     }
 
     /**
@@ -1196,27 +1241,21 @@
             g.blob(x - 5 * size, top - 4 * size, 14 * size, 10 * size, COLOURS.metal);
             for (const band of bands) g.bend(COLOURS.metalDark, 1.4 * size, [x - wide, y - band], [x, y - band + 20 * size], [x + wide, y - band]);
             if (hasLadder) {
-                const [left, right, foot] = [x - wide * 0.72, x - wide * 0.5, y + 6 * size]; // the pipe to the next silo is on the other side
-                for (let rung = 8; rung < high; rung += 8) g.line(COLOURS.visor, 1.6, [left, foot - rung - 1.5], [right, foot - rung]);
-                g.line(COLOURS.visor, 2, [left, foot - 1.5], [left, top + 9 * size]);
-                g.line(COLOURS.visor, 2, [right, foot], [right, top + 11 * size]);
+                const [left, right, foot] = [x + wide * 0.5, x + wide * 0.72, y + 6 * size]; // the pipe is on the other side
+                for (let rung = 8; rung < high; rung += 8) g.line(COLOURS.visor, 1.6, [left, foot - rung], [right, foot - rung - 1.5]);
+                g.line(COLOURS.visor, 2, [left, foot], [left, top + 11 * size]);
+                g.line(COLOURS.visor, 2, [right, foot - 1.5], [right, top + 9 * size]);
             }
             g.box(COLOURS.visor, x - across / 2, y - up, across, up - 4, 4);
         }
 
-        /** The silos, the newest furthest back, each with a pipe to the next one. The first one's goes to the lift (paintLift()). */
-        function drawSilos(s) {
-            const silos = silosOf(s);
-            for (let n = silos.length - 1; n >= 0; n--) {
-                const [silo, next] = [silos[n], silos[n - 1]];
-                drawSilo(silo);
-                if (!next) continue;
-                const end = (one, way) => { // where the pipe goes through its wall
-                    const [col, row] = [siloWall(one) * way, SILO_PIPE.row];
-                    return [one.x + (col - row) * TILE_W / 2, one.y + (col + row) * TILE_H / 2 - SILO_PIPE.up];
-                };
-                paintPipe(g, end(silo, 1), end(next, -1), next.x - next.wide);
-            }
+        /** The pipe from the silos to the loading station's lift, in front of them both. */
+        function drawSiloPipes(s) {
+            const [x, y] = place(R.size(s)[0] + ROAD.aside, SILO_ROW);
+            ground.save();
+            ground.translate(x, y);
+            paintSiloPipes(ground, silosOf(s).map((silo) => ({ ...silo, col: (silo.x - x) / (TILE_W / 2) })));
+            ground.restore();
         }
 
         /**
@@ -1372,8 +1411,9 @@
             drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawCharger(s.chargers[n], at));
             drawRoad(cols, rows);
-            drawSilos(s);
+            silosOf(s).reverse().forEach(drawSilo); // the newest is furthest back
             drawStationBack(cols);
+            drawSiloPipes(s);
             drawFence(cols, rows);
             drawSides(cols, rows);
             soil.forEach((kind, i) => { if (kind) drawSoil(i, kind); });
