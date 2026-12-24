@@ -942,7 +942,7 @@
   margin-top: 16px;
 }
 
-/* The rows in the popups, in Your drones, Throw out, the Auto Trader, Contracts and Farms: a picture, the text, and buttons beside it
+/* The rows in the popups, in Your drones, Throw out, Contracts and Farms: a picture, the text, and buttons beside it
    (under it on small screens) */
 .farm-popup-coins {
   font-weight: 700;
@@ -1008,19 +1008,7 @@
   opacity: 0.6;
 }
 
-/* The Auto Trader, a tab in the Shop: the field for its percent, and in each of its rows a field for how many to keep, where
-   the other rows have their buttons. The rows are beside each other when there's room, on the same background as what's on sale */
-.farm-shelf.farm-trader-shelf {
-  margin-bottom: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
-}
-
-.farm-trader-shelf .farm-pack-row {
-  height: 100%;
-  box-sizing: border-box;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-}
-
+/* What the Auto Trader sells at, in the Silo popup */
 .farm-setting:has(.farm-trader-percent) {
   flex-wrap: wrap;
 }
@@ -1028,18 +1016,6 @@
 .farm-trader-percent {
   width: 6em;
   font-variant-numeric: tabular-nums;
-}
-
-.farm-trader-keep {
-  align-items: center;
-  font-weight: 700;
-}
-
-.farm-trader-keep .casino-input {
-  width: 6em;
-  padding: 6px 10px;
-  background: color-mix(in srgb, var(--text) 10%, var(--background));
-  font-weight: 400;
 }
 
 /* Your drones: a card for each, like the fertiliser's, and then the chosen one */
@@ -1289,7 +1265,7 @@
   padding: 0 24px 16px;
   display: grid;
   flex: none;
-  grid-auto-flow: column; /* as many as there are, as the Auto Trader's isn't always there */
+  grid-auto-flow: column; /* as many as there are */
   grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
 }
@@ -1370,6 +1346,25 @@
 
 .farm-shelf .farm-item-text {
   text-wrap: pretty;
+}
+
+/* How many the Auto Trader keeps of it, over the buttons that buy */
+.farm-item-keep {
+  grid-column: 1 / -1;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.farm-item-keep .casino-input {
+  width: 6em;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  font-weight: 400;
 }
 
 /* One strip with thin lines between its buttons, as the panels on the farm */
@@ -2428,10 +2423,6 @@
 
   .farm-packs .casino-btn:only-child {
     grid-column: 1 / -1;
-  }
-
-  .farm-packs.farm-trader-keep {
-    display: flex;
   }
 
   .farm-market :is(th, td) {

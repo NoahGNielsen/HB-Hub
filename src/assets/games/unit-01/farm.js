@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser, and the popups: Progress, the Shop (with the Auto Trader), the DNA Lab, Your drones, Contracts, the silo and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser, and the popups: Progress, the Shop, the DNA Lab, Your drones, Contracts, the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -1077,10 +1077,9 @@
         });
     }
 
-    // ----- The Shop: one popup with a tab for the seeds, the fertiliser, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab),
-    // and one for what the Auto Trader does, once it's unlocked. Each
+    // ----- The Shop: one popup with a tab for the seeds, the fertiliser, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab). Each
     // thing on sale stands on a bit of the farm, with a button for each of PACKS under it, or one button when the next one costs
-    // more. What it sells is unlocked under Progress, and the next one to unlock is there too. Only the tab that's
+    // more. With the Auto Trader, the seeds and the fertiliser have a field over the buttons too (addKeep()). What it sells is unlocked under Progress, and the next one to unlock is there too. Only the tab that's
     // open is written, and only while the popup is
 
     /**
@@ -1102,14 +1101,13 @@
         };
         for (const tab of tabs) tab.addEventListener('click', () => show(nameOf(tab)));
         find(`${popup}-tabs`).addEventListener('keydown', (event) => {
-            const shown = tabs.filter((tab) => !tab.hidden);
-            const now = shown.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
-            const last = shown.length - 1;
+            const now = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+            const last = tabs.length - 1;
             const next = { ArrowRight: now === last ? 0 : now + 1, ArrowLeft: now === 0 ? last : now - 1, Home: 0, End: last }[event.key];
             if (next === undefined) return;
             event.preventDefault();
-            show(nameOf(shown[next]));
-            shown[next].focus();
+            show(nameOf(tabs[next]));
+            tabs[next].focus();
         });
         return show;
     }
@@ -1225,7 +1223,8 @@
     const SHELVES = { // writes what each tab of the Shop has on sale
         seeds(now) {
             const isOpen = (id) => R.isUnlocked(state, id);
-            fillList(find('shop-seeds'), onShelf(Object.keys(CROPS), isOpen), (id) => makeShopItem(cropIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), (item, id) => {
+            fillList(find('shop-seeds'), onShelf(Object.keys(CROPS), isOpen), (id) => addKeep(makeShopItem(cropIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), id), (item, id) => {
+                writeKeep(item, id);
                 const { name, seed: price, grow } = CROPS[id];
                 writeShopItem(item, {
                     name, price, isOpen: isOpen(id), opens: isOpen(id) ? '' : howToOpen(id), own: youHave(state.seeds[id]), inBarn: true,
@@ -1236,7 +1235,8 @@
         },
         fertiliser() {
             const isOpen = (id) => R.isOnSale(state, id);
-            fillList(find('shop-fertiliser'), onShelf(Object.keys(FERTILISERS), isOpen), (id) => makeShopItem(icon(id), 'plotSoil', (count) => buyFertiliser(id, count), PACKS), (item, id) => {
+            fillList(find('shop-fertiliser'), onShelf(Object.keys(FERTILISERS), isOpen), (id) => addKeep(makeShopItem(icon(id), 'plotSoil', (count) => buyFertiliser(id, count), PACKS), id), (item, id) => {
+                writeKeep(item, id);
                 const { name, price, text } = FERTILISERS[id];
                 writeShopItem(item, {
                     name, price, text, isOpen: isOpen(id), opens: isOpen(id) ? '' : howToOpen(id), own: youHave(state.fertilisers[id]), inBarn: true,
@@ -1281,13 +1281,12 @@
                 });
             });
         },
-        trader: renderTrader, // nothing on sale: what the Auto Trader does
     };
 
     function renderShop() {
         if (!find('shop-tabs').closest('dialog').open) return;
         writeWindowHead('shop');
-        find('trader-tab').hidden = !R.has(state, 'trader');
+        for (const text of root.querySelectorAll('[data-farm-auto-buy]')) text.hidden = !R.has(state, 'trader');
         SHELVES[shopTab](clock());
     }
 
@@ -1380,7 +1379,7 @@
 
     /** A strain's seeds for sale: as in the Shop, with a button to throw the strain out. */
     function makeStrainItem(id) {
-        const item = makeShopItem(seedIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS);
+        const item = addKeep(makeShopItem(seedIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), id);
         const button = make('button', 'Throw out', 'farm-lab-bin');
         button.type = 'button';
         button.setAttribute('aria-label', `Throw out ${seedName(id)}`);
@@ -1515,6 +1514,7 @@
         find('lab-empty').hidden = state.strains.length > 0;
         put('lab-count', `${state.strains.length} / ${CONFIG.strainsMost}`);
         fillList(find('lab-strains'), strainIds(), makeStrainItem, (item, id) => {
+            writeKeep(item, id);
             const one = seedOf(id);
             const left = state.strains.find((strain) => strain.id === id).madeAt - state.time;
             writeShopItem(item, {
@@ -1644,7 +1644,7 @@
         return `Batteries: ${LIST.format(parts.filter(Boolean))}.`;
     }
 
-    /** One row of the other popups, with one button. The upgrades in Your drones have these, and Throw out, the Auto Trader's tab in the Shop, Contracts and Farms ones like them. */
+    /** One row of the other popups, with one button. The upgrades in Your drones have these, and Throw out, Contracts and Farms ones like them. */
     function makePackRow(picture, onBuy) {
         const row = make('div', '', 'farm-pack-row');
         row.append(picture, ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
@@ -2007,10 +2007,10 @@
         put('drone-sell', `Sell for ${plural(R.droneValue(state, drone), 'coin')}`);
     }
 
-    // The Auto Trader ('trader' in the shop, see "The Auto Trader" in farmRules.js): its tab in the Shop shows once it's
-    // unlocked, and has what it sells at and how many of each seed and fertiliser it keeps. A change is a move ("o" and
-    // "k"), sent when the field is left or Enter is pressed. Only written while its tab is open (SHELVES), and a field
-    // being typed in is left alone
+    // The Auto Trader ('trader' in the shop, see "The Auto Trader" in farmRules.js): once it's unlocked,
+    // what it sells at is under Sell all in the Silo popup, and how many it keeps of each seed and fertiliser is a field on
+    // that one in the Shop, or in the DNA Lab for a strain's seeds. A change is a move ("o" and "k"), sent when the field is
+    // left or Enter is pressed. Only written while its popup is open, and a field being typed in is left alone
 
     const TRADER_SELL_AT = 120; // the percent in the field before one has been chosen
     let sellAtChoice = null; // the percent in the field, also while selling is off
@@ -2041,48 +2041,40 @@
         render();
     }
 
-    /** The name of a seed or a fertiliser, as the Auto Trader's rows call it. */
+    /** The name of a seed or a fertiliser, as the barn's rows and the field for how many to keep call it. */
     const keepName = (id) => (isSeed(id) ? `${seedName(id)} seeds` : FERTILISERS[id].name);
 
-    /** One row: as Your drones' upgrades (makePackRow()), with a field for how many to keep where their buttons are. */
-    function makeKeepRow(id) {
-        const row = make('div', '', 'farm-pack-row');
-        row.append(isSeed(id) ? seedIcon(id) : icon(id), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
-        const label = make('label', 'Keep ', 'farm-packs farm-trader-keep');
+    /** Puts the field for how many the Auto Trader keeps of that seed or fertiliser over the buttons of its item in the Shop. */
+    function addKeep(item, id) {
+        const label = make('label', 'Auto buy up to ', 'farm-item-keep');
         const field = document.createElement('input');
         Object.assign(field, { type: 'number', className: 'casino-input', min: 0, max: CONFIG.traderKeepMost, step: 1, inputMode: 'numeric' });
-        field.setAttribute('aria-label', `How many ${keepName(id)} to keep`);
+        field.setAttribute('aria-label', `Auto buy up to this many ${keepName(id)}`);
         field.addEventListener('change', () => setKeep(id, field));
         label.append(field);
-        row.append(label);
-        return row;
+        item.querySelector('.farm-item-buy').before(label);
+        return item;
     }
 
-    function renderTrader(now) {
-        tipDone('trader');
+    /** Fills it in. It's only there with the Auto Trader, and when that can be bought. */
+    function writeKeep(item, id) {
+        const label = item.querySelector('.farm-item-keep');
+        label.hidden = !R.has(state, 'trader') || !R.canKeep(state, id);
+        const field = label.querySelector('input');
+        if (document.activeElement !== field) field.value = String(state.keep[id] ?? 0);
+    }
+
+    function renderAutoSell(now) {
+        const part = find('auto-sell');
+        part.hidden = !R.has(state, 'trader');
+        if (part.hidden || !part.closest('dialog').open) return;
         sellAtChoice ??= state.sellAt ?? TRADER_SELL_AT;
         find('trader-selling').checked = state.sellAt !== null;
-        const sellAtField = find('trader-sell-at');
-        if (document.activeElement !== sellAtField) sellAtField.value = String(state.sellAt ?? sellAtChoice);
-
-        const isAwake = state.lastAction + CONFIG.marketAwayMs > now;
-        put('trader-next', isAwake
-            ? `It trades next in ${duration(state.roundAt - now)}, when the market moves.`
+        const field = find('trader-sell-at');
+        if (document.activeElement !== field) field.value = String(state.sellAt ?? sellAtChoice);
+        put('trader-next', state.lastAction + CONFIG.marketAwayMs > now
+            ? `It trades next in ${duration(state.roundAt - now)}.`
             : 'It waits for your next move, like the market.');
-        const { sold, got, spent } = state.traded;
-        put('trader-done', `So far it has sold ${plural(sold, 'crop')} for ${plural(got, 'coin')} and spent ${plural(spent, 'coin')} on seeds and fertiliser.`);
-
-        const open = [...Object.keys(CROPS), ...strainIds(), ...Object.keys(FERTILISERS)].filter((id) => R.canKeep(state, id));
-        fillList(find('trader-keep'), open, makeKeepRow, (row, id) => {
-            const price = isSeed(id) ? seedOf(id).price : FERTILISERS[id].price;
-            write(row, {
-                'farm-item-name': keepName(id),
-                'farm-pack-own': `You have ${number((isSeed(id) ? state.seeds : state.fertilisers)[id] ?? 0)}`,
-                'farm-item-text': price ? `${plural(price, 'coin')} each` : 'Free',
-            });
-            const field = row.querySelector('input');
-            if (document.activeElement !== field) field.value = String(state.keep[id] ?? 0);
-        });
     }
 
     // Contracts ('truck' in the shop, see "Contracts" in farmRules.js): its button by the Market shows once the truck is
@@ -2316,6 +2308,7 @@
         put('silo-coins', plural(state.coins, 'coin'));
         find('silo-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
         find('silo-fill').classList.toggle('is-full', count >= cap);
+        renderAutoSell(now);
 
         const inSilo = Object.keys(CROPS).filter((id) => state.silo[id] > 0);
         const worth = (id) => R.saleValue(state, id, state.silo[id], now);
@@ -2408,8 +2401,8 @@
         shownWeather = now.kind;
     }
 
-    // ----- Throwing out of the barn (in the Barn popup, the move "j"): a row for each seed and fertiliser in it, and the sprinklers and scarecrows not put down, like the
-    // Auto Trader's rows, with buttons where their field is. Only written while the popup is open
+    // ----- Throwing out of the barn (in the Barn popup, the move "j"): a row for each seed and fertiliser in it, and the sprinklers and scarecrows not put down, like
+    // Your drones' upgrades. Only written while the popup is open
 
     const THROWS = [1, 10, 'all']; // how many each button throws out
 
@@ -2428,7 +2421,7 @@
         render();
     }
 
-    /** One row: as the Auto Trader's (makeKeepRow()), with a button for each of THROWS. */
+    /** One row: as Your drones' upgrades (makePackRow()), with a button for each of THROWS. */
     function makeThrowRow(id) {
         const row = make('div', '', 'farm-pack-row');
         row.append(isSeed(id) ? seedIcon(id) : icon(id), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
@@ -2800,7 +2793,7 @@
 
     // Where the tasks that aren't about something with an id are done: [what has to be unlocked first, the popup, what's on the button, which of the Shop's tabs]
     const TASK_PLACES = {
-        drones: ['drone', 'shop', 'Shop', 'drones'], contracts: ['truck', 'contracts', 'Contracts'], traded: ['trader', 'shop', 'Auto Trader', 'trader'],
+        drones: ['drone', 'shop', 'Shop', 'drones'], contracts: ['truck', 'contracts', 'Contracts'], traded: ['trader', 'silo', 'Silo'],
         research: ['lab', 'lab', 'DNA Lab'], strains: ['lab', 'lab', 'DNA Lab'], farms: ['buyout', 'buyout', 'Farms'],
     };
 
@@ -2852,7 +2845,7 @@
     // it has been used. They can be turned off under Settings, apart from what to do with a sickness, a full silo, a sprinkler
     // and a scarecrow
 
-    const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it, which of the Shop's tabs it's for]
+    const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it]
         can: ['Tap tilled soil to water it. It stays wet for a minute, and dry crops only grow at half speed.', 'w'],
         shovel: ['Tap a crop to dig it up, also a sick one, or a sprinkler or scarecrow to pick it up again.', 'd'],
         weeder: ['Tap weeds to pull them. They come up around some crops, more often with fertiliser, drink their water and take half the harvest.', 'x'],
@@ -2871,7 +2864,7 @@
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
-        trader: ['Auto Trader: open it in the Shop to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'shop', 'trader'],
+        trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertiliser it buys for you is on each of them in the Shop.', 'trader', 'silo'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
         plan: ['Drone controller: choose it with your tools to draw what your drones plant where, and where they stay away.', 'plan', 'plan'],
         truck: ['Truck: open Contracts by the Market and take one of the orders there. You get part of the money right away.', 'contracts', 'contracts'],
@@ -2933,7 +2926,7 @@
                 'Weeds have come up. Choose the Weeder: they drink the crop\'s water and take half its harvest.');
         }
         if (isNew && state.harvests === 0) return firstStep();
-        if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2], tab: TIPS[openTips[0]][3] };
+        if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2] };
         return isNew ? newStep() : { text: '' };
     }
 
@@ -3137,6 +3130,7 @@
         if (name === 'lab' && R.sumOf(state.researched) === 0) showLabTab('research'); // there's nothing to make a strain with yet
         root.querySelector(`[data-farm-popup="${name}"]`).showModal();
         if (name === 'market') tipDone('market');
+        if (name === 'silo') tipDone('trader');
         if (name === 'lab') tipDone('openLab');
         if (name === 'drones') tipDone('drones');
         if (name === 'contracts') tipDone('contracts');
