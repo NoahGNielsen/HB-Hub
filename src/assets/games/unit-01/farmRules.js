@@ -42,9 +42,10 @@
 //   others, and how much more or less (under 0) it wants just now.
 //   pricesBefore: {crop: the best price right before the last round}. rounds: how many the market has had. roundAt: when
 //   the next one is (see "The market")
-// - drones: the ones the player has, in the order they were bought: {kind, next, tile, job, done, charge, plug, chargeFrom,
-//   chargedAt, no, paid, since, skin, did, upgrades}.
-//   next: when it looks for work again, tile: where it is, job and done: what it did last ("h", "t", "p", "x", "f" or "w")
+// - drones: the ones the player has, in the order they were bought: {kind, next, tile, goal, there, job, done, charge, plug,
+//   chargeFrom, chargedAt, no, paid, since, skin, did, upgrades}.
+//   next: when it's done with the job it's on or looks for work again, tile: where it is, goal and there: the tile it's
+//   flying to or working on and when it gets there, or -1 and 0 (goal is -1 with nothing to do), job and done: what it did last ("h", "t", "p", "x", "f" or "w")
 //   and when, or null and 0. charge: how many jobs its battery has left. plug: the charger it's at or in line for (0 the
 //   barn's, 1, 2... the charging stations), or -1 when it's out working, and chargeFrom and chargedAt: when it starts
 //   charging there and when its battery is full. no: its own number, which its moves say, as it keeps that when others are
@@ -707,7 +708,7 @@
         //   has landed isn't afraid of one that's put down.
         // - A drone in the air: one that flies within crowScare tiles of the crow scares it off (flew()), on its way to a job
         //   or to and from the barn, where the chargers are. A crow doesn't land that close to one hovering over its last
-        //   tile either. The crop is safe, but nobody gets the coins for shooing it.
+        //   tile, or to the tile one is on its way to, either. The crop is safe, but nobody gets the coins for shooing it.
         // - The crop itself, when it has the gene for it (see "The DNA Lab"): it turns back as many as a scarecrow, or all.
 
         /** Sets when the next crow is due, counted from that time. */
@@ -741,7 +742,7 @@
                 s.crows++;
                 if (turnsBack) {
                     nextCrow(s, at);
-                } else if (s.drones.some((drone) => drone.plug === -1 && passes(spotOf(drone.tile), spotOf(drone.tile), tile))) {
+                } else if (s.drones.some((drone) => drone.plug === -1 && passes(droneSpot(drone), droneSpot(drone), tile))) {
                     s.scared++;
                     nextCrow(s, at);
                 } else {
@@ -763,6 +764,7 @@
         }
 
         const spotOf = (i) => [i % STRIDE, Math.floor(i / STRIDE)]; // [column, row]
+        const droneSpot = (drone) => spotOf(drone.goal === -1 ? drone.tile : drone.goal); // the tile it's on, or on its way to
         const barnSpot = (s) => [-2, size(s)[1] - 1]; // where the barn's door and the chargers are, about (plugPlace() in farmScene.js)
 
         /**
@@ -1357,7 +1359,11 @@
         // and only with room in the silo or a contract that needs it), till grass ("t"), plant tilled soil with the crop the plan has for it, or else the one the player last
         // planted there ("p", with the player's seeds), pull weeds ("x"), put the plan's fertiliser, or else the one the player
         // last put there, on a tile once it has none ("f", with the player's fertiliser, on tilled soil or a crop that isn't ripe yet), or water
-        // a growing crop that's dry ("w"). They work in their shift: up to droneShiftMs after the player's last move.
+        // a growing crop that's dry ("w"). They work in their shift: up to droneShiftMs after the player's last move, and then finish the job they're on.
+        // It flies there first (droneSeek()), works on it for the rest of `every`, and only then is the job done (droneWork())
+        // and does it look for the next one: until then nothing on the tile has changed. How long the flight takes doesn't
+        // depend on how far it is. The tile is taken (aimedAt()): no other drone sets off for it meanwhile. The player can still
+        // do anything there, so it looks again when it's done: it does what the tile needs by then, or nothing.
         // One job goes before all others, wherever on the farm it is: a drone that can purge ("k", the Fertiliser Drone) goes
         // to the first sick tile while the player has Purge Powder (purge()), and only does the rest when nothing is sick.
         //
@@ -1369,10 +1375,10 @@
         //
         // A drone that finds nothing to do sleeps until the first moment it could have something, if nothing else changes
         // (a crop getting ripe or dry, weeds coming up, a golden crop fading). A move wakes them all again. A drone's job only changes its
-        // own tile (and fills the silo or uses a seed or fertiliser, which only ever takes work away), but for a giant's and a purge, so it only wakes the others that
-        // tile has work for now, and brings forward the ones it will have work for sooner than they'd look. That keeps
+        // own tile (and fills the silo or uses a seed or fertiliser, which only ever takes work away), but for a giant's and a purge, so it only wakes one of each kind that
+        // tile has work for now or sooner than it'd look (none when it stays there for its own next job). That keeps
         // hours of drones cheap to play again. Its looks stay on its own beat: next is always that many ms after the time
-        // it was bought.
+        // it was bought (or a job it did with other upgrades).
 
         // The drone plan (the move "l"): what the player wants on each tile, however it looks now. planCrop and planFed go
         // before what the player last planted and put there by hand, and stay until the plan is changed: planting something
@@ -1473,14 +1479,18 @@
             return Math.floor((flying * droneLevel(drone, 'blades') + (every - flying) * droneLevel(drone, 'tools')) / 100);
         }
 
+        /** How much of that is the flying. */
+        const droneFlying = (drone) => Math.floor(Math.floor(CONFIG.drones[drone.kind].every / 2) * droneLevel(drone, 'blades') / 100);
+
         /** How many jobs its battery does when it's full. */
         const droneBattery = (drone) => Math.floor(CONFIG.droneCharge * droneLevel(drone, 'battery') / 100);
 
         /**
          * Moves when the drone looks for work again to the first time on its beat at or after that time, sooner or later. A
-         * drone at a charger isn't woken before its battery is full.
+         * drone at a charger isn't woken before its battery is full, and one with a job finishes that first.
          */
         function wake(drone, time) {
+            if (drone.goal !== -1) return;
             const every = droneEvery(drone);
             const at = drone.plug === -1 ? time : Math.max(time, drone.chargedAt);
             drone.next -= every * Math.floor((drone.next - at) / every);
@@ -1513,16 +1523,108 @@
             for (const n of waiting) plugIn(s, n);
         }
 
-        /** Drone n looks for work, at its time (s.time). A job uses one charge, and the last one sends it to a charger. */
+        /**
+         * The tiles the other drones than n are flying to or working on, which it leaves to them: with the rest of the giant
+         * for one that harvests it, and the 8 tiles around for a purge. look: lookOf().
+         */
+        function aimedAt(s, n, room, look) {
+            const tiles = new Set();
+            s.drones.forEach((other, m) => {
+                if (m === n || other.goal === -1) return;
+                const i = other.goal;
+                const tile = s.tiles[i];
+                tiles.add(i);
+                if (canPurge(s, tile, other.kind)) {
+                    for (const rows of [-1, 0, 1]) for (const cols of [-1, 0, 1]) tiles.add(beside(s, i, cols, rows));
+                } else if (tile.crop !== null && CROPS[tile.crop].giant && droneLook(s, other.kind, i, room, look) === 'h') {
+                    const corner = (look.of ??= giants(s))[i];
+                    if (corner !== -1) giantSquare(corner).forEach((one) => tiles.add(one));
+                }
+            });
+            return tiles;
+        }
+
+        /** Drone n's turn, at its time (s.time): it does the job it flew out for, if it has one, and looks for the next. */
         function droneTurn(s, n) {
+            const drone = s.drones[n];
+            const i = drone.goal;
+            const isAll = i !== -1 && droneWork(s, n);
+            if (i === -1 || drone.plug === -1) droneSeek(s, n);
+            if (i === -1 || (!isAll && drone.goal === i)) return; // nothing changed, or it stays there for the next job
+            const room = siloCount(s) < siloCap(s);
+            const look = lookOf();
+            const looks = {}; // the same for every drone of a kind, and Infinity once one was woken for it
+            s.drones.forEach((other, m) => { // the first of each kind this tile has work for now, or sooner than it'd look: one tile is work for one drone
+                if (m === n || other.plug !== -1 || other.goal !== -1) return;
+                const found = isAll ? s.time + 1 : looks[other.kind] ??= droneLook(s, other.kind, i, room, look);
+                const at = typeof found === 'number' ? found : s.time + 1;
+                const { next } = other;
+                if (at < next) wake(other, at);
+                if (!isAll && other.next < next) looks[other.kind] = Infinity; // one that's up already may be for another tile
+            });
+        }
+
+        /**
+         * Drone n is done with the job on its goal: this is when it happens. It uses one charge, and the last one sends the
+         * drone to a charger. When the tile needs nothing any more, as the player or a crow was there first, nothing happens
+         * and no charge is used. Gives back whether other tiles can have work now too: after a giant's and a purge, which
+         * change them, and after nothing, as the others also stayed away from the tiles around it (aimedAt()).
+         */
+        function droneWork(s, n) {
+            const drone = s.drones[n];
+            const i = drone.goal;
+            const tile = s.tiles[i];
+            Object.assign(drone, { tile: i, goal: -1, there: 0 });
+            const job = droneLook(s, drone.kind, i, siloCount(s) < siloCap(s), lookOf());
+            if (typeof job === 'number') return true;
+            // A giant pumpkin's crop planted, harvested or cleared can change which tiles are giants and when they're ready, also on other tiles
+            const crop = job === 'p' ? seedOf(s, cropFor(tile)).crop : job === 'h' || job === 't' ? tile.crop : null;
+            if (job === 'h') {
+                gather(s, i);
+            } else if (job === 't') {
+                if (crop !== null) setCrop(s, i, null, 0); // a wilted one: its fertiliser stays in the soil, and it's planted again, as after the shovel
+                tile.tilled = true;
+            } else if (job === 'p') {
+                sow(s, i, cropFor(tile));
+            } else if (job === 'x') {
+                settle(s, i);
+                tile.weeds = NO_WEEDS;
+            } else if (job === 'f') {
+                settle(s, i);
+                const id = fertiliserFor(tile);
+                s.fertilisers[id]--;
+                tile.fed = id;
+                spoil(s, i);
+            } else if (job === 'k') {
+                purge(s, i);
+            } else {
+                water(s, i);
+            }
+            Object.assign(drone, { job, done: s.time });
+            drone.did[job]++;
+            s.droneDone[job]++;
+            drone.charge--;
+            if (drone.charge === 0) { // that was the last of it
+                plugIn(s, n);
+                flew(s, spotOf(i), barnSpot(s));
+            }
+            return job === 'k' || (crop !== null && Boolean(CROPS[crop].giant));
+        }
+
+        /** Drone n looks for work, at its time (s.time), and sets off for the first tile that has some. */
+        function droneSeek(s, n) {
             const drone = s.drones[n];
             const isBack = drone.plug !== -1;
             const from = isBack ? barnSpot(s) : spotOf(drone.tile);
             if (isBack) Object.assign(drone, { plug: -1, charge: droneBattery(drone) }); // back from a charger: wake() doesn't wake it before it's full
             const every = droneEvery(drone);
+            let until = s.lastAction + CONFIG.droneShiftMs + 1; // after that it's asleep anyway
+            if (s.time >= until) { // it only finished its last job
+                drone.next += every;
+                return;
+            }
             const room = siloCount(s) < siloCap(s);
             const look = lookOf();
-            let until = s.lastAction + CONFIG.droneShiftMs + 1; // after that it's asleep anyway
             // Through the patch a row at a time, from the drone's tile (or the first one after it), and round again from
             // the top: the tiles in the order of their numbers, but without going past the ones that aren't part of it
             const [cols, rows] = size(s);
@@ -1532,72 +1634,34 @@
             const { jobs } = CONFIG.drones[drone.kind];
             const usual = jobs.filter((job) => job !== 'k');
             const only = usual.length === 1 ? usual[0] : null; // a drone with one job passes most tiles by (droneSkips())
-            const isUrgent = s.sickAt > 0 && jobs.includes('k') && hasPurge(s) && s.tiles.some((tile) => tile && canPurge(s, tile, drone.kind)); // then it passes all the others by
+            const aimed = aimedAt(s, n, room, look);
+            const isUrgent = s.sickAt > 0 && jobs.includes('k') && hasPurge(s) && s.tiles.some((tile, i) => tile && !aimed.has(i) && canPurge(s, tile, drone.kind)); // then it passes all the others by
             for (let k = 0; k < open; k++) {
                 const spot = (start + k) % open;
                 const i = Math.floor(spot / cols) * STRIDE + spot % cols;
+                if (aimed.has(i)) continue; // that drone wakes the others when it's done there
                 if (isUrgent ? !canPurge(s, s.tiles[i], drone.kind) : only !== null && droneSkips(s, s.tiles[i], only, room)) continue;
                 const job = droneLook(s, drone.kind, i, room, look);
                 if (typeof job === 'number') {
                     until = Math.min(until, job);
                     continue;
                 }
-                const tile = s.tiles[i];
                 flew(s, from, spotOf(i));
-                // A giant pumpkin's crop planted, harvested or cleared can change which tiles are giants and when they're ready, also on other tiles
-                const crop = job === 'p' ? seedOf(s, cropFor(tile)).crop : job === 'h' || job === 't' ? tile.crop : null;
-                const isGiant = crop !== null && Boolean(CROPS[crop].giant);
-                if (job === 'h') {
-                    gather(s, i);
-                } else if (job === 't') {
-                    if (crop !== null) setCrop(s, i, null, 0); // a wilted one: its fertiliser stays in the soil, and it's planted again, as after the shovel
-                    tile.tilled = true;
-                } else if (job === 'p') {
-                    sow(s, i, cropFor(tile));
-                } else if (job === 'x') {
-                    settle(s, i);
-                    tile.weeds = NO_WEEDS;
-                } else if (job === 'f') {
-                    settle(s, i);
-                    const id = fertiliserFor(tile);
-                    s.fertilisers[id]--;
-                    tile.fed = id;
-                    spoil(s, i);
-                } else if (job === 'k') {
-                    purge(s, i);
-                } else {
-                    water(s, i);
-                }
-                Object.assign(drone, { tile: i, job, done: s.time });
-                drone.did[job]++;
-                s.droneDone[job]++;
+                drone.goal = i;
+                drone.there = s.time + (isBack || drone.job === null || i !== drone.tile ? droneFlying(drone) : 0); // over it already (a new one comes from the barn): all of the time is work
                 drone.next += every;
-                drone.charge--;
-                if (drone.charge === 0) { // that was the last of it
-                    plugIn(s, n);
-                    flew(s, spotOf(i), barnSpot(s));
-                }
-                const roomNow = siloCount(s) < siloCap(s);
-                const lookNow = lookOf();
-                const looks = {}; // the same for every drone of a kind
-                s.drones.forEach((other, m) => { // the others this tile has work for now, or sooner than they'd look, and all of them after a giant's and a purge, which change other tiles too
-                    if (m === n || other.plug !== -1) return;
-                    const found = isGiant || job === 'k' ? s.time + 1 : looks[other.kind] ??= droneLook(s, other.kind, i, roomNow, lookNow);
-                    const at = typeof found === 'number' ? found : s.time + 1;
-                    if (at < other.next) wake(other, at);
-                });
                 return;
             }
             if (isBack) flew(s, from, spotOf(drone.tile)); // nothing to do, so it's back over its last tile
             drone.next += every * Math.max(1, Math.ceil((until - drone.next) / every));
         }
 
-        /** The drone whose turn is first, by that time and in their shift, or -1. The first bought goes first. */
+        /** The drone whose turn is first, by that time and in their shift (or later, to finish its job), or -1. The first bought goes first. */
         function nextDrone(s, to) {
             const end = Math.min(to, s.lastAction + CONFIG.droneShiftMs);
             let first = -1;
             s.drones.forEach((drone, n) => {
-                if (drone.next <= end && (first === -1 || drone.next < s.drones[first].next)) first = n;
+                if (drone.next <= (drone.goal === -1 ? end : to) && (first === -1 || drone.next < s.drones[first].next)) first = n;
             });
             return first;
         }
@@ -1849,13 +1913,13 @@
                 return {};
             },
 
-            // ["r", kind]: buy the next drone of that kind in the Shop. It starts at the first tile, on its own beat
+            // ["r", kind]: buy the next drone of that kind in the Shop. It looks for work right away, from the first tile, and then on its own beat
             r(s, id) {
                 const price = isKey(CONFIG.drones, id) && isDroneOnSale(s, id) ? droneCost(s, id) : null;
                 if (price === null) return no('soldOut');
                 if (s.coins < price) return no('coins');
                 s.coins -= price;
-                s.drones.push({ kind: id, next: s.time + CONFIG.drones[id].every, tile: 0, job: null, done: 0, ...newDrone(s, id, price) });
+                s.drones.push({ kind: id, next: s.time + 1, tile: 0, goal: -1, there: 0, job: null, done: 0, ...newDrone(s, id, price) });
                 flew(s, barnSpot(s), spotOf(0));
                 s.milestones[id + droneCount(s, id)] ??= s.played; // not again after one was sold
                 return { coins: -price };

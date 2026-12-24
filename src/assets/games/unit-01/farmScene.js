@@ -3,8 +3,8 @@
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, point, tool, still, bars, plan, covered}
-//     The drones (s.drones) fly to the tile each one is on, and bits fly when one has done a job there, or to the charger
-//     they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
+//     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
+//     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
 //     (see "The crows"). A truck comes to the loading station by the silo for each contract (see "The truck")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     square: the top left tile of a giant sprinkler's 2x2, which then has the outline instead of hover, or -1
@@ -114,9 +114,10 @@
         tillDrone: ['#e9c46a', '#c3ccd6'], waterDrone: ['#5fa8d6', '#8fd3ff'], weedDrone: ['#8358bd', '#3d6b26'], feedDrone: ['#d93a64', '#e6e2d6'],
     };
     const DRONE_LIFT = 44; // how high the drones hover over a tile, in world pixels
-    const DRONE_MS = 220; // a drone flying to a tile is two thirds of the way there after this long, and sooner with better blades
+    const DRONE_MS = 220; // a drone with no job, or on its way to a charger, is two thirds of the way there after this long, and sooner with better blades
     const DRONE_SPEED = 0.4; // but no faster than this, in world pixels a ms: a bit faster than the android walks
-    const DRONE_BURST_MS = 600; // the bits for a job fly when the drone is there, or after this long
+    const DRONE_DIP = 20; // how far down from DRONE_LIFT they come over the tile they work on
+    const DRONE_DIP_MS = 110; // two thirds of the way down, or up again, after this long
     const GRAINS = [[-37, 0], [-30, -4], [-29, 5], [37, 0], [30, -4], [29, 5], [-7, -17], [7, -17], [0, -20]]; // where they lie on a tile, out by its corners
     const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
     const WEEDS = [[-34, 2, 1], [33, -1, 0.85], [11, 15, 1.1]]; // where weeds come up on a tile, between the plants: [x, y, size]
@@ -2051,13 +2052,14 @@
             }
         }
 
-        // ----- The drones: small quadcopters over the tile each one is on (drone.tile), flying from one to the next. When
-        // one has done a job (drone.done changed), bits fly from that tile once it's there. A drone bought while the game is
+        // ----- The drones: small quadcopters. One with a job (drone.goal) sets off for that tile, gets there when the rules say
+        // so (drone.there), however far it is, and sinks down over it to work until the job is done (drone.done changes), when
+        // the tile changes and bits fly from it. One with nothing to do hovers over its last tile (drone.tile). A drone bought while the game is
         // on the screen flies out of the barn. One whose battery is flat flies to its charger (drone.plug): it waits in the
         // air around it while others charge there, then lands on the pad with its rotors still, or goes into the barn for
         // the barn's plug. In drone view they're dots, and with still nothing bobs or spins
 
-        let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, job, landed, inside}; null until the first draw
+        let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, low (how far it has sunk down, 0 to 1), flight, landed, inside}, flight: {next, x, y, at}, the job it flew out for last, from where and when; null until the first draw
         let flown = 0; // when they last moved
 
         /** Where the drone with that number hovers over tile i, on the ground: a bit apart from the others, so a few on one tile can be told apart. */
@@ -2077,37 +2079,45 @@
                 const quick = 100 / R.droneLevel(drone, 'blades');
                 const part = still ? 1 : 1 - Math.exp(-ms * quick / DRONE_MS);
                 const charging = drone.plug !== -1 && drone.chargeFrom <= now;
-                const [toX, toY] = drone.plug === -1 ? hoverOver(drone.tile, no)
+                const isBusy = drone.goal !== -1;
+                const [toX, toY] = drone.plug === -1 ? hoverOver(isBusy ? drone.goal : drone.tile, no)
                     : charging ? plugPlace(s, drone.plug)
                     : plugPlace(s, drone.plug).map((at, way) => at + [Math.cos(no * 2.4) * 30, Math.sin(no * 2.4) * 14][way]); // in line
                 if (!fleet[n]) {
-                    const [x, y] = isFirst || still ? [toX, toY] : barnDoor(s);
-                    fleet[n] = { no, x, y, done: drone.done, job: null };
+                    const [x, y] = !isFirst && !still ? barnDoor(s)
+                        : isBusy && !still ? hoverOver(drone.tile, no) : [toX, toY];
+                    fleet[n] = { no, x, y, done: drone.done, low: 0, flight: null };
                 }
                 const one = fleet[n];
-                const far = Math.hypot(toX - one.x, toY - one.y);
-                const step = still ? 1 : Math.min(part, DRONE_SPEED * quick * ms / far || 1);
-                one.x += (toX - one.x) * step;
-                one.y += (toY - one.y) * step;
+                if (isBusy && one.flight?.next !== drone.next) one.flight = { next: drone.next, x: one.x, y: one.y, at: now }; // it sets off
+                if (isBusy && drone.there > one.flight.at) { // slowly at both ends, and there on time
+                    const { x, y, at } = one.flight;
+                    const flying = still || now >= drone.there ? 1 : (now - at) / (drone.there - at);
+                    const step = flying * flying * (3 - 2 * flying);
+                    one.x = x + (toX - x) * step;
+                    one.y = y + (toY - y) * step;
+                } else {
+                    const far = Math.hypot(toX - one.x, toY - one.y);
+                    const step = still ? 1 : Math.min(part, DRONE_SPEED * quick * ms / far || 1);
+                    one.x += (toX - one.x) * step;
+                    one.y += (toY - one.y) * step;
+                }
                 const isThere = Math.hypot(toX - one.x, toY - one.y) < 6;
+                one.low += ((isBusy && isThere && now >= drone.there ? 1 : 0) - one.low) * (still ? 1 : 1 - Math.exp(-ms / DRONE_DIP_MS));
                 one.landed = charging && isThere;
                 one.inside = one.landed && drone.plug === 0;
-                if (drone.done !== one.done) { // only the last job, when they come quicker than it flies
-                    Object.assign(one, { done: drone.done, job: drone.job, tile: drone.tile, at: now });
-                }
-                if (one.job && (Math.hypot(toX - one.x, toY - one.y) < 6 || now - one.at > DRONE_BURST_MS)) {
-                    const tile = s.tiles[one.tile];
-                    const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser' }[one.job];
-                    if (one.job === 'k') { // on the tile and the 8 around it
-                        for (const rows of [-1, 0, 1]) {
-                            for (const cols of [-1, 0, 1]) {
-                                const n = R.beside(s, one.tile, cols, rows);
-                                if (n !== -1) burst(n, 'fertiliser', CONFIG.purge);
-                            }
+                if (drone.done === one.done) return;
+                one.done = drone.done; // only the last job, when there were more since the last frame
+                const tile = s.tiles[drone.tile];
+                const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser' }[drone.job];
+                if (drone.job === 'k') { // on the tile and the 8 around it
+                    for (const rows of [-1, 0, 1]) {
+                        for (const cols of [-1, 0, 1]) {
+                            const i = R.beside(s, drone.tile, cols, rows);
+                            if (i !== -1) burst(i, 'fertiliser', CONFIG.purge);
                         }
-                    } else burst(one.tile, kind, kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? plainCrop(s, R.cropFor(tile)));
-                    one.job = null;
-                }
+                    }
+                } else burst(drone.tile, kind, kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? plainCrop(s, R.cropFor(tile)));
             });
         }
 
@@ -2141,7 +2151,7 @@
                     return;
                 }
                 const x = one.x;
-                const y = one.landed ? one.y - 12 : one.y - DRONE_LIFT + (still ? 0 : Math.sin(now / 260 + one.no * 1.7) * 2.5);
+                const y = one.landed ? one.y - 12 : one.y - DRONE_LIFT + one.low * DRONE_DIP + (still ? 0 : Math.sin(now / 260 + one.no * 1.7) * 2.5);
                 const turn = still || one.landed ? 0.5 : now / 35 + n;
                 const rotor = ([dx, dy]) => { // an arm out to it, its disc and its blade
                     const [rx, ry] = [x + dx, y + dy - 4];
