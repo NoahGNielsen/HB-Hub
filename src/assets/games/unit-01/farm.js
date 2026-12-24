@@ -320,9 +320,9 @@
     /** What's on a tile, for a tap the Omni-tool can't do anything with and for the arrow keys. */
     function describe(tile) {
         const { crop, sprinkler, giantSprinkler, scarecrow, tilled, fed, sick, dying, residue, dna } = state.tiles[tile];
-        if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet. The shovel picks it up again.';
-        if (giantSprinkler) return 'A giant sprinkler: the tiles up to 3 away from it stay wet, except in the corners. The shovel picks it up again.';
-        if (scarecrow) return `A scarecrow: half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it. The shovel picks it up again.`;
+        if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet.';
+        if (giantSprinkler) return 'A giant sprinkler: the tiles up to 3 away from it stay wet, except in the corners.';
+        if (scarecrow) return `A scarecrow: half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it.`;
         if (sick) {
             return crop === null ? 'Sick soil: nothing can grow here, and it makes the crops next to it sick. Dig it up with the shovel.'
                 : `${CROPS[crop].name}: sick! It can't be harvested, and it makes the crops next to it sick too. Dig it up with the shovel.`;
