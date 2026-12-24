@@ -139,9 +139,10 @@
     const STATION_ROOM = 3.6 * TILE_W / 2; // how far past the patch's right corner the loading station goes, in world pixels
     const TRUCK_BOX = { left: -80, top: -82, width: 160, height: 136 }; // what the truck's picture covers around its middle
     const STATION_BOX = { left: -116, top: -152, width: 180, height: 204 }; // and the front of the loading station's, with the pipe from the silo
-    const BARNS = [ // the barn before and after the Bigger Barn: its size in tiles, how high its walls, its roof over them and its door are, and where the windows are along its side
-        { wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
-        { wide: 1.55, long: 1.75, high: 48, roof: 36, door: 33, windows: [[0.16, 0.38], [0.62, 0.84]] },
+    const BARN_ROW = -0.9; // the row the barn's front is in, from the patch's last one
+    const BARNS = [ // the barn before and after the Bigger Barn: the column its side along the fence is in, its size in tiles, how high its walls, its roof over them and its door are, and where the windows are along its side
+        { side: -1.45, wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
+        { side: -1.1, wide: 2.3, long: 2.9, high: 76, roof: 59, door: 50, windows: [[0.1, 0.26], [0.42, 0.58], [0.74, 0.9]], hasVent: true },
     ];
     const ONE_PLANT = ['squash', 'pumpkin']; // the crops with one big plant on a tile, instead of four
 
@@ -806,12 +807,21 @@
             g.blob(x - 8 * size, y - 50 * size, 11 * size, 8.5 * size, COLOURS.treeLight);
         }
 
+        /** The barn as big as it is now: one of BARNS. */
+        const barnOf = (s) => BARNS[Math.min(R.has(s, 'barn'), BARNS.length - 1)];
+
+        /** The middle of the barn's door, on the ground. */
+        function barnDoor(s) {
+            const { side, wide } = barnOf(s);
+            return place(side - wide / 2, R.size(s)[1] + BARN_ROW);
+        }
+
         /**
          * Where the charging stations (s.chargers) stand: on the grass in front of the barn, two by two in the order they
          * were bought. 0 is the barn's own plug, at its door.
          */
         const chargerPlaces = (s) => s.chargers.map((id, n) => place(-2.25 + (n % 2) * 0.65, R.size(s)[1] - 0.2 + Math.floor(n / 2) * 0.6));
-        const plugPlace = (s, plug) => (plug === 0 ? place(-2, R.size(s)[1] - 0.9) : chargerPlaces(s)[plug - 1]);
+        const plugPlace = (s, plug) => (plug === 0 ? barnDoor(s) : chargerPlaces(s)[plug - 1]);
 
         /** A charging station: a pad with a post on it, grey or the fast one's orange, with a lightning bolt. */
         function drawCharger(id, [x, y]) {
@@ -825,12 +835,13 @@
         }
 
         /**
-         * The barn, with its door to the left. It's bigger for each Bigger Barn that's bought (BARNS), but always has the door
-         * at the same spot, where the charging stations and the drones expect it (plugPlace()): it grows up, back and to the sides.
+         * The barn, with its door to the left. It's bigger for each Bigger Barn that's bought (BARNS), but its front is always in
+         * the same row, behind the charging stations: it grows up, back and away from the fence.
          */
         function drawBarn(s) {
-            const { wide, long, high, roof, door, windows } = BARNS[Math.min(R.has(s, 'barn'), BARNS.length - 1)];
-            const [col, row] = [-2.025 - wide / 2, R.size(s)[1] - 0.9 - long];
+            const { side, wide, long, high, roof, door, windows, hasVent } = barnOf(s);
+            const size = high / BARNS[0].high;
+            const [col, row] = [side - wide, R.size(s)[1] + BARN_ROW - long];
             const at = (c, r, up) => corner(col + c * wide, row + r * long, up);
             const [middleX, middleY] = at(0.55, 0.6);
             g.blob(middleX, middleY + 6, 31.5 * (wide + long), 13.6 * (wide + long), COLOURS.shadow);
@@ -839,12 +850,21 @@
             g.shape(COLOURS.roof, at(-0.08, -0.05, high - 3), at(-0.08, 1.08, high - 3), at(0.5, 1.08, high + roof + 2), at(0.5, -0.05, high + roof + 2));
             g.shape(COLOURS.barn, at(0.04, 1, high - 1), at(0.96, 1, high - 1), at(0.5, 1, high + roof - 3));
             g.shape(COLOURS.roofLight, at(1.08, -0.05, high - 3), at(1.08, 1.08, high - 3), at(0.5, 1.08, high + roof + 2), at(0.5, -0.05, high + roof + 2));
-            const trim = [COLOURS.barnTrim, 2.2];
+            const trim = [COLOURS.barnTrim, 2.2 * Math.sqrt(size)];
             g.shape(COLOURS.barnDark, at(0.3, 1), at(0.7, 1), at(0.7, 1, door), at(0.3, 1, door));
             g.line(...trim, at(0.3, 1), at(0.3, 1, door), at(0.7, 1, door), at(0.7, 1), at(0.3, 1, door));
             g.line(...trim, at(0.3, 1), at(0.7, 1, door));
-            g.shape(COLOURS.visor, at(0.42, 1, high), at(0.58, 1, high), at(0.58, 1, high + 9), at(0.42, 1, high + 9));
-            for (const [from, to] of windows) g.shape(COLOURS.golden, at(1, from, high - 22), at(1, to, high - 22), at(1, to, high - 11), at(1, from, high - 11));
+            g.shape(COLOURS.visor, at(0.42, 1, high), at(0.58, 1, high), at(0.58, 1, high + 9 * size), at(0.42, 1, high + 9 * size));
+            for (const [from, to] of windows) g.shape(COLOURS.golden, at(1, from, high - 22 * size), at(1, to, high - 22 * size), at(1, to, high - 11 * size), at(1, from, high - 11 * size));
+            if (!hasVent) return;
+            // The vent on top of the roof: a small house of its own, with slats in its side
+            const top = high + roof;
+            const vent = (c, r, up) => at(0.5 + c * 0.09, 0.5 + r * 0.09, top + up);
+            g.shape(COLOURS.barnDark, vent(1, -1, -8), vent(1, 1, -8), vent(1, 1, 16), vent(1, -1, 16));
+            g.shape(COLOURS.barn, vent(-1, 1, -8), vent(0, 1, 0), vent(1, 1, -8), vent(1, 1, 16), vent(0, 1, 26), vent(-1, 1, 16));
+            for (const up of [3, 7, 11]) g.line(COLOURS.barnTrim, 1.5, vent(1, -0.65, up), vent(1, 0.65, up));
+            g.shape(COLOURS.roof, vent(-1.3, -1.2, 14), vent(-1.3, 1.2, 14), vent(0, 1.2, 27), vent(0, -1.2, 27));
+            g.shape(COLOURS.roofLight, vent(1.3, -1.2, 14), vent(1.3, 1.2, 14), vent(0, 1.2, 27), vent(0, -1.2, 27));
         }
 
         /**
@@ -1885,7 +1905,7 @@
                     : charging ? plugPlace(s, drone.plug)
                     : plugPlace(s, drone.plug).map((at, way) => at + [Math.cos(no * 2.4) * 30, Math.sin(no * 2.4) * 14][way]); // in line
                 if (!fleet[n]) {
-                    const [x, y] = isFirst || still ? [toX, toY] : place(-2, R.size(s)[1] - 0.9); // the barn's door
+                    const [x, y] = isFirst || still ? [toX, toY] : barnDoor(s);
                     fleet[n] = { no, x, y, done: drone.done, job: null };
                 }
                 const one = fleet[n];
