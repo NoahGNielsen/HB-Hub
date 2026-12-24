@@ -1315,17 +1315,18 @@
     }
 
     // ----- The DNA Lab ('lab' in the shop, see "The DNA Lab" in farmRules.js): its button by the Shop shows once it's bought.
-    // Its popup looks like the Shop, with two tabs. Strains: first the player's strains with buttons that make their seeds (the one being
-    // made says how long that takes instead), and then a new one is made: a crop, and a level for each gene, up to what's
-    // researched. What it uses, how risky it is, what a seed costs, and what making it costs and how long it takes is at the
-    // bottom all the time, with the button that makes it. Research: each gene with its next level, what that
+    // Its popup is a room of its own (farm.css), with three tabs. Strains: a cabinet with a jar for each strain (and an empty one for
+    // each there's room for), and the card of the chosen one, with the buttons that make its seeds (the one being made says how
+    // long that takes instead). New strain: a crop in a petri dish, and a test tube for each gene, which can be filled up to what's
+    // researched. What it uses, how risky it is, what a seed costs, and what making it costs and how long it takes is on the screen
+    // at the bottom all the time, by the button that makes it. Research: a flask for each gene, with its next level, what that
     // takes and how much of it there is, and the button that researches it. Only the tab that's open is written, and only
-    // while the popup is. The strand in the tube on top of it is the one that's being put together: see renderStrand()
+    // while the popup is. The strand in the tube on top of it is the strain they're looking at: see renderStrand()
 
     let labTab = 'strains';
     const showLabTab = makeTabs('lab', (name) => {
         labTab = name;
-        find('lab-foot').hidden = name !== 'strains';
+        find('lab-foot').hidden = name !== 'new';
         if (isPlaying) renderLab();
     });
 
@@ -1375,11 +1376,20 @@
         }
         render();
         if (!result) return;
-        find('lab-scroll').scrollTop = 0; // to how long it takes, and its seeds after that
-        const item = find('lab-strains').querySelector(`[data-key="${result.id}"]`);
-        item.tabIndex = -1; // the button just pressed can't have the focus any more
-        item.focus({ preventScroll: true });
+        showLabTab('strains'); // to how long it takes, and its seeds after that
+        chooseStrain(result.id);
+        focusStrain(); // the button just pressed is gone
     });
+
+    let chosenStrain = null; // the one whose card is beside the cabinet. The first one when it's gone, see renderStrains()
+
+    function chooseStrain(id) {
+        chosenStrain = id;
+        render();
+    }
+
+    /** To the chosen strain's jar, or the place for a new one. */
+    const focusStrain = () => find('lab-bays').querySelector('[aria-pressed="true"], button')?.focus({ preventScroll: true });
 
     function binStrain(id) {
         const count = state.seeds[id] ?? 0;
@@ -1389,9 +1399,57 @@
         const name = seedName(id);
         if (act('bin', id)) say(`You threw out ${name}.`);
         render();
+        focusStrain(); // the button just pressed is gone
     }
 
-    /** A strain and its seeds: as in the Shop, but they're made and not bought, with a button to throw the strain out. */
+    /** A glass dome with these in it, one on the other. An <i>, as it's in buttons that write() fills in. */
+    function makeJar(...pictures) {
+        const jar = make('i', '', 'farm-jar');
+        jar.append(...pictures);
+        return jar;
+    }
+
+    /** What's in one of the cabinet's places. key: a strain's id, "new" for the first empty one, which opens New strain, or "empty3". */
+    function makeBay(key) {
+        if (key.startsWith('empty')) {
+            const bay = make('div', '', 'farm-bay');
+            bay.setAttribute('aria-hidden', 'true');
+            bay.append(makeJar(), make('i', '', 'farm-bay-label'));
+            bay.firstChild.classList.add('is-empty');
+            return bay;
+        }
+        const isNew = key === 'new';
+        const bay = makeButton('farm-bay', isNew ? makeJar() : makeJar(icon('plotSoil'), seedIcon(key)), ['farm-bay-name', 'farm-bay-count'], () => {
+            if (!isNew) return chooseStrain(key);
+            showLabTab('new');
+            document.getElementById('farm-lab-tab-new').focus();
+        });
+        const label = make('i', '', 'farm-bay-label');
+        label.append(...bay.querySelectorAll('span'));
+        bay.append(label);
+        if (isNew) {
+            bay.classList.add('is-new');
+            bay.firstChild.classList.add('is-empty');
+        }
+        return bay;
+    }
+
+    function writeBay(bay, key) {
+        if (key.startsWith('empty')) return;
+        if (key === 'new') return write(bay, { 'farm-bay-name': 'New strain', 'farm-bay-count': '' });
+        const { madeAt, genes } = state.strains.find((one) => one.id === key);
+        const left = madeAt - state.time;
+        const seeds = state.seeds[key] ?? 0;
+        bay.setAttribute('aria-pressed', String(key === chosenStrain));
+        bay.firstChild.classList.toggle('is-making', left > 0);
+        bay.firstChild.style.setProperty('--done', madeSoFar(left, genes));
+        write(bay, { 'farm-bay-name': seedName(key), 'farm-bay-count': left > 0 ? `Ready in ${duration(left)}` : plural(seeds, 'seed') });
+    }
+
+    /** How much of a strain is made when there's that long left: "40%". */
+    const madeSoFar = (left, genes) => `${Math.min(100, Math.max(0, 100 - left / R.makeMs(genes) * 100))}%`;
+
+    /** A strain's card: as what's in the Shop, but its seeds are made and not bought, with what its genes do and a button to throw it out. */
     function makeStrainItem(id) {
         const item = addKeep(makeShopItem(seedIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), id);
         const button = make('button', 'Throw out', 'farm-lab-bin');
@@ -1399,6 +1457,16 @@
         button.setAttribute('aria-label', `Throw out ${seedName(id)}`);
         button.addEventListener('click', () => binStrain(id));
         item.querySelector('.farm-item-about').append(button);
+        const { genes } = seedOf(id);
+        const list = make('ul', '', 'farm-sample-genes');
+        list.setAttribute('aria-label', 'Genes');
+        list.append(...Object.keys(GENES).filter((gene) => genes[gene]).map((gene) => {
+            const row = make('li', '');
+            row.dataset.key = gene;
+            row.append(make('strong', `${GENES[gene].name} ${genes[gene]}`), ` ${geneDoes(gene, genes[gene])}`);
+            return row;
+        }));
+        item.querySelector('.farm-item-about').after(list);
         return item;
     }
 
@@ -1440,20 +1508,20 @@
 
     const rungs = makeStrand();
 
-    /** The strand in the tube is the new strain, or while it has no genes the one the lab is making, which turns. */
+    /** The strand in the tube is the chosen strain, the new one under New strain, and under Research the one the lab is making. That one turns. */
     function renderStrand() {
         const making = R.inLab(state);
-        const isDraft = R.genePoints(draftGenes()) > 0;
-        const genes = isDraft ? draft.genes : making?.genes ?? {};
+        const strain = labTab === 'strains' ? state.strains.find((one) => one.id === chosenStrain) : making;
+        const genes = (labTab === 'new' ? draft : strain)?.genes ?? {};
         const colours = Object.keys(GENES).flatMap((id) => Array((genes[id] ?? 0) * GENES[id].points * RUNGS_A_POINT).fill(id));
         rungs.forEach((rung, n) => {
             const key = colours[n] ?? '';
             if (rung.dataset.key !== key) rung.dataset.key = key;
         });
-        find('lab-strand').classList.toggle('is-turning', making !== null && !isDraft);
+        find('lab-strand').classList.toggle('is-turning', labTab !== 'new' && making !== null && strain === making);
     }
 
-    /** A gene's levels as rungs of the strand. Only decoration: the text by them says the same. Not <span>s, which write() fills in. */
+    /** A gene's test tube, with a part for each level. Only decoration: the text by it says the same. Not <span>s, which write() fills in. */
     function makeLevels(id) {
         const levels = make('div', '', 'farm-levels');
         levels.setAttribute('aria-hidden', 'true');
@@ -1461,15 +1529,15 @@
         return levels;
     }
 
-    /** lit: how many have the gene's colour. open: how many it could be, which have an edge in it. */
+    /** lit: how many are full. open: how many can be, and the rest are closed off. */
     function writeLevels(item, lit, open) {
-        [...item.querySelector('.farm-levels').children].forEach((rung, n) => {
-            rung.classList.toggle('is-lit', n < lit);
-            rung.classList.toggle('is-open', n >= lit && n < open);
+        [...item.querySelector('.farm-levels').children].forEach((part, n) => {
+            part.classList.toggle('is-lit', n < lit);
+            part.classList.toggle('is-open', n >= lit && n < open);
         });
     }
 
-    /** One gene: its name, what its level does, what a level uses, and - and + around the level. */
+    /** One gene: its test tube, its name, what its level does, what a level uses, and - and + around the level. */
     function makeGeneRow(id) {
         const row = make('div', '', 'farm-gene');
         const about = make('div', '', 'farm-gene-about');
@@ -1487,10 +1555,8 @@
             button.addEventListener('click', () => setGene(id, by));
             return button;
         });
-        const middle = make('div', '', 'farm-gene-middle');
-        middle.append(level, makeLevels(id));
-        steps.append(less, middle, more);
-        row.append(about, steps);
+        steps.append(less, level, more);
+        row.append(makeLevels(id), about, steps);
         return row;
     }
 
@@ -1517,7 +1583,7 @@
     }
 
     /** "35% wilt, 30% ..." is in the page's own text (index.php); this is a strain's own line. */
-    const strainText = (id, { crop, genes }) => `${genesText(genes)}. Ripe in ${duration(growTime(id))}, sells for ${sellsFor(crop, clock())} coins. ${R.strainRisk(genes)}% of the seeds fail`;
+    const strainText = (id, { crop, genes }) => `Ripe in ${duration(growTime(id))}, sells for ${sellsFor(crop, clock())} coins. ${R.strainRisk(genes)}% of the seeds fail`;
 
     function research(id) {
         const result = act('research', id);
@@ -1525,16 +1591,40 @@
         render();
     }
 
-    /** One gene to research: its name, how far it is, what the next level does, what that takes and the button. */
+    /** The flask of a gene, empty. fillFlask() fills it. */
+    function makeFlask() {
+        const flask = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        flask.setAttribute('class', 'farm-flask');
+        flask.setAttribute('viewBox', '1.5 1.5 29 29.5');
+        flask.setAttribute('aria-hidden', 'true');
+        flask.append(...[
+            ['glass', 'M12.5 4V12L4.5 25.5Q3 29.5 7 29.5H25Q29 29.5 27.5 25.5L19.5 12V4Z'], ['liquid', ''], ['rim', 'M11 3.500H21'], ['shine', 'M14.300 7V12.300L9.500 20.500'],
+        ].map(([part, d]) => {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('class', `farm-flask-${part}`);
+            path.setAttribute('d', d);
+            return path;
+        }));
+        return flask;
+    }
+
+    /** part: how full, from 0 to 1. The liquid goes from the bottom up to where the neck starts, a bit inside the glass. */
+    function fillFlask(flask, part) {
+        const up = 13 * part; // over 25.5, where the sides start to go in
+        const side = 5.4 + up * 8 / 13.5;
+        flask.querySelector('.farm-flask-liquid').setAttribute('d', part ? `M${side} ${25.5 - up}L5.4 25.5Q4.2 28.700 7 28.700H25Q27.800 28.700 26.6 25.5L${32 - side} ${25.5 - up}Z` : '');
+    }
+
+    /** One gene to research: its flask, its name, how far it is, what the next level does, what that takes and the button. */
     function makeResearchItem(id) {
         const item = make('div', '', 'farm-research');
         const about = make('div', '', 'farm-item-about');
-        about.append(...['farm-item-name', 'farm-item-own', 'farm-item-text'].map((part) => make('span', '', part)), makeLevels(id));
+        about.append(...['farm-item-name', 'farm-item-own', 'farm-item-text'].map((part) => make('span', '', part)));
         const needs = make('ul', '', 'farm-research-needs');
         needs.setAttribute('aria-label', 'What it takes');
         const buttons = make('div', '', 'farm-item-buy');
         buttons.append(makeBuy(1, () => research(id)));
-        item.append(about, needs, make('p', '', 'farm-research-hint'), buttons);
+        item.append(makeFlask(), about, needs, make('p', '', 'farm-research-hint'), buttons);
         return item;
     }
 
@@ -1557,7 +1647,7 @@
             'farm-item-own': cost ? own : 'Fully researched',
             'farm-item-text': cost ? `Level ${level + 1}: ${geneDoes(id, level + 1)}` : geneDoes(id, level),
         });
-        writeLevels(item, level, cost ? level + 1 : level);
+        fillFlask(item.querySelector('.farm-flask'), level / most);
         const [needs, hint, buttons] = ['.farm-research-needs', '.farm-research-hint', '.farm-item-buy'].map((part) => item.querySelector(part));
         needs.hidden = buttons.hidden = !cost;
         const [crops, fertilisers] = [cost?.crops ?? {}, cost?.fertilisers ?? {}];
@@ -1591,30 +1681,40 @@
         find('lab-open').hidden = !hasLab;
         if (!find('lab-strains').closest('dialog').open || !hasLab) return;
         writeWindowHead('lab');
+        ({ strains: renderStrains, new: renderDraft, research: renderResearch })[labTab]();
         renderStrand();
-        if (labTab === 'research') renderResearch();
-        else renderStrains();
     }
 
     function renderStrains() {
+        const ids = strainIds();
+        if (!ids.includes(chosenStrain)) chosenStrain = ids[0] ?? null;
+        const places = [...ids, 'new', ...Array.from({ length: CONFIG.strainsMost }, (_, n) => `empty${n}`)].slice(0, CONFIG.strainsMost);
+        fillList(find('lab-bays'), places, makeBay, writeBay);
         find('lab-empty').hidden = state.strains.length > 0;
         put('lab-count', `${state.strains.length} / ${CONFIG.strainsMost}`);
-        fillList(find('lab-strains'), strainIds(), makeStrainItem, (item, id) => {
+        fillList(find('lab-strains'), ids.filter((id) => id === chosenStrain), makeStrainItem, (item, id) => {
             writeKeep(item, id);
             const one = seedOf(id);
             const left = state.strains.find((strain) => strain.id === id).madeAt - state.time;
+            item.style.setProperty('--done', madeSoFar(left, one.genes));
             writeShopItem(item, {
-                isOpen: left <= 0, progress: 1 - left / R.makeMs(one.genes), opens: `${genesText(one.genes)}. Ready in ${duration(left)}`,
+                isOpen: left <= 0, progress: 1 - left / R.makeMs(one.genes), opens: `Ready in ${duration(left)}`,
                 name: seedName(id), price: one.price, own: youHave(state.seeds[id]), inBarn: true, text: strainText(id, one),
                 called: (count) => plural(count, `${seedCalled(id)} seed`), verb: 'Make',
             });
         });
+    }
 
+    function renderDraft() {
         const open = Object.keys(CROPS).filter((id) => R.isUnlocked(state, id));
         if (!open.includes(draft.crop)) chooseDraftCrop(open[0]);
-        fillList(find('lab-crops'), open, (id) => makeButton('farm-fertiliser', cropIcon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseDraftCrop(id)), (button, id) => {
+        fillList(find('lab-crops'), open, (id) => {
+            const dish = make('i', '', 'farm-dish-glass');
+            dish.append(cropIcon(id));
+            return makeButton('farm-dish', dish, ['farm-dish-name', 'farm-dish-price'], () => chooseDraftCrop(id));
+        }, (button, id) => {
             button.setAttribute('aria-pressed', String(id === draft.crop));
-            write(button, { 'farm-fertiliser-name': CROPS[id].name, 'farm-fertiliser-count': CROPS[id].seed ? plural(CROPS[id].seed, 'coin') : 'Free' });
+            write(button, { 'farm-dish-name': CROPS[id].name, 'farm-dish-price': CROPS[id].seed ? plural(CROPS[id].seed, 'coin') : 'Free' });
         });
         const genes = draftGenes();
         const points = R.genePoints(genes);
@@ -3215,6 +3315,7 @@
         if (name === 'shop' && tab) showShopTab(tab);
         if (name === 'progress') return openProgress(step.press === 'progress' ? step.thing : null);
         if (name === 'lab' && R.sumOf(state.researched) === 0) showLabTab('research'); // there's nothing to make a strain with yet
+        else if (name === 'lab' && labTab === 'strains' && state.strains.length === 0) showLabTab('new'); // and the cabinet is empty
         root.querySelector(`[data-farm-popup="${name}"]`).showModal();
         if (name === 'market') tipDone('market');
         if (name === 'silo') tipDone('trader');

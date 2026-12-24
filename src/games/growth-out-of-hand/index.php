@@ -268,7 +268,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         </div>
                     </section>
                 </div>
-                <div class="farm-lab-foot farm-progress-foot" data-farm-progress-foot hidden>
+                <div class="farm-window-foot farm-progress-foot" data-farm-progress-foot hidden>
                     <div class="farm-progress-icon" data-farm-thing-icon></div>
                     <div>
                         <p data-farm-thing-name></p>
@@ -280,8 +280,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Where crops are modified (see "The DNA Lab" in farm.js). Once it's unlocked under Progress. The same look as the Shop,
-             but with a glass tube with a DNA strand in it instead of the awning (renderStrand() in farm.js) -->
+        <!-- Where crops are modified (see "The DNA Lab" in farm.js). Once it's unlocked under Progress. A window as the Shop, but
+             it's a lab inside, and has a glass tube with a DNA strand in it instead of the awning (renderStrand() in farm.js) -->
         <dialog class="farm-window farm-lab" data-farm-popup="lab" aria-labelledby="farm-lab-title">
             <div class="farm-tube" aria-hidden="true"><div class="farm-tube-glass"><svg class="farm-strand" viewBox="0 0 960 60" preserveAspectRatio="none" data-farm-lab-strand></svg></div></div>
             <div class="farm-window-body">
@@ -299,46 +299,59 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-shop-tabs" role="tablist" aria-label="DNA Lab" data-farm-lab-tabs>
                     <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-strains" aria-controls="farm-lab-strains" aria-selected="true" data-farm-lab-tab="strains"><?= hbHubFarmIcon('seedBag') ?> Strains</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-new" aria-controls="farm-lab-new" aria-selected="false" tabindex="-1" data-farm-lab-tab="new"><?= hbHubFarmIcon('testTube') ?> New strain</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-research" aria-controls="farm-lab-research" aria-selected="false" tabindex="-1" data-farm-lab-tab="research"><?= hbHubFarmIcon('lab') ?> Research</button>
                 </div>
                 <div class="farm-window-scroll" data-farm-lab-scroll>
                     <section id="farm-lab-strains" role="tabpanel" aria-labelledby="farm-lab-tab-strains">
-                        <h3>Your strains <span class="farm-tile-count" data-farm-lab-count></span></h3>
-                        <p data-farm-lab-empty>None yet. Make one below, and then make its seeds here.</p>
-                        <ul class="farm-shelf" data-farm-lab-strains></ul>
-                        <h3>Make a new strain</h3>
-                        <p>Use the genes you have researched. The more points you use, the more coins and time it takes to make the strain, and the more its seeds cost. The lab makes one strain at a time, also while the game is closed. Most genes also make the crop unstable, so more of its seeds fail.</p>
+                        <div class="farm-lab-room">
+                            <div class="farm-cabinet">
+                                <h3>Your strains <span class="farm-tile-count" data-farm-lab-count></span></h3>
+                                <ul class="farm-bays" data-farm-lab-bays></ul>
+                            </div>
+                            <div>
+                                <p class="farm-sample-none" data-farm-lab-empty>You have no strains yet. Make one under <strong>New strain</strong>, and then make its seeds here.</p>
+                                <ul class="farm-sample" data-farm-lab-strains></ul>
+                            </div>
+                        </div>
+                    </section>
+                    <section id="farm-lab-new" role="tabpanel" aria-labelledby="farm-lab-tab-new" hidden>
+                        <h3>Pick a crop</h3>
+                        <ul class="farm-dishes" aria-label="Crop" data-farm-lab-crops></ul>
+                        <h3>Add genes you have researched</h3>
+                        <ul class="farm-rack" aria-label="Genes" data-farm-lab-genes></ul>
                         <details class="farm-shop-more">
-                            <summary>When a seed fails</summary>
+                            <summary>How strains work</summary>
+                            <p>The more points you use, the more coins and time it takes to make the strain, and the more its seeds cost. The lab makes one strain at a time, also while the game is closed. Most genes also make the crop unstable, so more of its seeds fail.</p>
                             <p>
-                                It grows for a while first, and then one of four things goes wrong. Of those that fail,
+                                A seed that fails grows for a while first, and then one of four things goes wrong. Of those that fail,
                                 <?= HBHUB_FARM_FAIL_KINDS['wilted'] ?>% wilt and have to be dug up, by you or a Tiller Drone,
                                 <?= HBHUB_FARM_FAIL_KINDS['stunted'] ?>% are stunted and give <?= intdiv(HBHUB_FARM_STUNTED_HARVEST, 10) ?>% of the harvest,
                                 <?= HBHUB_FARM_FAIL_KINDS['wild'] ?>% run wild, so weeds come up around them and the crops next to them, and
                                 <?= HBHUB_FARM_FAIL_KINDS['sick'] ?>% get sick, which spreads.
                             </p>
                         </details>
-                        <ul class="farm-fertilisers" aria-label="Crop" data-farm-lab-crops></ul>
-                        <ul class="farm-genes" aria-label="Genes" data-farm-lab-genes></ul>
                     </section>
                     <!-- What each level of a gene costs (HBHUB_FARM_GENES), before a strain can have it -->
                     <section id="farm-lab-research" role="tabpanel" aria-labelledby="farm-lab-tab-research" hidden>
                         <p>Research a gene before you use it in a strain, one level at a time. It takes coins, crops from your silo and, for most genes, fertiliser from your barn.</p>
                         <p data-farm-lab-selling hidden>Your Auto Trader is selling crops by itself, also the ones you save up for research. You can turn that off in the Silo.</p>
-                        <ul class="farm-genes" aria-label="Genes to research" data-farm-lab-research></ul>
+                        <ul class="farm-flasks" aria-label="Genes to research" data-farm-lab-research></ul>
                     </section>
                 </div>
                 <!-- What the new strain comes to, in sight while its genes are chosen -->
-                <div class="farm-lab-foot" data-farm-lab-foot>
-                    <div class="farm-lab-points">
-                        <p data-farm-lab-points></p>
-                        <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-lab-points-fill></div></div>
+                <div class="farm-console" data-farm-lab-foot hidden>
+                    <div class="farm-screen">
+                        <div>
+                            <p data-farm-lab-points></p>
+                            <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-lab-points-fill></div></div>
+                        </div>
+                        <p data-farm-lab-risk></p>
+                        <p data-farm-lab-price></p>
+                        <p class="farm-lab-cost" data-farm-lab-cost></p>
+                        <p class="farm-lab-trouble" id="farm-lab-trouble" aria-live="polite" data-farm-lab-trouble></p>
                     </div>
-                    <p data-farm-lab-risk></p>
-                    <p data-farm-lab-price></p>
                     <button type="button" class="casino-btn casino-btn-primary" aria-describedby="farm-lab-trouble" data-farm-lab-make disabled>Make strain</button>
-                    <p class="farm-lab-cost" data-farm-lab-cost></p>
-                    <p class="farm-lab-trouble" id="farm-lab-trouble" aria-live="polite" data-farm-lab-trouble></p>
                 </div>
             </div>
         </dialog>
