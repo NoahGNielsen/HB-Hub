@@ -155,7 +155,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <!-- What's put down on the farm: the sprinklers and the scarecrows. It shows the one in the hand, and opens the row to choose one (renderBuild() in farm.js) -->
                     <button type="button" class="farm-tool farm-held" aria-expanded="false" aria-controls="farm-build-row" aria-keyshortcuts="5" title="Build a sprinkler or a scarecrow (5)" data-farm-build-open data-farm-hint="build"><?= hbHubFarmIcon('build') ?> <span><span class="games-visually-hidden">Choose what to build: </span><span data-farm-building>Build</span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                     <!-- Once there's a drone (renderPlan() in farm.js). It swaps the tools for the parts of the drone plan, which is drawn on the farm itself -->
-                    <button type="button" class="farm-tool farm-controller" aria-keyshortcuts="6" title="Plan what your drones do and where (6)" data-farm-plan-open data-farm-hint="plan" hidden><?= hbHubFarmIcon('tablet') ?> Drone controller</button>
+                    <button type="button" class="farm-tool" aria-keyshortcuts="6" title="Plan what your drones do and where (6)" data-farm-plan-open data-farm-hint="plan" hidden><?= hbHubFarmIcon('tablet') ?> Drone controller</button>
                 </div>
                 <!-- The parts of the drone plan, instead of the tools while planning (see "The drone plan" in farm.js) -->
                 <div class="farm-tools" role="group" aria-label="Drone controller" data-farm-plan-tools hidden>
