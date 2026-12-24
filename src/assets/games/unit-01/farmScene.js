@@ -18,6 +18,8 @@
 //                                  pixels) with no buttons over it. The camera's middle is the middle of that, not of the canvas
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
+//   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'lab' (once it's bought), 'station' (the
+//                                  loading station or its truck, once the truck is bought) or null
 //   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station beside it once the truck
 //                                  is bought (not on a small canvas). glide: moves there instead of jumping. isWhole: all of a
 //                                  big patch, however small that makes it
@@ -2182,6 +2184,37 @@
             copyPicture(ctx, lens, pictureOf('station', STATION_BOX, paintStation), STATION_BOX, ...place(R.size(s)[0] + ROAD.aside, SILO_ROW));
         }
 
+        /**
+         * Whether a point in the world is on a block that stands on those columns and rows and is that high, as paintBlock() draws
+         * it: some height on it has to be right over that point.
+         */
+        function isOnBlock([x, y], [left, right], [back, front], high) {
+            const [col, row] = [y / TILE_H + x / TILE_W, y / TILE_H - x / TILE_W]; // of the point on the ground, and each TILE_H up is one more of both
+            return Math.max(0, left - col, back - row) <= Math.min(high / TILE_H, right - col, front - row);
+        }
+
+        function buildingAt(s, x, y) {
+            const point = toWorld(x, y);
+            const [cols, rows] = R.size(s);
+            const around = (middle, by) => [middle - by, middle + by];
+            const road = cols + ROAD.aside;
+            if (R.has(s, 'truck')) {
+                if (isOnBlock(point, around(road, 0.74), around(SILO_ROW, 0.66), 64) || isOnBlock(point, around(road, 0.3), around(SILO_ROW, 0.26), 84)) return 'station'; // with the hopper on its roof
+                if (truck && truck.at !== null && isOnBlock(point, around(road, 0.33), around(truck.at, 1), 42)) return 'station';
+            }
+            const { side, wide, long, high, roof } = barnOf(s);
+            const end = rows + BARN_ROW;
+            // The roof gets narrower on its way up, in steps
+            if ([0, 0.25, 0.5, 0.75, 1].some((part) => isOnBlock(point, around(side - wide / 2, wide / 2 * (1 - part)), [end - long, end], high + roof * part))) return 'barn';
+            if (R.has(s, 'lab')) {
+                const [col, row] = LAB.at;
+                const isOnLab = isOnBlock(point, around(col, LAB.wide / 2), around(row, LAB.long / 2), LAB.high + 5)
+                    || isOnBlock(point, around(col - 0.18, 0.4), around(row, 0.56), LAB.high + 20); // the greenhouse on its roof
+                if (isOnLab) return 'lab';
+            }
+            return null;
+        }
+
         // ----- The drone plan (the plan option): what the drones are told to do on each tile instead of what's there now. A
         // planned crop stands there ripe on a tile in its colour, and a planned fertiliser is a sack in its own. What the player
         // only put there by hand, which the drones do again without a plan, is faint. A no-work zone has red stripes, with a
@@ -2448,6 +2481,6 @@
             if (isDrone()) drawFrame(ratio);
         }
 
-        return { draw, resize, tileAt, nearestTile, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst };
+        return { draw, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst };
     };
 })();

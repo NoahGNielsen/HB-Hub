@@ -527,6 +527,9 @@
     // tile it's dragged over ("h", "p" or "f"), or null. isDone: it already counted when it went down, so it doesn't pan
     const fingers = new Map();
 
+    const POPUP_OF = { barn: 'barn', lab: 'lab', station: 'contracts' }; // what a click on each building opens, the same as its button
+    let tapped = null; // the building the last tap was on
+
     const spot = (event) => {
         const box = canvas.getBoundingClientRect();
         return [event.clientX - box.left, event.clientY - box.top];
@@ -553,6 +556,7 @@
     canvas.addEventListener('pointerdown', (event) => {
         const [x, y] = spot(event);
         const tile = scene.tileAt(state, x, y);
+        tapped = null;
         isByKeys = false;
         isDirty = true;
         const isMouse = event.pointerType === 'mouse';
@@ -622,6 +626,12 @@
         if (!finger || finger.moved || finger.isDone) return;
         const tile = scene.tileAt(state, finger.x, finger.y);
         if (tile !== -1) use(tile);
+        else tapped = scene.buildingAt(state, finger.x, finger.y);
+    });
+    // Not already on pointerup: the click that comes after it on a touch screen would land beside the popup and close it again
+    canvas.addEventListener('click', () => {
+        if (tapped && isPlaying) openPopup(POPUP_OF[tapped]);
+        tapped = null;
     });
     canvas.addEventListener('pointercancel', (event) => {
         fingers.delete(event.pointerId);
@@ -3456,6 +3466,7 @@
             const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
             canvas.classList.toggle('is-on-tile', hover !== -1); // the pointing hand, only while the mouse marks a tile (farm.css)
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
+            canvas.classList.toggle('is-on-building', Boolean(mouse) && hover === -1 && !isPlanning && scene.buildingAt(state, ...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
             scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, covered: document.querySelector('dialog[open]') !== null });
         }
