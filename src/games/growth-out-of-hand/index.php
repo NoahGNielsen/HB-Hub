@@ -302,7 +302,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-window-scroll" data-farm-lab-scroll>
                     <section id="farm-lab-strains" role="tabpanel" aria-labelledby="farm-lab-tab-strains">
                         <h3>Your strains <span class="farm-tile-count" data-farm-lab-count></span></h3>
-                        <p data-farm-lab-empty>None yet. Make one below, and buy its seeds here.</p>
+                        <p data-farm-lab-empty>None yet. Make one below, and then make its seeds here.</p>
                         <ul class="farm-shelf" data-farm-lab-strains></ul>
                         <h3>Make a new strain</h3>
                         <p>Use the genes you have researched. The more points you use, the more coins and time it takes to make the strain, and the more its seeds cost. The lab makes one strain at a time, also while the game is closed. Most genes also make the crop unstable, so more of its seeds fail.</p>

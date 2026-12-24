@@ -151,8 +151,11 @@
     /** The same in the middle of a sentence: "corn" or "corn X-3". */
     const seedCalled = (id) => seedName(id).replace(/^\S+/, (word) => word.toLowerCase());
 
-    /** Where that seed is bought. */
+    /** Where that seed is bought, or made when it's a strain's. */
     const seedShop = (id) => (isCrop(id) ? 'the Shop' : 'the DNA Lab');
+
+    /** What the player does to get that seed: a strain's seeds are made in the lab, and not bought. */
+    const seedVerb = (id) => (isCrop(id) ? 'buy' : 'make');
 
     /** How long it takes to get ripe while it's wet. */
     function growTime(id) {
@@ -469,7 +472,7 @@
         if (move[0] === 'p' && !result && !R.hasSeed(state, seed)) say(outOfSeeds());
         if (!result) return;
         // Its card goes away now, but it stays the chosen one, so a drag doesn't go on with another crop
-        if (move[0] === 'p' && !R.hasSeed(state, seed)) say(`That was your last ${seedCalled(seed)} seed. Choose another crop, or buy more in ${seedShop(seed)}.`);
+        if (move[0] === 'p' && !R.hasSeed(state, seed)) say(`That was your last ${seedCalled(seed)} seed. Choose another crop, or ${seedVerb(seed)} more in ${seedShop(seed)}.`);
         scene.work(move[0] === 't' ? 'hoe' : 'hand');
         if (move[0] === 't') result.tiles.forEach((n) => scene.burst(n, 'soil'));
         else scene.burst(tile, 'leaf');
@@ -479,7 +482,7 @@
     function outOfSeeds() {
         const { price } = seedOf(seed);
         let how = `One costs ${plural(price, 'coin')} in ${seedShop(seed)}. Wheat seeds are free.`;
-        if (state.coins >= price) how = price ? `Buy some in ${seedShop(seed)}.` : 'Get some in the Shop. They are free.';
+        if (state.coins >= price) how = price ? `${isCrop(seed) ? 'Buy' : 'Make'} some in ${seedShop(seed)}.` : 'Get some in the Shop. They are free.';
         return `You have no ${seedCalled(seed)} seeds. ${how}`;
     }
 
@@ -1153,11 +1156,11 @@
         return button;
     }
 
-    /** label: what's on the button over the price. called: what's bought, for screen readers. */
-    function writeBuy(button, label, called, price) {
+    /** label: what's on the button over the price. called: what's bought, for screen readers. verb: "Make" for what isn't bought. */
+    function writeBuy(button, label, called, price, verb = 'Buy') {
         const cost = price ? plural(price, 'coin') : 'Free';
         button.dataset.price = price;
-        button.setAttribute('aria-label', `Buy ${called} for ${cost.toLowerCase()}`);
+        button.setAttribute('aria-label', `${verb} ${called} for ${cost.toLowerCase()}`);
         write(button, { 'farm-buy-count': label, 'farm-buy-price': cost });
     }
 
@@ -1180,11 +1183,11 @@
     /**
      * Fills one in. own: how many there are, in words. price: of one, or null when there are no more. called(count): what that
      * many are called, for screen readers. inBarn: it's kept in the barn, so a button that buys more than there's room for can't
-     * be pressed. A thing that isn't open yet only says what it is and what opens it (opens, see howToOpen()), with a bar for how
+     * be pressed. verb: what its buttons say, "Make" for a strain's seeds. A thing that isn't open yet only says what it is and what opens it (opens, see howToOpen()), with a bar for how
      * far that is when it opens by itself (progress, from 0 to 1).
      */
     function writeShopItem(item, {
-        name, own, text, price, called, isOpen = true, inBarn = false, opens = '', progress = null,
+        name, own, text, price, called, isOpen = true, inBarn = false, opens = '', progress = null, verb = 'Buy',
     }) {
         item.classList.toggle('is-locked', !isOpen);
         item.querySelector('.farm-item-buy').hidden = !isOpen || price === null;
@@ -1195,7 +1198,7 @@
         const room = R.barnRoom(state);
         for (const button of price === null ? [] : buttons) {
             const count = Number(button.dataset.count);
-            writeBuy(button, buttons.length > 1 ? `Buy ${count}` : 'Buy for', called(count), price * count);
+            writeBuy(button, buttons.length > 1 ? `${verb} ${count}` : `${verb} for`, called(count), price * count, verb);
             button.disabled = state.coins < price * count || (inBarn && room < count);
         }
         for (const [part, words] of [['name', name], ['own', isOpen ? own : ''], ['text', isOpen ? text : opens]]) {
@@ -1302,7 +1305,7 @@
     }
 
     // ----- The DNA Lab ('lab' in the shop, see "The DNA Lab" in farmRules.js): its button by the Shop shows once it's bought.
-    // Its popup looks like the Shop, with two tabs. Strains: first the player's strains with their seeds for sale (the one being
+    // Its popup looks like the Shop, with two tabs. Strains: first the player's strains with buttons that make their seeds (the one being
     // made says how long that takes instead), and then a new one is made: a crop, and a level for each gene, up to what's
     // researched. What it uses, how risky it is, what a seed costs, and what making it costs and how long it takes is at the
     // bottom all the time, with the button that makes it. Research: each gene with its next level, what that
@@ -1378,7 +1381,7 @@
         render();
     }
 
-    /** A strain's seeds for sale: as in the Shop, with a button to throw the strain out. */
+    /** A strain and its seeds: as in the Shop, but they're made and not bought, with a button to throw the strain out. */
     function makeStrainItem(id) {
         const item = addKeep(makeShopItem(seedIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), id);
         const button = make('button', 'Throw out', 'farm-lab-bin');
@@ -1521,7 +1524,7 @@
             writeShopItem(item, {
                 isOpen: left <= 0, progress: 1 - left / R.makeMs(one.genes), opens: `${genesText(one.genes)}. Ready in ${duration(left)}`,
                 name: seedName(id), price: one.price, own: youHave(state.seeds[id]), inBarn: true, text: strainText(id, one),
-                called: (count) => plural(count, `${seedCalled(id)} seed`),
+                called: (count) => plural(count, `${seedCalled(id)} seed`), verb: 'Make',
             });
         });
 
@@ -1553,7 +1556,7 @@
         const making = R.inLab(state)?.id ?? null;
         if (labSeen !== null && labSeen !== making && seedOf(labSeen)) { // not one that was thrown out
             if (message.until > clock()) return;
-            say(`${seedName(labSeen)} is ready. Buy its seeds in the DNA Lab.`);
+            say(`${seedName(labSeen)} is ready. Make its seeds in the DNA Lab.`);
         }
         labSeen = making;
     }
@@ -2047,10 +2050,11 @@
 
     /** Puts the field for how many the Auto Trader keeps of that seed or fertiliser over the buttons of its item in the Shop. */
     function addKeep(item, id) {
-        const label = make('label', 'Auto buy up to ', 'farm-item-keep');
+        const words = isSeed(id) && !isCrop(id) ? 'Auto make up to' : 'Auto buy up to'; // a strain's seeds are made
+        const label = make('label', `${words} `, 'farm-item-keep');
         const field = document.createElement('input');
         Object.assign(field, { type: 'number', className: 'casino-input', min: 0, max: CONFIG.traderKeepMost, step: 1, inputMode: 'numeric' });
-        field.setAttribute('aria-label', `Auto buy up to this many ${keepName(id)}`);
+        field.setAttribute('aria-label', `${words} this many ${keepName(id)}`);
         field.addEventListener('change', () => setKeep(id, field));
         label.append(field);
         item.querySelector('.farm-item-buy').before(label);
@@ -2451,7 +2455,7 @@
                 'farm-item-name': isPlaced ? `${SHOP[id].name}s` : keepName(id),
                 'farm-pack-own': `You have ${number(owned)}`,
                 'farm-item-text': isPlaced ? 'Only the ones you haven\'t put down. The next one in the shop gets cheaper again'
-                    : keep ? `The Auto Trader keeps ${number(keep)}, so it buys them again` : '',
+                    : keep ? `The Auto Trader keeps ${number(keep)}, so it ${isSeed(id) && !isCrop(id) ? 'makes' : 'buys'} them again` : '',
             });
             for (const button of row.querySelectorAll('button')) {
                 const count = button.dataset.count === 'all' ? owned : Number(button.dataset.count);
