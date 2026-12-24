@@ -280,8 +280,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Where crops are modified (see "The DNA Lab" in farm.js). Once it's unlocked under Progress. The same look as the Shop, without its awning -->
+        <!-- Where crops are modified (see "The DNA Lab" in farm.js). Once it's unlocked under Progress. The same look as the Shop,
+             but with a glass tube with a DNA strand in it instead of the awning (renderStrand() in farm.js) -->
         <dialog class="farm-window farm-lab" data-farm-popup="lab" aria-labelledby="farm-lab-title">
+            <div class="farm-tube" aria-hidden="true"><div class="farm-tube-glass"><svg class="farm-strand" viewBox="0 0 960 60" preserveAspectRatio="none" data-farm-lab-strand></svg></div></div>
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-lab-title">DNA Lab</h2>

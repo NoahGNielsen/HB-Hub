@@ -1310,7 +1310,7 @@
     // researched. What it uses, how risky it is, what a seed costs, and what making it costs and how long it takes is at the
     // bottom all the time, with the button that makes it. Research: each gene with its next level, what that
     // takes and how much of it there is, and the button that researches it. Only the tab that's open is written, and only
-    // while the popup is
+    // while the popup is. The strand in the tube on top of it is the one that's being put together: see renderStrand()
 
     let labTab = 'strains';
     const showLabTab = makeTabs('lab', (name) => {
@@ -1392,6 +1392,73 @@
         return item;
     }
 
+    // The strand: two waves that cross, with rungs between them, in the viewBox index.php gives it. Every point of a strain colours
+    // RUNGS_A_POINT of them, so all the points colour the whole strand. farm.css has the genes' colours (by data-key) and turns it
+
+    const RUNGS_A_POINT = 4;
+    const RUNGS_A_TURN = 8;
+    const RUNG_APART = 24;
+
+    /** Draws the strand, and gives back its rungs. The waves go on for one turn more than there's room for, as they move that far. */
+    function makeStrand() {
+        const shape = (tag, className, attributes) => {
+            const part = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            part.setAttribute('class', className);
+            for (const [name, value] of Object.entries(attributes)) part.setAttribute(name, value);
+            return part;
+        };
+        const count = CONFIG.genePoints * RUNGS_A_POINT;
+        const half = RUNG_APART * RUNGS_A_TURN / 2; // from the top of a wave to its bottom
+        // Every other half of a wave is in front of the rungs and the other wave, and the rest is behind them
+        const wave = (className, first, from, to) => {
+            let d = '';
+            for (let n = first; n < count / RUNGS_A_TURN * 2 + 2; n += 2) d += `M${n * half} ${from}C${(n + 0.364) * half} ${from} ${(n + 0.636) * half} ${to} ${(n + 1) * half} ${to}`;
+            return shape('path', className, { d });
+        };
+        const rungs = Array.from({ length: count }, (_, n) => {
+            const x = (n + 0.5) * RUNG_APART;
+            const rung = shape('line', 'farm-rung', { x1: x, x2: x, y1: 6, y2: 54 });
+            rung.style.setProperty('--at', (n + 0.5) / RUNGS_A_TURN); // in turns, from the left end
+            return rung;
+        });
+        find('lab-strand').replaceChildren(
+            wave('farm-wave is-behind', 1, 54, 6), wave('farm-wave is-other is-behind', 1, 6, 54), ...rungs,
+            wave('farm-wave', 0, 6, 54), wave('farm-wave is-other', 0, 54, 6),
+        );
+        return rungs;
+    }
+
+    const rungs = makeStrand();
+
+    /** The strand in the tube is the new strain, or while it has no genes the one the lab is making, which turns. */
+    function renderStrand() {
+        const making = R.inLab(state);
+        const isDraft = R.genePoints(draftGenes()) > 0;
+        const genes = isDraft ? draft.genes : making?.genes ?? {};
+        const colours = Object.keys(GENES).flatMap((id) => Array((genes[id] ?? 0) * GENES[id].points * RUNGS_A_POINT).fill(id));
+        rungs.forEach((rung, n) => {
+            const key = colours[n] ?? '';
+            if (rung.dataset.key !== key) rung.dataset.key = key;
+        });
+        find('lab-strand').classList.toggle('is-turning', making !== null && !isDraft);
+    }
+
+    /** A gene's levels as rungs of the strand. Only decoration: the text by them says the same. Not <span>s, which write() fills in. */
+    function makeLevels(id) {
+        const levels = make('div', '', 'farm-levels');
+        levels.setAttribute('aria-hidden', 'true');
+        levels.append(...Array.from({ length: GENES[id].most }, () => make('i', '')));
+        return levels;
+    }
+
+    /** lit: how many have the gene's colour. open: how many it could be, which have an edge in it. */
+    function writeLevels(item, lit, open) {
+        [...item.querySelector('.farm-levels').children].forEach((rung, n) => {
+            rung.classList.toggle('is-lit', n < lit);
+            rung.classList.toggle('is-open', n >= lit && n < open);
+        });
+    }
+
     /** One gene: its name, what its level does, what a level uses, and - and + around the level. */
     function makeGeneRow(id) {
         const row = make('div', '', 'farm-gene');
@@ -1410,7 +1477,9 @@
             button.addEventListener('click', () => setGene(id, by));
             return button;
         });
-        steps.append(less, level, more);
+        const middle = make('div', '', 'farm-gene-middle');
+        middle.append(level, makeLevels(id));
+        steps.append(less, middle, more);
         row.append(about, steps);
         return row;
     }
@@ -1431,6 +1500,7 @@
             'farm-gene-cost': researched ? `${plural(points, 'point')} a level${unstable}${more}` : 'Not researched yet',
             'farm-gene-level': `${level} / ${researched}`,
         });
+        writeLevels(row, level, researched);
         const [minus, plus] = row.querySelectorAll('button');
         minus.disabled = level === 0;
         plus.disabled = !isFit || level >= researched || points > left;
@@ -1449,7 +1519,7 @@
     function makeResearchItem(id) {
         const item = make('div', '', 'farm-research');
         const about = make('div', '', 'farm-item-about');
-        about.append(...['farm-item-name', 'farm-item-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        about.append(...['farm-item-name', 'farm-item-own', 'farm-item-text'].map((part) => make('span', '', part)), makeLevels(id));
         const needs = make('ul', '', 'farm-research-needs');
         needs.setAttribute('aria-label', 'What it takes');
         const buttons = make('div', '', 'farm-item-buy');
@@ -1477,6 +1547,7 @@
             'farm-item-own': cost ? own : 'Fully researched',
             'farm-item-text': cost ? `Level ${level + 1}: ${geneDoes(id, level + 1)}` : geneDoes(id, level),
         });
+        writeLevels(item, level, cost ? level + 1 : level);
         const [needs, hint, buttons] = ['.farm-research-needs', '.farm-research-hint', '.farm-item-buy'].map((part) => item.querySelector(part));
         needs.hidden = buttons.hidden = !cost;
         const [crops, fertilisers] = [cost?.crops ?? {}, cost?.fertilisers ?? {}];
@@ -1510,6 +1581,7 @@
         find('lab-open').hidden = !hasLab;
         if (!find('lab-strains').closest('dialog').open || !hasLab) return;
         writeWindowHead('lab');
+        renderStrand();
         if (labTab === 'research') renderResearch();
         else renderStrains();
     }

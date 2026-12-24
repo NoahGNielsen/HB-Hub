@@ -1483,9 +1483,196 @@
   margin-bottom: 8px;
 }
 
-/* The DNA Lab and Progress: no awning, so the top has round corners too */
-:is(.farm-lab, .farm-progress) .farm-window-body {
+/* Progress: no awning, so the top has round corners too */
+.farm-progress .farm-window-body {
   border-radius: var(--radius);
+}
+
+/* The DNA Lab: a colder panel than the Shop's, and a colour for each gene, on its levels and on the strand */
+.farm-lab {
+  --farm-tube: var(--farm-awning-height, 78px);
+  --farm-glass: #8fd3ff;
+  --secondary: #16242f;
+}
+
+.farm-lab [data-key="speed"] { --farm-gene: #8fce5a; }
+.farm-lab [data-key="yield"] { --farm-gene: #ffd84d; }
+.farm-lab [data-key="weather"] { --farm-gene: #4fb0f5; }
+.farm-lab [data-key="health"] { --farm-gene: #ff94bb; }
+.farm-lab [data-key="weeds"] { --farm-gene: #2fc4a0; }
+.farm-lab [data-key="crows"] { --farm-gene: #b48ae6; }
+.farm-lab [data-key="taste"] { --farm-gene: #ff5f57; }
+.farm-lab [data-key="stable"] { --farm-gene: #d8b48a; }
+
+/* The glass tube over the top of the panel, between two caps in the lab building's white and orange, which stick out as the awning does */
+.farm-tube {
+  height: var(--farm-tube);
+  margin: 0 calc(-1 * var(--farm-awning-out)) calc(-0.4 * var(--farm-tube));
+  padding: calc(0.09 * var(--farm-tube)) 28px;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+.farm-tube::before,
+.farm-tube::after {
+  content: "";
+  width: 36px;
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 10px 4px 4px 10px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.5), transparent 35%, transparent 55%, rgba(0, 0, 0, 0.35)),
+    linear-gradient(90deg, #e3e8ee 21px, var(--accent) 21px 29px, #c3ccd6 29px);
+}
+
+.farm-tube::after {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.farm-tube-glass {
+  height: 100%;
+  padding: calc(0.09 * var(--farm-tube)) 0;
+  box-sizing: border-box;
+  position: relative;
+  background: linear-gradient(#24495c, #12303f 45%, #0d2531 80%, #1d4254);
+  box-shadow: 0 8px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* The light on the glass, in front of the strand */
+.farm-tube-glass::after {
+  content: "";
+  height: 14%;
+  position: absolute;
+  inset: 9% 0 auto;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.farm-strand {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: hidden;
+}
+
+/* The strand is stretched to the tube's size, but its lines aren't */
+.farm-strand * {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.farm-wave {
+  stroke: var(--accent);
+  stroke-width: 5;
+}
+
+.farm-wave.is-other {
+  stroke: #f1f4f8;
+}
+
+.farm-wave.is-behind {
+  stroke: color-mix(in srgb, var(--accent) 55%, #12303f);
+}
+
+.farm-wave.is-other.is-behind {
+  stroke: color-mix(in srgb, #f1f4f8 50%, #12303f);
+}
+
+.farm-rung {
+  stroke: var(--farm-gene, color-mix(in srgb, var(--farm-glass) 32%, transparent));
+  stroke-width: 4;
+  transform: scaleY(cos(var(--at) * 1turn));
+  transform-origin: 0 30px;
+  transition: stroke 0.3s;
+}
+
+/* It turns while the lab is making the strain: the waves move one turn to the left, and each rung follows them, seen from the side */
+.farm-strand.is-turning {
+  --farm-turn: 8s;
+}
+
+.farm-strand.is-turning .farm-wave {
+  animation: farm-wave var(--farm-turn) linear infinite;
+}
+
+.farm-strand.is-turning .farm-rung {
+  animation: farm-rung calc(var(--farm-turn) / 2) cubic-bezier(0.37, 0, 0.63, 1) calc(-1 * var(--at) * var(--farm-turn)) infinite alternate;
+}
+
+@keyframes farm-wave {
+  to { transform: translateX(-192px); } /* RUNGS_A_TURN times RUNG_APART in farm.js */
+}
+
+@keyframes farm-rung {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(-1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-strand.is-turning * {
+    animation: none;
+  }
+}
+
+/* With every effect off, the site's rule would leave the rungs where the animation starts */
+:root[data-effects="maxPerformance"] .farm-strand.is-turning * {
+  animation: none !important;
+}
+
+.farm-lab .farm-window-head {
+  padding-top: calc(0.4 * var(--farm-tube) + 12px);
+}
+
+/* A strain stands under a glass dome, and the one being made is in liquid, in its colours, not grey as what's locked in the Shop */
+.farm-lab .farm-item-picture {
+  position: relative;
+}
+
+.farm-lab .farm-item-picture::after {
+  content: "";
+  position: absolute;
+  inset: -4px -4px -2px;
+  border: 2px solid color-mix(in srgb, var(--farm-glass) 45%, transparent);
+  border-bottom: 5px solid #c3ccd6;
+  border-radius: 44px 44px 6px 6px;
+  background: linear-gradient(105deg, transparent 18%, rgba(255, 255, 255, 0.16) 18% 27%, transparent 27%);
+}
+
+.farm-lab .farm-item.is-locked .farm-item-picture {
+  filter: none;
+  opacity: 1;
+}
+
+.farm-lab .farm-item.is-locked .farm-item-picture::after {
+  background: linear-gradient(transparent 22%, color-mix(in srgb, var(--farm-glass) 45%, transparent) 22%);
+}
+
+/* A gene's levels, as rungs of the strand */
+.farm-levels {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.farm-levels i {
+  width: 6px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.farm-levels .is-open {
+  border: 1.5px solid var(--farm-gene);
+  background: none;
+}
+
+.farm-levels .is-lit {
+  background: var(--farm-gene);
 }
 
 .farm-lab .farm-window-scroll h3:first-child {
@@ -1583,8 +1770,13 @@
   cursor: not-allowed;
 }
 
+.farm-gene-middle {
+  min-width: 56px; /* as wide with 2 levels as with 5, so the buttons are in line */
+  display: grid;
+  gap: 3px;
+}
+
 .farm-gene-level {
-  min-width: 3em;
   font-weight: 700;
   text-align: center;
 }
@@ -1603,7 +1795,19 @@
 }
 
 .farm-research .farm-item-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
   align-self: auto;
+}
+
+.farm-research .farm-item-text {
+  grid-column: 1 / -1;
+}
+
+.farm-research .farm-levels {
+  grid-area: 1 / 2 / 3;
+  align-self: center;
 }
 
 .farm-research.is-none .farm-item-own {
