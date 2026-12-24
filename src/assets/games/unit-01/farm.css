@@ -161,7 +161,7 @@
   color: var(--accent);
 }
 
-/* While they count up (countCoins() in farm.js) */
+/* For a moment when some came in (countCoins() in farm.js) */
 .farm-coins.is-up [data-farm-coins] {
   color: var(--farm-growth);
 }

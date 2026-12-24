@@ -933,21 +933,31 @@
     // ----- Lists of buttons: the seeds, the fertiliser, the silo and the Shop. The buttons stay the same ones while the list changes, so
     // a click is never lost because the button was swapped under it
 
-    /** Makes the list have one button for each key, in that order. make(key) makes one, update(button, key) fills it in. */
     // The coins, over the farm and in the popups. They count up or down to what the player has, so a sale or a purchase can be
-    // seen, and are green while they count up. Only what's shown: everything else goes by state.coins
+    // seen, and are green for a moment when some came in. When coins came in and were spent at once, as when the Auto Trader sells crops and
+    // buys seeds, they go up by all that came in first, and then down. Only what's shown: everything else goes by state.coins
     const COUNT_MS = 600;
-    const counting = { from: 0, to: null, since: 0, shown: null }; // to is null before the first time, which shows them right away
+    const GREEN_MS = 1200; // also how long it waits before it goes down again
+    const counting = { from: 0, to: 0, since: 0, shown: null, coins: null, earned: 0 }; // coins and earned: the state's the last time. null before the first
 
     /** Goes on counting, every frame. time: the frame's. */
     function countCoins(time, still) {
-        if (counting.to !== state.coins) {
-            Object.assign(counting, { from: counting.shown ?? state.coins, to: state.coins, since: time });
-            find('coins').parentElement.classList.toggle('is-up', counting.to > counting.from);
+        const { coins: has, earned } = state;
+        const isFirst = counting.coins === null; // shown right away
+        const count = (to, isUp) => {
+            Object.assign(counting, { from: counting.shown ?? to, to: still ? has : to, since: time, coins: has, earned });
+            find('coins').parentElement.classList.toggle('is-up', isUp);
+        };
+        if (isFirst) count(has, false);
+        else if (counting.coins !== has || counting.earned !== earned) {
+            const got = Math.max(0, earned - counting.earned);
+            count(Math.max(has, counting.coins + got), got > 0 || has > counting.coins); // some coins don't count as earned, such as a drone's that was sold
+        } else if (time - counting.since >= GREEN_MS) {
+            if (counting.to !== has) count(has, false);
+            else find('coins').parentElement.classList.remove('is-up');
         }
         const part = still ? 1 : Math.min(1, Math.max(0, time - counting.since) / COUNT_MS);
         const coins = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - part) ** 3)); // slower at the end
-        if (part === 1) find('coins').parentElement.classList.remove('is-up');
         if (coins === counting.shown) return;
         counting.shown = coins;
         for (const name of ['', 'shop-', 'lab-', 'progress-']) {
@@ -957,6 +967,7 @@
         for (const name of ['silo', 'drones', 'buyout']) put(`${name}-coins`, plural(coins, 'coin'));
     }
 
+    /** Makes the list have one button for each key, in that order. make(key) makes one, update(button, key) fills it in. */
     function fillList(list, keys, make, update) {
         const items = new Map([...list.children].map((item) => [item.dataset.key, item]));
         keys.forEach((key, n) => {
