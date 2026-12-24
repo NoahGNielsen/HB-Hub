@@ -521,29 +521,32 @@
         leg(-left);
         brace(-right, -left);
 
-        // The pipe up into the tank, and the hose to it from the standpipe
+        // The pipe up into the tank, and the hose to it from the standpipe, which is short and close to the legs so that all of it,
+        // also the wheel at its top, is over the sprinkler's own 2x2 and not over the tiles around it
         p.blob(0, 1, 9, 4.5, COLOURS.metalDark);
         p.line(COLOURS.metalDark, 10, [0, 0], [0, -bottom]);
         p.line(COLOURS.metal, 4, [-2, 0], [-2, -bottom]);
-        p.blob(68, 9, 12, 6, COLOURS.concreteEdge); // the concrete it stands in
-        p.blob(68, 7.5, 11, 5.4, COLOURS.concrete);
+        const [pipeX, pipeY] = [50, 11]; // where the standpipe comes out of the ground
+        const pipe = (x, up) => [pipeX + x, pipeY - up];
+        p.blob(...pipe(0, -1.5), 11, 5.5, COLOURS.concreteEdge); // the concrete it stands in
+        p.blob(...pipe(0, 0), 10, 4.9, COLOURS.concrete);
         for (const [colour, thick, up] of [[COLOURS.hose, 6.5, 0], [COLOURS.hoseLight, 2, 1.4]]) {
-            p.bend(colour, thick, [56, -9 - up], [52, 19 - up], [37, 19 - up]);
-            p.bend(colour, thick, [37, 19 - up], [20, 19 - up], [6, -5 - up]);
+            p.bend(colour, thick, pipe(-11, 8 + up), [36, 25 - up], [25, 23 - up]);
+            p.bend(colour, thick, [25, 23 - up], [14, 21 - up], [6, -5 - up]);
         }
         p.line(COLOURS.brassDark, 8, [8.5, -2.5], [4, -7]);
         p.line(COLOURS.brass, 4.5, [8, -3.8], [4, -7.8]);
-        p.line(COLOURS.metalDark, 8, [68, 6], [68, -20]);
-        p.line(COLOURS.metal, 3.4, [66.4, 5], [66.4, -20]);
-        p.line(COLOURS.metalDark, 7, [68, -13], [60, -13]);
-        p.line(COLOURS.brassDark, 8.5, [59, -13], [56, -9]);
-        p.line(COLOURS.brass, 5, [58.6, -14], [55.8, -10.4]);
-        p.line(COLOURS.metalDark, 3, [68, -20], [68, -27]);
-        p.blob(68, -27, 9, 4.5, COLOURS.barnDark); // the wheel that opens it
-        p.blob(68, -28.4, 9, 4.5, COLOURS.barn);
-        p.blob(68, -28.4, 5.6, 2.6, COLOURS.barnDark);
-        p.line(COLOURS.barn, 1.8, [61, -28.4], [75, -28.4]);
-        p.line(COLOURS.barn, 1.8, [68, -32], [68, -25]);
+        p.line(COLOURS.metalDark, 8, pipe(0, 1), pipe(0, 18));
+        p.line(COLOURS.metal, 3.4, pipe(-1.6, 2), pipe(-1.6, 18));
+        p.line(COLOURS.metalDark, 7, pipe(0, 12), pipe(-7, 12));
+        p.line(COLOURS.brassDark, 8.5, pipe(-8, 12), pipe(-11, 8));
+        p.line(COLOURS.brass, 5, pipe(-8.4, 13), pipe(-11.2, 9.4));
+        p.line(COLOURS.metalDark, 3, pipe(0, 18), pipe(0, 23));
+        p.blob(...pipe(0, 23), 8, 4, COLOURS.barnDark); // the wheel that opens it
+        p.blob(...pipe(0, 24.4), 8, 4, COLOURS.barn);
+        p.blob(...pipe(0, 24.4), 5, 2.3, COLOURS.barnDark);
+        p.line(COLOURS.barn, 1.8, pipe(-6.2, 24.4), pipe(6.2, 24.4));
+        p.line(COLOURS.barn, 1.8, pipe(0, 27.6), pipe(0, 21.4));
 
         // The tank, with a steel band around each end and a pale one on the middle
         wall(COLOURS.barnDark, [bottom - 6, wide - 12], [bottom, wide]);
