@@ -600,8 +600,12 @@
         b.line(COLOURS.metalDark, 11, at(ROAD_TO_SILO + 0.3, 0.12, 22), at(liftAt, 0, 11));
         b.line(COLOURS.metal, 6.5, at(ROAD_TO_SILO + 0.3, 0.12, 23), at(liftAt, 0, 12));
         block(0.2, 0, 16, [COLOURS.roofLight, COLOURS.metalDark, COLOURS.roof]);
-        block(0.12, 16, lift, [COLOURS.android, COLOURS.android, COLOURS.androidShade]);
-        for (const up of [46, 78, 110]) block(0.13, up, up + 3, steel);
+        const shaft = (from) => block(0.12, from, lift, [COLOURS.android, COLOURS.android, COLOURS.androidShade]);
+        shaft(16);
+        for (const up of [46, 78, 110]) {
+            block(0.135, up, up + 3, steel);
+            shaft(up + 3); // over the band's top, so only its edge shows around the shaft
+        }
         block(0.19, lift, lift + 15, orange);
         block(0.12, lift + 15, lift + 19, steel);
     }
