@@ -21,8 +21,8 @@
 //   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'lab' (once it's bought), 'station' (the
 //                                  loading station or its truck, once the truck is bought) or null
 //   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station beside it once the truck
-//                                  is bought (not on a small canvas). glide: moves there instead of jumping. isWhole: all of a
-//                                  big patch, however small that makes it
+//                                  is bought, and the DNA Lab behind it (not on a small canvas). glide: moves there instead of
+//                                  jumping. isWhole: all of a big patch, however small that makes it
 //   zoom(factor, x, y, glide), pan(x, y)      moves the camera, zooming around that point
 //   lookAt(tile)                   android view over that tile
 //   isDrone()                      whether it's zoomed out to drone view
@@ -153,7 +153,9 @@
         { side: -1.45, wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
         { side: -1.1, wide: 2.3, long: 2.9, high: 76, roof: 59, door: 50, windows: [[0.1, 0.26], [0.42, 0.58], [0.74, 0.9]], hasVent: true },
     ];
-    const LAB = { wide: 1.5, long: 1.5, high: 36, at: [-2.25, -2.25] }; // the DNA Lab's size in tiles, how high its walls are, and the column and row of its middle
+    // The DNA Lab: the column and row of its middle, half as wide and as high as its round house, and its glass tower with the DNA
+    // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is
+    const LAB = { at: [-2.25, -2.25], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
     const ONE_PLANT = ['squash', 'pumpkin']; // the crops with one big plant on a tile, instead of four
 
     /** The small shapes everything is made of, on that canvas. */
@@ -450,7 +452,7 @@
         ctx.restore();
     }
 
-    /** The round shapes the giant sprinkler and the loading station are made of, standing at 0, 0. */
+    /** The round shapes the giant sprinkler, the loading station and the DNA Lab are made of, standing at 0, 0. */
     function roundPen(p) {
         /** The wall of something round, from one height to another, half as wide as that at each: [height, half its width]. */
         const wall = (colour, [low, lowWide], [high, highWide], from = 0, to = Math.PI) => {
@@ -655,64 +657,107 @@
     }
 
     /**
-     * The DNA Lab, with the middle of its floor at 0, 0: a low white building with its door to the left, a DNA strand on the
-     * wall to the right, and on its flat roof a small greenhouse with the plants it's working on and two air vents.
+     * The DNA Lab, with the middle of its floor at 0, 0: built like the android and the giant sprinkler, a round white house with
+     * an orange edge, its door to the left and a dark window with plants under lamps to the right. On its roof is a glass tower
+     * with a DNA strand in it as high as the tower, and a glass dome with the plant it's working on.
      */
     function paintLab(ctx) {
         const b = pen(ctx);
-        const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
-        const { high } = LAB;
-        const [wide, long] = [LAB.wide / 2, LAB.long / 2];
-        const front = (colour, from, to, low, top) => b.shape(colour, at(from, long, low), at(to, long, low), at(to, long, top), at(from, long, top));
-        const side = (colour, from, to, low, top) => b.shape(colour, at(wide, from, low), at(wide, to, low), at(wide, to, top), at(wide, from, top));
-        b.blob(...at(0.08, 0.12, 0), 27 * (LAB.wide + LAB.long), 12 * (LAB.wide + LAB.long), COLOURS.shadow);
-        paintBlock(b, [-wide - 0.05, wide + 0.05], [-long - 0.05, long + 0.05], [0, 3], [COLOURS.concrete, COLOURS.concrete, COLOURS.concreteEdge]);
-        paintBlock(b, [-wide, wide], [-long, long], [3, high], [COLOURS.android, COLOURS.android, COLOURS.androidShade]);
+        const { wall, drum } = roundPen(b);
+        const { wide, high, tower } = LAB;
+        const white = [COLOURS.android, COLOURS.androidShade, COLOURS.android];
+        const orange = [COLOURS.light, COLOURS.cabDark, COLOURS.eye];
+        const on = (angle, up, half = wide) => [Math.cos(angle) * half, Math.sin(angle) * half * 0.5 - up]; // a point on the round wall
 
-        // The front: a window and a glass door with a lamp over it
-        front(COLOURS.androidDark, -0.62, 0.08, 13, 28);
-        front(COLOURS.water, -0.58, 0.04, 14.5, 26.5);
-        b.shape(COLOURS.waterLight, at(-0.5, long, 14.5), at(-0.36, long, 14.5), at(-0.24, long, 26.5), at(-0.38, long, 26.5));
-        front(COLOURS.androidDark, 0.22, 0.6, 3, 28);
-        front(COLOURS.waterDark, 0.26, 0.56, 3, 26);
-        b.line(COLOURS.androidDark, 1.4, at(0.41, long, 3), at(0.41, long, 26));
+        b.blob(6, 6, wide + 18, (wide + 18) * 0.5, COLOURS.shadow);
+        drum([-2, wide + 9], [2, wide + 9], [COLOURS.concreteEdge, COLOURS.concreteEdge, COLOURS.concrete]);
+        drum([2, wide], [6, wide], [COLOURS.metalDark, COLOURS.androidDark, COLOURS.metalDark]);
+        drum([6, wide], [high - 6, wide], white);
 
-        // The strand: two waves that cross, and the rungs between them
-        side(COLOURS.visor, -0.62, 0.62, 9, 31);
-        const turn = (n) => Math.cos(n / 24 * Math.PI * 3) * 7.5;
-        const strand = (way) => Array.from({ length: 25 }, (_, n) => at(wide, -0.52 + 1.04 * n / 24, 20 + way * turn(n)));
-        const [one, other] = [strand(1), strand(-1)];
-        for (const n of [0, 2, 6, 8, 10, 14, 16, 18, 22, 24]) b.line(COLOURS.water, 1.5, one[n], other[n]); // not where they cross
-        b.line(COLOURS.leaf, 2.6, ...one);
-        b.line(COLOURS.light, 2.6, ...other);
-
-        // The roof, with an orange edge as on the loading station
-        paintBlock(b, [-wide - 0.05, wide + 0.05], [-long - 0.05, long + 0.05], [high, high + 5], [COLOURS.roofLight, COLOURS.light, COLOURS.cabDark]);
-        const roof = high + 5;
-
-        // The greenhouse
-        const [left, right, back, near, wall, top] = [-0.58, 0.22, -0.56, 0.56, roof + 10, roof + 21];
-        const middle = (left + right) / 2;
-        b.shape(COLOURS.water, at(right, back, roof), at(right, near, roof), at(right, near, wall), at(right, back, wall));
-        b.shape(COLOURS.waterLight, at(left, near, roof), at(right, near, roof), at(right, near, wall), at(middle, near, top), at(left, near, wall));
-        for (const [n, row] of [-0.38, -0.13, 0.12, 0.37].entries()) b.blob(...at(right, row, roof + 4.5), 6, 4.5, n % 2 ? COLOURS.leaf : COLOURS.leafDark);
-        for (const col of [-0.38, -0.02]) b.blob(...at(col, near, roof + 5), 7, 5, COLOURS.leaf);
-        b.shape(COLOURS.waterLight, at(left, back, wall), at(left, near, wall), at(middle, near, top), at(middle, back, top));
-        b.shape(COLOURS.water, at(right, back, wall), at(right, near, wall), at(middle, near, top), at(middle, back, top));
-        const frame = [COLOURS.android, 1.6];
-        for (const row of [back, -0.19, 0.19, near]) b.line(...frame, at(right, row, roof), at(right, row, wall), at(middle, row, top));
-        b.line(...frame, at(right, back, wall), at(right, near, wall));
-        b.line(...frame, at(middle, back, top), at(middle, near, top), at(left, near, wall), at(left, near, roof), at(right, near, roof), at(right, back, roof));
-        b.line(...frame, at(left, near, wall), at(right, near, wall));
-
-        // The vents, beside it
-        for (const row of [-0.5, -0.12]) {
-            const [x, y] = at(0.52, row, roof);
-            b.box(COLOURS.metalDark, x - 4, y - 11, 8, 13, 2);
-            b.box(COLOURS.metal, x - 4, y - 11, 4.5, 12, 2);
-            b.blob(x, y - 11, 6, 3, COLOURS.metalDark);
-            b.blob(x, y - 12, 6, 3, COLOURS.metal);
+        // The window round the front: lamps at the top, plants at the bottom and posts between the panes
+        const [left, right] = [1.72, 0.16];
+        wall(COLOURS.androidDark, [11, wide], [30, wide], right - 0.05, left + 0.05);
+        wall(COLOURS.visor, [12.5, wide], [28.5, wide], right, left);
+        wall(COLOURS.sickLight, [26, wide], [28.5, wide], right, left);
+        for (let n = 0; n < 11; n++) {
+            const angle = right + 0.17 + (left - right - 0.25) * n / 10;
+            const [x, y] = on(angle, 13.5);
+            const narrow = Math.max(0.35, Math.sin(angle)); // the window turns away from us to the right
+            const tall = [8, 10.5, 7][n % 3];
+            for (const turn of [-0.6, 0, 0.6]) b.leaf(x, y, tall * (turn ? 0.8 : 1), 3 * narrow, turn * narrow, turn ? COLOURS.leaf : COLOURS.leafLight);
         }
+        wall(COLOURS.dryRow, [12.5, wide], [14.5, wide], right, left);
+        for (const angle of [0.55, 0.94, 1.33]) b.line(COLOURS.androidDark, 2, on(angle, 12), on(angle, 29));
+
+        // The door
+        wall(COLOURS.light, [3, wide], [31, wide], 1.98, 2.54);
+        wall(COLOURS.water, [3, wide], [28.5, wide], 2.04, 2.48);
+        wall(COLOURS.waterLight, [3, wide], [28.5, wide], 2.32, 2.4);
+        b.line(COLOURS.waterDark, 1.6, on(2.26, 3), on(2.26, 28.5));
+
+        // The roof
+        drum([high - 6, wide + 3], [high, wide + 3], orange);
+        b.blob(0, -high, wide - 2, (wide - 2) * 0.5, COLOURS.android);
+        b.blob(0, -high + 1, wide - 5, (wide - 5) * 0.5 - 1, COLOURS.androidShade);
+
+        // The tower: a collar, the glass with the strand in it, and the cap
+        const [bottom, top] = tower.glass;
+        const glass = tower.wide;
+        ctx.save();
+        ctx.translate(...tower.at);
+        b.blob(3, -high + 3, glass + 12, glass * 0.5 + 6, COLOURS.shadow);
+        drum([high, glass + 7], [bottom - 4, glass + 5], white);
+        drum([bottom - 4, glass + 5], [bottom, glass + 3], orange);
+        wall(COLOURS.water, [bottom, glass], [top, glass]);
+        ctx.save();
+        ctx.clip(); // to the glass it just filled, as the strand goes on under the floor and up into the cap
+        wall(COLOURS.waterDark, [bottom, glass], [top, glass], 0, 0.8);
+        // The strand: two that turn round each other, each in front of the other half the time, and the rungs between them
+        const STEPS = 48;
+        const strandAt = (n, half) => {
+            const turn = n / STEPS * Math.PI * 4.2 + half * Math.PI + 0.4;
+            return { x: Math.cos(turn) * 13.5, y: -bottom + 15 - (top - bottom + 15) * n / STEPS + Math.sin(turn) * 3, isFront: Math.sin(turn) > 0 };
+        };
+        const strand = (isFront) => {
+            for (const [half, colour, dark] of [[0, COLOURS.leaf, COLOURS.leafDark], [1, COLOURS.light, COLOURS.cabDark]]) {
+                for (let n = 0; n < STEPS; n++) {
+                    const [from, to] = [strandAt(n, half), strandAt(n + 1, half)];
+                    if (from.isFront === isFront) b.line(isFront ? colour : dark, isFront ? 5 : 4, [from.x, from.y], [to.x, to.y]);
+                }
+            }
+        };
+        strand(false);
+        for (let n = 2; n < STEPS; n += 4) {
+            const [one, other] = [strandAt(n, 0), strandAt(n, 1)];
+            if (Math.abs(one.x - other.x) > 9) b.line(COLOURS.android, 2.2, [one.x, one.y], [other.x, other.y]);
+        }
+        strand(true);
+        ctx.restore();
+        wall(COLOURS.shine, [bottom, glass], [top, glass], 2.3, 2.62);
+        drum([top - 1, glass + 3], [top + 3, glass + 3], orange);
+        drum([top + 3, glass + 3], [tower.high, glass - 6], white);
+        b.line(COLOURS.metalDark, 2.4, [0, -tower.high], [0, -tower.high - 12]);
+        b.blob(0, -tower.high - 13, 3.4, 3.4, COLOURS.light);
+        b.blob(-0.9, -tower.high - 14, 1.3, 1.3, COLOURS.sparkle);
+        ctx.restore();
+
+        // The dome, with a sprout of its own
+        ctx.save();
+        ctx.translate(31, 4);
+        b.blob(2, -high + 2, 22, 11, COLOURS.shadow);
+        drum([high, 20], [high + 4, 20], white);
+        b.blob(0, -high - 4, 17, 8.5, COLOURS.dryRow);
+        for (const turn of [-1, -0.45, 1, 0.45, 0]) b.leaf(0, -high - 3, turn ? 14 : 17, 6, turn, Math.abs(turn) === 1 ? COLOURS.leafDark : turn ? COLOURS.leaf : COLOURS.leafLight);
+        ctx.beginPath();
+        ctx.ellipse(0, -high - 4, 17.5, 8.8, 0, 0, Math.PI);
+        ctx.ellipse(0, -high - 4, 17.5, 21, 0, Math.PI, Math.PI * 2);
+        ctx.fillStyle = COLOURS.area;
+        ctx.fill();
+        ctx.strokeStyle = COLOURS.waterLight;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        b.bend(COLOURS.shine, 3, [-12, -high - 9], [-11, -high - 18], [-4, -high - 21]);
+        ctx.restore();
     }
 
     globalThis.hbHubFarmScene = (canvas, R, CONFIG) => {
@@ -792,12 +837,14 @@
         function fit(s, isGliding = false, isWhole = false) {
             measure(s);
             const right = edge[2] + (R.has(s, 'truck') && view.width >= SMALL ? STATION_ROOM : 0);
-            const all = Math.min(whole, open.width / (right - edge[0] + TILE_W / 2));
-            goTo({
-                x: (edge[0] + right) / 2,
-                y: (edge[1] + edge[3]) / 2 - TILE_H / 4,
-                scale: Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, all) : SCALE_DRONE, all)),
-            }, isGliding);
+            const hasLab = R.has(s, 'lab') && view.width >= SMALL;
+            const labTop = place(...LAB.at)[1] + LAB.tower.at[1] - LAB.tower.high - TILE_H / 2; // with its antenna
+            const all = Math.min(whole, open.width / (right - edge[0] + TILE_W / 2), hasLab ? open.height / (edge[3] - labTop + TILE_H / 2) : Infinity);
+            const scale = Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, all) : SCALE_DRONE, all));
+            let y = (edge[1] + edge[3]) / 2 - TILE_H / 4;
+            // Up to the lab, but no further than the patch's front corner stays in the picture when there isn't room for both
+            if (hasLab) y = Math.max(edge[1], (labTop + edge[3]) / 2, Math.min(y, edge[3] + TILE_H / 2 - open.height / 2 / scale));
+            goTo({ x: (edge[0] + right) / 2, y, scale }, isGliding);
         }
 
         function zoom(factor, x = middle[0], y = middle[1], isGliding = false) {
@@ -2286,9 +2333,11 @@
             // The roof gets narrower on its way up, in steps
             if ([0, 0.25, 0.5, 0.75, 1].some((part) => isOnBlock(point, around(side - wide / 2, wide / 2 * (1 - part)), [end - long, end], high + roof * part))) return 'barn';
             if (R.has(s, 'lab')) {
-                const [col, row] = LAB.at;
-                const isOnLab = isOnBlock(point, around(col, LAB.wide / 2), around(row, LAB.long / 2), LAB.high + 5)
-                    || isOnBlock(point, around(col - 0.18, 0.4), around(row, 0.56), LAB.high + 20); // the greenhouse on its roof
+                const [labX, labY] = place(...LAB.at);
+                const [aside, up] = [point[0] - labX, labY - point[1]];
+                const { wide: half, high: top, tower } = LAB;
+                const isOnHouse = Math.hypot(aside, (up - Math.min(top, Math.max(0, up))) * 2) <= half; // round, from the ground to its roof
+                const isOnLab = isOnHouse || (Math.abs(aside - tower.at[0]) <= tower.wide + 3 && up >= top && up <= tower.high - tower.at[1] + tower.wide / 2);
                 if (isOnLab) return 'lab';
             }
             return null;

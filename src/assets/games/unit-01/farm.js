@@ -2808,7 +2808,7 @@
             message.until = 0;
             if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
-            if (id === 'truck') scene.fit(state, true, isPlanning); // its loading station is beside the farm
+            if (id === 'truck' || id === 'lab') scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the lab behind it
         }
         render();
     }
