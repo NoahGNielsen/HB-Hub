@@ -144,6 +144,7 @@
         { side: -1.45, wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
         { side: -1.1, wide: 2.3, long: 2.9, high: 76, roof: 59, door: 50, windows: [[0.1, 0.26], [0.42, 0.58], [0.74, 0.9]], hasVent: true },
     ];
+    const LAB = { wide: 1.5, long: 1.5, high: 36, at: [-2.25, -2.25] }; // the DNA Lab's size in tiles, how high its walls are, and the column and row of its middle
     const ONE_PLANT = ['squash', 'pumpkin']; // the crops with one big plant on a tile, instead of four
 
     /** The small shapes everything is made of, on that canvas. */
@@ -549,6 +550,67 @@
         b.line(COLOURS.metal, 4.5, ...pipe);
     }
 
+    /**
+     * The DNA Lab, with the middle of its floor at 0, 0: a low white building with its door to the left, a DNA strand on the
+     * wall to the right, and on its flat roof a small greenhouse with the plants it's working on and two air vents.
+     */
+    function paintLab(ctx) {
+        const b = pen(ctx);
+        const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
+        const { high } = LAB;
+        const [wide, long] = [LAB.wide / 2, LAB.long / 2];
+        const front = (colour, from, to, low, top) => b.shape(colour, at(from, long, low), at(to, long, low), at(to, long, top), at(from, long, top));
+        const side = (colour, from, to, low, top) => b.shape(colour, at(wide, from, low), at(wide, to, low), at(wide, to, top), at(wide, from, top));
+        b.blob(...at(0.08, 0.12, 0), 27 * (LAB.wide + LAB.long), 12 * (LAB.wide + LAB.long), COLOURS.shadow);
+        paintBlock(b, [-wide - 0.05, wide + 0.05], [-long - 0.05, long + 0.05], [0, 3], [COLOURS.concrete, COLOURS.concrete, COLOURS.concreteEdge]);
+        paintBlock(b, [-wide, wide], [-long, long], [3, high], [COLOURS.android, COLOURS.android, COLOURS.androidShade]);
+
+        // The front: a window and a glass door with a lamp over it
+        front(COLOURS.androidDark, -0.62, 0.08, 13, 28);
+        front(COLOURS.water, -0.58, 0.04, 14.5, 26.5);
+        b.shape(COLOURS.waterLight, at(-0.5, long, 14.5), at(-0.36, long, 14.5), at(-0.24, long, 26.5), at(-0.38, long, 26.5));
+        front(COLOURS.androidDark, 0.22, 0.6, 3, 28);
+        front(COLOURS.waterDark, 0.26, 0.56, 3, 26);
+        b.line(COLOURS.androidDark, 1.4, at(0.41, long, 3), at(0.41, long, 26));
+
+        // The strand: two waves that cross, and the rungs between them
+        side(COLOURS.visor, -0.62, 0.62, 9, 31);
+        const turn = (n) => Math.cos(n / 24 * Math.PI * 3) * 7.5;
+        const strand = (way) => Array.from({ length: 25 }, (_, n) => at(wide, -0.52 + 1.04 * n / 24, 20 + way * turn(n)));
+        const [one, other] = [strand(1), strand(-1)];
+        for (const n of [0, 2, 6, 8, 10, 14, 16, 18, 22, 24]) b.line(COLOURS.water, 1.5, one[n], other[n]); // not where they cross
+        b.line(COLOURS.leaf, 2.6, ...one);
+        b.line(COLOURS.light, 2.6, ...other);
+
+        // The roof, with an orange edge as on the loading station
+        paintBlock(b, [-wide - 0.05, wide + 0.05], [-long - 0.05, long + 0.05], [high, high + 5], [COLOURS.roofLight, COLOURS.light, COLOURS.cabDark]);
+        const roof = high + 5;
+
+        // The greenhouse
+        const [left, right, back, near, wall, top] = [-0.58, 0.22, -0.56, 0.56, roof + 10, roof + 21];
+        const middle = (left + right) / 2;
+        b.shape(COLOURS.water, at(right, back, roof), at(right, near, roof), at(right, near, wall), at(right, back, wall));
+        b.shape(COLOURS.waterLight, at(left, near, roof), at(right, near, roof), at(right, near, wall), at(middle, near, top), at(left, near, wall));
+        for (const [n, row] of [-0.38, -0.13, 0.12, 0.37].entries()) b.blob(...at(right, row, roof + 4.5), 6, 4.5, n % 2 ? COLOURS.leaf : COLOURS.leafDark);
+        for (const col of [-0.38, -0.02]) b.blob(...at(col, near, roof + 5), 7, 5, COLOURS.leaf);
+        b.shape(COLOURS.waterLight, at(left, back, wall), at(left, near, wall), at(middle, near, top), at(middle, back, top));
+        b.shape(COLOURS.water, at(right, back, wall), at(right, near, wall), at(middle, near, top), at(middle, back, top));
+        const frame = [COLOURS.android, 1.6];
+        for (const row of [back, -0.19, 0.19, near]) b.line(...frame, at(right, row, roof), at(right, row, wall), at(middle, row, top));
+        b.line(...frame, at(right, back, wall), at(right, near, wall));
+        b.line(...frame, at(middle, back, top), at(middle, near, top), at(left, near, wall), at(left, near, roof), at(right, near, roof), at(right, back, roof));
+        b.line(...frame, at(left, near, wall), at(right, near, wall));
+
+        // The vents, beside it
+        for (const row of [-0.5, -0.12]) {
+            const [x, y] = at(0.52, row, roof);
+            b.box(COLOURS.metalDark, x - 4, y - 11, 8, 13, 2);
+            b.box(COLOURS.metal, x - 4, y - 11, 4.5, 12, 2);
+            b.blob(x, y - 11, 6, 3, COLOURS.metalDark);
+            b.blob(x, y - 12, 6, 3, COLOURS.metal);
+        }
+    }
+
     globalThis.hbHubFarmScene = (canvas, R, CONFIG) => {
         const ctx = canvas.getContext('2d', { alpha: false });
         const p = pen(ctx);
@@ -867,6 +929,15 @@
             g.shape(COLOURS.roofLight, vent(1.3, -1.2, 14), vent(1.3, 1.2, 14), vent(0, 1.2, 27), vent(0, -1.2, 27));
         }
 
+        /** The DNA Lab, once it's bought: behind the fence's back corner, where nothing is in front of it and it can stay when the patch grows. */
+        function drawLab(s) {
+            if (!R.has(s, 'lab')) return;
+            ground.save();
+            ground.translate(...place(...LAB.at));
+            paintLab(ground);
+            ground.restore();
+        }
+
         /**
          * The silos and where they stand, [{x, y, ...one of SILOS}]: the one from the start, a giant one for every
          * SILOS_PER_GIANT bigger silos that are bought, and a small one for each of the rest. They go away from the picture's
@@ -1022,7 +1093,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !tile.tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), s.chargers.join('.'), isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), R.has(s, 'lab'), s.chargers.join('.'), isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -1042,7 +1113,8 @@
             if (!isPlain()) drawMeadow(cols, rows);
             drawTree(-2.9, 0.1, 1.05);
             drawTree(0.3, -3, 1.15);
-            drawTree(-1.9, -1.8, 0.9);
+            if (!R.has(s, 'lab')) drawTree(-1.9, -1.8, 0.9); // the lab is built where it stood
+            drawLab(s);
             drawTree(cols - 0.7, -4.2, 1); // behind the silos, on the far side of the road
             drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
             drawBarn(s);
