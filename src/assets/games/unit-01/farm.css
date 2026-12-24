@@ -1107,7 +1107,7 @@
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
-  --farm-awning-out: 10px;
+  --farm-awning-out: 18px;
   --farm-line: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
   --farm-window-most: min(720px, calc(100dvh - 32px));
   width: min(980px, calc(100vw - 48px));
@@ -1141,18 +1141,20 @@
   background: var(--secondary);
 }
 
-/* The awning, as on the Shop's icon: 24 stripes (12 on a phone), each with a round end. It's over the top of the panel, so the
-   ends hang down in front of it */
+/* The awning, as on the Shop's icon: 24 stripes (12 on a phone), each with a round end, and sloping back, so it's narrower at the
+   top. It's over the top of the panel, so the ends hang down in front of it */
 .farm-awning {
   --stripes: 24;
-  height: var(--farm-awning-height, 46px);
+  height: var(--farm-awning-height, 78px);
   margin: 0 calc(-1 * var(--farm-awning-out)) -14px;
   position: relative;
   z-index: 1;
   flex: none;
-  border-radius: 12px 12px 0 0;
+  border-radius: 10px 10px 0 0;
+  transform: perspective(560px) rotateX(20deg);
+  transform-origin: bottom;
   background:
-    linear-gradient(rgba(255, 255, 255, 0.18), transparent 12px, transparent 26px, rgba(0, 0, 0, 0.16) 32px),
+    linear-gradient(rgba(255, 255, 255, 0.18), transparent 40%, transparent calc(100% - 20px), rgba(0, 0, 0, 0.16) calc(100% - 14px)),
     linear-gradient(90deg, var(--accent) 50%, #f1f4f8 50%) 0 0 / calc(200% / var(--stripes)) 100%;
   mask:
     linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 13px) no-repeat,
