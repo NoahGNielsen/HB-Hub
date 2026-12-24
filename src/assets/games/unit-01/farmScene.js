@@ -121,6 +121,7 @@
     const DRONE_DIP = 20; // how far down from DRONE_LIFT they come over the tile they work on
     const DRONE_DIP_MS = 110; // two thirds of the way down, or up again, after this long
     const GRAINS = [[-37, 0], [-30, -4], [-29, 5], [37, 0], [30, -4], [29, 5], [-7, -17], [7, -17], [0, -20]]; // where they lie on a tile, out by its corners
+    const RESIDUE = [[-24, 8], [-18, -11], [22, -9], [4, 18]]; // the few grains of Purge Powder left in the soil, where a fertiliser's don't cover them
     const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
     const WEEDS = [[-34, 2, 1], [33, -1, 0.85], [11, 15, 1.1]]; // where weeds come up on a tile, between the plants: [x, y, size]
     const MOULD = [[-30, 1, 5], [-13, 9, 4], [6, 15, 5.5], [24, 5, 4.5], [13, -10, 4], [-12, -11, 4.5], [0, 1, 3.5]]; // the spots on a sick tile: [x, y, size]
@@ -1185,11 +1186,11 @@
             ctx.globalAlpha = 1;
         }
 
-        /** The grains of the fertiliser on a tile. */
-        function drawFertiliser(id, x, y) {
-            const picture = pictureOf(`fertiliser ${id}`, SOIL_BOX, (brush) => {
+        /** The grains of the fertiliser on a tile, or the few of Purge Powder left in its soil (isResidue). */
+        function drawFertiliser(id, x, y, isResidue = false) {
+            const picture = pictureOf(`${isResidue ? 'residue' : 'fertiliser'} ${id}`, SOIL_BOX, (brush) => {
                 const b = pen(brush);
-                for (const [dx, dy] of GRAINS) {
+                for (const [dx, dy] of isResidue ? RESIDUE : GRAINS) {
                     b.blob(dx, dy + 1, 3, 2.2, COLOURS.shadow);
                     b.blob(dx, dy, 2.6, 2, FERTILISER[id]);
                 }
@@ -2408,8 +2409,8 @@
                 drawFrame(ratio);
                 return;
             }
-            // Purge Powder left in the soil: a thin yellow layer, until the next harvest. drawDying() has its own while it works
-            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.residue && !R.isTaken(tile) && !R.isDying(tile, now) && isSeen(...placeOf(i))) fillDiamond(...placeOf(i), 0.94, FERTILISER.purge, 0.15); });
+            // Purge Powder left in the soil: a few yellow grains, until the next harvest. drawDying() has its own while it works
+            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.residue && !R.isTaken(tile) && !R.isDying(tile, now) && isSeen(...placeOf(i))) drawFertiliser(CONFIG.purge, ...placeOf(i), true); });
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.fed && isSeen(...placeOf(i))) drawFertiliser(tile.fed, ...placeOf(i)); });
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
