@@ -5,7 +5,8 @@
 // the functions at the bottom. The game is one plain object, s, made by newState():
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all. rest: hundredths of a coin the combo still owes
-// - chapter: the number of the one the player is in, from 1. opened: {id: the playing time it was unlocked at}, for what the
+// - chapter: the number of the one the player is in, from 1. chapterSeen: the last one the player has been told about, which is one
+//   less when a new chapter was added after they had finished all the others (the move "seen"). opened: {id: the playing time it was unlocked at}, for what the
 //   tree has besides upgrades. picked: {crop: how many have been harvested} (see "Progress")
 // - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop or strain: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
@@ -60,6 +61,13 @@
 //   null for its own colour. did: {job: how many it has done}. upgrades: {upgrade: its level} (see "One drone").
 //   dronesMade: how many have been bought, also the sold ones. droneDone: {job: how many times the drones have done it}. chargers: the
 //   charging stations bought, in the order they were (see "Drones")
+// - goods: {good: how many are in the pantry}. made: {good: how many have been made in all}. goodsWant: {good: how much the
+//   shops want of it, in thousandths}. goodsSold: {count, got}: how many have been sold and the coins for them. machines: {machine:
+//   {queue, from, doneAt, waits}}, all of them, also the ones the player hasn't got. queue: its batches, the one it's making first, each {no,
+//   id, poor, tasty}: its own number, the good, and how many of each thing that went in were low quality and tasty, in the
+//   order of its needs. from and doneAt: when it started on the first one and when that's done, or 0 and 0. waits: whether
+//   that one is done but there's no room for it. batches: how many have been put in a queue, which the next one's number is
+//   made from (see "Goods"). reserve: {crop or good: how many the Auto Trader and Sell all leave}. sellGoodsAt: as sellAt, for the goods
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
@@ -112,6 +120,12 @@
     const SALT_CROW_GENE = 36;
     const SALT_TITAN = 37;
     const SALT_MOLE_TILE = 38;
+    const SALT_FOR_GOODS = 39;
+    const SALT_GOODS_FACTORY = 40;
+    const SALT_GOODS_KINDS = 41;
+    const SALT_GOODS_WHICH = 42;
+    const SALT_GOODS_BATCHES = 43;
+    const SALT_GOODS_BACK = 44;
     const SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild (HBHUB_FARM_SURE_WEEDS)
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
@@ -122,6 +136,8 @@
         const WEATHER = CONFIG.weather;
         const GENES = CONFIG.genes;
         const GENE_IDS = Object.keys(GENES);
+        const GOODS = CONFIG.goods;
+        const GOOD_IDS = Object.keys(GOODS);
         const STRIDE = CONFIG.stride;
 
         // ----- Luck
@@ -1142,6 +1158,9 @@
             research: () => sumOf(s.researched),
             strains: () => s.strainsMade,
             farms: () => s.owned.length,
+            made: () => s.made[id] ?? 0,
+            dishes: () => GOOD_IDS.reduce((sum, one) => sum + (GOODS[one].dish ? s.made[one] ?? 0 : 0), 0),
+            goodsContracts: () => s.contracted.goods,
         })[what]();
 
         /** Whether every task of the chapter the player is in is done. Never after the last chapter, where there are none. */
@@ -1287,6 +1306,7 @@
             });
 
             outbid(s);
+            goodsRound(s, counter);
             s.rounds++;
             s.roundAt += CONFIG.marketMs;
         }
@@ -1313,9 +1333,9 @@
         // ----- The Auto Trader ('trader' in the shop). Right after each round of the market it sells what's in the silo of
         // every crop that pays at least s.sellAt percent of its usual price (null: it sells nothing), with the hot crop and a
         // golden crop's better prices but not tasty or low quality, one at a time, so it stops once its own selling has taken the price
-        // under that. Then it buys what's missing of each seed and fertiliser the player wants kept (s.keep: {id: how
-        // many}), in the order of the Shop, as many as the coins and the room in the barn go to. s.traded counts what it did: {sold: crops, got:
-        // coins for them, spent: coins on seeds and fertiliser}. It changes the silo, the seeds and the fertiliser the drones
+        // under that. It leaves what the player keeps back of each (s.reserve), and sells the goods in the pantry the same way, at s.sellGoodsAt. Then it buys what's missing of each seed and fertiliser the player wants kept (s.keep: {id: how
+        // many}), in the order of the Shop, as many as the coins and the room in the barn go to. s.traded counts what it did: {sold: crops, goods, got:
+        // coins for both, spent: coins on seeds and fertiliser}. It changes the silo, the seeds and the fertiliser the drones
         // use, so advance() takes the rounds and the drones' turns in the order they happen, and the drones wake when it
         // did something. As it comes with the market's rounds, it stops when the market does, an hour after the last move.
 
@@ -1330,14 +1350,25 @@
             let did = false;
             if (s.sellAt !== null) {
                 for (const id of CROP_IDS) {
-                    if (!s.silo[id]) continue;
-                    const [coins, count] = sale(s, id, s.silo[id], s.time, s.sellAt * 10000);
+                    if (forSale(s, id) < 1) continue;
+                    const [coins, count] = sale(s, id, forSale(s, id), s.time, s.sellAt * 10000);
                     if (count === 0) continue;
                     sold(s, id, count, coins);
                     s.traded.sold += count;
                     s.traded.got += coins;
                     did = true;
                 }
+            }
+            if (s.sellGoodsAt !== null) {
+                for (const id of GOOD_IDS) {
+                    if (forSale(s, id) < 1) continue;
+                    const [coins, count] = goodsSale(s, id, forSale(s, id), s.sellGoodsAt * 10);
+                    if (count === 0) continue;
+                    goodsSold(s, id, count, coins);
+                    s.traded.goods += count;
+                    s.traded.got += coins;
+                }
+                unload(s); // there may be room in the pantry now
             }
             for (const id of keeps(s)) {
                 const isSeed = !isKey(FERTILISERS, id);
@@ -1355,6 +1386,144 @@
             if (did) s.drones.forEach((drone) => wake(drone, s.time + 1)); // a silo with room, or new seeds or fertiliser, can be work for them
         }
 
+        // ----- Goods (CONFIG.goods; the numbers are explained at HBHUB_FARM_GOODS in farm.php). The mill, the press and the
+        // kitchen (CONFIG.machines, upgrades in the shop) each make one batch at a time, from a queue of their own that the
+        // player fills (the move "make"). What a batch needs leaves the silo and the pantry when it's put in the queue, so nothing
+        // that happens later can stop it. The machines go on while the player is away, until their queues are empty, and as a batch is
+        // one time for advance() to stop at, it costs the same on any farm. How long it takes is worked out when it starts, so an upgrade
+        // counts from the next one. A batch that hasn't started can be cancelled (the move "cancel"), and all of it comes back.
+        // What's made goes in the pantry, which has a room of its own, or into a contract that needs it. Like the silo's last harvest, the last
+        // batch always fits. When the pantry is full, the machine keeps the batch and stops (waits) until there's room: unload() is
+        // called after everything that can make some, which is a move and the Auto Trader's sale.
+        // The goods are sold with "v" as the crops are, but not to the factories: the shops want each of them by s.goodsWant, which a sale
+        // takes down and each round of the market brings up again.
+
+        const isGood = (id) => isKey(GOODS, id);
+        /** The list in the game that a crop or a good is kept in. */
+        const keptIn = (s, id) => (isGood(id) ? s.goods : s.silo);
+
+        /** Takes count of that crop or good out for something that doesn't care how good they are, and gives back [how many of them were low quality, how many were tasty]. */
+        function takeOut(s, id, count) {
+            keptIn(s, id)[id] -= count;
+            if (isGood(id)) return [0, 0];
+            const before = [poor(s, id), tasty(s, id)];
+            takeWorst(s, id, count);
+            return [before[0] - poor(s, id), before[1] - tasty(s, id)];
+        }
+
+        const pantryCap = (s) => CONFIG.pantry[has(s, 'pantry')];
+        const goodsCount = (s) => sumOf(s.goods);
+
+        /** Whether there's somewhere to put a batch of the good: room for the first of it in the pantry, or a contract that still needs it. */
+        const canShelve = (s, id) => goodsCount(s) < pantryCap(s) || contractNeeds(s, id) > 0;
+
+        /** Whether the player can make that good: they have the machine and the recipe, and can grow or make all that goes in it. */
+        const canMake = (s, id) => has(s, GOODS[id].machine) > 0 && isOpen(s, id)
+            && Object.keys(GOODS[id].needs).every((need) => (isGood(need) ? canMake(s, need) : isUnlocked(s, need)));
+
+        /** Whether the player has any of the machines. */
+        const hasMachine = (s) => CONFIG.machines.some((id) => has(s, id) > 0);
+
+        /** How many batches there's room for in that machine's queue, with the one it's making. 0 without the machine. */
+        const queueMost = (s, machine) => CONFIG.machineQueue[has(s, machine) - 1] ?? 0;
+
+        /** How long a batch of the good takes now, in ms. */
+        const batchMs = (s, id) => Math.floor(GOODS[id].ms * CONFIG.machineSpeed[Math.max(1, has(s, GOODS[id].machine)) - 1] / 100);
+
+        /** The machine starts on the first batch in its queue, when it has nothing to do and there is one. */
+        function startBatch(s, machine) {
+            const it = s.machines[machine];
+            if (it.doneAt !== 0 || !it.queue.length) return;
+            it.from = s.time;
+            it.doneAt = s.time + batchMs(s, it.queue[0].id);
+        }
+
+        /**
+         * The batch that machine made is done: it goes on the shelf in the pantry, or into the contract, and the next one starts.
+         * Without room for it, it waits in the machine (waits), until unload() finds some.
+         */
+        function finishBatch(s, machine) {
+            const it = s.machines[machine];
+            const { id } = it.queue[0];
+            if (!canShelve(s, id)) {
+                it.waits = true;
+                return;
+            }
+            it.queue.shift();
+            Object.assign(it, { from: 0, doneAt: 0, waits: false });
+            s.goods[id] = (s.goods[id] ?? 0) + GOODS[id].makes; // the last batch always fits, as the last harvest in the silo
+            s.made[id] = (s.made[id] ?? 0) + GOODS[id].makes;
+            if (contractNeeds(s, id) > 0) fillContract(s);
+            startBatch(s, machine);
+        }
+
+        /** The machines with a finished batch in them put it on the shelf, as far as there's room now. */
+        function unload(s) {
+            for (const machine of CONFIG.machines) if (s.machines[machine].waits) finishBatch(s, machine);
+        }
+
+        /**
+         * The machine whose batch is done first, by that time, or null. One that waits for room isn't looked at here. At the
+         * same moment the first in the list goes first.
+         */
+        function nextMachine(s, to) {
+            let first = null;
+            let at = to + 1;
+            for (const machine of CONFIG.machines) {
+                const { doneAt, waits } = s.machines[machine];
+                if (doneAt !== 0 && !waits && doneAt < at) [first, at] = [machine, doneAt];
+            }
+            return first;
+        }
+
+        /** What the shops pay for the good now, in thousandths of its usual price. */
+        const goodPrice = (s, id) => CONFIG.goodsLeast + Math.floor(CONFIG.goodsWanted * s.goodsWant[id] / CONFIG.goodsFull);
+
+        /**
+         * Sells up to count of the good, each one for what it pays by then, and gives back [the coins, how many were sold].
+         * least: it stops before the price (in thousandths) is under that, so 0 sells them all. As sale(), it only changes what the
+         * shops want: the rest is goodsSold(). Once they want no more, the rest sell at the lowest price.
+         */
+        function goodsSale(s, id, count, least = 0) {
+            const { sells, fills } = GOODS[id];
+            let thousandths = 0;
+            let sold = 0;
+            for (; sold < count; sold++) {
+                const price = goodPrice(s, id);
+                if (price < least) break;
+                if (s.goodsWant[id] === 0) {
+                    thousandths += price * (count - sold);
+                    sold = count;
+                    break;
+                }
+                thousandths += price;
+                s.goodsWant[id] = Math.max(0, s.goodsWant[id] - fills);
+            }
+            return [Math.floor(sells * thousandths / 1000), sold];
+        }
+
+        /** Takes count of the good that goodsSale() sold out of the pantry, and gives the player the coins. */
+        function goodsSold(s, id, count, coins) {
+            s.goods[id] -= count;
+            s.goodsSold.count += count;
+            s.goodsSold.got += coins;
+            earn(s, coins);
+        }
+
+        /** What count of them would sell for now, without selling them (only here: the server doesn't need it). */
+        const goodsValue = (s, id, count) => goodsSale({ ...s, goodsWant: { ...s.goodsWant } }, id, count)[0];
+
+        /** A round of the market: the shops want a bit more of every good again. counter is the round's luck. */
+        function goodsRound(s, counter) {
+            const [least, most] = CONFIG.goodsBack;
+            GOOD_IDS.forEach((id, n) => {
+                s.goodsWant[id] = Math.min(CONFIG.goodsFull, s.goodsWant[id] + least + roll(s.seed, counter + n, SALT_GOODS_BACK, most - least + 1));
+            });
+        }
+
+        /** How many of that crop or good the Auto Trader and Sell all may sell: what there is, less what the player keeps back. */
+        const forSale = (s, id) => Math.max(0, (keptIn(s, id)[id] ?? 0) - (s.reserve[id] ?? 0));
+
         // ----- Contracts ('truck' in the shop; the numbers are explained at HBHUB_FARM_CONTRACT_OFFERS in farm.php). With
         // the truck, the factories offer contractOffers contracts at a time, s.offers, each {factory, wants, pays, rounds}:
         // the factory's number, {crop: how many it orders}, the coins it pays in all and how many rounds it lasts. They stay
@@ -1364,11 +1533,12 @@
         // What the silo has of what it asks for goes straight into it when it's taken, and so does what the player and the
         // drones harvest from then on (reap()), until it has enough: only the rest goes in the silo, so a full one doesn't
         // stop those harvests (canStore()). The silo never has a crop the contract still needs. The rest of the coins are
-        // paid once got is all of wants (fillContract()). Breaking it (the move "n") costs contractFine, and one that runs out only
+        // paid once got is all of wants (fillContract()). A contract can ask for goods instead of crops, once the player can make some (newGoodsOffer()): they
+        // go in from the pantry and the machines in the same way. Breaking it (the move "n") costs contractFine, and one that runs out only
         // has to pay back the upfront part. Either way what was delivered is gone. After it's over, s.offersAt is the round
         // the next offers come at. That's looked at after each round of the market, before the Auto Trader, so it all
         // stands still with the market. s.contracted counts
-        // them: {made, done, missed, broken, got: coins from the done ones, fines: coins paid for the broken ones}, where
+        // them: {made, done, goods: how many of those were for goods, missed, broken, got: coins from the done ones, fines: coins paid for the broken ones}, where
         // made is how many have been drawn, which a new one's luck is worked out from.
         //
         // Reputation (the numbers are explained at HBHUB_FARM_REPUTATION_STEP in farm.php): each factory has its own,
@@ -1426,15 +1596,47 @@
             return { factory: n, wants, pays: Math.floor(worth * pay / 1000), rounds: Math.floor(CONFIG.contractRounds * big / 1000) };
         }
 
+        /** The goods a contract from factory n can ask for now: the ones it orders that the player can make. */
+        const contractGoods = (s, n) => CONFIG.factories[n].goods.filter((id) => canMake(s, id));
+
         /**
-         * The next contracts to choose from. One that asks for the same crops as another is drawn again, up to 10 times for
-         * each in all: with only a few crops open there aren't that many different ones.
+         * Draws a contract for goods, from a factory in factories (the numbers of the ones with goods to ask for), as big, as
+         * long and as well paid as that one's reputation makes it. The batches are shared between the goods it asks for, as
+         * one kitchen may have to make all of them.
+         */
+        function newGoodsOffer(s, factories) {
+            const made = s.contracted.made++;
+            const n = factories[roll(s.seed, made, SALT_GOODS_FACTORY, factories.length)];
+            const goods = contractGoods(s, n);
+            const kinds = 1 + roll(s.seed, made, SALT_GOODS_KINDS, Math.min(CONFIG.contractGoodsKinds, goods.length));
+            const [least, most] = CONFIG.contractBatches;
+            const known = reputation(s, n);
+            const big = 1000 + Math.floor(known * CONFIG.reputationSize / 1000);
+            const wants = {};
+            let worth = 0;
+            for (let k = 0; k < kinds; k++) {
+                const luck = made * CONFIG.contractGoodsKinds + k;
+                const [id] = goods.splice(roll(s.seed, luck, SALT_GOODS_WHICH, goods.length), 1);
+                const batches = Math.max(1, Math.floor((least + roll(s.seed, luck, SALT_GOODS_BATCHES, most - least + 1)) * big / (1000 * kinds)));
+                wants[id] = batches * GOODS[id].makes;
+                worth += GOODS[id].sells * wants[id];
+            }
+            const pay = CONFIG.contractGoodsPay + Math.floor(known * CONFIG.reputationPay / 1000);
+            return { factory: n, wants, pays: Math.floor(worth * pay / 1000), rounds: Math.floor(CONFIG.contractRounds * big / 1000) };
+        }
+
+        /**
+         * The next contracts to choose from. One that asks for the same as another is drawn again, up to 10 times for
+         * each in all: with only a few crops open there aren't that many different ones. Once the player can make goods that a
+         * factory orders, the first one is for goods, and some of the others.
          */
         function newOffers(s) {
             s.offers = [];
             const asked = [];
+            const forGoods = CONFIG.factories.flatMap((factory, n) => (contractGoods(s, n).length ? [n] : []));
             for (let tries = 1; s.offers.length < CONFIG.contractOffers; tries++) {
-                const offer = newOffer(s);
+                const isForGoods = forGoods.length > 0 && (!s.offers.length || roll(s.seed, s.contracted.made, SALT_FOR_GOODS, 1000) < CONFIG.contractGoods);
+                const offer = isForGoods ? newGoodsOffer(s, forGoods) : newOffer(s);
                 const crops = Object.keys(offer.wants).sort().join();
                 if (asked.includes(crops) && tries <= CONFIG.contractOffers * 10) continue;
                 asked.push(crops);
@@ -1472,21 +1674,20 @@
             }
         }
 
-        /** How many of the crop the contract still needs. */
+        /** How many of the crop or good the contract still needs. */
         const contractNeeds = (s, crop) => (s.contract && isKey(s.contract.wants, crop) ? s.contract.wants[crop] - s.contract.got[crop] : 0);
 
         /**
-         * Moves what the silo has of what the contract still needs into it, the low quality crops first and the tasty ones last, and gives
-         * back {crop: how many}. When that was the last of it, the contract pays the rest and is over.
+         * Moves what the silo and the pantry have of what the contract still needs into it, the low quality crops first and the tasty ones last, and gives
+         * back {crop or good: how many}. When that was the last of it, the contract pays the rest and is over.
          */
         function fillContract(s) {
             const { contract } = s;
             const gave = {};
             for (const id of Object.keys(contract.wants)) {
-                const count = Math.min(contractNeeds(s, id), s.silo[id] ?? 0);
+                const count = Math.min(contractNeeds(s, id), keptIn(s, id)[id] ?? 0);
                 if (count < 1) continue;
-                s.silo[id] -= count;
-                takeWorst(s, id, count);
+                takeOut(s, id, count);
                 contract.got[id] += count;
                 gave[id] = count;
             }
@@ -1494,6 +1695,7 @@
                 earn(s, contract.pays);
                 s.coins -= contractUpfront(contract); // paid when it was taken
                 s.contracted.done++;
+                if (Object.keys(contract.wants).some(isGood)) s.contracted.goods++;
                 s.contracted.got += contract.pays;
                 addReputation(s, contract.factory, CONFIG.reputationStep);
                 contractOver(s);
@@ -2083,8 +2285,14 @@
                 return { sick: spoil(s, i) };
             },
 
-            // ["v", crop, how many]: sell them from the silo
+            // ["v", crop or good, how many]: sell them from the silo or the pantry
             v(s, id, count) {
+                if (isGood(id)) {
+                    if (!Number.isInteger(count) || count < 1 || count > (s.goods[id] ?? 0)) return no('cantSell');
+                    const [coins] = goodsSale(s, id, count);
+                    goodsSold(s, id, count, coins);
+                    return { coins };
+                }
                 if (!isKey(CROPS, id) || !Number.isInteger(count) || count < 1 || count > (s.silo[id] ?? 0)) return no('cantSell');
                 const [coins] = sale(s, id, count, s.time);
                 sold(s, id, count, coins);
@@ -2303,12 +2511,74 @@
                 return {};
             },
 
-            // ["o", percent]: the Auto Trader sells every crop that pays at least that many percent of its usual price, and
-            // none with null (or nothing, as the server reads a missing one as null)
-            o(s, percent = null) {
+            // ["o", percent, "goods"]: the Auto Trader sells every good that pays at least that many percent of its usual price, or every
+            // crop without "goods", and none with null (or nothing, as the server reads a missing one as null)
+            o(s, percent = null, what = null) {
                 if (!has(s, 'trader')) return no('noTrader');
                 if (percent !== null && (!Number.isInteger(percent) || percent < 0 || percent > CONFIG.traderPercentMost)) return no('cantSellAt');
-                s.sellAt = percent;
+                if (what !== null && what !== 'goods') return no('cantSellAt');
+                s[what === null ? 'sellAt' : 'sellGoodsAt'] = percent;
+                return {};
+            },
+
+            // ["reserve", crop or good, how many]: keep that many of it back, so the Auto Trader (and the page's Sell all) leaves
+            // them, and none with 0
+            reserve(s, id, count) {
+                if (!has(s, 'trader') && !hasMachine(s)) return no('cantReserve');
+                if (!(isKey(CROPS, id) || isGood(id)) || !Number.isInteger(count) || count < 0 || count > CONFIG.reserveMost) return no('cantReserve');
+                if (count === 0) delete s.reserve[id];
+                else s.reserve[id] = count;
+                return {};
+            },
+
+            // ["make", good, batches]: put that many batches of it in its machine's queue. What they need leaves the silo and the
+            // pantry now, the low quality crops first
+            make(s, id, times) {
+                if (!isGood(id) || !canMake(s, id) || !Number.isInteger(times) || times < 1) return no('cantMake');
+                const { machine } = GOODS[id];
+                const needs = Object.entries(GOODS[id].needs);
+                if (s.machines[machine].queue.length + times > queueMost(s, machine)) return no('queueFull');
+                if (needs.some(([need, count]) => (keptIn(s, need)[need] ?? 0) < count * times)) return no('makeNeeds');
+                for (let n = 0; n < times; n++) {
+                    const batch = { no: ++s.batches, id, poor: [], tasty: [] };
+                    for (const [need, count] of needs) {
+                        const [bad, good] = takeOut(s, need, count);
+                        batch.poor.push(bad);
+                        batch.tasty.push(good);
+                    }
+                    s.machines[machine].queue.push(batch);
+                }
+                startBatch(s, machine);
+                return { machine };
+            },
+
+            // ["cancel", number]: take that batch out of its queue, when it hasn't been started. All that went in it comes back as
+            // it was, also when the silo or the pantry is full by now: they can be over-full, and then nothing more fits until some of it is gone
+            cancel(s, number) {
+                for (const machine of CONFIG.machines) {
+                    const { queue } = s.machines[machine];
+                    const n = queue.findIndex((batch) => batch.no === number);
+                    if (n === -1) continue;
+                    if (n === 0) return no('isStarted');
+                    const [batch] = queue.splice(n, 1);
+                    Object.entries(GOODS[batch.id].needs).forEach(([need, count], place) => {
+                        const list = keptIn(s, need);
+                        list[need] = (list[need] ?? 0) + count;
+                        if (batch.poor[place] > 0) s.poor[need] = poor(s, need) + batch.poor[place];
+                        if (batch.tasty[place] > 0) s.tasty[need] = tasty(s, need) + batch.tasty[place];
+                    });
+                    if (s.contract) fillContract(s); // a contract taken since may need some of it
+                    return { id: batch.id };
+                }
+                return no('noBatch');
+            },
+
+            // ["seen"]: the player has been told about the chapter they're in. Only needed for one that was added after they had
+            // finished all the others, as they get there without a move (see chapter below)
+            seen(s) {
+                const chapter = Math.min(s.chapter, CONFIG.chapters.length);
+                if (s.chapterSeen >= chapter) return no('nothingNew');
+                s.chapterSeen = chapter;
                 return {};
             },
 
@@ -2369,6 +2639,7 @@
                 const { reward } = CONFIG.chapters[s.chapter - 1];
                 earn(s, reward);
                 s.chapter++;
+                s.chapterSeen = Math.min(s.chapter, CONFIG.chapters.length);
                 s.milestones[`chapter${s.chapter}`] = s.played;
                 return { coins: reward };
             },
@@ -2383,7 +2654,7 @@
             const s = {
                 version: CONFIG.version, seed, time: now,
                 coins: 0, earned: 0, rest: 0,
-                chapter: 1, opened: {}, picked: {},
+                chapter: 1, chapterSeen: 1, opened: {}, picked: {},
                 bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {}, poor: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
@@ -2397,8 +2668,10 @@
                 researched: {}, strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
                 farms: [], factories: [], stores: [], pricesBefore: {}, prices: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0, k: 0 },
-                keep: {}, sellAt: null, traded: { sold: 0, got: 0, spent: 0 }, chargers: [],
-                offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, missed: 0, broken: 0, got: 0, fines: 0 },
+                keep: {}, sellAt: null, traded: { sold: 0, goods: 0, got: 0, spent: 0 }, chargers: [],
+                goods: {}, made: {}, goodsWant: Object.fromEntries(GOOD_IDS.map((id) => [id, CONFIG.goodsStart])), goodsSold: { count: 0, got: 0 },
+                machines: Object.fromEntries(CONFIG.machines.map((id) => [id, { queue: [], from: 0, doneAt: 0, waits: false }])), batches: 0, reserve: {}, sellGoodsAt: null,
+                offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
@@ -2419,11 +2692,11 @@
 
         /**
          * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the crows,
-         * the drones, the market (with the Auto Trader after each round), the weather, a sickness that spreads and modified crops
-         * that fail do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
+         * the drones, the market (with the Auto Trader after each round), the weather, a sickness that spreads, modified crops
+         * that fail and the machines (one time for each batch) do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
          * how fast the crops grow, so they all take turns in the order they happen. A crow lands (or a mole comes up) before anything else
          * happens (that only says where it is, or that it was kept away), and eats the crop at its time like the others. At the
-         * same moment the drones go first, then the crow, the market, the weather, the sickness and the failures.
+         * same moment the drones go first, then the crow, the market, the weather, the sickness, the failures and the machines.
          */
         function advance(s, to) {
             for (;;) {
@@ -2433,7 +2706,9 @@
                 const weatherAt = s.weatherAt <= Math.min(to, s.lastAction + CONFIG.weatherAwayMs) ? s.weatherAt : Infinity;
                 const sickAt = s.sickAt > 0 && s.sickAt <= Math.min(to, s.lastAction + CONFIG.sickAwayMs) ? s.sickAt : Infinity;
                 const failsAt = s.failsAt > 0 && s.failsAt <= to ? s.failsAt : Infinity; // also away, as there's only one for each seed planted
-                const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt);
+                const machine = nextMachine(s, to);
+                const madeAt = machine === null ? Infinity : s.machines[machine].doneAt;
+                const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt, madeAt);
                 pestBy(s, next === Infinity ? to : next);
                 const pest = s.crow ?? s.mole;
                 const pestAt = pest && pest.until <= to ? pest.until : Infinity;
@@ -2454,8 +2729,10 @@
                     weatherTurn(s);
                 } else if (sickAt === at) {
                     spread(s);
-                } else {
+                } else if (failsAt === at) {
                     failBy(s);
+                } else {
+                    finishBatch(s, machine);
                 }
             }
             s.time = Math.max(s.time, to);
@@ -2465,7 +2742,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -2486,6 +2763,7 @@
             if (s.weatherAt <= s.time) weatherTurn(s); // and so did the weather
             if (s.sickAt > 0 && s.sickAt <= s.time) s.sickAt = s.time + CONFIG.sickSpreadMs; // and a sickness
             s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and a new shift starts
+            unload(s); // a sale, a contract or a batch in the queue may have made room in the pantry
             s.lastAction = s.time;
             if (isTap) s.tapTime = tapTime;
             return result;
@@ -2523,7 +2801,8 @@
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
-            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, poor, cantFertilise, hotCrop, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
+            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
+            isGood, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
         };
     };

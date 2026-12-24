@@ -14,7 +14,7 @@
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
-// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, Silo, Barn,
+// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, Silo, Barn, Goods,
 // Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
@@ -69,6 +69,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="silo" data-farm-hint="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
                     <!-- The seeds, the fertiliser and the sprinklers and scarecrows not put down, which buying stops at (see "The barn" in farmRules.js) -->
                     <button type="button" class="farm-tile" data-farm-open="barn" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('redBarn') ?> Barn <span class="farm-tile-count" data-farm-barn-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-barn-fill></span></span></button>
+                    <!-- Once there's a mill, a press or a kitchen (renderGoods() in farm.js). It shows how full the pantry is -->
+                    <button type="button" class="farm-tile" data-farm-open="goods" data-farm-hint="goods" data-farm-goods-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('pantry') ?> Goods <span class="farm-tile-count" data-farm-goods-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-goods-fill></span></span></button>
                     <button type="button" class="farm-tile" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('market') ?> Market</button>
                     <!-- Once the Truck is unlocked under Progress (renderContracts() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts</button>
@@ -428,13 +430,14 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                                 % of its usual price
                             </label>
                             <p>
-                                It looks once a minute, and stops when the price falls under this.
+                                It looks once a minute, and stops when the price falls under this. It leaves as many as you <strong>Keep</strong>.
                                 <span data-farm-trader-next></span>
                             </p>
                         </section>
                     </div>
                 </div>
                 <div class="farm-window-foot">
+                    <p class="farm-silo-kept" data-farm-silo-kept hidden></p>
                     <button type="button" class="casino-btn casino-btn-primary" data-farm-sell-all data-farm-hint="sell" disabled>Sell all</button>
                 </div>
             </div>
@@ -484,6 +487,71 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <p data-farm-barn-text></p>
                     </div>
                     <div class="farm-throws" role="group" aria-label="Throw out" data-farm-barn-throws><strong aria-hidden="true">Throw out</strong></div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- The mill, the press and the kitchen, and the pantry with what they made (see "Goods" in farm.js). A farm kitchen inside: a copper hood
+             instead of the awning, the machines on the worktop, which are its tabs, and under it the cupboards with the queue as
+             tickets on a rail and the recipes as cards. The look is "Goods" in farm.css -->
+        <dialog class="farm-window farm-goods" data-farm-popup="goods" aria-labelledby="farm-goods-title">
+            <div class="farm-hood" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-goods-title">Goods</h2>
+                    <p class="farm-coins"><span data-farm-goods-coins>0</span> <span class="farm-coins-unit" data-farm-goods-coins-unit>coins</span></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-worktop" role="tablist" aria-label="Goods" data-farm-goods-tabs>
+                    <?php foreach ([...HBHUB_FARM_MACHINES, 'pantry'] as $n => $id): ?>
+                        <button type="button" class="farm-machine" role="tab" id="farm-goods-tab-<?= $id ?>" aria-controls="farm-goods-<?= $id ?>" aria-selected="<?= $n ? 'false' : 'true' ?>"<?= $n ? ' tabindex="-1"' : '' ?> data-farm-goods-tab="<?= $id ?>">
+                            <?= hbHubFarmIcon($id) ?>
+                            <span class="farm-machine-name"><?= $id === 'pantry' ? 'Pantry' : HBHUB_FARM_SHOP[$id]['name'] ?></span>
+                            <span class="farm-machine-doing" data-farm-goods-doing-<?= $id ?>></span>
+                            <span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-goods-part-<?= $id ?>></span></span>
+                        </button>
+                    <?php endforeach ?>
+                </div>
+                <div class="farm-window-scroll" data-farm-goods-scroll>
+                    <?php foreach (HBHUB_FARM_MACHINES as $n => $id): ?>
+                        <section id="farm-goods-<?= $id ?>" role="tabpanel" aria-labelledby="farm-goods-tab-<?= $id ?>"<?= $n ? ' hidden' : '' ?>>
+                            <div class="farm-goods-none" data-farm-goods-none-<?= $id ?>>
+                                <p data-farm-goods-why-<?= $id ?>></p>
+                                <button type="button" class="casino-btn casino-btn-primary" data-farm-goods-unlock="<?= $id ?>">Open Progress</button>
+                            </div>
+                            <div data-farm-goods-work-<?= $id ?>>
+                                <h3>Queue <span class="farm-goods-room" data-farm-goods-room-<?= $id ?>></span></h3>
+                                <p class="farm-goods-full" data-farm-goods-full-<?= $id ?> hidden>The pantry is full, so the <?= HBHUB_FARM_SHOP[$id]['name'] ?> waits with what it made. Sell some goods, or get a bigger pantry under Progress.</p>
+                                <ol class="farm-tickets" data-farm-goods-queue-<?= $id ?>></ol>
+                                <p class="farm-goods-idle" data-farm-goods-idle-<?= $id ?>>Nothing to do. Choose a recipe, and it goes on by itself until the queue is empty, also while the game is closed.</p>
+                                <h3>Recipes</h3>
+                                <ul class="farm-recipes" data-farm-goods-recipes-<?= $id ?>></ul>
+                            </div>
+                        </section>
+                    <?php endforeach ?>
+                    <section id="farm-goods-pantry" role="tabpanel" aria-labelledby="farm-goods-tab-pantry" hidden>
+                        <p>Everything your machines make is kept here. The shops pay less for a good the more of it you sell, and more again as time goes by, so sell a bit of each.</p>
+                        <p class="farm-goods-full" data-farm-goods-full-pantry hidden>The pantry is full. Your machines wait until there is room.</p>
+                        <p class="farm-goods-idle" data-farm-goods-empty>The shelves are empty.</p>
+                        <ul class="farm-good-shelves" data-farm-goods-jars></ul>
+                        <!-- As in the Silo, but for the goods (see "The Auto Trader" in farm.js) -->
+                        <section class="farm-trader" aria-labelledby="farm-goods-sell-title" data-farm-goods-auto-sell hidden>
+                            <?= hbHubFarmIcon('trader') ?>
+                            <h3 id="farm-goods-sell-title">Auto sell</h3>
+                            <label><input type="checkbox" data-farm-goods-trader-selling> Sell goods by itself</label>
+                            <label>
+                                Sell a good when it pays at least
+                                <input type="number" class="casino-input" min="0" max="<?= HBHUB_FARM_TRADER_PERCENT_MOST ?>" step="5" inputmode="numeric" data-farm-goods-trader-sell-at>
+                                % of its usual price
+                            </label>
+                            <p>
+                                It looks once a minute, and stops when the price falls under this. It leaves as many as you <strong>Keep</strong>.
+                                <span data-farm-goods-trader-next></span>
+                            </p>
+                        </section>
+                    </section>
                 </div>
             </div>
         </dialog>
@@ -614,11 +682,11 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
                 </div>
                 <p>
-                    The factories order crops from you here, and pay at least <?= intdiv(HBHUB_FARM_CONTRACT_PAY, 10) ?>% of their
+                    The factories order crops from you here, and goods once you can make some, and pay at least <?= intdiv(HBHUB_FARM_CONTRACT_PAY, 10) ?>% of their
                     usual price for them, whatever the market pays. Choose one of <?= HBHUB_FARM_CONTRACT_OFFERS ?> contracts. You get
                     <?= intdiv(HBHUB_FARM_CONTRACT_UPFRONT, 10) ?>% of the money upfront, and the rest once all of it is
-                    in. What your silo has for it goes in right away, and so does what you and your drones harvest for it, also
-                    when the silo is full.
+                    in. What your silo or pantry has for it goes in right away, also what you keep back, and so does what you and your
+                    drones harvest and your machines make for it, also when there is no more room.
                 </p>
                 <p>
                     You have one contract at a time, for <?= HBHUB_FARM_CONTRACT_ROUNDS ?> minutes or more. Breaking it costs a fine of

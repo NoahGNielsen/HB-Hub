@@ -20,10 +20,10 @@
 //                                  pixels) with no buttons over it. The camera's middle is the middle of that, not of the canvas
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
-//   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'lab' (once it's bought), 'station' (the
+//   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'station' (the
 //                                  loading station or its truck, once the truck is bought) or null
 //   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station beside it once the truck
-//                                  is bought, and the DNA Lab behind it (not on a small canvas). glide: moves there instead of
+//                                  is bought, and the DNA Lab behind it (not on a small canvas). The mill, the press and the kitchen are beside the patch, where there's room for them already. glide: moves there instead of
 //                                  jumping. isWhole: all of a big patch, however small that makes it
 //   zoom(factor, x, y, glide), pan(x, y)      moves the camera, zooming around that point
 //   lookAt(tile)                   android view over that tile
@@ -107,6 +107,7 @@
         sick: '#8e44ad', sickDark: '#5b2a73', sickLight: '#c9a2dc', sickTint: 'rgba(74, 44, 62, 0.62)',
         wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop (and one that's dying of Purge Powder, more and more), and the label on a stick by a modified one
         road: '#8a7c68', roadEdge: '#5f5747', roadRut: '#75684f', dust: 'rgba(196, 180, 150, 0.5)', concrete: '#9aa1a8', concreteEdge: '#747b83',
+        plaster: '#e6e2d6', plasterDark: '#c5c0b0', plasterEdge: '#b3ad9b', barnLight: '#cf6350', brick: '#c9694a', brickDark: '#a5492f', brickEdge: 'rgba(90, 34, 20, 0.4)', doorGreen: '#3f6b4a', smoke: 'rgba(236, 238, 240, 0.6)', // the mill, the press and the kitchen
         cabDark: '#c4520e', // the truck's side, as light is its front
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
         mole: '#77646e', moleDark: '#4d3f48', moleLight: '#9a8690', moleSkin: '#f0a3ad', mound: '#7a5534', moundDark: '#543820',
@@ -118,6 +119,9 @@
         squash: ['#f0953a', '#c26a1d'], corn: ['#ffe066', '#dcae2c'], tomato: ['#ee4534', '#b92a20'],
         lettuce: ['#a6e06a', '#6fae3f'], onion: ['#f2e3c2', '#c9a56a'], cabbage: ['#9fd8c0', '#62a58a'], peanut: ['#d8a866', '#a3743a'], chili: ['#ff5a2a', '#c23410'],
         pumpkin: ['#f57c1f', '#c4520e'], moonmelon: ['#cfe6fb', '#4c74b4'],
+        // And the goods, for the sacks, bottles and boxes of them in a truck
+        flour: ['#f4efe2', '#c9bfa6'], cornmeal: ['#f3d774', '#c9a53c'], oil: ['#f0c53a', '#b98a1c'], juice: ['#ee4534', '#a5281d'], bread: ['#d99a52', '#9c6429'],
+        crisps: ['#f2c94c', '#d9542b'], soup: ['#e98a3a', '#8794a4'], pie: ['#e0a04c', '#a5652a'],
     };
     const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
         waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6', purge: '#e3d33b',
@@ -184,6 +188,13 @@
     // The DNA Lab: the column and row of its middle, half as wide and as high as its round house, and its glass tower with the DNA
     // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is
     const LAB = { at: [-2.25, -2.25], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
+    // The player's own machines (HBHUB_FARM_MACHINES), behind the fence on the patch's left side, where they can stay when it grows: the column
+    // and row of the middle of each. In world pixels: half the width of the mill's tower at its foot and top, how high it is, and how high up
+    // and how long its sails are. How high the press' barrel, its plate (down and up) and its beam are. In tiles: half the kitchen's
+    // size, and in pixels its walls and its roof over them
+    const MILL = { at: [-2.85, -0.1], wide: [29, 19], high: 86, hub: 84, sail: 50, turnMs: 1100 };
+    const PRESS = { at: [-2.45, 1.85], barrel: 24, plate: [25, 42], beam: 62, pressMs: 2600 };
+    const KITCHEN = { at: [-2.4, 3.8], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
     const ONE_PLANT = ['squash', 'pumpkin', 'moonmelon']; // the crops with one big plant on a tile, instead of four
 
     /** The small shapes everything is made of, on that canvas. */
@@ -649,6 +660,175 @@
         b.shape(side, at(right, back, low), at(right, front, low), at(right, front, high), at(right, back, high));
         b.shape(face, at(left, front, low), at(right, front, low), at(right, front, high), at(left, front, high));
         b.shape(top, at(left, back, high), at(right, back, high), at(right, front, high), at(left, front, high));
+    }
+
+    /** A point beside a building's middle, in tiles, and that high up. */
+    const beside = (col, row, up = 0) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
+
+    /** The mill's tower without its sails (paintSails()), as its icon in icons.svg: white stone, a red cap, and a door and a window to the farm. */
+    function paintMill(ctx) {
+        const b = pen(ctx);
+        const { wall, drum } = roundPen(b);
+        const { wide: [foot, neck], high } = MILL;
+        const halfAt = (up) => foot + (neck - foot) * up / high;
+        const on = (angle, up) => [Math.cos(angle) * halfAt(up), Math.sin(angle) * halfAt(up) * 0.5 - up];
+        b.blob(7, 5, foot + 15, (foot + 15) * 0.5, COLOURS.shadow);
+        drum([-2, foot + 6], [3, foot + 5], [COLOURS.concreteEdge, COLOURS.concreteEdge, COLOURS.concrete]);
+        drum([3, halfAt(3)], [high, neck], [COLOURS.plaster, COLOURS.plasterDark, COLOURS.plasterDark]);
+        for (const [angle, up] of [[2.5, 20], [1.9, 33], [2.7, 47], [2.1, 62], [1.2, 40], [0.7, 58], [0.5, 27], [2.85, 70]]) b.line(COLOURS.plasterEdge, 1.6, on(angle, up), on(angle - 0.24, up));
+        // The door, with a sack of flour beside it
+        wall(COLOURS.woodDark, [3, halfAt(3)], [28, halfAt(28)], 0.72, 1.32);
+        wall(COLOURS.wood, [3, halfAt(3)], [25, halfAt(25)], 0.79, 1.25);
+        b.line(COLOURS.woodDark, 1.4, on(1.02, 4), on(1.02, 25));
+        wall(COLOURS.visor, [46, halfAt(46)], [58, halfAt(58)], 1.45, 1.85);
+        wall(COLOURS.water, [47.5, halfAt(47.5)], [56.5, halfAt(56.5)], 1.51, 1.79);
+        for (const [x, y] of [[-9, 24], [1, 27]]) {
+            b.blob(x, y, 7, 3.4, COLOURS.shadow);
+            b.box(FRUIT.flour[1], x - 5.5, y - 14, 11, 14.5, 4);
+            b.box(FRUIT.flour[0], x - 5.5, y - 14, 8, 14, 4);
+            b.line(COLOURS.woodDark, 1.4, [x - 3, y - 11.5], [x + 3.5, y - 11.5]);
+        }
+        // The cap
+        drum([high - 3, neck + 3.5], [high + 2, neck + 3.5], [COLOURS.barn, COLOURS.barnDark, COLOURS.barnDark]);
+        ctx.beginPath();
+        ctx.ellipse(0, -high - 2, neck + 1.5, (neck + 1.5) * 0.5, 0, 0, Math.PI);
+        ctx.ellipse(0, -high - 2, neck + 1.5, neck + 3, 0, Math.PI, Math.PI * 2);
+        ctx.fillStyle = COLOURS.barn;
+        ctx.fill();
+        b.bend(COLOURS.barnLight, 4, [-neck + 5, -high - 8], [-neck + 7, -high - 17], [-3, -high - 19]);
+    }
+
+    /** The four sails on the side to the farm, turned that far. They stand along the rows, so they're narrower than they're high. */
+    function paintSails(p, turn) {
+        const at = (angle, out, aside) => {
+            const [along, up] = [Math.cos(angle) * out - Math.sin(angle) * aside, Math.sin(angle) * out + Math.cos(angle) * aside];
+            return [16 - along * 0.72, 9 + along * 0.36 - up * 0.87 - MILL.hub];
+        };
+        p.line(COLOURS.metalDark, 6, [6, 4 - MILL.hub], [16, 9 - MILL.hub]);
+        for (let n = 0; n < 4; n++) {
+            const angle = turn + n * Math.PI / 2;
+            const [inner, outer, wide] = [12, MILL.sail, 13];
+            p.shape(COLOURS.android, at(angle, inner, 1), at(angle, outer, 1), at(angle, outer, wide), at(angle, inner, wide));
+            for (let out = inner; out <= outer; out += (outer - inner) / 4) p.line(COLOURS.woodLight, 1.3, at(angle, out, 0), at(angle, out, wide));
+            for (const aside of [wide / 2, wide]) p.line(COLOURS.woodLight, 1.3, at(angle, inner, aside), at(angle, outer, aside));
+            p.line(COLOURS.woodDark, 3, at(angle, 0, 0), at(angle, outer + 1, 0));
+        }
+        p.blob(...at(0, 0, 0), 4.6, 5, COLOURS.cabDark);
+        p.blob(...at(0, 0.6, 0.6), 3.4, 3.8, COLOURS.light);
+    }
+
+    /** The press without the part that moves (paintPlate()): an open shed behind it, and in front a frame of beams over a barrel with a tub under its tap. */
+    function paintPress(ctx) {
+        const b = pen(ctx);
+        const { drum, wall } = roundPen(b);
+        const at = beside;
+        b.shape(COLOURS.shadow, at(-0.68, -0.72), at(0.78, -0.72), at(0.78, 0.86), at(-0.68, 0.86));
+        paintBlock(b, [-0.64, 0.64], [-0.66, 0.74], [-2, 3], [COLOURS.concrete, COLOURS.concreteEdge, COLOURS.concreteEdge]);
+        // The shed: boards at the back, two posts in front and a roof that falls to the farm's side
+        paintBlock(b, [-0.58, 0.5], [-0.62, -0.5], [3, 66], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
+        for (const col of [-0.36, -0.14, 0.08, 0.3]) b.line(COLOURS.woodDark, 1.3, at(col, -0.5, 4), at(col, -0.5, 64));
+        for (const [col, fruit] of [[-0.42, 'peanut'], [-0.1, 'tomato']]) { // crates of what it presses
+            paintBlock(b, [col, col + 0.26], [-0.44, -0.2], [3, 15], [COLOURS.woodDark, COLOURS.woodLight, COLOURS.wood]);
+            for (const [c, w] of [[0.06, -0.38], [0.18, -0.38], [0.12, -0.32], [0.07, -0.26], [0.19, -0.26]]) b.blob(...at(col + c, w, 16.5), 4, 3.4, FRUIT[fruit][c > 0.1 ? 0 : 1]);
+        }
+        b.shape(COLOURS.barnDark, at(-0.7, -0.1, 62), at(0.62, -0.1, 62), at(0.62, -0.1, 66), at(-0.7, -0.1, 66));
+        b.shape(COLOURS.barnDark, at(0.62, -0.78, 78), at(0.62, -0.1, 62), at(0.62, -0.1, 66), at(0.62, -0.78, 82));
+        b.shape(COLOURS.barn, at(-0.7, -0.78, 82), at(0.62, -0.78, 82), at(0.62, -0.1, 66), at(-0.7, -0.1, 66));
+        for (const col of [-0.44, -0.18, 0.08, 0.34]) b.line(COLOURS.barnDark, 1.4, at(col, -0.78, 82), at(col, -0.1, 66));
+        // The barrel, with the staves and bands of its icon, and what comes out of it
+        const [x, y] = at(0.02, 0.3, 3);
+        ctx.save();
+        ctx.translate(x, y);
+        drum([0, 25], [4, 25], [COLOURS.metal, COLOURS.metalDark, COLOURS.metalDark]);
+        drum([4, 20], [PRESS.barrel, 20], [COLOURS.woodLight, COLOURS.wood, COLOURS.wiltedDark]);
+        for (let n = 1; n < 8; n++) {
+            const angle = Math.PI * n / 8;
+            b.line(COLOURS.woodDark, 1.2, [Math.cos(angle) * 20, Math.sin(angle) * 10 - 4], [Math.cos(angle) * 20, Math.sin(angle) * 10 - PRESS.barrel]);
+        }
+        for (const up of [7, 18]) wall(COLOURS.metalDark, [up, 20.5], [up + 2.4, 20.5]);
+        b.line(COLOURS.metalDark, 4, [8, 11], [15, 14]);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(x + 20, y + 21);
+        drum([-2, 8], [7, 9], [COLOURS.metal, COLOURS.metalDark, COLOURS.metalDark]);
+        b.blob(0, -7, 7.4, 3.6, FRUIT.oil[0]);
+        ctx.restore();
+    }
+
+    /** The part of the press that moves, over the barrel: the plate on its screw, that far down (0 to 1), in its frame. */
+    function paintPlate(p, down) {
+        const [x, y] = beside(0.02, 0.3, 3);
+        const [low, high] = PRESS.plate;
+        const up = high - (high - low) * down;
+        const { beam } = PRESS;
+        for (const side of [-1, 1]) p.line(COLOURS.wood, 6, [x + side * 28, y + 1], [x + side * 28, y - beam]);
+        p.line(COLOURS.metalDark, 5.5, [x, y - up], [x, y - up - 38]);
+        for (let n = 0; n < 6; n++) p.line(COLOURS.metal, 1.4, [x - 2.4, y - up - 7 - n * 5.5], [x + 2.4, y - up - 9 - n * 5.5]);
+        p.blob(x, y - up + 3, 17.5, 8.7, COLOURS.metalDark);
+        p.blob(x, y - up, 17.5, 8.7, COLOURS.metal);
+        p.line(COLOURS.woodDark, 9, [x - 31, y - beam + 1.5], [x + 31, y - beam + 1.5]);
+        p.line(COLOURS.woodLight, 6.5, [x - 31, y - beam], [x + 31, y - beam]);
+        // The handle, which turns as it goes down
+        const turn = Math.cos(down * Math.PI * 3) * 15;
+        p.line(COLOURS.light, 4.5, [x - turn, y - up - 38 - Math.abs(turn) * 0.1], [x + turn, y - up - 38 + Math.abs(turn) * 0.1]);
+    }
+
+    /** The kitchen's windows, [the wall it's on, from, to] along it in tiles: the farm's side ('side') and the front with the door. */
+    const KITCHEN_WINDOWS = [['side', -0.5, -0.12], ['side', 0.16, 0.54], ['front', -0.5, -0.14]];
+    const kitchenWindow = ([wall, from, to], [low, high] = [15, 30]) => {
+        const at = (along, up) => (wall === 'side' ? beside(KITCHEN.half[0], along, up) : beside(along, KITCHEN.half[1], up));
+        return [at(from, low), at(to, low), at(to, high), at(from, high)];
+    };
+
+    /** The kitchen, as its icon in icons.svg: a brick house with a slate roof, a green door in its front and a chimney. */
+    function paintKitchen(ctx) {
+        const b = pen(ctx);
+        const at = beside;
+        const { half: [wide, long], high, roof, chimney: [chimneyCol, chimneyRow], top } = KITCHEN;
+        b.shape(COLOURS.shadow, at(-wide, -long, -3), at(wide + 0.16, -long, -3), at(wide + 0.16, long + 0.16, -3), at(-wide, long + 0.16, -3));
+        b.shape(COLOURS.brickDark, at(wide, -long), at(wide, long), at(wide, long, high), at(wide, -long, high));
+        b.shape(COLOURS.brick, at(-wide, long), at(wide, long), at(wide, long, high), at(0, long, high + roof), at(-wide, long, high));
+        for (let up = 6; up < high; up += 6) { // the bricks
+            b.line(COLOURS.brickEdge, 0.9, at(-wide, long, up), at(wide, long, up), at(wide, -long, up));
+            for (let n = 0; n < 5; n++) {
+                const along = -0.6 + n * 0.28 + (up % 12 ? 0.14 : 0);
+                b.line(COLOURS.brickEdge, 0.9, at(along, long, up), at(along, long, up - 6));
+                b.line(COLOURS.brickEdge, 0.9, at(wide, along, up), at(wide, along, up - 6));
+            }
+        }
+        // The door, with a step, and the windows with their sills
+        b.shape(COLOURS.concrete, at(0.08, long + 0.12), at(0.48, long + 0.12), at(0.48, long), at(0.08, long));
+        b.shape(COLOURS.plaster, at(0.08, long), at(0.48, long), at(0.48, long, 31), at(0.08, long, 31));
+        b.shape(COLOURS.doorGreen, at(0.12, long), at(0.44, long), at(0.44, long, 28.5), at(0.12, long, 28.5));
+        b.blob(...at(0.38, long, 14), 1.5, 1.5, COLOURS.golden);
+        for (const one of KITCHEN_WINDOWS) {
+            const [wall, from, to] = one;
+            b.shape(COLOURS.plaster, ...kitchenWindow([wall, from - 0.05, to + 0.05], [12.5, 32]));
+            b.shape(COLOURS.visor, ...kitchenWindow(one));
+        }
+        paintPanes(b);
+        // The roof, and the chimney through the side to the farm
+        const [out, over] = [wide + 0.1, long + 0.1];
+        b.shape(COLOURS.roof, at(-out, -over, high - 4), at(-out, over, high - 4), at(0, over, high + roof + 2), at(0, -over, high + roof + 2));
+        b.shape(COLOURS.brick, at(-wide * 0.93, long, high - 1), at(wide * 0.93, long, high - 1), at(0, long, high + roof - 4));
+        b.blob(...at(0, long, high + 9), 4.6, 5.4, COLOURS.plaster);
+        b.blob(...at(0, long, high + 9), 3, 3.7, COLOURS.visor);
+        b.shape(COLOURS.roofLight, at(out, -over, high - 4), at(out, over, high - 4), at(0, over, high + roof + 2), at(0, -over, high + roof + 2));
+        for (const part of [0.25, 0.5, 0.75]) b.line(COLOURS.roof, 1.2, at(out * part, -over, high + roof + 2 - (roof + 6) * part), at(out * part, over, high + roof + 2 - (roof + 6) * part));
+        const thick = 0.13;
+        paintBlock(b, [chimneyCol - thick, chimneyCol + thick], [chimneyRow - thick, chimneyRow + thick], [high + roof * 0.4, top - 4], [COLOURS.brick, COLOURS.brick, COLOURS.brickDark]);
+        paintBlock(b, [chimneyCol - thick - 0.04, chimneyCol + thick + 0.04], [chimneyRow - thick - 0.04, chimneyRow + thick + 0.04], [top - 5, top], [COLOURS.plaster, COLOURS.plaster, COLOURS.plasterDark]);
+        b.shape(COLOURS.visor, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([c, w]) => at(chimneyCol + c * 0.09, chimneyRow + w * 0.09, top)));
+    }
+
+    /** The bars across its windows, over the light in them too. */
+    function paintPanes(p) {
+        for (const one of KITCHEN_WINDOWS) {
+            const [low, right, high, left] = kitchenWindow(one);
+            const half = (from, to) => [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+            p.line(COLOURS.plaster, 1.5, half(low, right), half(left, high));
+            p.line(COLOURS.plaster, 1.5, half(low, left), half(right, high));
+        }
     }
 
     /** The truck, with its middle at 0, 0, driving down to the left: an open wooden bed at the back and an orange cab (paintCab()), as its icon in icons.svg. */
@@ -1516,6 +1696,52 @@
             ground.restore();
         }
 
+        const MACHINES = { mill: [MILL, paintMill], press: [PRESS, paintPress], kitchen: [KITCHEN, paintKitchen] };
+
+        /** The player's own machines that are bought, without what moves in them (drawMachines()). */
+        function drawMachineHouses(s) {
+            for (const [id, [{ at }, paint]] of Object.entries(MACHINES)) {
+                if (!R.has(s, id)) continue;
+                ground.save();
+                ground.translate(...place(...at));
+                paint(ground);
+                ground.restore();
+            }
+        }
+
+        const isMaking = (s, id) => s.machines[id].doneAt > 0 && !s.machines[id].waits;
+
+        /**
+         * What moves while they make something: the mill's sails, the press' plate, and the kitchen's smoke and the light in its
+         * windows. They stand still when there's nothing to do, and with still.
+         */
+        function drawMachines(s, now, still) {
+            for (const [id, [{ at }]] of Object.entries(MACHINES)) {
+                if (!R.has(s, id)) continue;
+                const [x, y] = place(...at);
+                if (x + 120 < sight[0] || x - 120 > sight[2] || y + 60 < sight[1] || y - 200 > sight[3]) continue;
+                const isOn = isMaking(s, id);
+                const moves = isOn && !still;
+                ctx.save();
+                ctx.translate(x, y);
+                if (id === 'mill') paintSails(p, moves ? now / MILL.turnMs % (Math.PI * 2) : 0.5);
+                if (id === 'press') paintPlate(p, moves ? 0.5 - 0.5 * Math.cos(now / PRESS.pressMs * Math.PI * 2) : isOn ? 0.8 : 0);
+                if (id === 'kitchen' && isOn) {
+                    for (const one of KITCHEN_WINDOWS) p.shape(COLOURS.golden, ...kitchenWindow(one));
+                    paintPanes(p);
+                    const [smokeX, smokeY] = beside(...KITCHEN.chimney, KITCHEN.top);
+                    const puffs = isDrone() || isPlain() ? 0 : 6;
+                    for (let n = 0; n < puffs; n++) {
+                        const part = still ? (n + 0.5) / puffs : (now / 4200 + n / puffs) % 1;
+                        ctx.globalAlpha = Math.min(1, part * 6) * (1 - part);
+                        p.blob(smokeX + part * part * 26 + Math.sin(part * 7 + n) * 3, smokeY - part * 56, 4.5 + part * 11, 4 + part * 9, COLOURS.smoke);
+                    }
+                    ctx.globalAlpha = 1;
+                }
+                ctx.restore();
+            }
+        }
+
         /**
          * The silos and where they stand, [{x, y, ...one of SILOS}]: the one from the start, a giant one for every
          * SILOS_PER_GIANT bigger silos that are bought, and a small one for each of the rest. They go away from the picture's
@@ -1690,7 +1916,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !tile.tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), R.has(s, 'lab'), s.chargers.join('.'), isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), R.has(s, 'lab'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -1708,10 +1934,11 @@
             ground.lineCap = 'round';
             ground.lineJoin = 'round';
             if (!isPlain()) drawMeadow(cols, rows);
-            drawTree(-2.9, 0.1, 1.05);
+            if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // where the mill's sails turn
             drawTree(0.3, -3, 1.15);
             if (!R.has(s, 'lab')) drawTree(-1.9, -1.8, 0.9); // the lab is built where it stood
             drawLab(s);
+            drawMachineHouses(s);
             drawTree(cols - 0.9, -5, 1); // behind the silos and the loading station, on the far side of the road
             drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
             drawBarn(s);
@@ -2912,6 +3139,13 @@
                 const isOnLab = isOnHouse || (Math.abs(aside - tower.at[0]) <= tower.wide + 3 && up >= top && up <= tower.high - tower.at[1] + tower.wide / 2);
                 if (isOnLab) return 'lab';
             }
+            const isOver = (id, across, along, high) => {
+                const [col, row] = MACHINES[id][0].at;
+                return R.has(s, id) > 0 && isOnBlock(point, around(col, across), around(row, along), high);
+            };
+            if (isOver('kitchen', ...KITCHEN.half, KITCHEN.high + KITCHEN.roof * 0.6)) return 'kitchen';
+            if (isOver('press', 0.64, 0.7, 70)) return 'press';
+            if (isOver('mill', 0.36, 0.36, MILL.high + 16)) return 'mill';
             return null;
         }
 
@@ -3076,6 +3310,13 @@
                 const [x, y] = place(...LAB.at);
                 lamps.push([x + 12, y - 8, 125, 0.8], [x + LAB.tower.at[0], y - (LAB.tower.glass[0] + LAB.tower.glass[1]) / 2, 80, 0.8]);
             }
+            for (const [id, [{ at }]] of Object.entries(MACHINES)) {
+                if (!R.has(s, id)) continue;
+                const [x, y] = place(...at);
+                const bright = isMaking(s, id) ? 0.85 : 0.4;
+                if (id === 'kitchen') for (const one of KITCHEN_WINDOWS) lamps.push([x + kitchenWindow(one)[0][0], y + kitchenWindow(one)[0][1] - 8, 62, bright]);
+                else lamps.push([x + 8, y - 26, id === 'mill' ? 95 : 90, bright]);
+            }
             for (const [x, y] of chargerPlaces(s)) lamps.push([x + 17, y - 20, 55, 0.6]);
             if (R.has(s, 'truck')) {
                 const [x, y] = place(cols + ROAD.aside, SILO_ROW);
@@ -3234,6 +3475,7 @@
             flyDrones(s, now, still);
             titans = new Set();
             drawSiloLevels(s);
+            drawMachines(s, now, still);
             driveTrucks(s, now, still, covered);
             if (plan) { // without the drones and the android, as they'd be in the way
                 drawStation(s, now, still);

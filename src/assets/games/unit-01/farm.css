@@ -1099,7 +1099,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Silo, the Barn and the Market have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Silo, the Barn, the Market and Goods have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -1492,6 +1492,7 @@
 :is(.farm-chapters li, .farm-tree-chapter):nth-child(4) { --soil: #5c3a34; }
 :is(.farm-chapters li, .farm-tree-chapter):nth-child(5) { --soil: #4a3a39; }
 :is(.farm-chapters li, .farm-tree-chapter):nth-child(6) { --soil: #363439; }
+:is(.farm-chapters li, .farm-tree-chapter):nth-child(7) { --soil: #2c2d33; }
 
 .farm-turf {
   height: var(--farm-turf);
@@ -3327,6 +3328,44 @@ button.farm-bay:hover {
   font-size: 0.75rem;
 }
 
+/* How many of a crop or a good the player keeps back from being sold: under a crop's name in the Silo, and on a good's shelf in the pantry */
+.farm-reserve {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.farm-plate .farm-reserve {
+  grid-column: 2 / -1;
+}
+
+.farm-reserve input {
+  width: 6em;
+  min-height: 32px;
+  padding: 3px 8px;
+  box-sizing: border-box;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-plate .farm-reserve input {
+  --background: #101820;
+  border-color: #6e7a88;
+}
+
+.farm-plate .farm-reserve input:focus {
+  border-color: var(--text);
+}
+
+.farm-plate-sell:disabled {
+  background: #38434f;
+  box-shadow: none;
+  color: #c3ccd6;
+  cursor: not-allowed;
+}
+
 /* The Auto Trader: white with an orange edge, as the android and the loading station */
 .farm-trader {
   --text: #1b2530;
@@ -3770,6 +3809,476 @@ button.farm-bay:hover {
   box-shadow: none;
   color: rgba(255, 244, 224, 0.6);
   cursor: not-allowed;
+}
+
+/* Goods: a farm kitchen. A copper hood with what hangs under it over a tiled wall, the machines on a wooden worktop, which are the tabs, and
+   under it the green cupboards. In them are the queue, as order tickets on a steel rail, the recipes on cards, and the pantry's shelves */
+.farm-goods {
+  --farm-hood: var(--farm-awning-height, 66px);
+  --farm-rail: 48px; /* what hangs under the hood */
+  --farm-ink: #33261a; /* the text on the tiles, the worktop and paper */
+  --farm-paper: #fbf3e0;
+  --farm-wood: #b98451;
+  --farm-key: linear-gradient(#fffaf0, #e2d2b2); /* the buttons that aren't orange */
+  --text: #f6f0e0;
+  --secondary: #38533f;
+  --background: rgba(51, 38, 26, 0.2); /* the bars */
+  --farm-growth: #4c8f2e;
+  min-height: var(--farm-window-most); /* so the window is as high in every tab */
+}
+
+.farm-hood {
+  height: var(--farm-hood);
+  margin: 0 calc(-1 * var(--farm-awning-out));
+  position: relative;
+  z-index: 1;
+  flex: none;
+  background: url("/assets/games/unit-01/kitchenHood.svg") 0 0 / 100% 100%;
+}
+
+/* The hood's edge, and the kitchen things in it */
+.farm-hood::before {
+  content: "";
+  height: 12px;
+  position: absolute;
+  inset: auto 0 -8px;
+  z-index: 1;
+  border-radius: 4px;
+  background: linear-gradient(rgba(255, 255, 255, 0.4), transparent 45%, rgba(0, 0, 0, 0.3)), linear-gradient(90deg, #8a4a24, #eab07a 38%, #8a4a24);
+}
+
+.farm-hood::after {
+  content: "";
+  height: var(--farm-rail);
+  position: absolute;
+  inset: 100% var(--farm-awning-out) auto;
+  margin-top: 3px;
+  background: url("/assets/games/unit-01/kitchenRail.svg") 0 0 / 380px var(--farm-rail) repeat-x;
+  pointer-events: none;
+}
+
+/* The wall's tiles are behind the head and the machines */
+.farm-goods .farm-window-body {
+  background:
+    linear-gradient(rgba(51, 38, 26, 0.28), transparent 46px),
+    linear-gradient(rgba(143, 122, 86, 0.3) 2px, transparent 0) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(143, 122, 86, 0.3) 2px, transparent 0) 0 0 / 44px 44px,
+    #efe2c6;
+}
+
+.farm-goods .farm-window-head {
+  padding-top: calc(var(--farm-rail) + 10px);
+  padding-bottom: 6px;
+  color: var(--farm-ink);
+}
+
+.farm-goods .farm-window-head :is(.farm-coins, .farm-window-close) {
+  color: inherit;
+}
+
+/* The worktop, with the machines standing on it */
+.farm-worktop {
+  padding: 0 24px 16px;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  background: linear-gradient(transparent calc(100% - 26px), #d3a06a 0 calc(100% - 20px), #b98451 0 calc(100% - 9px), #7a5230 0);
+  box-shadow: 0 6px 10px rgba(16, 26, 18, 0.35);
+}
+
+.farm-machine {
+  min-width: 0;
+  padding: 8px 10px 10px;
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 0 10px;
+  border: 2px solid rgba(143, 122, 86, 0.45);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  background: rgba(255, 252, 244, 0.7);
+  color: var(--farm-ink);
+  font: inherit;
+  text-align: left;
+  cursor: var(--farm-point);
+}
+
+.farm-machine:hover {
+  background: #fffdf7;
+}
+
+.farm-machine[aria-selected="true"] {
+  border-color: var(--accent);
+  background: #fffdf7;
+  box-shadow: inset 0 4px var(--accent);
+}
+
+.farm-machine .farm-icon {
+  width: 60px;
+  height: 60px;
+  grid-row: 1 / 4;
+}
+
+.farm-machine.is-locked .farm-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.farm-machine-name {
+  font-weight: 800;
+}
+
+.farm-machine-doing {
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.farm-machine.is-waiting .farm-machine-doing {
+  color: #a3260f;
+  font-weight: 700;
+}
+
+.farm-machine .farm-bar {
+  margin-top: 5px;
+}
+
+.farm-machine.is-locked .farm-bar {
+  visibility: hidden;
+}
+
+/* It shakes a bit while it works */
+.farm-machine.is-on .farm-icon {
+  animation: farm-machine-works 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes farm-machine-works {
+  from { transform: rotate(-1.5deg); }
+  to { transform: translateY(-1px) rotate(1.5deg); }
+}
+
+:root[data-effects="maxPerformance"] .farm-machine .farm-icon {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-machine.farm-machine .farm-icon {
+    animation: none;
+  }
+}
+
+/* The cupboards */
+.farm-goods .farm-window-scroll {
+  border-top: none;
+  background: linear-gradient(90deg, rgba(16, 26, 18, 0.28) 2px, transparent 0 calc(100% - 2px), rgba(16, 26, 18, 0.28) 0) 0 0 / 25% 100%, var(--secondary);
+}
+
+.farm-goods .farm-window-scroll h3 {
+  margin-top: 18px;
+}
+
+.farm-goods .farm-window-scroll :is(section, div) > h3:first-child {
+  margin-top: 0;
+}
+
+.farm-goods-room {
+  margin-left: 6px;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-goods-none {
+  padding: 12px 0;
+}
+
+.farm-window-scroll .farm-goods-full {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #ffd84a;
+  color: var(--farm-ink);
+  font-weight: 700;
+}
+
+.farm-window-scroll .farm-goods-idle {
+  font-weight: 600;
+}
+
+/* The queue: tickets that hang on a steel rail, and it scrolls sideways when there are many */
+.farm-tickets {
+  margin: 0 0 6px;
+  padding: 7px 4px 12px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  background: linear-gradient(#e3e8ee, #8794a4 60%, #55606c) 0 0 / 100% 12px no-repeat local;
+  border-radius: 6px 6px 0 0;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(246, 240, 224, 0.4) transparent;
+}
+
+.farm-tickets:empty {
+  display: none;
+}
+
+.farm-tickets li {
+  flex: 0 0 172px;
+}
+
+.farm-ticket {
+  height: 100%;
+  padding: 12px 10px 14px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  gap: 2px 8px;
+  /* Torn off at the bottom */
+  background: conic-gradient(from 135deg at 50% 0, transparent 25%, #fff 0) 0 100% / 10px 5px repeat-x, linear-gradient(#fff 0 0) 0 0 / 100% calc(100% - 5px) no-repeat;
+  color: var(--farm-ink);
+}
+
+.farm-ticket .farm-icon {
+  width: 36px;
+  height: 36px;
+  grid-row: 1 / 3;
+}
+
+.farm-ticket-name {
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.farm-ticket-time {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-ticket :is(.farm-bar, .farm-ticket-cancel) {
+  margin-top: 8px;
+  grid-column: 1 / -1;
+}
+
+.farm-ticket-cancel {
+  min-height: 30px;
+  border: 1.5px solid rgba(51, 38, 26, 0.4);
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: var(--farm-point);
+}
+
+.farm-ticket-cancel:hover {
+  background: rgba(51, 38, 26, 0.1);
+}
+
+/* The recipes, on cards */
+.farm-recipes,
+.farm-good-shelves {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  list-style: none;
+}
+
+.farm-recipe {
+  height: 100%;
+  padding: 12px 14px 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 8px;
+  background: linear-gradient(transparent 63px, #d98a4e 0 65px, transparent 0), var(--farm-paper);
+  box-shadow: 0 3px 6px rgba(16, 26, 18, 0.35);
+  color: var(--farm-ink);
+}
+
+.farm-recipe-head {
+  height: 46px;
+  margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-content: center;
+  gap: 0 10px;
+}
+
+.farm-recipe-head .farm-icon {
+  width: 46px;
+  height: 46px;
+  grid-row: 1 / 3;
+}
+
+.farm-recipe-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.farm-recipe-makes {
+  font-size: 0.85rem;
+}
+
+.farm-recipe-needs {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  list-style: none;
+}
+
+.farm-recipe-needs li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.farm-recipe-needs .farm-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.farm-recipe-have {
+  font-size: 0.8rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-recipe-needs .is-short .farm-recipe-have {
+  color: #a3260f;
+  font-weight: 700;
+}
+
+.farm-recipe-pays {
+  margin: auto 0 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-recipe-pays div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.farm-recipe-pays dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.farm-recipe.is-better .farm-recipe-now {
+  color: #2c6414;
+}
+
+.farm-recipe.is-worse .farm-recipe-now {
+  color: #a3260f;
+}
+
+.farm-window-scroll .farm-recipe-why {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.farm-recipe-go,
+.farm-good-sell {
+  display: flex;
+  gap: 8px;
+}
+
+:is(.farm-recipe-go, .farm-good-sell) .casino-btn {
+  min-height: 44px;
+  padding-inline: 8px;
+  flex: 1;
+  border: none;
+  background: var(--farm-key);
+  box-shadow: 0 3px #b3a27e;
+  color: var(--farm-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.farm-recipe-go, .farm-good-sell) .casino-btn:hover:enabled {
+  background: #fff;
+}
+
+.farm-recipe.is-locked .farm-recipe-head .farm-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+/* The pantry: each good on a shelf of its own */
+.farm-good {
+  height: 100%;
+  padding: 10px 14px 24px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-content: end;
+  align-items: center;
+  gap: 8px 12px;
+  border-radius: 8px;
+  background: linear-gradient(transparent calc(100% - 12px), #d3a06a 0 calc(100% - 7px), #8a5c36 0), rgba(16, 26, 18, 0.42);
+}
+
+.farm-good > .farm-icon {
+  width: 58px;
+  height: 58px;
+  grid-row: 1 / 3;
+}
+
+.farm-good-about span {
+  display: block;
+  line-height: 1.35;
+}
+
+.farm-good-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.farm-good-price {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-good.is-low .farm-good-price {
+  color: #ffc4b3;
+}
+
+.farm-good-sell {
+  grid-column: 1 / -1;
+}
+
+.farm-good .farm-reserve input {
+  --text: #33261a;
+  --background: #fff;
+  border-color: #8f7a56;
+}
+
+.farm-window.farm-goods :is(button, input):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.farm-window.farm-goods :is(.farm-window-head, .farm-worktop, .farm-ticket, .farm-recipe, .farm-trader) :is(button, input):focus-visible {
+  outline-color: var(--farm-ink);
 }
 
 /* The Market: its price board, hanging in ropes from a beam. A dark green board in a wooden frame, with what's written on it in chalk, and the
@@ -4471,6 +4980,20 @@ button.farm-bay:hover {
     --farm-awning-height: 30px;
   }
 
+  /* Only the hood, without what hangs under it, and the machines without their pictures */
+  .farm-goods {
+    --farm-rail: 0px;
+  }
+
+  .farm-machine {
+    padding-block: 5px 6px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-machine .farm-icon {
+    display: none;
+  }
+
   /* Only the turf, without the plants */
   .farm-progress {
     --farm-turf-strip: 30px;
@@ -4771,6 +5294,37 @@ button.farm-bay:hover {
 
   .farm-trader > .farm-icon {
     display: none;
+  }
+
+  .farm-worktop {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+
+  .farm-machine {
+    padding-inline: 5px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .farm-machine .farm-icon {
+    width: 44px;
+    height: 44px;
+    grid-row: auto;
+  }
+
+  .farm-machine-doing {
+    max-width: 100%;
+    font-size: 0.75rem;
+  }
+
+  .farm-machine .farm-bar {
+    width: 100%;
+  }
+
+  .farm-goods .farm-window-scroll {
+    padding-inline: 12px;
   }
 
   .farm-beam {

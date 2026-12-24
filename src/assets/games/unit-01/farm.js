@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser, and the popups: Progress, the Shop, the DNA Lab, the Market (with a graph of each crop's price), Your drones, Contracts, the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser, and the popups: Progress, the Shop, the DNA Lab, the Market (with a graph of each crop's price), Your drones, Contracts, Goods (the mill, the press, the kitchen and the pantry), the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -49,6 +49,8 @@
     const TREE = CONFIG.tree; // what's unlocked under Progress
     const CHAPTERS = CONFIG.chapters;
     const GENES = CONFIG.genes; // what the DNA Lab can change in a crop
+    const GOODS = CONFIG.goods; // what the player's own machines make
+    const MACHINES = CONFIG.machines; // the mill, the press and the kitchen, which are upgrades in the shop
     const PLACED = CONFIG.placed; // what's bought in the shop and put down on a tile with the Build tool, where the one chosen is the tool then
     const R = hbHubFarmRules(CONFIG);
     const find = (name) => root.querySelector(`[data-farm-${name}]`);
@@ -142,6 +144,7 @@
 
     /** {crop, genes (null for a plain one), price} of that seed, or null when it's gone or not open. */
     const seedOf = (id) => R.seedOf(state, id);
+    const wareName = (id) => (CROPS[id] ?? GOODS[id]).name; // a crop's or a good's, as contracts can ask for both
 
     const strainIds = () => state.strains.map(({ id }) => id);
 
@@ -204,6 +207,11 @@
         noDrone: 'That drone is gone.',
         cantBuyFarm: 'That farm is yours already.',
         chapterNotDone: 'You have not done everything in this chapter yet.',
+        cantMake: 'You can\'t make that yet.',
+        queueFull: 'There is no room for that many in the queue.',
+        makeNeeds: 'You don\'t have what goes in it any more.',
+        isStarted: 'That batch is being made already.',
+        noBatch: 'That batch is done already.',
     };
 
     /** Says it on the line over the tools, for a few seconds. */
@@ -555,7 +563,7 @@
     // tile it's dragged over ("h", "p" or "f"), or null. isDone: it already counted when it went down, so it doesn't pan
     const fingers = new Map();
 
-    const POPUP_OF = { barn: 'barn', lab: 'lab', station: 'contracts' }; // what a click on each building opens, the same as its button
+    const POPUP_OF = { barn: ['barn'], lab: ['lab'], station: ['contracts'], ...Object.fromEntries(MACHINES.map((id) => [id, ['goods', id]])) }; // what a click on each building opens, the same as its button, and the tab in it
     let tapped = null; // the building the last tap was on
 
     const spot = (event) => {
@@ -658,7 +666,7 @@
     });
     // Not already on pointerup: the click that comes after it on a touch screen would land beside the popup and close it again
     canvas.addEventListener('click', () => {
-        if (tapped && isPlaying) openPopup(POPUP_OF[tapped]);
+        if (tapped && isPlaying) openPopup(...POPUP_OF[tapped]);
         tapped = null;
     });
     canvas.addEventListener('pointercancel', (event) => {
@@ -987,7 +995,7 @@
         const coins = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - part) ** 3)); // slower at the end
         if (coins === counting.shown) return;
         counting.shown = coins;
-        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-']) {
+        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-', 'goods-']) {
             put(`${name}coins`, number(coins));
             put(`${name}coins-unit`, coins === 1 ? 'coin' : 'coins');
         }
@@ -2311,7 +2319,12 @@
     // left or Enter is pressed. Only written while its popup is open, and a field being typed in is left alone
 
     const TRADER_SELL_AT = 120; // the percent in the field before one has been chosen
-    let sellAtChoice = null; // the percent in the field, also while selling is off
+    // What it sells, and where: the start of the parts' names in the page, the percent in the game, what the move "o" ends with, and
+    // what they're called. choice: the percent in the field, also while selling is off
+    const SELLING = [
+        { part: 'trader', key: 'sellAt', move: [], one: 'crop', all: 'crops', choice: null },
+        { part: 'goods-trader', key: 'sellGoodsAt', move: ['goods'], one: 'good', all: 'goods', choice: null },
+    ];
 
     /** A whole number from the field, from 0 up to most, or null when it isn't one. */
     function fieldNumber(field, most) {
@@ -2319,18 +2332,19 @@
         return field.value.trim() === '' || !Number.isFinite(value) ? null : Math.min(most, Math.max(0, value));
     }
 
-    function setSellAt() {
-        const field = find('trader-sell-at');
-        sellAtChoice = fieldNumber(field, CONFIG.traderPercentMost) ?? sellAtChoice;
-        field.value = String(sellAtChoice);
-        const sellAt = find('trader-selling').checked ? sellAtChoice : null;
-        if (sellAt !== state.sellAt && act('o', sellAt)) {
-            say(sellAt === null ? 'The Auto Trader sells nothing now.' : `The Auto Trader sells a crop when it pays ${sellAt}% of its usual price or more.`);
+    function setSellAt(selling) {
+        const { part, key, move, one, all } = selling;
+        const field = find(`${part}-sell-at`);
+        selling.choice = fieldNumber(field, CONFIG.traderPercentMost) ?? selling.choice;
+        field.value = String(selling.choice);
+        const sellAt = find(`${part}-selling`).checked ? selling.choice : null;
+        if (sellAt !== state[key] && act('o', sellAt, ...move)) {
+            say(sellAt === null ? `The Auto Trader sells no ${all} now.` : `The Auto Trader sells a ${one} when it pays ${sellAt}% of its usual price or more.`);
         }
         render();
     }
 
-    for (const name of ['trader-selling', 'trader-sell-at']) find(name).addEventListener('change', setSellAt);
+    for (const selling of SELLING) for (const name of ['selling', 'sell-at']) find(`${selling.part}-${name}`).addEventListener('change', () => setSellAt(selling));
 
     function setKeep(id, field) {
         const count = fieldNumber(field, CONFIG.traderKeepMost);
@@ -2363,17 +2377,54 @@
         if (document.activeElement !== field) field.value = String(state.keep[id] ?? 0);
     }
 
+    /** What it sells at, in the Silo popup and with the goods in the pantry. */
     function renderAutoSell(now) {
-        const part = find('auto-sell');
-        part.hidden = !R.has(state, 'trader');
-        if (part.hidden || !part.closest('dialog').open) return;
-        sellAtChoice ??= state.sellAt ?? TRADER_SELL_AT;
-        find('trader-selling').checked = state.sellAt !== null;
-        const field = find('trader-sell-at');
-        if (document.activeElement !== field) field.value = String(state.sellAt ?? sellAtChoice);
-        put('trader-next', state.lastAction + CONFIG.marketAwayMs > now
-            ? `It trades next in ${duration(state.roundAt - now)}.`
-            : 'It waits for your next move, like the market.');
+        for (const selling of SELLING) {
+            const { part, key } = selling;
+            const section = find(`${part}-selling`).closest('section');
+            section.hidden = !R.has(state, 'trader');
+            if (section.hidden || !section.closest('dialog').open) continue;
+            selling.choice ??= state[key] ?? TRADER_SELL_AT;
+            find(`${part}-selling`).checked = state[key] !== null;
+            const field = find(`${part}-sell-at`);
+            if (document.activeElement !== field) field.value = String(state[key] ?? selling.choice);
+            put(`${part}-next`, state.lastAction + CONFIG.marketAwayMs > now
+                ? `It trades next in ${duration(state.roundAt - now)}.`
+                : 'It waits for your next move, like the market.');
+        }
+    }
+
+    // How many of a crop or a good the player keeps back (state.reserve, "Goods" in farmRules.js), which the Auto Trader and all the
+    // buttons that sell leave alone. The kitchen and contracts can still use them. It's a field on the crop's plate in the Silo and
+    // on the good's shelf in the pantry, once there's something to keep them from or for
+
+    const canReserve = () => R.has(state, 'trader') > 0 || R.hasMachine(state);
+
+    function setReserve(id, field) {
+        const count = fieldNumber(field, CONFIG.reserveMost);
+        if (count !== null && count !== (state.reserve[id] ?? 0) && act('reserve', id, count)) {
+            say(count ? `You keep ${number(count)} ${wareName(id).toLowerCase()} back. They aren't sold.` : `You keep no ${wareName(id).toLowerCase()} back any more.`);
+        }
+        field.value = String(state.reserve[id] ?? 0);
+        render();
+    }
+
+    /** "Keep [ ]" for that crop or good. */
+    function makeReserve(id) {
+        const label = make('label', 'Keep ', 'farm-reserve');
+        const field = document.createElement('input');
+        Object.assign(field, { type: 'number', className: 'casino-input', min: 0, max: CONFIG.reserveMost, step: 10, inputMode: 'numeric' });
+        field.setAttribute('aria-label', `Keep this many ${wareName(id).toLowerCase()} back from being sold`);
+        field.addEventListener('change', () => setReserve(id, field));
+        label.append(field);
+        return label;
+    }
+
+    function writeReserve(item, id) {
+        const label = item.querySelector('.farm-reserve');
+        label.hidden = !canReserve();
+        const field = label.querySelector('input');
+        if (document.activeElement !== field) field.value = String(state.reserve[id] ?? 0);
     }
 
     // Contracts ('truck' in the shop, see "Contracts" in farmRules.js): its button by the Market shows once the truck is
@@ -2394,8 +2445,8 @@
 
     /** "12 corn, 30 wheat and 8 potato", or "5/12 corn, ..." with how much of it is in once it's taken. */
     function contractText({ wants, got }) {
-        return LIST.format(Object.keys(CROPS).filter((id) => Object.hasOwn(wants, id))
-            .map((id) => `${got ? `${number(got[id])}/` : ''}${number(wants[id])} ${CROPS[id].name.toLowerCase()}`));
+        return LIST.format([...Object.keys(CROPS), ...Object.keys(GOODS)].filter((id) => Object.hasOwn(wants, id))
+            .map((id) => `${got ? `${number(got[id])}/` : ''}${number(wants[id])} ${wareName(id).toLowerCase()}`));
     }
 
     /** Thousandths as a percent, rounded down, so a reputation is only 100% when it's full. */
@@ -2417,8 +2468,9 @@
         if (result && kind === 'a') {
             lastContract = contract; // it can be done already, from what was in the silo
             scene.takeContract(contract); // so its trucks still come for it then
-            const gave = LIST.format(Object.keys(CROPS).filter((id) => result.gave[id]).map((id) => `${number(result.gave[id])} ${CROPS[id].name.toLowerCase()}`));
-            say(`You took the contract from ${name} and got ${plural(result.coins, 'coin')} upfront. ${gave ? `${gave} went in from your silo.` : 'What you harvest for it goes straight in.'}`);
+            const isGoods = Object.keys(contract.wants).some(R.isGood); // it's never both
+            const gave = LIST.format(Object.keys(contract.wants).filter((id) => result.gave[id]).map((id) => `${number(result.gave[id])} ${wareName(id).toLowerCase()}`));
+            say(`You took the contract from ${name} and got ${plural(result.coins, 'coin')} upfront. ${gave ? `${gave} went in from your ${isGoods ? 'pantry' : 'silo'}.` : `What ${isGoods ? 'your machines make' : 'you harvest'} for it goes straight in.`}`);
         }
         if (result && kind === 'n') say(`You broke the contract from ${name} and paid a fine of ${plural(-result.coins, 'coin')}. Your reputation there fell to ${percentDown(R.reputation(state, contract.factory))}. New ones come in a few minutes.`);
         render();
@@ -2520,7 +2572,7 @@
         if (!find('contracts').closest('dialog').open || !hasTruck) return;
         const now = clock();
         const { offers, contract } = state;
-        put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}`);
+        put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}${R.hasMachine(state) ? `. In the pantry: ${number(R.goodsCount(state))} / ${number(R.pantryCap(state))}` : ''}`);
         put('contracts-title', offers.length ? 'Choose a contract' : 'Your contract');
         put('contracts-done', `So far you have done ${plural(done, 'contract')} for ${plural(got, 'coin')}, missed ${number(missed)} and broken ${number(broken)} for ${plural(fines, 'coin')} in fines.`);
         let keys = ['wait:0:0'];
@@ -2600,7 +2652,7 @@
     // ----- The silo: how full it is on its button, and in its popup a layer for each crop in the window up its side (in the same order as
     // the plates beside it, which sell them). The popup is only written while it's open
 
-    const sell = (id) => act('v', id, state.silo[id]);
+    const sell = (id) => (R.forSale(state, id) ? act('v', id, R.forSale(state, id)) : null); // all but what the player keeps back
     const SILO_MARKS = [1, 0.75, 0.5, 0.25, 0]; // the parts of what there's room for that are written up the side of the window
 
     // Every crop has its layer all the time, so one that's sold can sink to nothing
@@ -2623,7 +2675,7 @@
             sell(id);
             render();
         });
-        plate.append(cropIcon(id), about, button);
+        plate.append(cropIcon(id), about, button, makeReserve(id));
         return plate;
     }
 
@@ -2636,10 +2688,11 @@
         find('silo-fill').classList.toggle('is-full', count >= cap);
 
         const inSilo = Object.keys(CROPS).filter((id) => state.silo[id] > 0);
-        const worth = (id) => R.saleValue(state, id, state.silo[id], now);
-        const sellAll = inSilo.length ? `Sell all for ${number(inSilo.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
+        const toSell = inSilo.filter((id) => R.forSale(state, id) > 0);
+        const worth = (id) => R.saleValue(state, id, R.forSale(state, id), now);
+        const sellAll = toSell.length ? `Sell all for ${number(toSell.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
         for (const name of ['sell-all', 'quick-sell']) {
-            find(name).disabled = inSilo.length === 0;
+            find(name).disabled = toSell.length === 0;
             put(name, sellAll);
         }
         if (!find('silo').closest('dialog').open) return;
@@ -2648,6 +2701,9 @@
         put('silo-popup-count', `${number(count)} / ${number(cap)}`);
         find('silo-full').hidden = count < cap;
         find('silo-empty').hidden = inSilo.length > 0;
+        const kept = inSilo.reduce((sum, id) => sum + state.silo[id] - R.forSale(state, id), 0);
+        find('silo-kept').hidden = kept === 0;
+        put('silo-kept', `You keep ${plural(kept, 'crop')} back, which ${kept === 1 ? 'isn\'t' : 'aren\'t'} sold.`);
         fillRows('silo-marks', SILO_MARKS.map((part) => Math.round(cap * part)), (mark) => make('li', number(mark)));
         for (const layer of find('silo-layers').children) {
             const has = state.silo[layer.dataset.key] ?? 0;
@@ -2664,11 +2720,14 @@
                 'farm-plate-hot': hot === id ? 'Hot ×2' : '',
                 'farm-plate-price': `Price ${price}`,
                 'farm-plate-quality': [tasty ? `${number(tasty)} tasty` : '', poor ? `${number(poor)} low quality` : ''].filter(Boolean).join(', '),
-                'farm-plate-verb': 'Sell for',
-                'farm-plate-total': number(worth(id)),
+                'farm-plate-verb': R.forSale(state, id) ? `Sell${R.forSale(state, id) < state.silo[id] ? ` ${number(R.forSale(state, id))}` : ''} for` : 'All kept',
+                'farm-plate-total': R.forSale(state, id) ? number(worth(id)) : '',
             });
             for (const way of ['rising', 'falling']) plate.classList.toggle(`is-${way}`, price.endsWith(way));
-            plate.querySelector('button').setAttribute('aria-label', `Sell ${number(state.silo[id])} ${name} for ${plural(worth(id), 'coin')}`);
+            const button = plate.querySelector('button');
+            button.disabled = R.forSale(state, id) === 0;
+            button.setAttribute('aria-label', button.disabled ? `You keep all ${number(state.silo[id])} ${name}` : `Sell ${number(R.forSale(state, id))} ${name} for ${plural(worth(id), 'coin')}`);
+            writeReserve(plate, id);
         });
     }
 
@@ -2679,6 +2738,268 @@
         put('barn-count', `${number(count)} / ${number(cap)}`);
         find('barn-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
         find('barn-fill').classList.toggle('is-full', count >= cap);
+    }
+
+    // ----- Goods (see "Goods" in farmRules.js): the mill, the press and the kitchen, and the pantry with what they made. Its button by the
+    // Barn shows once there's one of the machines, and says how full the pantry is. In the popup the machines stand on the worktop
+    // and are the tabs (data-farm-goods-tab), each with what it's making, how long it has left and how far it is, whichever is open. A
+    // machine's tab has its queue, as a ticket for each batch on a rail, and a card for each recipe: what goes in, and what a batch sells
+    // for now against the same crops sold raw now. The pantry's has a shelf for each good, sold like the crops in the Silo. Only the
+    // tab that's open is written, and only while the popup is
+
+    const goodsPopup = find('goods-tabs').closest('dialog');
+    const WARES = Object.keys(GOODS);
+    let goodsTab = MACHINES[0];
+    const showGoodsTab = makeTabs('goods', (name) => {
+        goodsTab = name;
+        if (isPlaying) renderGoods();
+    });
+
+    for (const id of MACHINES) root.querySelector(`[data-farm-goods-unlock="${id}"]`).addEventListener('click', () => {
+        goodsPopup.close();
+        openProgress(id);
+    });
+
+    /** What a batch of the good's crops and goods would sell for now without making anything of them. */
+    const rawWorth = (id, now) => Object.entries(GOODS[id].needs).reduce((sum, [need, count]) => sum
+        + (R.isGood(need) ? R.goodsValue(state, need, count) : R.saleValue(state, need, count, now)), 0);
+
+    const inStore = (id) => (R.isGood(id) ? state.goods : state.silo)[id] ?? 0;
+
+    /** How many batches of it can go in the queue now: as many as there's room and ingredients for. */
+    function mostBatches(id) {
+        const { machine, needs } = GOODS[id];
+        const room = R.queueMost(state, machine) - state.machines[machine].queue.length;
+        return Math.max(0, Math.min(room, ...Object.entries(needs).map(([need, count]) => Math.floor(inStore(need) / count))));
+    }
+
+    function cook(id, batches) {
+        const { machine, name, makes } = GOODS[id];
+        if (act('make', id, batches)) say(`${number(makes * batches)} ${name.toLowerCase()} on the way in the ${SHOP[machine].name}.`);
+        render();
+    }
+
+    function cancelBatch(no) {
+        const result = act('cancel', no);
+        if (result) say(`You took the ${wareName(result.id).toLowerCase()} out of the queue. What was in it is back.`);
+        render();
+    }
+
+    /** What the machine is doing, in a few words under its name. */
+    function machineDoes(id, now) {
+        const { queue, doneAt, waits } = state.machines[id];
+        if (!R.has(state, id)) return 'Not built yet';
+        if (waits) return 'Waits for room';
+        if (!queue.length) return 'Nothing to do';
+        return `${wareName(queue[0].id)}, ${duration(Math.max(1000, Math.ceil((doneAt - now) / 1000) * 1000))}`;
+    }
+
+    /** How far it is with the batch it's on, from 0 to 1. */
+    function batchPart(id, now) {
+        const { from, doneAt, waits } = state.machines[id];
+        return waits ? 1 : doneAt ? Math.min(1, Math.max(0, (now - from) / (doneAt - from))) : 0;
+    }
+
+    /** One batch in the queue: a paper ticket. The first is being made, and the rest can be taken out again. */
+    function makeTicket(no) {
+        const ticket = make('div', '', 'farm-ticket');
+        const { id } = MACHINES.flatMap((machine) => state.machines[machine].queue).find((batch) => String(batch.no) === no);
+        const button = make('button', 'Cancel', 'farm-ticket-cancel');
+        button.type = 'button';
+        button.setAttribute('aria-label', `Take ${number(GOODS[id].makes)} ${GOODS[id].name.toLowerCase()} out of the queue`);
+        button.addEventListener('click', () => cancelBatch(Number(no)));
+        const bar = make('div', '', 'farm-bar');
+        bar.append(make('div', '', 'farm-bar-fill'));
+        ticket.append(icon(id), make('span', `${number(GOODS[id].makes)} ${GOODS[id].name}`, 'farm-ticket-name'), make('span', '', 'farm-ticket-time'), bar, button);
+        return ticket;
+    }
+
+    /** A recipe's card. */
+    function makeRecipe(id) {
+        const card = make('div', '', 'farm-recipe');
+        const head = make('div', '', 'farm-recipe-head');
+        head.append(icon(id), ...['farm-recipe-name', 'farm-recipe-makes'].map((part) => make('span', '', part)));
+        const needs = make('ul', '', 'farm-recipe-needs');
+        needs.append(...Object.entries(GOODS[id].needs).map(([need, count]) => {
+            const item = make('li', '');
+            item.dataset.need = need;
+            item.append(icon(need), make('span', `${number(count)} ${wareName(need).toLowerCase()}`, 'farm-recipe-need'), make('span', '', 'farm-recipe-have'));
+            return item;
+        }));
+        const pays = make('dl', '', 'farm-recipe-pays');
+        for (const [part, text] of [['now', 'Sells for'], ['raw', 'Its ingredients']]) {
+            const row = make('div', '');
+            row.append(make('dt', text), make('dd', '', `farm-recipe-${part}`));
+            pays.append(row);
+        }
+        const buttons = make('div', '', 'farm-recipe-go');
+        for (const kind of ['one', 'most']) {
+            const button = make('button', kind === 'one' ? 'Make 1' : '', 'casino-btn');
+            button.type = 'button';
+            button.dataset.kind = kind;
+            button.addEventListener('click', () => cook(id, kind === 'one' ? 1 : Math.max(1, mostBatches(id))));
+            buttons.append(button);
+        }
+        card.append(head, needs, pays, make('p', '', 'farm-recipe-why'), buttons);
+        return card;
+    }
+
+    function writeRecipe(card, id, now) {
+        const { name, machine, makes, needs } = GOODS[id];
+        const isOpen = R.canMake(state, id);
+        const most = mostBatches(id);
+        const [worth, raw] = [R.goodsValue(state, id, makes), rawWorth(id, now)];
+        const more = raw ? Math.round((worth / raw - 1) * 100) : 0;
+        card.classList.toggle('is-locked', !isOpen);
+        card.classList.toggle('is-better', more > 0);
+        card.classList.toggle('is-worse', more < 0);
+        const set = (part, text) => {
+            const node = card.querySelector(`.farm-recipe-${part}`);
+            if (node.textContent !== text) node.textContent = text;
+        };
+        set('name', name);
+        set('makes', `${number(makes)} in ${duration(R.batchMs(state, id))}`);
+        set('now', `${number(worth)}${more ? ` (${more > 0 ? '+' : '−'}${number(Math.abs(more))}%)` : ''}`);
+        set('raw', number(raw));
+        for (const item of card.querySelectorAll('[data-need]')) {
+            const { need } = item.dataset;
+            const has = inStore(need);
+            item.classList.toggle('is-short', has < needs[need]);
+            const text = `you have ${number(has)}`;
+            if (item.lastElementChild.textContent !== text) item.lastElementChild.textContent = text;
+        }
+        const crops = Object.keys(needs).filter((need) => !(R.isGood(need) ? R.canMake(state, need) : R.isUnlocked(state, need)));
+        let why = '';
+        if (TREE[id] && !R.isOpen(state, id)) why = howToOpen(id);
+        else if (crops.length) why = `Unlock ${LIST.format(crops.map((need) => wareName(need).toLowerCase()))} under Progress first`;
+        set('why', why);
+        card.querySelector('.farm-recipe-why').hidden = why === '';
+        card.querySelector('.farm-recipe-go').hidden = !isOpen;
+        const [one, all] = card.querySelectorAll('button');
+        one.disabled = most < 1;
+        all.hidden = most < 2;
+        const label = `Make ${most}`;
+        if (all.textContent !== label) all.textContent = label;
+        for (const [button, count] of [[one, 1], [all, most]]) button.setAttribute('aria-label', `Make ${plural(count, 'batch').replace('batchs', 'batches')} of ${name.toLowerCase()}: ${number(makes * count)}`);
+        one.title = isOpen && most < 1 ? (state.machines[machine].queue.length >= R.queueMost(state, machine) ? 'The queue is full' : 'You need more of what goes in it') : '';
+    }
+
+    function renderMachine(id, now) {
+        const isBuilt = R.has(state, id) > 0;
+        find(`goods-none-${id}`).hidden = isBuilt;
+        find(`goods-work-${id}`).hidden = !isBuilt;
+        if (!isBuilt) {
+            put(`goods-why-${id}`, `${SHOP[id].text.split('. ')[0]}. ${howToOpen(id)}.`);
+            return;
+        }
+        const { queue, doneAt, waits } = state.machines[id];
+        put(`goods-room-${id}`, `${number(queue.length)} / ${number(R.queueMost(state, id))}`);
+        find(`goods-full-${id}`).hidden = !waits;
+        find(`goods-idle-${id}`).hidden = queue.length > 0;
+        let at = doneAt; // when each of them is done, if there's room for it all
+        const doneTimes = new Map(queue.map((batch, n) => {
+            if (n) at += R.batchMs(state, batch.id);
+            return [String(batch.no), at];
+        }));
+        fillList(find(`goods-queue-${id}`), [...doneTimes.keys()], makeTicket, (ticket, no) => {
+            const isFirst = doneTimes.keys().next().value === no;
+            const left = duration(Math.max(1000, Math.ceil((doneTimes.get(no) - now) / 1000) * 1000));
+            const text = isFirst ? (waits ? 'Done' : `${left} left`) : waits ? 'Waits' : `Done in ${left}`;
+            const time = ticket.querySelector('.farm-ticket-time');
+            if (time.textContent !== text) time.textContent = text;
+            ticket.classList.toggle('is-on', isFirst);
+            ticket.querySelector('.farm-bar').hidden = !isFirst;
+            ticket.querySelector('.farm-bar-fill').style.width = `${isFirst ? batchPart(id, now) * 100 : 0}%`;
+            ticket.querySelector('button').hidden = isFirst;
+        });
+        fillList(find(`goods-recipes-${id}`), WARES.filter((one) => GOODS[one].machine === id), makeRecipe, (card, one) => writeRecipe(card, one, now));
+    }
+
+    const SELL_SOME = 10; // the button beside the one that sells them all, as each one sold lowers the price
+
+    function sellGoods(id, count) {
+        const result = act('v', id, count);
+        if (result) say(`You sold ${number(count)} ${wareName(id).toLowerCase()} for ${plural(result.coins, 'coin')}.`);
+        render();
+    }
+
+    /** A good's place on the pantry's shelves: the same as a crop's plate in the Silo, with a button more. */
+    function makeShelf(id) {
+        const shelf = make('div', '', 'farm-good');
+        const about = make('div', '', 'farm-good-about');
+        about.append(...['farm-good-name', 'farm-good-price'].map((part) => make('span', '', part)));
+        const buttons = make('div', '', 'farm-good-sell');
+        for (const kind of ['some', 'all']) {
+            const button = make('button', '', 'casino-btn');
+            button.type = 'button';
+            button.dataset.kind = kind;
+            button.addEventListener('click', () => sellGoods(id, kind === 'some' ? SELL_SOME : R.forSale(state, id)));
+            buttons.append(button);
+        }
+        shelf.append(icon(id), about, makeReserve(id), buttons);
+        return shelf;
+    }
+
+    function renderPantry() {
+        const [count, cap] = [R.goodsCount(state), R.pantryCap(state)];
+        find('goods-full-pantry').hidden = count < cap;
+        const has = WARES.filter((id) => state.goods[id] > 0);
+        find('goods-empty').hidden = has.length > 0;
+        fillList(find('goods-jars'), has, makeShelf, (shelf, id) => {
+            const price = R.goodPrice(state, id);
+            const toSell = R.forSale(state, id);
+            const each = GOODS[id].sells * price / 1000;
+            write(shelf, {
+                'farm-good-name': `${number(state.goods[id])} ${GOODS[id].name}`,
+                'farm-good-price': `Price ${Math.round(price / 10)}%, ${number(each < 10 ? Math.round(each * 10) / 10 : Math.round(each))} coins each`,
+            });
+            shelf.classList.toggle('is-low', price < 1000);
+            const [some, all] = shelf.querySelectorAll('button');
+            some.hidden = toSell <= SELL_SOME;
+            all.disabled = toSell === 0;
+            for (const [button, n] of [[some, SELL_SOME], [all, toSell]]) {
+                const text = n ? `Sell ${number(n)} for ${number(R.goodsValue(state, id, Math.min(n, toSell)))}` : 'All kept';
+                if (button.textContent !== text) button.textContent = text;
+                button.setAttribute('aria-label', n ? `Sell ${number(n)} ${GOODS[id].name.toLowerCase()} for ${plural(R.goodsValue(state, id, Math.min(n, toSell)), 'coin')}` : `You keep all ${number(state.goods[id])} ${GOODS[id].name.toLowerCase()}`);
+            }
+            writeReserve(shelf, id);
+        });
+    }
+
+    function renderGoods() {
+        find('goods-open').hidden = !R.hasMachine(state);
+        const [count, cap] = [R.goodsCount(state), R.pantryCap(state)];
+        put('goods-count', `${number(count)} / ${number(cap)}`);
+        find('goods-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
+        find('goods-fill').classList.toggle('is-full', count >= cap);
+        if (!goodsPopup.open) return;
+        const now = clock();
+        for (const id of MACHINES) {
+            const isBuilt = R.has(state, id) > 0;
+            const tab = document.getElementById(`farm-goods-tab-${id}`);
+            tab.classList.toggle('is-locked', !isBuilt);
+            tab.classList.toggle('is-on', isBuilt && state.machines[id].doneAt > 0 && !state.machines[id].waits);
+            tab.classList.toggle('is-waiting', state.machines[id].waits);
+            put(`goods-doing-${id}`, machineDoes(id, now));
+            find(`goods-part-${id}`).style.width = `${batchPart(id, now) * 100}%`;
+        }
+        put('goods-doing-pantry', `${number(count)} / ${number(cap)}`);
+        find('goods-part-pantry').style.width = `${Math.min(100, count / cap * 100)}%`;
+        find('goods-part-pantry').classList.toggle('is-full', count >= cap);
+        if (goodsTab === 'pantry') renderPantry();
+        else renderMachine(goodsTab, now);
+        renderAutoSell(now);
+    }
+
+    let queuesSeen = null; // how many batches each machine had the last frame, and the good in the last one, to tell when a queue is empty
+
+    /** Says so when a machine has made the last batch in its queue. Not what happened while the page was closed: welcomeBack() has that. */
+    function watchMachines() {
+        const now = MACHINES.map((id) => [state.machines[id].queue.length, state.machines[id].queue.at(-1)?.id]);
+        MACHINES.forEach((id, n) => {
+            if (queuesSeen?.[n][0] && !now[n][0]) say(`The ${SHOP[id].name} is done with the ${wareName(queuesSeen[n][1]).toLowerCase()} and has nothing left to do.`);
+        });
+        queuesSeen = now;
     }
 
     // ----- The weather (see "Weather" in farmRules.js): the corner of the picture says what it is now, for how long, and
@@ -2833,7 +3154,7 @@
 
     // The button in the Silo popup, and the one by the coins
     for (const name of ['sell-all', 'quick-sell']) find(name).addEventListener('click', () => {
-        const coins = Object.keys(CROPS).filter((id) => state.silo[id] > 0).reduce((total, id) => total + (sell(id)?.coins ?? 0), 0);
+        const coins = Object.keys(CROPS).filter((id) => R.forSale(state, id) > 0).reduce((total, id) => total + (sell(id)?.coins ?? 0), 0);
         say(`Sold for ${plural(coins, 'coin')}.`);
         render();
     });
@@ -3071,16 +3392,17 @@
         render();
         if (!document.activeElement?.matches(':enabled') || document.activeElement.hidden) root.querySelector('.farm-quote[aria-pressed="true"]').focus(); // the button is gone or greyed out now
     }
-    find('quote-all').addEventListener('click', () => sellQuote(state.silo[quote] ?? 0));
-    find('quote-some').addEventListener('click', () => sellQuote(goodSale(quote, state.silo[quote] ?? 0, clock())));
+    find('quote-all').addEventListener('click', () => sellQuote(R.forSale(state, quote)));
+    find('quote-some').addEventListener('click', () => sellQuote(goodSale(quote, R.forSale(state, quote), clock())));
 
     /** The bottom: how many of the chosen crop there are, what selling them does to the price, and the buttons. */
     function renderQuoteSale(now) {
         const name = CROPS[quote].name;
-        const has = state.silo[quote] ?? 0;
+        const inSilo = state.silo[quote] ?? 0;
+        const has = R.forSale(state, quote); // without what the player keeps back
         const price = R.marketPrice(state, quote);
         const [all, some] = [find('quote-all'), find('quote-some')];
-        put('quote-have', has ? `${number(has)} ${name} in your silo` : `No ${name} in your silo`);
+        put('quote-have', inSilo ? `${number(inSilo)} ${name} in your silo${has < inSilo ? `, and you keep ${number(inSilo - has)}` : ''}` : `No ${name} in your silo`);
         const sale = R.trySale(state, quote, has, now);
         const good = goodSale(quote, has || ROOM_MOST, now);
         const [from, to] = [percent(price), percent(sale.price)];
@@ -3091,7 +3413,7 @@
         }
         put('quote-room', room);
         all.disabled = has === 0;
-        put('quote-all', has ? `Sell all for ${number(sale.coins)}` : 'Sell all');
+        put('quote-all', has ? `Sell ${has < inSilo ? number(has) : 'all'} for ${number(sale.coins)}` : inSilo ? 'All kept' : 'Sell all');
         some.hidden = good === 0 || good >= has;
         if (!some.hidden) {
             put('quote-some', `Sell ${number(good)} for ${number(R.saleValue(state, quote, good, now))}`);
@@ -3224,13 +3546,14 @@
 
     /** What the game says about that thing in the tree: a crop, a fertiliser, a drone, something in the shop...: {name, text, icon}. */
     function aboutThing(id) {
-        const { name, text, icon: picture = id } = TREE[id].name ? TREE[id] : CROPS[id] ?? FERTILISERS[id] ?? DRONES[id] ?? CHARGERS[id] ?? SHOP[id];
+        const { name, text, icon: picture = id } = TREE[id].name ? TREE[id] : CROPS[id] ?? FERTILISERS[id] ?? DRONES[id] ?? CHARGERS[id] ?? SHOP[id] ?? { ...TREE[id], name: GOODS[id].name }; // a recipe's text is in the tree
         return { name, icon: picture, text: isCrop(id) ? `${ripeAfter(id, CROPS[id].grow).replace('r', 'R')}, sells for about ${plural(CROPS[id].sells, 'coin')}` : text };
     }
 
     /** Where to go with it once it's unlocked: [what it says, the button's text, what that does], or null for an upgrade. */
     function whereToGet(id) {
         if (R.isUpgrade(id)) return null;
+        if (GOODS[id]) return [`Unlocked. Make it in the ${SHOP[GOODS[id].machine].name}.`, `Open the ${SHOP[GOODS[id].machine].name}`, () => openInstead('goods', GOODS[id].machine)];
         if (id === 'buyout') return ['Unlocked. Buy them under Farms.', 'Open Farms', () => openInstead('buyout')];
         if (id === 'paintShop') return ['Unlocked. Buy them under Android.', 'Open Android', () => openInstead('android')];
         const tab = Object.entries({ seeds: CROPS, fertiliser: FERTILISERS, farm: SHOP }).find(([, list]) => list[id])?.[0] ?? 'drones';
@@ -3258,7 +3581,7 @@
             if (id === 'paintShop' && openTip(id)) say('Unlocked: Paint jobs.');
             else if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
-            if (id === 'truck' || id === 'lab') scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the lab behind it
+            if (['truck', 'lab', ...MACHINES].includes(id)) scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the lab and the machines behind it
             const thing = things.get(id);
             thing.classList.remove('is-new');
             void thing.offsetWidth; // so it jumps again for the next level
@@ -3267,37 +3590,53 @@
         render();
     }
 
-    /** Starts the next chapter, and shows the popup about it: the reward, what comes now and what can be unlocked. */
+    /** Shows the popup about the chapter the player is in now: what comes and what can be unlocked. reward: the coins for the last one, or none. */
+    function showChapter(title, reward = '') {
+        const next = CHAPTERS[state.chapter - 1];
+        put('done-title', title);
+        find('done-reward').hidden = !reward;
+        put('done-reward', reward);
+        put('done-number', next ? `Chapter ${state.chapter} of ${CHAPTERS.length}` : 'Every chapter is done');
+        put('done-name', next ? next.name : 'You made it all the way');
+        put('done-text', next ? next.text : NO_MORE_CHAPTERS);
+        const opened = Object.keys(TREE).filter((id) => TREE[id].chapter === state.chapter);
+        find('done-opened').hidden = opened.length === 0;
+        find('done-things').replaceChildren(...opened.map((id, n) => {
+            const { name, icon: picture } = aboutThing(id);
+            const thing = makeButton('farm-thing', icon(picture), ['farm-thing-name', 'farm-thing-state'], () => leaveDone(id));
+            write(thing, { 'farm-thing-name': name, 'farm-thing-state': plural(R.unlockCost(state, id) ?? 0, 'coin') });
+            thing.classList.toggle('is-ready', R.cantUnlock(state, id) === null);
+            const item = document.createElement('li');
+            item.style.setProperty('--n', n); // they come one after the other (farm.css)
+            item.append(thing);
+            return item;
+        }));
+        put('done-go', next ? 'See what you can unlock' : 'Back to the farm');
+        progressPopup.close();
+        donePopup.showModal();
+    }
+
+    /** Starts the next chapter, and shows the popup about it. */
     function nextChapter() {
         const result = act('chapter');
         if (result) {
-            const next = CHAPTERS[state.chapter - 1];
-            put('done-title', `Chapter ${state.chapter - 1} is done!`);
-            put('done-reward', `+${plural(result.coins, 'coin')}`);
-            put('done-number', next ? `Chapter ${state.chapter} of ${CHAPTERS.length}` : 'Every chapter is done');
-            put('done-name', next ? next.name : 'You made it all the way');
-            put('done-text', next ? next.text : NO_MORE_CHAPTERS);
-            const opened = Object.keys(TREE).filter((id) => TREE[id].chapter === state.chapter);
-            find('done-opened').hidden = opened.length === 0;
-            find('done-things').replaceChildren(...opened.map((id, n) => {
-                const { name, icon: picture } = aboutThing(id);
-                const thing = makeButton('farm-thing', icon(picture), ['farm-thing-name', 'farm-thing-state'], () => leaveDone(id));
-                write(thing, { 'farm-thing-name': name, 'farm-thing-state': plural(R.unlockCost(state, id) ?? 0, 'coin') });
-                thing.classList.toggle('is-ready', R.cantUnlock(state, id) === null);
-                const item = document.createElement('li');
-                item.style.setProperty('--n', n); // they come one after the other (farm.css)
-                item.append(thing);
-                return item;
-            }));
-            put('done-go', next ? 'See what you can unlock' : 'Back to the farm');
+            showChapter(`Chapter ${state.chapter - 1} is done!`, `+${plural(result.coins, 'coin')}`);
             // The toast that said to go on isn't needed any more, whether it's shown now or waits for another one
             const isOver = (text) => text.startsWith(`Chapter ${state.chapter - 1} is done!`);
             for (let n = toasts.length - 1; n > 0; n--) if (isOver(toasts[n])) toasts.splice(n, 1);
             if (toasts.length && isOver(toasts[0])) find('clear').querySelector('.toast')?.click();
-            progressPopup.close();
-            donePopup.showModal();
         }
         render();
+    }
+
+    /**
+     * Someone who had finished every chapter there was is in the next one as soon as the game gets it, without having pressed
+     * anything. They get the same popup about it the first time they're back, and the move "seen" remembers that, on every computer.
+     */
+    function tellChapter() {
+        if (state.chapter > CHAPTERS.length || state.chapterSeen >= state.chapter) return;
+        showChapter('There is a new chapter!');
+        act('seen');
     }
 
     const donePopup = find('done-title').closest('dialog');
@@ -3411,11 +3750,11 @@
         }
     }).observe(tree);
 
-    /** The crop that chapter is about, which grows for it on the turf: the first its tasks ask for. */
-    const cropOf = ({ tasks }) => tasks.find(({ what }) => what === 'picked')?.id ?? 'wheat';
+    /** The crop that chapter is about, which grows for it on the turf: its own (plant), or the first its tasks ask for. */
+    const cropOf = ({ tasks, plant }) => plant ?? tasks.find(({ what }) => what === 'picked')?.id ?? 'wheat';
 
     // What's on a task's seed packet when it isn't about something with an id
-    const TASK_ICONS = { caught: 'wheat', drones: 'drone', jobs: 'harvestDrone', contracts: 'truck', traded: 'trader', research: 'lab', strains: 'testTube', farms: 'greenAcres' };
+    const TASK_ICONS = { caught: 'wheat', drones: 'drone', jobs: 'harvestDrone', contracts: 'truck', traded: 'trader', research: 'lab', strains: 'testTube', farms: 'greenAcres', dishes: 'soup', goodsContracts: 'truck' };
 
     /** That thing on its bit of the farm: soil for what's planted or spread, and grass for the rest. */
     const onGround = (id, picture) => [icon(isCrop(id) || FERTILISERS[id] ? 'plotSoil' : 'plotGrass'), icon(picture)];
@@ -3559,7 +3898,11 @@
     const TASK_PLACES = {
         drones: ['drone', 'shop', 'Shop', 'drones'], contracts: ['truck', 'contracts', 'Contracts'], traded: ['trader', 'silo', 'Silo'],
         research: ['lab', 'lab', 'DNA Lab'], strains: ['lab', 'lab', 'DNA Lab'], farms: ['buyout', 'buyout', 'Farms'],
+        dishes: ['kitchen', 'goods', 'Goods', 'kitchen'], goodsContracts: ['mill', 'contracts', 'Contracts'],
     };
+
+    /** The same for a good to make: its recipe, or the machine when it comes with it. */
+    const makePlace = (id) => [TREE[id] ? id : GOODS[id].machine, 'goods', 'Goods', GOODS[id].machine];
 
     /**
      * The goal over the farm: {text, percent, button: what's on it, isOff: whether it can't be pressed, does: what it does}. It's the
@@ -3581,7 +3924,7 @@
         const task = chapter.tasks.find((one) => R.taskCount(state, one) < one.count);
         if (task.what === 'bought' && (!TREE[task.id] || R.isReached(state, task.id))) return saveUp(task.id, R.cost(state, task.id), () => buy(task.id));
         const count = R.taskCount(state, task);
-        const [needs = task.id, popup, button, tab] = TASK_PLACES[task.what] ?? [];
+        const [needs = task.id, popup, button, tab] = (task.what === 'made' ? makePlace(task.id) : TASK_PLACES[task.what]) ?? [];
         const toUnlock = TREE[needs] && !R.isReached(state, needs) ? needs : null; // what it's about has to be unlocked first
         const isThere = popup && !toUnlock;
         return {
@@ -3635,6 +3978,10 @@
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
         plan: ['Drone controller: choose it with your tools to draw what your drones plant where, and where they stay away.', 'plan', 'plan'],
         truck: ['Truck: open Contracts by the Market and take one of the orders there. You get part of the money right away.', 'contracts', 'contracts'],
+        mill: ['Mill: open Goods by the Barn and put some flour in its queue. It grinds by itself, also while you are away.', 'make', 'goods'],
+        press: ['Press: open Goods by the Barn to press peanuts into oil and tomatoes into juice.', 'openPress', 'goods'],
+        kitchen: ['Kitchen: open Goods by the Barn to bake bread from flour and cornmeal. Each recipe says what it earns.', 'openKitchen', 'goods'],
+        pantry: ['Your pantry holds more now, so your machines can work longer before they have to wait.', 'make'],
         buyout: ['You can buy the other farms now. Open Farms by the Market to see what each one would pay you.', 'buyout', 'buyout'],
     };
     let openTips = []; // the ones to show, the newest first
@@ -3681,7 +4028,10 @@
             const text = `${them} sick, and it spreads! ${isPurging ? `Your Fertiliser Drones purge ${it} when they can, or dig ${it} up yourself` : `Dig ${it} up`} with the shovel.`;
             return { text, tile: closestTile((tile) => tile.sick), press: tool === 'shovel' ? undefined : 'shovel' };
         }
-        if (R.siloCount(state) >= R.siloCap(state)) return { text: REFUSED.siloFull, press: 'sell' };
+        if (R.siloCount(state) >= R.siloCap(state)) {
+            if (Object.keys(CROPS).some((id) => R.forSale(state, id) > 0)) return { text: REFUSED.siloFull, press: 'sell' };
+            return { text: 'The silo is full of crops you keep back. Keep fewer of them in the Silo, or use some for goods.', press: 'silo' };
+        }
         if (!settings.tips) return { text: '' };
         if (state.crow && state.shooed === 0 && R.hasCrow(state, state.crow.tile, clock())) {
             return { text: 'A crow! Tap it to shoo it away before it eats your crop. You can do it from anywhere.', tile: state.crow.tile, anywhere: true };
@@ -3749,7 +4099,7 @@
         const next = nextWish();
         const missing = next.price - state.coins;
         if (missing <= 0) return next;
-        const worth = Object.keys(CROPS).reduce((total, id) => total + (state.silo[id] ? R.saleValue(state, id, state.silo[id], now) : 0), 0);
+        const worth = Object.keys(CROPS).reduce((total, id) => total + (R.forSale(state, id) ? R.saleValue(state, id, R.forSale(state, id), now) : 0), 0);
         if (worth >= missing) return { text: `Sell your crops, and you can ${next.does}.`, press: 'sell' };
         const radishCoins = CROPS.radish.seed * 3; // enough to be worth choosing it for
         const hasRadish = R.isUnlocked(state, 'radish');
@@ -3827,6 +4177,7 @@
         renderFertilisers();
         renderSilo();
         renderBarn();
+        renderGoods();
         renderWeather();
         renderBarnPopup();
         renderShop();
@@ -3865,9 +4216,13 @@
             ['Weeded by drones', number(x)], ['Fertilised by drones', number(f)], ['Watered by drones', number(w)],
             ...(R.has(state, 'purgeTank') ? [['Sick tiles purged by drones', number(k)]] : []),
         ] : [];
-        const { sold, got, spent } = state.traded;
+        const goods = R.sumOf(state.made) ? [
+            ...WARES.filter((id) => state.made[id]).map((id) => [`${GOODS[id].name} made`, number(state.made[id])]),
+            ['Goods sold', `${number(state.goodsSold.count)} for ${plural(state.goodsSold.got, 'coin')}`],
+        ] : [];
+        const { sold, goods: soldGoods, got, spent } = state.traded;
         const trader = R.has(state, 'trader') ? [
-            ['Sold by the Auto Trader', `${plural(sold, 'crop')} for ${plural(got, 'coin')}`], ['Spent by the Auto Trader', plural(spent, 'coin')],
+            ['Sold by the Auto Trader', `${plural(sold, 'crop')}${soldGoods ? ` and ${number(soldGoods)} goods` : ''} for ${plural(got, 'coin')}`], ['Spent by the Auto Trader', plural(spent, 'coin')],
         ] : [];
         const { wilted, stunted, wild, sick } = state.failures;
         const lab = R.has(state, 'lab') ? [
@@ -3877,7 +4232,7 @@
         ] : [];
         const contracted = state.contracted;
         const contracts = R.has(state, 'truck') ? [
-            ['Contracts done', `${number(contracted.done)} for ${plural(contracted.got, 'coin')}`], ['Contracts missed', number(contracted.missed)], ['Contracts broken', `${number(contracted.broken)} for ${plural(contracted.fines, 'coin')} in fines`],
+            ['Contracts done', `${number(contracted.done)} for ${plural(contracted.got, 'coin')}`], ...(R.hasMachine(state) ? [['Of those for goods', number(contracted.goods)]] : []), ['Contracts missed', number(contracted.missed)], ['Contracts broken', `${number(contracted.broken)} for ${plural(contracted.fines, 'coin')} in fines`],
         ] : [];
         const owned = state.owned.length ? [
             ['Farms bought', `${number(state.owned.length)} for ${plural(state.owned.reduce((sum, one) => sum + one.paid, 0), 'coin')}`],
@@ -3888,7 +4243,7 @@
             ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)],
             ['Crows shooed', number(state.shooed)], ['Crows scared off by drones', number(state.scared)], ['Crops eaten by crows', number(state.pecked)],
             ['Moles chased away', number(state.chased)], ['Crops dug up by moles', number(state.dugUp)],
-            ['Tiles that got sick', number(state.sickened)], ...lab, ...drones, ...trader, ...contracts, ...owned, ...bought,
+            ['Tiles that got sick', number(state.sickened)], ...lab, ...drones, ...goods, ...trader, ...contracts, ...owned, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -3901,6 +4256,11 @@
     function openPopup(name, tab = step.press === 'shop' ? step.tab : undefined) {
         if (name === 'stats') renderStats();
         if (name === 'shop' && tab) showShopTab(tab);
+        if (name === 'goods') {
+            showGoodsTab(tab ?? goodsTab);
+            if (goodsTab === 'press') tipDone('openPress');
+            if (goodsTab === 'kitchen') tipDone('openKitchen');
+        }
         if (name === 'progress') return openProgress(step.press === 'progress' ? step.thing : null);
         if (name === 'lab' && R.sumOf(state.researched) === 0) showLabTab('research'); // there's nothing to make a strain with yet
         else if (name === 'lab' && labTab === 'strains' && state.strains.length === 0) showLabTab('new'); // and the cabinet is empty
@@ -4135,6 +4495,7 @@
         watchPests();
         watchFailures();
         watchLab();
+        watchMachines();
         watchPurges();
         const still = hbHubEffects.reducedMotion.matches;
         countCoins(time, still);
@@ -4178,6 +4539,7 @@
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
         scene.stand(state);
         welcomeBack();
+        tellChapter();
         pestSeen = { pecked: state.pecked, dug: state.dugUp, tile: -1, crop: null }; // one that ate while the page was closed isn't news
         failsSeen = { count: R.sumOf(state.failures), at: state.time, text: '' }; // nor is a modified crop that failed: welcomeBack() counts them
         if (state.drones.length) openTip('plan');
@@ -4197,12 +4559,13 @@
         requestAnimationFrame(frame);
     }
 
-    /** For someone who was away for a while: how long, what the drones and the Auto Trader did meanwhile, what the farms paid, whether the contract was done or ran out, and what's waiting. */
+    /** For someone who was away for a while: how long, what the drones, the machines and the Auto Trader did meanwhile, what the farms paid, whether the contract was done or ran out, and what's waiting. */
     function welcomeBack() {
         const now = clock();
         const away = now - state.lastAction;
         const before = { ...state.droneDone };
         const traded = { ...state.traded };
+        const madeBefore = { ...state.made };
         const { done, missed } = state.contracted;
         const failedBefore = R.sumOf(state.failures);
         const { contract } = state;
@@ -4212,8 +4575,11 @@
         const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered'], ['k', 'purged sick tiles']]
             .filter(([job]) => state.droneDone[job] > before[job]).map(([job, verb]) => `${verb} ${plural(state.droneDone[job] - before[job], 'time')}`);
         const drones = did.length ? ` Your drones ${LIST.format(did)}.` : '';
-        const [sold, got, spent] = ['sold', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);
-        const deals = [sold ? `sold ${plural(sold, 'crop')} for ${plural(got, 'coin')}` : '', spent ? `spent ${plural(spent, 'coin')} on seeds and fertiliser` : ''].filter(Boolean);
+        const made = WARES.filter((id) => (state.made[id] ?? 0) > (madeBefore[id] ?? 0)).map((id) => `${number(state.made[id] - (madeBefore[id] ?? 0))} ${wareName(id).toLowerCase()}`);
+        const stopped = MACHINES.filter((id) => state.machines[id].waits).map((id) => SHOP[id].name);
+        const goods = `${made.length ? ` Your machines made ${LIST.format(made)}.` : ''}${stopped.length ? ` The pantry is full, so the ${LIST.format(stopped)} ${stopped.length === 1 ? 'waits' : 'wait'}.` : ''}`;
+        const [sold, soldGoods, got, spent] = ['sold', 'goods', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);
+        const deals = [sold || soldGoods ? `sold ${LIST.format([sold ? plural(sold, 'crop') : '', soldGoods ? `${number(soldGoods)} goods` : ''].filter(Boolean))} for ${plural(got, 'coin')}` : '', spent ? `spent ${plural(spent, 'coin')} on seeds and fertiliser` : ''].filter(Boolean);
         const trader = deals.length ? ` Your Auto Trader ${LIST.format(deals)}.` : '';
         const paid = state.owned.reduce((sum, one) => sum + one.got, 0) - paidBefore;
         const farms = paid ? ` Your farms paid you ${plural(paid, 'coin')}.` : '';
@@ -4230,7 +4596,7 @@
         const wilted = state.tiles.filter((tile) => tile && R.isDead(tile)).length - sick;
         if (wilted) waiting += ` ${plural(wilted, 'crop')} wilted: dig ${wilted === 1 ? 'it' : 'them'} up to use the soil again.`;
         if (sick) waiting += ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} sick: dig ${sick === 1 ? 'it' : 'them'} up before it spreads.`;
-        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${trader}${farms}${contracts}${failures} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
+        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${goods}${trader}${farms}${contracts}${failures} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
     }
 
     const [leftKeys, left] = readRuns();

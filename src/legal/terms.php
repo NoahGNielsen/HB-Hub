@@ -307,11 +307,11 @@ function termsNumber(int $number): string
                                 gamle. Højst 20 tryk i sekundet tæller, og højst 100 felter i sekundet, når du trækker hen over dem.
                                 Droner, du har købt i spillet, arbejder af sig selv, også når spillet er lukket, men højst 2 timer efter
                                 din sidste handling. Du kan sælge en drone igen, men kun for en del af de mønter, du har betalt for
-                                den og dens opgraderinger, og den bliver mindre værd, jo længere du spiller. Auto Trader, hvis du har købt den, sælger afgrøder og køber frø og gødning af sig selv
+                                den og dens opgraderinger, og den bliver mindre værd, jo længere du spiller. Mølle, presse og køkken arbejder også af sig selv, når spillet er lukket, til deres kø er tom, eller der ikke er plads til mere. Auto Trader, hvis du har købt den, sælger afgrøder og varer og køber frø og gødning af sig selv
                                 efter dine indstillinger, også når spillet er lukket, men højst 1 time efter din sidste handling.
                                 Tager du en kontrakt, som kræver en købt Truck, får du en del af mønterne på forskud. De
-                                afgrøder i din silo, den bestiller, går til den med det samme, og det gør dem, du og dine droner
-                                høster, også, indtil den har nok. Bryder du den før tid, koster det en bøde i spillets mønter. Den
+                                afgrøder og varer, den bestiller, og som du har, går til den med det samme, og det gør dem, du og dine droner
+                                høster, og dine maskiner laver, også, indtil den har nok. Bryder du den før tid, koster det en bøde i spillets mønter. Den
                                 løber ud, mens markedet bevæger sig, også når spillet er lukket, men højst 1 time efter din sidste handling, og så bliver forskuddet trukket tilbage. Det, du har
                                 leveret til en kontrakt, der løber ud eller bliver brudt, får du ikke tilbage, og dit omdømme hos
                                 fabrikken falder. Dit omdømme hos en fabrik falder også af sig selv, når du har spillet et stykke tid
