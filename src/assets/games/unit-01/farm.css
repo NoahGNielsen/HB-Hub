@@ -3312,20 +3312,35 @@ button.farm-bay:hover {
 .farm-trader {
   --text: #1b2530;
   --background: #fff;
-  margin-top: 16px;
-  padding: 18px 18px 14px;
+  margin-top: 8px;
+  padding: 10px 12px 8px;
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 4px 16px;
-  border-radius: 12px;
-  background: linear-gradient(var(--accent) 6px, transparent 0), linear-gradient(#f1f4f8, #d5dce3);
+  grid-template-columns: 32px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  border-radius: 8px;
+  background: linear-gradient(var(--accent) 4px, transparent 0), linear-gradient(#f1f4f8, #d5dce3);
   color: var(--text);
+  font-size: 0.9rem;
 }
 
 .farm-trader > .farm-icon {
-  width: 48px;
-  height: 48px;
-  grid-row: 1 / 5;
+  width: 32px;
+  height: 32px;
+}
+
+.farm-trader h3 {
+  font-size: 1rem;
+}
+
+/* The switch is at the end of the title's line, and the rest is under them */
+.farm-trader h3 + label {
+  justify-self: end;
+  flex-wrap: nowrap;
+}
+
+.farm-trader :is(label + label, p) {
+  grid-column: 1 / -1;
 }
 
 .farm-window-scroll .farm-trader :is(h3, p) {
@@ -3333,21 +3348,23 @@ button.farm-bay:hover {
 }
 
 .farm-trader label {
-  min-height: 36px;
+  min-height: 32px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 2px 8px;
   font-weight: 600;
 }
 
 .farm-trader p {
-  font-size: 0.85rem;
+  max-width: none;
+  font-size: 0.8rem;
+  line-height: 1.35;
 }
 
 .farm-trader input[type="number"] {
-  width: 5.5em;
-  padding: 5px 10px;
+  width: 5em;
+  padding: 3px 8px;
   border-color: #8794a4;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -4730,8 +4747,7 @@ button.farm-bay:hover {
   }
 
   .farm-trader {
-    padding-inline: 14px;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   .farm-trader > .farm-icon {

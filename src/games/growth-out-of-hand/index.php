@@ -426,8 +426,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                                 % of its usual price
                             </label>
                             <p>
-                                Your Auto Trader looks once a minute, when the market moves. Each crop it sells lowers the price a bit,
-                                so it stops when the price falls under this. The hot crop and a golden crop's better prices count.
+                                It looks once a minute, and stops when the price falls under this.
                                 <span data-farm-trader-next></span>
                             </p>
                         </section>
