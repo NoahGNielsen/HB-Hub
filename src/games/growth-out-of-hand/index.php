@@ -465,7 +465,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <ul class="farm-boards" data-farm-barn-sacks-list></ul>
                         </section>
                         <section aria-labelledby="farm-barn-things-title" data-farm-barn-things>
-                            <h3 class="farm-shelf-name" id="farm-barn-things-title">Not put down yet <span data-farm-barn-things-count></span></h3>
+                            <h3 class="farm-shelf-name" id="farm-barn-things-title">Buildings <span data-farm-barn-things-count></span></h3>
                             <ul class="farm-boards" data-farm-barn-things-list></ul>
                         </section>
                     </div>
