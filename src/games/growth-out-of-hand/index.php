@@ -280,6 +280,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <p data-farm-thing-name></p>
                         <p class="farm-progress-text" data-farm-thing-text></p>
                     </div>
+                    <p class="farm-progress-text" data-farm-thing-about></p>
                     <p class="farm-progress-text" id="farm-thing-why" aria-live="polite" data-farm-thing-why></p>
                     <button type="button" class="casino-btn casino-btn-primary" aria-describedby="farm-thing-why" data-farm-thing-unlock>Unlock</button>
                 </div>

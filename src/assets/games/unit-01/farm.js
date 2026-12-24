@@ -2853,7 +2853,7 @@
     // Chapter: the one the player is in on a wooden sign, with its text and the button that starts the next one, its tasks as seed packets
     // under it, and then all the layers with what the chapters are called, where the texts of the finished ones can be read again.
     // Unlock: the tree, with a part for each chapter, which opens at the one that's chosen in it. Each thing is a button (data-thing)
-    // that only chooses it: what it does, what it costs and the button that unlocks it are at the bottom all the time. What's locked is
+    // that only chooses it: what it does, a small description, what it costs and the button that unlocks it are at the bottom all the time. What's locked is
     // stuck in a rock. The roots from each thing to the ones it opens are drawn behind them (drawRoots()), but not on a small screen, where the things in a chapter are
     // just after each other (farm.css). The goal over the farm is the first task that isn't done. A finished task gets a toast, and
     // starting the next chapter pays the reward and opens a popup of its own (data-farm-popup="chapter-done", nextChapter())
@@ -3199,6 +3199,7 @@
         }
         put('thing-name', about.name);
         put('thing-text', about.text);
+        put('thing-about', TREE[chosenThing].about);
         put('thing-why', whyNot(chosenThing));
         const doIt = find('thing-unlock');
         doIt.hidden = price === null && !get;

@@ -2972,10 +2972,11 @@ button.farm-bay:hover {
 }
 
 .farm-progress-foot {
-  min-height: 92px; /* the same with one line of text as with two, so the tree over it doesn't move */
+  min-height: 126px; /* the same with one line of text as with two, so the tree over it doesn't move */
   box-sizing: border-box;
   padding-block: 8px;
   grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
+  align-content: center; /* so the description stays right under the rest */
 }
 
 .farm-progress-foot[hidden] {
@@ -2999,6 +3000,21 @@ button.farm-bay:hover {
 
 .farm-window-foot #farm-thing-why {
   font-weight: 700;
+}
+
+/* The description has a row of its own under the rest, between the picture and the button */
+@media (min-width: 601px) {
+  .farm-progress-foot :is(.farm-progress-icon, .casino-btn) {
+    grid-row: 1 / 3;
+  }
+
+  .farm-progress-foot .casino-btn {
+    grid-column: 4;
+  }
+
+  .farm-progress-foot [data-farm-thing-about] {
+    grid-area: 2 / 2 / auto / 4;
+  }
 }
 
 /* The Silo: the inside of one. A domed steel roof over a corrugated wall, a window up the side with the crops in layers, and the pipe
@@ -4436,9 +4452,13 @@ button.farm-bay:hover {
     --size: 52px;
   }
 
-  .farm-progress-foot #farm-thing-why {
+  .farm-progress-foot :is([data-farm-thing-about], #farm-thing-why) {
     min-height: 1.4em; /* so nothing moves when it goes away */
     grid-column: 1 / -1;
+  }
+
+  .farm-progress-foot [data-farm-thing-about] {
+    min-height: 2.8em; /* two lines */
   }
 
   .farm-pack-row {
