@@ -99,6 +99,10 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* The mouse is on a tile, which has the outline then. Beside the patch there's nothing to click, so it's the arrow there */
+.farm-canvas.is-on-tile {
   cursor: var(--farm-point);
 }
 

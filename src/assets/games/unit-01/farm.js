@@ -3454,6 +3454,7 @@
             painted = time;
             isDirty = false;
             const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
+            canvas.classList.toggle('is-on-tile', hover !== -1); // the pointing hand, only while the mouse marks a tile (farm.css)
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
             scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, covered: document.querySelector('dialog[open]') !== null });
