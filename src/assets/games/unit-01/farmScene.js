@@ -92,7 +92,7 @@
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
         weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
         plan: 'rgba(16, 32, 58, 0.42)', zone: '#e5484d', zoneFill: 'rgba(229, 72, 77, 0.3)',
-        hose: '#3d5266', // the ones hanging from the giant sprinkler's arms
+        hose: '#3d5266', // the inside of the giant sprinkler's can
         sick: '#8e44ad', sickDark: '#5b2a73', sickLight: '#c9a2dc', sickTint: 'rgba(74, 44, 62, 0.62)',
         wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop (and one that's dying of Purge Powder, more and more), and the label on a stick by a modified one
         road: '#8a7c68', roadEdge: '#5f5747', roadRut: '#75684f', dust: 'rgba(196, 180, 150, 0.5)', concrete: '#9aa1a8', concreteEdge: '#747b83',
@@ -125,8 +125,12 @@
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
     const GIANT_BOX = { left: -130, top: -110, width: 260, height: 175 }; // and a giant pumpkin's, around the middle of its 3x3
-    const PIVOT_BOX = { left: -62, top: -90, width: 128, height: 126 }; // and a giant sprinkler's tower, around the middle of its 2x2
-    const BOOM = { up: 82, long: 124, post: 24, hoses: [28, 46, 64, 82, 100, 116], drop: 26 }; // its two arms: how high up they turn, how long each is, how high the post over them is, how far out the hoses hang and how far down
+    const CAN_BOX = { left: -76, top: -112, width: 156, height: 158 }; // and a giant sprinkler's can and its stand, around the middle of its 2x2
+    const CAN = { // a giant sprinkler: half the can's width and how high up it is, at its bottom and its top, then where the spout starts and ends (how far out and how high up) and half the rose's width
+        wide: [44, 38], up: [12, 82], spout: [[40, 30], [84, 88]], rose: 18,
+        turnMs: 2300, fallMs: 850, // how long it takes to turn 1 radian, and the water to land
+        streams: [[236, 0], [222, -0.2], [224, 0.2], [198, -0.32], [202, 0.33], [190, -0.09], [184, 0.12], [156, -0.2], [160, 0.22]], // how far out each one lands, and how far to the side
+    };
     const SILOS_PER_GIANT = 3; // how many bigger silos are drawn as one giant instead
     const SILOS = [ // a small silo and a giant one: half its width, how high its wall is, how far up the bands around it are, how wide its window is and how far up it goes, and how many tiles it takes in the row
         { wide: 24, high: 70, bands: [22, 46], glass: [10, 60], room: 1.1 },
@@ -441,49 +445,62 @@
         ctx.restore();
     }
 
-    /**
-     * A giant sprinkler's tower around 0, 0, the middle of its 2x2: a centre pivot, as they stand in real fields, with four
-     * steel legs on a round concrete pad and the water pipe up through the middle. Not its arms, which turn (see drawGiantBoom()).
-     */
-    function paintPivot(ctx) {
+    /** A point on the wall of the giant watering can that a giant sprinkler is: which way from its middle, and how far up the wall (0-1). */
+    const canWall = (angle, part) => {
+        const wide = CAN.wide[0] + (CAN.wide[1] - CAN.wide[0]) * part;
+        return [Math.cos(angle) * wide, Math.sin(angle) * wide * 0.5 - CAN.up[0] - (CAN.up[1] - CAN.up[0]) * part];
+    };
+
+    /** What a giant sprinkler stands on, around 0, 0, the middle of its 2x2: a round concrete pad with a turntable, and the pump and pipe that fill it. */
+    function paintCanStand(ctx) {
         const p = pen(ctx);
-        /** A point on a leg: which side (-1 or 1), at the back or in front (-1 or 1), and how far up it is (0-1). */
-        const leg = (side, front, part) => [side * (34 - 26 * part), front * (15 - 12 * part) - 70 * part];
-        const beam = (from, to, wide) => {
-            p.line(COLOURS.metalDark, wide, from, to);
-            p.line(COLOURS.metal, wide * 0.5, [from[0] - 0.7, from[1] - 0.5], [to[0] - 0.7, to[1] - 0.5]);
+        p.blob(4, 8, 69, 33, COLOURS.shadow);
+        p.blob(0, 6, 65, 31, COLOURS.concreteEdge);
+        p.blob(0, 0, 65, 31, COLOURS.androidShade);
+        p.blob(0, 0, 58, 27.5, COLOURS.metal);
+
+        // The turntable: a steel ring, with the orange plate that turns on it
+        p.blob(0, 0, 53, 25.5, COLOURS.metalDark);
+        p.blob(0, -4, 53, 25.5, COLOURS.androidDark);
+        p.blob(0, -6, 50, 24, COLOURS.cabDark);
+        p.blob(0, -10, 50, 24, COLOURS.light);
+
+        // The pipe from the pump, and the pump: a white box with an orange lid and a gauge
+        p.bend(COLOURS.waterDark, 7, [50, 17], [34, 27], [16, 23]);
+        p.bend(COLOURS.water, 2.4, [50, 15.5], [34, 25.5], [16, 21.5]);
+        p.blob(16, 22, 4.6, 5.2, COLOURS.metalDark);
+        p.shape(COLOURS.androidShade, [54, 24], [66, 18], [66, -2], [54, 4]);
+        p.shape(COLOURS.android, [42, 18], [54, 24], [54, 4], [42, -2]);
+        p.shape(COLOURS.light, [40.5, -2], [54, 4.8], [67.5, -2], [54, -8.8]);
+        p.blob(48, 11, 3.8, 4.6, COLOURS.metalDark);
+        p.blob(48, 11, 2.7, 3.4, COLOURS.sparkle);
+        p.line(COLOURS.number, 1.2, [48, 11.6], [49.4, 9]);
+    }
+
+    /** The can itself, standing on it: round, with two steel bands, and open at the top with the water in it. Not what shows that it turns (see drawCanTurned()). */
+    function paintCanBody(ctx) {
+        const p = pen(ctx);
+        const [[low, high], [wide, narrow]] = [CAN.up, CAN.wide];
+        const band = (colour, from, to) => {
+            const angles = Array.from({ length: 9 }, (_, n) => from + (to - from) * n / 8);
+            p.shape(colour, ...angles.map((angle) => canWall(angle, 0)), ...angles.reverse().map((angle) => canWall(angle, 1)));
         };
-
-        p.blob(4, 8, 58, 27, COLOURS.shadow);
-        p.blob(0, 5, 54, 26, COLOURS.metalDark);
-        p.blob(0, 0, 54, 26, COLOURS.androidShade);
-        p.blob(0, 0, 47, 22, COLOURS.metal);
-        for (const side of [-1, 1]) for (const front of [-1, 1]) p.blob(side * 34, front * 15, 6.5, 3.6, COLOURS.metalDark); // the feet
-
-        // The two legs at the back, the pipe with its flanges, and the two in front with the braces between them
-        for (const side of [-1, 1]) p.line(COLOURS.metalDark, 3.6, leg(side, -1, 0), leg(side, -1, 1));
-        p.line(COLOURS.metalDark, 2.4, leg(-1, -1, 0.42), leg(1, -1, 0.42));
-        p.blob(0, 0, 11, 5.4, COLOURS.metalDark);
-        p.line(COLOURS.waterDark, 10, [0, -3], [0, -BOOM.up + 4]);
-        p.line(COLOURS.water, 3.4, [-2, -3], [-2, -BOOM.up + 4]);
-        for (const up of [6, 48]) p.line(COLOURS.metalDark, 3.4, [-6, -up], [6, -up]);
-        for (const side of [-1, 1]) p.line(COLOURS.metalDark, 2.4, leg(side, -1, 0.42), leg(side, 1, 0.42));
-        for (const side of [-1, 1]) p.line(COLOURS.metalDark, 2.2, leg(side, 1, 0.42), leg(-side, 1, 0.8));
-        beam(leg(-1, 1, 0.42), leg(1, 1, 0.42), 4);
-        for (const side of [-1, 1]) beam(leg(side, 1, 0), leg(side, 1, 1), 6);
-
-        // The collar the arms turn on
-        p.blob(0, -69, 12, 5.6, COLOURS.metalDark);
-        p.blob(0, -72, 12, 5.6, COLOURS.metal);
-        p.line(COLOURS.metalDark, 8, [0, -73], [0, -BOOM.up + 2]);
-
-        // The white box that runs it, on the pad in front, with a drop on its door
-        p.blob(14, 17, 15, 5.5, COLOURS.shadow);
-        p.shape(COLOURS.androidShade, [18, 17], [27, 12.5], [27, -13], [18, -8.5]);
-        p.shape(COLOURS.android, [0, 9], [18, 17], [18, -8.5], [0, -16.5]);
-        p.shape(COLOURS.light, [-1.5, -16.5], [18, -8], [28.5, -13], [9, -21.5]);
-        p.blob(9, 2.5, 3.6, 3.8, COLOURS.waterDark);
-        p.shape(COLOURS.waterDark, [5.7, 1], [9, -6.5], [12.3, 1.6]);
+        band(COLOURS.water, 0, Math.PI);
+        band(COLOURS.waterDark, 0, 0.95);
+        band(COLOURS.waterLight, 2.2, 2.62);
+        for (const part of [0.05, 0.9]) {
+            const ring = Array.from({ length: 25 }, (_, n) => canWall(Math.PI * n / 24, part));
+            p.line(COLOURS.metalDark, 6, ...ring);
+            p.line(COLOURS.metal, 2.6, ...ring.map(([x, y]) => [x, y - 0.8]));
+        }
+        p.blob(0, -high, narrow + 1.5, narrow * 0.5 + 1.5, COLOURS.metalDark);
+        p.blob(0, -high - 1, narrow, narrow * 0.5, COLOURS.metal);
+        p.blob(0, -high - 0.5, narrow - 4, narrow * 0.5 - 2.5, COLOURS.hose);
+        ctx.save();
+        ctx.clip(); // to the opening it just filled
+        p.blob(0, -high + 7, narrow - 4, narrow * 0.5 - 2.5, COLOURS.water);
+        p.blob(-9, -high + 9, 11, 3, COLOURS.waterLight);
+        ctx.restore();
     }
 
     /**
@@ -1428,90 +1445,175 @@
             ctx.globalAlpha = 1;
         }
 
-        const giantTurn = (now, still) => (still ? 0.4 : now / 1700 % (Math.PI * 2)); // which way a giant sprinkler's arms point
+        const giantTurn = (now, still) => (still ? 0.4 : now / CAN.turnMs % (Math.PI * 2)); // which way a giant sprinkler's spout points
 
         /**
-         * A giant sprinkler's tower, on its 2x2 tiles, with x, y in the middle of them. Its arms and their water are drawn on
-         * their own (drawGiantBoom()), as they're over the crops around it.
+         * A giant sprinkler, on its 2x2 tiles, with x, y in the middle of them: a watering can as big as a water tank, on a
+         * turntable. Its water is drawn on its own (drawGiantWater()), as that's over the crops around it.
          */
-        function drawGiantSprinkler(x, y) {
-            if (isDrone()) p.blob(x, y, 54, 26, COLOURS.metal);
-            else copyPicture(ctx, lens, pictureOf('pivot', PIVOT_BOX, paintPivot), PIVOT_BOX, x, y);
-        }
-
-        /**
-         * The two arms that turn on top of its tower, high over the crops: a pipe with a lattice under it, held up by a wire
-         * from the post in the middle, and hoses hanging down. isWet: with the water, which falls from the hoses, and is thrown
-         * from the end of each arm about as far as it reaches.
-         */
-        function drawGiantBoom(x, y, now, still, isWet) {
+        function drawGiantSprinkler(x, y, now, still) {
             const turn = giantTurn(now, still);
-            const arms = [turn, turn + Math.PI].sort((one, other) => Math.sin(one) - Math.sin(other)); // the one at the back first
-            /** A point that far out along an arm and that high up. */
+            /** A point that far out from its middle, that way and that high up. */
             const at = (angle, far, up) => [x + Math.cos(angle) * far, y + Math.sin(angle) * far * 0.5 - up];
             if (isDrone()) {
-                for (const angle of arms) {
-                    p.line(COLOURS.androidShade, 9, [x, y - 10], at(angle, BOOM.long, 10));
-                    p.blob(...at(angle, BOOM.long, 10), 9, 9, COLOURS.water);
-                }
-                p.blob(x, y - 10, 17, 13, COLOURS.light);
+                p.blob(x, y, 58, 28, COLOURS.metal);
+                p.line(COLOURS.androidShade, 14, at(turn, 30, 20), at(turn, 100, 20));
+                p.blob(x, y - 20, 45, 23, COLOURS.waterDark);
+                p.blob(x, y - 24, 36, 18, COLOURS.water);
+                p.blob(...at(turn, 104, 20), 17, 14, COLOURS.light);
                 return;
             }
-            const { up, long, post, hoses, drop } = BOOM;
-            const drops = (colour, spots) => { // [x, y, size] of each, all in one go
-                ctx.fillStyle = colour;
-                ctx.beginPath();
-                for (const [dropX, dropY, size] of spots) {
+            const [low, high] = CAN.up;
+            const back = turn + Math.PI;
+            const isFront = Math.sin(turn) > 0; // the spout is on this side of the can
+            const spout = () => {
+                const [[from, fromUp], [to, toUp]] = CAN.spout;
+                p.line(COLOURS.metalDark, 3.4, at(turn, CAN.wide[1], high - 9), at(turn, from + (to - from) * 0.62, fromUp + (toUp - fromUp) * 0.62)); // what holds it
+                p.line(COLOURS.metalDark, 17, at(turn, from, fromUp), at(turn, from + 9, fromUp + 11));
+                p.line(COLOURS.metalDark, 12, at(turn, from, fromUp), at(turn, to, toUp));
+                p.line(COLOURS.metal, 5.4, at(turn, from + 1, fromUp + 3), at(turn, to, toUp + 1.6));
+                drawRose(x, y, turn);
+            };
+            const grip = () => { // the handle at the back
+                const loop = Array.from({ length: 13 }, (_, n) => {
+                    const part = Math.PI * n / 12;
+                    return at(back, 38 + 5 * n / 12 + Math.sin(part) * 33, 55 + Math.cos(part) * 25);
+                });
+                p.line(COLOURS.metalDark, 8, ...loop);
+                p.line(COLOURS.metal, 3.2, ...loop.map(([loopX, loopY]) => [loopX - 0.8, loopY - 1]));
+                p.line(COLOURS.light, 9, ...loop.slice(4, 8));
+            };
+
+            p.line(COLOURS.shadow, 12, at(turn, 58, 0), at(turn, 108, 0));
+            copyPicture(ctx, lens, pictureOf('can stand', CAN_BOX, paintCanStand), CAN_BOX, x, y);
+            for (let n = 0; n < 12; n++) p.blob(...at(turn + n * Math.PI / 6, 47.5, 10), 1.6, 1.2, COLOURS.cabDark); // the plate's bolts
+            if (isFront) grip();
+            else spout();
+            copyPicture(ctx, lens, pictureOf('can body', CAN_BOX, paintCanBody), CAN_BOX, x, y);
+            drawCanTurned(x, y, turn);
+            const arch = Array.from({ length: 13 }, (_, n) => { // the handle over the top
+                const part = Math.PI * n / 12;
+                return at(turn, Math.cos(part) * (CAN.wide[1] - 3), high + Math.sin(part) * 31);
+            });
+            p.line(COLOURS.metalDark, 7, ...arch);
+            p.line(COLOURS.metal, 2.8, ...arch.map(([archX, archY]) => [archX - 0.8, archY - 1]));
+            p.line(COLOURS.light, 8.4, ...arch.slice(5, 8));
+            if (isFront) spout();
+            else grip();
+        }
+
+        /** What's on the can's wall and top, which shows that it turns: the seams, a ladder, a sign with a drop on two sides, and the lid over half of it. */
+        function drawCanTurned(x, y, turn) {
+            /** That spot on the wall, or on the can's edge when it's behind it. */
+            const wall = (angle, part) => {
+                const around = (angle % (Math.PI * 2) + Math.PI * 2.5) % (Math.PI * 2) - Math.PI / 2;
+                const [wallX, wallY] = canWall(Math.max(0, Math.min(Math.PI, around)), part);
+                return [x + wallX, y + wallY];
+            };
+            for (let n = 0; n < 6; n++) {
+                const angle = turn + (n + 0.5) * Math.PI / 3;
+                if (Math.sin(angle) > 0.1) p.line(COLOURS.shadow, 1.4, wall(angle, 0.1), wall(angle, 0.86));
+            }
+            const ladder = turn + 2.45;
+            if (Math.sin(ladder) > 0.05) {
+                for (let n = 1; n < 9; n++) p.line(COLOURS.android, 2, wall(ladder - 0.17, n / 9), wall(ladder + 0.17, n / 9));
+                for (const side of [-0.17, 0.17]) p.line(COLOURS.android, 2.4, wall(ladder + side, 0), wall(ladder + side, 1.04));
+            }
+            for (const side of [-1.35, 1.35]) {
+                const angle = turn + side;
+                if (Math.sin(angle) < -0.3) continue;
+                /** The outline of something round on the wall, in world pixels, from its middle. */
+                const round = (size, down, point) => Array.from({ length: 20 }, (_, n) => {
+                    const way = Math.PI * 2 * n / 20;
+                    const up = Math.sin(way) > 0 ? Math.sin(way) * point : Math.sin(way);
+                    const across = Math.cos(way) * (point > 1 && Math.sin(way) > 0 ? 1 - Math.sin(way) ** 1.6 : 1); // a drop gets narrower to its point
+                    return wall(angle + across * size / 42, 0.48 + (up * size - down) / 78);
+                });
+                p.shape(COLOURS.android, ...round(16, 0, 1));
+                p.shape(COLOURS.waterDark, ...round(7.6, 3.5, 1.9));
+            }
+            const lid = Array.from({ length: 13 }, (_, n) => {
+                const angle = turn + Math.PI * (n / 12 - 0.5);
+                return [x + Math.cos(angle) * (CAN.wide[1] - 1), y + Math.sin(angle) * (CAN.wide[1] - 1) * 0.5 - CAN.up[1] - 1.5];
+            });
+            p.shape(COLOURS.androidShade, ...lid);
+            p.line(COLOURS.metalDark, 1.8, lid[0], lid[12]);
+        }
+
+        /** The rose at the end of its spout: a cone with a round plate full of holes, which points the way the spout does. */
+        function drawRose(x, y, turn) {
+            const [[from, fromUp], [to, toUp]] = CAN.spout;
+            const long = Math.hypot(to - from, toUp - fromUp);
+            const [out, up] = [(to - from) / long, (toUp - fromUp) / long];
+            const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+            /** A point on its plate, or that far in front of it: to the side, and up along the plate. */
+            const on = (aside, above, ahead = 0) => {
+                const far = to + 15 * out + ahead * out - above * up;
+                return [x + cos * far - sin * aside, y + (sin * far + cos * aside) * 0.5 - toUp - 15 * up - ahead * up - above * out * 0.87];
+            };
+            const plate = (size, ahead = 0) => Array.from({ length: 24 }, (_, n) => on(Math.cos(n * Math.PI / 12) * size, Math.sin(n * Math.PI / 12) * size, ahead));
+            const [endX, endY] = [x + cos * to, y + sin * to * 0.5 - toUp];
+            const rim = plate(CAN.rose);
+            const [middleX, middleY] = on(0, 0);
+            const across = [endY - middleY, middleX - endX].map((n) => n / Math.max(1, Math.hypot(endY - middleY, middleX - endX)));
+            const aside = ([pointX, pointY]) => (pointX - middleX) * across[0] + (pointY - middleY) * across[1];
+            const [one, other] = [rim.reduce((a, b) => (aside(b) > aside(a) ? b : a)), rim.reduce((a, b) => (aside(b) < aside(a) ? b : a))];
+            const cone = () => {
+                p.shape(COLOURS.metalDark, [endX + across[0] * 6, endY + across[1] * 6], one, other, [endX - across[0] * 6, endY - across[1] * 6]);
+                p.shape(COLOURS.metal, [endX + across[0] * 1, endY + across[1] * 1], [middleX, middleY], other, [endX - across[0] * 5, endY - across[1] * 5]);
+            };
+            if (0.87 * sin * out + 0.5 * up < 0.03) { // seen from behind
+                p.shape(COLOURS.band, ...plate(CAN.rose, 4));
+                p.shape(COLOURS.light, ...rim);
+                cone();
+                return;
+            }
+            cone();
+            p.shape(COLOURS.band, ...rim);
+            p.shape(COLOURS.light, ...plate(CAN.rose, 4));
+            p.shape(COLOURS.android, ...plate(CAN.rose - 4.5, 4.5));
+            for (let n = 0; n < 9; n++) { // one in the middle and eight around it
+                const [way, size] = [n * Math.PI / 4, n ? 9 : 0];
+                p.blob(...on(Math.cos(way) * size, Math.sin(way) * size, 4.5), 1.7, 1.5, COLOURS.waterDark);
+            }
+        }
+
+        /** The shower from its rose, which lands out to about as far as it reaches, and trails behind as the can turns. */
+        function drawGiantWater(x, y, now, still) {
+            if (isDrone()) return;
+            const turn = giantTurn(now, still);
+            const { spout: [, [far, up]], streams, fallMs, turnMs } = CAN;
+            /** Where the water of a stream is when it's that part of the way down. */
+            const fall = ([reach, aside], part) => {
+                const angle = turn - part * fallMs / turnMs + aside * (0.32 + 0.68 * part);
+                const out = far + 14 + (reach - far - 14) * part;
+                return [x + Math.cos(angle) * out, y + Math.sin(angle) * out * 0.5 - (up + 14) * (1 - part * part) - 62 * part * (1 - part)];
+            };
+            ctx.globalAlpha = 0.75;
+            for (const stream of streams) p.line(COLOURS.waterLight, 2, ...[0, 0.08, 0.16, 0.24, 0.32].map((part) => fall(stream, part)));
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = COLOURS.water;
+            ctx.beginPath(); // the drops, all in one go
+            streams.forEach((stream, n) => {
+                for (let k = 0; k < 8; k++) {
+                    const part = still ? (k + 0.3 + n * 0.37 % 1 * 0.6) / 8 : (now / fallMs + k / 8 + n * 0.37) % 1;
+                    const [dropX, dropY] = fall(stream, part);
+                    const size = 2 + 1.7 * part;
                     ctx.moveTo(dropX + size, dropY);
                     ctx.arc(dropX, dropY, size, 0, Math.PI * 2);
                 }
-                ctx.fill();
-            };
-            const paintArm = (angle) => {
-                p.line(COLOURS.shadow, 5, at(angle, 58, 0), at(angle, long, 0));
-                if (isWet) {
-                    ctx.globalAlpha = 0.16; // the spray under each hose
-                    for (const far of hoses) p.shape(COLOURS.waterLight, at(angle, far, up - drop), at(angle - 0.1, far - 11, 4), at(angle - 0.1, far + 11, 4));
-                    ctx.globalAlpha = 0.85;
-                    drops(COLOURS.water, hoses.flatMap((far, n) => [0, 1, 2, 3, 4].map((k) => { // trailing a bit behind the arm
-                        const part = still ? (k + 0.5) / 5 : (now / 620 + k / 5 + n * 0.37) % 1;
-                        return [...at(angle - part * 0.12, far + (k * 2 % 5 - 2) * 4.5 * part, (up - drop) * (1 - part * part)), 1.9];
-                    })));
-                    drops(COLOURS.water, Array.from({ length: 22 }, (_, n) => { // and what's thrown from the end
-                        const part = (n + 1) / 22;
-                        const aside = (n * 3 % 5 - 2) * 0.05 * part;
-                        return [...at(angle - part * part * 0.38 + aside, long + part * (232 - long), up * (1 - part * part) + 70 * part * (1 - part)), 4.2 - part * 1.6];
-                    }));
-                    ctx.globalAlpha = 0.6; // the splashes where it lands
-                    ctx.strokeStyle = COLOURS.waterLight;
-                    ctx.lineWidth = 1.5;
-                    for (const [far, behind, size] of [[232, 0.38, 9], [216, 0.3, 6], [hoses[5], 0.12, 5], [hoses[3], 0.12, 5], [hoses[1], 0.12, 5]]) {
-                        ctx.beginPath();
-                        ctx.ellipse(...at(angle - behind, far, 0), size, size * 0.5, 0, 0, Math.PI * 2);
-                        ctx.stroke();
-                    }
-                    ctx.globalAlpha = 1;
-                }
-                for (const far of hoses) {
-                    p.line(COLOURS.hose, 1.8, at(angle, far, up), at(angle, far, up - drop));
-                    p.blob(...at(angle, far, up - drop), 2.6, 2.2, COLOURS.metalDark);
-                }
-                const under = (far) => at(angle, far, up - 13 + 10 * far / long); // the lattice, lower in the middle than at the end
-                const zigzag = Array.from({ length: 13 }, (_, n) => { const far = 8 + (long - 12) * n / 12; return n % 2 ? at(angle, far, up) : under(far); });
-                p.line(COLOURS.metalDark, 1.5, ...zigzag);
-                p.line(COLOURS.metalDark, 2.4, under(6), under(long - 4));
-                p.line(COLOURS.metalDark, 1.3, [x, y - up - post], at(angle, long * 0.66, up));
-                p.line(COLOURS.metalDark, 6, at(angle, 4, up), at(angle, long, up));
-                p.line(COLOURS.android, 3, at(angle, 4, up + 0.7), at(angle, long - 3, up + 0.7));
-                p.line(COLOURS.light, 6.4, at(angle, long - 5, up), at(angle, long + 2, up + 2));
-            };
-            paintArm(arms[0]);
-            p.line(COLOURS.metalDark, 5, [x, y - up], [x, y - up - post]);
-            p.line(COLOURS.metal, 2, [x - 0.8, y - up], [x - 0.8, y - up - post]);
-            p.blob(x, y - up + 1, 9, 7, COLOURS.band);
-            p.blob(x, y - up - 1, 8.4, 6.2, COLOURS.light);
-            paintArm(arms[1]);
-            p.blob(x, y - up - post, 3.4, 3.4, COLOURS.light);
+            });
+            ctx.fill();
+            ctx.strokeStyle = COLOURS.waterLight;
+            ctx.lineWidth = 1.5;
+            streams.forEach((stream, n) => { // the rings where it lands
+                const part = still ? 0.5 : (now / 520 + n * 0.41) % 1;
+                ctx.globalAlpha = 0.75 * (1 - part);
+                ctx.beginPath();
+                ctx.ellipse(...fall(stream, 1), 3 + 8 * part, 1.5 + 4 * part, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+            ctx.globalAlpha = 1;
         }
 
         /** A post with a straw head and hat, and its arms out in a patched shirt. */
@@ -1571,14 +1673,16 @@
                 p.line(COLOURS.metalDark, 5, [0, 2], [0, 14]);
                 p.line(COLOURS.metal, 4, [-7, 2], [7, 2]);
                 p.blob(0, 1, 3, 2.6, COLOURS.light);
-            } else if (tool === 'giantSprinkler') { // its tower, with the arms on top
-                for (const side of [-1, 1]) p.line(COLOURS.metal, 2.8, [side * 2, -5], [side * 9, 19]);
-                p.line(COLOURS.metalDark, 2, [-5, 8], [5, 8]);
-                p.line(COLOURS.waterDark, 4, [0, -5], [0, 18]);
-                p.line(COLOURS.metalDark, 4.6, [-16, -7], [16, -7]);
-                p.line(COLOURS.android, 2.2, [-15, -7.4], [15, -7.4]);
-                for (const aside of [-14, -8, 8, 14]) p.line(COLOURS.waterDark, 1.6, [aside, -6], [aside, -1]);
-                p.blob(0, -7.5, 3.8, 3.4, COLOURS.light);
+            } else if (tool === 'giantSprinkler') { // the can on its plate, with the spout and its rose
+                p.line(COLOURS.metalDark, 3.4, [6, 11], [15, -1]);
+                p.line(COLOURS.light, 4.4, [11.5, -4], [19, 1.5]);
+                p.bend(COLOURS.metalDark, 2.4, [-7, 3], [-17, 7], [-8, 13]);
+                p.bend(COLOURS.metalDark, 2.4, [-6, 0], [0, -11], [6, 0]);
+                p.shape(COLOURS.water, [-7.5, 0], [7.5, 0], [9, 16], [-9, 16]);
+                p.shape(COLOURS.waterDark, [3, 0], [7.5, 0], [9, 16], [3.6, 16]);
+                p.blob(-1, 8, 4, 4, COLOURS.android);
+                p.blob(-1, 8.6, 1.9, 2.2, COLOURS.waterDark);
+                p.line(COLOURS.light, 4, [-10, 18], [10, 18]);
             } else if (tool === 'scarecrow') { // its post, with the shirt and the head on top
                 p.line(COLOURS.woodDark, 3, [0, -6], [0, 20]);
                 p.line(COLOURS.woodDark, 2.4, [-8, -2], [8, -2]);
@@ -2205,16 +2309,12 @@
                 ctx.lineWidth = Math.max(3, 2 / camera.scale);
                 ctx.stroke();
             }
-            const giantSprinklers = []; // [x, y] of each, for their arms
             each((tile, x, y, i) => { // row by row is also from the back to the front
                 const crop = plainCrop(s, R.cropFor(tile));
                 if (tile.sprinkler) {
                     drawSprinkler(x, y, now, still);
                 } else if (tile.giantSprinkler) {
-                    if (tile.giantSprinkler === 2) { // as in draw()
-                        drawGiantSprinkler(x - TILE_W / 2, y);
-                        giantSprinklers.push([x - TILE_W / 2, y]);
-                    }
+                    if (tile.giantSprinkler === 2) drawGiantSprinkler(x - TILE_W / 2, y, now, still); // as in draw(), without the water
                 } else if (tile.scarecrow) {
                     drawScarecrow(x, y, now, still);
                 } else if (crop) {
@@ -2222,7 +2322,6 @@
                     faintly(!tile.planCrop, () => copyPicture(ctx, lens, picture, BOX, x, y));
                 }
             });
-            for (const [x, y] of giantSprinklers) drawGiantBoom(x, y, now, still, false);
             each((tile, x, y) => {
                 const id = R.fertiliserFor(tile);
                 if (R.isTaken(tile)) return;
@@ -2363,7 +2462,7 @@
             // What stands on the soil, from the back to the front, with the android in between
             const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
             const crow = watchCrows(s, now);
-            const giantSprinklers = []; // [x, y] of each, for their arms
+            const giantSprinklers = []; // [x, y] of each, for their water
             let androidDrawn = false;
             for (let depth = 0; depth <= cols + rows - 2; depth++) {
                 if (!androidDrawn && android.y < depth * TILE_H / 2) {
@@ -2374,10 +2473,10 @@
                     const i = (depth - col) * STRIDE + col;
                     const [x, y] = place(col, depth - col);
                     const isGiant = s.tiles[i].giantSprinkler === 2;
-                    if (!isSeen(x, y) && !isGiant) continue; // the giant sprinkler's arms can be in the picture when it isn't itself
+                    if (!isSeen(x, y) && !isGiant) continue; // the giant sprinkler's water can be in the picture when it isn't itself
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
                     else if (isGiant) { // from its top right tile, which is as far back as its middle
-                        drawGiantSprinkler(x - TILE_W / 2, y);
+                        drawGiantSprinkler(x - TILE_W / 2, y, now, still);
                         giantSprinklers.push([x - TILE_W / 2, y]);
                     }
                     else if (s.tiles[i].scarecrow) drawScarecrow(x, y, now, still);
@@ -2391,7 +2490,7 @@
             }
             if (!androidDrawn) drawAndroid(now, how);
             drawStation(s, now, still); // the road is in front of the patch
-            for (const [x, y] of giantSprinklers) drawGiantBoom(x, y, now, still, true);
+            for (const [x, y] of giantSprinklers) drawGiantWater(x, y, now, still);
             drawFlyingCrows(crow, now, still);
             drawDrones(s, now, still);
             drawStars();
