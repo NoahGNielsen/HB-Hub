@@ -52,6 +52,7 @@
     const GOODS = CONFIG.goods; // what the player's own machines make
     const MACHINES = CONFIG.machines; // the mill, the press and the kitchen, which are upgrades in the shop
     const PLACED = CONFIG.placed; // what's bought in the shop and put down on a tile with the Build tool, where the one chosen is the tool then
+    const FENCE = 'fence'; // the vine fence of chapter 9, which is under Build too, but is paid for when it's put down (see "The vines")
     const R = hbHubFarmRules(CONFIG);
     const find = (name) => root.querySelector(`[data-farm-${name}]`);
     const canvas = find('canvas');
@@ -90,7 +91,7 @@
         clockOffset = Math.min(Math.max(clockOffset ?? least, least), serverNow - sentAt);
     }
 
-    let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, giantSprinkler, scarecrow or fertiliser
+    let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, fence or fertiliser
     let seed = 'wheat';
     let fertiliser = null; // the one the fertiliser tool puts on
     let mouse = null; // where the mouse is on the canvas, [x, y]
@@ -212,6 +213,11 @@
         makeNeeds: 'You don\'t have what goes in it any more.',
         isStarted: 'That batch is being made already.',
         noBatch: 'That batch is done already.',
+        noVines: 'There is no vine there any more.',
+        inVines: 'Vines are holding on to it. Cut them first.',
+        cantFence: 'There is a fence here already.',
+        fencesFull: `You can have ${CONFIG.vineFences} fences at a time.`,
+        isRare: 'That gene is somewhere in the vines. Bring down their heart first.',
     };
 
     /** Says it on the line over the tools, for a few seconds. */
@@ -331,6 +337,75 @@
         say(`A mole dug up your ${CROPS[crop].name.toLowerCase()}! Moles come at night. Tap one to chase it away before it's done, as Scarecrows don't scare them.`);
     }
 
+    // The vines of chapter 9 (see "The vines" in farmRules.js). Any tool cuts them, as there's nothing else to do with a tile they cover
+
+    /** What got out, by name: "Tomato X-3", also when that strain has been thrown out, or "Tomato" for someone who never made one. */
+    const plantName = () => {
+        const { id, crop } = state.vines.plant;
+        return `${CROPS[crop].name}${id ? ` X-${id.slice(1)}` : ''}`;
+    };
+
+    /** The same in the middle of a sentence. */
+    const plantCalled = () => lower(plantName());
+
+    const vineOn = (tile) => state.tiles[tile].vine ?? null;
+    const canFence = () => R.isReached(state, FENCE) && state.vines.plant !== null && state.vines.won === 0;
+    const fenceOn = (tile) => state.vines.fences.find((one) => one.tile === tile) ?? null;
+
+    /** Why the root or the heart on that tile can't be hit now, and what to do about it, or '' when it can. */
+    function whyShut(tile) {
+        const { root: r, kind } = vineOn(tile);
+        const { shut } = vineOn(r);
+        const it = kind === 'heart' ? 'heart' : 'root';
+        return {
+            hasRoots: 'The heart hides while another root is up. Pull out the roots first.',
+            isShut: `The ${it} has shut itself. It opens again in ${duration(shut - state.time)}, so cut some vines meanwhile.`,
+            isShielded: `Vines grow right out of the ${it} and shield it. Cut those first.`,
+        }[R.cantStrike(state, r)] ?? '';
+    }
+
+    /** Hits what's on that tile: a vine, a root or the heart. */
+    function cut(tile) {
+        const vine = vineOn(tile);
+        const { crop } = state.vines.plant;
+        const isHead = vine.kind !== 'vine';
+        const why = isHead ? whyShut(tile) : '';
+        if (why) {
+            say(why);
+            return;
+        }
+        const { hits, needs } = vineOn(vine.root ?? tile) ?? vine;
+        const result = act('cut', tile);
+        if (!result) return;
+        message.until = 0; // it may still say why the last hit did nothing
+        scene.work(isHead ? 'shovel' : R.has(state, 'shears') ? 'shears' : 'weeder');
+        for (const n of new Set([...result.tiles, ...result.free])) scene.burst(n, 'vine', crop);
+        if (isHead && !result.free.length) scene.float(tile, plural(needs - hits - 1, 'hit') + ' left');
+        else if (result.free.length > 1 && !isHead) scene.float(tile, `${result.free.length} tiles free`);
+        else if (!result.free.length && !isHead) scene.float(tile, 'A thick stem');
+        if (result.free.length && vine.kind === 'root') say(`You pulled out the root, and everything that grew from it let go. ${rootsLeft() || 'That was the last one for now.'}`);
+        if (result.free.length && vine.kind === 'heart') scene.lookAt(vine.root); // nobody should miss this
+    }
+
+    /** "2 roots left", or '' without any. */
+    const rootsLeft = () => {
+        const count = R.vineHeads(state).filter((r) => vineOn(r).kind === 'root').length;
+        return count ? `${plural(count, 'root')} left.` : '';
+    };
+
+    /** What a tile with a vine on it says, with what's under it. */
+    function describeVine(tile) {
+        const { kind, hits, root: r, under } = vineOn(tile);
+        const what = under.crop !== null ? CROPS[under.crop].name.toLowerCase() : PLACED.find((id) => under[id]);
+        const below = kind !== 'heart' && what ? ` There is ${aOrAn(PLACED.includes(what) ? placedName(what) : `${what} plant`)} under it, which is safe but stands still.` : '';
+        if (kind === 'vine') {
+            const left = R.isStem(state, tile) ? CONFIG.vineStem - hits : 1;
+            return `A vine of the ${plantCalled()}.${left > 1 ? ` It's a thick stem: ${plural(left, 'more cut')}, and everything that grew from it withers.` : ' One cut takes it.'}${below}`;
+        }
+        const { hits: done, needs } = vineOn(r);
+        return `${kind === 'heart' ? `The heart of the ${plantCalled()}` : `A root of the ${plantCalled()}`}: ${plural(needs - done, 'more hit')}. ${whyShut(tile) || 'It is open. Hit it!'}${below}`;
+    }
+
     /** What the Omni-tool does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
     function handMove(tile) {
         const { crop, tilled } = state.tiles[tile];
@@ -347,6 +422,12 @@
 
     /** What's on a tile, for a tap the Omni-tool can't do anything with and for the arrow keys. */
     function describe(tile) {
+        if (vineOn(tile)) return describeVine(tile);
+        const fence = fenceOn(tile);
+        return `${describeTile(tile)}${fence ? ` A fence keeps the vines off it ${plural(fence.left, 'more time')}.` : ''}`;
+    }
+
+    function describeTile(tile) {
         const { crop, sprinkler, giantSprinkler, scarecrow, tilled, fed, sick, dying, residue, dna } = state.tiles[tile];
         const off = R.weatherOf(clock()) === 'rain' ? ' It is off while it rains, as the rain waters every tile.' : ''; // farmScene.js draws it like that
         if (sprinkler) return `A sprinkler: the 8 tiles around it stay wet.${off}`;
@@ -435,13 +516,14 @@
             return;
         }
         const isGolden = state.golden?.tile === tile;
-        if (scene.isDrone() && !isGolden && !PLACED.includes(withTool) && !R.isTaken(state.tiles[tile])) {
+        const isVine = vineOn(tile) !== null;
+        if (scene.isDrone() && !isGolden && (isVine || (!isBuild(withTool) && !R.isTaken(state.tiles[tile])))) {
             scene.lookAt(tile);
             render();
             return;
         }
         // What's on a tile can be seen from anywhere, so a tap that only asks about it works
-        const isOnlyLooking = withTool === 'hand' && !isGolden && !handMove(tile);
+        const isOnlyLooking = withTool === 'hand' && !isGolden && !isVine && !handMove(tile);
         if (!scene.canReach(tile) && !isOnlyLooking) {
             sayTooFar();
             render();
@@ -449,7 +531,15 @@
         }
         if (TOO_FAR.includes(message.text)) message.until = 0;
         scene.face(tile);
-        if (isGolden && withTool !== 'shovel') {
+        if (isVine) {
+            cut(tile);
+        } else if (withTool === FENCE) {
+            if (act('fence', tile)) {
+                scene.work('hoe');
+                scene.burst(tile, 'soil');
+                scene.float(tile, `−${number(CONFIG.vineFenceCost)}`);
+            }
+        } else if (isGolden && withTool !== 'shovel') {
             scene.work('hand');
             harvest(tile);
         } else if (withTool === 'can') {
@@ -533,9 +623,10 @@
         return spots.find((n) => R.hasRoom(state, n, 'giantSprinkler')) ?? spots[0];
     }
 
-    /** The top left tile of the giant sprinkler under the mouse, or of where the one in the hand would go. -1 when it's neither. */
+    /** The top left tile of the giant sprinkler or the heart of the vines under the mouse, or of where the one in the hand would go. -1 when it's neither. */
     function squareAt(tile) {
         if (tile === -1 || isPlanning) return -1;
+        if (vineOn(tile)) return vineOn(tile).kind === 'heart' ? vineOn(tile).root : -1;
         if (state.tiles[tile].giantSprinkler) return R.cornerOf(state, tile);
         return tool === 'giantSprinkler' && !R.isTaken(state.tiles[tile]) ? giantSpot(tile) : -1;
     }
@@ -544,6 +635,10 @@
     function areaOf(tile) {
         if (tile === -1 || isPlanning || !scene.canReach(tile)) return [];
         const around = (range) => Array.from({ length: (2 * range + 1) ** 2 }, (_, n) => [n % (2 * range + 1) - range, Math.floor(n / (2 * range + 1)) - range]);
+        if (vineOn(tile)) { // the Shears take the ones around it too
+            const isWide = vineOn(tile).kind === 'vine' && R.has(state, 'shears') && !scene.isDrone();
+            return isWide ? around(1).map(([cols, rows]) => R.beside(state, tile, cols, rows)).filter((n) => n !== -1 && vineOn(n)?.kind === 'vine') : [];
+        }
         const square = squareAt(tile);
         if (square !== -1) { // the 8x8 around it without the corners, as giantSprinkled() in farmRules.js
             const far = (n) => n === -3 || n === 4;
@@ -740,6 +835,8 @@
         const { crop, tilled, sick } = state.tiles[tile];
         const isTaken = R.isTaken(state.tiles[tile]);
         if (hasPest(tile)) return true; // every tool shoos it, see use()
+        if (vineOn(tile)) return vineOn(tile).kind === 'vine' || !whyShut(tile); // and cuts these
+        if (tool === FENCE) return false; // so a walk with Space held down doesn't cost a fence for each step
         if (state.golden?.tile === tile && tool !== 'shovel') return true; // every other tool harvests it
         if (tool === 'can') return tilled;
         if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
@@ -933,9 +1030,13 @@
     }
 
     // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as cards that choose
-    // which one to put down (5 on the keyboard goes through them)
+    // which one to put down (5 on the keyboard goes through them). While there are vines it has the fence too, with what one costs
 
-    const buildsLeft = () => PLACED.filter((id) => R.spare(state, id) > 0);
+    const buildsLeft = () => [...PLACED.filter((id) => R.spare(state, id) > 0), ...(canFence() ? [FENCE] : [])];
+    const isBuild = (id) => id === FENCE || PLACED.includes(id);
+
+    /** {name, text, icon} of something to build. */
+    const aboutBuild = (id) => (id === FENCE ? TREE[id] : { ...SHOP[id], icon: id });
 
     /** Takes the first one, or the one after when there's already one in the hand. With none, it says where to get them, as the row does. */
     function nextBuild() {
@@ -950,19 +1051,21 @@
 
     /** Its button, with what's in the hand (only "Giant" for the giant sprinkler, so it fits) or how many there are to put down in all, and the cards in its row. */
     function renderBuild() {
+        if (tool === FENCE && !canFence()) tool = 'hand'; // the vines are gone
         const left = buildsLeft();
-        const isBuilding = PLACED.includes(tool);
-        setPicture(buildButton, isBuilding ? tool : 'build');
-        const count = (isBuilding ? [tool] : left).reduce((sum, id) => sum + R.spare(state, id), 0);
-        put('building', `${tool === 'giantSprinkler' ? 'Giant' : isBuilding ? SHOP[tool].name : 'Build'}${count ? ` (${number(count)})` : ''}`);
+        const isBuilding = isBuild(tool);
+        setPicture(buildButton, isBuilding ? aboutBuild(tool).icon : 'build');
+        const count = (isBuilding ? [tool] : left).reduce((sum, id) => sum + (id === FENCE ? 0 : R.spare(state, id)), 0);
+        put('building', `${tool === 'giantSprinkler' ? 'Giant' : isBuilding ? aboutBuild(tool).name : 'Build'}${count ? ` (${number(count)})` : ''}`);
         buildButton.classList.toggle('is-used', isBuilding);
         find('build-empty').hidden = left.length > 0;
         find('builds').hidden = left.length === 0;
-        fillList(find('builds'), left, (id) => makeButton('farm-fertiliser', icon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => setTool(id)), (button, id) => {
+        fillList(find('builds'), left, (id) => makeButton('farm-fertiliser', icon(aboutBuild(id).icon), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => setTool(id)), (button, id) => {
             button.dataset.farmHint = `build-${id}`;
-            button.title = `${SHOP[id].text} (5)`;
+            const { name, text } = aboutBuild(id);
+            button.title = `${text} (5)`;
             button.setAttribute('aria-pressed', String(tool === id));
-            write(button, { 'farm-fertiliser-name': SHOP[id].name, 'farm-fertiliser-count': `${number(R.spare(state, id))} left` });
+            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': id === FENCE ? plural(CONFIG.vineFenceCost, 'coin') : `${number(R.spare(state, id))} left` });
         });
     }
 
@@ -1721,13 +1824,14 @@
     function writeResearchItem(item, id) {
         const { name, most } = GENES[id];
         const level = R.researched(state, id);
-        const cost = R.researchCost(state, id);
+        const isHidden = Boolean(GENES[id].rare) && state.vines.won === 0; // it has to be found first
+        const cost = isHidden ? null : R.researchCost(state, id);
         item.classList.toggle('is-none', level === 0);
-        const own = level ? `Level ${level} of ${most} researched` : 'Not researched yet';
+        const own = isHidden ? 'Not found yet' : level ? `Level ${level} of ${most} researched` : 'Not researched yet';
         write(item.querySelector('.farm-item-about'), {
             'farm-item-name': name,
-            'farm-item-own': cost ? own : 'Fully researched',
-            'farm-item-text': cost ? `Level ${level + 1}: ${geneDoes(id, level + 1)}` : geneDoes(id, level),
+            'farm-item-own': cost || isHidden ? own : 'Fully researched',
+            'farm-item-text': isHidden ? 'Nobody has made this gene. It is in the heart of the vines, so you have to bring that down first' : cost ? `Level ${level + 1}: ${geneDoes(id, level + 1)}` : geneDoes(id, level),
         });
         fillFlask(item.querySelector('.farm-flask'), level / most);
         const [needs, hint, buttons] = ['.farm-research-needs', '.farm-research-hint', '.farm-item-buy'].map((part) => item.querySelector(part));
@@ -1755,7 +1859,9 @@
 
     function renderResearch() {
         find('lab-selling').hidden = !R.has(state, 'trader') || state.sellAt === null;
-        fillList(find('lab-research'), Object.keys(GENES), makeResearchItem, writeResearchItem);
+        // The rare gene is a surprise until the chapter it's found in
+        const known = Object.keys(GENES).filter((id) => !GENES[id].rare || state.vines.won > 0 || state.chapter >= CONFIG.vineChapter);
+        fillList(find('lab-research'), known, makeResearchItem, writeResearchItem);
     }
 
     function renderLab() {
@@ -1800,7 +1906,7 @@
         });
         const genes = draftGenes();
         const points = R.genePoints(genes);
-        fillList(find('lab-genes'), Object.keys(GENES), makeGeneRow, (row, id) => writeGeneRow(row, id, CONFIG.genePoints - points));
+        fillList(find('lab-genes'), Object.keys(GENES).filter((id) => !GENES[id].rare || state.vines.won > 0), makeGeneRow, (row, id) => writeGeneRow(row, id, CONFIG.genePoints - points));
 
         put('lab-points', `${points} / ${plural(CONFIG.genePoints, 'point')}`);
         find('lab-points-fill').style.width = `${points / CONFIG.genePoints * 100}%`;
@@ -1853,17 +1959,22 @@
     // A drone that purges a sick tile (the job "k") says so too, as it kills the healthy crops around it as well, and what's to do after that
 
     let purgesSeen = null; // how many there had been in the last frame
+    let burnsSeen = 0; // and how many hits the roots and the heart had taken, as the powder is for them too
 
     function watchPurges() {
         const count = state.droneDone.k;
-        if (purgesSeen !== null && count > purgesSeen) {
-            const left = state.fertilisers[CONFIG.purge];
-            const { name } = FERTILISERS[CONFIG.purge];
+        const burns = R.vineHeads(state).reduce((sum, r) => sum + vineOn(r).hits, 0);
+        const left = state.fertilisers[CONFIG.purge];
+        const { name } = FERTILISERS[CONFIG.purge];
+        if (purgesSeen !== null && count > purgesSeen && burns > burnsSeen) {
+            say(`A Fertiliser Drone put ${name} on a root: that's a hit, and the vines around it are gone. The crops there wilt.${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
+        } else if (purgesSeen !== null && count > purgesSeen) {
             const healthy = state.sickAt === 0 ? ' Your farm is healthy again.' : '';
             const clearing = state.drones.some(({ kind }) => DRONES[kind].clears) ? 'your Tiller Drone clears it' : 'it has to be dug up, by you or a Tiller Drone';
             say(`A Fertiliser Drone purged a sick tile. What grows there and around it wilts in ${duration(CONFIG.purgeMs)}, and then ${clearing}. The next crop there grows slower and is low quality.${healthy}${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
         }
         purgesSeen = count;
+        burnsSeen = burns;
     }
 
     // The drones and their charging stations
@@ -2126,7 +2237,7 @@
 
     const UPGRADES = CONFIG.droneUpgrades;
     const SKINS = CONFIG.droneSkins;
-    const JOBS = [['h', 'Harvested'], ['t', 'Tilled'], ['p', 'Planted'], ['x', 'Weeded'], ['f', 'Fertilised'], ['w', 'Watered'], ['k', 'Purged']]; // in the order they're shown
+    const JOBS = [['h', 'Harvested'], ['t', 'Tilled'], ['p', 'Planted'], ['x', 'Weeded'], ['f', 'Fertilised'], ['w', 'Watered'], ['k', 'Purged'], ['v', 'Vines cut']]; // in the order they're shown
     let chosenDrone = null; // the number of the one that's shown
 
     const droneName = (drone) => `${DRONES[drone.kind].name} #${drone.no}`;
@@ -2232,7 +2343,7 @@
         put('drone-name', droneName(drone));
         put('drone-status', doing);
         find('drone-fill').style.width = `${battery * 100}%`;
-        const did = JOBS.filter(([job]) => Object.hasOwn(drone.did, job) && (job !== 'k' || R.has(state, 'purgeTank') > 0));
+        const did = JOBS.filter(([job]) => Object.hasOwn(drone.did, job) && (job !== 'k' || R.has(state, 'purgeTank') > 0) && (job !== 'v' || drone.did.v > 0));
         const full = R.droneBattery(drone);
         const rows = [
             ['Jobs done', number(R.sumOf(drone.did))],
@@ -3616,6 +3727,10 @@
         if (R.isUpgrade(id)) return null;
         if (GOODS[id]) return [`Unlocked. Make it in the ${SHOP[GOODS[id].machine].name}.`, `Open the ${SHOP[GOODS[id].machine].name}`, () => openInstead('goods', GOODS[id].machine)];
         if (id === 'buyout') return ['Unlocked. Buy them under Farms.', 'Open Farms', () => openInstead('buyout')];
+        if (id === FENCE) return [state.vines.won ? 'Unlocked, but the vines are gone.' : 'Unlocked. Choose it under Build.', 'Back to the farm', () => {
+            progressPopup.close();
+            if (canFence()) setTool(FENCE);
+        }];
         if (id === 'paintShop') return ['Unlocked. Buy them under Android.', 'Open Android', () => openInstead('android')];
         const tab = Object.entries({ seeds: CROPS, fertiliser: FERTILISERS, farm: SHOP }).find(([, list]) => list[id])?.[0] ?? 'drones';
         return [isCrop(id) ? 'Unlocked. Buy its seeds in the Shop.' : 'Unlocked. Buy it in the Shop.', 'Open the Shop', () => openInstead('shop', tab)];
@@ -3639,7 +3754,7 @@
     function unlock(id) {
         if (act('unlock', id)) {
             message.until = 0;
-            if (id === 'paintShop' && openTip(id)) say('Unlocked: Paint jobs.');
+            if (['paintShop', FENCE].includes(id) && openTip(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
             if (['truck', 'lab', ...MACHINES].includes(id)) scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the lab and the machines behind it
@@ -3815,7 +3930,7 @@
     const cropOf = ({ tasks, plant }) => plant ?? tasks.find(({ what }) => what === 'picked')?.id ?? 'wheat';
 
     // What's on a task's seed packet when it isn't about something with an id
-    const TASK_ICONS = { caught: 'wheat', drones: 'drone', jobs: 'harvestDrone', contracts: 'truck', traded: 'trader', research: 'lab', strains: 'testTube', farms: 'greenAcres', dishes: 'soup', goodsContracts: 'truck' };
+    const TASK_ICONS = { caught: 'wheat', drones: 'drone', jobs: 'harvestDrone', contracts: 'truck', traded: 'trader', research: 'lab', strains: 'testTube', farms: 'greenAcres', dishes: 'soup', goodsContracts: 'truck', sprout: 'vine', vines: 'vines', roots: 'vineRoot', heart: 'vineHeart' };
 
     /** That thing on its bit of the farm: soil for what's planted or spread, and grass for the rest. */
     const onGround = (id, picture) => [icon(isCrop(id) || FERTILISERS[id] ? 'plotSoil' : 'plotGrass'), icon(picture)];
@@ -3904,7 +4019,7 @@
             const { name, text } = CHAPTERS[key - 1];
             markChapter(row, Number(key));
             // The one they're in has its text over the list, and the rest is a surprise
-            write(row, { 'farm-chapter-title': `Chapter ${key}: ${name}`, 'farm-tree-state': stateOf(Number(key)), 'farm-chapter-story': key < state.chapter ? text : '' });
+            write(row, { 'farm-chapter-title': `Chapter ${key}: ${name}`, 'farm-tree-state': stateOf(Number(key)), 'farm-chapter-story': key < state.chapter ? `${text}${Number(key) === CONFIG.vineChapter && state.vines.plant ? ` ${storyText(CONFIG.vineStory.at(-1))}` : ''}` : '' });
         });
 
         if (!tree.clientWidth) return; // the other tab is open
@@ -3960,6 +4075,7 @@
         drones: ['drone', 'shop', 'Shop', 'drones'], contracts: ['truck', 'contracts', 'Contracts'], traded: ['trader', 'silo', 'Silo'],
         research: ['lab', 'lab', 'DNA Lab'], strains: ['lab', 'lab', 'DNA Lab'], farms: ['buyout', 'buyout', 'Farms'],
         dishes: ['kitchen', 'goods', 'Goods', 'kitchen'], goodsContracts: ['mill', 'contracts', 'Contracts'],
+        ...Object.fromEntries(['sprout', 'vines', 'roots', 'heart'].map((what) => [what, [undefined, 'vines', 'Vines']])),
     };
 
     /** The same for a good to make: its recipe, or the machine when it comes with it. */
@@ -4007,6 +4123,141 @@
 
     find('goal-buy').addEventListener('click', () => goal().does());
 
+    // ----- The vines of chapter 9: the panel under the goal (how much they cover, how many roots there are, a button that shows the next one)
+    // and the story (CONFIG.vineStory), one part for each wave, then the heart and the end. The sprout, the heart and the end
+    // get the popup (data-farm-popup="vines"), and the waves between them a toast. The popup can be opened again from the goal,
+    // with the parts before it. Which ones they've had is in settings.seen as "vines1", "vines2"...
+
+    const vinePopup = find('vines-title').closest('dialog');
+    const STORY_HEART = CONFIG.vineStory.length - 1; // its number, counted from 1. The last one is the end
+    const STORY_END = CONFIG.vineStory.length;
+
+    /** How many percent of the farm they cover. */
+    const coveredNow = () => {
+        const [cols, rows] = R.size(state);
+        return Math.ceil(state.vines.on.length / (cols * rows) * 100);
+    };
+
+    const storyText = ({ text }) => text.replaceAll('{name}', plantCalled()).replaceAll('{crop}', CROPS[state.vines.plant.crop].name.toLowerCase());
+
+    /** The part of the story they're in: its number, or 0 before the first. */
+    const storyPart = () => (state.vines.won ? STORY_END : state.vines.wave);
+
+    const FALL_MS = 1200; // the least time from the last hit to the end of the story. It also waits for the heart to have fallen
+    let partSeen = { part: 0, at: 0 }; // the part the last frame was in, and since when
+
+    /** Tells the next part once it's there, but not in the middle of something else, and the end only when the heart has fallen in the picture. */
+    function watchVines() {
+        const part = storyPart();
+        if (!part || settings.seen.includes(`vines${part}`)) return;
+        const now = performance.now();
+        if (partSeen.part !== part) partSeen = { part, at: now };
+        if (part === STORY_END && now - partSeen.at < FALL_MS) return;
+        if (scene.isFalling() || document.querySelector('dialog[open]')) return;
+        const isFirst = !settings.seen.some((what) => what.startsWith('vines')); // also for someone on another computer: they need to know how it works
+        for (let n = 1; n <= part; n++) see(`vines${n}`);
+        if (part === STORY_END && state.chapter > CONFIG.vineChapter) return; // they've read that already
+        if (isFirst || part === 1 || part >= STORY_HEART) {
+            letGo();
+            openPopup('vines');
+        } else {
+            const { name } = CONFIG.vineStory[part - 1];
+            toast(`${name}! ${storyText(CONFIG.vineStory[part - 1])}`);
+        }
+    }
+
+    let found = -1; // the root the button showed last
+
+    /** Shows the next root, the closest first, or the heart. */
+    function findRoot() {
+        const heads = R.vineHeads(state).sort((one, other) => scene.distance(one) - scene.distance(other));
+        if (!heads.length) return;
+        found = heads[(heads.indexOf(found) + 1) % heads.length];
+        // The heart is so tall that the tile behind it is in the middle of it
+        const behind = vineOn(found).kind === 'heart' ? R.beside(state, found, -1, -1) : -1;
+        scene.lookAt(behind === -1 ? found : behind);
+        render();
+    }
+
+    /** What the panel says: {name, text, part: how full its bar is, 0 to 1, isBar}. */
+    function vineState() {
+        const { on, next, wave } = state.vines;
+        const heads = R.vineHeads(state);
+        const now = clock();
+        if (!heads.length) {
+            const isWaiting = state.lastAction + CONFIG.vineBackMs < next; // they don't come while nobody is there
+            const when = isWaiting || next <= now ? '' : ` in ${duration(next - now)}`;
+            return { name: wave ? 'Quiet for now' : 'Something is moving', text: wave ? `More roots come up${when || ' soon'}` : `Under the edge of the farm${when && `,${when}`}`, bar: 0 };
+        }
+        const covered = `${coveredNow()}% of the farm covered`;
+        const heart = heads.find((r) => vineOn(r).kind === 'heart');
+        const roots = heads.length - (heart === undefined ? 0 : 1);
+        const isResting = state.lastAction + CONFIG.vineAwayMs <= now ? ' · resting' : '';
+        if (heart === undefined) return { name: plural(roots, 'root') + ' left', text: covered + isResting, bar: on.length / R.vinesMost(state) };
+        const { hits, needs } = vineOn(heart);
+        return { name: `The heart: ${plural(needs - hits, 'hit')} left`, text: `${roots ? `${plural(roots, 'root')} to pull first · ` : ''}${covered}${isResting}`, bar: (needs - hits) / needs };
+    }
+
+    function renderVines() {
+        const { plant, won, on, wave } = state.vines;
+        const isOn = plant !== null && won === 0;
+        find('vines').hidden = !isOn;
+        if (isOn) {
+            const { name, text, bar } = vineState();
+            put('vines-name', name);
+            put('vines-text', text);
+            find('vines-fill').style.width = `${Math.min(1, bar) * 100}%`;
+            find('vines-find').hidden = on.length === 0;
+            setPicture(find('vines'), wave === STORY_HEART ? 'vineHeart' : 'vineRoot');
+        }
+        if (!vinePopup.open || plant === null) return;
+        const part = storyPart();
+        const isHeart = part >= STORY_HEART;
+        const { name, text } = part ? CONFIG.vineStory[part - 1] : { name: 'Something is moving', text: CHAPTERS[CONFIG.vineChapter - 1].text };
+        put('vines-title', won ? 'The vines are gone' : 'The vines');
+        put('vines-part', part ? `Part ${part} of ${STORY_END}` : 'It starts soon');
+        put('vines-story-name', name);
+        put('vines-story', storyText({ text }));
+        setPicture(find('vines-picture'), won ? 'wildRoots' : isHeart ? 'vineHeart' : part > 1 ? 'vineRoot' : 'vine');
+        put('vines-ways-title', won ? 'What you found' : 'How to fight them');
+        fillRows('vines-ways', vineWays(part), ([picture, words]) => {
+            const row = make('li', '');
+            row.append(icon(picture), make('p', words));
+            return row;
+        });
+        const before = CONFIG.vineStory.slice(0, Math.max(0, part - 1));
+        find('vines-before').hidden = before.length === 0;
+        fillRows('vines-parts', before, (one) => {
+            const row = make('div', '');
+            row.append(make('h4', one.name), make('p', storyText(one)));
+            return row;
+        });
+        put('vines-go', on.length ? 'Show me where' : 'Back to the farm');
+    }
+
+    /** [icon, text] for each thing worth knowing in that part of the story. */
+    function vineWays(part) {
+        if (part === STORY_END) return [['wildRoots', `${GENES.wildRoots.name}: ${lower(geneDoes('wildRoots', 1))}. You can research it in the DNA Lab now, and use it in a strain.`]];
+        const drones = state.drones.some(({ kind }) => DRONES[kind].jobs.includes('v'));
+        return [
+            ['vines', `Tap a vine to cut it. A thick stem takes ${CONFIG.vineStem} cuts, and then everything that grew from it withers.`],
+            part === STORY_HEART
+                ? ['vineHeart', `The heart can't be hit while another root is up or while vines grow right out of it, and it shuts for ${duration(CONFIG.vineHeartShutMs)} after each hit. It calls new roots when it gets weak.`]
+                : ['vineRoot', `A root can't be hit while vines grow right out of it, and it shuts for ${duration(CONFIG.vineShutMs)} after each hit. When it's out, all of its vines let go.`],
+            ['weedDrone', drones ? 'Your Weeder Drones cut vines by themselves, but leave the roots to you.' : 'A Weeder Drone would cut vines for you, but not the roots.'],
+            ...(R.has(state, 'purgeTank') ? [['purge', 'With Purge Powder, your Fertiliser Drones hit the open roots and clear 3×3 tiles, with the crops there. The last hit is yours.']] : []),
+            ['vineFence', `Fences and crops with ${GENES.weeds.name} hold them back.${['fence', 'shears'].every((id) => R.isReached(state, id)) ? '' : ' Fences and Shears are under Progress.'}`],
+            ['scarecrow', `What's under the vines is safe, and only stands still. They never take more than a quarter of the farm, and rest ${duration(CONFIG.vineAwayMs)} after your last move.`],
+        ];
+    }
+
+    find('vines-find').addEventListener('click', findRoot);
+    find('vines-go').addEventListener('click', () => {
+        vinePopup.close();
+        found = -1;
+        findRoot();
+    });
+
     // ----- Tips, on the line over the tools when nothing else is said there. Someone new is taken through the game one step at
     // a time until their first sprinkler is in the ground, with an arrow over the tile to tap or a ring around the button to
     // press (data-farm-hint). After that, each tool and each upgrade has a tip the first time, which stays until
@@ -4044,6 +4295,9 @@
         kitchen: ['Kitchen: open Goods by the Barn to bake bread from flour and cornmeal. Each recipe says what it earns.', 'openKitchen', 'goods'],
         pantry: ['Your pantry holds more now, so your machines can work longer before they have to wait.', 'make'],
         buyout: ['You can buy the other farms now. Open Farms by the Market to see what each one would pay you.', 'buyout', 'buyout'],
+        fence: [`Vine fence: choose it under Build and put it where the vines are about to go. Each costs ${plural(CONFIG.vineFenceCost, 'coin')} and stops them ${CONFIG.vineFenceHolds} times.`, 'fence', 'build'],
+        shears: ['Shears: a cut now also takes the vines on the 8 tiles around it.', 'cut'],
+        vineBlades: ['Vine Blades: your Weeder Drones cut thick stems at once now.', 'cut'],
     };
     let openTips = []; // the ones to show, the newest first
 
@@ -4082,6 +4336,7 @@
         }
         if (tool === 'giantSprinkler') return { text: 'Tap where to put the giant sprinkler. It takes up 2×2 tiles and keeps the ones up to 3 away wet, except in the corners.' };
         if (tool === 'scarecrow') return { text: `Tap the tile to put the scarecrow on. Half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it.` };
+        if (tool === FENCE) return { text: `Tap a tile to put a fence around it for ${plural(CONFIG.vineFenceCost, 'coin')}. The vines have to break it down ${CONFIG.vineFenceHolds} times before they get in.` };
         if (state.sickAt > 0) { // the longer it's left, the more there is to dig up
             const sick = state.tiles.filter((tile) => tile?.sick).length;
             const isPurging = canPurge() && state.fertilisers[CONFIG.purge] > 0;
@@ -4101,6 +4356,7 @@
             return { text: 'A mole! Tap it to chase it away before it digs up your crop. You can do it from anywhere.', tile: state.mole.tile, anywhere: true };
         }
         if (state.golden && state.caught === 0) return { text: 'A golden crop! Tap it before it fades.', tile: state.golden.tile };
+        if (state.vines.pulled === 0 && state.vines.on.length) return sproutStep();
         const weedy = settings.seen.includes('weeder') ? -1 : closestTile((tile, i) => R.hasWeeds(state, i, clock()));
         if (weedy !== -1) {
             return withTool('weeder', weedy, 'Weeds! They drink the crop\'s water and take half its harvest. Tap them to pull them.',
@@ -4110,6 +4366,17 @@
         if (!isNew && R.isChapterDone(state)) return chapterStep(); // someone new may have a sprinkler to put down first: newStep()
         if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2] };
         return isNew ? newStep() : { text: '' };
+    }
+
+    /** How the first root of the vines is pulled out. */
+    function sproutStep() {
+        const [r] = R.vineHeads(state);
+        const why = R.cantStrike(state, r);
+        if (why === null) return { text: 'The sprout is open. Hit it now!', tile: r };
+        const shields = state.vines.on.filter((i) => vineOn(i).kind === 'vine' && (why === 'isShut' || vineOn(i).from === r)); // the ones to cut now
+        const tile = shields.reduce((best, i) => (best === -1 || scene.distance(i) < scene.distance(best) ? i : best), -1);
+        if (why === 'isShielded') return { text: 'Cut the vines that grow right out of the sprout. Only then can you hit it.', tile };
+        return { text: `The sprout has shut itself, and opens in ${duration(vineOn(r).shut - state.time)}.${tile === -1 ? '' : ' Cut some vines meanwhile.'}`, tile };
     }
 
     /** To the next chapter, which there's a ring around the button for. */
@@ -4251,6 +4518,7 @@
         renderContracts();
         renderBuyout();
         renderPlan();
+        renderVines();
         renderView();
         renderNote();
     }
@@ -4271,11 +4539,16 @@
             const item = SHOP[id] ?? DRONES[id] ?? CHARGERS[id] ?? ({ buyout: { name: 'Other farm', costs: CONFIG.buyoutCosts }, chapter: { name: 'Chapter', costs: CHAPTERS } }[id] ?? null);
             return item ? [[item.name + (item.costs.length > 1 ? ` ${count}` : ''), `after ${playingTime(played)}`]] : [];
         });
-        const { h, t, p, x, f, w, k } = state.droneDone;
+        const { h, t, p, x, f, w, k, v } = state.droneDone;
         const drones = state.dronesMade ? [
             ['Harvested by drones', number(h)], ['Tilled by drones', number(t)], ['Planted by drones', number(p)],
             ['Weeded by drones', number(x)], ['Fertilised by drones', number(f)], ['Watered by drones', number(w)],
             ...(R.has(state, 'purgeTank') ? [['Sick tiles purged by drones', number(k)]] : []),
+            ...(v ? [['Vines cut by drones', number(v)]] : []),
+        ] : [];
+        const { vines } = state;
+        const fight = vines.wave ? [
+            ['Vines cut', number(vines.cut)], ['Roots pulled out', number(vines.pulled)], ['The heart of the vines', vines.won ? 'Destroyed' : 'Still out there'],
         ] : [];
         const goods = R.sumOf(state.made) ? [
             ...WARES.filter((id) => state.made[id]).map((id) => [`${GOODS[id].name} made`, number(state.made[id])]),
@@ -4304,7 +4577,7 @@
             ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)],
             ['Crows shooed', number(state.shooed)], ['Crows scared off by drones', number(state.scared)], ['Crops eaten by crows', number(state.pecked)],
             ['Moles chased away', number(state.chased)], ['Crops dug up by moles', number(state.dugUp)],
-            ['Tiles that got sick', number(state.sickened)], ...lab, ...drones, ...goods, ...trader, ...contracts, ...owned, ...bought,
+            ['Tiles that got sick', number(state.sickened)], ...fight, ...lab, ...drones, ...goods, ...trader, ...contracts, ...owned, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -4349,7 +4622,7 @@
         box.checked = settings[name];
         box.addEventListener('change', () => {
             settings[name] = box.checked;
-            if (name === 'tips' && box.checked) settings.seen = []; // turned on again: all of them, from the start
+            if (name === 'tips' && box.checked) settings.seen = settings.seen.filter((what) => what.startsWith('vines')); // turned on again: all of them, from the start. The story isn't told twice
             saveSettings();
             if (isPlaying) render();
         });
@@ -4558,6 +4831,7 @@
         watchLab();
         watchMachines();
         watchPurges();
+        watchVines();
         const still = hbHubEffects.reducedMotion.matches;
         countCoins(time, still);
         if (scene.isWalking()) {
@@ -4633,7 +4907,7 @@
         const paidBefore = state.owned.reduce((sum, one) => sum + one.got, 0);
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
-        const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered'], ['k', 'purged sick tiles']]
+        const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered'], ['k', 'used Purge Powder'], ['v', 'cut vines']]
             .filter(([job]) => state.droneDone[job] > before[job]).map(([job, verb]) => `${verb} ${plural(state.droneDone[job] - before[job], 'time')}`);
         const drones = did.length ? ` Your drones ${LIST.format(did)}.` : '';
         const made = WARES.filter((id) => (state.made[id] ?? 0) > (madeBefore[id] ?? 0)).map((id) => `${number(state.made[id] - (madeBefore[id] ?? 0))} ${wareName(id).toLowerCase()}`);
@@ -4657,6 +4931,7 @@
         const wilted = state.tiles.filter((tile) => tile && R.isDead(tile)).length - sick;
         if (wilted) waiting += ` ${plural(wilted, 'crop')} wilted: dig ${wilted === 1 ? 'it' : 'them'} up to use the soil again.`;
         if (sick) waiting += ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} sick: dig ${sick === 1 ? 'it' : 'them'} up before it spreads.`;
+        if (state.vines.on.length) waiting += ` The vines stood still, and cover ${coveredNow()}% of your farm.`;
         toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${goods}${trader}${farms}${contracts}${failures} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
     }
 

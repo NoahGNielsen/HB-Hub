@@ -20,7 +20,7 @@
 //   the kinds of drones that don't work there, [] for none (see "The drone plan"), and weeds and weedsAt whether
 //   and when weeds come up around the crop (see "Weeds"), sick whether it's sick and dying until when Purge
 //   Powder is killing what's there, or 0, residue whether there's powder left in the soil for the next crop (see "Sickness"), and dna what the DNA
-//   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed, titan} (see "The DNA Lab"). giantSprinkler is 0,
+//   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed, titan}, and regrown once Wild Roots has brought it back (see "The DNA Lab"). giantSprinkler is 0,
 //   or which of the giant sprinkler's four tiles it is (see under())
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. titans: how
@@ -68,6 +68,16 @@
 //   order of its needs. from and doneAt: when it started on the first one and when that's done, or 0 and 0. waits: whether
 //   that one is done but there's no room for it. batches: how many have been put in a queue, which the next one's number is
 //   made from (see "Goods"). reserve: {crop or good: how many the Auto Trader and Sell all leave}. sellGoodsAt: as sellAt, for the goods
+// - vines: the plant that got out in chapter 9 (see "The vines"): {plant, wave, next, on, fences, luck, cut, pulled, won}.
+//   plant: what it was: {id (the player's strain, or null for the fallback), crop, genes}, or null until it starts. wave: which
+//   wave of roots has come, one more than CONFIG.vineWaves has once the heart has. next: when something happens next, or 0
+//   before it starts and after it's won. on: the tiles that are covered, in the order they were, so a vine always comes after
+//   the one it grows from. fences: [{tile, left}], how many times each still holds. luck: how many times luck
+//   has decided something. cut and pulled: how many vines and roots are gone. won: when the heart fell, or 0.
+//   A covered tile is another one than the tile under it: a new tile with the plan and `vine`, which no other tile has:
+//   {kind ("vine", "root" or "heart"), root, from, hits, needs, shut, at, under}. root: the tile of the root it belongs to
+//   (its own for a root, the top left one for the heart's four), from: the tile it grows from, or -1, hits and needs: how many
+//   it has taken and how many a root or the heart takes, shut: until when that can't be hit, at: when it came, under: the tile as it was
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
@@ -126,6 +136,11 @@
     const SALT_GOODS_WHICH = 42;
     const SALT_GOODS_BATCHES = 43;
     const SALT_GOODS_BACK = 44;
+    const SALT_VINE_GROW = 45;
+    const SALT_VINE_RESIST = 46;
+    const SALT_VINE_ROOT = 47;
+    const SALT_VINE_HEART = 48;
+    const SALT_WILD_ROOTS = 49;
     const SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild (HBHUB_FARM_SURE_WEEDS)
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
@@ -199,6 +214,7 @@
          */
         function giantSprinkled(s, i) {
             if (!has(s, 'giantSprinkler')) return false;
+            const isCut = s.vines.on.length > 0; // then one of them can have a vine on some of its tiles, and doesn't work
             const col = i % STRIDE;
             const row = Math.floor(i / STRIDE);
             for (const rows of [-3, -1, 1, 3]) {
@@ -207,11 +223,14 @@
                     const part = s.tiles[(row + rows) * STRIDE + col + cols]?.giantSprinkler;
                     if (!part) continue;
                     const closest = (rows < 0 ? 3 : 1) + (cols < 0 ? 1 : 0);
-                    if (rows * cols % 9 !== 0 || part !== closest) return true;
+                    if ((rows * cols % 9 !== 0 || part !== closest) && !(isCut && isTangled(s, (row + rows) * STRIDE + col + cols))) return true;
                 }
             }
             return false;
         }
+
+        /** Whether vines are on some of the tiles of the giant sprinkler on tile i (see "The vines"). */
+        const isTangled = (s, i) => under(s, cornerOf(s, i), 'giantSprinkler').some((n) => s.tiles[n].vine);
 
         /** What the fertiliser on that tile does of that kind (speed, wet, more...): 0 without one, or when it does something else. */
         const fed = (tile, does) => (tile.fed === null ? 0 : Number(FERTILISERS[tile.fed][does] ?? 0));
@@ -220,12 +239,13 @@
 
         // What's bought in the shop and put down on a tile (CONFIG.placed): the sprinklers and the scarecrow. Each has its id
         // on the tile it stands on, and nothing else can be done there until the shovel takes it back. A giant sprinkler stands
-        // on 2x2 tiles, which have a number each instead: 1 and 2, and 3 and 4 in the row under them
+        // on 2x2 tiles, which have a number each instead: 1 and 2, and 3 and 4 in the row under them. A vine is in the way too
 
-        const isTaken = (tile) => tile.sprinkler || tile.scarecrow || tile.giantSprinkler > 0;
+        const isTaken = (tile) => tile.sprinkler || tile.scarecrow || tile.giantSprinkler > 0 || tile.vine !== undefined;
 
-        /** How many sprinklers, giant ones or scarecrows (id) have been bought but not put down. */
-        const spare = (s, id) => has(s, id) - s.tiles.filter((tile) => Number(tile?.[id]) === 1).length; // true, or a giant one's first tile
+        /** How many sprinklers, giant ones or scarecrows (id) have been bought but not put down. The ones under the vines are. */
+        const spare = (s, id) => has(s, id) - s.tiles.filter((tile) => Number(tile?.[id]) === 1).length // true, or a giant one's first tile
+            - s.vines.on.filter((i) => Number(s.tiles[i].vine.under[id]) === 1).length;
 
         /** The tiles it stands on with tile i as its top left one: just that one, or a giant sprinkler's four. -1 for one outside the patch. */
         const under = (s, i, id) => (id === 'giantSprinkler' ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0]]).map(([cols, rows]) => beside(s, i, cols, rows));
@@ -441,9 +461,10 @@
         }
 
         /** The first ms the crop on tile i is ripe, if nothing changes until then: never for a sick or wilted one. */
-        function ripeAt(s, i, wet = wetGrowthEnd(s, i)) { // wet: wetGrowthEnd(), when it's known already
+        function ripeAt(s, i, known = null) { // known: wetGrowthEnd(), when it's worked out already
             const tile = s.tiles[i];
-            if (isDead(tile)) return Infinity;
+            if (tile.crop === null || isDead(tile)) return Infinity; // no crop: a giant's tile with a vine on it
+            const wet = known ?? wetGrowthEnd(s, i);
             let left = needs(tile) - tile.grown;
             let at = tile.at;
             const base = 1 + fed(tile, 'speed');
@@ -564,9 +585,11 @@
          * (see "Sickness"). The fertiliser and the sickness are gone at once, and so is a golden crop on one of them or on a
          * giant that reaches in. What's dying or has wilted there already stays as it is. Soil with nothing on it stays
          * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilise there again. All of
-         * the soil has some of the powder left in it for the next crop.
+         * the soil has some of the powder left in it for the next crop. Vines on them are gone first, so what was under them gets
+         * it as well, and a root or the heart there takes a hit (see "The vines").
          */
         function purge(s, i) {
+            burn(s, i);
             const area = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows))).filter((n) => n !== -1 && s.tiles[n].tilled);
             s.fertilisers[CONFIG.purge]--;
             if (s.golden && (giantOf(s, s.golden.tile) ?? [s.golden.tile]).some((n) => area.includes(n))) nextGolden(s, s.time);
@@ -582,13 +605,256 @@
             if (!s.tiles.some((tile) => tile?.sick)) s.sickAt = 0; // that was the last of it
         }
 
+        // ----- The vines (chapter 9; the numbers are explained at HBHUB_FARM_VINE_CHAPTER in farm.php). One of the player's own
+        // strains (escaped()) has got out of the DNA Lab, and comes back over the edge of the farm. It starts by itself with the
+        // first move in the chapter (startVines()), so also for a player who was in it already when it was added.
+        // They come in waves: first one root, the strange sprout, and then more at a time, each on a tile at the edge of the
+        // patch (putRoots()), with vineCalmMs of peace after the last root of a wave is gone. They break out with a part of what they
+        // can cover at once, and then every vineMs each root sends out a few
+        // new vines (vineTurn()), to a tile beside one of its own, first where they don't touch any other, so they creep in
+        // as long arms. Together they never cover more than vinesMost() tiles. After the last wave, once the chapter's other tasks are done,
+        // the heart comes, on 2x2 tiles, and when that falls the vines are gone for good.
+        // A tile with a vine on it is covered (cover()): there's another tile in s.tiles as long as that lasts, with nothing on it that
+        // the rest of the rules could find, and the real one is kept in it, standing still: it doesn't grow, dry, get sick, spread
+        // a sickness, get weeds or fail. A sprinkler or scarecrow there does nothing, nor does a giant sprinkler with a vine on one of its four tiles, and a giant pumpkin has to wait. Then
+        // uncover() puts it back as it was, and moves its times on. The plan for the drones is on the covering tile, so it can still be changed.
+        // Nothing covers a golden crop, or the giant one is on. A crow or a mole on a tile that's covered leaves.
+        //
+        // Ways to fight them (the move "cut" is the player's own):
+        // - A vine comes off with one hit, but one that others grow from is a thick stem and takes vineStem. When it's gone,
+        //   all that grew from it withers with it (strip()), and what was under them is free. With Shears a hit also
+        //   takes the ones on the 8 tiles around, and the next level cuts stems at once.
+        // - A root takes many hits, and shuts for vineShutMs after each. It also can't be hit while a vine grows right out
+        //   of it (cantStrike()), so its vines have to be cut there first,
+        //   and each hit makes it send out vineLash new ones. When it's gone, all of its vines wither.
+        // - Weeder Drones cut vines ("v"), one hit each time, or a stem at once with Vine Blades. Never a root or the heart.
+        // - A drone that can purge goes to a root or the heart when it's open, and the powder takes the vines on the 3x3 tiles too, so it doesn't matter
+        //   whether they shield it. But the last hit is always the player's.
+        // - A vine that would grow onto a crop with Weed Resistance only does it as often as weeds would, and one that would grow onto a
+        //   tile with a fence (the move "fence") doesn't, but that takes one off what the fence holds. Both cost the root its turn.
+        // - The heart fights back: each hit makes it send out vineHeartLash vines at once, and at some of them (vineCalls) it calls
+        //   new roots, and can't be hit until they're gone.
+        // They stand still vineAwayMs after the last move, and start again vineBackMs after the next one. A new wave only comes
+        // when somebody is there to see it: up to vineBackMs after the last move.
+
+        /** The most tiles the vines can cover: a quarter of the farm, with roots and all. */
+        const vinesMost = (s) => {
+            const [cols, rows] = size(s);
+            return Math.min(CONFIG.vineMost, Math.max(CONFIG.vineLeast, Math.floor(cols * rows / CONFIG.vinePart)));
+        };
+
+        /** The tiles with a root on them, and the heart's first one. */
+        const vineHeads = (s) => s.vines.on.filter((i) => s.tiles[i].vine.root === i);
+
+        /** Whether other vines grow from the one on tile i, which makes it a stem. */
+        const isStem = (s, i) => s.vines.on.some((n) => s.tiles[n].vine.from === i);
+
+        /** What got out: {id, crop, genes} of the player's strain with the most points, or the crop they've harvested most of when they have none. */
+        function escaped(s) {
+            let best = null;
+            for (const one of s.strains) if (one.madeAt <= s.time && (best === null || genePoints(one.genes) > genePoints(best.genes))) best = one;
+            if (best) return { id: best.id, crop: best.crop, genes: { ...best.genes } };
+            let crop = CROP_IDS[0];
+            for (const id of CROP_IDS) if ((s.picked[id] ?? 0) > (s.picked[crop] ?? 0)) crop = id;
+            return { id: null, crop, genes: null };
+        }
+
+        /** The first move in the chapter: something is on its way. */
+        function startVines(s) {
+            s.vines.plant = escaped(s);
+            s.vines.next = s.time + CONFIG.vineFirstMs;
+        }
+
+        /** Puts a vine, a root or a part of the heart on tile i. What was there stays under it, and stands still. */
+        function cover(s, i, vine) {
+            const tile = s.tiles[i];
+            if (tile.sprinkler || tile.giantSprinkler > 0) settleAll(s); // it stops watering
+            settle(s, i);
+            if (s.crow?.tile === i || s.mole?.tile === i) nextCrow(s, s.time);
+            const { wetUntil, planCrop, planFed, avoid } = tile;
+            s.tiles[i] = { ...newTile(), wetUntil, planCrop, planFed, avoid, vine: { hits: 0, needs: 0, shut: 0, ...vine, at: s.time, under: tile } };
+            s.vines.on.push(i);
+            if (tile.sick && !s.tiles.some((one) => one?.sick)) s.sickAt = 0; // nothing spreads until it's back
+        }
+
+        /** Takes what's on tile i away, and gives back the tile as it was, with its times moved on by how long it was covered. */
+        function uncover(s, i) {
+            const { wetUntil, planCrop, planFed, avoid, vine: { at, under: tile } } = s.tiles[i];
+            const ms = s.time - at;
+            if (tile.sprinkler || tile.giantSprinkler > 0) settleAll(s); // it waters again
+            Object.assign(tile, { wetUntil: Math.max(tile.wetUntil, wetUntil), planCrop, planFed, avoid }); // it can have rained
+            if (tile.crop !== null) {
+                tile.at = s.time;
+                if (tile.weedsAt > at) tile.weedsAt += ms;
+            }
+            if (tile.dna?.fails) {
+                tile.dna.failsAt += ms;
+                s.failsAt = s.failsAt === 0 ? tile.dna.failsAt : Math.min(s.failsAt, tile.dna.failsAt);
+            }
+            if (tile.sick && s.sickAt === 0) s.sickAt = s.time + CONFIG.sickSpreadMs;
+            s.tiles[i] = tile;
+            s.vines.on.splice(s.vines.on.indexOf(i), 1);
+        }
+
+        /** Takes what's on those tiles away, and all that grew from it withers. Gives back all the tiles that are free now. */
+        function strip(s, tiles) {
+            const gone = new Set(tiles);
+            for (const i of s.vines.on) if (gone.has(s.tiles[i].vine.from)) gone.add(i); // each comes after the one it grows from
+            const free = s.vines.on.filter((i) => gone.has(i));
+            for (const i of free) {
+                if (s.tiles[i].vine.kind === 'vine') s.vines.cut++;
+                uncover(s, i);
+            }
+            return free;
+        }
+
+        /** Hits the vines on those tiles, and gives back the tiles that are free after it: see strip(). */
+        function chop(s, tiles, hits) {
+            const cut = tiles.filter((i) => s.tiles[i].vine.hits + hits >= (isStem(s, i) ? CONFIG.vineStem : 1));
+            for (const i of tiles) s.tiles[i].vine.hits += hits;
+            return strip(s, cut);
+        }
+
+        /** The tiles nothing may cover now: the one with the golden crop, with the rest of its giant. */
+        const goldenTiles = (s) => (s.golden ? giantOf(s, s.golden.tile) ?? [s.golden.tile] : []);
+
+        /** The root on tile r (or the heart) sends out that many vines, as long as there's room for them. */
+        function sprawl(s, r, count) {
+            const golden = goldenTiles(s);
+            const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (let n = 0; n < count && s.vines.on.length < vinesMost(s); n++) {
+                const all = [];
+                const alone = []; // where it would touch no other vine than the one it grows from
+                for (const from of s.vines.on) {
+                    if (s.tiles[from].vine.root !== r) continue;
+                    for (const [cols, rows] of sides) {
+                        const i = beside(s, from, cols, rows);
+                        if (i === -1 || s.tiles[i].vine || golden.includes(i)) continue;
+                        all.push([from, i]);
+                        const touches = sides.filter(([x, y]) => { const other = beside(s, i, x, y); return other !== -1 && s.tiles[other].vine; });
+                        if (touches.length === 1) alone.push([from, i]);
+                    }
+                }
+                const spots = alone.length > 0 ? alone : all;
+                if (spots.length === 0) return;
+                const luck = s.vines.luck++;
+                const [from, i] = spots[roll(s.seed, luck, SALT_VINE_GROW, spots.length)];
+                const fence = s.vines.fences.findIndex((one) => one.tile === i);
+                if (fence !== -1) {
+                    if (--s.vines.fences[fence].left === 0) s.vines.fences.splice(fence, 1);
+                    continue;
+                }
+                if (roll(s.seed, luck, SALT_VINE_RESIST, 100) < gene(s.tiles[i], 'weeds')) continue;
+                cover(s, i, { kind: 'vine', root: r, from });
+            }
+        }
+
+        /** That many new roots come up at the edge of the patch, each taking so many hits, and vineApart tiles from the others when there's room for that. */
+        function putRoots(s, count, needs) {
+            const [cols, rows] = size(s);
+            const golden = goldenTiles(s);
+            for (let n = 0; n < count && s.vines.on.length < vinesMost(s); n++) {
+                const heads = vineHeads(s).map(spotOf);
+                const free = [...s.tiles.keys()].filter((i) => {
+                    const [col, row] = spotOf(i);
+                    return s.tiles[i] && !s.tiles[i].vine && !golden.includes(i) && (col === 0 || row === 0 || col === cols - 1 || row === rows - 1);
+                });
+                const apart = free.filter((i) => heads.every(([col, row]) => Math.max(Math.abs(col - i % STRIDE), Math.abs(row - Math.floor(i / STRIDE))) >= CONFIG.vineApart));
+                const spots = apart.length > 0 ? apart : free;
+                if (spots.length === 0) return;
+                const i = spots[roll(s.seed, s.vines.luck++, SALT_VINE_ROOT, spots.length)];
+                cover(s, i, { kind: 'root', root: i, from: -1, needs });
+            }
+        }
+
+        /** The heart comes up, on four tiles somewhere on the farm. */
+        function putHeart(s) {
+            const golden = goldenTiles(s);
+            const squareOf = (i) => under(s, i, 'giantSprinkler');
+            const spots = [...s.tiles.keys()].filter((i) => s.tiles[i] && squareOf(i).every((n) => n !== -1 && !s.tiles[n].vine && !golden.includes(n)));
+            const corner = spots[roll(s.seed, s.vines.luck++, SALT_VINE_HEART, spots.length)];
+            for (const n of squareOf(corner)) cover(s, n, { kind: 'heart', root: corner, from: -1, needs: CONFIG.vineHeartHits });
+        }
+
+        /** At s.vines.next: the next wave comes, or the roots there are send out new vines. */
+        function vineTurn(s) {
+            const { vines } = s;
+            const heads = vineHeads(s);
+            if (heads.length === 0) {
+                const isReady = CONFIG.chapters[CONFIG.vineChapter - 1].tasks.every((task) => task.what === 'heart' || taskCount(s, task) >= task.count);
+                if (vines.wave >= CONFIG.vineWaves.length && isReady) {
+                    vines.wave = CONFIG.vineWaves.length + 1;
+                    putHeart(s);
+                } else { // the last wave comes again when that wasn't enough
+                    vines.wave = Math.min(vines.wave + 1, CONFIG.vineWaves.length);
+                    putRoots(s, ...CONFIG.vineWaves[vines.wave - 1]);
+                }
+                const fresh = vineHeads(s);
+                for (const r of fresh) sprawl(s, r, Math.floor(vinesMost(s) / (CONFIG.vineBurst * fresh.length))); // they break out with some vines already
+            } else {
+                const each = Math.max(1, Math.floor(vinesMost(s) / (CONFIG.vinePace * heads.length)));
+                for (const r of heads) sprawl(s, r, each);
+            }
+            vines.next = s.time + CONFIG.vineMs;
+            for (const drone of s.drones) if (CONFIG.drones[drone.kind].jobs.some((job) => job === 'v' || job === 'k')) wake(drone, s.time + 1); // it's work for them now
+        }
+
+        /** Why the root (or the heart) with its first tile at r can't be hit now, or null when it can. */
+        function cantStrike(s, r) {
+            const { kind, shut } = s.tiles[r].vine;
+            if (kind === 'heart' && s.vines.on.some((i) => s.tiles[i].vine.kind === 'root')) return 'hasRoots';
+            if (shut > s.time) return 'isShut';
+            return s.vines.on.some((i) => s.tiles[i].vine.root === r && s.tiles[i].vine.from !== -1 && s.tiles[s.tiles[i].vine.from].vine.kind !== 'vine') ? 'isShielded' : null;
+        }
+
+        /** A hit on the root (or the heart) with its first tile at r. The last one ends it: gives back the tiles that are free after that. */
+        function strike(s, r) {
+            const { vines } = s;
+            const head = s.tiles[r].vine;
+            const isHeart = head.kind === 'heart';
+            head.hits++;
+            if (head.hits < head.needs) {
+                head.shut = s.time + (isHeart ? CONFIG.vineHeartShutMs : CONFIG.vineShutMs);
+                if (isHeart && CONFIG.vineCalls.includes(head.needs - head.hits)) putRoots(s, ...CONFIG.vineCalled);
+                sprawl(s, r, isHeart ? CONFIG.vineHeartLash : CONFIG.vineLash);
+                return [];
+            }
+            if (isHeart) {
+                const free = strip(s, vines.on.filter((i) => s.tiles[i].vine.kind !== 'vine'));
+                Object.assign(vines, { next: 0, fences: [], won: s.time });
+                return free;
+            }
+            const free = strip(s, [r]);
+            vines.pulled++;
+            if (vines.on.length === 0) vines.next = s.time + CONFIG.vineCalmMs;
+            return free;
+        }
+
+        /** Whether powder does something to the root or the heart on that tile: it's open, and it isn't the last hit, which is the player's. */
+        function canBurn(s, tile) {
+            if (!tile.vine || tile.vine.kind === 'vine') return false;
+            const { hits, needs } = s.tiles[tile.vine.root].vine;
+            const why = cantStrike(s, tile.vine.root);
+            return hits + 1 < needs && (why === null || why === 'isShielded');
+        }
+
+        /** Purge Powder on tile i does this to the vines on it and the 8 tiles around: they're gone, and one root or the heart takes a hit. */
+        function burn(s, i) {
+            if (s.vines.on.length === 0) return;
+            const area = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows))).filter((n) => n !== -1 && s.tiles[n].vine);
+            const head = canBurn(s, s.tiles[i]) ? s.tiles[i].vine.root : -1;
+            strip(s, area.filter((n) => s.tiles[n].vine.kind === 'vine'));
+            if (head !== -1) strike(s, head);
+        }
+
         // ----- Giant pumpkins. Nine tiles of a crop with `giant` (the pumpkin) in a 3x3 square grow into one giant: it can
         // only be harvested once all nine are ripe (readyAt()), harvesting any of them harvests all nine (gather()), and
         // each of them gives `giant` times as many. A golden crop on one of them is caught with it, and the drones leave it
         // alone while it's there, as they do a golden crop. The squares are looked for from the top left, a row at a time,
         // and a tile is only in the first one it fits in, so a bigger field of them is cut into whole giants and the rest
         // grow on their own. Only what's planted counts, not how far it is, so a giant is the same from the 9th planted to
-        // its harvest, and nothing about it is saved: it's worked out from the tiles each time.
+        // its harvest, and nothing about it is saved: it's worked out from the tiles each time. A vine on one of them
+        // doesn't split it up: it just isn't ripe before that's gone.
 
         /** The 9 tiles of the square with that tile in its top left corner, a row at a time. */
         const giantSquare = (corner) => [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => corner + row * STRIDE + col));
@@ -596,10 +862,12 @@
         /** For each tile, the top left tile of the giant it's part of, or -1. */
         function giants(s) {
             const of = s.tiles.map(() => -1);
+            const cropOn = (n) => (s.tiles[n]?.vine ? s.tiles[n].vine.under : s.tiles[n])?.crop;
             s.tiles.forEach((tile, corner) => {
-                if (!tile || tile.crop === null || !CROPS[tile.crop].giant || corner % STRIDE > STRIDE - 3) return;
+                const crop = tile ? cropOn(corner) : null;
+                if (crop === null || !CROPS[crop].giant || corner % STRIDE > STRIDE - 3) return;
                 const square = giantSquare(corner);
-                if (square.every((n) => s.tiles[n]?.crop === tile.crop && of[n] === -1)) for (const n of square) of[n] = corner;
+                if (square.every((n) => cropOn(n) === crop && of[n] === -1)) for (const n of square) of[n] = corner;
             });
             return of;
         }
@@ -1031,6 +1299,10 @@
         const nightCount = (s, id) => (CONFIG.nightStickers[id].what ? s[CONFIG.nightStickers[id].what] : s.stickers[`night.${id}`] ? 1 : 0);
         const hasNightSticker = (s, id) => nightCount(s, id) >= (CONFIG.nightStickers[id].count ?? 1);
 
+        /** The same for the page about the plant that got out, which is counted as the chapters' tasks are. */
+        const vineCount = (s, id) => taskCount(s, CONFIG.vineStickers[id]);
+        const hasVineSticker = (s, id) => vineCount(s, id) >= CONFIG.vineStickers[id].count;
+
         /** What the player gets in thousandths of the market's price: 1000, or more when the crop is hot or boosted, or its row in the Collection Book is full. */
         const priceBonus = (s, crop, at) => 1000 + (hotCrop(at) === crop ? CONFIG.hotBonus : 0) + (s.priceUntil > at ? CONFIG.goldenPriceBonus : 0)
             + (isRowFull(s, crop) ? CONFIG.stickerBonus : 0);
@@ -1161,6 +1433,11 @@
             made: () => s.made[id] ?? 0,
             dishes: () => GOOD_IDS.reduce((sum, one) => sum + (GOODS[one].dish ? s.made[one] ?? 0 : 0), 0),
             goodsContracts: () => s.contracted.goods,
+            sprout: () => Math.min(1, s.vines.pulled),
+            vines: () => s.vines.cut,
+            roots: () => s.vines.pulled,
+            heart: () => (s.vines.won > 0 ? 1 : 0),
+            gene: () => researched(s, id),
         })[what]();
 
         /** Whether every task of the chapter the player is in is done. Never after the last chapter, where there are none. */
@@ -1739,7 +2016,8 @@
 
         /**
          * Tile i once its crop has been taken, by a harvest or a crow: it grows back when it can, or else the tile is empty,
-         * and tilled again with the Hand Tiller. What was left of Purge Powder in the soil is gone.
+         * and tilled again with the Hand Tiller. What was left of Purge Powder in the soil is gone. A plant with the gene Wild
+         * Roots can grow back once more after its last harvest, by luck, but only once (dna.regrown), and not when Root Booster did it.
          */
         function harvested(s, i) {
             const tile = s.tiles[i];
@@ -1749,6 +2027,9 @@
             if (tile.left === 0 || !growsBack) tile.fed = null; // used up, but the one that makes it grow back waits for the last harvest
             if (tile.left > 0 || growsBack) {
                 setCrop(s, i, id, Math.max(0, tile.left - 1));
+            } else if (tile.dna && !tile.dna.regrown && roll(s.seed, s.harvests, SALT_WILD_ROOTS, 100) < gene(tile, 'wildRoots')) {
+                tile.dna.regrown = true;
+                setCrop(s, i, id, 0);
             } else {
                 setCrop(s, i, null, 0);
                 tile.tilled = has(s, 'tiller') > 0;
@@ -1773,7 +2054,7 @@
         // and only with room in the silo or a contract that needs it), till grass ("t"), plant tilled soil with the crop the plan has for it, or else the one the player last
         // planted there ("p", with the player's seeds), pull weeds ("x"), put the plan's fertiliser, or else the one the player
         // last put there, on a tile once it has none ("f", with the player's fertiliser, on tilled soil or a crop that isn't ripe yet), or water
-        // a growing crop that's dry ("w"). They work in their shift: up to droneShiftMs after the player's last move, and then finish the job they're on.
+        // a growing crop that's dry ("w"), or cut a vine ("v", see "The vines"). They work in their shift: up to droneShiftMs after the player's last move, and then finish the job they're on.
         // It flies there first (droneSeek()), works on it for the rest of `every`, and only then is the job done (droneWork())
         // and does it look for the next one: until then nothing on the tile has changed. How long the flight takes doesn't
         // depend on how far it is. The tile is taken (aimedAt()): no other drone sets off for it meanwhile. The player can still
@@ -1812,8 +2093,8 @@
          */
         const canRefeed = (s, tile) => tile.tilled && tile.fed === null && fertiliserFor(tile) !== null && (s.fertilisers[fertiliserFor(tile)] ?? 0) > 0;
 
-        /** Whether a drone of that kind can purge that tile: it's sick, and the player has powder for it. */
-        const canPurge = (s, tile, kind) => tile.sick && hasPurge(s) && CONFIG.drones[kind].jobs.includes('k') && !tile.avoid.includes(kind);
+        /** Whether a drone of that kind can purge that tile: it's sick, or an open root or heart, and the player has powder for it. */
+        const canPurge = (s, tile, kind) => (tile.sick || canBurn(s, tile)) && hasPurge(s) && CONFIG.drones[kind].jobs.includes('k') && !tile.avoid.includes(kind);
 
         /**
          * Whether a drone that does only that job can pass that tile by without droneLook(): only when it would find
@@ -1824,8 +2105,8 @@
             if (job === 'h') return tile.crop === null || !canStore(s, tile.crop, room);
             if (job === 't') return tile.tilled && !isWilted(tile);
             if (job === 'p') return tile.crop !== null || !tile.tilled || cropFor(tile) === null || !hasSeed(s, cropFor(tile));
-            if (job === 'x') return !weedsDue(tile);
-            if (job === 'f') return !canRefeed(s, tile);
+            if (job === 'x') return !weedsDue(tile) && !tile.vine; // the Weeder Drone cuts vines too
+            if (job === 'f') return !canRefeed(s, tile) && (tile.vine?.kind ?? 'vine') === 'vine'; // and the one that purges waits for a root to open
             return tile.crop === null; // w
         }
 
@@ -1837,7 +2118,7 @@
         const lookOf = () => ({ of: null, ready: {} });
 
         /**
-         * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f", "w" or "k"), or
+         * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f", "w", "k" or "v"), or
          * else the first moment it could have one there if nothing else changes (its crop getting ripe or dry, weeds coming
          * up, the golden crop on it or its giant fading, Purge Powder being done), Infinity for never. room: whether the silo has room for a harvest (canStore()).
          * look: lookOf(). On a crop the jobs come in the order h, x, f, w, and on empty soil t, p, f. A wilted crop is only
@@ -1845,8 +2126,15 @@
          */
         function droneLook(s, kind, i, room, look) {
             const tile = s.tiles[i];
-            if (!tile || isTaken(tile) || tile.avoid.includes(kind)) return Infinity;
+            if (!tile || tile.avoid.includes(kind)) return Infinity;
             const { jobs, clears } = CONFIG.drones[kind];
+            if (tile.vine) {
+                if (tile.vine.kind === 'vine') return jobs.includes('v') ? 'v' : Infinity;
+                if (canPurge(s, tile, kind)) return 'k';
+                const { hits, needs, shut } = s.tiles[tile.vine.root].vine;
+                return jobs.includes('k') && hasPurge(s) && hits + 1 < needs && shut > s.time ? shut : Infinity; // when it opens
+            }
+            if (isTaken(tile)) return Infinity;
             if (canPurge(s, tile, kind)) return 'k';
             if (isDying(tile, s.time)) return tile.crop === null || clears ? tile.dying : Infinity;
             if (isDead(tile)) return isWilted(tile) && clears ? 't' : Infinity;
@@ -1983,7 +2271,7 @@
          * Drone n is done with the job on its goal: this is when it happens. It uses one charge, and the last one sends the
          * drone to a charger. When the tile needs nothing any more, as the player or a crow was there first, nothing happens
          * and no charge is used. Gives back whether other tiles can have work now too: after a giant's and a purge, which
-         * change them, and after nothing, as the others also stayed away from the tiles around it (aimedAt()).
+         * change them, a cut vine, as what grew from it is gone too, and after nothing, as the others also stayed away from the tiles around it (aimedAt()).
          */
         function droneWork(s, n) {
             const drone = s.drones[n];
@@ -1992,6 +2280,7 @@
             Object.assign(drone, { tile: i, goal: -1, there: 0 });
             const job = droneLook(s, drone.kind, i, siloCount(s) < siloCap(s), lookOf());
             if (typeof job === 'number') return true;
+            let isFree = false; // whether a vine it cut freed any tiles
             // A giant pumpkin's crop planted, harvested or cleared can change which tiles are giants and when they're ready, also on other tiles
             const crop = job === 'p' ? seedOf(s, cropFor(tile)).crop : job === 'h' || job === 't' ? tile.crop : null;
             if (job === 'h') {
@@ -2012,6 +2301,8 @@
                 spoil(s, i);
             } else if (job === 'k') {
                 purge(s, i);
+            } else if (job === 'v') {
+                isFree = chop(s, [i], CONFIG.vineBlades[has(s, 'vineBlades')]).length > 0;
             } else {
                 water(s, i);
             }
@@ -2023,7 +2314,7 @@
                 plugIn(s, n);
                 flew(s, spotOf(i), barnSpot(s));
             }
-            return job === 'k' || (crop !== null && Boolean(CROPS[crop].giant));
+            return job === 'k' || isFree || (crop !== null && Boolean(CROPS[crop].giant));
         }
 
         /** Drone n looks for work, at its time (s.time), and sets off for the first tile that has some. */
@@ -2047,10 +2338,11 @@
             const [col, row] = [drone.tile % STRIDE, Math.floor(drone.tile / STRIDE)];
             const start = row >= rows ? 0 : (row * cols + Math.min(col, cols)) % open;
             const { jobs } = CONFIG.drones[drone.kind];
-            const usual = jobs.filter((job) => job !== 'k');
+            const usual = jobs.filter((job) => job !== 'k' && job !== 'v');
             const only = usual.length === 1 ? usual[0] : null; // a drone with one job passes most tiles by (droneSkips())
             const aimed = aimedAt(s, n, room, look);
-            const isUrgent = s.sickAt > 0 && jobs.includes('k') && hasPurge(s) && s.tiles.some((tile, i) => tile && !aimed.has(i) && canPurge(s, tile, drone.kind)); // then it passes all the others by
+            const isUrgent = jobs.includes('k') && hasPurge(s) && (s.vines.on.some((i) => !aimed.has(i) && canPurge(s, s.tiles[i], drone.kind))
+                || (s.sickAt > 0 && s.tiles.some((tile, i) => tile && !aimed.has(i) && canPurge(s, tile, drone.kind)))); // then it passes all the others by
             for (let k = 0; k < open; k++) {
                 const spot = (start + k) % open;
                 const i = Math.floor(spot / cols) * STRIDE + spot % cols;
@@ -2207,8 +2499,9 @@
                 const tile = s.tiles[i];
                 const took = CONFIG.placed.find((id) => tile?.[id]);
                 if (took) {
-                    settleAll(s);
                     const tiles = under(s, cornerOf(s, i), took);
+                    if (tiles.some((n) => s.tiles[n].vine)) return no('inVines');
+                    settleAll(s);
                     for (const n of tiles) s.tiles[n][took] = newTile()[took];
                     return { took, tiles };
                 }
@@ -2228,6 +2521,35 @@
                     if (!s.tiles.some((one) => one?.sick)) s.sickAt = 0; // that was the last of it
                 }
                 return { wasSick };
+            },
+
+            // ["cut", tile]: hit the vine, the root or the heart on it (see "The vines")
+            cut(s, i) {
+                const vine = s.tiles[i]?.vine;
+                if (!vine) return no('noVines');
+                const { kind, root } = vine;
+                if (kind === 'vine') {
+                    const level = has(s, 'shears');
+                    const tiles = level === 0 ? [i] : [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows)))
+                        .filter((n) => n !== -1 && s.tiles[n].vine?.kind === 'vine');
+                    return { kind, tiles, free: chop(s, tiles, level > 1 ? CONFIG.vineStem : 1) };
+                }
+                const why = cantStrike(s, root);
+                if (why) return no(why);
+                const free = strike(s, root);
+                return { kind, tiles: [root], free };
+            },
+
+            // ["fence", tile]: put a fence around that tile, which holds the vines back a few times. It's paid for when it's put down
+            fence(s, i) {
+                const { vines } = s;
+                if (!isOpen(s, 'fence') || vines.plant === null || vines.won > 0) return no('noVines');
+                if (!s.tiles[i] || s.tiles[i].vine || vines.fences.some((one) => one.tile === i)) return no('cantFence');
+                if (vines.fences.length >= CONFIG.vineFences) return no('fencesFull');
+                if (s.coins < CONFIG.vineFenceCost) return no('coins');
+                s.coins -= CONFIG.vineFenceCost;
+                vines.fences.push({ tile: i, left: CONFIG.vineFenceHolds });
+                return { coins: -CONFIG.vineFenceCost };
             },
 
             // ["m", tile]: shoo the crow or the mole away from it, for a few coins (see "Crows")
@@ -2406,6 +2728,7 @@
                 if (!has(s, 'lab')) return no('noLab');
                 const cost = isKey(GENES, id) ? researchCost(s, id) : null;
                 if (!cost) return no('cantResearch');
+                if (GENES[id].rare && s.vines.won === 0) return no('isRare');
                 if (s.coins < cost.coins) return no('coins');
                 const [crops, fertilisers] = [Object.entries(cost.crops), Object.entries(cost.fertilisers ?? {})];
                 if (crops.some(([crop, count]) => (s.silo[crop] ?? 0) < count) || fertilisers.some(([one, count]) => (s.fertilisers[one] ?? 0) < count)) return no('researchNeeds');
@@ -2452,6 +2775,7 @@
                 for (const tile of s.tiles) {
                     if (tile?.replant === id) tile.replant = strain.crop;
                     if (tile?.planCrop === id) tile.planCrop = strain.crop;
+                    if (tile?.vine?.under.replant === id) tile.vine.under.replant = strain.crop;
                 }
                 return {};
             },
@@ -2667,10 +2991,11 @@
                 sickAt: 0, sickRolls: 0, sickened: 0,
                 researched: {}, strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
                 farms: [], factories: [], stores: [], pricesBefore: {}, prices: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
-                drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0, k: 0 },
+                drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0, k: 0, v: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, goods: 0, got: 0, spent: 0 }, chargers: [],
                 goods: {}, made: {}, goodsWant: Object.fromEntries(GOOD_IDS.map((id) => [id, CONFIG.goodsStart])), goodsSold: { count: 0, got: 0 },
                 machines: Object.fromEntries(CONFIG.machines.map((id) => [id, { queue: [], from: 0, doneAt: 0, waits: false }])), batches: 0, reserve: {}, sellGoodsAt: null,
+                vines: { plant: null, wave: 0, next: 0, on: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0 },
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
@@ -2693,10 +3018,10 @@
         /**
          * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the crows,
          * the drones, the market (with the Auto Trader after each round), the weather, a sickness that spreads, modified crops
-         * that fail and the machines (one time for each batch) do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
+         * that fail, the vines and the machines (one time for each batch) do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
          * how fast the crops grow, so they all take turns in the order they happen. A crow lands (or a mole comes up) before anything else
          * happens (that only says where it is, or that it was kept away), and eats the crop at its time like the others. At the
-         * same moment the drones go first, then the crow, the market, the weather, the sickness, the failures and the machines.
+         * same moment the drones go first, then the crow, the market, the weather, the sickness, the failures, the vines and the machines.
          */
         function advance(s, to) {
             for (;;) {
@@ -2708,7 +3033,8 @@
                 const failsAt = s.failsAt > 0 && s.failsAt <= to ? s.failsAt : Infinity; // also away, as there's only one for each seed planted
                 const machine = nextMachine(s, to);
                 const madeAt = machine === null ? Infinity : s.machines[machine].doneAt;
-                const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt, madeAt);
+                const vinesAt = s.vines.next > 0 && s.vines.next <= Math.min(to, s.lastAction + (s.vines.on.length > 0 ? CONFIG.vineAwayMs : CONFIG.vineBackMs)) ? s.vines.next : Infinity;
+                const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt, vinesAt, madeAt);
                 pestBy(s, next === Infinity ? to : next);
                 const pest = s.crow ?? s.mole;
                 const pestAt = pest && pest.until <= to ? pest.until : Infinity;
@@ -2731,6 +3057,8 @@
                     spread(s);
                 } else if (failsAt === at) {
                     failBy(s);
+                } else if (vinesAt === at) {
+                    vineTurn(s);
                 } else {
                     finishBatch(s, machine);
                 }
@@ -2762,6 +3090,8 @@
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
             if (s.weatherAt <= s.time) weatherTurn(s); // and so did the weather
             if (s.sickAt > 0 && s.sickAt <= s.time) s.sickAt = s.time + CONFIG.sickSpreadMs; // and a sickness
+            if (s.vines.next > 0 && s.vines.next <= s.time) s.vines.next = s.time + CONFIG.vineBackMs; // and the vines
+            if (s.vines.plant === null && s.chapter >= CONFIG.vineChapter) startVines(s);
             s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and a new shift starts
             unload(s); // a sale, a contract or a batch in the queue may have made room in the pantry
             s.lastAction = s.time;
@@ -2804,6 +3134,7 @@
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
             isGood, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
+            vinesMost, vineHeads, isStem, isTangled, cantStrike, vineCount, hasVineSticker,
         };
     };
 })();

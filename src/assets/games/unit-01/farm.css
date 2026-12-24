@@ -125,7 +125,7 @@
   pointer-events: none;
 }
 
-.farm-hud :is(button, .farm-goal, .farm-belt, .farm-plan-hint, .farm-stick, .farm-zoom) {
+.farm-hud :is(button, .farm-goal, .farm-vines, .farm-belt, .farm-plan-hint, .farm-stick, .farm-zoom) {
   pointer-events: auto;
 }
 
@@ -203,6 +203,62 @@
   font-size: 0.85rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* The vines of chapter 9, while there are any: how many roots there are and how much is covered. It's at the other end from the goal, under the coins */
+.farm-vines {
+  min-height: 44px;
+  max-width: 360px;
+  padding: 4px 6px 6px 10px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  order: -1; /* before the boosts, so it doesn't move when they come and go */
+  border-radius: 12px;
+  background: var(--farm-panel);
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-vines[hidden] {
+  display: none;
+}
+
+.farm-vines > .farm-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.farm-vines-main {
+  min-width: 170px;
+  flex: 1 1 auto;
+  padding-right: 6px;
+}
+
+.farm-vines p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.farm-vines .farm-vines-name {
+  font-weight: 800;
+}
+
+.farm-vines .farm-vines-text {
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.farm-vines .farm-bar {
+  height: 4px;
+  margin-top: 4px;
+}
+
+.farm-vines .farm-bar-fill {
+  background: var(--casino-gold);
 }
 
 .farm-bar {
@@ -1481,6 +1537,8 @@
 :is(.farm-chapters li, .farm-tree-chapter):nth-child(5) { --soil: #4a3a39; }
 :is(.farm-chapters li, .farm-tree-chapter):nth-child(6) { --soil: #363439; }
 :is(.farm-chapters li, .farm-tree-chapter):nth-child(7) { --soil: #2c2d33; }
+:is(.farm-chapters li, .farm-tree-chapter):nth-child(8) { --soil: #23262d; }
+:is(.farm-chapters li, .farm-tree-chapter):nth-child(9) { --soil: #1a2224; }
 
 .farm-turf {
   height: var(--farm-turf);
@@ -1606,6 +1664,7 @@
 .farm-lab [data-key="crows"] { --farm-gene: #b48ae6; }
 .farm-lab [data-key="taste"] { --farm-gene: #ff5f57; }
 .farm-lab [data-key="titan"] { --farm-gene: #ff9a3d; }
+.farm-lab [data-key="wildRoots"] { --farm-gene: #4f8f5b; } /* the green of the vines it was found in */
 .farm-lab [data-key="stable"] { --farm-gene: #d8a56c; }
 
 /* The glass tube over the top of the panel, between two caps in the lab building's white and orange, which stick out as the awning does */
@@ -2966,6 +3025,61 @@ button.farm-bay:hover {
 
 .farm-done .casino-btn {
   justify-self: end;
+}
+
+/* The story of the vines: the sign has a picture, and under it what can be done about them */
+.farm-done .farm-vine-sign {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.farm-vine-sign .farm-icon {
+  width: 112px;
+  height: 112px;
+  display: block;
+}
+
+.farm-vine-ways {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+
+.farm-vine-ways li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.farm-vine-ways .farm-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.farm-vine-ways p {
+  margin: 0;
+}
+
+.farm-done .farm-shop-more {
+  margin-top: 24px;
+}
+
+.farm-shop-more h4 {
+  margin: 12px 0 2px;
+}
+
+@media (max-width: 520px) {
+  .farm-done .farm-vine-sign {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .farm-vine-sign .farm-icon {
+    width: 72px;
+    height: 72px;
+  }
 }
 
 @keyframes farm-done-pop {

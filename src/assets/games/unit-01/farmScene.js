@@ -6,7 +6,8 @@
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
 //     (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to a golden
-//     crop (see "The fireflies"). Trucks come to the loading station by the silo for a contract, and are filled there with what's
+//     crop (see "The fireflies"). The vines of chapter 9 creep over the tiles (see "The vines"), with an arrow at the edge of the
+//     picture to each root that's outside it. Trucks come to the loading station by the silo for a contract, and are filled there with what's
 //     delivered (see "The trucks")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     square: the top left tile of a giant sprinkler's 2x2, which then has the outline instead of hover, or -1
@@ -40,8 +41,9 @@
 //   float(tile, text, isGolden, coins)  a text flying up from a tile, with the coins it gave under it when there are any
 //   takeContract(contract)         the player just took that one: its trucks can then be filled even when the silo had all of it,
 //                                  so that it's over before it's drawn
+//   isFalling()                    whether the heart of the vines is still about falling
 //   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup)
-//   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop) or fertiliser (of that kind)
+//   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop), vine (in the colours of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
 // or a drought's haze, on the screen and not in the world, so it's the same at every zoom (see "The weather"). While the sun
@@ -112,6 +114,8 @@
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
         mole: '#77646e', moleDark: '#4d3f48', moleLight: '#9a8690', moleSkin: '#f0a3ad', mound: '#7a5534', moundDark: '#543820',
         firefly: '#f2ffb0', moonFlower: '#eef4ff', moonFlowerDark: '#b9c8ea', melonUnripe: '#7f9fc0', melonUnripeDark: '#56749a', crater: '#86b2dc',
+        vine: '#47683d', vineDark: '#1b2c24', vineLight: '#8fb163', vineTip: '#c3dc85', thorn: '#efe3b8', husk: '#2c4a37', huskLight: '#557b4c', // the vines of chapter 9, darker than any crop
+        vineTint: 'rgba(16, 34, 28, 0.42)', vineTile: '#16241f', dried: '#9a8260', driedDark: '#5f4c36', driedLight: '#bfa67c', driedTint: 'rgba(110, 84, 54, 0.8)',
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
     const FRUIT = { // each crop's ripe colour and its shaded side
@@ -149,6 +153,17 @@
     const TITAN_SIZE = [1.7, 2.2, 2.7, 3.1]; // how many times as big as the others its one plant is, by stage, so it outgrows them more and more
     const RIG_BOX = { left: -72, top: -112, width: 156, height: 150 }; // and a giant sprinkler's, around the middle of its 2x2
     const STAND_BOX = { left: -30, top: -50, width: 76, height: 70 }; // and the small one's, around its tile's middle
+    const VINE_BOX = { left: -50, top: -52, width: 100, height: 80 }; // what a vine's picture covers around its tile's middle,
+    const ROOT_BOX = { left: -58, top: -104, width: 116, height: 134 }; // a root's,
+    const HEART_BOX = { left: -116, top: -262, width: 232, height: 324 }; // and the heart's, around the middle of its 2x2
+    const VINE_SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // the tiles a vine can go on to: [columns, rows]
+    const VINE_CREEP_MS = 1500; // a new vine is this long about reaching its tile
+    const VINE_GONE_MS = 1100; // and a cut one about drying up
+    const VINE_LATER_MS = 70; // each vine further from the cut dries up this much later
+    const ROOT_UP_MS = 1300; // how long a root is about breaking out of the ground,
+    const HEART_UP_MS = 3200; // and the heart
+    const HEART_FALL_MS = 5200; // and about falling
+    const HIT_MS = 450; // how long one shakes after a hit
     // The two sprinklers: how many arms they have, how high up those turn, how long and how thick they are (1 is the giant's), how far out the
     // water lands, how high it's thrown on the way, how long it takes to turn 1 radian, the water to land, and how many drops
     // are in the air from each arm. The giant one also has how high up its tank starts and ends and half its width
@@ -545,6 +560,217 @@
         ctx.scale(3.4, 3.4);
         pumpkinFruit(p, c, 1, true);
         ctx.restore();
+    }
+
+    // ----- The vines (see "The vines" in farmRules.js): the plant that got out of the DNA Lab. All of it is in a dark green no crop
+    // has, with buds, bulbs and leaves of the crop it came from, so it can be seen what it once was
+
+    /** A thick stem from one point to another that bends towards a third: a dark edge, the stem and a light along its top. */
+    function limb(p, thick, from, by, to, [colour, dark, light] = [COLOURS.vine, COLOURS.vineDark, COLOURS.vineLight]) {
+        const up = ([x, y]) => [x, y - thick * 0.22];
+        p.bend(dark, thick + 2.6, from, by, to);
+        p.bend(colour, thick, from, by, to);
+        p.bend(light, thick * 0.28, up(from), up(by), up(to));
+    }
+
+    /** The soil a stem has pushed up where it goes into the ground, at those points. */
+    function mounds(p, thick, points) {
+        for (const [x, y] of points) {
+            p.blob(x, y + thick * 0.35, thick * 1.25, thick * 0.62, COLOURS.dryRow);
+            p.blob(x - thick * 0.1, y + thick * 0.2, thick, thick * 0.42, COLOURS.dry);
+        }
+    }
+
+    /** A tendril that curls up at its end: from a point, so far out, and round with that radius. way: -1 or 1, to the left or the right. */
+    function tendril(p, [x, y], [outX, outY], radius, way, colour = COLOURS.vineLight, thick = 1.8) {
+        const points = [[x, y], [x + outX * 0.5 - way * 2, y + outY * 0.65]];
+        for (let n = 0; n <= 14; n++) {
+            const turn = -Math.PI + n / 14 * Math.PI * 3.1;
+            const far = radius * (1 - n / 17);
+            points.push([x + outX + way * (radius + Math.cos(turn) * far), y + outY + Math.sin(turn) * far * 0.9]);
+        }
+        p.line(COLOURS.vineDark, thick + 1.8, ...points);
+        p.line(colour, thick, ...points);
+    }
+
+    /** A bud in the crop's colours, half out of its dark husk. */
+    function bud(p, x, y, size, [fruit, fruitDark]) {
+        p.blob(x, y, 5.2 * size, 5.4 * size, COLOURS.vineDark);
+        p.blob(x, y - 0.6 * size, 4 * size, 4.4 * size, fruitDark);
+        p.blob(x - 0.6 * size, y - 1.2 * size, 3 * size, 3.3 * size, fruit);
+        p.blob(x - 1.5 * size, y - 2.6 * size, 1 * size, 0.8 * size, COLOURS.shine);
+        for (const turn of [-0.9, 0.9]) p.leaf(x, y + 5 * size, 7 * size, 2.4 * size, turn, COLOURS.husk);
+    }
+
+    /** Where a vine's stem crosses the edge to the tile on that side (a number in VINE_SIDES). */
+    const vineEdge = (side) => { const [col, row] = VINE_SIDES[side]; return [(col - row) * TILE_W / 4, (col + row) * TILE_H / 4]; };
+
+    /** Where it bends on its way in to the middle, so it winds instead of going straight. */
+    const vineBend = (side, variant) => { const [x, y] = vineEdge(side); const aside = (side + variant) % 2 ? 7 : -7; return [x * 0.5 + aside, y * 0.5 - aside * 0.55]; };
+
+    /** The stems of a vine around 0, 0: one from each of its sides. isThick: others grow from it, so it takes more than a hit. */
+    function paintVine(ctx, crop, sides, isThick, variant) {
+        const p = pen(ctx);
+        ctx.lineJoin = 'round';
+        const thick = isThick ? 8.5 : 5.5;
+        for (const side of sides) p.bend(COLOURS.shadow, thick + 5, [vineEdge(side)[0], vineEdge(side)[1] + 5], [vineBend(side, variant)[0], vineBend(side, variant)[1] + 5], [0, 5]);
+        for (const side of sides) limb(p, thick, vineEdge(side), vineBend(side, variant), [0, 0]);
+        for (const side of sides) { // its thorns
+            const [[x, y], [byX, byY]] = [vineEdge(side), vineBend(side, variant)];
+            for (const [part, turn] of [[0.3, -0.5], [0.62, 0.6]]) {
+                const at = (from, by) => from * (1 - part) * (1 - part) + 2 * by * part * (1 - part);
+                p.leaf(at(x, byX), at(y, byY) - thick * 0.3, 7, 1.7, turn, COLOURS.thorn);
+            }
+        }
+        p.blob(0, 0.5, thick * 0.95, thick * 0.72, COLOURS.vineDark);
+        p.blob(0, -0.5, thick * 0.75, thick * 0.52, COLOURS.vine);
+        p.blob(-1.2, -1.6, thick * 0.32, thick * 0.2, COLOURS.vineLight);
+    }
+
+    /** What stands on the stems, and sways: leaves, tendrils that feel their way up over the crop, and a bud or two. */
+    function paintVineLeaves(ctx, crop, isThick, variant) {
+        const p = pen(ctx);
+        ctx.lineJoin = 'round';
+        const flip = variant % 2 ? -1 : 1;
+        const colours = FRUIT[crop];
+        tendril(p, [flip * 5, -2], [flip * 9, -24], 5.5, flip);
+        if (!isThick) tendril(p, [-flip * 4, -1], [-flip * 12, -13], 4.2, -flip, COLOURS.vineTip);
+        const leaves = isThick ? [[-13, 3, 21, 7.5, -1.15], [12, 5, 20, 7.5, 1.2], [3, -3, 19, 6.5, -0.3], [-3, 6, 15, 6, 2.5]] : [[-9, 2, 17, 6, -1.05], [9, 3, 16, 6, 1.15]];
+        for (const [x, y, long, wide, turn] of leaves) {
+            p.leaf(x * flip, y, long + 2.5, wide + 1.8, turn * flip, COLOURS.vineDark);
+            p.leaf(x * flip, y - 0.6, long, wide, turn * flip, COLOURS.vine);
+            p.leaf(x * flip, y - 1, long * 0.8, wide * 0.34, turn * flip, COLOURS.vineLight);
+        }
+        bud(p, -flip * 7, -7, isThick ? 1.15 : 0.9, colours);
+        if (isThick) bud(p, flip * 14, 1, 0.85, colours);
+    }
+
+    /** What a root and the heart have in their bulb: the crop's colours, its ribs, and a slit in the front that glows when it's open. */
+    function paintBulb(p, x, y, wide, high, [fruit, fruitDark], isOpen) {
+        p.blob(x, y, wide + 2.5, high + 2.5, COLOURS.vineDark);
+        p.blob(x, y, wide, high, fruitDark);
+        p.blob(x - wide * 0.1, y - high * 0.08, wide * 0.84, high * 0.88, fruit);
+        for (const part of [-0.72, -0.34, 0.34, 0.72]) p.bend(fruitDark, wide * 0.06, [x + part * wide * 0.4, y - high * 0.92], [x + part * wide * 1.45, y], [x + part * wide * 0.4, y + high * 0.92]);
+        const slit = (colour, half, long) => p.leaf(x, y + long, long * 2, half * 1.5, 0, colour);
+        slit(COLOURS.vineDark, wide * (isOpen ? 0.62 : 0.2), high * 0.74);
+        if (isOpen) {
+            slit(COLOURS.light, wide * 0.44, high * 0.62);
+            slit(COLOURS.golden, wide * 0.27, high * 0.5);
+            slit(COLOURS.sparkle, wide * 0.1, high * 0.36);
+        }
+        p.blob(x - wide * 0.5, y - high * 0.52, wide * 0.17, high * 0.1, COLOURS.shine, -0.6);
+    }
+
+    /** The dark leaves around a bulb that's long high: folded over it while it's shut, and hanging out to the sides when it's open. */
+    function paintHusk(p, x, y, wide, long, isOpen, isFront) {
+        const leaves = isOpen
+            ? (isFront ? [[-0.5, -1.75, 0.62], [0.5, 1.75, 0.62]] : [[-0.55, -0.85, 0.95], [0.55, 0.85, 0.95], [-0.7, -1.4, 0.85], [0.7, 1.4, 0.85]])
+            : (isFront ? [[-0.95, 0.22, 1], [0.95, -0.22, 1], [-0.5, 0.1, 1.08], [0.5, -0.1, 1.08], [0, 0, 0.94]] : [[-0.7, -0.05, 1.12], [0.7, 0.05, 1.12]]);
+        for (const [aside, turn, size] of leaves) {
+            const leaf = (part, narrow, colour) => p.leaf(x + aside * wide * 0.75, y, long * size * part, wide * 0.5 * narrow, turn, colour);
+            leaf(1.05, 1.16, COLOURS.vineDark);
+            leaf(1, 1, isFront ? COLOURS.husk : COLOURS.vine);
+            leaf(0.88, 0.16, isFront ? COLOURS.huskLight : COLOURS.vineLight);
+        }
+    }
+
+    /** The crop it came from, grown together with the top of a bulb: its ripe plant, that big, in the vines' green. */
+    function paintCrown(ctx, crop, x, y, size) {
+        const { fruit, fruitDark } = plantColours(crop, false);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(size * (ONE_PLANT.includes(crop) ? 0.62 : 1), size * (ONE_PLANT.includes(crop) ? 0.62 : 1));
+        (PLANTS[crop] ?? plainPlant)(pen(ctx), STAGES, { fruit, fruitDark, leaf: COLOURS.vine, leafDark: COLOURS.vineDark, leafLight: COLOURS.vineLight, stem: COLOURS.vine, old: COLOURS.huskLight, asleep: false });
+        ctx.restore();
+    }
+
+    // A root around 0, 0 and the heart around the middle of its four tiles, each in three parts so the bulb can beat on its own: what's
+    // behind it, the bulb, and what's in front of it. Where the middle of the bulb is, and half its size
+    const ROOT = { bulb: [0, -31], half: [19, 22] };
+    const HEART = { bulb: [0, -112], half: [50, 60] };
+
+    const ROOT_PARTS = {
+        back(ctx, crop, isOpen) {
+            const p = pen(ctx);
+            p.blob(0, 5, 40, 17, COLOURS.shadow);
+            for (const [x, y, wide] of [[-19, 0, 10], [18, 1, 11], [0, 9, 14], [2, -5, 13]]) p.blob(x, y, wide, wide * 0.5, x > 5 ? COLOURS.dryRow : COLOURS.dry); // the soil it pushed up
+            for (const [x, y, up] of [[-34, -7, 14], [33, -8, 15], [-38, 5, 12], [38, 6, 12]]) limb(p, 6.5, [x, y], [x * 0.55, y - up], [0, -9]);
+            mounds(p, 6.5, [[-34, -7], [33, -8], [-38, 5], [38, 6]]);
+            paintHusk(p, 0, -8, 19, 46, isOpen, false);
+        },
+        bulb: (ctx, crop, isOpen) => paintBulb(pen(ctx), ...ROOT.bulb, ...ROOT.half, FRUIT[crop], isOpen),
+        front(ctx, crop, isOpen) {
+            const p = pen(ctx);
+            paintHusk(p, 0, -7, 19, 46, isOpen, true);
+            for (const [x, y, up] of [[-23, 14, 14], [22, 15, 15], [2, 19, 9]]) limb(p, 7.5, [x, y], [x * 0.6, y - up], [0, -8]);
+            mounds(p, 7.5, [[-23, 14], [22, 15], [2, 19]]);
+            for (const [x, y, turn] of [[-18, 5, -0.7], [18, 6, 0.6], [-30, -3, -0.4], [31, -3, 0.5]]) p.leaf(x, y, 9, 2, turn, COLOURS.thorn);
+            paintCrown(ctx, crop, 0, isOpen ? -50 : -52, 1.05);
+        },
+    };
+
+    const HEART_PARTS = {
+        back(ctx, crop, isOpen) {
+            const p = pen(ctx);
+            p.blob(0, 6, 88, 38, COLOURS.shadow);
+            for (const [x, y, wide] of [[-46, -2, 24], [44, 0, 25], [0, 20, 34], [4, -12, 30], [-28, 14, 22], [30, 14, 22]]) p.blob(x, y, wide, wide * 0.48, x > 5 ? COLOURS.dryRow : COLOURS.dry);
+            for (const [x, y, up] of [[-78, -14, 34], [76, -15, 36], [-40, -32, 24], [40, -33, 24], [-86, 4, 30], [85, 5, 30]]) limb(p, 13, [x, y], [x * 0.5, y - up], [0, -26]);
+            mounds(p, 13, [[-78, -14], [76, -15], [-40, -32], [40, -33], [-86, 4], [85, 5]]);
+            for (const [low, by, high] of [[-22, 34, -10], [22, -36, 12], [0, 26, 2]]) limb(p, 19, [low, 2], [by, -34], [high, -72]); // its trunk, twisted together
+            paintHusk(p, 0, -52, 50, 124, isOpen, false);
+            tendril(p, [-34, -52], [-38, -58], 11, -1, COLOURS.vineLight, 4);
+            tendril(p, [34, -48], [40, -46], 12, 1, COLOURS.vineLight, 4);
+        },
+        bulb: (ctx, crop, isOpen) => paintBulb(pen(ctx), ...HEART.bulb, ...HEART.half, FRUIT[crop], isOpen),
+        front(ctx, crop, isOpen) {
+            const p = pen(ctx);
+            paintHusk(p, 0, -50, 50, 124, isOpen, true);
+            for (const [x, y, up] of [[-62, 24, 40], [60, 25, 42], [-24, 38, 34], [26, 38, 34]]) limb(p, 14, [x, y], [x * 0.55, y - up], [x * 0.12, -44]);
+            mounds(p, 14, [[-62, 24], [60, 25], [-24, 38], [26, 38]]);
+            limb(p, 11, [-30, -44], [0, -66], [30, -48]); // and one round the neck
+            for (const [x, y, turn] of [[-44, 0, -0.7], [44, 0, 0.7], [-18, 4, -0.4], [20, 4, 0.4], [-66, -14, -0.5], [66, -14, 0.6], [0, -58, 0.1]]) p.leaf(x, y, 17, 3.6, turn, COLOURS.thorn);
+            for (const [x, y, size] of [[-52, 12, 1.7], [54, 10, 1.5], [-30, -34, 1.4]]) bud(p, x, y, size, FRUIT[crop]);
+            paintCrown(ctx, crop, 0, -164, 2.7);
+        },
+    };
+
+    /** What's left of the heart when it has fallen: its dried stump, torn open, with a few dead vines around it. It stands off the patch. */
+    function paintStump(ctx) {
+        const p = pen(ctx);
+        const dry = [COLOURS.dried, COLOURS.driedDark, COLOURS.driedLight];
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        p.blob(0, 5, 74, 27, COLOURS.shadow);
+        for (const [x, y, up] of [[-68, -8, 22], [66, -10, 24], [-34, -22, 18], [38, -23, 18]]) limb(p, 9, [x, y], [x * 0.5, y - up], [0, -14], dry);
+        for (const [low, by, high] of [[-20, 30, -16], [20, -32, 17], [0, 20, 1]]) limb(p, 19, [low, 4], [by, -20], [high, -40], dry);
+        p.shape(COLOURS.driedDark, [-31, -34], [-36, -62], [-24, -49], [-15, -72], [-4, -50], [8, -66], [15, -48], [29, -64], [32, -34], [18, -24], [-18, -24]); // the torn rim, and the hollow in it
+        p.shape(COLOURS.dried, [-29, -31], [-33, -52], [-23, -42], [-13, -60], [-3, -42], [8, -56], [15, -40], [27, -54], [29, -32], [17, -21], [-17, -21]);
+        p.blob(0, -34, 19, 7, COLOURS.driedDark);
+        for (const [x, y, up] of [[-52, 16, 24], [50, 17, 26], [-8, 23, 20]]) limb(p, 10, [x, y], [x * 0.55, y - up], [x * 0.1, -16], dry);
+        tendril(p, [-26, -6], [-22, -16], 6, -1, COLOURS.driedLight, 2.4);
+        tendril(p, [28, -4], [20, -10], 5, 1, COLOURS.driedLight, 2.4);
+        for (const [x, y, turn] of [[-36, 4, -0.8], [36, 4, 0.8]]) p.leaf(x, y, 12, 2.6, turn, COLOURS.label);
+    }
+
+    /** A fence around a tile: pointed stakes along two of its edges, the back ones or the front ones. left: how many times it still holds, and as many of its stakes stand. */
+    function paintStakes(ctx, left, most, isFront) {
+        const p = pen(ctx);
+        const [side, tip] = [TILE_W / 2 - 4, (isFront ? 1 : -1) * (TILE_H / 2 - 2)];
+        for (const way of [-1, 1]) {
+            const at = (part) => [way * side * (1 - part), tip * part];
+            const stand = (n) => (n * 3 + (way > 0 ? 1 : 0) + (isFront ? 2 : 0)) % most < left;
+            for (const up of [6, 12]) {
+                p.line(COLOURS.woodDark, 3.4, [at(0)[0], at(0)[1] - up + 0.8], [at(1)[0], at(1)[1] - up + 0.8]);
+                p.line(COLOURS.woodLight, 1.8, [at(0)[0], at(0)[1] - up], [at(1)[0], at(1)[1] - up]);
+            }
+            for (let n = 0; n < most; n++) {
+                const [x, y] = at((n + 0.5) / most);
+                const lean = stand(n) ? 0 : (n % 2 ? 7 : -7);
+                const high = stand(n) ? 19 : 8;
+                p.shape(COLOURS.woodDark, [x - 3.2, y + 2], [x - 3.2 + lean, y - high], [x + lean, y - high - (stand(n) ? 5 : 1)], [x + 3.2 + lean, y - high], [x + 3.2, y + 2]);
+                p.shape(COLOURS.wood, [x - 2.2, y + 1], [x - 2.2 + lean, y - high + 0.4], [x + lean, y - high - (stand(n) ? 3.4 : 0)], [x + 1.4 + lean, y - high + 0.4], [x + 1.4, y + 1]);
+            }
+        }
     }
 
     /** The round shapes the giant sprinkler, the loading station and the DNA Lab are made of, standing at 0, 0. */
@@ -1371,6 +1597,12 @@
                 p.line(COLOURS.metal, 2.4, [0, 5], [0, 16]);
                 p.line(COLOURS.metal, 2, [0, 16], [-3, 21]);
                 p.line(COLOURS.metal, 2, [0, 16], [3, 21]);
+            } else if (tool === 'shears') { // two long handles and a crossed pair of blades
+                for (const side of [-1, 1]) {
+                    p.line(COLOURS.woodLight, 2.6, [side * 4.5, -7], [0, 7]);
+                    p.shape(side < 0 ? COLOURS.metal : COLOURS.metalDark, [side * 2, 6], [-side * 1, 6], [-side * 4.5, 20]);
+                }
+                p.blob(0, 7, 1.8, 1.8, COLOURS.metalDark);
             } else if (tool === 'hoe') {
                 p.line(COLOURS.woodLight, 3, [0, -10], [0, 20]);
                 p.shape(COLOURS.metal, [-1.5, 17], [10, 20], [10, 24], [-1.5, 22]);
@@ -2109,8 +2341,8 @@
 
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
-            const soil = s.tiles.map((tile, i) => (!tile ? null : !tile.tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), R.has(s, 'lab'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), isDrone(), isPlain()].join();
+            const soil = s.tiles.map((tile, i) => (!tile ? null : !(tile.vine?.under ?? tile).tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
+            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), R.has(s, 'lab'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -2143,6 +2375,7 @@
             drawSiloPipes(s);
             drawFence(cols, rows);
             drawSides(cols, rows);
+            if (s.vines.won > 0) drawStump(cols, rows);
             soil.forEach((kind, i) => { if (kind) drawSoil(i, kind); });
         }
 
@@ -2246,7 +2479,7 @@
             for (let row = 0; row < 3; row++) {
                 for (let col = 0; col < 3; col++) {
                     const n = corner + row * STRIDE + col;
-                    part = Math.min(part, R.isDead(s.tiles[n]) ? 0.99 : 1, R.grownAt(s, n, now) / R.needs(s.tiles[n]));
+                    part = Math.min(part, R.isDead(s.tiles[n]) ? 0.99 : 1, R.grownAt(s, n, whenOn(n, now)) / R.needs(s.tiles[n]));
                 }
             }
             return part;
@@ -2433,6 +2666,399 @@
             } else if (bars) {
                 drawBar(x, y + 15, grown, asleep ? COLOURS.moonFlowerDark : COLOURS.barFill);
             }
+        }
+
+        // ----- The vines (chapter 9, see "The vines" in farmRules.js). What a vine is on stands still under it, and is drawn as it was
+        // then, with the stems and leaves over it. A new one creeps in from the tile it grew from, and when they're cut they dry up one after
+        // the other. A root's bulb is open, and glows, when it can be hit, and has its husk folded over it while it can't. The
+        // heart is a big one. When it falls that takes a moment, and then its stump stands in front of the patch for good. In
+        // drone view a covered tile is dark, with a line along the stems, and a root beats in the crop's colour
+
+        let covers = new Map(); // each covered tile => when it was covered, in this frame
+        let vines = new Map(); // each covered tile => {kind, root, sides: the numbers in VINE_SIDES it goes on to, isThick}, in this frame
+        let withering = new Map(); // tiles that were covered in an earlier frame => the same with {crop, from: when it starts to dry up}
+        let heartFall = null; // the heart that just fell: {tile, crop, from}
+        let vinesAt = 0; // when they were looked at last
+        let hadWon = null; // whether the heart had fallen then; null before the first time
+        let embers = []; // [x, y, size] of the buds that glow in the dark in this frame, drawn over the night
+        let emberLight = null; // the light around a root, {crop, picture}
+
+        /** The time the crop on tile i is drawn at: a covered one stands still. */
+        const whenOn = (i, now) => Math.min(now, covers.get(i) ?? now);
+
+        /** The heart's beat, from 0 to 1: two short ones and a pause. quick: how many times as fast. */
+        function beat(now, still, quick = 1) {
+            if (still) return 0.4;
+            const at = (now * quick / 1500) % 1;
+            const knock = (from) => Math.max(0, 1 - Math.abs(at - from) / 0.11);
+            return Math.max(knock(0.12), knock(0.36) * 0.7);
+        }
+
+        /** What's drawn of a picture, stretched, leaning and turned around the point it stands on. */
+        function stretchPicture({ canvas: picture }, box, x, y, { wide = 1, high = 1, lean = 0, turn = 0, see = 1 } = {}) {
+            ctx.save();
+            ctx.translate(x, y);
+            if (turn) ctx.rotate(turn);
+            ctx.transform(wide, 0, lean, high, 0, 0);
+            ctx.globalAlpha = see;
+            ctx.drawImage(picture, box.left, box.top, box.width, box.height);
+            ctx.restore();
+        }
+
+        /** Looks at which tiles are covered now, how the vines on them are joined, and which are gone since the last frame. */
+        function watchVines(s, now, still) {
+            const before = vines;
+            covers = new Map();
+            vines = new Map();
+            for (const i of s.vines.on) {
+                const { kind, root, from, at } = s.tiles[i].vine;
+                const one = { kind, root, sides: [], isThick: false, at };
+                covers.set(i, at);
+                vines.set(i, one);
+                const parent = vines.get(from); // always before it in the list
+                if (!parent) continue;
+                const [cols, rows] = [i % STRIDE - from % STRIDE, Math.floor(i / STRIDE) - Math.floor(from / STRIDE)];
+                const side = VINE_SIDES.findIndex(([col, row]) => col === cols && row === rows);
+                parent.sides.push(side);
+                parent.isThick = true;
+                one.sides.push(side ^ 1); // the way back
+            }
+            const crop = s.vines.plant?.crop;
+            const isNew = hadWon !== null && now - vinesAt < 3000 && !still; // not after the page was in the background
+            const isWon = s.vines.won > 0;
+            if (isNew && crop) {
+                const gone = [...before].filter(([i]) => !vines.has(i) && s.tiles[i]);
+                const heart = isWon && !hadWon ? before.get(gone.find(([, one]) => one.kind === 'heart')?.[0])?.root ?? -1 : -1;
+                if (heart !== -1) heartFall = { tile: heart, crop, from: now };
+                const [startCol, startRow] = heart === -1 ? [0, 0] : [heart % STRIDE + 0.5, Math.floor(heart / STRIDE) + 0.5];
+                gone.forEach(([i, one], n) => {
+                    if (one.kind === 'heart') return;
+                    const later = heart === -1 ? Math.min(n, 14) * VINE_LATER_MS
+                        : HEART_FALL_MS * 0.36 + Math.min(20, Math.hypot(i % STRIDE - startCol, Math.floor(i / STRIDE) - startRow)) * VINE_LATER_MS * 2;
+                    withering.set(i, { ...one, crop, from: now + later });
+                    if (n < 6 && heart === -1) burst(i, 'vine', crop);
+                });
+                for (const [i, one] of vines) if (one.kind !== 'vine' && one.root === i && !before.has(i)) for (const tile of [i, i, i]) burst(tile, 'soil');
+            }
+            for (const [i, one] of withering) if (still || vines.has(i) || now - one.from > VINE_GONE_MS) withering.delete(i);
+            if (still || (heartFall && now - heartFall.from > HEART_FALL_MS)) heartFall = null;
+            vinesAt = now;
+            hadWon = isWon;
+        }
+
+        /** The two pictures of a vine: its stems, and what stands on them. */
+        function vinePictures(crop, { sides, isThick }, variant) {
+            const key = `${crop} ${[...sides].sort().join('')} ${isThick} ${variant}`;
+            return [pictureOf(`vine ${key}`, VINE_BOX, (brush) => paintVine(brush, crop, sides, isThick, variant)),
+                pictureOf(`vine leaves ${crop} ${isThick} ${variant}`, VINE_BOX, (brush) => paintVineLeaves(brush, crop, isThick, variant))];
+        }
+
+        /** A new vine that's on its way: its stem that far from the edge it comes over to the middle of its tile, with a head that looks about. */
+        function drawCreeping(side, variant, x, y, part, now) {
+            const [from, by] = [vineEdge(side), vineBend(side, variant)];
+            const at = (t) => [0, 1].map((n) => [x, y][n] + from[n] * (1 - t) * (1 - t) + by[n] * 2 * t * (1 - t));
+            const points = Array.from({ length: 9 }, (_, n) => at(part * n / 8));
+            p.line(COLOURS.vineDark, 8, ...points);
+            p.line(COLOURS.vine, 5.5, ...points);
+            p.line(COLOURS.vineLight, 1.6, ...points.map(([px, py]) => [px, py - 1.3]));
+            const [headX, headY] = at(part);
+            const high = 9 + 3 * Math.sin(now / 130);
+            p.bend(COLOURS.vineDark, 5.5, [headX, headY], [headX + 2, headY - high], [headX + 6 * Math.cos(now / 170), headY - high - 3]);
+            p.bend(COLOURS.vineTip, 3, [headX, headY], [headX + 2, headY - high], [headX + 6 * Math.cos(now / 170), headY - high - 3]);
+        }
+
+        /** The dark line along the stems of a covered tile, for drone view. */
+        function drawVineLines(sides, x, y, colour, width) {
+            for (const side of sides) p.line(colour, width, [x, y], [x + vineEdge(side)[0], y + vineEdge(side)[1]]);
+        }
+
+        /** What's on a covered tile, over what stands there: a vine, or the root or heart it is a part of. */
+        function drawVine(s, i, x, y, now, { still }) {
+            const one = vines.get(i);
+            const { crop } = s.vines.plant;
+            const { hits, at, from } = s.tiles[i].vine;
+            if (isDrone()) {
+                fillDiamond(x, y, 1.01, COLOURS.vineTile, 0.94);
+                drawVineLines(one.sides, x, y, COLOURS.vineLight, one.isThick ? 13 : 9);
+                if (one.kind === 'vine') {
+                    p.blob(x, y, one.isThick ? 10 : 13, one.isThick ? 7 : 9, one.isThick ? COLOURS.vineLight : COLOURS.vineTip);
+                    if (!one.isThick) embers.push([x, y, 7]);
+                }
+                return;
+            }
+            const variant = (i * 7 + Math.floor(i / STRIDE)) % 2;
+            const part = still ? 1 : Math.min(1, (now - at) / VINE_CREEP_MS);
+            fillDiamond(x, y, 0.98, COLOURS.vineTile, 0.34 * part);
+            if (one.kind === 'heart') return; // drawHeart(), once for its four tiles
+            if (one.kind === 'root') {
+                drawVineSides(crop, one, variant, x, y);
+                drawRoot(s, i, x, y, now, still);
+                return;
+            }
+            // The ones that grow right out of an open root (or the heart) are what keep it shut: they light up
+            if (from !== -1 && s.tiles[from].vine.kind !== 'vine' && s.tiles[one.root].vine.shut <= now) fillDiamond(x, y, 0.92, COLOURS.thorn, still ? 0.3 : 0.24 + 0.14 * Math.sin(now / 260));
+            const [stems, leaves] = vinePictures(crop, one, variant);
+            if (part < 1 && one.sides.length === 1) {
+                drawCreeping(one.sides[0], variant, x, y, Math.min(1, part * 1.6), now);
+                if (part > 0.55) stretchPicture(leaves, VINE_BOX, x, y, { wide: (part - 0.55) / 0.45, high: (part - 0.55) / 0.45 });
+                return;
+            }
+            copyPicture(ctx, lens, stems, VINE_BOX, x, y);
+            if (still || isPlain()) copyPicture(ctx, lens, leaves, VINE_BOX, x, y);
+            else stretchPicture(leaves, VINE_BOX, x, y, { lean: 0.09 * Math.sin(now / 780 + i * 1.3), high: 1 + 0.03 * Math.sin(now / 610 + i) });
+            embers.push([x - (variant ? -1 : 1) * 7, y - 7.5, 2.4]);
+            if (hits > 0) drawBar(x, y + 13, 1 - hits / CONFIG.vineStem, COLOURS.vineTip);
+        }
+
+        /** The stems that go out from a root's or the heart's tile, under it. */
+        function drawVineSides(crop, { sides }, variant, x, y) {
+            if (sides.length) copyPicture(ctx, lens, vinePictures(crop, { sides, isThick: true }, variant)[0], VINE_BOX, x, y);
+        }
+
+        /** Whether the root (or the heart) with its first tile at r can be hit at that time. */
+        const isOpenAt = (s, r, now) => R.cantStrike({ ...s, time: now }, r) === null;
+
+        /** How hard a root or the heart shakes to the side, after a hit. */
+        function shakeOf({ shut, hits }, long, now, still) {
+            const since = now - (shut - long);
+            return still || hits === 0 || since < 0 || since > HIT_MS ? 0 : Math.sin(since / 22) * 5 * (1 - since / HIT_MS);
+        }
+
+        /** The three parts of a root or the heart: {box, parts, bulb}. */
+        function headPictures(name, box, parts, crop, isOpen) {
+            const of = (part) => pictureOf(`${name} ${part} ${crop} ${isOpen}`, box, (brush) => {
+                brush.lineJoin = 'round';
+                parts[part](brush, crop, isOpen);
+            });
+            return [of('back'), of('bulb'), of('front')];
+        }
+
+        /**
+         * Draws a root or the heart standing at x, y, with its bulb a bit bigger by beating (0 to 1). middle: the middle of the
+         * bulb. how: as in stretchPicture(), for all of it.
+         */
+        function drawHead([back, bulb, front], box, [middleX, middleY], x, y, beating, { wide = 1, high = 1, lean = 0, turn = 0, see = 1 } = {}) {
+            const swell = 1 + 0.07 * beating;
+            ctx.save();
+            ctx.translate(x, y);
+            if (turn) ctx.rotate(turn);
+            ctx.transform(wide, 0, lean, high, 0, 0);
+            ctx.globalAlpha = see;
+            ctx.drawImage(back.canvas, box.left, box.top, box.width, box.height);
+            ctx.drawImage(bulb.canvas, middleX + (box.left - middleX) * swell, middleY + (box.top - middleY) * swell, box.width * swell, box.height * swell);
+            ctx.drawImage(front.canvas, box.left, box.top, box.width, box.height);
+            ctx.restore();
+        }
+
+        /** How much of its hits a root or the heart has left, and under that how long it stays shut. */
+        function drawHeadBars({ hits, needs, shut }, long, x, y, now, colour, wide) {
+            for (const [part, low, fill] of [[1 - hits / needs, 0, colour], [(shut - now) / long, 7, COLOURS.metal]]) {
+                if (part <= 0) continue;
+                ctx.fillStyle = COLOURS.bar;
+                ctx.fillRect(x - wide / 2 - 1, y + low, wide + 2, low ? 4 : 6);
+                ctx.fillStyle = fill;
+                ctx.fillRect(x - wide / 2, y + low + 1, wide * Math.min(1, part), low ? 2 : 4);
+            }
+        }
+
+        function drawRoot(s, i, x, y, now, still) {
+            const { crop } = s.vines.plant;
+            const { vine } = s.tiles[i];
+            const isOpen = isOpenAt(s, i, now);
+            const up = still ? 1 : Math.min(1, (now - vine.at) / ROOT_UP_MS);
+            const rise = up < 1 ? Math.max(0.05, up * (1 + 0.35 * Math.sin(up * Math.PI))) : 1; // a bit too far, and back
+            const beating = beat(now + i * 137, still);
+            if (isOpen) fillDiamond(x, y, 0.95, FRUIT[crop][0], 0.22 + 0.3 * beating);
+            drawHead(headPictures('root', ROOT_BOX, ROOT_PARTS, crop, isOpen), ROOT_BOX, ROOT.bulb, x + shakeOf(vine, CONFIG.vineShutMs, now, still), y, beating,
+                { high: rise, wide: 0.6 + 0.4 * rise, lean: still ? 0 : 0.03 * Math.sin(now / 900 + i) });
+            if (isOpen) embers.push([x, y - 31, 7]);
+            drawHeadBars(vine, CONFIG.vineShutMs, x, y + 17, now, FRUIT[crop][0], 46);
+        }
+
+        /** The heart, over its 2x2 tiles, with x, y in the middle of them. r: its first tile. */
+        function drawHeart(s, r, x, y, now, still) {
+            const { crop } = s.vines.plant;
+            const { vine } = s.tiles[r];
+            const isOpen = isOpenAt(s, r, now);
+            const beating = beat(now, still, 1 + vine.hits / vine.needs); // quicker as it gets weak
+            if (isDrone()) {
+                p.blob(x, y, 66, 42, COLOURS.vineDark);
+                p.blob(x, y - 6, 50 + 7 * beating, 34 + 5 * beating, FRUIT[crop][1]);
+                p.blob(x, y - 9, 38 + 6 * beating, 25 + 4 * beating, isOpen ? COLOURS.golden : FRUIT[crop][0]);
+                return;
+            }
+            const up = still ? 1 : Math.min(1, (now - vine.at) / HEART_UP_MS);
+            const rise = up * up * (3 - 2 * up);
+            const shake = up < 1 ? Math.sin(now / 28) * 3 * (1 - up) : shakeOf(vine, CONFIG.vineHeartShutMs, now, still) * 1.6;
+            if (up < 1 && Math.random() < 0.2) burst(r, 'soil');
+            fillDiamond(x, y, 2.3, isOpen ? COLOURS.light : FRUIT[crop][0], (isOpen ? 0.2 : 0.08) + 0.22 * beating);
+            drawHead(headPictures('heart', HEART_BOX, HEART_PARTS, crop, isOpen), HEART_BOX, HEART.bulb, x + shake, y, beating,
+                { high: Math.max(0.04, rise), wide: 0.5 + 0.5 * rise, lean: still ? 0 : 0.022 * Math.sin(now / 1300) });
+            if (isOpen) embers.push([x, y - 112, 20]);
+            drawHeadBars(vine, CONFIG.vineHeartShutMs, x, y + 44, now, FRUIT[crop][0], 110);
+        }
+
+        /** A vine or a root drying up after it was cut: brown, thinner and thinner, and gone. */
+        function drawWithering(i, x, y, now) {
+            const { crop, from, kind, ...one } = withering.get(i);
+            if (kind === 'heart') return;
+            const part = Math.min(1, Math.max(0, (now - from) / VINE_GONE_MS));
+            const variant = (i * 7 + Math.floor(i / STRIDE)) % 2;
+            if (isDrone()) {
+                ctx.globalAlpha = 1 - part;
+                drawVineLines(one.sides, x, y, COLOURS.dried, 11);
+                ctx.globalAlpha = 1;
+                return;
+            }
+            const isRoot = kind === 'root';
+            const box = isRoot ? ROOT_BOX : VINE_BOX;
+            const paint = (brush) => {
+                if (isRoot) for (const name of ['back', 'bulb', 'front']) ROOT_PARTS[name](brush, crop, false);
+                else {
+                    paintVine(brush, crop, one.sides, one.isThick, variant);
+                    paintVineLeaves(brush, crop, one.isThick, variant);
+                }
+            };
+            const key = isRoot ? `root ${crop}` : `${crop} ${[...one.sides].sort().join('')} ${one.isThick} ${variant}`;
+            const dry = pictureOf(`dried ${key}`, box, (brush) => {
+                paint(brush);
+                brush.globalCompositeOperation = 'source-atop';
+                brush.fillStyle = COLOURS.driedTint;
+                brush.fillRect(box.left, box.top, box.width, box.height);
+            });
+            stretchPicture(dry, box, x, y, { high: 1 - 0.75 * part, wide: 1 - 0.25 * part, lean: 0.4 * part * (variant ? 1 : -1), see: 1 - part * part });
+        }
+
+        /** The heart falling, with x, y in the middle of its tiles: it beats itself to pieces, a flash, and then it dries up and goes down. */
+        function drawFalling(x, y, now) {
+            const { tile, crop, from } = heartFall;
+            const part = Math.min(1, (now - from) / HEART_FALL_MS);
+            const [torn, down] = [0.36, 0.78]; // when it bursts, and when it's down
+            if (isDrone()) return;
+            if (part < torn) {
+                const rage = part / torn;
+                const swell = beat(now, false, 2 + rage * 3) + rage * 1.6;
+                fillDiamond(x, y, 2.4 + rage * 2, COLOURS.light, 0.3 + 0.4 * rage);
+                drawHead(headPictures('heart', HEART_BOX, HEART_PARTS, crop, true), HEART_BOX, HEART.bulb, x + Math.sin(now / 21) * 7 * rage, y, swell, { lean: Math.sin(now / 90) * 0.05 * rage });
+                if (Math.random() < 0.3) burst(tile, 'vine', crop);
+            } else {
+                const fall = Math.min(1, (part - torn) / (down - torn));
+                const dry = pictureOf(`dried heart ${crop}`, HEART_BOX, (brush) => {
+                    brush.lineJoin = 'round';
+                    for (const name of ['back', 'bulb', 'front']) HEART_PARTS[name](brush, crop, true);
+                    brush.globalCompositeOperation = 'source-atop';
+                    brush.fillStyle = COLOURS.driedTint;
+                    brush.fillRect(HEART_BOX.left, HEART_BOX.top, HEART_BOX.width, HEART_BOX.height);
+                });
+                stretchPicture(dry, HEART_BOX, x, y, { high: 1 - 0.72 * fall * fall, wide: 1 + 0.12 * fall, lean: -0.5 * fall * fall, see: part < down ? 1 : (1 - part) / (1 - down) });
+                if (fall < 0.7 && Math.random() < 0.5) burst([tile, tile + 1, tile + STRIDE, tile + STRIDE + 1][Math.floor(Math.random() * 4)], Math.random() < 0.6 ? 'gold' : 'fruit', crop);
+                // The light it held goes out over the farm in rings
+                for (const late of [0, 0.09, 0.18]) {
+                    const ring = (part - torn - late) / 0.3;
+                    if (ring <= 0 || ring >= 1) continue;
+                    ctx.globalAlpha = (1 - ring) * 0.8;
+                    ctx.strokeStyle = late ? COLOURS.golden : COLOURS.sparkle;
+                    ctx.lineWidth = 14 * (1 - ring) + 2;
+                    ctx.beginPath();
+                    ctx.ellipse(x, y - 60 * (1 - ring), 520 * ring, 260 * ring, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        /** Its stump, in front of the patch, from the day it fell. */
+        function drawStump(cols, rows) {
+            const [x, y] = place(cols * 0.42, rows + 1.15);
+            ground.save();
+            ground.translate(x, y);
+            paintStump(ground);
+            ground.restore();
+        }
+
+        /** The stakes of a fence on tile i: the ones behind what's on the tile, and then the ones in front of it. */
+        function drawStakes(left, x, y, isFront) {
+            if (isDrone()) {
+                if (!isFront) return;
+                diamond(x, y, 0.86);
+                ctx.strokeStyle = COLOURS.woodLight;
+                ctx.lineWidth = 3 + left * 1.6;
+                ctx.stroke();
+                return;
+            }
+            const box = { left: -54, top: -54, width: 108, height: 84 };
+            copyPicture(ctx, lens, pictureOf(`stakes ${left} ${isFront}`, box, (brush) => paintStakes(brush, left, CONFIG.vineFenceHolds, isFront)), box, x, y);
+        }
+
+        /** What glows of the vines in the dark, over it: the buds, and the light of the roots. */
+        function drawEmbers(s, now, still) {
+            const how = darkness(now);
+            if (!embers.length || !how) return;
+            const [fruit] = FRUIT[s.vines.plant.crop];
+            if (!isPlain()) {
+                if (emberLight?.colour !== fruit) emberLight = { colour: fruit, picture: makeLamp([1, 3, 5].map((at) => parseInt(fruit.slice(at, at + 2), 16)).join(', ')) };
+                for (const [x, y, size] of embers) {
+                    if (size < 3 && !isDrone()) continue;
+                    const far = size * (9 + 3 * beat(now + x, still));
+                    ctx.globalAlpha = 0.5 * how;
+                    ctx.drawImage(emberLight.picture, x - far, y - far, far * 2, far * 2);
+                }
+            }
+            ctx.globalAlpha = how * 0.9;
+            ctx.beginPath();
+            for (const [x, y, size] of embers) {
+                const now = Math.min(size, isDrone() ? 9 : 4);
+                ctx.moveTo(x + now, y);
+                ctx.arc(x, y, now, 0, Math.PI * 2);
+            }
+            ctx.fillStyle = fruit;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+
+        /**
+         * The roots and the heart where they have to be found: a beating mark on each in drone view, and at the edge of the
+         * picture an arrow towards each one that's outside it. Over the dark, so they're seen at night.
+         */
+        function drawHeads(s, now, still, ratio) {
+            const heads = R.vineHeads(s);
+            if (!heads.length) return;
+            const { crop } = s.vines.plant;
+            const spots = heads.map((r) => {
+                const isHeart = s.tiles[r].vine.kind === 'heart';
+                const [col, row] = [r % STRIDE, Math.floor(r / STRIDE)];
+                return { r, isHeart, at: isHeart ? place(col + 0.5, row + 0.5) : place(col, row) };
+            });
+            if (isDrone()) {
+                for (const { r, isHeart, at: [x, y] } of spots) {
+                    if (isHeart) continue; // it's big enough
+                    const size = Math.max(1, 0.32 / camera.scale) * (1 + 0.12 * beat(now + r * 137, still));
+                    p.blob(x, y, 30 * size, 21 * size, COLOURS.vineDark);
+                    p.blob(x, y, 24 * size, 16 * size, FRUIT[crop][1]);
+                    p.blob(x, y, 16 * size, 10.5 * size, isOpenAt(s, r, now) ? COLOURS.golden : FRUIT[crop][0]);
+                }
+            }
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            const { left, top, width, height } = open;
+            const gap = 26;
+            for (const { isHeart, at } of spots) {
+                const [x, y] = [(at[0] - camera.x) * camera.scale + middle[0], (at[1] - camera.y) * camera.scale + middle[1]];
+                if (x > left && x < left + width && y > top && y < top + height + 30) continue;
+                const [dx, dy] = [x - middle[0], y - middle[1]];
+                const part = Math.min((width / 2 - gap) / Math.max(1, Math.abs(dx)), (height / 2 - gap) / Math.max(1, Math.abs(dy)));
+                const [markX, markY] = [middle[0] + dx * part, middle[1] + dy * part];
+                const [size, turn] = [isHeart ? 1.35 : 1, Math.atan2(dy, dx)];
+                const out = (far, aside) => [markX + Math.cos(turn + aside) * far * size, markY + Math.sin(turn + aside) * far * size];
+                p.shape(COLOURS.thorn, out(25, 0), out(15, 0.75), out(15, -0.75));
+                p.blob(markX, markY, 15.5 * size, 15.5 * size, COLOURS.thorn);
+                p.blob(markX, markY, 13.5 * size, 13.5 * size, COLOURS.vineDark);
+                const swell = size * (1 + 0.12 * beat(now, still));
+                p.blob(markX, markY + 1, 7.5 * swell, 8.5 * swell, FRUIT[crop][1]);
+                p.blob(markX - 0.8, markY, 6 * swell, 7 * swell, FRUIT[crop][0]);
+                p.leaf(markX, markY - 5 * size, 6 * size, 2.4 * size, -0.7, COLOURS.vineLight);
+                p.leaf(markX, markY - 5 * size, 6 * size, 2.4 * size, 0.7, COLOURS.vineLight);
+            }
+            lookThrough(ctx, lens);
         }
 
         // The sprinklers are off while it rains, as the rain waters every tile: no water, and the arms stand still where they were
@@ -2933,6 +3559,7 @@
             const colours = {
                 soil: [COLOURS.dry, COLOURS.dryRow, COLOURS.grassBlade], water: [COLOURS.water, COLOURS.waterLight], leaf: [COLOURS.leaf, COLOURS.leafDark],
                 weed: [COLOURS.weed, COLOURS.weedLight, COLOURS.dry],
+                vine: [COLOURS.vine, COLOURS.vineDark, COLOURS.vineLight, FRUIT[id]?.[0] ?? COLOURS.vineTip],
                 sick: [COLOURS.sick, COLOURS.sickDark, COLOURS.sickLight],
                 gold: [COLOURS.golden, COLOURS.sparkle], fruit: [...(FRUIT[id] ?? []), COLOURS.leafLight],
                 fertiliser: [FERTILISER[id] ?? COLOURS.dry],
@@ -3020,7 +3647,7 @@
                 if (drone.done === one.done) return;
                 one.done = drone.done; // only the last job, when there were more since the last frame
                 const tile = s.tiles[drone.tile];
-                const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser' }[drone.job];
+                const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser', v: 'vine' }[drone.job];
                 if (drone.job === 'k') { // on the tile and the 8 around it
                     for (const rows of [-1, 0, 1]) {
                         for (const cols of [-1, 0, 1]) {
@@ -3031,7 +3658,7 @@
                 } else if (drone.job === 'h' && titans.has(drone.tile)) {
                     float(drone.tile, 'Giant!', true);
                     burst(drone.tile, 'gold');
-                } else burst(drone.tile, kind, kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? plainCrop(s, R.cropFor(tile)));
+                } else burst(drone.tile, kind, kind === 'vine' ? s.vines.plant?.crop : kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? plainCrop(s, R.cropFor(tile)));
             });
         }
 
@@ -3398,7 +4025,13 @@
 
         function drawPlan(s, { area, what, value }, hover, now, still) {
             const inArea = new Set(area); // a plan can be the whole farm, 3,600 tiles
-            const tiles = s.tiles.map((tile, i) => (tile && inArea.has(i) ? { ...tile, [what]: value } : tile));
+            const tiles = s.tiles.map((tile, i) => {
+                if (tile?.vine) { // its plan, and what's under the vine
+                    const { planCrop, planFed, avoid } = tile;
+                    tile = { ...tile.vine.under, planCrop, planFed, avoid };
+                }
+                return tile && inArea.has(i) ? { ...tile, [what]: value } : tile;
+            });
             const each = (paint) => tiles.forEach((tile, i) => { if (tile && isSeen(...placeOf(i))) paint(tile, ...placeOf(i), i); });
             const faintly = (isFaint, paint) => {
                 ctx.globalAlpha = isFaint ? 0.4 : 1;
@@ -3526,6 +4159,11 @@
                     const [truckX, truckY] = place(cols + ROAD.aside, truck.at + 1.3); // on the road in front of it
                     lamps.push([truckX, truckY, 85, 0.7]);
                 }
+            }
+            for (const r of R.vineHeads(s)) {
+                const isHeart = s.tiles[r].vine.kind === 'heart';
+                const [x, y] = placeOf(r);
+                lamps.push([x, y + (isHeart ? -70 : -25), isHeart ? 260 : 95, 0.75]);
             }
             for (const one of fleet.slice(0, s.drones.length)) if (!one.inside) lamps.push([one.x, one.y - (one.landed ? 12 : DRONE_LIFT / 2), 60, 0.55]);
             return lamps.filter(([x, y, far]) => x + far > sight[0] && x - far < sight[2] && y + far > sight[1] && y - far < sight[3]);
@@ -3687,9 +4325,16 @@
                 drawFrame(ratio);
                 return;
             }
+            watchVines(s, now, still);
+            embers = [];
+            let bare = s; // the farm as it is under the vines
+            if (vines.size > 0) {
+                bare = { ...s, tiles: [...s.tiles] };
+                for (const i of vines.keys()) bare.tiles[i] = s.tiles[i].vine.under;
+            }
             // Purge Powder left in the soil: a few yellow grains, until the next harvest. drawDying() has its own while it works
-            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.residue && !R.isTaken(tile) && !R.isDying(tile, now) && isSeen(...placeOf(i))) drawFertiliser(CONFIG.purge, ...placeOf(i), true); });
-            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.fed && isSeen(...placeOf(i))) drawFertiliser(tile.fed, ...placeOf(i)); });
+            if (!isDrone()) bare.tiles.forEach((tile, i) => { if (tile?.residue && !R.isTaken(tile) && !R.isDying(tile, whenOn(i, now)) && isSeen(...placeOf(i))) drawFertiliser(CONFIG.purge, ...placeOf(i), true); });
+            if (!isDrone()) bare.tiles.forEach((tile, i) => { if (tile?.fed && isSeen(...placeOf(i))) drawFertiliser(tile.fed, ...placeOf(i)); });
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
             if (hover !== -1) {
@@ -3707,6 +4352,9 @@
 
             // What stands on the soil, from the back to the front, with the android in between
             const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
+            const howUnder = { ...how, still: true, bars: false }; // for what's under a vine
+            const fences = new Map(s.vines.fences.map(({ tile, left }) => [tile, left]));
+            const later = new Map(); // the vines on a ripe giant pumpkin or behind a giant sprinkler, by the tile they're drawn after
             const crow = watchCrows(s, now);
             const mole = watchMoles(s, now);
             glows = [];
@@ -3720,26 +4368,52 @@
                 for (let col = Math.max(0, depth - rows + 1); col <= Math.min(cols - 1, depth); col++) {
                     const i = (depth - col) * STRIDE + col;
                     const [x, y] = place(col, depth - col);
-                    const isGiant = s.tiles[i].giantSprinkler === 2;
-                    if (s.tiles[i].dna?.titan) titans.add(i);
-                    if (!isSeen(x, y) && !isGiant) continue; // the giant sprinkler's water can be in the picture when it isn't itself
-                    if (s.tiles[i].sprinkler) {
-                        drawSprinkler(x, y, now, still);
-                        watering.push([SPRINKLER, x, y]);
+                    const tile = bare.tiles[i];
+                    const vine = vines.get(i);
+                    const isGiant = tile.giantSprinkler === 2;
+                    if (tile.dna?.titan && !vine) titans.add(i);
+                    const heart = vine?.kind === 'heart' ? vine.root : heartFall ? heartFall.tile : -1;
+                    const isHeart = heart !== -1 && i === heart + STRIDE + 1; // the last of its four tiles
+                    if (!isSeen(x, y) && !isGiant && !isHeart) continue; // the giant sprinkler's water can be in the picture when it isn't itself, and the heart is tall
+                    const at = whenOn(i, now);
+                    const look = vine ? howUnder : how;
+                    if (fences.has(i)) drawStakes(fences.get(i), x, y, false);
+                    if (vine && isDrone()) ; // all you see from up there is the vine
+                    else if (tile.sprinkler) {
+                        drawSprinkler(x, y, at, look.still);
+                        if (!vine) watering.push([SPRINKLER, x, y]);
                     } else if (isGiant) { // from its top right tile, which is as far back as its middle
-                        drawGiantSprinkler(x - TILE_W / 2, y, now, still);
-                        watering.push([RIG, x - TILE_W / 2, y]);
+                        const isTangled = R.isTangled(s, i);
+                        drawGiantSprinkler(x - TILE_W / 2, y, now, still || isTangled);
+                        if (!isTangled) watering.push([RIG, x - TILE_W / 2, y]);
                     }
-                    else if (s.tiles[i].scarecrow) drawScarecrow(x, y, now, still);
-                    else if (s.tiles[i].sick) drawSick(s, i, x, y, now, how);
-                    else if (R.isDying(s.tiles[i], now)) drawDying(s, i, x, y, now, how);
-                    else if (R.isDead(s.tiles[i])) drawWilted(s, i, x, y);
-                    else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, how);
+                    else if (tile.scarecrow) drawScarecrow(x, y, at, look.still);
+                    else if (tile.sick) drawSick(bare, i, x, y, at, look);
+                    else if (R.isDying(tile, at)) drawDying(bare, i, x, y, at, look);
+                    else if (R.isDead(tile)) drawWilted(bare, i, x, y);
+                    else if (tile.crop !== null) drawCrop(bare, i, x, y, at, look);
+                    if (vine) {
+                        const giant = how.giants[i];
+                        const last = tile.giantSprinkler === 1 ? i + 1 // over its tank, which would hide it
+                            : giant === -1 || !(how.giantParts[giant] >= 1) ? i : giant + 2 * STRIDE + 2;
+                        if (last === i) drawVine(s, i, x, y, now, how);
+                        else later.set(last, [...later.get(last) ?? [], i]);
+                    }
+                    for (const n of later.get(i) ?? []) drawVine(s, n, ...placeOf(n), now, how);
+                    later.delete(i);
+                    if (withering.has(i)) drawWithering(i, x, y, now);
+                    if (fences.has(i)) drawStakes(fences.get(i), x, y, true);
+                    if (isHeart) {
+                        const spot = [x, y - TILE_H / 2]; // the middle of the four
+                        if (vine) drawHeart(s, heart, ...spot, now, still);
+                        else drawFalling(...spot, now);
+                    }
                     if (crow?.tile === i) drawSittingCrow(crow, now, still);
                     if (crowWaits?.tile === i && !isDrone()) drawCrow(...crowSpot(i), now, still);
                     drawMoles(mole, i, now, still);
                 }
             }
+            for (const tiles of later.values()) for (const n of tiles) drawVine(s, n, ...placeOf(n), now, how); // its last tile is outside the picture
             if (!androidDrawn) drawAndroid(s, now, how);
             drawStation(s, now, still); // the road is in front of the patch
             for (const [rig, x, y] of watering) drawWater(rig, x, y, now, still);
@@ -3748,7 +4422,9 @@
             drawStars();
             drawBits(now, still);
             drawNight(s, now, ratio);
+            drawEmbers(s, now, still);
             drawFireflies(s, now, still);
+            drawHeads(s, now, still, ratio);
             if (mole && isDrone()) drawPestRing(mole.tile, COLOURS.moleLight, now, still); // over the dark, so it's seen
             if (point !== -1) drawArrow(s, point, now, still);
             drawFloats(now, still);
@@ -3756,7 +4432,9 @@
             if (isDrone()) drawFrame(ratio);
         }
 
-        return { draw, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract };
+        const isFalling = () => heartFall !== null;
+
+        return { draw, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract };
     };
     globalThis.hbHubFarmScene.androidPicture = androidPicture;
 })();

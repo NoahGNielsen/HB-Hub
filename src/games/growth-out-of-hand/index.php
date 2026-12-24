@@ -98,6 +98,16 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </div>
                     <button type="button" class="casino-btn casino-btn-primary farm-goal-buy" aria-describedby="farm-goal-text" data-farm-goal-buy data-farm-hint="goal" disabled>Buy</button>
                 </div>
+                <!-- Only while there are vines (renderVines() in farm.js) -->
+                <section class="farm-vines" aria-label="The vines" data-farm-vines hidden>
+                    <?= hbHubFarmIcon('vineRoot') ?>
+                    <div class="farm-vines-main">
+                        <p class="farm-vines-name" data-farm-vines-name></p>
+                        <p class="farm-vines-text" data-farm-vines-text></p>
+                        <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-vines-fill></div></div>
+                    </div>
+                    <button type="button" class="casino-btn farm-goal-buy" data-farm-vines-find>Show me</button>
+                </section>
             </div>
 
             <!-- Nothing is over the farm here but these at its edges, so this is what the camera looks at (sizePicture() in farm.js). The toasts come here too -->
@@ -317,6 +327,38 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-window-foot">
                     <button type="button" class="casino-btn casino-btn-primary" autofocus data-farm-done-go></button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- The story of the vines in chapter 9, and how to fight them ("The vines of chapter 9" in farm.js) -->
+        <dialog class="farm-window farm-progress farm-done" data-farm-popup="vines" aria-labelledby="farm-vines-title">
+            <div class="farm-turf" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-vines-title" data-farm-vines-title></h2>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-window-scroll">
+                    <div class="farm-chapter farm-vine-sign">
+                        <div data-farm-vines-picture><?= hbHubFarmIcon('vine') ?></div>
+                        <div>
+                            <p class="farm-chapter-number" data-farm-vines-part></p>
+                            <h3 data-farm-vines-story-name></h3>
+                            <p data-farm-vines-story></p>
+                        </div>
+                    </div>
+                    <h3 data-farm-vines-ways-title></h3>
+                    <ul class="farm-vine-ways" data-farm-vines-ways></ul>
+                    <details class="farm-shop-more" data-farm-vines-before>
+                        <summary>What happened before</summary>
+                        <div data-farm-vines-parts></div>
+                    </details>
+                </div>
+                <div class="farm-window-foot">
+                    <button type="button" class="casino-btn casino-btn-primary" autofocus data-farm-vines-go></button>
                 </div>
             </div>
         </dialog>
