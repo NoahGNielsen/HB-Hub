@@ -9,16 +9,29 @@
   --farm-panel-hover: color-mix(in srgb, var(--text) 14%, var(--secondary));
   --farm-gap: 10px;
   --farm-zoom-size: 36px; /* each of the two zoom buttons */
+  /* The game's own mouse cursors, with the pixel that points, and the normal ones for a browser that can't show them */
+  --farm-arrow: url("/assets/games/unit-01/cursorArrow.svg") 3 2, default;
+  --farm-point: url("/assets/games/unit-01/cursorHand.svg") 12 2, pointer;
   max-width: none;
   height: calc(100dvh - var(--nav-top-h, 0px));
   margin: 0;
   padding: 0;
   position: relative;
   overflow: hidden;
+  cursor: var(--farm-arrow);
 }
 
 .farm [hidden] {
   display: none !important;
+}
+
+/* The game's cursors on what has the normal ones from the site's stylesheets or the browser */
+.farm :is(a, .casino-btn:not(:disabled), .toast) {
+  cursor: var(--farm-point);
+}
+
+.farm :is(label, input[type="checkbox"]) {
+  cursor: var(--farm-arrow);
 }
 
 /* A phone, either way round, only gets this instead of the game. The same as PHONE in farm.js, which doesn't start it there */
@@ -86,7 +99,7 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 /* Everything on top of it. Only its buttons and panels take the mouse, and between them it goes through to the farm. The part
@@ -266,7 +279,7 @@
   line-height: 1.2;
   text-align: left;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 .farm-tile + .farm-tile {
@@ -320,7 +333,7 @@
   border: none;
   background: none;
   color: var(--text);
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 .farm-zoom-btn + .farm-zoom-btn {
@@ -615,7 +628,7 @@
   color: var(--text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 .farm-tool {
@@ -1196,7 +1209,7 @@
   border-radius: 12px;
   background: none;
   color: var(--text);
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 .farm-window-close:hover {
@@ -1394,7 +1407,7 @@
   font-size: 0.9rem;
   font-weight: 700;
   line-height: 1.25;
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 .farm-buy + .farm-buy {
@@ -1463,7 +1476,7 @@
   padding: 4px 0;
   border-radius: 6px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 .farm-shop-more[open] summary {
@@ -1501,7 +1514,7 @@
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 /* The genes: what each does, and its level between the buttons that change it */
@@ -1562,7 +1575,7 @@
   font-size: 1.3rem;
   font-weight: 700;
   line-height: 1;
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 .farm-gene-step:disabled {
@@ -1824,7 +1837,7 @@
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 /* In front of the lines, so not see-through either */
@@ -1930,7 +1943,7 @@
   font: inherit;
   font-size: 1.5rem;
   line-height: 1;
-  cursor: pointer;
+  cursor: var(--farm-point);
 }
 
 .farm-popup-close:hover {
