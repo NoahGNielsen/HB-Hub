@@ -95,7 +95,7 @@
         water: '#8fd3ff', waterDark: '#5fa8d6', waterLight: '#c9ebff', metal: '#c3ccd6', metalDark: '#6e7a88',
         android: '#f1f4f8', androidShade: '#c5cdd8', androidDark: '#8794a4', visor: '#1b2530', eye: '#ff9445', light: '#f0701f', number: '#dc2626',
         straw: '#e9c46a', strawDark: '#c79b3f', band: '#d9542b', wood: '#9b6a3e', woodDark: '#70492a', woodLight: '#b98451',
-        barn: '#b5402f', barnDark: '#8f2f23', barnTrim: '#f0e4d4', roof: '#5b6472', roofLight: '#717b8a',
+        barn: '#b5402f', barnDark: '#8f2f23', barnTrim: '#f0e4d4', barnTrimDark: '#cbb9a3', barnLine: '#6f2219', roof: '#5b6472', roofLight: '#717b8a', roofTop: '#8b96a6',
         trunk: '#6b4a2f', tree: '#3f7f3a', treeLight: '#58a04d', treeDark: '#2f662f', stone: '#8b929a',
         bar: 'rgba(0, 0, 0, 0.45)', barFill: '#c8f08f', outline: 'rgba(255, 255, 255, 0.9)', area: 'rgba(143, 211, 255, 0.35)',
         reach: 'rgba(255, 255, 255, 0.24)', tooFar: 'rgba(255, 255, 255, 0.5)',
@@ -181,10 +181,13 @@
     // and the top of the bin's roof are, half the bin's width, how high its lift is, how many columns that's from the middle, and half the width and the height of its foot
     const STATION = { legs: [0.6, 0.44], deck: 82, bin: 118, roof: 137, wide: 31, lift: 148, liftAt: -1.18, foot: [0.24, 34] };
     const BARN_ROW = -0.9; // the row the barn's front is in, from the patch's last one
-    const BARNS = [ // the barn before and after the Bigger Barn: the column its side along the fence is in, its size in tiles, how high its walls, its roof over them and its door are, and where the windows are along its side
-        { side: -1.45, wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
-        { side: -1.1, wide: 2.3, long: 2.9, high: 76, roof: 59, door: 50, windows: [[0.1, 0.26], [0.42, 0.58], [0.74, 0.9]], hasVent: true },
+    const BARNS = [ // the barn before and after the Bigger Barn: the column its side along the fence is in, its size in tiles, how high its walls, its roof over them and its door are, how many leaves the door has, and where the windows are along its side
+        { side: -1.45, wide: 1.15, long: 1.2, high: 34, roof: 26, door: 27, leaves: 1, windows: [[0.35, 0.65]] },
+        { side: -1.1, wide: 2.3, long: 2.9, high: 76, roof: 59, door: 50, leaves: 2, windows: [[0.1, 0.26], [0.42, 0.58], [0.74, 0.9]], hasVent: true },
     ];
+    // Its roof is steep at the bottom and flatter from the knee up, as in its icon: how far the knee is from the middle (0.5 is the
+    // wall), how much of the roof's height is under it, and how far the roof goes out over the walls, in tiles
+    const BARN_ROOF = { knee: 0.34, part: 0.66, out: 0.11 };
     // The DNA Lab: the column and row of its middle, half as wide and as high as its round house, and its glass tower with the DNA
     // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is
     const LAB = { at: [-2.25, -2.25], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
@@ -664,6 +667,160 @@
 
     /** A point beside a building's middle, in tiles, and that high up. */
     const beside = (col, row, up = 0) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
+
+    /**
+     * The barn, one of BARNS, with the middle of its front on the ground at 0, 0, as its icon in icons.svg and its popup: red boards on a
+     * concrete floor, a door with white crosses, hay in the loft with a hoist over it, and a steel roof. The big one also has a vent with a weathercock.
+     */
+    function paintBarn(ctx, { wide, long, high, roof, door, leaves, windows, hasVent }) {
+        const b = pen(ctx);
+        const size = high / BARNS[0].high;
+        const thin = Math.sqrt(size); // lines and small things don't grow as much as the barn
+        const at = (c, r, up = 0) => beside((c - 0.5) * wide, (r - 1) * long, up); // 0 to 1 along the front and the side
+        const [outC, outR] = [BARN_ROOF.out * Math.sqrt(size / 2) / wide, BARN_ROOF.out * Math.sqrt(size / 2) / long];
+        const { knee, part } = BARN_ROOF;
+        const front = (colour, [from, to], [low, up]) => b.shape(colour, at(from, 1, low), at(to, 1, low), at(to, 1, up), at(from, 1, up));
+        const side = (colour, [from, to], [low, up]) => b.shape(colour, at(1, from, low), at(1, to, low), at(1, to, up), at(1, from, up));
+        const floor = 4 * thin;
+
+        const [slabC, slabR] = [0.06 / wide, 0.06 / long];
+        b.shape(COLOURS.shadow, at(-slabC, -slabR, -3), at(1 + 0.24 / wide, -slabR, -3), at(1 + 0.24 / wide, 1 + 0.24 / long, -3), at(-slabC, 1 + 0.24 / long, -3));
+        paintBlock(b, [-wide / 2 - 0.06, wide / 2 + 0.06], [-long - 0.06, 0.06], [-2, floor], [COLOURS.concrete, COLOURS.concrete, COLOURS.concreteEdge]);
+
+        // The walls, with their boards, and the shade under the roof
+        side(COLOURS.barnDark, [0, 1], [floor, high]);
+        const boards = (tiles) => Math.round(tiles * 5.5);
+        for (let n = 1; n < boards(long); n++) b.line(COLOURS.barnLine, 1.1, at(1, n / boards(long), floor), at(1, n / boards(long), high));
+        side(COLOURS.shadow, [0, 1], [high - 5 * thin, high]);
+        const gable = [at(0, 1, floor), at(1, 1, floor), at(1, 1, high), at(0.5 + knee, 1, high + roof * part - 2), at(0.5, 1, high + roof), at(0.5 - knee, 1, high + roof * part - 2), at(0, 1, high)];
+        b.shape(COLOURS.barn, ...gable);
+        ctx.save();
+        ctx.clip(); // to the front it just filled
+        for (let n = 1; n < boards(wide); n++) b.line(COLOURS.barnDark, 1.1, at(n / boards(wide), 1, floor), at(n / boards(wide), 1, high + roof));
+        b.line(COLOURS.shadow, 11 * thin, ...gable.slice(2)); // the shade under the roof's edge
+        ctx.restore();
+        front(COLOURS.barnTrim, [0, 0.04], [floor, high]); // the corners
+        front(COLOURS.barnTrim, [0.96, 1], [floor, high]);
+        side(COLOURS.barnTrimDark, [1 - 0.04 * wide / long, 1], [floor, high - 2]);
+        side(COLOURS.barnTrimDark, [0, 0.04 * wide / long], [floor, high - 2]);
+        b.line(COLOURS.barnTrim, 2 * thin, at(0.04, 1, high), at(0.96, 1, high));
+
+        // The windows, with light in them, a frame and a sill
+        for (const [from, to] of windows) {
+            const [low, up] = [high - 23 * size, high - 11 * size];
+            const edge = 0.045 * thin / long;
+            side(COLOURS.barnTrimDark, [from - edge, to + edge], [low - 2 * thin, up + 2 * thin]);
+            side(COLOURS.golden, [from, to], [low, up]);
+            b.shape(COLOURS.sparkle, at(1, from + (to - from) * 0.5, up), at(1, from + (to - from) * 0.85, up), at(1, from + (to - from) * 0.45, low), at(1, from + (to - from) * 0.1, low));
+            b.line(COLOURS.barnTrimDark, 1.3 * thin, at(1, (from + to) / 2, low), at(1, (from + to) / 2, up));
+            b.line(COLOURS.barnTrimDark, 1.3 * thin, at(1, from, (low + up) / 2), at(1, to, (low + up) / 2));
+            b.line(COLOURS.barnTrim, 2 * thin, at(1 + 0.02 / wide, from - edge * 1.6, low - 2 * thin), at(1 + 0.02 / wide, to + edge * 1.6, low - 2 * thin));
+        }
+
+        // The door, on a rail it slides along, with a ramp up to it
+        const [left, right] = [0.29, 0.71];
+        b.shape(COLOURS.concreteEdge, at(left, 1 + 0.06 / long, -2), at(right, 1 + 0.06 / long, -2), at(right, 1 + 0.2 / long, -2), at(left, 1 + 0.2 / long, -2));
+        b.shape(COLOURS.concrete, at(left, 1, floor), at(right, 1, floor), at(right, 1 + 0.18 / long, -1), at(left, 1 + 0.18 / long, -1));
+        front(COLOURS.barnLine, [left, right], [floor, door]);
+        const leaf = (right - left) / leaves;
+        for (let n = 0; n < leaves; n++) {
+            const inset = 0.022 / Math.sqrt(leaves);
+            const [from, to] = [left + leaf * n + inset, left + leaf * (n + 1) - inset];
+            const [low, up] = [floor + 1.5 * thin, door - 1.5 * thin];
+            front(COLOURS.barnDark, [from, to], [low, up]);
+            const trim = [COLOURS.barnTrim, 2 * thin];
+            b.line(...trim, at(from, 1, low), at(to, 1, up));
+            b.line(...trim, at(to, 1, low), at(from, 1, up));
+            b.line(...trim, at(from, 1, low), at(from, 1, up), at(to, 1, up), at(to, 1, low), at(from, 1, low));
+        }
+        b.line(COLOURS.metalDark, 2.6 * thin, at(left - 0.07, 1, door + 1.5 * thin), at(right + 0.07, 1, door + 1.5 * thin));
+        b.line(COLOURS.metal, 1.1 * thin, at(left - 0.07, 1, door + 2 * thin), at(right + 0.07, 1, door + 2 * thin));
+
+        // The loft's hatch, with hay in it
+        const loft = [high + 2 * thin, high + roof * 0.52];
+        front(COLOURS.barnTrim, [0.375, 0.625], [loft[0] - 2 * thin, loft[1] + 2 * thin]);
+        front(COLOURS.visor, [0.41, 0.59], loft);
+        ctx.save();
+        ctx.clip(); // to the hatch it just filled
+        const hay = 0.09 * wide * TILE_W / 2;
+        b.blob(...at(0.55, 1, loft[0]), hay * 1.1, hay * 1.1, COLOURS.strawDark);
+        b.blob(...at(0.45, 1, loft[0]), hay, hay * 0.9, COLOURS.straw);
+        ctx.restore();
+
+        // The roof: the far side's top, and both parts of the side to the farm, with the seams between its steel plates
+        const [back, over] = [-outR, 1 + outR];
+        const edges = [[0.5 + outC, high - 4 * thin], [knee, high + roof * part], [0, high + roof + 3]]; // from the middle, and how high up
+        const slope = (colour, way, [fromC, fromUp], [toC, toUp]) => b.shape(colour, at(0.5 + way * fromC, back, fromUp), at(0.5 + way * fromC, over, fromUp), at(0.5 + way * toC, over, toUp), at(0.5 + way * toC, back, toUp));
+        slope(COLOURS.roof, -1, edges[1], edges[2]);
+        slope(COLOURS.roofLight, 1, edges[0], edges[1]);
+        slope(COLOURS.roofTop, 1, edges[1], edges[2]);
+        const plates = Math.round(long * 4);
+        for (let n = 1; n < plates; n++) {
+            const r = back + (over - back) * n / plates;
+            const [eave, bend, ridge] = edges.map(([c, up]) => at(0.5 + c, r, up));
+            b.line(COLOURS.roof, 1.2, eave, bend);
+            b.line(COLOURS.roofLight, 1.2, bend, ridge);
+        }
+        const [[eaveC, eaveUp], [, bendUp], [, ridgeUp]] = edges;
+        b.line(COLOURS.roof, 2.2 * thin, at(0.5 + eaveC, back, eaveUp), at(0.5 + eaveC, over, eaveUp));
+        b.line(COLOURS.roof, 1.2, at(0.5 + knee, back, bendUp), at(0.5 + knee, over, bendUp));
+        // Its edge over the front: white boards under the steel
+        const along = (down) => [[-eaveC, eaveUp], [-knee, bendUp], [0, ridgeUp], [knee, bendUp], [eaveC, eaveUp]].map(([c, up]) => at(0.5 + c, over, up - down));
+        const band = (colour, from, to) => b.shape(colour, ...along(from), ...along(to).reverse());
+        band(COLOURS.barnTrim, 2 * thin, 6 * thin);
+        band(COLOURS.roof, -0.5, 2.4 * thin);
+        b.line(COLOURS.androidShade, 1.8 * thin, at(0.5, back, ridgeUp), at(0.5, over, ridgeUp));
+
+        // The hoist: a beam out over the hatch, with a rope and a hook
+        const beamUp = high + roof * 0.78;
+        const beamR = (tiles) => 1 + tiles / long;
+        const reach = 0.13 * thin;
+        const beam = (c, r, up) => at(0.5 + c * 0.03 * thin / wide, beamR(r), beamUp + up * 1.5 * thin);
+        b.shape(COLOURS.woodDark, beam(1, 0, -1), beam(1, reach, -1), beam(1, reach, 1), beam(1, 0, 1));
+        b.shape(COLOURS.woodLight, beam(-1, 0, 1), beam(1, 0, 1), beam(1, reach, 1), beam(-1, reach, 1));
+        b.shape(COLOURS.wood, beam(-1, reach, -1), beam(1, reach, -1), beam(1, reach, 1), beam(-1, reach, 1));
+        const [ropeX, ropeY] = at(0.5, beamR(reach * 0.75), beamUp - 2 * thin);
+        b.blob(ropeX, ropeY + 1.6 * thin, 1.6 * thin, 1.8 * thin, COLOURS.metalDark);
+        b.line(COLOURS.barnTrim, 1.1 * thin, [ropeX, ropeY + 2 * thin], [ropeX, ropeY + 6 * thin]);
+        b.bend(COLOURS.metal, 1.3 * thin, [ropeX, ropeY + 6 * thin], [ropeX + 3.6 * thin, ropeY + 9.6 * thin], [ropeX - 1.6 * thin, ropeY + 9.2 * thin]);
+
+        // Bales of hay beside the door
+        const bale = (c, r, up) => {
+            const [x, y] = [(c - 0.5) * wide, r];
+            const [half, deep, tall] = [0.115 * thin, 0.085 * thin, 8.5 * thin];
+            paintBlock(b, [x - half, x + half], [y - deep, y + deep], [up, up + tall], [COLOURS.goldenLeaf, COLOURS.straw, COLOURS.strawDark]);
+            for (const band of [-0.45, 0.45]) b.line(COLOURS.wood, 0.9 * thin, beside(x + band * half, y - deep, up + tall), beside(x + band * half, y + deep, up + tall), beside(x + band * half, y + deep, up));
+        };
+        const baleR = 0.06 + 0.1 * thin;
+        b.shape(COLOURS.shadow, ...[[-0.14, -0.1], [0.17, -0.1], [0.17, 0.13], [-0.14, 0.13]].map(([c, r]) => beside(-0.36 * wide + c * thin, baleR + r * thin, -2)));
+        bale(0.14, baleR, -2);
+        if (!hasVent) return;
+
+        // The vent on top of the roof: a small house of its own, with slats in its side, and a weathercock on it
+        const vent = (c, r, up) => at(0.5 + c * 0.09, 0.5 + r * 0.09, high + roof + up);
+        b.shape(COLOURS.barnDark, vent(1, -1, -6), vent(1, 1, -6), vent(1, 1, 16), vent(1, -1, 16));
+        b.shape(COLOURS.barn, vent(-1, 1, -6), vent(0, 1, 3), vent(1, 1, -6), vent(1, 1, 16), vent(0, 1, 26), vent(-1, 1, 16));
+        b.shape(COLOURS.barnTrimDark, vent(1, -0.75, -1), vent(1, 0.75, -1), vent(1, 0.75, 13), vent(1, -0.75, 13));
+        b.shape(COLOURS.visor, vent(1, -0.6, 0.5), vent(1, 0.6, 0.5), vent(1, 0.6, 11.5), vent(1, -0.6, 11.5));
+        for (const up of [3, 6, 9]) b.line(COLOURS.barnTrimDark, 1.5, vent(1, -0.6, up), vent(1, 0.6, up));
+        b.shape(COLOURS.roof, vent(-1.35, -1.25, 13), vent(-1.35, 1.25, 13), vent(0, 1.25, 28), vent(0, -1.25, 28));
+        b.shape(COLOURS.barn, vent(-0.95, 1.05, 14), vent(0.95, 1.05, 14), vent(0, 1.05, 24));
+        b.shape(COLOURS.roofTop, vent(1.35, -1.25, 13), vent(1.35, 1.25, 13), vent(0, 1.25, 28), vent(0, -1.25, 28));
+        b.line(COLOURS.barnTrim, 2.6, vent(-1.3, 1.25, 12), vent(0, 1.25, 26.5), vent(1.3, 1.25, 12));
+        const [x, y] = vent(0, 0, 28);
+        b.line(COLOURS.metalDark, 2.4, [x, y + 1], [x, y - 17]);
+        b.line(COLOURS.brass, 2, [x - 14, y - 9], [x + 13, y - 9]);
+        b.shape(COLOURS.brass, [x - 19, y - 9], [x - 12, y - 13], [x - 12, y - 5]);
+        b.shape(COLOURS.brassDark, [x + 11, y - 9], [x + 17, y - 13], [x + 15, y - 9], [x + 17, y - 5]);
+        // The cock: its body and breast, the tail behind it, and a red comb
+        b.bend(COLOURS.brassDark, 3.4, [x + 3, y - 20], [x + 12, y - 21], [x + 10, y - 31]);
+        b.bend(COLOURS.brass, 3, [x + 2, y - 21], [x + 8, y - 24], [x + 6, y - 31]);
+        b.blob(x, y - 21, 6.4, 4.6, COLOURS.brass);
+        b.line(COLOURS.brass, 4.6, [x - 3.5, y - 22], [x - 5, y - 29]);
+        b.blob(x - 5.3, y - 29.5, 3, 2.8, COLOURS.brass);
+        b.shape(COLOURS.beak, [x - 7.6, y - 30.8], [x - 11.4, y - 29], [x - 7.6, y - 28]);
+        b.bend(COLOURS.band, 2.4, [x - 7.4, y - 32.6], [x - 5, y - 35], [x - 2.8, y - 32]);
+    }
 
     /** The mill's tower without its sails (paintSails()), as its icon in icons.svg: white stone, a red cap, and a door and a window to the farm. */
     function paintMill(ctx) {
@@ -1659,32 +1816,10 @@
          * the same row, behind the charging stations: it grows up, back and away from the fence.
          */
         function drawBarn(s) {
-            const { side, wide, long, high, roof, door, windows, hasVent } = barnOf(s);
-            const size = high / BARNS[0].high;
-            const [col, row] = [side - wide, R.size(s)[1] + BARN_ROW - long];
-            const at = (c, r, up) => corner(col + c * wide, row + r * long, up);
-            const [middleX, middleY] = at(0.55, 0.6);
-            g.blob(middleX, middleY + 6, 31.5 * (wide + long), 13.6 * (wide + long), COLOURS.shadow);
-            g.shape(COLOURS.barnDark, at(1, 0), at(1, 1), at(1, 1, high), at(1, 0, high));
-            g.shape(COLOURS.barn, at(0, 1), at(1, 1), at(1, 1, high), at(0.5, 1, high + roof), at(0, 1, high));
-            g.shape(COLOURS.roof, at(-0.08, -0.05, high - 3), at(-0.08, 1.08, high - 3), at(0.5, 1.08, high + roof + 2), at(0.5, -0.05, high + roof + 2));
-            g.shape(COLOURS.barn, at(0.04, 1, high - 1), at(0.96, 1, high - 1), at(0.5, 1, high + roof - 3));
-            g.shape(COLOURS.roofLight, at(1.08, -0.05, high - 3), at(1.08, 1.08, high - 3), at(0.5, 1.08, high + roof + 2), at(0.5, -0.05, high + roof + 2));
-            const trim = [COLOURS.barnTrim, 2.2 * Math.sqrt(size)];
-            g.shape(COLOURS.barnDark, at(0.3, 1), at(0.7, 1), at(0.7, 1, door), at(0.3, 1, door));
-            g.line(...trim, at(0.3, 1), at(0.3, 1, door), at(0.7, 1, door), at(0.7, 1), at(0.3, 1, door));
-            g.line(...trim, at(0.3, 1), at(0.7, 1, door));
-            g.shape(COLOURS.visor, at(0.42, 1, high), at(0.58, 1, high), at(0.58, 1, high + 9 * size), at(0.42, 1, high + 9 * size));
-            for (const [from, to] of windows) g.shape(COLOURS.golden, at(1, from, high - 22 * size), at(1, to, high - 22 * size), at(1, to, high - 11 * size), at(1, from, high - 11 * size));
-            if (!hasVent) return;
-            // The vent on top of the roof: a small house of its own, with slats in its side
-            const top = high + roof;
-            const vent = (c, r, up) => at(0.5 + c * 0.09, 0.5 + r * 0.09, top + up);
-            g.shape(COLOURS.barnDark, vent(1, -1, -8), vent(1, 1, -8), vent(1, 1, 16), vent(1, -1, 16));
-            g.shape(COLOURS.barn, vent(-1, 1, -8), vent(0, 1, 0), vent(1, 1, -8), vent(1, 1, 16), vent(0, 1, 26), vent(-1, 1, 16));
-            for (const up of [3, 7, 11]) g.line(COLOURS.barnTrim, 1.5, vent(1, -0.65, up), vent(1, 0.65, up));
-            g.shape(COLOURS.roof, vent(-1.3, -1.2, 14), vent(-1.3, 1.2, 14), vent(0, 1.2, 27), vent(0, -1.2, 27));
-            g.shape(COLOURS.roofLight, vent(1.3, -1.2, 14), vent(1.3, 1.2, 14), vent(0, 1.2, 27), vent(0, -1.2, 27));
+            ground.save();
+            ground.translate(...barnDoor(s));
+            paintBarn(ground, barnOf(s));
+            ground.restore();
         }
 
         /** The DNA Lab, once it's bought: behind the fence's back corner, where nothing is in front of it and it can stay when the patch grows. */
@@ -3135,8 +3270,9 @@
             }
             const { side, wide, long, high, roof } = barnOf(s);
             const end = rows + BARN_ROW;
-            // The roof gets narrower on its way up, in steps
-            if ([0, 0.25, 0.5, 0.75, 1].some((part) => isOnBlock(point, around(side - wide / 2, wide / 2 * (1 - part)), [end - long, end], high + roof * part))) return 'barn';
+            // The roof gets narrower on its way up, in steps: a little up to the knee, and then the rest
+            const roofWide = (up) => (up < BARN_ROOF.part ? 0.5 - (0.5 - BARN_ROOF.knee) * up / BARN_ROOF.part : BARN_ROOF.knee * (1 - up) / (1 - BARN_ROOF.part));
+            if ([0, 0.33, BARN_ROOF.part, 0.83, 1].some((up) => isOnBlock(point, around(side - wide / 2, wide * roofWide(up)), [end - long, end], high + roof * up))) return 'barn';
             if (R.has(s, 'lab')) {
                 const [labX, labY] = place(...LAB.at);
                 const [aside, up] = [point[0] - labX, labY - point[1]];
