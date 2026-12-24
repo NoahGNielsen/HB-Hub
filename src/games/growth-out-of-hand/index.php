@@ -76,6 +76,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('greenAcres') ?> Farms</button>
                     <!-- Once there's a drone (renderDrones() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="drones" data-farm-hint="drones" data-farm-drones-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('harvestDrone') ?> Drones</button>
+                    <!-- Once its paint jobs are unlocked under Progress (renderAndroid() in farm.js) -->
+                    <button type="button" class="farm-tile" data-farm-open="android" data-farm-hint="android" data-farm-android-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('android') ?> Android</button>
                 </div>
                 <div class="farm-menu farm-menu-game" role="group" aria-label="The game">
                     <button type="button" class="farm-tile" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('stats') ?> Stats</button>
@@ -512,6 +514,24 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <h3 class="farm-popup-subtitle">Sell</h3>
                 <p data-farm-drone-worth></p>
                 <button type="button" class="casino-btn farm-drone-sell" data-farm-drone-sell></button>
+            </div>
+        </dialog>
+
+        <!-- The android and its paint jobs (the move "paint" in farmRules.js). Its pictures are drawn by farmScene.js, the same as on the farm -->
+        <dialog class="games-dialog farm-popup" data-farm-popup="android" aria-labelledby="farm-android-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-android-title">Your android</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <p class="farm-popup-coins">You have <span data-farm-android-coins></span></p>
+                <div class="farm-android-stage">
+                    <canvas width="288" height="352" role="img" aria-label="Your android from the front" data-farm-android-front></canvas>
+                    <canvas width="288" height="352" role="img" aria-label="Your android from behind, with 01 on its back" data-farm-android-back></canvas>
+                </div>
+                <h3 class="farm-popup-subtitle">Paint jobs</h3>
+                <p>Only for the looks. A paint job you have bought is yours, so you can change back to it for free.</p>
+                <ul class="farm-fertilisers farm-drone-skins farm-android-skins" data-farm-android-skins></ul>
             </div>
         </dialog>
 

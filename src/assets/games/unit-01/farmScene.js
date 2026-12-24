@@ -40,6 +40,7 @@
 //   float(tile, text, isGolden, coins)  a text flying up from a tile, with the coins it gave under it when there are any
 //   takeContract(contract)         the player just took that one: its trucks can then be filled even when the silo had all of it,
 //                                  so that it's over before it's drawn
+//   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup)
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
@@ -67,6 +68,8 @@
     const FLOAT_MS = 1000;
     const WORK_MS = 320; // one swing with a tool
     const WALK = 0.26; // world pixels a ms to the side, and half of it up and down, as the ground is seen at an angle: 4 tiles a second
+    const BOOTS_WALK = 1.5; // that much faster with Jump Boots ('boots' in HBHUB_FARM_SHOP), which is still a bit slower than a drone, so one that charges at the backpack keeps up
+    const HOP = 7; // how high they lift it in each step, in world pixels
     const PAN = 0.6; // CSS pixels a ms the keys and the stick move the camera in drone view, the same at every zoom
     // Tiles, without and with Long Arms ('arms' in HBHUB_FARM_SHOP): the one it stands on and all eight around it, less a far
     // corner or two when it stands near the edge of its tile, and with them the ring of tiles around those too, less the corners
@@ -127,6 +130,7 @@
     const DRONE_MS = 220; // a drone with no job, or on its way to a charger, is two thirds of the way there after this long, and sooner with better blades
     const DRONE_SPEED = 0.4; // but no faster than this, in world pixels a ms: a bit faster than the android walks
     const DRONE_DIP = 20; // how far down from DRONE_LIFT they come over the tile they work on
+    const BACK_LOW = 0.35; // how much of that one is down while it hovers at the android's back, on the cable from its backpack
     const DRONE_DIP_MS = 110; // two thirds of the way down, or up again, after this long
     const GRAINS = [[-37, 0], [-30, -4], [-29, 5], [37, 0], [30, -4], [29, 5], [-7, -17], [7, -17], [0, -20]]; // where they lie on a tile, out by its corners
     const RESIDUE = [[-24, 8], [-18, -11], [22, -9], [4, 18]]; // the few grains of Purge Powder left in the soil, where a fertiliser's don't cover them
@@ -942,9 +946,247 @@
         ctx.restore();
     }
 
+    /**
+     * Draws the android on that canvas, with its feet at 0, 0: draw(pose). It's used for the one on the farm and for the pictures in the
+     * Android popup (see androidPicture()). pose:
+     *   away, isLeft        its back is to the camera, and it's mirrored (the caller does that, but the 01 has to be turned back)
+     *   skin                one of CONFIG.androidSkins, or undefined for plain white
+     *   boots, backpack     whether it has Jump Boots and the Battery Backpack on
+     *   step, bob           how far the feet are apart and the body is up. held, swing: the tool in its hand and how far it's swung, 0 to 1
+     *   lit                 whether its lamps are on. still, now
+     */
+    function androidPainter(ctx) {
+        const p = pen(ctx);
+        const PLAIN = { body: COLOURS.android, shade: COLOURS.androidShade, dark: COLOURS.androidDark, number: COLOURS.number, band: COLOURS.band };
+        let look = PLAIN; // the colours it's drawn in now
+        let isLeft = false;
+
+        /** What it holds, with the hand at 0, 0 and the tool hanging or pointing down from there. */
+        function drawTool(tool) {
+            if (tool === 'can') {
+                p.line(COLOURS.metalDark, 3.4, [6, 10], [17, 3]);
+                p.blob(17, 3, 3, 2.2, COLOURS.metal);
+                p.box(COLOURS.water, -6, 4, 13, 12, 3);
+                p.box(COLOURS.waterDark, -6, 11, 13, 5, 3);
+                p.line(COLOURS.metalDark, 2, [-4, 4], [0, -1], [5, 4]);
+            } else if (tool === 'shovel') {
+                p.line(COLOURS.woodLight, 3, [0, -12], [0, 12]);
+                p.line(COLOURS.woodDark, 3, [-4, -13], [4, -13]);
+                p.shape(COLOURS.metal, [-5, 11], [5, 11], [4, 20], [0, 24], [-4, 20]);
+            } else if (tool === 'weeder') { // a short handle and a forked blade
+                p.line(COLOURS.woodLight, 4, [0, -7], [0, 5]);
+                p.line(COLOURS.metal, 2.4, [0, 5], [0, 16]);
+                p.line(COLOURS.metal, 2, [0, 16], [-3, 21]);
+                p.line(COLOURS.metal, 2, [0, 16], [3, 21]);
+            } else if (tool === 'hoe') {
+                p.line(COLOURS.woodLight, 3, [0, -10], [0, 20]);
+                p.shape(COLOURS.metal, [-1.5, 17], [10, 20], [10, 24], [-1.5, 22]);
+            } else if (tool === 'sprinkler') {
+                p.line(COLOURS.metalDark, 5, [0, 2], [0, 14]);
+                p.line(COLOURS.metal, 4, [-7, 2], [7, 2]);
+                p.blob(0, 1, 3, 2.6, COLOURS.light);
+            } else if (tool === 'giantSprinkler') { // its red tank on its legs, with the arms on top
+                for (const side of [-1, 1]) p.line(COLOURS.woodLight, 2.8, [side * 6.5, 10], [side * 7.5, 20]);
+                p.line(COLOURS.wood, 1.6, [-6.5, 12.5], [7, 18]);
+                p.line(COLOURS.wood, 1.6, [6.5, 12.5], [-7, 18]);
+                p.box(COLOURS.barn, -8, 0, 16, 12, 1);
+                p.box(COLOURS.barnDark, 3, 0, 5, 12, 1);
+                p.box(COLOURS.metal, -8.5, 9.4, 17, 2, 0);
+                p.box(COLOURS.water, -5, 2.4, 2.4, 6, 1);
+                p.shape(COLOURS.roofLight, [-9.5, 1], [9.5, 1], [2.5, -4], [-2.5, -4]);
+                p.line(COLOURS.metalDark, 2.6, [0, -3], [0, -7]);
+                p.line(COLOURS.metal, 2.6, [-14, -7], [14, -7]);
+                for (const side of [-1, 1]) p.line(COLOURS.brass, 3.4, [side * 13, -7], [side * 16, -8.6]);
+                p.blob(0, -7, 3, 2.8, COLOURS.barn);
+            } else if (tool === 'scarecrow') { // its post, with the shirt and the head on top
+                p.line(COLOURS.woodDark, 3, [0, -6], [0, 20]);
+                p.line(COLOURS.woodDark, 2.4, [-8, -2], [8, -2]);
+                p.box(COLOURS.band, -5, -4, 10, 10, 2);
+                p.blob(0, -9, 4.4, 4.4, COLOURS.straw);
+                p.box(COLOURS.trunk, -6, -14, 12, 3.4, 1.5);
+            } else if (tool === 'fertiliser') { // a small sack
+                p.box(COLOURS.metal, -6, 1, 12, 15, 3);
+                p.box(COLOURS.leaf, -6, 6, 12, 5, 0);
+            }
+        }
+
+        /** The legs and the arm behind, then the body, the head and the arm in front with the tool. */
+        function drawFront({ still, now, step, bob, held, swing, lit, boots, backpack }) {
+            drawLegs(step, bob);
+            if (boots) {
+                drawBoot(-5 - step * 0.6, -Math.max(0, step), 1);
+                drawBoot(6 + step * 0.6, -Math.max(0, -step), 1);
+            } else {
+                p.line(COLOURS.visor, 4, [-7 - step * 0.6, -Math.max(0, step)], [-3 - step * 0.6, -Math.max(0, step)]);
+                p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [8 + step * 0.6, -Math.max(0, -step)]);
+            }
+            ctx.translate(0, -bob);
+            drawFarArm(step);
+            if (backpack) { // what can be seen of it behind the body
+                p.box(COLOURS.visor, -18, -34, 12, 20, 4);
+                p.box(look.dark, -16.4, -31, 3, 14, 1.5);
+                p.line(COLOURS.metal, 2, [-14.5, -34], [-14.5, -37.5]);
+            }
+            drawBody(-9, 21);
+            if (backpack) for (const x of [-6.5, 9.6]) p.line(COLOURS.visor, 2.6, [x, -32], [x, -17]); // its straps
+            p.box(COLOURS.visor, -3.5, -28, 11, 8, 2.5);
+            p.blob(0, -24, 1.7, 1.7, lit ? COLOURS.leafLight : COLOURS.leafDark);
+            p.blob(4.4, -24, 1.7, 1.7, COLOURS.eye);
+            drawHead(-8, 19);
+            p.box(COLOURS.visor, -4, -48, 14, 8.5, 4);
+            const isBlinking = !still && now % 3700 < 130;
+            for (const eye of [0, 6.4]) p.box(COLOURS.eye, eye - 1.4, isBlinking ? -44.4 : -46.4, 3, isBlinking ? 1 : 5, 1.4);
+            drawHat(lit);
+            drawToolArm(11.5, step, held, swing);
+        }
+
+        /**
+         * The same from behind, with a big 01 on the back. It's turned a bit to the side like the front is, so there's a back
+         * left and a back right too: the back points away from where it's going, and on the other side of it are its side,
+         * the edge of the visor and the arm with the tool.
+         */
+        function drawBack({ step, bob, held, swing, lit, boots, backpack }) {
+            drawLegs(step, bob);
+            if (boots) {
+                drawBoot(-5 - step * 0.6, -Math.max(0, step), 0);
+                drawBoot(5 + step * 0.6, -Math.max(0, -step), 0);
+            } else {
+                p.line(COLOURS.visor, 4, [-6 - step * 0.6, -Math.max(0, step)], [-3 - step * 0.6, -Math.max(0, step) - 1.5]);
+                p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [7 + step * 0.6, -Math.max(0, -step) - 1.5]);
+            }
+            ctx.translate(0, -bob);
+            drawFarArm(step);
+            drawBody(-12, 18);
+            if (backpack) drawBackpack(lit);
+            else if (look.pattern) p.box(look.body, -11, -31, 16, 16, 4); // plain under the 01, so it can be read
+            drawNumber(-3, -23);
+            drawHead(-11, 16);
+            p.box(COLOURS.visor, 7, -48, 4, 8.5, [3, 1, 1, 3]);
+            if (!look.pattern) for (const y of [-44.5, -41.5]) p.line(look.dark, 1.4, [-7.5, y], [-0.5, y]); // the vents
+            drawHat(lit);
+            drawToolArm(9.5, step, held, swing, look.body);
+        }
+
+        function drawLegs(step, bob) {
+            p.line(look.dark, 5, [-5, -13 - bob], [-5 - step * 0.6, -Math.max(0, step) - 1]);
+            p.line(look.dark, 5, [5, -13 - bob], [5 + step * 0.6, -Math.max(0, -step) - 1]);
+        }
+
+        function drawFarArm(step) {
+            p.line(look.dark, 4.5, [-11, -29], [-14 - step * 0.4, -18 + step * 0.4]);
+        }
+
+        /** The body, with the side that's turned to the camera from that x and that wide. The rest of it is in the shade. */
+        function drawBody(x, width) {
+            p.box(look.shade, -12, -33, 24, 22, 7);
+            p.box(look.body, x, -33, width, 20, 7);
+            drawPattern(x, -33, width, 20);
+        }
+
+        /** What a skin has painted on it, inside that part of the body or the head: stripes, spots, or a cow's patches. */
+        function drawPattern(x, y, width, high) {
+            const { pattern, mark } = look;
+            if (!pattern) return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(x, y, width, high, 7);
+            ctx.clip();
+            if (pattern === 'stripes') for (let down = 3; down < high; down += 8) p.box(mark, x, y + down, width, 3.6, 0);
+            else if (pattern === 'spots') for (const [dx, dy] of [[3, 4], [10, 2.5], [17, 5], [6, 10], [14, 11], [2.5, 16], [10, 17], [17.5, 16.5]]) p.blob(x + dx, y + dy, 1.5, 1.5, mark);
+            else for (const [dx, dy, wide, tall] of [[2, 5, 5, 4], [16, 2, 5.5, 3.6], [17, 14, 4, 5], [5, 18, 5, 3.4]]) p.blob(x + dx, y + dy, wide, tall, mark);
+            ctx.restore();
+        }
+
+        /** One of the Jump Boots, with the ground under it at x, y: an orange boot on a spring. toe: how far it points to the side. */
+        function drawBoot(x, y, toe) {
+            p.line(COLOURS.metalDark, 1.5, [x - 3, y + 1], [x + 3, y - 0.4], [x - 3, y - 1.8], [x + 3, y - 3.2]);
+            p.box(COLOURS.light, x - 3.6, y - 11, 7.2, 8, 2);
+            p.box(COLOURS.light, x - 3.6, y - 7, 7.2 + toe * 3, 4, 1.8);
+            p.box(COLOURS.visor, x - 4, y - 4, 8 + toe * 3, 1.8, 0.9);
+            p.line(COLOURS.straw, 1.4, [x - 3, y - 9.4], [x + 3, y - 9.4]);
+        }
+
+        /** The Battery Backpack from behind: a dark case with a plate for the 01, three lamps and the plug a drone's cable goes in. */
+        function drawBackpack(lit) {
+            p.box(COLOURS.visor, -13.5, -36.5, 21, 23.5, 5);
+            p.box(look.body, -11.5, -30.5, 17, 15, 3);
+            [-8.5, -4.5, -0.5].forEach((x, n) => p.box(n < 2 || lit ? COLOURS.leafLight : COLOURS.leafDark, x, -34.6, 3, 2.2, 1));
+            p.line(COLOURS.metal, 2, [-11, -36], [-11, -39.5]);
+        }
+
+        /** The neck and the head, the same way. */
+        function drawHead(x, width) {
+            p.line(look.dark, 4, [0, -33], [0, -36]);
+            p.box(look.shade, -11, -52, 22, 17, 7);
+            p.box(look.body, x, -52, width, 15.5, 7);
+            drawPattern(x, -52, width, 15.5);
+        }
+
+        /** The straw hat, with the antenna through it. */
+        function drawHat(lit) {
+            p.blob(0.5, -51.5, 18, 5.4, COLOURS.strawDark);
+            p.blob(0.5, -52.5, 18, 5, COLOURS.straw);
+            p.box(COLOURS.straw, -9, -62, 19, 10, [8, 8, 2, 2]);
+            p.box(look.band, -9, -56, 19, 3.4, 1);
+            p.line(look.dark, 1.8, [5, -61], [8, -68]);
+            p.blob(8.4, -69, 2.6, 2.6, lit ? COLOURS.light : look.band);
+        }
+
+        /** The arm with the tool, from a shoulder that far to the side. Lighter on the back, where it's in front of the shaded side. */
+        function drawToolArm(shoulder, step, held, swing, colour = look.shade) {
+            ctx.save();
+            ctx.translate(shoulder, -29);
+            ctx.rotate(swing * -1.5 + (held ? -0.35 : 0) + step * 0.05);
+            p.line(colour, 4.5, [0, 0], [1.5, 11]);
+            ctx.translate(1.5, 12);
+            if (held) {
+                ctx.rotate(0.35 + swing * 0.5);
+                drawTool(held);
+            }
+            p.blob(0, 0, 3, 3, look.dark);
+            ctx.restore();
+        }
+
+        /** The red 01 on its back, with its middle there. Turned back when the android is mirrored, so it can always be read. */
+        function drawNumber(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(isLeft ? -0.85 : 0.85, 1); // a bit narrow, as the back is turned
+            ctx.strokeStyle = look.number;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-7, -6, 6.5, 12, 3.2);
+            ctx.stroke();
+            p.line(look.number, 3, [3, -3.6], [6, -6], [6, 6]);
+            ctx.restore();
+        }
+
+        return (pose) => {
+            look = pose.skin ?? PLAIN;
+            isLeft = pose.isLeft;
+            if (pose.away) drawBack(pose);
+            else drawFront(pose);
+        };
+    }
+
+    /**
+     * A picture of the android for the Android popup, as big as the canvas is made (its width and height, with 80 world
+     * pixels from top to bottom): its front, or its back with away. pose is androidPainter()'s, with only skin, boots and backpack needed.
+     */
+    function androidPicture(canvas, pose) {
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const scale = canvas.height / 80;
+        ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height - 7 * scale);
+        pen(ctx).blob(0, 2, 16, 6, COLOURS.shadow);
+        androidPainter(ctx)({ now: 0, step: 0, bob: 0, held: null, swing: 0, lit: true, still: true, isLeft: false, away: false, ...pose });
+    }
+
     globalThis.hbHubFarmScene = (canvas, R, CONFIG) => {
         const ctx = canvas.getContext('2d', { alpha: false });
         const p = pen(ctx);
+        const paintAndroid = androidPainter(ctx);
         const STRIDE = CONFIG.stride;
         const view = { width: 0, height: 0 }; // the canvas in CSS pixels, kept so it isn't asked for (and laid out) each frame
         let open = { left: 0, top: 0, width: 0, height: 0 }; // the part of it that no buttons are over, see resize()
@@ -980,6 +1222,7 @@
         let edge = [0, 0, 0, 0]; // the patch's left, top, right and bottom, which the camera's middle stays inside
         let whole = 1; // the scale that shows the whole patch
         let reach = REACH[0]; // how far the android reaches in the game drawn last
+        let pace = WALK; // how fast it walks in that game
 
         function resize(part) {
             view.width = canvas.clientWidth;
@@ -991,6 +1234,7 @@
         function measure(s) {
             const [cols, rows] = patch = R.size(s);
             reach = REACH[R.has(s, 'arms')];
+            pace = R.has(s, 'boots') ? WALK * BOOTS_WALK : WALK;
             edge = [-rows * TILE_W / 2, -TILE_H / 2, cols * TILE_W / 2, (cols + rows - 1) * TILE_H / 2];
             whole = Math.min(open.width / (edge[2] - edge[0] + TILE_W / 2), open.height / (edge[3] - edge[1] + TILE_H * 2));
         }
@@ -1216,7 +1460,8 @@
          * were bought. 0 is the barn's own plug, at its door.
          */
         const chargerPlaces = (s) => s.chargers.map((id, n) => place(-2.25 + (n % 2) * 0.65, R.size(s)[1] - 0.2 + Math.floor(n / 2) * 0.6));
-        const plugPlace = (s, plug) => (plug === 0 ? barnDoor(s) : chargerPlaces(s)[plug - 1]);
+        /** Where a drone that charges at that plug (drone.plug) is: the barn's door, a station's pad, or for the Battery Backpack just behind the android. */
+        const plugPlace = (s, plug) => (plug === 0 ? barnDoor(s) : plug === CONFIG.backpackPlug ? [android.x + (android.left ? 27 : -27), android.y + 1] : chargerPlaces(s)[plug - 1]);
 
         /** A charging station: a pad with a post on it, grey or the fast one's orange, with a lightning bolt. */
         function drawCharger(id, [x, y]) {
@@ -1900,179 +2145,33 @@
 
         // ----- The android
 
-        /** What it holds, with the hand at 0, 0 and the tool hanging or pointing down from there. */
-        function drawTool(tool) {
-            if (tool === 'can') {
-                p.line(COLOURS.metalDark, 3.4, [6, 10], [17, 3]);
-                p.blob(17, 3, 3, 2.2, COLOURS.metal);
-                p.box(COLOURS.water, -6, 4, 13, 12, 3);
-                p.box(COLOURS.waterDark, -6, 11, 13, 5, 3);
-                p.line(COLOURS.metalDark, 2, [-4, 4], [0, -1], [5, 4]);
-            } else if (tool === 'shovel') {
-                p.line(COLOURS.woodLight, 3, [0, -12], [0, 12]);
-                p.line(COLOURS.woodDark, 3, [-4, -13], [4, -13]);
-                p.shape(COLOURS.metal, [-5, 11], [5, 11], [4, 20], [0, 24], [-4, 20]);
-            } else if (tool === 'weeder') { // a short handle and a forked blade
-                p.line(COLOURS.woodLight, 4, [0, -7], [0, 5]);
-                p.line(COLOURS.metal, 2.4, [0, 5], [0, 16]);
-                p.line(COLOURS.metal, 2, [0, 16], [-3, 21]);
-                p.line(COLOURS.metal, 2, [0, 16], [3, 21]);
-            } else if (tool === 'hoe') {
-                p.line(COLOURS.woodLight, 3, [0, -10], [0, 20]);
-                p.shape(COLOURS.metal, [-1.5, 17], [10, 20], [10, 24], [-1.5, 22]);
-            } else if (tool === 'sprinkler') {
-                p.line(COLOURS.metalDark, 5, [0, 2], [0, 14]);
-                p.line(COLOURS.metal, 4, [-7, 2], [7, 2]);
-                p.blob(0, 1, 3, 2.6, COLOURS.light);
-            } else if (tool === 'giantSprinkler') { // its red tank on its legs, with the arms on top
-                for (const side of [-1, 1]) p.line(COLOURS.woodLight, 2.8, [side * 6.5, 10], [side * 7.5, 20]);
-                p.line(COLOURS.wood, 1.6, [-6.5, 12.5], [7, 18]);
-                p.line(COLOURS.wood, 1.6, [6.5, 12.5], [-7, 18]);
-                p.box(COLOURS.barn, -8, 0, 16, 12, 1);
-                p.box(COLOURS.barnDark, 3, 0, 5, 12, 1);
-                p.box(COLOURS.metal, -8.5, 9.4, 17, 2, 0);
-                p.box(COLOURS.water, -5, 2.4, 2.4, 6, 1);
-                p.shape(COLOURS.roofLight, [-9.5, 1], [9.5, 1], [2.5, -4], [-2.5, -4]);
-                p.line(COLOURS.metalDark, 2.6, [0, -3], [0, -7]);
-                p.line(COLOURS.metal, 2.6, [-14, -7], [14, -7]);
-                for (const side of [-1, 1]) p.line(COLOURS.brass, 3.4, [side * 13, -7], [side * 16, -8.6]);
-                p.blob(0, -7, 3, 2.8, COLOURS.barn);
-            } else if (tool === 'scarecrow') { // its post, with the shirt and the head on top
-                p.line(COLOURS.woodDark, 3, [0, -6], [0, 20]);
-                p.line(COLOURS.woodDark, 2.4, [-8, -2], [8, -2]);
-                p.box(COLOURS.band, -5, -4, 10, 10, 2);
-                p.blob(0, -9, 4.4, 4.4, COLOURS.straw);
-                p.box(COLOURS.trunk, -6, -14, 12, 3.4, 1.5);
-            } else if (tool === 'fertiliser') { // a small sack
-                p.box(COLOURS.metal, -6, 1, 12, 15, 3);
-                p.box(COLOURS.leaf, -6, 6, 12, 5, 0);
-            }
-        }
-
-        function drawAndroid(now, { still, tool }) {
+        function drawAndroid(s, now, { still, tool }) {
             const { x, y } = android;
             if (isDrone()) { // seen from above: the hat, at a size that can be found
                 const size = Math.max(1, 0.45 / camera.scale);
                 p.blob(x, y, 19 * size, 12 * size, COLOURS.shadow);
                 p.blob(x, y - 5, 16 * size, 10 * size, COLOURS.straw);
-                p.blob(x, y - 8, 8 * size, 5.5 * size, COLOURS.band);
+                p.blob(x, y - 8, 8 * size, 5.5 * size, CONFIG.androidSkins[s.skin]?.band ?? COLOURS.band);
                 p.blob(x, y - 10, 7.4 * size, 5 * size, COLOURS.strawDark);
                 return;
             }
             const hasSteps = !still && isWalking();
-            const step = hasSteps ? Math.sin(now / 60) * 5 : 0;
-            const bob = hasSteps ? Math.abs(Math.sin(now / 60)) * 1.6 : still ? 0 : Math.sin(now / 700) * 0.8;
+            const boots = R.has(s, 'boots') > 0;
+            const hop = hasSteps && boots ? Math.abs(Math.sin(now / 105)) : 0; // from 0 on the ground to 1 at the top
+            const step = !hasSteps ? 0 : boots ? Math.sin(now / 105) * 5 : Math.sin(now / 60) * 5;
+            const bob = hasSteps && boots ? 0 : hasSteps ? Math.abs(Math.sin(now / 60)) * 1.6 : still ? 0 : Math.sin(now / 700) * 0.8;
             const working = still ? 1 : Math.min(1, (now - android.workAt) / WORK_MS);
             const held = working < 1 ? android.tool : tool === 'hand' ? null : tool;
             const swing = working < 1 ? Math.sin(working * Math.PI) : 0;
 
-            p.blob(x, y + 2, 16, 7, COLOURS.shadow);
+            p.blob(x, y + 2, 16 - hop * 3, 7 - hop * 1.4, COLOURS.shadow);
             ctx.save();
-            ctx.translate(x, y);
+            ctx.translate(x, y - hop * HOP);
             if (android.left) ctx.scale(-1, 1);
-            const pose = { still, now, step, bob, held, swing, lit: still || now % 1600 < 1100 };
-            if (android.away) drawBack(pose);
-            else drawFront(pose);
-            ctx.restore();
-        }
-
-        /** The legs and the arm behind, then the body, the head and the arm in front with the tool. */
-        function drawFront({ still, now, step, bob, held, swing, lit }) {
-            drawLegs(step, bob);
-            p.line(COLOURS.visor, 4, [-7 - step * 0.6, -Math.max(0, step)], [-3 - step * 0.6, -Math.max(0, step)]);
-            p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [8 + step * 0.6, -Math.max(0, -step)]);
-            ctx.translate(0, -bob);
-            drawFarArm(step);
-            drawBody(-9, 21);
-            p.box(COLOURS.visor, -3.5, -28, 11, 8, 2.5);
-            p.blob(0, -24, 1.7, 1.7, lit ? COLOURS.leafLight : COLOURS.leafDark);
-            p.blob(4.4, -24, 1.7, 1.7, COLOURS.eye);
-            drawHead(-8, 19);
-            p.box(COLOURS.visor, -4, -48, 14, 8.5, 4);
-            const isBlinking = !still && now % 3700 < 130;
-            for (const eye of [0, 6.4]) p.box(COLOURS.eye, eye - 1.4, isBlinking ? -44.4 : -46.4, 3, isBlinking ? 1 : 5, 1.4);
-            drawHat(lit);
-            drawToolArm(11.5, step, held, swing);
-        }
-
-        /**
-         * The same from behind, with a big 01 on the back. It's turned a bit to the side like the front is, so there's a back
-         * left and a back right too: the back points away from where it's going, and on the other side of it are its side,
-         * the edge of the visor and the arm with the tool.
-         */
-        function drawBack({ step, bob, held, swing, lit }) {
-            drawLegs(step, bob);
-            p.line(COLOURS.visor, 4, [-6 - step * 0.6, -Math.max(0, step)], [-3 - step * 0.6, -Math.max(0, step) - 1.5]);
-            p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [7 + step * 0.6, -Math.max(0, -step) - 1.5]);
-            ctx.translate(0, -bob);
-            drawFarArm(step);
-            drawBody(-12, 18);
-            drawNumber(-3, -23);
-            drawHead(-11, 16);
-            p.box(COLOURS.visor, 7, -48, 4, 8.5, [3, 1, 1, 3]);
-            for (const y of [-44.5, -41.5]) p.line(COLOURS.androidDark, 1.4, [-7.5, y], [-0.5, y]); // the vents
-            drawHat(lit);
-            drawToolArm(9.5, step, held, swing, COLOURS.android);
-        }
-
-        function drawLegs(step, bob) {
-            p.line(COLOURS.androidDark, 5, [-5, -13 - bob], [-5 - step * 0.6, -Math.max(0, step) - 1]);
-            p.line(COLOURS.androidDark, 5, [5, -13 - bob], [5 + step * 0.6, -Math.max(0, -step) - 1]);
-        }
-
-        function drawFarArm(step) {
-            p.line(COLOURS.androidDark, 4.5, [-11, -29], [-14 - step * 0.4, -18 + step * 0.4]);
-        }
-
-        /** The body, with the side that's turned to the camera from that x and that wide. The rest of it is in the shade. */
-        function drawBody(x, width) {
-            p.box(COLOURS.androidShade, -12, -33, 24, 22, 7);
-            p.box(COLOURS.android, x, -33, width, 20, 7);
-        }
-
-        /** The neck and the head, the same way. */
-        function drawHead(x, width) {
-            p.line(COLOURS.androidDark, 4, [0, -33], [0, -36]);
-            p.box(COLOURS.androidShade, -11, -52, 22, 17, 7);
-            p.box(COLOURS.android, x, -52, width, 15.5, 7);
-        }
-
-        /** The straw hat, with the antenna through it. */
-        function drawHat(lit) {
-            p.blob(0.5, -51.5, 18, 5.4, COLOURS.strawDark);
-            p.blob(0.5, -52.5, 18, 5, COLOURS.straw);
-            p.box(COLOURS.straw, -9, -62, 19, 10, [8, 8, 2, 2]);
-            p.box(COLOURS.band, -9, -56, 19, 3.4, 1);
-            p.line(COLOURS.androidDark, 1.8, [5, -61], [8, -68]);
-            p.blob(8.4, -69, 2.6, 2.6, lit ? COLOURS.light : COLOURS.band);
-        }
-
-        /** The arm with the tool, from a shoulder that far to the side. Lighter on the back, where it's in front of the shaded side. */
-        function drawToolArm(shoulder, step, held, swing, colour = COLOURS.androidShade) {
-            ctx.save();
-            ctx.translate(shoulder, -29);
-            ctx.rotate(swing * -1.5 + (held ? -0.35 : 0) + step * 0.05);
-            p.line(colour, 4.5, [0, 0], [1.5, 11]);
-            ctx.translate(1.5, 12);
-            if (held) {
-                ctx.rotate(0.35 + swing * 0.5);
-                drawTool(held);
-            }
-            p.blob(0, 0, 3, 3, COLOURS.androidDark);
-            ctx.restore();
-        }
-
-        /** The red 01 on its back, with its middle there. Turned back when the android is mirrored, so it can always be read. */
-        function drawNumber(x, y) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.scale(android.left ? -0.85 : 0.85, 1); // a bit narrow, as the back is turned
-            ctx.strokeStyle = COLOURS.number;
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.roundRect(-7, -6, 6.5, 12, 3.2);
-            ctx.stroke();
-            p.line(COLOURS.number, 3, [3, -3.6], [6, -6], [6, 6]);
+            paintAndroid({
+                still, now, step, bob, held, swing, lit: still || now % 1600 < 1100, away: android.away, isLeft: android.left,
+                skin: CONFIG.androidSkins[s.skin], boots, backpack: R.has(s, 'backpack') > 0,
+            });
             ctx.restore();
         }
 
@@ -2104,7 +2203,7 @@
                 slide(android.goX * PAN * time, android.goY * PAN * time);
                 return;
             }
-            const far = WALK * time;
+            const far = pace * time;
             const spot = spotOf({ x: android.x + android.goX * far, y: android.y + android.goY * far / 2 });
             const [col, row] = spot.map((at, n) => Math.min(patch[n] - 1 + PATCH_EDGE, Math.max(-PATCH_EDGE, at)));
             [android.x, android.y] = place(col, row);
@@ -2441,7 +2540,7 @@
         // air around it while others charge there, then lands on the pad with its rotors still, or goes into the barn for
         // the barn's plug. In drone view they're dots, and with still nothing bobs or spins
 
-        let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, low (how far it has sunk down, 0 to 1), flight, landed, inside}, flight: {next, x, y, at}, the job it flew out for last, from where and when; null until the first draw
+        let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, low (how far it has sunk down, 0 to 1), flight, landed, inside, back: on the cable from the backpack}, flight: {next, x, y, at}, the job it flew out for last, from where and when; null until the first draw
         let flown = 0; // when they last moved
         let titans = new Set(); // the tiles with a giant of Giant Growth in the last picture, to tell when a drone has harvested one
 
@@ -2486,8 +2585,10 @@
                     one.y += (toY - one.y) * step;
                 }
                 const isThere = Math.hypot(toX - one.x, toY - one.y) < 6;
-                one.low += ((isBusy && isThere && now >= drone.there ? 1 : 0) - one.low) * (still ? 1 : 1 - Math.exp(-ms / DRONE_DIP_MS));
-                one.landed = charging && isThere;
+                one.low += ((isBusy && isThere && now >= drone.there ? 1 : one.back ? BACK_LOW : 0) - one.low) * (still ? 1 : 1 - Math.exp(-ms / DRONE_DIP_MS));
+                const isBack = charging && drone.plug === CONFIG.backpackPlug;
+                one.landed = charging && isThere && !isBack;
+                one.back = isBack && Math.hypot(toX - one.x, toY - one.y) < (one.back ? 60 : 12); // it stays on its cable while the android walks or turns around
                 one.inside = one.landed && drone.plug === 0;
                 if (drone.done === one.done) return;
                 one.done = drone.done; // only the last job, when there were more since the last frame
@@ -2539,6 +2640,11 @@
                 const x = one.x;
                 const y = one.landed ? one.y - 12 : one.y - DRONE_LIFT + one.low * DRONE_DIP + (still ? 0 : Math.sin(now / 260 + one.no * 1.7) * 2.5);
                 const turn = still || one.landed ? 0.5 : now / 35 + n;
+                if (one.back) { // the cable to the backpack
+                    const plug = [android.x + (android.left ? 14 : -14), android.y - 38];
+                    p.bend(COLOURS.visor, 2, [x, y + 6], [(x + plug[0]) / 2, Math.max(y, plug[1]) + 18], plug);
+                    p.blob(...plug, 2, 2, COLOURS.eye);
+                }
                 const rotor = ([dx, dy]) => { // an arm out to it, its disc and its blade
                     const [rx, ry] = [x + dx, y + dy - 4];
                     p.line(COLOURS.metalDark, 2.5, [x, y], [rx, ry + 1]);
@@ -3163,7 +3269,7 @@
             let androidDrawn = false;
             for (let depth = 0; depth <= cols + rows - 2; depth++) {
                 if (!androidDrawn && android.y < depth * TILE_H / 2) {
-                    drawAndroid(now, how);
+                    drawAndroid(s, now, how);
                     androidDrawn = true;
                 }
                 for (let col = Math.max(0, depth - rows + 1); col <= Math.min(cols - 1, depth); col++) {
@@ -3187,7 +3293,7 @@
                     drawMoles(mole, i, now, still);
                 }
             }
-            if (!androidDrawn) drawAndroid(now, how);
+            if (!androidDrawn) drawAndroid(s, now, how);
             drawStation(s, now, still); // the road is in front of the patch
             for (const [x, y] of giantSprinklers) drawGiantWater(x, y, now, still);
             drawFlyingCrows(crow, now, still);
@@ -3205,4 +3311,5 @@
 
         return { draw, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract };
     };
+    globalThis.hbHubFarmScene.androidPicture = androidPicture;
 })();

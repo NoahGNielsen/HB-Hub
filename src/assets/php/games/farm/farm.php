@@ -145,6 +145,10 @@ const HBHUB_FARM_SHOP = [
     'truck' => ['name' => 'Truck', 'text' => 'Opens Contracts: the factories order crops from you and pay extra for them', 'costs' => [5000]],
     'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertiliser by itself, every time the market moves', 'costs' => [8000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
+    // Only the page uses the boots, as with Long Arms: the server isn't told where the android is. The backpack is one more
+    // charger for the drones (HBHUB_FARM_BACKPACK_CHARGE_MS). Untuned first picks, also what they cost
+    'boots' => ['name' => 'Jump Boots', 'text' => 'You walk 50% faster, with a hop in every step', 'costs' => [25000]],
+    'backpack' => ['name' => 'Battery Backpack', 'text' => 'One drone at a time can charge at your back, twice as fast as at a Charging Station', 'costs' => [80000]],
     // 64 of them, about as many as it takes to water a 60x60 farm, each round(20000 * 1.15^n). First picks, not tuned
     // with the sim: from the 12th sprinkler on, seven more of those cost less and water as many tiles, but take up seven, not four
     'giantSprinkler' => ['name' => 'Giant Sprinkler', 'text' => 'Keeps 56 tiles wet: 3 out on each side, but not the corners. Takes up 2×2 tiles', 'costs' => [
@@ -297,6 +301,11 @@ const HBHUB_FARM_DRONE_SHIFT_MS = 7200000;
 // battery. The id is also the name of its icon in icons.svg. The numbers are first picks, not tuned with the sim yet.
 const HBHUB_FARM_DRONE_CHARGE = 300;
 const HBHUB_FARM_BARN_CHARGE_MS = 1200000;
+// The Battery Backpack (the shop's 'backpack') is one too, on the android's back. Where the android stands doesn't matter, as
+// the server doesn't know: a drone goes to it as to any other. A drone's `plug` is BACKPACK_PLUG there, a number the
+// charging stations never get to, so the save doesn't change when more of those are bought
+const HBHUB_FARM_BACKPACK_CHARGE_MS = 240000;
+const HBHUB_FARM_BACKPACK_PLUG = 99;
 const HBHUB_FARM_CHARGED = ['charge' => HBHUB_FARM_DRONE_CHARGE, 'plug' => -1, 'chargeFrom' => 0, 'chargedAt' => 0]; // a new drone's battery
 const HBHUB_FARM_CHARGERS = [
     'charger' => ['name' => 'Charging Station', 'text' => 'Charges one drone at a time, faster than the plug in the barn', 'chargeMs' => 480000, 'costs' => [1500, 2250, 3375, 5000]],
@@ -332,6 +341,23 @@ const HBHUB_FARM_DRONE_SKINS = [
     'ladybird' => ['name' => 'Ladybird', 'cost' => 2000, 'body' => '#e0342b', 'pattern' => 'spots', 'mark' => '#1b2530'],
     'candyCane' => ['name' => 'Candy Cane', 'cost' => 2000, 'body' => '#f1f4f8', 'pattern' => 'stripes', 'mark' => '#e0342b'],
     'gold' => ['name' => 'Solid Gold', 'cost' => 25000, 'body' => '#ffd84a', 'pattern' => 'spots', 'mark' => '#fffbe0'],
+];
+
+// The android's paint jobs, sold in the Paint popup once 'paintShop' is unlocked (the move "paint"). Only how it looks. Unlike a
+// drone's, one that's been bought is the player's for good (`skins` in the save), as there's only one android. cost: the first time.
+// body, shade and dark: the metal in the light, in the shade, and the legs, arms and neck. number: the 01 on its back, which has to
+// be easy to read on the body. band: the one on its hat. pattern and mark: as a drone's, on the body, with a plain plate under the 01.
+// The prices are untuned first picks
+const HBHUB_FARM_ANDROID_SKINS = [
+    'sky' => ['name' => 'Summer Sky', 'cost' => 5000, 'body' => '#9ccdf0', 'shade' => '#74a9d2', 'dark' => '#46779c', 'number' => '#12324a', 'band' => '#3d7fab'],
+    'field' => ['name' => 'Field Green', 'cost' => 5000, 'body' => '#3f8f45', 'shade' => '#2f7036', 'dark' => '#234f28', 'number' => '#ffe066', 'band' => '#ffe066'],
+    'lilac' => ['name' => 'Lilac', 'cost' => 5000, 'body' => '#c3b0ee', 'shade' => '#9d86d0', 'dark' => '#6c56a0', 'number' => '#3a1d7a', 'band' => '#6c56a0'],
+    'barnRed' => ['name' => 'Barn Red', 'cost' => 5000, 'body' => '#d9342b', 'shade' => '#ab2620', 'dark' => '#7d1b17', 'number' => '#ffffff', 'band' => '#f1f4f8'],
+    'nightShift' => ['name' => 'Night Shift', 'cost' => 20000, 'body' => '#46536a', 'shade' => '#323d50', 'dark' => '#262f3f', 'number' => '#ffb36b', 'band' => '#8fd3ff'],
+    'bumblebee' => ['name' => 'Bumblebee', 'cost' => 20000, 'body' => '#ffc93c', 'shade' => '#dba11d', 'dark' => '#3b3222', 'number' => '#1b2530', 'band' => '#1b2530', 'pattern' => 'stripes', 'mark' => '#1b2530'],
+    'dairyCow' => ['name' => 'Dairy Cow', 'cost' => 20000, 'body' => '#fbfaf6', 'shade' => '#d3cfc6', 'dark' => '#8a8178', 'number' => '#b32318', 'band' => '#f0a3ad', 'pattern' => 'patches', 'mark' => '#2b2a2e'],
+    'moonlight' => ['name' => 'Moonlight', 'cost' => 50000, 'body' => '#cfe6fb', 'shade' => '#93b8dd', 'dark' => '#4c74b4', 'number' => '#1f3f78', 'band' => '#4c74b4', 'pattern' => 'spots', 'mark' => '#86b2dc'],
+    'gold' => ['name' => 'Solid Gold', 'cost' => 250000, 'body' => '#ffd84a', 'shade' => '#e0a81f', 'dark' => '#a87712', 'number' => '#7a1d12', 'band' => '#fffbe0', 'pattern' => 'spots', 'mark' => '#fffbe0'],
 ];
 
 // The Auto Trader (the shop's 'trader'; see "The Auto Trader" in farmRules.js). Right after each round of the market it
@@ -487,12 +513,15 @@ const HBHUB_FARM_TREE = [
     'peanut' => ['chapter' => 6, 'needs' => ['tomato'], 'cost' => 6000, 'place' => [1, 1], 'about' => 'A bit of a gamble: a tile gives anything from one to nine.'],
     'rootBooster' => ['chapter' => 6, 'needs' => ['boneMeal'], 'cost' => 6000, 'place' => [3, 1], 'about' => 'You get one more harvest from the same seed, so use it where the seeds are expensive.'],
     'lab' => ['chapter' => 6, 'needs' => [], 'place' => [5, 1], 'about' => 'Research takes coins and crops, and the stronger you make a strain, the more of its seeds fail.'],
+    'boots' => ['chapter' => 6, 'needs' => ['tiller'], 'place' => [4, 1], 'about' => 'A big farm is a long walk. With Steady Grip, a row is done before you know it.'],
     'giantSprinkler' => ['chapter' => 6, 'needs' => ['scarecrow'], 'cost' => 8000, 'place' => [6, 1], 'about' => 'It waters as many tiles as seven small ones, and takes up less of your land.'],
     'purgeTank' => ['chapter' => 6, 'needs' => ['feedDrone'], 'place' => [9, 1], 'about' => 'The powder also kills the healthy crops next to a sick tile, but that is better than losing the field.'],
 
     'pumpkin' => ['chapter' => 7, 'needs' => ['peanut'], 'cost' => 20000, 'place' => [1, 1], 'about' => 'Plant nine in a square of 3×3, and they grow into a giant one that gives twice as many.'],
     'moonmelon' => ['chapter' => 7, 'needs' => ['pumpkin'], 'cost' => 60000, 'place' => [1, 2], 'about' => 'It sleeps all day and grows in the dark, so plant it before you go to bed. It never needs water.'],
     'chili' => ['chapter' => 7, 'needs' => ['cabbage'], 'cost' => 12000, 'place' => [2, 1], 'about' => 'The seeds are expensive, but each one grows back ten times.'],
+    'backpack' => ['chapter' => 7, 'needs' => ['boots'], 'place' => [4, 1], 'about' => 'One more plug for when your drones stand in line. They find you wherever you are, also when you are away.'],
+    'paintShop' => ['chapter' => 7, 'needs' => ['backpack'], 'cost' => 10000, 'place' => [5, 1], 'name' => 'Paint jobs', 'text' => 'Paint your android in new colours', 'icon' => 'paintShop', 'about' => 'Only for the looks. A colour you have bought is yours, so you can change back and forth.'],
     'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 50000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres', 'about' => 'They go on farming as before, and you get coins each time one of them sells a load.'],
 ];
 
@@ -852,12 +881,15 @@ function hbHubFarmConfig(): array
         'droneShiftMs' => HBHUB_FARM_DRONE_SHIFT_MS,
         'droneCharge' => HBHUB_FARM_DRONE_CHARGE,
         'barnChargeMs' => HBHUB_FARM_BARN_CHARGE_MS,
+        'backpackChargeMs' => HBHUB_FARM_BACKPACK_CHARGE_MS,
+        'backpackPlug' => HBHUB_FARM_BACKPACK_PLUG,
         'chargers' => HBHUB_FARM_CHARGERS,
         'droneUpgrades' => HBHUB_FARM_DRONE_UPGRADES,
         'droneValueStart' => HBHUB_FARM_DRONE_VALUE_START,
         'droneValueLeast' => HBHUB_FARM_DRONE_VALUE_LEAST,
         'droneValueStepMs' => HBHUB_FARM_DRONE_VALUE_STEP_MS,
         'droneSkins' => HBHUB_FARM_DRONE_SKINS,
+        'androidSkins' => HBHUB_FARM_ANDROID_SKINS,
         'traderKeepMost' => HBHUB_FARM_TRADER_KEEP_MOST,
         'traderPercentMost' => HBHUB_FARM_TRADER_PERCENT_MOST,
         'contractOffers' => HBHUB_FARM_CONTRACT_OFFERS,
@@ -3183,22 +3215,26 @@ function hbHubFarmWake(array &$state, int $n, int $time): void
 }
 
 /**
- * How long charger $p takes to fill a flat battery: 0 is the barn's plug, and 1, 2... the charging stations in the order
- * they were bought.
+ * How long charger $p takes to fill a flat battery: 0 is the barn's plug, 1, 2... the charging stations in the order
+ * they were bought, and HBHUB_FARM_BACKPACK_PLUG the Battery Backpack.
  */
 function hbHubFarmChargeMs(array $state, int $p): int
 {
+    if ($p === HBHUB_FARM_BACKPACK_PLUG) {
+        return HBHUB_FARM_BACKPACK_CHARGE_MS;
+    }
     return $p === 0 ? HBHUB_FARM_BARN_CHARGE_MS : HBHUB_FARM_CHARGERS[$state['chargers'][$p - 1]]['chargeMs'];
 }
 
 /**
  * Sends drone $n, whose battery is flat, to the charger that has it full again soonest: once the drones already there or
- * in line for it are done. The first charger wins a tie.
+ * in line for it are done. The first charger wins a tie, with the backpack after the others.
  */
 function hbHubFarmPlugIn(array &$state, int $n): void
 {
     [$best, $from, $done] = [-1, 0, HBHUB_FARM_NEVER];
-    for ($p = 0; $p <= count($state['chargers']); $p++) {
+    $plugs = [...range(0, count($state['chargers'])), ...(hbHubFarmHas($state, 'backpack') > 0 ? [HBHUB_FARM_BACKPACK_PLUG] : [])];
+    foreach ($plugs as $p) {
         $free = $state['time'];
         foreach ($state['drones'] as $m => $other) {
             if ($m !== $n && $other['plug'] === $p) {
@@ -3901,6 +3937,26 @@ function hbHubFarmMovePaintDrone(array &$state, mixed $no, mixed $skin): ?string
 }
 
 /**
+ * ["paint", skin]: paint the android, or back in its own colour with null. A skin costs something the first time only.
+ */
+function hbHubFarmMovePaint(array &$state, mixed $skin): ?string
+{
+    if (!hbHubFarmIsOpen($state, 'paintShop') || ($skin !== null && (!is_string($skin) || !isset(HBHUB_FARM_ANDROID_SKINS[$skin]))) || $skin === $state['skin']) {
+        return 'cantPaint';
+    }
+    if ($skin !== null && !in_array($skin, $state['skins'], true)) {
+        $price = HBHUB_FARM_ANDROID_SKINS[$skin]['cost'];
+        if ($state['coins'] < $price) {
+            return 'coins';
+        }
+        $state['coins'] -= $price;
+        $state['skins'][] = $skin;
+    }
+    $state['skin'] = $skin;
+    return null;
+}
+
+/**
  * ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan" in farmRules.js). $what: 'planCrop' with
  * a crop that's open or a strain, 'planFed' with a fertiliser that's on sale (not Purge Powder), or 'avoid' with a list of the kinds of drones that don't
  * work there. null, or [] for avoid, takes that part of the plan away.
@@ -4185,6 +4241,8 @@ function hbHubFarmMoveUnlock(array &$state, mixed $id): ?string
     }
     if ($id === 'truck') {
         hbHubFarmNewOffers($state);
+    } elseif ($id === 'backpack') {
+        hbHubFarmReplug($state); // a new charger
     }
     return null;
 }
@@ -4307,6 +4365,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'growthUntil' => 0, 'priceUntil' => 0, 'weatherAt' => 0, 'sunUntil' => 0,
         'crow' => null, 'crowAt' => 0, 'crows' => 0, 'shooed' => 0, 'scared' => 0, 'pecked' => 0,
         'mole' => null, 'moles' => 0, 'chased' => 0, 'dugUp' => 0,
+        'skin' => null, 'skins' => [],
         'sickAt' => 0, 'sickRolls' => 0, 'sickened' => 0,
         'researched' => [], 'strains' => [], 'strainsMade' => 0, 'failsAt' => 0, 'failures' => ['wilted' => 0, 'stunted' => 0, 'wild' => 0, 'sick' => 0],
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'prices' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
@@ -4389,10 +4448,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin', 'unlock', 'chapter'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin', 'unlock', 'chapter'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -4433,6 +4492,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'n' => hbHubFarmMoveBreakContract($state),
         'l' => hbHubFarmMovePlan($state, $first, $move[2] ?? null, $move[3] ?? null),
         'q' => hbHubFarmMoveBuyFarm($state, $first),
+        'paint' => hbHubFarmMovePaint($state, $first),
         'research' => hbHubFarmMoveResearch($state, $first),
         'lab' => hbHubFarmMoveSplice($state, $first, $move[2] ?? null),
         'bin' => hbHubFarmMoveBin($state, $first),

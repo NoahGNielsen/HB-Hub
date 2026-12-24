@@ -29,6 +29,7 @@
 // - crow: {tile, until} or null. crowAt: when the next one is due. crows: how many have come, which their luck is worked
 //   out from. shooed, scared and pecked: how many the player shooed away, how many a drone scared off and how many ate a
 //   crop (see "Crows")
+// - skin and skins: how the android is painted (an id in CONFIG.androidSkins, or null for its own colour), and the ones that have been bought
 // - mole: {tile, until} or null, as a crow, which it takes turns with: crowAt is also when the next mole is due. moles, chased
 //   and dugUp: how many have come, how many the player chased away and how many dug up a crop (see "Moles")
 // - sickAt: when the sickness spreads next, or 0 while nothing is sick. sickRolls: how many times luck has decided whether
@@ -51,7 +52,7 @@
 //   next: when it's done with the job it's on or looks for work again, tile: where it is, goal and there: the tile it's
 //   flying to or working on and when it gets there, or -1 and 0 (goal is -1 with nothing to do), job and done: what it did last ("h", "t", "p", "x", "f" or "w")
 //   and when, or null and 0. charge: how many jobs its battery has left. plug: the charger it's at or in line for (0 the
-//   barn's, 1, 2... the charging stations), or -1 when it's out working, and chargeFrom and chargedAt: when it starts
+//   barn's, 1, 2... the charging stations, CONFIG.backpackPlug the android's Battery Backpack), or -1 when it's out working, and chargeFrom and chargedAt: when it starts
 //   charging there and when its battery is full. no: its own number, which its moves say, as it keeps that when others are
 //   sold. paid and since: what it cost with its upgrades, and the playing time it was bought at. skin: how it's painted, or
 //   null for its own colour. did: {job: how many it has done}. upgrades: {upgrade: its level} (see "One drone").
@@ -1265,6 +1266,7 @@
 
         const isFarmOwned = (s, n) => s.owned.some((one) => one.farm === n);
         const isBuyoutOpen = (s) => isOpen(s, 'buyout');
+        const isPaintOpen = (s) => isOpen(s, 'paintShop'); // the android's paint jobs
 
         /** The price of the next farm bought, or null when there are no more. */
         const buyoutCost = (s) => CONFIG.buyoutCosts[s.owned.length] ?? null;
@@ -1668,16 +1670,17 @@
             drone.next -= every * Math.floor((drone.next - at) / every);
         }
 
-        /** How long charger p takes to fill a flat battery: 0 is the barn's plug, and 1, 2... the charging stations in the order they were bought. */
-        const chargeMs = (s, p) => (p === 0 ? CONFIG.barnChargeMs : CONFIG.chargers[s.chargers[p - 1]].chargeMs);
+        /** How long charger p takes to fill a flat battery: 0 is the barn's plug, 1, 2... the charging stations in the order they were bought, and backpackPlug the Battery Backpack. */
+        const chargeMs = (s, p) => (p === CONFIG.backpackPlug ? CONFIG.backpackChargeMs : p === 0 ? CONFIG.barnChargeMs : CONFIG.chargers[s.chargers[p - 1]].chargeMs);
 
         /**
          * Sends drone n, whose battery is flat, to the charger that has it full again soonest: once the drones already
-         * there or in line for it are done. The first charger wins a tie.
+         * there or in line for it are done. The first charger wins a tie, with the backpack after the others.
          */
         function plugIn(s, n) {
             let [best, from, done] = [-1, 0, Infinity];
-            for (let p = 0; p <= s.chargers.length; p++) {
+            const plugs = [...Array(s.chargers.length + 1).keys(), ...(has(s, 'backpack') ? [CONFIG.backpackPlug] : [])];
+            for (const p of plugs) {
                 let free = s.time;
                 s.drones.forEach((other, m) => { if (m !== n && other.plug === p) free = Math.max(free, other.chargedAt); });
                 const end = free + chargeMs(s, p);
@@ -2140,6 +2143,17 @@
                 return { coins: -price };
             },
 
+            // ["paint", skin]: paint the android, or back in its own colour with null. A skin costs something the first time only
+            paint(s, skin = null) {
+                if (!isPaintOpen(s) || (skin !== null && !isKey(CONFIG.androidSkins, skin)) || skin === s.skin) return no('cantPaint');
+                const price = skin === null || s.skins.includes(skin) ? 0 : CONFIG.androidSkins[skin].cost;
+                if (s.coins < price) return no('coins');
+                s.coins -= price;
+                if (price > 0) s.skins.push(skin);
+                s.skin = skin;
+                return { coins: -price };
+            },
+
             // ["research", gene]: research the next level of that gene in the DNA Lab. It takes the coins, the crops out of the
             // silo (the low quality ones first and the tasty ones last) and the fertiliser out of the barn
             research(s, id) {
@@ -2307,6 +2321,7 @@
                 if (isUpgrade(id)) get(s, id);
                 else s.opened[id] = s.played;
                 if (id === 'truck') newOffers(s);
+                if (id === 'backpack') replug(s); // a new charger
                 return { coins: -price };
             },
 
@@ -2338,6 +2353,7 @@
                 growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
                 crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
                 mole: null, moles: 0, chased: 0, dugUp: 0,
+                skin: null, skins: [],
                 sickAt: 0, sickRolls: 0, sickened: 0,
                 researched: {}, strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
                 farms: [], factories: [], stores: [], pricesBefore: {}, prices: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
@@ -2410,7 +2426,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'research', 'lab', 'bin', 'unlock', 'chapter'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -2466,7 +2482,7 @@
             needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
-            isFarmOwned, isBuyoutOpen, buyoutCost, marketSize, loadWorth, commissionOf,
+            isFarmOwned, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, poor, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,

@@ -344,6 +344,9 @@ until the parity test passes and saves from the release before still load.
   player is there for, and they stop 10 minutes after the last move like the crows. The Moonmelon's growth is worked out from
   the sun's times (`nightMs()`, `ripeAt()`), so it costs nothing while it's asleep and is the same after days away. Its weeds
   come by the clock, also by day. It isn't asked for in contracts, as it takes longer than `HBHUB_FARM_CONTRACT_GROW_MOST`.
+- **The android's upgrades (24 Dec 2026)**, the owner's idea: Jump Boots (chapter 6; page only, like Long Arms), the Battery
+  Backpack (chapter 7) and paint jobs (chapter 7). The backpack is a charger like the others with its own number for `plug`
+  (99), so a station bought later doesn't move it. Prices, the 4 minutes and the 50% are untuned first picks.
 - A field sown by a tractor is saved as one batch, not as 100 tiles. That keeps the save small and the replay fast.
 - **Gate:** players keep hiring after they buy a tractor.
 

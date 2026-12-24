@@ -991,7 +991,7 @@
             put(`${name}coins`, number(coins));
             put(`${name}coins-unit`, coins === 1 ? 'coin' : 'coins');
         }
-        for (const name of ['drones', 'buyout']) put(`${name}-coins`, plural(coins, 'coin'));
+        for (const name of ['drones', 'buyout', 'android']) put(`${name}-coins`, plural(coins, 'coin'));
     }
 
     /** Makes the list have one button for each key, in that order. make(key) makes one, update(button, key) fills it in. */
@@ -2148,7 +2148,7 @@
             const isResting = state.lastAction + CONFIG.droneShiftMs <= now;
             return [left, `${Math.round(left * 100)}%`, isResting ? 'Its shift is over. Your next move starts another.' : 'Out working.'];
         }
-        const where = plug === 0 ? 'the barn' : `a ${CHARGERS[state.chargers[plug - 1]].name}`;
+        const where = plug === 0 ? 'the barn' : plug === CONFIG.backpackPlug ? 'your Battery Backpack' : `a ${CHARGERS[state.chargers[plug - 1]].name}`;
         if (chargeFrom > now) return [0, 'In line', `In line to charge in ${where}. Its turn is in ${duration(chargeFrom - now)}.`];
         if (chargedAt <= now) return [1, '100%', 'Fully charged, and out again in a moment or with your next move.'];
         const full = (now - chargeFrom) / (chargedAt - chargeFrom);
@@ -2263,6 +2263,46 @@
         const drops = percent > CONFIG.droneValueLeast ? `It drops 1% for every ${duration(CONFIG.droneValueStepMs)} you play, down to ${CONFIG.droneValueLeast}%.` : 'It doesn\'t drop any more.';
         put('drone-worth', `It's worth ${percent}% of the ${plural(drone.paid, 'coin')} you paid for it and its upgrades. ${drops}`);
         put('drone-sell', `Sell for ${plural(R.droneValue(state, drone), 'coin')}`);
+    }
+
+    // The android: its button by the Market shows once its paint jobs are unlocked. Its popup has a picture of it from the front and
+    // from behind, as it looks now, and a card for each paint job (the move "paint"). Only written while it's open
+
+    const PAINTS = CONFIG.androidSkins;
+    let androidShown = ''; // what the pictures show now
+
+    /** Draws the android in that paint (null for plain white) on a canvas, with what it has on. */
+    const drawAndroidOn = (canvas, skin, away) => hbHubFarmScene.androidPicture(canvas, { skin: PAINTS[skin], away, boots: R.has(state, 'boots') > 0, backpack: R.has(state, 'backpack') > 0 });
+
+    /** skin: null for plain white. */
+    function paintAndroid(skin) {
+        if (state.skin !== skin && act('paint', skin)) say(skin === null ? 'Your android is plain white again.' : `Your android is painted: ${PAINTS[skin].name}.`);
+        render();
+    }
+
+    function renderAndroid() {
+        const isOpen = R.isPaintOpen(state);
+        find('android-open').hidden = !isOpen;
+        if (!isOpen || !find('android-skins').closest('dialog').open) return;
+        const shows = `${state.skin} ${R.has(state, 'boots')} ${R.has(state, 'backpack')}`;
+        if (shows !== androidShown) {
+            androidShown = shows;
+            drawAndroidOn(find('android-front'), state.skin, false);
+            drawAndroidOn(find('android-back'), state.skin, true);
+            find('android-skins').replaceChildren(); // the small ones have the same things on
+        }
+        fillList(find('android-skins'), ['', ...Object.keys(PAINTS)], (key) => {
+            const canvas = make('canvas', '');
+            [canvas.width, canvas.height] = [120, 180];
+            drawAndroidOn(canvas, key || null, false);
+            return makeButton('farm-fertiliser', canvas, ['farm-fertiliser-name', 'farm-fertiliser-count'], () => paintAndroid(key || null));
+        }, (button, key) => {
+            const isOn = (state.skin ?? '') === key;
+            const isMine = key === '' || state.skins.includes(key);
+            button.disabled = !isMine && state.coins < PAINTS[key].cost;
+            button.setAttribute('aria-pressed', String(isOn));
+            write(button, { 'farm-fertiliser-name': PAINTS[key]?.name ?? 'Plain white', 'farm-fertiliser-count': isOn ? 'On now' : isMine ? 'Yours' : plural(PAINTS[key].cost, 'coin') });
+        });
     }
 
     // The Auto Trader ('trader' in the shop, see "The Auto Trader" in farmRules.js): once it's unlocked,
@@ -3192,6 +3232,7 @@
     function whereToGet(id) {
         if (R.isUpgrade(id)) return null;
         if (id === 'buyout') return ['Unlocked. Buy them under Farms.', 'Open Farms', () => openInstead('buyout')];
+        if (id === 'paintShop') return ['Unlocked. Buy them under Android.', 'Open Android', () => openInstead('android')];
         const tab = Object.entries({ seeds: CROPS, fertiliser: FERTILISERS, farm: SHOP }).find(([, list]) => list[id])?.[0] ?? 'drones';
         return [isCrop(id) ? 'Unlocked. Buy its seeds in the Shop.' : 'Unlocked. Buy it in the Shop.', 'Open the Shop', () => openInstead('shop', tab)];
     }
@@ -3214,7 +3255,8 @@
     function unlock(id) {
         if (act('unlock', id)) {
             message.until = 0;
-            if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
+            if (id === 'paintShop' && openTip(id)) say('Unlocked: Paint jobs.');
+            else if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
             if (id === 'truck' || id === 'lab') scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the lab behind it
             const thing = things.get(id);
@@ -3584,6 +3626,9 @@
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
         purgeTank: ['Purge Tank: buy Purge Powder in the Shop, under Fertiliser. Your Fertiliser Drones put it on a tile as soon as it gets sick, and a Tiller Drone can clear what wilts from it.', 'purgePowder'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
+        boots: ['Jump Boots: you walk 50% faster now. Try a lap around the farm.', 'h'],
+        backpack: ['Battery Backpack: a drone with a flat battery can charge at your back now. It finds you by itself, wherever you are.', 'h'],
+        paintShop: ['Paint jobs: open Android by the Market to give your android new colours.', 'android', 'android'],
         lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
         market: ['Prices move all the time. Open Market to see how, and when it is a good time to sell.', 'market', 'market'],
         trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertiliser it buys for you is on each of them in the Shop.', 'trader', 'silo'],
@@ -3790,6 +3835,7 @@
         renderGoal();
         renderMarket();
         renderDrones();
+        renderAndroid();
         renderContracts();
         renderBuyout();
         renderPlan();
@@ -3863,6 +3909,7 @@
         if (name === 'silo') tipDone('trader');
         if (name === 'lab') tipDone('openLab');
         if (name === 'drones') tipDone('drones');
+        if (name === 'android') tipDone('android');
         if (name === 'contracts') tipDone('contracts');
         if (name === 'buyout') tipDone('buyout');
         if (isPlaying) render(); // most of the popups are only written while they're open
