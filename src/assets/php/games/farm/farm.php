@@ -164,7 +164,8 @@ const HBHUB_FARM_SHOP = [
 // goes on growing as a wet one after the soil has dried, so a drought does less to it (a crop that never needs water can't
 // have it). health: percent less chance that it gets sick, of a bad fertiliser, a sick neighbour or by failing. weeds:
 // percent less chance of weeds. crows: percent of the crows that turn back from it, on top of a scarecrow's. taste: the
-// chance in percent that a harvest is tasty, like with Flavour Feed. stable: nothing but its risk.
+// chance in percent that a harvest is tasty, like with Flavour Feed. titan: the chance in percent that a seed grows into a
+// giant (see HBHUB_FARM_TITAN_HARVEST). stable: nothing but its risk.
 // research: what it costs to research each level, one after the other, before a strain can have it (the owner's idea, also
 // that it takes crops and a fertiliser that has to do with the gene, when there is one): coins, crops from the silo and
 // fertilisers from the barn. There's one for each level up to most. Nobody has the coins for a level before its crops are
@@ -214,6 +215,11 @@ const HBHUB_FARM_GENES = [
         ['coins' => 25000, 'crops' => ['tomato' => 150], 'fertilisers' => ['flavourFeed' => 40]],
         ['coins' => 60000, 'crops' => ['tomato' => 250, 'pumpkin' => 50], 'fertilisers' => ['flavourFeed' => 80]],
     ]],
+    'titan' => ['name' => 'Giant Growth', 'text' => '{n}% of the seeds that do well grow into giants, with 5 times the harvest', 'most' => 3, 'points' => 2, 'risk' => 8, 'gives' => 5, 'research' => [
+        ['coins' => 40000, 'crops' => ['pumpkin' => 50], 'fertilisers' => ['boneMeal' => 20]],
+        ['coins' => 100000, 'crops' => ['pumpkin' => 125], 'fertilisers' => ['boneMeal' => 40]],
+        ['coins' => 250000, 'crops' => ['pumpkin' => 250], 'fertilisers' => ['boneMeal' => 80]],
+    ]],
     'stable' => ['name' => 'Stabiliser', 'text' => 'Takes {n}% off the risk that a seed fails', 'most' => 5, 'points' => 1, 'risk' => -4, 'gives' => 0, 'research' => [
         ['coins' => 5000, 'crops' => ['potato' => 50], 'fertilisers' => ['rootBooster' => 5]],
         ['coins' => 12000, 'crops' => ['corn' => 100], 'fertilisers' => ['rootBooster' => 10]],
@@ -240,6 +246,12 @@ const HBHUB_FARM_MAKE_MS = [60000, 15000];
 const HBHUB_FARM_FAIL_WHEN = [200, 600];
 const HBHUB_FARM_FAIL_KINDS = ['wilted' => 35, 'stunted' => 30, 'wild' => 20, 'sick' => 15];
 const HBHUB_FARM_STUNTED_HARVEST = 500;
+
+// The harvest of a giant of Giant Growth ("titan" in the code, as "giant" is the pumpkins' 3x3), in percent of a plain
+// one: 5 times as much. What that is over a plain one is added to Big Harvest's percent, not multiplied with it, so for the
+// same points it's worth the same on average as Big Harvest (5% x 400% = 20% a level), but takes more risk, and a strain with both
+// isn't worth more than one with only Big Harvest. A first pick, not tuned.
+const HBHUB_FARM_TITAN_HARVEST = 500;
 const HBHUB_FARM_STRAINS_MOST = 8; // the most strains one player can have at a time
 
 // What the shop sells that's put down on a tile (the move "s"), and has its id on that tile (a giant sprinkler on its 2x2 tiles). The ones not put down are in the barn
@@ -763,6 +775,7 @@ const HBHUB_FARM_SALT_YIELD = 33;
 const HBHUB_FARM_SALT_STUNTED = 34;
 const HBHUB_FARM_SALT_TASTE = 35;
 const HBHUB_FARM_SALT_CROW_GENE = 36;
+const HBHUB_FARM_SALT_TITAN = 37;
 const HBHUB_FARM_NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll
 const HBHUB_FARM_SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild
 const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
@@ -818,6 +831,7 @@ function hbHubFarmConfig(): array
         'failWhen' => HBHUB_FARM_FAIL_WHEN,
         'failKinds' => HBHUB_FARM_FAIL_KINDS,
         'stuntedHarvest' => HBHUB_FARM_STUNTED_HARVEST,
+        'titanHarvest' => HBHUB_FARM_TITAN_HARVEST,
         'strainsMost' => HBHUB_FARM_STRAINS_MOST,
         'droneShiftMs' => HBHUB_FARM_DRONE_SHIFT_MS,
         'droneCharge' => HBHUB_FARM_DRONE_CHARGE,
@@ -1297,9 +1311,13 @@ function hbHubFarmSow(array &$state, int $i, string $id): void
     ['crop' => $crop, 'genes' => $genes] = hbHubFarmSeedOf($state, $id);
     $luck = $state['sown'];
     $state['seeds'][$id]--;
-    $state['tiles'][$i]['dna'] = $genes === null ? null : ['genes' => $genes, 'fails' => null, 'failsAt' => 0, 'failed' => null];
+    $state['tiles'][$i]['dna'] = $genes === null ? null : ['genes' => $genes, 'fails' => null, 'failsAt' => 0, 'failed' => null, 'titan' => false];
     hbHubFarmSetCrop($state, $i, $crop, HBHUB_FARM_CROPS[$crop]['times'] ?? 0);
-    if ($genes === null || hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_FAILS, 100) >= hbHubFarmStrainRisk($genes)) {
+    if ($genes === null) {
+        return;
+    }
+    if (hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_FAILS, 100) >= hbHubFarmStrainRisk($genes)) {
+        $state['tiles'][$i]['dna']['titan'] = hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_TITAN, 100) < hbHubFarmGene($state['tiles'][$i], 'titan');
         return;
     }
     [$least, $most] = HBHUB_FARM_FAIL_WHEN;
@@ -1486,7 +1504,7 @@ function hbHubFarmSettleAll(array &$state): void
 
 /**
  * A new crop on the tile, or none. A crop rolls for its weeds. One that grows back keeps its genes and how it failed, but
- * hasn't got anything to fail with any more. hbHubFarmSow() is what plants a seed.
+ * hasn't got anything to fail with any more, and isn't a giant. hbHubFarmSow() is what plants a seed.
  */
 function hbHubFarmSetCrop(array &$state, int $i, ?string $crop, int $left): void
 {
@@ -1494,6 +1512,7 @@ function hbHubFarmSetCrop(array &$state, int $i, ?string $crop, int $left): void
         + $state['tiles'][$i];
     if ($state['tiles'][$i]['dna'] !== null) {
         $state['tiles'][$i]['dna']['fails'] = null;
+        $state['tiles'][$i]['dna']['titan'] = false;
     }
     if ($crop === null) {
         $state['tiles'][$i]['dna'] = null;
@@ -2021,11 +2040,14 @@ function hbHubFarmFlew(array &$state, array $from, array $to): void
 }
 
 /**
- * Whether tile $i is part of a giant pumpkin, too big for a crow. $look: ['of' => hbHubFarmGiants()] once it's needed,
- * kept for the next tile.
+ * Whether what's on tile $i is too big for a crow: a giant of Giant Growth, or part of a giant pumpkin. $look: ['of' =>
+ * hbHubFarmGiants()] once it's needed, kept for the next tile.
  */
 function hbHubFarmInGiant(array $state, int $i, array &$look = []): bool
 {
+    if ($state['tiles'][$i]['dna']['titan'] ?? false) {
+        return true;
+    }
     if (!isset(HBHUB_FARM_CROPS[$state['tiles'][$i]['crop']]['giant'])) {
         return false;
     }
@@ -2759,14 +2781,17 @@ function hbHubFarmCanStore(array $state, string $crop, ?bool $room = null): bool
 /**
  * Takes the crop on ripe tile $i into the contract, as far as that needs it, and the rest into the silo, and gives back
  * how many it gave. $times: how many times as many it gives (a giant pumpkin's tiles), before its genes add to it (see
- * "The DNA Lab"), and being stunted and the weeds take their part. The combo is the player's, so it's in hbHubFarmMoveHarvest().
+ * "The DNA Lab"), and being stunted and the weeds take their part. A giant of Giant Growth has its own bonus instead of $times.
+ * The combo is the player's, so it's in hbHubFarmMoveHarvest().
  */
 function hbHubFarmReap(array &$state, int $i, int $times = 1): int
 {
     $id = $state['tiles'][$i]['crop'];
     [$least, $most] = HBHUB_FARM_CROPS[$id]['count'];
-    $count = ($least + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_COUNT, $most - $least + 1) + hbHubFarmFed($state['tiles'][$i], 'more')) * $times;
-    $count = intdiv($count * (100 + hbHubFarmGene($state['tiles'][$i], 'yield')) + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_YIELD, 100), 100);
+    $isTitan = $state['tiles'][$i]['dna']['titan'] ?? false;
+    $count = ($least + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_COUNT, $most - $least + 1) + hbHubFarmFed($state['tiles'][$i], 'more')) * ($isTitan ? 1 : $times);
+    $percent = ($isTitan ? HBHUB_FARM_TITAN_HARVEST : 100) + hbHubFarmGene($state['tiles'][$i], 'yield');
+    $count = intdiv($count * $percent + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_YIELD, 100), 100);
     if (($state['tiles'][$i]['dna']['failed'] ?? null) === 'stunted') {
         $count = intdiv($count * HBHUB_FARM_STUNTED_HARVEST + hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_STUNTED, 1000), 1000);
     }
@@ -2776,6 +2801,7 @@ function hbHubFarmReap(array &$state, int $i, int $times = 1): int
     $isTasty = hbHubFarmFed($state['tiles'][$i], 'tasty') > 0
         || hbHubFarmRoll($state['seed'], $state['harvests'], HBHUB_FARM_SALT_TASTE, 100) < hbHubFarmGene($state['tiles'][$i], 'taste');
     $state['harvests']++;
+    $state['titans'] += $isTitan ? 1 : 0;
     $state['picked'][$id] = ($state['picked'][$id] ?? 0) + $count;
     $state['silo'][$id] = ($state['silo'][$id] ?? 0) + $count; // the last harvest always fits, also when it's a bit more than there's room for
     $hasResidue = $state['tiles'][$i]['residue'];
@@ -4138,7 +4164,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [], 'poor' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
-        'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'sown' => 0,
+        'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'titans' => 0, 'sown' => 0,
         'growthUntil' => 0, 'priceUntil' => 0, 'weatherAt' => 0, 'sunUntil' => 0,
         'crow' => null, 'crowAt' => 0, 'crows' => 0, 'shooed' => 0, 'scared' => 0, 'pecked' => 0,
         'sickAt' => 0, 'sickRolls' => 0, 'sickened' => 0,
@@ -4439,6 +4465,11 @@ function hbHubFarmNormalize(array $saved): array
     }
     $tile = hbHubFarmNewTile();
     $state['tiles'] = array_map(static fn (?array $one): ?array => $one === null ? null : array_intersect_key($one, $tile) + $tile, $state['tiles']);
+    foreach ($state['tiles'] as $i => $one) {
+        if (($one['dna'] ?? null) !== null) {
+            $state['tiles'][$i]['dna'] += ['titan' => false]; // planted before there was a gene for it
+        }
+    }
     hbHubFarmOpenTiles($state); // a patch that got bigger
     if ($state['contract'] !== null) {
         hbHubFarmFillContract($state); // from before the crops went in by themselves

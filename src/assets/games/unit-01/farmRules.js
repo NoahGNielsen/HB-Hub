@@ -19,10 +19,11 @@
 //   the kinds of drones that don't work there, [] for none (see "The drone plan"), and weeds and weedsAt whether
 //   and when weeds come up around the crop (see "Weeds"), sick whether it's sick and dying until when Purge
 //   Powder is killing what's there, or 0, residue whether there's powder left in the soil for the next crop (see "Sickness"), and dna what the DNA
-//   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed} (see "The DNA Lab"). giantSprinkler is 0,
+//   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed, titan} (see "The DNA Lab"). giantSprinkler is 0,
 //   or which of the giant sprinkler's four tiles it is (see under())
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
-//   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. sown: how
+//   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. titans: how
+//   many giants of Giant Growth were harvested. sown: how
 //   many crops have started growing, which the weeds' luck is worked out from
 // - growthUntil, priceUntil: the golden crops' two boosts
 // - crow: {tile, until} or null. crowAt: when the next one is due. crows: how many have come, which their luck is worked
@@ -104,6 +105,7 @@
     const SALT_STUNTED = 34;
     const SALT_TASTE = 35;
     const SALT_CROW_GENE = 36;
+    const SALT_TITAN = 37;
     const SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild (HBHUB_FARM_SURE_WEEDS)
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
@@ -246,6 +248,12 @@
         // - stunted: it grows on, but gives stuntedHarvest thousandths of the harvest, also when it grows back.
         // - wild: weeds come up around it and the crops on the 8 tiles around it, at once and whatever their luck was.
         // - sick: the tile gets sick, and that spreads (see "Sickness"). One that resists it wilts instead.
+        //
+        // A seed that doesn't fail can grow into a giant with Giant Growth, which is drawn when it's planted too: tile.dna.titan
+        // ("giant" is the pumpkins' 3x3, see "Giant pumpkins", and has nothing to do with it). It stands on its one tile and
+        // gives titanHarvest percent of a plain harvest, and Big Harvest's percent is added to that. In a giant pumpkin
+        // it gives that instead of what the others give extra, not both. It's too big for a crow (inGiant()), and one that
+        // grows back is only a giant the first time (setCrop()).
 
         /** What the genes of the crop on that tile give of that kind: its level times what each gives, 0 for a plain crop. */
         const gene = (tile, id) => (tile.dna?.genes[id] ?? 0) * GENES[id].gives;
@@ -307,9 +315,13 @@
             const tile = s.tiles[i];
             const luck = s.sown;
             s.seeds[id]--;
-            tile.dna = genes ? { genes: { ...genes }, fails: null, failsAt: 0, failed: null } : null;
+            tile.dna = genes ? { genes: { ...genes }, fails: null, failsAt: 0, failed: null, titan: false } : null;
             setCrop(s, i, crop, CROPS[crop].times ?? 0);
-            if (!genes || roll(s.seed, luck, SALT_FAILS, 100) >= strainRisk(genes)) return;
+            if (!genes) return;
+            if (roll(s.seed, luck, SALT_FAILS, 100) >= strainRisk(genes)) {
+                tile.dna.titan = roll(s.seed, luck, SALT_TITAN, 100) < gene(tile, 'titan');
+                return;
+            }
             const [least, most] = CONFIG.failWhen;
             let kind = roll(s.seed, luck, SALT_FAIL_KIND, 100);
             tile.dna.fails = Object.keys(CONFIG.failKinds).find((one) => (kind -= CONFIG.failKinds[one]) < 0);
@@ -420,7 +432,7 @@
          */
         function setCrop(s, i, crop, left) {
             Object.assign(s.tiles[i], { crop, left, grown: 0, at: s.time, weeds: NO_WEEDS, weedsAt: 0, dying: 0 });
-            if (s.tiles[i].dna) s.tiles[i].dna.fails = null;
+            if (s.tiles[i].dna) Object.assign(s.tiles[i].dna, { fails: null, titan: false });
             if (crop === null) s.tiles[i].dna = null;
             if (crop === null) return;
             s.tiles[i].weeds = roll(s.seed, s.sown, SALT_WEEDS, 100);
@@ -728,7 +740,8 @@
         // advance() does at that time, as it changes the tile): it's gone as if it was harvested, but nothing goes in the
         // silo. If the crop has been harvested or dug up before that, the crow only flies off (hasCrow() is false then). The
         // next one is due crowWait after that, whichever way it left. A giant pumpkin is too big for a crow: none land on
-        // one, and one sitting on a pumpkin that has become part of a giant since only flies off too (inGiant()).
+        // one, and one sitting on a pumpkin that has become part of a giant since only flies off too (inGiant()). A giant of
+        // Giant Growth is too big for them as well.
         //
         // Three things keep crows away, and each time the next one is due crowWait later, as after any other:
         // - A scarecrow: of the crows that would land on a tile up to scarecrowRange tiles from one (isGuarded()),
@@ -747,7 +760,7 @@
         }
 
         /** Whether tile i is part of a giant pumpkin. look: {of}, giants() once it's needed, kept for the next tile. */
-        const inGiant = (s, i, look = {}) => Boolean(CROPS[s.tiles[i].crop].giant) && (look.of ??= giants(s))[i] !== -1;
+        const inGiant = (s, i, look = {}) => Boolean(s.tiles[i].dna?.titan) || (Boolean(CROPS[s.tiles[i].crop].giant) && (look.of ??= giants(s))[i] !== -1);
 
         /** Lands a crow on a ripe tile when one is due by that time. Nothing ripe then means the first one to get ripe. */
         function crowBy(s, time) {
@@ -1376,12 +1389,15 @@
             const tile = s.tiles[i];
             const id = tile.crop;
             const { count: [least, most] } = CROPS[id];
-            let count = (least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more')) * times;
-            count = Math.floor((count * (100 + gene(tile, 'yield')) + roll(s.seed, s.harvests, SALT_YIELD, 100)) / 100);
+            const isTitan = Boolean(tile.dna?.titan);
+            let count = (least + roll(s.seed, s.harvests, SALT_COUNT, most - least + 1) + fed(tile, 'more')) * (isTitan ? 1 : times);
+            const percent = (isTitan ? CONFIG.titanHarvest : 100) + gene(tile, 'yield');
+            count = Math.floor((count * percent + roll(s.seed, s.harvests, SALT_YIELD, 100)) / 100);
             if (tile.dna?.failed === 'stunted') count = Math.floor((count * CONFIG.stuntedHarvest + roll(s.seed, s.harvests, SALT_STUNTED, 1000)) / 1000);
             const isTasty = fed(tile, 'tasty') > 0 || roll(s.seed, s.harvests, SALT_TASTE, 100) < gene(tile, 'taste');
             if (hasWeeds(s, i, s.time)) count = Math.floor((count * CONFIG.weedyHarvest + roll(s.seed, s.harvests, SALT_WEEDY_HARVEST, 1000)) / 1000);
             s.harvests++;
+            s.titans += isTitan ? 1 : 0;
             s.picked[id] = (s.picked[id] ?? 0) + count;
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
             if (isTasty && !tile.residue) s.tasty[id] = tasty(s, id) + count;
@@ -1839,6 +1855,7 @@
                 if (!canStore(s, id)) return golden ? { golden } : no('siloFull');
 
                 const weedy = (giant ?? [i]).some((n) => hasWeeds(s, n, s.time));
+                const titans = (giant ?? [i]).filter((n) => s.tiles[n].dna?.titan); // the giants of Giant Growth
                 const { tiles, count } = gather(s, i);
                 s.combo.count = s.time < s.combo.until ? s.combo.count + 1 : 0;
                 s.combo.until = s.time + CONFIG.comboMs;
@@ -1847,7 +1864,7 @@
                 const coins = Math.floor(owed / 100);
                 s.rest = owed % 100;
                 earn(s, coins);
-                return { crop: id, count, percent, coins, golden, weedy, again: tile.crop !== null, tiles, giant: giant !== null };
+                return { crop: id, count, percent, coins, golden, weedy, again: tile.crop !== null, tiles, giant: giant !== null, titans };
             },
 
             // ["d", tile]: dig up the crop, or take the sprinkler or scarecrow back to put somewhere else (it goes in the barn, also a full
@@ -2226,7 +2243,7 @@
                 bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {}, poor: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
-                golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
+                golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, titans: 0, sown: 0,
                 growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
                 crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
                 sickAt: 0, sickRolls: 0, sickened: 0,

@@ -1598,6 +1598,7 @@
 .farm-lab [data-key="weeds"] { --farm-gene: #2fc4a0; }
 .farm-lab [data-key="crows"] { --farm-gene: #b48ae6; }
 .farm-lab [data-key="taste"] { --farm-gene: #ff5f57; }
+.farm-lab [data-key="titan"] { --farm-gene: #ff9a3d; }
 .farm-lab [data-key="stable"] { --farm-gene: #d8a56c; }
 
 /* The glass tube over the top of the panel, between two caps in the lab building's white and orange, which stick out as the awning does */

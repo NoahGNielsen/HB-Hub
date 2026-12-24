@@ -134,6 +134,8 @@
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
     const GIANT_BOX = { left: -130, top: -110, width: 260, height: 175 }; // and a giant pumpkin's, around the middle of its 3x3
+    const TITAN_BOX = { left: -76, top: -142, width: 152, height: 172 }; // and that of a giant of Giant Growth, around its tile's middle
+    const TITAN_SIZE = [1.7, 2.2, 2.7, 3.1]; // how many times as big as the others its one plant is, by stage, so it outgrows them more and more
     const RIG_BOX = { left: -72, top: -112, width: 156, height: 150 }; // and a giant sprinkler's, around the middle of its 2x2
     // A giant sprinkler: how high up its tank starts and ends and half its width, how high up its arms turn and how long
     // they are, how far out its water lands, how long it takes to turn 1 radian, the water to land, and how many drops are in
@@ -427,14 +429,19 @@
         },
     };
 
+    /** The colours a crop is drawn with (see PLANTS), or a golden one. */
+    function plantColours(crop, golden) {
+        const [fruit, fruitDark] = golden ? [COLOURS.golden, COLOURS.goldenDark] : FRUIT[crop];
+        const { leaf, leafDark, leafLight, stem, old, goldenLeaf } = COLOURS;
+        return golden
+            ? { fruit, fruitDark, leaf: goldenLeaf, leafDark: fruitDark, leafLight: COLOURS.sparkle, stem: fruitDark, old: goldenLeaf }
+            : { fruit, fruitDark, leaf, leafDark, leafLight, stem, old };
+    }
+
     /** Draws a tile's worth of that crop around 0, 0. variant 0 or 1: the plants stand a bit differently. */
     function paintCrop(ctx, crop, stage, golden, variant) {
         const p = pen(ctx);
-        const [fruit, fruitDark] = golden ? [COLOURS.golden, COLOURS.goldenDark] : FRUIT[crop];
-        const { leaf, leafDark, leafLight, stem, old, goldenLeaf } = COLOURS;
-        const colours = golden
-            ? { fruit, fruitDark, leaf: goldenLeaf, leafDark: fruitDark, leafLight: COLOURS.sparkle, stem: fruitDark, old: goldenLeaf }
-            : { fruit, fruitDark, leaf, leafDark, leafLight, stem, old };
+        const colours = plantColours(crop, golden);
         const spots = ONE_PLANT.includes(crop) ? [[0, 3]] : SPOTS;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -449,6 +456,24 @@
             ctx.restore();
         });
     }
+
+    /** A giant of Giant Growth around 0, 0, the middle of its one tile: a single plant, far over the others, in soil it has pushed up. */
+    function paintTitan(ctx, crop, stage, golden, variant) {
+        const p = pen(ctx);
+        const size = TITAN_SIZE[stage] * (ONE_PLANT.includes(crop) ? 0.62 : 1); // those are big already
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        p.blob(0, 8, 14 + stage * 7, 6 + stage * 3, COLOURS.shadow);
+        for (const [x, y, wide] of [[-13, 6, 8], [13, 7, 9], [0, 11, 11]]) p.blob(x, y, wide, wide * 0.5, x ? COLOURS.dryRow : COLOURS.dry);
+        ctx.save();
+        ctx.translate(0, 8);
+        ctx.scale(variant ? -size : size, size);
+        (PLANTS[crop] ?? plainPlant)(p, stage, plantColours(crop, golden));
+        ctx.restore();
+    }
+
+    /** What's painted for the crop on a tile, and what that covers: a tile's worth of it, or one giant of Giant Growth. */
+    const plantsOn = (tile) => (tile.dna?.titan ? [paintTitan, TITAN_BOX, ' titan'] : [paintCrop, BOX, '']);
 
     /** A giant pumpkin around 0, 0, the middle of its 3x3, on a vine over the nine tiles (see "Giant pumpkins" in farmRules.js). */
     function paintGiant(ctx, golden) {
@@ -1561,12 +1586,13 @@
             }
             fillDiamond(x, y, 0.94, COLOURS.sick, 0.3 + 0.15 * pulse);
             const stage = tile.crop === null ? -1 : Math.min(STAGES, Math.floor(tile.grown / R.needs(tile) * STAGES));
-            const picture = pictureOf(`sick ${tile.crop} ${stage} ${i % 2}`, BOX, (brush) => {
+            const [paint, box, size] = plantsOn(tile);
+            const picture = pictureOf(`sick ${tile.crop} ${stage} ${i % 2}${size}`, box, (brush) => {
                 if (tile.crop !== null) {
-                    paintCrop(brush, tile.crop, stage, false, i % 2);
+                    paint(brush, tile.crop, stage, false, i % 2);
                     brush.globalCompositeOperation = 'source-atop'; // only on the crop itself
                     brush.fillStyle = COLOURS.sickTint;
-                    brush.fillRect(BOX.left, BOX.top, BOX.width, BOX.height);
+                    brush.fillRect(box.left, box.top, box.width, box.height);
                     brush.globalCompositeOperation = 'source-over';
                 }
                 const b = pen(brush);
@@ -1575,7 +1601,7 @@
                     b.blob(dx - size * 0.2, dy - size * 0.2, size * 0.55, size * 0.4, COLOURS.sickLight);
                 }
             });
-            copyPicture(ctx, lens, picture, BOX, x, y);
+            copyPicture(ctx, lens, picture, box, x, y);
             if (still) return;
             for (let n = 0; n < 5; n++) {
                 const part = (now / 2600 + n / 5 + i * 0.13) % 1;
@@ -1619,10 +1645,11 @@
             }
             const grown = tile.grown / R.needs(tile);
             const stage = grown >= 1 ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES) + 1); // big enough to see that it's hanging
-            const picture = pictureOf(`wilted ${part} ${tile.crop} ${stage} ${i % 2}${tile.dna ? ' modified' : ''}`, BOX, (brush) => {
+            const [paint, box, size] = plantsOn(tile);
+            const picture = pictureOf(`wilted ${part} ${tile.crop} ${stage} ${i % 2}${tile.dna ? ' modified' : ''}${size}`, box, (brush) => {
                 brush.save();
                 brush.transform(1, 0, -0.45 * part, 1 - 0.38 * part, 0, 4 * part); // leaning over and lower
-                paintCrop(brush, tile.crop, stage, false, i % 2);
+                paint(brush, tile.crop, stage, false, i % 2);
                 brush.restore();
                 brush.globalCompositeOperation = 'source-atop'; // only on the crop itself
                 brush.fillStyle = COLOURS.wiltedTint;
@@ -1632,7 +1659,7 @@
                 brush.globalCompositeOperation = 'source-over';
                 if (tile.dna) paintLabel(brush);
             });
-            copyPicture(ctx, lens, picture, BOX, x, y);
+            copyPicture(ctx, lens, picture, box, x, y);
         }
 
         /** The label on a stick at the front of a modified crop's tile, so it can be told from a plain one. */
@@ -1656,6 +1683,7 @@
                 }
             }
             const golden = s.golden?.tile === i;
+            const isTitan = Boolean(tile.dna?.titan);
             const grown = corner === -1 ? R.grownAt(s, i, now) / R.needs(tile) : giantParts[corner];
             const ripe = grown >= 1;
             const pulse = still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120);
@@ -1666,7 +1694,7 @@
                     return;
                 }
                 fillDiamond(x, y, 0.4 + 0.4 * grown, ripe ? COLOURS.leafLight : COLOURS.leafDark);
-                if (ripe) fillDiamond(x, y, 0.56, FRUIT[tile.crop][0]);
+                if (ripe) fillDiamond(x, y, isTitan ? 1.05 : 0.56, FRUIT[tile.crop][0]); // a giant covers its tile, and a bit more
                 if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
                 return;
             }
@@ -1682,17 +1710,21 @@
             const bob = ripe && !still ? Math.abs(Math.sin(now / 320 + i)) * 2 : 0;
             const stage = ripe ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES));
             const isStunted = tile.dna?.failed === 'stunted'; // half as many, so it's drawn smaller
-            const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}${tile.dna ? ' modified' : ''}${isStunted ? ' stunted' : ''}`, BOX, (brush) => {
+            const [paint, box, size] = plantsOn(tile);
+            const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}${tile.dna ? ' modified' : ''}${isStunted ? ' stunted' : ''}${size}`, box, (brush) => {
                 brush.save();
                 if (isStunted) brush.scale(0.6, 0.6);
-                paintCrop(brush, tile.crop, stage, golden, i % 2);
+                paint(brush, tile.crop, stage, golden, i % 2);
                 brush.restore();
                 if (tile.dna) paintLabel(brush);
             });
-            copyPicture(ctx, lens, picture, BOX, x, y - bob);
+            copyPicture(ctx, lens, picture, box, x, y - bob);
             if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
             if (golden) {
                 drawBar(x, y + 15, (s.golden.until - now) / CONFIG.goldenMs, COLOURS.golden);
+            } else if (ripe && isTitan) {
+                const twinkle = (n) => (still ? 0 : 2.5 * Math.sin(now / 240 + i + n * 2));
+                stars.push([x + 30, y - 62, 6.5 + twinkle(0)], [x - 32, y - 40, 5.5 + twinkle(1)], [x + 20, y - 18, 4.5 + twinkle(2)]);
             } else if (ripe) {
                 stars.push([x + 25, y - 22, still ? 6 : 4.5 + 3 * Math.sin(now / 240 + i * 2)], [x - 23, y - 12, still ? 4 : 3 + 2 * Math.sin(now / 240 + i * 2 + 2)]);
             } else if (bars) {
@@ -2250,6 +2282,7 @@
 
         let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, low (how far it has sunk down, 0 to 1), flight, landed, inside}, flight: {next, x, y, at}, the job it flew out for last, from where and when; null until the first draw
         let flown = 0; // when they last moved
+        let titans = new Set(); // the tiles with a giant of Giant Growth in the last picture, to tell when a drone has harvested one
 
         /** Where the drone with that number hovers over tile i, on the ground: a bit apart from the others, so a few on one tile can be told apart. */
         function hoverOver(i, no) {
@@ -2306,6 +2339,9 @@
                             if (i !== -1) burst(i, 'fertiliser', CONFIG.purge);
                         }
                     }
+                } else if (drone.job === 'h' && titans.has(drone.tile)) {
+                    float(drone.tile, 'Giant!', true);
+                    burst(drone.tile, 'gold');
                 } else burst(drone.tile, kind, kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? plainCrop(s, R.cropFor(tile)));
             });
         }
@@ -2919,6 +2955,7 @@
 
             const [cols, rows] = R.size(s);
             flyDrones(s, now, still);
+            titans = new Set();
             drawSiloLevels(s);
             driveTrucks(s, now, still, covered);
             if (plan) { // without the drones and the android, as they'd be in the way
@@ -2960,6 +2997,7 @@
                     const i = (depth - col) * STRIDE + col;
                     const [x, y] = place(col, depth - col);
                     const isGiant = s.tiles[i].giantSprinkler === 2;
+                    if (s.tiles[i].dna?.titan) titans.add(i);
                     if (!isSeen(x, y) && !isGiant) continue; // the giant sprinkler's water can be in the picture when it isn't itself
                     if (s.tiles[i].sprinkler) drawSprinkler(x, y, now, still);
                     else if (isGiant) { // from its top right tile, which is as far back as its middle

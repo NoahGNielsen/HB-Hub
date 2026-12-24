@@ -275,9 +275,16 @@
         } else if (result.giant) { // all nine of it
             scene.float(result.tiles[4], `Giant! +${result.count}`, true, result.coins);
             for (const n of result.tiles) scene.burst(n, 'fruit', result.crop);
+        } else if (result.titans.length) { // of Giant Growth
+            scene.float(tile, `Giant! +${result.count}`, true, result.coins);
+            for (const kind of ['fruit', 'gold', 'fruit']) scene.burst(tile, kind, result.crop);
         } else {
             scene.float(tile, `+${result.count}`, false, result.coins); // the coins are the combo's
             scene.burst(tile, 'fruit', result.crop);
+        }
+        if (result.titans.length && !result.giant && !settings.seen.includes('titan')) {
+            toast(`Your first giant! Some seeds with ${GENES.titan.name} grow into one, and it gives ${CONFIG.titanHarvest / 100} times the harvest.`);
+            see('titan');
         }
         if (result.giant && !settings.seen.includes('giant')) {
             const name = CROPS[result.crop].name.toLowerCase();
@@ -338,7 +345,8 @@
             return `${what}. It can't be harvested, so dig it up with the shovel, or let a Tiller Drone do it.`;
         }
         const isWet = R.isWet(state, tile, now);
-        const modified = dna ? ` Modified: ${genesText(dna.genes)}.${dna.failed === 'stunted' ? ' It failed and is stunted, so it only gives half the harvest.' : ''}` : '';
+        const huge = dna?.titan ? ` It's a giant: it gives ${CONFIG.titanHarvest / 100} times as many, and it's too big for the crows.` : '';
+        const modified = dna ? `${huge} Modified: ${genesText(dna.genes)}.${dna.failed === 'stunted' ? ' It failed and is stunted, so it only gives half the harvest.' : ''}` : '';
         const left = residue ? ` There is Purge Powder left in the soil: ${crop === null ? 'the next crop' : 'this crop'} ${slower}.` : '';
         const added = (fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '') + modified + left;
         if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : `Grass. It can be tilled.${left}`;
@@ -1624,8 +1632,11 @@
         plus.disabled = !isFit || level >= researched || points > left;
     }
 
+    /** How many percent of a strain's seeds grow into giants: those that fail never do. */
+    const giantsIn = (genes) => Math.round((genes.titan ?? 0) * GENES.titan.gives * (100 - R.strainRisk(genes)) / 100);
+
     /** "35% wilt, 30% ..." is in the page's own text (index.php); this is a strain's own line. */
-    const strainText = (id, { crop, genes }) => `Ripe in ${duration(growTime(id))}, sells for ${sellsFor(crop, clock())} coins. ${R.strainRisk(genes)}% of the seeds fail`;
+    const strainText = (id, { crop, genes }) => `Ripe in ${duration(growTime(id))}, sells for ${sellsFor(crop, clock())} coins. ${R.strainRisk(genes)}% of the seeds fail${genes.titan ? `, and ${giantsIn(genes)}% grow into giants` : ''}`;
 
     function research(id) {
         const result = act('research', id);
@@ -1764,7 +1775,7 @@
 
         put('lab-points', `${points} / ${plural(CONFIG.genePoints, 'point')}`);
         find('lab-points-fill').style.width = `${points / CONFIG.genePoints * 100}%`;
-        put('lab-risk', points ? `${R.strainRisk(genes)}% fail` : 'No risk');
+        put('lab-risk', points ? `${R.strainRisk(genes)}% fail${genes.titan ? `, ${giantsIn(genes)}% giants` : ''}` : 'No risk');
         const price = R.strainPrice(draft.crop, genes);
         put('lab-price', price ? `${plural(price, 'coin')} a seed` : 'Free seeds');
         put('lab-cost', points ? `${plural(R.makeCost(genes), 'coin')} and ${duration(R.makeMs(genes))} to make` : '');
@@ -3793,6 +3804,7 @@
         const lab = R.has(state, 'lab') ? [
             ['Gene levels researched', number(R.sumOf(state.researched))], ['Strains made', number(state.strainsMade)], ['Modified crops that wilted', number(wilted)], ['Modified crops stunted', number(stunted)],
             ['Modified crops that ran wild', number(wild)], ['Modified crops that got sick', number(sick)],
+            ...(R.researched(state, 'titan') ? [['Giants harvested', number(state.titans)]] : []),
         ] : [];
         const contracted = state.contracted;
         const contracts = R.has(state, 'truck') ? [
