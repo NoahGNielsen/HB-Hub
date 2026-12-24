@@ -2571,9 +2571,12 @@
     }
 
     // ----- The weather (see "Weather" in farmRules.js): the corner of the picture says what it is now, for how long, and
-    // when the next CONFIG.forecastMs change it, and a toast says what it does when it turns to sun, rain or drought
+    // when the next CONFIG.forecastMs change it, and a toast says what it does when it turns to sun, rain or drought.
+    // Day and night are in it too, as sunrise and sunset change the weather, and its tooltip says when the next one is
 
     const WEATHER = CONFIG.weather;
+
+    const isPlainWeather = (kind) => WEATHER[kind].text === WEATHER.clear.text; // it does nothing: cloudy, and a dry night
 
     const SPELL_MOST = 86400000; // how far forecast() looks for the end of a spell: never that far, but then it can't go on for ever
 
@@ -2600,11 +2603,13 @@
         const [now, ...later] = forecast(time);
         const { name, text } = WEATHER[now.kind];
         const head = find('weather-now');
-        if (head.dataset.shows !== now.kind) {
-            head.dataset.shows = now.kind;
+        const turn = R.sunTurn(time);
+        if (head.dataset.shows !== `${now.kind} ${turn}`) {
+            head.dataset.shows = `${now.kind} ${turn}`;
+            const sun = `the sun ${R.isDay(time) ? 'sets' : 'rises'} at ${CLOCK.format(turn)}`;
             // what it does is the tooltip (the pill takes the mouse for it, farm.css), and read out to screen readers
-            head.replaceChildren(icon(now.kind), make('span', name), make('span', `: ${text.toLowerCase()}, `, 'games-visually-hidden'), make('span', '', 'farm-weather-left'));
-            head.title = text;
+            head.replaceChildren(icon(now.kind), make('span', name), make('span', `: ${text.toLowerCase()}, `, 'games-visually-hidden'), make('span', '', 'farm-weather-left'), make('span', `, ${sun}`, 'games-visually-hidden'));
+            head.title = `${text}, and ${sun}`;
         }
         const left = head.querySelector('.farm-weather-left');
         const leftText = `for ${minutesLeft(now.until - time)}`; // "for", as the boosts beside it
@@ -2615,7 +2620,7 @@
             item.append(icon(kind), make('span', `${WEATHER[kind].name} from `, 'games-visually-hidden'), CLOCK.format(at));
             return item;
         });
-        if (shownWeather !== null && shownWeather !== now.kind && now.kind !== 'clear') toast(`${name}: ${text.toLowerCase()} until ${CLOCK.format(now.until)}.`);
+        if (shownWeather !== null && shownWeather !== now.kind && !isPlainWeather(now.kind)) toast(`${name}: ${text.toLowerCase()} until ${CLOCK.format(now.until)}.`);
         shownWeather = now.kind;
     }
 

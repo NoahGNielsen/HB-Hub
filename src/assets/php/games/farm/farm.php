@@ -500,11 +500,15 @@ const HBHUB_FARM_WATER_MS = 60000; // how long watered soil stays wet
 // farmScene.js. The chances follow the draft (docs/plans/farming-game.md, "Events and weather": rain a few times a day, sun
 // often, drought sometimes), and the sun is +50% instead of its +25%, as growing is in whole numbers. The rest are my
 // first picks, not tuned with the sim.
+// atNight: what it is instead while the sun is down (see HBHUB_FARM_SUN), so there's no sun or drought then, and a sunny
+// evening goes on as a clear night. Rain is the same day and night. The night's own kinds are never drawn, so their chance is 0.
 const HBHUB_FARM_WEATHER = [
-    'clear' => ['name' => 'Cloudy', 'text' => 'The crops grow as usual', 'chance' => 55],
-    'sun' => ['name' => 'Sunny', 'text' => 'The crops grow 50% faster', 'chance' => 25],
+    'clear' => ['name' => 'Cloudy', 'text' => 'The crops grow as usual', 'chance' => 55, 'atNight' => 'cloudyNight'],
+    'sun' => ['name' => 'Sunny', 'text' => 'The crops grow 50% faster', 'chance' => 25, 'atNight' => 'clearNight'],
     'rain' => ['name' => 'Rain', 'text' => 'Every tile is watered', 'chance' => 10],
-    'drought' => ['name' => 'Drought', 'text' => 'Watered soil dries twice as fast', 'chance' => 10],
+    'drought' => ['name' => 'Drought', 'text' => 'Watered soil dries twice as fast', 'chance' => 10, 'atNight' => 'clearNight'],
+    'cloudyNight' => ['name' => 'Cloudy night', 'text' => 'The crops grow as usual', 'chance' => 0],
+    'clearNight' => ['name' => 'Clear night', 'text' => 'The crops grow as usual', 'chance' => 0],
 ];
 const HBHUB_FARM_WEATHER_MS = 1800000;
 const HBHUB_FARM_WEATHER_STAY = 50;
@@ -513,6 +517,17 @@ const HBHUB_FARM_WEATHER_SEED = 1;
 const HBHUB_FARM_WEATHER_AWAY_MS = 43200000;
 const HBHUB_FARM_FORECAST_MS = 14400000; // only for the page
 const HBHUB_FARM_DROUGHT_DRY = 2;
+
+// Day and night, the same for everyone: the real sunrise and sunset in Denmark (Odense, in the middle of it), in minutes after
+// midnight UTC, so summer time makes no difference. The year (YEAR_MS, the real one's length, counted from 1 January 1970)
+// is cut into as many equal parts as there are rows, each row is the start of one, and the days between are worked out from
+// the two around them (hbHubFarmSunTimes()). That's within 3 minutes of the real ones. Made with PHP's date_sun_info().
+const HBHUB_FARM_SUN = [
+    [466, 897], [456, 920], [433, 950], [402, 983], [366, 1015], [327, 1046], [288, 1076], [250, 1106],
+    [214, 1136], [185, 1165], [164, 1189], [156, 1203], [162, 1203], [180, 1189], [206, 1164], [234, 1131],
+    [263, 1094], [292, 1054], [321, 1015], [351, 977], [382, 942], [414, 913], [441, 893], [460, 888],
+];
+const HBHUB_FARM_YEAR_MS = 31556952000;
 const HBHUB_FARM_SUN_SPEED = 1;
 
 // Weeds (see "Weeds" in farmRules.js): the chance in percent that they come up around a crop, [without fertiliser on its
@@ -831,6 +846,8 @@ function hbHubFarmConfig(): array
         'weatherAwayMs' => HBHUB_FARM_WEATHER_AWAY_MS,
         'forecastMs' => HBHUB_FARM_FORECAST_MS,
         'droughtDry' => HBHUB_FARM_DROUGHT_DRY,
+        'sun' => HBHUB_FARM_SUN,
+        'yearMs' => HBHUB_FARM_YEAR_MS,
         'sunSpeed' => HBHUB_FARM_SUN_SPEED,
         'weeds' => HBHUB_FARM_WEEDS,
         'weedsAfter' => HBHUB_FARM_WEEDS_AFTER,
@@ -1665,11 +1682,43 @@ function hbHubFarmIsReady(array $state, int $i, int $at): bool
     return true;
 }
 
-// ----- Weather (see "Weather" in farmRules.js)
+// ----- Day and night, and the weather (see "Weather" in farmRules.js)
+
+/**
+ * When the sun comes up and goes down on the day (in UTC) of that time: [rise, set], both on whole minutes.
+ */
+function hbHubFarmSunTimes(int $at): array
+{
+    $day = intdiv($at, HBHUB_FARM_DAY_MS) * HBHUB_FARM_DAY_MS;
+    $rows = count(HBHUB_FARM_SUN);
+    $part = intdiv(HBHUB_FARM_YEAR_MS, $rows);
+    $into = ($day + HBHUB_FARM_DAY_MS / 2) % HBHUB_FARM_YEAR_MS; // at noon
+    $row = intdiv($into, $part);
+    $into %= $part;
+    return array_map(static fn (int $from, int $to): int => $day + 60000 * intdiv($from * ($part - $into) + $to * $into, $part), HBHUB_FARM_SUN[$row], HBHUB_FARM_SUN[($row + 1) % $rows]);
+}
+
+/**
+ * Whether the sun is up at that time.
+ */
+function hbHubFarmIsDay(int $at): bool
+{
+    [$rise, $set] = hbHubFarmSunTimes($at);
+    return $at >= $rise && $at < $set;
+}
+
+/**
+ * When the sun comes up or goes down next after that time.
+ */
+function hbHubFarmSunTurn(int $at): int
+{
+    [$rise, $set] = hbHubFarmSunTimes($at);
+    return $at < $rise ? $rise : ($at < $set ? $set : hbHubFarmSunTimes($at + HBHUB_FARM_DAY_MS)[0]);
+}
 
 /**
  * The weather at that time: an id of HBHUB_FARM_WEATHER. A piece keeps the weather of the one before it
- * HBHUB_FARM_WEATHER_STAY times in 100, up to HBHUB_FARM_WEATHER_SPELL pieces back.
+ * HBHUB_FARM_WEATHER_STAY times in 100, up to HBHUB_FARM_WEATHER_SPELL pieces back, and at night it's what that kind is then.
  */
 function hbHubFarmWeatherOf(int $at): string
 {
@@ -1681,18 +1730,18 @@ function hbHubFarmWeatherOf(int $at): string
     foreach (HBHUB_FARM_WEATHER as $id => ['chance' => $chance]) {
         $left -= $chance;
         if ($left < 0) {
-            return $id;
+            return hbHubFarmIsDay($at) ? $id : HBHUB_FARM_WEATHER[$id]['atNight'] ?? $id;
         }
     }
     return array_key_last(HBHUB_FARM_WEATHER); // the chances add up to 100, so it never gets here
 }
 
 /**
- * When the piece of weather at that time is over: the start of the next one.
+ * When the piece of weather at that time is over: the start of the next one, or sunrise or sunset when that comes first.
  */
 function hbHubFarmWeatherEnd(int $at): int
 {
-    return (intdiv($at, HBHUB_FARM_WEATHER_MS) + 1) * HBHUB_FARM_WEATHER_MS;
+    return min((intdiv($at, HBHUB_FARM_WEATHER_MS) + 1) * HBHUB_FARM_WEATHER_MS, hbHubFarmSunTurn($at));
 }
 
 /**

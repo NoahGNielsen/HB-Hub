@@ -574,19 +574,46 @@
         // Rain and sun change how fast crops grow, so advance() takes each piece's start in turn with the drones and the
         // market, and wakes the drones. It stands still weatherAwayMs after the last move (a year away would be 17,520 turns),
         // and goes on from the next move with the weather then.
+        // Day and night are the real ones in Denmark (CONFIG.sun), also for someone who isn't there, as it's the same for everyone.
+        // While the sun is down each kind of weather is its atNight instead, so there's no sun or drought then, and a piece of
+        // weather that's going on at sunrise or sunset is cut in two there. farmScene.js draws the dark.
+
+        /** When the sun comes up and goes down on the day (in UTC) of that time: [rise, set], both on whole minutes. */
+        function sunTimes(at) {
+            const day = Math.floor(at / DAY_MS) * DAY_MS;
+            const rows = CONFIG.sun.length;
+            const part = Math.floor(CONFIG.yearMs / rows);
+            const into = (day + DAY_MS / 2) % CONFIG.yearMs; // at noon
+            const row = Math.floor(into / part);
+            const past = into % part;
+            return CONFIG.sun[row].map((from, n) => day + 60000 * Math.floor((from * (part - past) + CONFIG.sun[(row + 1) % rows][n] * past) / part));
+        }
+
+        /** Whether the sun is up at that time. */
+        function isDay(at) {
+            const [rise, set] = sunTimes(at);
+            return at >= rise && at < set;
+        }
+
+        /** When the sun comes up or goes down next after that time. */
+        function sunTurn(at) {
+            const [rise, set] = sunTimes(at);
+            return at < rise ? rise : at < set ? set : sunTimes(at + DAY_MS)[0];
+        }
 
         const WEATHER_IDS = Object.keys(WEATHER);
 
-        /** The weather at that time: an id of CONFIG.weather. A piece keeps the weather of the one before it weatherStay times in 100, up to weatherSpell pieces back. */
+        /** The weather at that time: an id of CONFIG.weather. A piece keeps the weather of the one before it weatherStay times in 100, up to weatherSpell pieces back, and at night it's what that kind is then. */
         function weatherOf(at) {
             let piece = Math.floor(at / CONFIG.weatherMs);
             for (let back = 0; back < CONFIG.weatherSpell && roll(CONFIG.weatherSeed, piece, SALT_WEATHER_STAY, 100) < CONFIG.weatherStay; back++) piece--;
             let left = roll(CONFIG.weatherSeed, piece, SALT_WEATHER, 100);
-            return WEATHER_IDS.find((id) => (left -= WEATHER[id].chance) < 0);
+            const kind = WEATHER_IDS.find((id) => (left -= WEATHER[id].chance) < 0);
+            return isDay(at) ? kind : WEATHER[kind].atNight ?? kind;
         }
 
-        /** When the piece of weather at that time is over: the start of the next one. */
-        const weatherEnd = (at) => (Math.floor(at / CONFIG.weatherMs) + 1) * CONFIG.weatherMs;
+        /** When the piece of weather at that time is over: the start of the next one, or sunrise or sunset when that comes first. */
+        const weatherEnd = (at) => Math.min((Math.floor(at / CONFIG.weatherMs) + 1) * CONFIG.weatherMs, sunTurn(at));
 
         /** When soil that's wet for ms from that time dries, with a drought taking it droughtDry times as fast. */
         function dryAt(from, ms) {
@@ -2285,7 +2312,7 @@
         return {
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
-            needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, hasWeeds, hasCrow, crowCoins, cropFor, fertiliserFor, weatherOf, weatherEnd, dryAt,
+            needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, hasWeeds, hasCrow, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,

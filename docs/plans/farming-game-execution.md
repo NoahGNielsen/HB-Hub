@@ -322,6 +322,11 @@ until the parity test passes and saves from the release before still load.
   the farm shows the forecast for the next 4 hours. The rules are under "Weather" in
   [farmRules.js](../../src/assets/games/unit-01/farmRules.js) and `HBHUB_FARM_WEATHER` in
   [farm.php](../../src/assets/php/games/farm/farm.php).
+- **Day and night (24 Dec 2026)**, the owner's idea: they match the real world, and the weather matches them, so it's never sunny
+  at night. The times are Denmark's real sunrise and sunset (`HBHUB_FARM_SUN`, a table for the year, so the page and the server get
+  the same whole minutes), and they're the same for everyone, as the weather is. A piece of weather is cut in two at sunrise and
+  sunset, and at night each kind is its `atNight`: sun and drought are a clear night, and cloudy is a cloudy night, which both
+  do nothing. So a winter day has less sun and drought to play in than a summer day.
 - **Crows were built early too, in Dec 2026**, as the draft has them (every few minutes in the hand era, click to shoo for a
   little reward): one at a time lands on a ripe crop every 2-4 minutes and eats it after 8 seconds, shooing gives 25% of the
   harvest's worth, and they stop 10 minutes after the last move. The draft has no way to stop them, so the **Scarecrow**

@@ -42,7 +42,8 @@
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
-// or a drought's haze, on the screen and not in the world, so it's the same at every zoom (see "The weather").
+// or a drought's haze, on the screen and not in the world, so it's the same at every zoom (see "The weather"). While the sun
+// is down (R.sunTimes()) it's dark, with light around the android, the buildings and the drones (see "Day and night").
 //
 // The world is in its own pixels: a tile is a diamond TILE_W wide and TILE_H high, and tile 0 is at 0, 0 with the columns
 // going down to the right and the rows down to the left. The camera is the world point in the middle and how many CSS
@@ -85,6 +86,7 @@
         golden: '#ffd84a', goldenDark: '#e0a81f', goldenLeaf: '#f3e08a', sparkle: '#fffbe0',
         rain: 'rgba(200, 225, 250, 0.6)', rainTint: 'rgba(40, 60, 90, 0.22)', sunGlow: 'rgba(255, 225, 120, 0.45)', sunTint: 'rgba(255, 235, 160, 0.1)',
         droughtTint: 'rgba(225, 140, 50, 0.2)', droughtGlow: 'rgba(255, 160, 60, 0.3)', glowEnd: 'rgba(0, 0, 0, 0)',
+        night: 'rgba(12, 20, 56, 0.56)', moonGlow: 'rgba(150, 185, 255, 0.24)', dusk: 'rgba(255, 122, 48, 0.22)',
         unripe: '#9cc75c', unripeDark: '#6e993d', petal: '#f3eefc', squashFlower: '#ffc93c', shine: 'rgba(255, 255, 255, 0.55)',
         water: '#8fd3ff', waterDark: '#5fa8d6', waterLight: '#c9ebff', metal: '#c3ccd6', metalDark: '#6e7a88',
         android: '#f1f4f8', androidShade: '#c5cdd8', androidDark: '#8794a4', visor: '#1b2530', eye: '#ff9445', light: '#f0701f', number: '#dc2626',
@@ -2715,9 +2717,112 @@
             p.shape(COLOURS.arrow, ...points);
         }
 
+        // ----- Day and night. It gets dark from DUSK[0] ms before sunset until DUSK[1] ms after it, with an orange light in
+        // between, and light again the same way around sunrise. The dark is over the farm, but under the arrow and the texts.
+        // It's drawn on a small canvas of its own (shade), one pixel for SHADE_SIZE CSS pixels each way, with a hole for each
+        // lamp, and then stretched over the picture: soft edges are free that way, and it costs a slow PC no more than a tint.
+        // With the plain meadow (maxPerformance) it's only the tint. The drone plan has no night, as it isn't the farm itself
+
+        const DUSK = [1800000, 2700000];
+        const SHADE_SIZE = 6;
+        const LAMP_SIZE = 64; // pixels across the picture every lamp's light is stretched from
+        const shade = document.createElement('canvas');
+        const dark = shade.getContext('2d');
+        let lampLight = null; // that picture, made the first time it's needed
+
+        /** How far into the day it is: the ms since sunrise or until sunset, whichever is less, and below 0 at night. */
+        function sunUp(now) {
+            const [rise, set] = R.sunTimes(now);
+            return Math.min(now - rise, set - now);
+        }
+
+        /** How dark it is, from 0 in the day to 1 at night. */
+        function darkness(now) {
+            const part = Math.min(1, Math.max(0, (DUSK[0] - sunUp(now)) / (DUSK[0] + DUSK[1])));
+            return part * part * (3 - 2 * part);
+        }
+
+        function makeLamp() {
+            const picture = document.createElement('canvas');
+            picture.width = picture.height = LAMP_SIZE;
+            const brush = picture.getContext('2d');
+            const half = LAMP_SIZE / 2;
+            const light = brush.createRadialGradient(half, half, 0, half, half, half);
+            [[0, 1], [0.35, 0.72], [0.7, 0.2], [1, 0]].forEach(([at, alpha]) => light.addColorStop(at, `rgba(255, 196, 107, ${alpha})`));
+            brush.fillStyle = light;
+            brush.fillRect(0, 0, LAMP_SIZE, LAMP_SIZE);
+            return picture;
+        }
+
+        /** What gives light in the dark: [x, y, how far it reaches, how bright from 0 to 1], in the world. */
+        function lampsOf(s) {
+            const [cols, rows] = R.size(s);
+            const lamps = [[android.x, android.y - 20, 170, 0.8]];
+            const { side, wide, long, high } = barnOf(s);
+            const [doorX, doorY] = place(side - wide / 2, rows + BARN_ROW);
+            const [wallX, wallY] = place(side, rows + BARN_ROW - long / 2);
+            lamps.push([doorX, doorY - high * 0.4, 70 + high, 0.7], [wallX, wallY - high * 0.55, 50 + high, 0.7]);
+            if (R.has(s, 'lab')) {
+                const [x, y] = place(...LAB.at);
+                lamps.push([x + 12, y - 8, 125, 0.8], [x + LAB.tower.at[0], y - (LAB.tower.glass[0] + LAB.tower.glass[1]) / 2, 80, 0.8]);
+            }
+            for (const [x, y] of chargerPlaces(s)) lamps.push([x + 17, y - 20, 55, 0.6]);
+            if (R.has(s, 'truck')) {
+                const [x, y] = place(cols + ROAD.aside, SILO_ROW);
+                lamps.push([x, y - STATION.deck * 0.6, 130, 0.75]);
+                for (const truck of trucks) {
+                    const [truckX, truckY] = place(cols + ROAD.aside, truck.at + 1.3); // on the road in front of it
+                    lamps.push([truckX, truckY, 85, 0.7]);
+                }
+            }
+            for (const one of fleet.slice(0, s.drones.length)) if (!one.inside) lamps.push([one.x, one.y - (one.landed ? 12 : DRONE_LIFT / 2), 60, 0.55]);
+            return lamps.filter(([x, y, far]) => x + far > sight[0] && x - far < sight[2] && y + far > sight[1] && y - far < sight[3]);
+        }
+
+        function drawNight(s, now, ratio) {
+            const how = darkness(now);
+            if (!how) return;
+            const { width, height } = view;
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            if (isPlain()) {
+                ctx.globalAlpha = how;
+                ctx.fillStyle = COLOURS.night;
+                ctx.fillRect(0, 0, width, height);
+            } else {
+                // The low sun's light, most when it's on the edge of the sky. Clouds take half of it, and rain all of it
+                const low = Math.max(0, 1 - Math.abs(sunUp(now)) / DUSK[0]) * ({ rain: 0, clear: 0.5, cloudyNight: 0.5 }[R.weatherOf(now)] ?? 1);
+                if (low) {
+                    ctx.globalAlpha = low;
+                    ctx.fillStyle = COLOURS.dusk;
+                    ctx.fillRect(0, 0, width, height);
+                }
+                Object.assign(shade, { width: Math.ceil(width / SHADE_SIZE), height: Math.ceil(height / SHADE_SIZE) }); // which also clears it
+                dark.globalAlpha = how;
+                dark.fillStyle = COLOURS.night;
+                dark.fillRect(0, 0, shade.width, shade.height);
+                lampLight ??= makeLamp();
+                const from = centred();
+                const lamps = lampsOf(s).map(([x, y, far, bright]) => {
+                    const size = far * camera.scale / SHADE_SIZE;
+                    return [((x - from.x) * camera.scale + width / 2) / SHADE_SIZE - size, ((y - from.y) * camera.scale + height / 2) / SHADE_SIZE - size, size * 2, bright];
+                });
+                for (const [way, strength] of [['destination-out', 1], ['source-over', 0.2 * how]]) { // the holes, and then a warm light in them
+                    dark.globalCompositeOperation = way;
+                    for (const [x, y, size, bright] of lamps) {
+                        dark.globalAlpha = bright * strength;
+                        dark.drawImage(lampLight, x, y, size, size);
+                    }
+                }
+                ctx.globalAlpha = 1;
+                ctx.drawImage(shade, 0, 0, shade.width * SHADE_SIZE, shade.height * SHADE_SIZE);
+            }
+            ctx.globalAlpha = 1;
+            lookThrough(ctx, lens);
+        }
+
         // ----- The weather, drawn on the screen over everything else. Rain is RAIN_DENSITY streaks to each CSS pixel, each
         // falling RAIN_FALL CSS pixels a ms (faster or slower by up to a third), and standing still with still. With the
-        // plain meadow (maxPerformance) there's only the tint
+        // plain meadow (maxPerformance) there's only the tint. The sun's light goes out on its way down, the moon's comes when it's dark
 
         const RAIN_DENSITY = 1 / 4500;
         const RAIN_FALL = 0.9;
@@ -2725,7 +2830,8 @@
 
         function drawWeather(now, still, ratio) {
             const kind = R.weatherOf(now);
-            if (kind === 'clear') return;
+            if (kind === 'clear' || kind === 'cloudyNight') return;
+            const how = darkness(now);
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             const { width, height } = view;
             const tint = (colour) => {
@@ -2738,17 +2844,23 @@
                 light.addColorStop(1, COLOURS.glowEnd);
                 tint(light);
             };
-            if (kind === 'sun') {
-                tint(COLOURS.sunTint);
-                glow(COLOURS.sunGlow, 0, 0);
+            if (kind !== 'rain') {
+                ctx.globalAlpha = kind === 'clearNight' ? how : Math.min(1, Math.max(0, sunUp(now) / DUSK[0]));
+                if (kind === 'clearNight') {
+                    glow(COLOURS.moonGlow, 0, 0);
+                } else if (kind === 'sun') {
+                    tint(COLOURS.sunTint);
+                    glow(COLOURS.sunGlow, 0, 0);
+                } else {
+                    tint(COLOURS.droughtTint);
+                    glow(COLOURS.droughtGlow, width / 2, 0);
+                }
+                ctx.globalAlpha = 1;
                 return;
             }
-            if (kind === 'drought') {
-                tint(COLOURS.droughtTint);
-                glow(COLOURS.droughtGlow, width / 2, 0);
-                return;
-            }
+            ctx.globalAlpha = 1 - how * 0.7; // it's dark already
             tint(COLOURS.rainTint);
+            ctx.globalAlpha = 1;
             if (isPlain()) return;
             const time = still ? 0 : now;
             ctx.strokeStyle = COLOURS.rain;
@@ -2867,6 +2979,7 @@
             drawDrones(s, now, still);
             drawStars();
             drawBits(now, still);
+            drawNight(s, now, ratio);
             if (point !== -1) drawArrow(s, point, now, still);
             drawFloats(now, still);
             drawWeather(now, still, ratio);
