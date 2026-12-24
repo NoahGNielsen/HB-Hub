@@ -163,6 +163,10 @@
         return CROPS[crop].grow * (100 - (genes?.speed ?? 0) * GENES.speed.gives) / 100;
     }
 
+    /** The same in words: "ripe in 2 min", or "ripe after 3 h of darkness" for a crop that only grows at night. */
+    const ripeText = (id) => ripeAfter(seedOf(id).crop, growTime(id));
+    const ripeAfter = (crop, ms) => (CROPS[crop].night ? `ripe after ${duration(ms)} of darkness` : `ripe in ${duration(ms)}`);
+
     /** "Fast Growth 3 and Big Harvest 2" */
     const genesText = (genes) => LIST.format(Object.keys(GENES).filter((id) => genes[id]).map((id) => `${GENES[id].name} ${genes[id]}`));
 
@@ -194,7 +198,7 @@
         noRoom: 'The giant sprinkler needs 2×2 tiles with nothing on them.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
-        noCrow: 'The crow has flown off already.',
+        noCrow: 'It has gone already.',
         noOffer: 'That contract is gone.',
         noContract: 'That contract is gone. New ones come in a few minutes.',
         noDrone: 'That drone is gone.',
@@ -294,13 +298,16 @@
         if (result.weedy) say(`The weeds took ${result.count ? 'part' : 'all'} of that harvest. Pull them with the Weeder before you harvest.`);
     }
 
-    /** Shoos the crow off that tile (see "Crows" in farmRules.js). */
+    /** Shoos the crow off that tile, or chases the mole away (see "Crows" and "Moles" in farmRules.js). */
     function shoo(tile) {
         const result = act('m', tile);
         if (!result) return;
         scene.float(tile, `+${number(result.coins)}`);
-        say(`Shoo! The crow flew off, and you got ${plural(result.coins, 'coin')}.`);
+        say(result.mole ? `Got it! The mole went back down, and you got ${plural(result.coins, 'coin')}.` : `Shoo! The crow flew off, and you got ${plural(result.coins, 'coin')}.`);
     }
+
+    /** Whether there's a crow or a mole to tap on that tile. */
+    const hasPest = (tile) => R.hasCrow(state, tile, clock()) || R.hasMole(state, tile, clock());
 
     const scarecrowHint = () => (R.has(state, 'scarecrow') ? '' : ' A Scarecrow from the shop keeps half of them away.');
 
@@ -308,6 +315,12 @@
     function pecked(tile, crop) {
         scene.burst(tile, 'leaf');
         say(`A crow ate your ${CROPS[crop].name.toLowerCase()}! Tap a crow to shoo it away before it eats.${scarecrowHint()}`);
+    }
+
+    /** A mole dug up the crop on that tile: crop is what grew there. */
+    function dugUp(tile, crop) {
+        scene.burst(tile, 'soil');
+        say(`A mole dug up your ${CROPS[crop].name.toLowerCase()}! Moles come at night. Tap one to chase it away before it's done, as Scarecrows don't scare them.`);
     }
 
     /** What the Omni-tool does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
@@ -351,6 +364,7 @@
         const added = (fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '') + modified + left;
         if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : `Grass. It can be tilled.${left}`;
         if (R.hasCrow(state, tile, now)) return `${CROPS[crop].name}: a crow is about to eat it! Tap it to shoo it away.`;
+        if (R.hasMole(state, tile, now)) return `${CROPS[crop].name}: a mole is digging it up! Tap it to chase it away.`;
         if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
         const weeds = R.hasWeeds(state, tile, now) ? ' Weeds are growing around it: they drink its water and take half the harvest. Pull them with the Weeder.' : '';
         const giant = R.giantOf(state, tile);
@@ -365,6 +379,11 @@
         const alone = CROPS[crop].giant ? ` Plant nine of them in a 3×3 square and they grow into a giant one, with twice as many from each tile.` : '';
         if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}${modified}${left}${alone}`;
         const isThirsty = !CROPS[crop].noWater && !isWet && !weeds;
+        if (CROPS[crop].night) { // its time counts the days it has to sleep through
+            const ripeAt = R.ripeAt(state, tile);
+            const when = `ripe in ${duration(ripeAt - now)}, at ${CLOCK.format(ripeAt)}`;
+            return `${CROPS[crop].name}: ${R.isAsleep(crop, now) ? `asleep until the sun sets at ${CLOCK.format(R.sunTurn(now))}, as it only grows in the dark, and ${when}` : `it grows while it's dark, and is ${when}`}.${weeds}${added}`;
+        }
         return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It only grows at half speed while it is dry.' : ''}${weeds}${added}${alone}`;
     }
 
@@ -398,8 +417,8 @@
             planTiles([tile], false);
             return;
         }
-        // A crow is shooed with whatever is in the hand, from anywhere and in drone view too: a shout carries further than the arms
-        if (R.hasCrow(state, tile, clock())) {
+        // A crow or a mole is shooed with whatever is in the hand, from anywhere and in drone view too: a shout carries further than the arms
+        if (hasPest(tile)) {
             scene.face(tile);
             scene.work('hand');
             shoo(tile);
@@ -711,7 +730,7 @@
     function worksOn(tile) {
         const { crop, tilled, sick } = state.tiles[tile];
         const isTaken = R.isTaken(state.tiles[tile]);
-        if (R.hasCrow(state, tile, clock())) return true; // every tool shoos it, see use()
+        if (hasPest(tile)) return true; // every tool shoos it, see use()
         if (state.golden?.tile === tile && tool !== 'shovel') return true; // every other tool harvests it
         if (tool === 'can') return tilled;
         if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
@@ -1075,16 +1094,17 @@
     /** Everything about a crop in one line, for when its seed is chosen. */
     function seedText(id) {
         const { crop, genes, price } = seedOf(id);
-        const { times, regrow, noWater } = CROPS[crop];
+        const { times, regrow, noWater, night } = CROPS[crop];
         const grow = growTime(id);
         if (genes) {
-            return `${seedName(id)}: ${plural(price, 'coin')} a seed, ripe in ${duration(grow)}, and ${R.strainRisk(genes)}% of the seeds fail. Modified: ${genesText(genes)}.`;
+            return `${seedName(id)}: ${plural(price, 'coin')} a seed, ${ripeText(id)}, and ${R.strainRisk(genes)}% of the seeds fail. Modified: ${genesText(genes)}.`;
         }
         return [
-            `${seedName(id)}: ${price ? `${plural(price, 'coin')} a seed` : 'free seeds'}, ripe in ${duration(grow)}${noWater ? '' : ' (slower when it is dry)'}`,
+            `${seedName(id)}: ${price ? `${plural(price, 'coin')} a seed` : 'free seeds'}, ${ripeText(id)}${noWater ? '' : ' (slower when it is dry)'}`,
             `sells for ${sellsFor(crop, clock())} right now`,
             times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
             noWater ? 'needs no water' : '',
+            night ? 'sleeps while the sun is up' : '',
             grow >= LONG_MS ? 'good to plant before you leave' : '',
         ].filter(Boolean).join(', ') + '.';
     }
@@ -1109,7 +1129,7 @@
             write(button, {
                 'farm-seed-name': seedName(id),
                 'farm-seed-hot': hot === crop ? 'Hot ×2' : '',
-                'farm-seed-text': `${plural(state.seeds[id], 'seed')} · ${duration(growTime(id))}`,
+                'farm-seed-text': `${plural(state.seeds[id], 'seed')} · ${duration(growTime(id))}${CROPS[crop].night ? ' of night' : ''}`,
                 'farm-seed-sells': `Sells for ${sellsFor(crop, now)}`,
                 'farm-seed-price': priceText(crop, now),
             });
@@ -1636,7 +1656,7 @@
     const giantsIn = (genes) => Math.round((genes.titan ?? 0) * GENES.titan.gives * (100 - R.strainRisk(genes)) / 100);
 
     /** "35% wilt, 30% ..." is in the page's own text (index.php); this is a strain's own line. */
-    const strainText = (id, { crop, genes }) => `Ripe in ${duration(growTime(id))}, sells for ${sellsFor(crop, clock())} coins. ${R.strainRisk(genes)}% of the seeds fail${genes.titan ? `, and ${giantsIn(genes)}% grow into giants` : ''}`;
+    const strainText = (id, { crop, genes }) => `${ripeText(id).replace('r', 'R')}, sells for ${sellsFor(crop, clock())} coins. ${R.strainRisk(genes)}% of the seeds fail${genes.titan ? `, and ${giantsIn(genes)}% grow into giants` : ''}`;
 
     function research(id) {
         const result = act('research', id);
@@ -3165,7 +3185,7 @@
     /** What the game says about that thing in the tree: a crop, a fertiliser, a drone, something in the shop...: {name, text, icon}. */
     function aboutThing(id) {
         const { name, text, icon: picture = id } = TREE[id].name ? TREE[id] : CROPS[id] ?? FERTILISERS[id] ?? DRONES[id] ?? CHARGERS[id] ?? SHOP[id];
-        return { name, icon: picture, text: isCrop(id) ? `Ripe in ${duration(CROPS[id].grow)}, sells for about ${plural(CROPS[id].sells, 'coin')}` : text };
+        return { name, icon: picture, text: isCrop(id) ? `${ripeAfter(id, CROPS[id].grow).replace('r', 'R')}, sells for about ${plural(CROPS[id].sells, 'coin')}` : text };
     }
 
     /** Where to go with it once it's unlocked: [what it says, the button's text, what that does], or null for an upgrade. */
@@ -3621,6 +3641,9 @@
         if (state.crow && state.shooed === 0 && R.hasCrow(state, state.crow.tile, clock())) {
             return { text: 'A crow! Tap it to shoo it away before it eats your crop. You can do it from anywhere.', tile: state.crow.tile, anywhere: true };
         }
+        if (state.mole && state.chased === 0 && R.hasMole(state, state.mole.tile, clock())) {
+            return { text: 'A mole! Tap it to chase it away before it digs up your crop. You can do it from anywhere.', tile: state.mole.tile, anywhere: true };
+        }
         if (state.golden && state.caught === 0) return { text: 'A golden crop! Tap it before it fades.', tile: state.golden.tile };
         const weedy = settings.seen.includes('weeder') ? -1 : closestTile((tile, i) => R.hasWeeds(state, i, clock()));
         if (weedy !== -1) {
@@ -3818,6 +3841,7 @@
             ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
             ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)],
             ['Crows shooed', number(state.shooed)], ['Crows scared off by drones', number(state.scared)], ['Crops eaten by crows', number(state.pecked)],
+            ['Moles chased away', number(state.chased)], ['Crops dug up by moles', number(state.dugUp)],
             ['Tiles that got sick', number(state.sickened)], ...lab, ...drones, ...trader, ...contracts, ...owned, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
@@ -4047,20 +4071,21 @@
         isDirty = true;
     }
 
-    let crowSeen = { pecked: 0, tile: -1, crop: null }; // the crow as the last frame saw it, to tell when it ate something
+    let pestSeen = { pecked: 0, dug: 0, tile: -1, crop: null }; // the crow or the mole as the last frame saw it, to tell when it took something
 
-    /** Says so when a crow ate a crop since the last frame, which can be in any R.advance(), and remembers where it sits now. */
-    function watchCrow() {
-        if (state.pecked > crowSeen.pecked && crowSeen.crop !== null) pecked(crowSeen.tile, crowSeen.crop);
-        const tile = state.crow?.tile ?? -1;
-        crowSeen = { pecked: state.pecked, tile, crop: tile === -1 ? null : state.tiles[tile].crop };
+    /** Says so when a crow ate a crop or a mole dug one up since the last frame, which can be in any R.advance(), and remembers where it is now. */
+    function watchPests() {
+        if (state.pecked > pestSeen.pecked && pestSeen.crop !== null) pecked(pestSeen.tile, pestSeen.crop);
+        else if (state.dugUp > pestSeen.dug && pestSeen.crop !== null) dugUp(pestSeen.tile, pestSeen.crop);
+        const tile = (state.crow ?? state.mole)?.tile ?? -1;
+        pestSeen = { pecked: state.pecked, dug: state.dugUp, tile, crop: tile === -1 ? null : state.tiles[tile].crop };
     }
 
     function frame(time) {
         if (!isPlaying) return;
         const now = clock();
         R.advance(state, now);
-        watchCrow();
+        watchPests();
         watchFailures();
         watchLab();
         watchPurges();
@@ -4106,7 +4131,7 @@
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
         scene.stand(state);
         welcomeBack();
-        crowSeen = { pecked: state.pecked, tile: -1, crop: null }; // one that ate while the page was closed isn't news
+        pestSeen = { pecked: state.pecked, dug: state.dugUp, tile: -1, crop: null }; // one that ate while the page was closed isn't news
         failsSeen = { count: R.sumOf(state.failures), at: state.time, text: '' }; // nor is a modified crop that failed: welcomeBack() counts them
         if (state.drones.length) openTip('plan');
         if (R.has(state, 'sprinkler')) openTip('market'); // before that, someone new has enough to look at

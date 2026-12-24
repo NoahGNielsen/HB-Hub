@@ -29,6 +29,8 @@
 // - crow: {tile, until} or null. crowAt: when the next one is due. crows: how many have come, which their luck is worked
 //   out from. shooed, scared and pecked: how many the player shooed away, how many a drone scared off and how many ate a
 //   crop (see "Crows")
+// - mole: {tile, until} or null, as a crow, which it takes turns with: crowAt is also when the next mole is due. moles, chased
+//   and dugUp: how many have come, how many the player chased away and how many dug up a crop (see "Moles")
 // - sickAt: when the sickness spreads next, or 0 while nothing is sick. sickRolls: how many times luck has decided whether
 //   something gets sick, which the next time is worked out from. sickened: how many tiles have got sick (see "Sickness")
 // - researched: {gene: how many of its levels the player has researched in the DNA Lab}, without the ones with none
@@ -106,6 +108,7 @@
     const SALT_TASTE = 35;
     const SALT_CROW_GENE = 36;
     const SALT_TITAN = 37;
+    const SALT_MOLE_TILE = 38;
     const SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild (HBHUB_FARM_SURE_WEEDS)
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
@@ -389,12 +392,32 @@
         /** Until when the crop on tile i grows as a wet one: until the soil dries, or the weeds come up. */
         const wetGrowthEnd = (s, i) => (weedsDue(s.tiles[i]) ? Math.min(wetEnd(s, i), s.tiles[i].weedsAt) : wetEnd(s, i));
 
+        // A crop with `night` (the Moonmelon) sleeps while the sun is up (isDay()), and nothing makes it grow then: not
+        // fertiliser, and not a growth boost, which goes to waste on it by day. At night it grows like any other. So of all the
+        // time it's grown for, only the part when the sun was down counts (nightMs()), and ripeAt() goes from one night to the
+        // next. The weeds and a strain's failures come after so much time as for other crops, also by day.
+
+        /** How many ms of the time from one moment to another the sun is down. It stops counting once it has got to most. */
+        function nightMs(from, to, most) {
+            let ms = 0;
+            for (let at = from, turn; at < to && ms < most; at = turn) {
+                turn = Math.min(to, sunTurn(at));
+                ms += isDay(at) ? 0 : turn - at;
+            }
+            return ms;
+        }
+
+        /** Whether a crop is asleep at that time. */
+        const isAsleep = (crop, at) => Boolean(CROPS[crop].night) && isDay(at);
+
         /** How far the crop on tile i is at that time, up to needs(). A sick or wilted one has stopped. */
         function grownAt(s, i, at) {
             const tile = s.tiles[i];
             if (isDead(tile)) return tile.grown;
-            const during = (until) => Math.max(0, Math.min(at, until) - tile.at); // how much of the time since tile.at was before until
-            const grown = tile.grown + (1 + fed(tile, 'speed')) * (at - tile.at) + during(wetGrowthEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil) + CONFIG.sunSpeed * during(s.sunUntil);
+            const during = CROPS[tile.crop].night ? (until) => nightMs(tile.at, Math.min(at, until), needs(tile))
+                : (until) => Math.max(0, Math.min(at, until) - tile.at); // how much of the time since tile.at was before until
+            const long = CROPS[tile.crop].night ? during(at) : at - tile.at;
+            const grown = tile.grown + (1 + fed(tile, 'speed')) * long + during(wetGrowthEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil) + CONFIG.sunSpeed * during(s.sunUntil);
             return Math.min(needs(tile), grown);
         }
 
@@ -405,9 +428,11 @@
             let left = needs(tile) - tile.grown;
             let at = tile.at;
             const base = 1 + fed(tile, 'speed');
+            const sleeps = Boolean(CROPS[tile.crop].night);
             while (left > 0) {
+                if (sleeps && isDay(at)) at = sunTurn(at); // nothing happens until the sun is down
                 const speed = base + (at < wet ? 1 : 0) + (at < s.growthUntil ? GROWTH_EXTRA : 0) + (at < s.sunUntil ? CONFIG.sunSpeed : 0);
-                const next = Math.min(at < wet ? wet : Infinity, at < s.growthUntil ? s.growthUntil : Infinity, at < s.sunUntil ? s.sunUntil : Infinity);
+                const next = Math.min(at < wet ? wet : Infinity, at < s.growthUntil ? s.growthUntil : Infinity, at < s.sunUntil ? s.sunUntil : Infinity, sleeps ? sunTurn(at) : Infinity);
                 if (left <= speed * (next - at)) return at + Math.ceil(left / speed);
                 left -= speed * (next - at);
                 at = next;
@@ -428,9 +453,11 @@
 
         /**
          * A new crop on the tile, or none. A crop rolls for its weeds (see "Weeds"). One that grows back keeps its genes and
-         * how it failed, but hasn't got anything to fail with any more. sow() is what plants a seed.
+         * how it failed, but hasn't got anything to fail with any more, and isn't a giant. A mole that was digging there has
+         * nothing left to dig up, and goes. sow() is what plants a seed.
          */
         function setCrop(s, i, crop, left) {
+            if (s.mole?.tile === i) nextCrow(s, s.time);
             Object.assign(s.tiles[i], { crop, left, grown: 0, at: s.time, weeds: NO_WEEDS, weedsAt: 0, dying: 0 });
             if (s.tiles[i].dna) Object.assign(s.tiles[i].dna, { fails: null, titan: false });
             if (crop === null) s.tiles[i].dna = null;
@@ -591,9 +618,16 @@
         // While the sun is down each kind of weather is its atNight instead, so there's no sun or drought then, and a piece of
         // weather that's going on at sunrise or sunset is cut in two there. farmScene.js draws the dark.
 
+        const sunKept = new Map(); // each day's sunTimes(), as they're asked for all the time while a long time away is played
+
         /** When the sun comes up and goes down on the day (in UTC) of that time: [rise, set], both on whole minutes. */
         function sunTimes(at) {
             const day = Math.floor(at / DAY_MS) * DAY_MS;
+            if (!sunKept.has(day)) sunKept.set(day, sunTimesOf(day));
+            return sunKept.get(day);
+        }
+
+        function sunTimesOf(day) {
             const rows = CONFIG.sun.length;
             const part = Math.floor(CONFIG.yearMs / rows);
             const into = (day + DAY_MS / 2) % CONFIG.yearMs; // at noon
@@ -697,7 +731,7 @@
             s.golden = {
                 tile: tiles[roll(s.seed, s.goldens, SALT_GOLDEN_TILE, tiles.length)][0],
                 kind: Object.keys(CONFIG.goldenKinds).find((id) => (kind -= CONFIG.goldenKinds[id]) < 0),
-                until: at + CONFIG.goldenMs,
+                until: at + (isDay(at) ? CONFIG.goldenMs : CONFIG.goldenNightMs), // at night the fireflies show the way to it, which takes a bit longer
             };
             s.goldens++;
             return true;
@@ -752,44 +786,99 @@
         //   tile, or to the tile one is on its way to, either. The crop is safe, but nobody gets the coins for shooing it.
         // - The crop itself, when it has the gene for it (see "The DNA Lab"): it turns back as many as a scarecrow, or all.
 
-        /** Sets when the next crow is due, counted from that time. */
+        //
+        // ----- Moles come instead of the crows while the sun is down (isDay()), so there's one pest at a time and both have the
+        // same waits: crowAt is when the next one is due, and what time of day it is then decides which it is (pestBy()). A mole
+        // comes up at any crop that isn't dead or a giant, also one that isn't ripe, and digs it up at mole.until (digUp())
+        // unless the player taps it before that (the move "m" too, for the same coins). Then the soil is as after the shovel, and
+        // the drones plant there again. It doesn't care for scarecrows, drones or Bitter Leaves. When the crop goes away
+        // under it, so does the mole (setCrop()). One that's there when the sun comes up or goes down finishes what it came for,
+        // as a crow does, and one that's due but finds nothing before then is the other kind after it.
+
+        /** Sets when the next crow is due, or the next mole when that's at night, counted from that time. */
         function nextCrow(s, from) {
             const [least, most] = CONFIG.crowWait;
             s.crow = null;
-            s.crowAt = from + least + roll(s.seed, s.crows, SALT_CROW_WAIT, most - least + 1);
+            s.mole = null;
+            s.crowAt = from + least + roll(s.seed, s.crows + s.moles, SALT_CROW_WAIT, most - least + 1);
         }
 
-        /** Whether tile i is part of a giant pumpkin. look: {of}, giants() once it's needed, kept for the next tile. */
+        /** Whether what's on tile i is too big for a crow or a mole: a giant of Giant Growth, or part of a giant pumpkin. look: {of}, giants() once it's needed, kept for the next tile. */
         const inGiant = (s, i, look = {}) => Boolean(s.tiles[i].dna?.titan) || (Boolean(CROPS[s.tiles[i].crop].giant) && (look.of ??= giants(s))[i] !== -1);
 
-        /** Lands a crow on a ripe tile when one is due by that time. Nothing ripe then means the first one to get ripe. */
-        function crowBy(s, time) {
-            const to = Math.min(time, s.lastAction + CONFIG.crowAwayMs);
-            while (!s.crow && s.crowAt <= to) { // again after one that was kept away
-                const ripe = [];
-                const look = {};
-                let at = Infinity;
-                s.tiles.forEach((tile, i) => {
-                    if (!tile || tile.crop === null || inGiant(s, i, look)) return;
-                    const since = Math.max(s.crowAt, ripeAt(s, i));
-                    ripe.push([i, since]);
-                    at = Math.min(at, since);
-                });
-                if (at > to) return;
-                const tiles = ripe.filter(([, since]) => since <= at);
-                const tile = tiles[roll(s.seed, s.crows, SALT_CROW_TILE, tiles.length)][0];
-                const turnsBack = (isGuarded(s, tile) && roll(s.seed, s.crows, SALT_SCARECROW, 100) < CONFIG.scarecrowStops)
-                    || roll(s.seed, s.crows, SALT_CROW_GENE, 100) < gene(s.tiles[tile], 'crows');
-                s.crows++;
-                if (turnsBack) {
-                    nextCrow(s, at);
-                } else if (s.drones.some((drone) => drone.plug === -1 && passes(droneSpot(drone), droneSpot(drone), tile))) {
-                    s.scared++;
-                    nextCrow(s, at);
-                } else {
-                    s.crow = { tile, until: at + CONFIG.crowMs };
-                }
+        /**
+         * Lands a crow on a ripe tile when one is due by that time. Nothing ripe then means the first one to get ripe. Gives
+         * back whether one came, also when it was kept away.
+         */
+        function crowBy(s, to) {
+            const ripe = [];
+            const look = {};
+            let at = Infinity;
+            s.tiles.forEach((tile, i) => {
+                if (!tile || tile.crop === null || inGiant(s, i, look)) return;
+                const since = Math.max(s.crowAt, ripeAt(s, i));
+                ripe.push([i, since]);
+                at = Math.min(at, since);
+            });
+            if (at > to) return false;
+            const tiles = ripe.filter(([, since]) => since <= at);
+            const tile = tiles[roll(s.seed, s.crows, SALT_CROW_TILE, tiles.length)][0];
+            const turnsBack = (isGuarded(s, tile) && roll(s.seed, s.crows, SALT_SCARECROW, 100) < CONFIG.scarecrowStops)
+                || roll(s.seed, s.crows, SALT_CROW_GENE, 100) < gene(s.tiles[tile], 'crows');
+            s.crows++;
+            if (turnsBack) {
+                nextCrow(s, at);
+            } else if (s.drones.some((drone) => drone.plug === -1 && passes(droneSpot(drone), droneSpot(drone), tile))) {
+                s.scared++;
+                nextCrow(s, at);
+            } else {
+                s.crow = { tile, until: at + CONFIG.crowMs };
             }
+            return true;
+        }
+
+        /** Whether what's on tile i is something a mole digs up: any crop that's alive and not too big for it. look: as in inGiant(). */
+        const isDiggable = (s, i, look = {}) => Boolean(s.tiles[i]) && s.tiles[i].crop !== null && !isDead(s.tiles[i]) && !inGiant(s, i, look);
+
+        /** A mole comes up at a crop, when one is due by that time and there's a crop. Gives back whether it did. */
+        function moleBy(s, to) {
+            const at = Math.max(s.crowAt, s.time + 1); // later when it had to wait for something to grow
+            if (at > to) return false;
+            const look = {};
+            const tiles = [...s.tiles.keys()].filter((i) => isDiggable(s, i, look));
+            if (tiles.length === 0) return false;
+            s.mole = { tile: tiles[roll(s.seed, s.moles, SALT_MOLE_TILE, tiles.length)], until: at + CONFIG.moleMs };
+            s.moles++;
+            return true;
+        }
+
+        /**
+         * The next crow or mole comes when it's due by that time: a crow by day and a mole at night. One that finds nothing
+         * before the sun goes down or comes up is the other kind from then on.
+         */
+        function pestBy(s, time) {
+            const to = Math.min(time, s.lastAction + CONFIG.crowAwayMs);
+            while (!s.crow && !s.mole && s.crowAt <= to) { // again after one that was kept away
+                const turn = sunTurn(s.crowAt);
+                const by = Math.min(to, turn - 1);
+                if (isDay(s.crowAt) ? crowBy(s, by) : moleBy(s, by)) continue;
+                if (turn > to) return;
+                s.crowAt = turn;
+            }
+        }
+
+        /** Whether a mole is digging at tile i at that time. */
+        const hasMole = (s, i, at) => s.mole?.tile === i && s.mole.until > at && isDiggable(s, i);
+
+        /** At mole.until: it digs up the crop on its tile, and a golden one with it. Only the soil is left, as after the shovel. */
+        function digUp(s) {
+            const i = s.mole.tile;
+            nextCrow(s, s.time);
+            if (!isDiggable(s, i)) return; // sick, wilted or part of a giant by now
+            s.dugUp++;
+            if (s.golden?.tile === i) nextGolden(s, s.time);
+            setCrop(s, i, null, 0);
+            s.drones.forEach((drone) => wake(drone, s.time + 1)); // the tile is work for them now
         }
 
         /** Whether tile i is in a scarecrow's range: up to scarecrowRange tiles from one, also diagonally, so in a square around it. */
@@ -1898,14 +1987,16 @@
                 return { wasSick };
             },
 
-            // ["m", tile]: shoo the crow away from it, for a few coins (see "Crows")
+            // ["m", tile]: shoo the crow or the mole away from it, for a few coins (see "Crows")
             m(s, i) {
-                if (!hasCrow(s, i, s.time)) return no('noCrow');
+                const mole = hasMole(s, i, s.time);
+                if (!mole && !hasCrow(s, i, s.time)) return no('noCrow');
                 const coins = crowCoins(s, i);
                 earn(s, coins);
-                s.shooed++;
+                if (mole) s.chased++;
+                else s.shooed++;
                 nextCrow(s, s.time);
-                return { coins };
+                return { coins, mole };
             },
 
             // ["x", tile]: pull the weeds with the Weeder
@@ -2246,6 +2337,7 @@
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, titans: 0, sown: 0,
                 growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
                 crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
+                mole: null, moles: 0, chased: 0, dugUp: 0,
                 sickAt: 0, sickRolls: 0, sickened: 0,
                 researched: {}, strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
                 farms: [], factories: [], stores: [], pricesBefore: {}, prices: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
@@ -2274,7 +2366,7 @@
          * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the crows,
          * the drones, the market (with the Auto Trader after each round), the weather, a sickness that spreads and modified crops
          * that fail do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
-         * how fast the crops grow, so they all take turns in the order they happen. A crow lands before anything else
+         * how fast the crops grow, so they all take turns in the order they happen. A crow lands (or a mole comes up) before anything else
          * happens (that only says where it is, or that it was kept away), and eats the crop at its time like the others. At the
          * same moment the drones go first, then the crow, the market, the weather, the sickness and the failures.
          */
@@ -2287,16 +2379,18 @@
                 const sickAt = s.sickAt > 0 && s.sickAt <= Math.min(to, s.lastAction + CONFIG.sickAwayMs) ? s.sickAt : Infinity;
                 const failsAt = s.failsAt > 0 && s.failsAt <= to ? s.failsAt : Infinity; // also away, as there's only one for each seed planted
                 const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt);
-                crowBy(s, next === Infinity ? to : next);
-                const peckAt = s.crow && s.crow.until <= to ? s.crow.until : Infinity;
-                const at = Math.min(next, peckAt);
+                pestBy(s, next === Infinity ? to : next);
+                const pest = s.crow ?? s.mole;
+                const pestAt = pest && pest.until <= to ? pest.until : Infinity;
+                const at = Math.min(next, pestAt);
                 goldensBy(s, at === Infinity ? to : at);
                 if (at === Infinity) break;
                 s.time = at;
                 if (droneAt === at) {
                     droneTurn(s, n);
-                } else if (peckAt === at) {
-                    peck(s);
+                } else if (pestAt === at) {
+                    if (s.crow) peck(s);
+                    else digUp(s);
                 } else if (roundAt === at) {
                     marketRound(s);
                     contractRound(s);
@@ -2332,7 +2426,7 @@
                 return result;
             }
             if (s.time - s.lastAction > CONFIG.goldenAwayMs && !s.golden && s.goldenAt <= s.time) nextGolden(s, s.time); // back again
-            if (s.time - s.lastAction > CONFIG.crowAwayMs && !s.crow && s.crowAt <= s.time) nextCrow(s, s.time); // and so are the crows
+            if (s.time - s.lastAction > CONFIG.crowAwayMs && !s.crow && !s.mole && s.crowAt <= s.time) nextCrow(s, s.time); // and so are the crows and the moles
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
             if (s.weatherAt <= s.time) weatherTurn(s); // and so did the weather
             if (s.sickAt > 0 && s.sickAt <= s.time) s.sickAt = s.time + CONFIG.sickSpreadMs; // and a sickness
@@ -2369,7 +2463,7 @@
         return {
             newState, advance, apply, pack, replay, random,
             has, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
-            needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, hasWeeds, hasCrow, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, weatherOf, weatherEnd, dryAt,
+            needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, marketSize, loadWorth, commissionOf,

@@ -5,7 +5,8 @@
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, point, tool, still, bars, plan, covered}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
-//     (see "The crows"). Trucks come to the loading station by the silo for a contract, and are filled there with what's
+//     (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to a golden
+//     crop (see "The fireflies"). Trucks come to the loading station by the silo for a contract, and are filled there with what's
 //     delivered (see "The trucks")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     square: the top left tile of a giant sprinkler's 2x2, which then has the outline instead of hover, or -1
@@ -105,13 +106,15 @@
         road: '#8a7c68', roadEdge: '#5f5747', roadRut: '#75684f', dust: 'rgba(196, 180, 150, 0.5)', concrete: '#9aa1a8', concreteEdge: '#747b83',
         cabDark: '#c4520e', // the truck's side, as light is its front
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
+        mole: '#77646e', moleDark: '#4d3f48', moleLight: '#9a8690', moleSkin: '#f0a3ad', mound: '#7a5534', moundDark: '#543820',
+        firefly: '#f2ffb0', moonFlower: '#eef4ff', moonFlowerDark: '#b9c8ea', melonUnripe: '#7f9fc0', melonUnripeDark: '#56749a', crater: '#86b2dc',
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
     const FRUIT = { // each crop's ripe colour and its shaded side
         radish: ['#ee4f77', '#bb2f55'], wheat: ['#f0c552', '#c8962f'], carrot: ['#ff9436', '#d96f1c'], potato: ['#d9b27c', '#ab8250'],
         squash: ['#f0953a', '#c26a1d'], corn: ['#ffe066', '#dcae2c'], tomato: ['#ee4534', '#b92a20'],
         lettuce: ['#a6e06a', '#6fae3f'], onion: ['#f2e3c2', '#c9a56a'], cabbage: ['#9fd8c0', '#62a58a'], peanut: ['#d8a866', '#a3743a'], chili: ['#ff5a2a', '#c23410'],
-        pumpkin: ['#f57c1f', '#c4520e'],
+        pumpkin: ['#f57c1f', '#c4520e'], moonmelon: ['#cfe6fb', '#4c74b4'],
     };
     const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
         waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6', purge: '#e3d33b',
@@ -177,7 +180,7 @@
     // The DNA Lab: the column and row of its middle, half as wide and as high as its round house, and its glass tower with the DNA
     // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is
     const LAB = { at: [-2.25, -2.25], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
-    const ONE_PLANT = ['squash', 'pumpkin']; // the crops with one big plant on a tile, instead of four
+    const ONE_PLANT = ['squash', 'pumpkin', 'moonmelon']; // the crops with one big plant on a tile, instead of four
 
     /** The small shapes everything is made of, on that canvas. */
     function pen(ctx) {
@@ -388,6 +391,34 @@
             }
             pumpkinFruit(p, c, stage === 3 ? 1 : 0.55, stage === 3);
         },
+        moonmelon(p, stage, c) { // a pale melon that looks like the moon, craters and all. By day it's asleep (c.asleep) with its leaves folded
+            if (stage === 0) return sprout(p, c, 1.8);
+            const wide = [0, 0.6, 1, 1][stage];
+            p.bend(c.stem, 2.4, [-28 * wide, 4], [-12, -10 * wide], [2, 0]);
+            p.bend(c.stem, 2.4, [28 * wide, 3], [14, 11 * wide], [-2, 0]);
+            for (const [x, y, size, colour] of [[-26, 3, 1, c.leaf], [-16, -8, 1.05, c.leafLight], [15, -9, 1, c.leaf], [27, 2, 0.95, c.leafLight]]) {
+                if (c.asleep) {
+                    for (const side of [-1, 1]) p.leaf(x * wide, y + 4, 13 * size, 3, side * 0.2, side < 0 ? c.leafDark : colour);
+                    continue;
+                }
+                p.blob(x * wide, y, 8.5 * size, 6 * size, c.leafDark);
+                p.blob(x * wide, y - 1.3, 7.4 * size, 5 * size, colour);
+                p.line(c.leafDark, 1, [x * wide - 4 * size, y - 1], [x * wide + 4 * size, y - 1.4]);
+            }
+            if (stage === 1) { // a moonflower, which is open at night and a bud by day
+                for (const turn of c.asleep ? [-0.15, 0.15] : [-1.3, -0.65, 0, 0.65, 1.3]) p.leaf(0, -1, 11, 4.4, turn, turn < 0 ? COLOURS.moonFlowerDark : COLOURS.moonFlower);
+                if (!c.asleep) p.blob(0, -3, 2.2, 1.8, COLOURS.goldenDark);
+                return;
+            }
+            const size = stage === 3 ? 1 : 0.55;
+            const [fruit, dark] = stage === 3 ? [c.fruit, c.fruitDark] : [COLOURS.melonUnripe, COLOURS.melonUnripeDark];
+            const crater = stage === 3 && c.fruit === FRUIT.moonmelon[0] ? COLOURS.crater : dark;
+            p.blob(0, -13 * size + 1, 17 * size, 15 * size, dark); // its shaded side, a crescent along the left
+            p.blob(2.2 * size, -13.6 * size, 14.6 * size, 13.4 * size, fruit);
+            for (const [x, y, half] of [[6, -19, 3.2], [-3, -12, 2.6], [8, -8, 3.8], [1, -22, 1.6], [0.5, -4.5, 1.7]]) p.blob(x * size, y * size, half * size, half * 0.8 * size, crater);
+            p.blob(-5 * size, -19.5 * size, 2.8 * size, 2 * size, COLOURS.shine, -0.6);
+            p.bend(c.stem, 3.4 * size, [0, -26 * size], [0, -32 * size], [6 * size, -33 * size]);
+        },
         corn(p, stage, c) {
             const ripe = stage === 3;
             const tall = [8, 17, 29, 33][stage];
@@ -429,19 +460,19 @@
         },
     };
 
-    /** The colours a crop is drawn with (see PLANTS), or a golden one. */
-    function plantColours(crop, golden) {
+    /** The colours a crop is drawn with (see PLANTS), or a golden one. asleep: it's a crop that only grows at night, by day. */
+    function plantColours(crop, golden, asleep = false) {
         const [fruit, fruitDark] = golden ? [COLOURS.golden, COLOURS.goldenDark] : FRUIT[crop];
         const { leaf, leafDark, leafLight, stem, old, goldenLeaf } = COLOURS;
         return golden
-            ? { fruit, fruitDark, leaf: goldenLeaf, leafDark: fruitDark, leafLight: COLOURS.sparkle, stem: fruitDark, old: goldenLeaf }
-            : { fruit, fruitDark, leaf, leafDark, leafLight, stem, old };
+            ? { fruit, fruitDark, leaf: goldenLeaf, leafDark: fruitDark, leafLight: COLOURS.sparkle, stem: fruitDark, old: goldenLeaf, asleep }
+            : { fruit, fruitDark, leaf, leafDark, leafLight, stem, old, asleep };
     }
 
-    /** Draws a tile's worth of that crop around 0, 0. variant 0 or 1: the plants stand a bit differently. */
-    function paintCrop(ctx, crop, stage, golden, variant) {
+    /** Draws a tile's worth of that crop around 0, 0. variant 0 or 1: the plants stand a bit differently. asleep: as in plantColours(). */
+    function paintCrop(ctx, crop, stage, golden, variant, asleep = false) {
         const p = pen(ctx);
-        const colours = plantColours(crop, golden);
+        const colours = plantColours(crop, golden, asleep);
         const spots = ONE_PLANT.includes(crop) ? [[0, 3]] : SPOTS;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -458,7 +489,7 @@
     }
 
     /** A giant of Giant Growth around 0, 0, the middle of its one tile: a single plant, far over the others, in soil it has pushed up. */
-    function paintTitan(ctx, crop, stage, golden, variant) {
+    function paintTitan(ctx, crop, stage, golden, variant, asleep = false) {
         const p = pen(ctx);
         const size = TITAN_SIZE[stage] * (ONE_PLANT.includes(crop) ? 0.62 : 1); // those are big already
         ctx.lineCap = 'round';
@@ -468,7 +499,7 @@
         ctx.save();
         ctx.translate(0, 8);
         ctx.scale(variant ? -size : size, size);
-        (PLANTS[crop] ?? plainPlant)(p, stage, plantColours(crop, golden));
+        (PLANTS[crop] ?? plainPlant)(p, stage, plantColours(crop, golden, asleep));
         ctx.restore();
     }
 
@@ -1521,6 +1552,10 @@
             ctx.fillRect(x - 17, y + 1, 34 * Math.min(1, Math.max(0, part)), 3);
         }
 
+        /** How much of its time a golden crop has left, from 1 to 0. It has more of it at night (goldenBy() in farmRules.js). */
+        const goldenPart = (golden, now) => (golden.until - now) / (R.isDay(golden.until - CONFIG.goldenNightMs) ? CONFIG.goldenMs : CONFIG.goldenNightMs);
+
+        let glows = []; // [x, y, how far it reaches] of the crops that glow in the dark, drawn over the night in drawNight()
         let stars = []; // [x, y, size] of the ripe crops' sparkles, all drawn at once on top of the crops
 
         function drawStars() {
@@ -1565,7 +1600,7 @@
             const bob = still ? 0 : Math.abs(Math.sin(now / 480 + corner)) * 3;
             copyPicture(ctx, lens, pictureOf(`giant ${golden}`, GIANT_BOX, (brush) => paintGiant(brush, golden)), GIANT_BOX, x, y - bob);
             if (golden) {
-                drawBar(x, y + 40, (s.golden.until - now) / CONFIG.goldenMs, COLOURS.golden);
+                drawBar(x, y + 40, goldenPart(s.golden, now), COLOURS.golden);
             } else {
                 const twinkle = (n) => (still ? 0 : 3 * Math.sin(now / 240 + corner + n * 2));
                 stars.push([x + 62, y - 80, 7 + twinkle(0)], [x - 58, y - 52, 6 + twinkle(1)], [x + 36, y - 14, 5 + twinkle(2)]);
@@ -1710,25 +1745,27 @@
             const bob = ripe && !still ? Math.abs(Math.sin(now / 320 + i)) * 2 : 0;
             const stage = ripe ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES));
             const isStunted = tile.dna?.failed === 'stunted'; // half as many, so it's drawn smaller
+            const asleep = R.isAsleep(tile.crop, now);
             const [paint, box, size] = plantsOn(tile);
-            const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}${tile.dna ? ' modified' : ''}${isStunted ? ' stunted' : ''}${size}`, box, (brush) => {
+            if (CONFIG.crops[tile.crop].night && !asleep && stage > 0) glows.push([x, y - (isTitan ? 40 : 14), (isTitan ? 110 : 60) * (isStunted ? 0.6 : 1) * (0.6 + 0.4 * grown)]);
+            const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}${tile.dna ? ' modified' : ''}${isStunted ? ' stunted' : ''}${size}${asleep ? ' asleep' : ''}`, box, (brush) => {
                 brush.save();
                 if (isStunted) brush.scale(0.6, 0.6);
-                paint(brush, tile.crop, stage, golden, i % 2);
+                paint(brush, tile.crop, stage, golden, i % 2, asleep);
                 brush.restore();
                 if (tile.dna) paintLabel(brush);
             });
             copyPicture(ctx, lens, picture, box, x, y - bob);
             if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
             if (golden) {
-                drawBar(x, y + 15, (s.golden.until - now) / CONFIG.goldenMs, COLOURS.golden);
+                drawBar(x, y + 15, goldenPart(s.golden, now), COLOURS.golden);
             } else if (ripe && isTitan) {
                 const twinkle = (n) => (still ? 0 : 2.5 * Math.sin(now / 240 + i + n * 2));
                 stars.push([x + 30, y - 62, 6.5 + twinkle(0)], [x - 32, y - 40, 5.5 + twinkle(1)], [x + 20, y - 18, 4.5 + twinkle(2)]);
             } else if (ripe) {
                 stars.push([x + 25, y - 22, still ? 6 : 4.5 + 3 * Math.sin(now / 240 + i * 2)], [x - 23, y - 12, still ? 4 : 3 + 2 * Math.sin(now / 240 + i * 2 + 2)]);
             } else if (bars) {
-                drawBar(x, y + 15, grown, COLOURS.barFill);
+                drawBar(x, y + 15, grown, asleep ? COLOURS.moonFlowerDark : COLOURS.barFill);
             }
         }
 
@@ -2190,12 +2227,7 @@
                 crowsGone = [];
                 crowWaits = null;
                 if (!sits) return;
-                const [x, y] = placeOf(sits.tile);
-                diamond(x, y, 0.75 + (still ? 0 : 0.12 * Math.sin(now / 120)));
-                ctx.strokeStyle = COLOURS.zone;
-                ctx.lineWidth = 4;
-                ctx.stroke();
-                p.blob(x, y, 9, 6, COLOURS.crow);
+                drawPestRing(sits.tile, COLOURS.crow, now, still);
                 return;
             }
             if (still) crowsGone = [];
@@ -2207,6 +2239,135 @@
             if (!sits || part === 1) return;
             const [x, y, way] = crowSpot(sits.tile);
             drawCrow(x + way * (1 - part) * 260, y - (1 - part) * 220, way, now, still, true);
+        }
+
+        // ----- The moles (see "Moles" in farmRules.js), which come at night instead of the crows. One pushes up a mound at the
+        // front of its tile and digs there, with a red bar for the time it has left, and goes down again when it's chased away, has
+        // dug up the crop or finds it gone. As with the crow that's only drawn, from what changed since the last frame. There's a
+        // bit of light on it (lampsOf()), so it can be seen in the dark, and in drone view it has the crow's red ring
+
+        const MOLE_RISE_MS = 450; // up out of its mound, or down again
+        let moleShown = { moles: -1, tile: -1, since: 0 }; // the mole drawn last: which one (s.moles), and since when it's been there
+        let molesGone = []; // the ones going down: {tile, born}
+
+        /** A mole at the front of tile i, up from 0 (only its mound) to 1. */
+        function drawMole(i, up, now, still) {
+            const [x, y] = [placeOf(i)[0] + 6, placeOf(i)[1] + 8];
+            const dig = still || up < 1 ? 0 : Math.sin(now / 90);
+            p.blob(x, y + 3, 21, 8, COLOURS.shadow);
+            p.blob(x, y + 1, 19, 7.5, COLOURS.moundDark);
+            ctx.save(); // only what's over the ground
+            ctx.beginPath();
+            ctx.rect(x - 30, y - 60, 60, 60);
+            ctx.clip();
+            const top = y + 20 * (1 - up);
+            p.blob(x, top - 5, 10.5, 15, COLOURS.moleDark);
+            p.blob(x - 0.8, top - 6, 9.2, 13.6, COLOURS.mole);
+            p.blob(x - 3, top - 13, 3.6, 3, COLOURS.moleLight, -0.5);
+            for (const side of [-1, 1]) p.line(COLOURS.moleDark, 1.5, [x + side * 5.6, top - 11.5], [x + side * 2.8, top - 11]); // its eyes, which are shut
+            p.blob(x, top - 8, 4.6, 3.6, COLOURS.moleLight);
+            p.blob(x, top - 9, 2.6, 2.1, COLOURS.moleSkin);
+            ctx.restore();
+            p.blob(x, y + 3, 17, 5, COLOURS.mound);
+            if (up > 0.6) { // the big paws it digs with, on the edge of the mound
+                for (const side of [-1, 1]) {
+                    const [pawX, pawY] = [x + side * 11, y - 1 + side * dig * 2];
+                    p.blob(pawX, pawY, 4.6, 3.4, COLOURS.moleSkin, side * 0.4);
+                    for (const claw of [-2.4, 0, 2.4]) p.line(COLOURS.label, 1.2, [pawX + claw, pawY + 1.5], [pawX + claw + side * 0.8, pawY + 4.6]);
+                }
+            }
+            for (const [far, down, size] of [[-15, 4, 2.6], [15, 5, 2.2], [-7, 8, 2.4], [7, 8, 2]]) p.blob(x + far, y + down, size * 1.3, size, COLOURS.moundDark);
+            if (!still && up > 0) { // soil thrown out
+                for (let n = 0; n < 5; n++) {
+                    const part = (now / 520 + n / 5) % 1;
+                    const side = n % 2 ? 1 : -1;
+                    p.blob(x + side * (8 + part * 20), y - Math.sin(part * Math.PI) * 20, 2.4 * (1 - part * 0.5), 2 * (1 - part * 0.5), n % 3 ? COLOURS.mound : COLOURS.moundDark);
+                }
+            }
+        }
+
+        /** Works out, before the tiles are drawn, which mole digs where now, and lets one that left go down. Gives back the one digging, or null. */
+        function watchMoles(s, now) {
+            const digs = s.mole && R.hasMole(s, s.mole.tile, now) ? s.mole : null;
+            if (moleShown.tile !== -1 && (!digs || s.moles !== moleShown.moles)) {
+                molesGone.push({ tile: moleShown.tile, born: now });
+                moleShown = { moles: -1, tile: -1, since: 0 };
+            }
+            if (digs && moleShown.tile === -1) moleShown = { moles: s.moles, tile: digs.tile, since: now };
+            molesGone = molesGone.filter(({ born }) => now - born < MOLE_RISE_MS);
+            return digs;
+        }
+
+        /** The mole on tile i, or one going down there. Drawn with its tile, over the crop. */
+        function drawMoles(digs, i, now, still) {
+            if (isDrone()) return;
+            if (!still) for (const { tile, born } of molesGone) if (tile === i) drawMole(i, 1 - (now - born) / MOLE_RISE_MS, now, still);
+            if (digs?.tile !== i) return;
+            drawMole(i, still ? 1 : Math.min(1, (now - moleShown.since) / MOLE_RISE_MS), now, still);
+            const [x, y] = placeOf(i);
+            drawBar(x + 6, y + 20, (digs.until - now) / CONFIG.moleMs, COLOURS.zone);
+        }
+
+        /** The red ring around a tile with a crow or a mole in drone view, with a dot in it. */
+        function drawPestRing(tile, colour, now, still) {
+            const [x, y] = placeOf(tile);
+            diamond(x, y, 0.75 + (still ? 0 : 0.12 * Math.sin(now / 120)));
+            ctx.strokeStyle = COLOURS.zone;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            p.blob(x, y, 9, 6, colour);
+        }
+
+        // ----- The fireflies. At night a few of them drift about around the android. When a crop turns golden they gather
+        // around it, and some of them keep flying from the android to it, which shows the player the way, also to one that's
+        // outside the picture. They're drawn over the dark, as they're light. The ones with nothing to show aren't there with
+        // reduced motion, with the plain meadow (maxPerformance) or in drone view, and without motion the others hang still in the air
+
+        const FLIES = 18;
+        const FLY_GUIDES = 7; // how many of them fly from the android to a golden crop
+        const FLY_TRIP_MS = 2600; // from the one to the other
+        const FLY_NEAR = 150; // closer to it than this many world pixels the player needs no guides
+        let flies = null; // where each one is: [x, y]
+        let fliesAt = 0; // when they were drawn last
+
+        function drawFireflies(s, now, still) {
+            const golden = s.golden && !R.isDay(now) ? s.golden.tile : -1;
+            if (R.isDay(now) || (golden === -1 && (still || isPlain() || isDrone()))) {
+                flies = null;
+                return;
+            }
+            const passed = Math.min(100, Math.max(0, now - fliesAt));
+            fliesAt = now;
+            const time = still ? 0 : now;
+            flies ??= Array.from({ length: FLIES }, (_, n) => [android.x + Math.sin(n * 2.4) * 280, android.y + Math.cos(n * 1.7) * 150]);
+            const [goalX, goalY] = golden === -1 ? [0, 0] : placeOf(golden);
+            const isFar = golden !== -1 && Math.hypot(goalX - android.x, (goalY - android.y) * 2) > FLY_NEAR;
+            const size = isDrone() ? Math.max(1.4, 0.55 / camera.scale) : 1;
+            flyLight ??= makeLamp('242, 255, 176');
+            flies.forEach((fly, n) => {
+                let bright = still ? 0.9 : 0.6 + 0.4 * Math.sin(now / 310 + n * 1.9);
+                if (isFar && n < FLY_GUIDES) {
+                    const part = (time / FLY_TRIP_MS + n / FLY_GUIDES) % 1;
+                    fly[0] = android.x + (goalX - android.x) * part + Math.sin(part * 14 + n) * 12;
+                    fly[1] = android.y - 34 + (goalY - 26 - android.y + 34) * part + Math.cos(part * 11 + n * 2) * 9;
+                    bright = Math.min(1, 4 * part, 4 * (1 - part) + 0.4); // lit as it leaves the android
+                } else {
+                    const way = n % 2 ? 1 : -1;
+                    const [toX, toY] = golden === -1
+                        ? [android.x + Math.sin(now / 5300 + n * 2.4) * 300, android.y - 30 + Math.cos(now / 4300 + n * 1.7) * 150]
+                        : [goalX + Math.cos(way * time / 800 + n * 2.4) * (30 + n), goalY - 24 + Math.sin(way * time / 800 + n * 2.4) * (12 + n * 0.8)];
+                    const near = still ? 1 : 1 - Math.exp(-passed / 420);
+                    fly[0] += (toX - fly[0]) * near;
+                    fly[1] += (toY - fly[1]) * near;
+                }
+                if (!isPlain()) {
+                    ctx.globalAlpha = 0.75 * bright;
+                    ctx.drawImage(flyLight, fly[0] - 15 * size, fly[1] - 15 * size, 30 * size, 30 * size);
+                }
+                ctx.globalAlpha = 0.35 + 0.65 * bright;
+                p.blob(fly[0], fly[1], 2.3 * size, 2.3 * size, COLOURS.firefly);
+            });
+            ctx.globalAlpha = 1;
         }
 
         // ----- What flies up from the tiles
@@ -2768,6 +2929,8 @@
         const shade = document.createElement('canvas');
         const dark = shade.getContext('2d');
         let lampLight = null; // that picture, made the first time it's needed
+        let flyLight = null; // the same in a firefly's colour,
+        let moonLight = null; // and in the Moonmelon's
 
         /** How far into the day it is: the ms since sunrise or until sunset, whichever is less, and below 0 at night. */
         function sunUp(now) {
@@ -2781,13 +2944,14 @@
             return part * part * (3 - 2 * part);
         }
 
-        function makeLamp() {
+        /** A round soft light in that colour (red, green and blue). */
+        function makeLamp(colour = '255, 196, 107') {
             const picture = document.createElement('canvas');
             picture.width = picture.height = LAMP_SIZE;
             const brush = picture.getContext('2d');
             const half = LAMP_SIZE / 2;
             const light = brush.createRadialGradient(half, half, 0, half, half, half);
-            [[0, 1], [0.35, 0.72], [0.7, 0.2], [1, 0]].forEach(([at, alpha]) => light.addColorStop(at, `rgba(255, 196, 107, ${alpha})`));
+            [[0, 1], [0.35, 0.72], [0.7, 0.2], [1, 0]].forEach(([at, alpha]) => light.addColorStop(at, `rgba(${colour}, ${alpha})`));
             brush.fillStyle = light;
             brush.fillRect(0, 0, LAMP_SIZE, LAMP_SIZE);
             return picture;
@@ -2797,6 +2961,7 @@
         function lampsOf(s) {
             const [cols, rows] = R.size(s);
             const lamps = [[android.x, android.y - 20, 170, 0.8]];
+            if (moleShown.tile !== -1) lamps.push([...placeOf(moleShown.tile), 70, 0.7]);
             const { side, wide, long, high } = barnOf(s);
             const [doorX, doorY] = place(side - wide / 2, rows + BARN_ROW);
             const [wallX, wallY] = place(side, rows + BARN_ROW - long / 2);
@@ -2857,6 +3022,12 @@
             }
             ctx.globalAlpha = 1;
             lookThrough(ctx, lens);
+            if (glows.length && !isPlain()) {
+                moonLight ??= makeLamp('150, 200, 255');
+                ctx.globalAlpha = 0.2 * how;
+                for (const [x, y, far] of glows) ctx.drawImage(moonLight, x - far, y - far * 0.8, far * 2, far * 1.6);
+                ctx.globalAlpha = 1;
+            }
         }
 
         // ----- The weather, drawn on the screen over everything else. Rain is RAIN_DENSITY streaks to each CSS pixel, each
@@ -2986,6 +3157,8 @@
             // What stands on the soil, from the back to the front, with the android in between
             const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
             const crow = watchCrows(s, now);
+            const mole = watchMoles(s, now);
+            glows = [];
             const giantSprinklers = []; // [x, y] of each, for their water
             let androidDrawn = false;
             for (let depth = 0; depth <= cols + rows - 2; depth++) {
@@ -3011,6 +3184,7 @@
                     else if (s.tiles[i].crop !== null) drawCrop(s, i, x, y, now, how);
                     if (crow?.tile === i) drawSittingCrow(crow, now, still);
                     if (crowWaits?.tile === i && !isDrone()) drawCrow(...crowSpot(i), now, still);
+                    drawMoles(mole, i, now, still);
                 }
             }
             if (!androidDrawn) drawAndroid(now, how);
@@ -3021,6 +3195,8 @@
             drawStars();
             drawBits(now, still);
             drawNight(s, now, ratio);
+            drawFireflies(s, now, still);
+            if (mole && isDrone()) drawPestRing(mole.tile, COLOURS.moleLight, now, still); // over the dark, so it's seen
             if (point !== -1) drawArrow(s, point, now, still);
             drawFloats(now, still);
             drawWeather(now, still, ratio);
