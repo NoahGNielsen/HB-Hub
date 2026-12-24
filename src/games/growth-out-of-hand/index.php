@@ -674,46 +674,91 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The factories' orders, once the Truck is bought (see "Contracts" in farmRules.js): the ones to choose from, or the one that was taken, and each factory's reputation -->
-        <dialog class="games-dialog farm-popup" data-farm-popup="contracts" aria-labelledby="farm-contracts-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
+        <!-- The factories' orders, once the Truck is bought (see "Contracts" in farmRules.js), under the loading station: its deck is on top instead
+             of the awning, and the road is under it. The first tab has the ones to choose from, as delivery notes, or the one that was taken, on the truck,
+             and the other each factory's reputation. The look is "Contracts" in farm.css -->
+        <dialog class="farm-window farm-contracts" data-farm-popup="contracts" aria-labelledby="farm-contracts-title">
+            <div class="farm-deck" aria-hidden="true" data-farm-contracts-deck></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
                     <h2 id="farm-contracts-title">Contracts</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                    <p class="farm-coins"><span data-farm-contracts-coins>0</span> <span class="farm-coins-unit" data-farm-contracts-coins-unit>coins</span></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <p>
-                    The factories order crops from you here, and goods once you can make some, and pay at least <?= intdiv(HBHUB_FARM_CONTRACT_PAY, 10) ?>% of their
-                    usual price for them, whatever the market pays. Choose one of <?= HBHUB_FARM_CONTRACT_OFFERS ?> contracts. You get
-                    <?= intdiv(HBHUB_FARM_CONTRACT_UPFRONT, 10) ?>% of the money upfront, and the rest once all of it is
-                    in. What your silo or pantry has for it goes in right away, also what you keep back, and so does what you and your
-                    drones harvest and your machines make for it, also when there is no more room.
-                </p>
-                <p>
-                    You have one contract at a time, for <?= HBHUB_FARM_CONTRACT_ROUNDS ?> minutes or more. Breaking it costs a fine of
-                    <?= intdiv(HBHUB_FARM_CONTRACT_FINE, 10) ?>% of what it pays in all. If it runs out, you only pay back what
-                    you got upfront. Either way, what you delivered is gone. New ones come
-                    <?= HBHUB_FARM_CONTRACT_WAIT[0] ?>-<?= HBHUB_FARM_CONTRACT_WAIT[1] ?> minutes after a contract ends.
-                </p>
-                <p>
-                    Each factory has its own reputation. Every contract you do for one adds
-                    <?= intdiv(HBHUB_FARM_REPUTATION_STEP, 10) ?>%, and the higher it is, the bigger and better paid its
-                    contracts get: at 100% they're <?= intdiv(HBHUB_FARM_REPUTATION_SIZE, 10) ?>% bigger, last that much longer
-                    and pay <?= intdiv(HBHUB_FARM_CONTRACT_PAY + HBHUB_FARM_REPUTATION_PAY, 10) ?>%. Breaking one or letting it run
-                    out takes <?= intdiv(HBHUB_FARM_REPUTATION_LOSS, 10) ?>% off. After
-                    <?= intdiv(HBHUB_FARM_REPUTATION_WAIT_MS, 3600000) ?> hours of playing without a contract done for a
-                    factory, its reputation starts falling, from 100% to empty in
-                    <?= intdiv(HBHUB_FARM_REPUTATION_FALL_MS, 3600000) ?> more hours of playing. Time away from the game doesn't count.
-                </p>
-                <p>
-                    Like the market, contracts stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
-                    move.
-                </p>
-                <p class="farm-popup-coins">In the silo: <span data-farm-contracts-silo></span></p>
-                <h3 class="farm-market-title" data-farm-contracts-title></h3>
-                <ul class="farm-list" data-farm-contracts></ul>
-                <p class="casino-hint" data-farm-contracts-done></p>
-                <h3 class="farm-market-title">Reputation</h3>
-                <ul class="farm-list" data-farm-contracts-reputation></ul>
+                <div class="farm-shop-tabs" role="tablist" aria-label="Contracts" data-farm-contracts-tabs>
+                    <button type="button" class="farm-tool" role="tab" id="farm-contracts-tab-orders" aria-controls="farm-contracts-orders" aria-selected="true" data-farm-contracts-tab="orders"><?= hbHubFarmIcon('truck') ?> <span data-farm-contracts-title></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-contracts-tab-reputation" aria-controls="farm-contracts-reputation" aria-selected="false" tabindex="-1" data-farm-contracts-tab="reputation"><?= hbHubFarmIcon('soupFactory') ?> Reputation</button>
+                </div>
+                <div class="farm-window-scroll" data-farm-contracts-scroll>
+                    <section id="farm-contracts-orders" role="tabpanel" aria-labelledby="farm-contracts-tab-orders">
+                        <ul class="farm-orders" data-farm-contracts></ul>
+                        <div class="farm-order farm-order-taken" data-farm-contracts-taken hidden>
+                            <div class="farm-order-head">
+                                <div data-farm-contracts-icon></div>
+                                <h3 tabindex="-1" data-farm-contracts-name></h3>
+                                <p data-farm-contracts-pays></p>
+                            </div>
+                            <div class="farm-order-time">
+                                <p data-farm-contracts-left></p>
+                                <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-contracts-time></div></div>
+                            </div>
+                            <button type="button" class="casino-btn" data-farm-contracts-break></button>
+                        </div>
+                        <div class="farm-lorry" data-farm-contracts-lorry hidden>
+                            <ul class="farm-holds" aria-label="On the truck" data-farm-contracts-holds></ul>
+                        </div>
+                        <div class="farm-order farm-order-none" data-farm-contracts-none hidden>
+                            <h3 tabindex="-1" data-farm-contracts-none-title>Waiting for new contracts</h3>
+                            <p data-farm-contracts-next></p>
+                        </div>
+                        <details class="farm-shop-more">
+                            <summary>How contracts work</summary>
+                            <p>
+                                The factories order crops from you here, and goods once you can make some, and pay at least <?= intdiv(HBHUB_FARM_CONTRACT_PAY, 10) ?>% of their
+                                usual price for them, whatever the market pays. You have one contract at a time, and get
+                                <?= intdiv(HBHUB_FARM_CONTRACT_UPFRONT, 10) ?>% of the money upfront, and the rest once all of it is in.
+                            </p>
+                            <p>
+                                What your silo or pantry has for it goes in right away, also what you keep back, and so does what you and your
+                                drones harvest and your machines make for it, also when there is no more room.
+                            </p>
+                            <p>
+                                Breaking a contract costs a fine of <?= intdiv(HBHUB_FARM_CONTRACT_FINE, 10) ?>% of what it pays in all. If it runs out, you only
+                                pay back what you got upfront. Either way, what you delivered is gone. New ones come
+                                <?= HBHUB_FARM_CONTRACT_WAIT[0] ?>-<?= HBHUB_FARM_CONTRACT_WAIT[1] ?> minutes after a contract ends.
+                            </p>
+                            <p>
+                                Like the market, contracts stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last move.
+                            </p>
+                        </details>
+                    </section>
+                    <section id="farm-contracts-reputation" role="tabpanel" aria-labelledby="farm-contracts-tab-reputation" hidden>
+                        <ul class="farm-standings" data-farm-contracts-reputation></ul>
+                        <details class="farm-shop-more">
+                            <summary>How reputation works</summary>
+                            <p>
+                                Each factory has its own. Every contract you do for one adds <?= intdiv(HBHUB_FARM_REPUTATION_STEP, 10) ?>%, and the higher it
+                                is, the bigger and better paid its contracts get: at 100% they're <?= intdiv(HBHUB_FARM_REPUTATION_SIZE, 10) ?>% bigger, last
+                                that much longer and pay <?= intdiv(HBHUB_FARM_CONTRACT_PAY + HBHUB_FARM_REPUTATION_PAY, 10) ?>%. Breaking one or letting it run
+                                out takes <?= intdiv(HBHUB_FARM_REPUTATION_LOSS, 10) ?>% off.
+                            </p>
+                            <p>
+                                After <?= intdiv(HBHUB_FARM_REPUTATION_WAIT_MS, 3600000) ?> hours of playing without a contract done for a
+                                factory, its reputation starts falling, from 100% to empty in
+                                <?= intdiv(HBHUB_FARM_REPUTATION_FALL_MS, 3600000) ?> more hours of playing. Time away from the game doesn't count.
+                            </p>
+                        </details>
+                    </section>
+                </div>
+                <div class="farm-window-foot">
+                    <p data-farm-contracts-done></p>
+                    <ul class="farm-stores">
+                        <li><?= hbHubFarmIcon('silo') ?> Silo <span data-farm-contracts-silo></span></li>
+                        <li data-farm-contracts-pantry-row><?= hbHubFarmIcon('pantry') ?> Pantry <span data-farm-contracts-pantry></span></li>
+                    </ul>
+                </div>
             </div>
         </dialog>
 

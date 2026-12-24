@@ -1,0 +1,11 @@
+<!-- What's behind the loading station in the Contracts popup in Growth out of hand (.farm-contracts in farm.css): hills, fields and trees down to
+     the road. It's stretched to the popup's width -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="230" viewBox="0 0 1000 230" preserveAspectRatio="none">
+<path d="M0 92Q140 30 300 74T620 58T1000 84V230H0Z" fill="#a9d3bd"/>
+<path d="M0 128Q180 78 380 118T760 104T1000 126V230H0Z" fill="#8cc48c"/>
+<g fill="#5f9f63"><ellipse cx="96" cy="108" rx="15" ry="17"/><ellipse cx="118" cy="112" rx="12" ry="13"/><ellipse cx="684" cy="104" rx="14" ry="16"/><ellipse cx="706" cy="108" rx="17" ry="14"/><ellipse cx="912" cy="112" rx="13" ry="16"/></g>
+<path d="M0 158Q260 118 520 152T1000 146V230H0Z" fill="#74b35f"/>
+<path d="M120 142L40 230H150L190 137ZM260 135L250 230H360L330 137ZM400 141L460 230H570L470 147Z" fill="#67a653"/>
+<path d="M620 154L700 230H1000V150Q820 166 620 154Z" fill="#e2c45f"/>
+<path d="M690 158L780 230M760 160L860 230M830 160L940 230M900 157L1000 218" stroke="#cda945" stroke-width="5"/>
+</svg>

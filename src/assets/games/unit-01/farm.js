@@ -996,7 +996,7 @@
         const coins = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - part) ** 3)); // slower at the end
         if (coins === counting.shown) return;
         counting.shown = coins;
-        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-', 'goods-']) {
+        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-', 'goods-', 'contracts-']) {
             put(`${name}coins`, number(coins));
             put(`${name}coins-unit`, coins === 1 ? 'coin' : 'coins');
         }
@@ -2429,12 +2429,19 @@
     }
 
     // Contracts ('truck' in the shop, see "Contracts" in farmRules.js): its button by the Market shows once the truck is
-    // bought. Its popup has a list of rows like Your drones' upgrades: one for each contract to choose from, with a Take button, or only
-    // the one the player took, with how much is in, how long it has left, and Break: the crops go in by themselves. While there are neither, it
-    // has one that says when the next ones come. Under it, a row for each factory with its reputation (see "Reputation" in
-    // farmRules.js): a bar, what it does to its contracts and when it falls. Only written while the popup is open
+    // bought. Its popup is the loading station, with two tabs. In the first is a delivery note for each contract to choose from, with a
+    // Take button, or only the one the player took: how long it has left, Break, and the truck, with a part for each thing it asks
+    // for that fills as they come in, which they do by themselves. While there are neither, it says when the next ones come. In the other is
+    // each factory with its reputation (see "Reputation" in farmRules.js): a bar, what it does to its contracts and when it falls.
+    // Only the tab that's open is written, and only while the popup is
 
-    const CONTRACT_BUTTONS = { offer: [['a', 'Take']], taken: [['n', 'Break']], wait: [] }; // [move, label] in each kind of row
+    const PILE = { all: 24, rows: 4 }; // how many of the crops' pictures there's room for across the whole bed, and on top of each other
+
+    let contractsTab = 'orders';
+    const showContractsTab = makeTabs('contracts', (name) => {
+        contractsTab = name;
+        if (isPlaying) renderContracts();
+    });
 
     let contractedBefore = null; // state.contracted the last time render() looked, to tell when a contract is done or has run out
     let lastContract = null; // the contract render() last saw, or that was just taken, to tell about it when it's over
@@ -2473,93 +2480,140 @@
             const gave = LIST.format(Object.keys(contract.wants).filter((id) => result.gave[id]).map((id) => `${number(result.gave[id])} ${wareName(id).toLowerCase()}`));
             say(`You took the contract from ${name} and got ${plural(result.coins, 'coin')} upfront. ${gave ? `${gave} went in from your ${isGoods ? 'pantry' : 'silo'}.` : `What ${isGoods ? 'your machines make' : 'you harvest'} for it goes straight in.`}`);
         }
+        if (result && kind === 'a' && state.contract) find('contracts-lorry').classList.add('is-arriving');
         if (result && kind === 'n') say(`You broke the contract from ${name} and paid a fine of ${plural(-result.coins, 'coin')}. Your reputation there fell to ${percentDown(R.reputation(state, contract.factory))}. New ones come in a few minutes.`);
         render();
+        // The button that was pressed is gone, so what came instead has the focus
+        if (result && find('contracts').closest('dialog').open) find(state.contract ? 'contracts-name' : 'contracts-none-title').focus({ preventScroll: true });
     }
 
-    /** One row: as Your drones' upgrades (makePackRow()), with the buttons for that kind of row. key: the kind, the offer's number and the factory. */
-    function makeContractRow(key) {
-        const [kind, n, factory] = key.split(':');
-        const row = make('div', '', 'farm-pack-row');
-        row.append(icon(kind === 'wait' ? 'truck' : CONFIG.factories[factory].icon), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
-        row.classList.toggle('is-locked', kind === 'wait');
-        if (!CONTRACT_BUTTONS[kind].length) return row;
-        const packs = make('div', '', 'farm-packs');
-        for (const [move, label] of CONTRACT_BUTTONS[kind]) {
-            const button = make('button', label, 'casino-btn');
-            button.type = 'button';
-            button.dataset.kind = move;
-            button.addEventListener('click', () => contractMove(move, Number(n)));
-            packs.append(button);
-        }
-        row.append(packs);
-        return row;
+    find('contracts-break').addEventListener('click', () => contractMove('n'));
+    find('contracts-lorry').addEventListener('animationend', (event) => event.currentTarget.classList.remove('is-arriving'));
+
+    /** Writes the text in that part of the card, when it's new. */
+    function putIn(card, part, text) {
+        const node = card.querySelector(`.${part}`);
+        if (node.textContent !== text) node.textContent = text;
     }
 
-    function writeOffer(row, offer) {
-        const name = CONFIG.factories[offer.factory].name;
-        write(row, {
-            'farm-item-name': name,
-            'farm-pack-own': `Pays ${plural(offer.pays, 'coin')}`,
-            'farm-item-text': `${contractText(offer)} · ${number(R.contractUpfront(offer))} upfront · ${plural(offer.rounds, 'minute')}`,
+    /** What a contract asks for, in the order of the Shop. */
+    const wantedIn = ({ wants }) => [...Object.keys(CROPS), ...WARES].filter((id) => Object.hasOwn(wants, id));
+
+    /** A contract to choose: a delivery note, with what it pays and Take on the stub. key: "offer", its number and the factory. */
+    function makeOrder(key) {
+        const [, n, factory] = key.split(':');
+        const card = make('div', '', 'farm-order');
+        const head = make('div', '', 'farm-order-head');
+        head.append(icon(CONFIG.factories[factory].icon), make('h3', CONFIG.factories[factory].name), make('p', '', 'farm-order-known'));
+        const stub = make('div', '', 'farm-order-stub');
+        const button = make('button', 'Take', 'casino-btn');
+        button.type = 'button';
+        button.addEventListener('click', () => contractMove('a', Number(n)));
+        stub.append(make('p', '', 'farm-order-pays'), make('p', '', 'farm-order-terms'), button);
+        card.append(head, make('ul', '', 'farm-order-wants'), stub);
+        return card;
+    }
+
+    function writeOrder(card, offer) {
+        const ids = wantedIn(offer);
+        putIn(card, 'farm-order-known', `Reputation ${percentDown(R.reputation(state, offer.factory))}`);
+        putIn(card, 'farm-order-pays', plural(offer.pays, 'coin'));
+        putIn(card, 'farm-order-terms', `${number(R.contractUpfront(offer))} upfront, ${plural(offer.rounds, 'minute')}`);
+        fillList(card.querySelector('.farm-order-wants'), ids, (id) => {
+            const row = make('div', '');
+            row.append(icon(id), make('span', '', 'farm-order-want'), make('span', '', 'farm-order-have'));
+            return row;
+        }, (row, id) => {
+            putIn(row, 'farm-order-want', `${number(offer.wants[id])} ${wareName(id).toLowerCase()}`);
+            putIn(row, 'farm-order-have', `you have ${number(inStore(id))}`);
+            row.classList.toggle('is-enough', inStore(id) >= offer.wants[id]);
         });
-        row.querySelector('button').setAttribute('aria-label', `Take the contract from ${name} for ${contractText(offer)}`);
+        const button = card.querySelector('button');
+        button.classList.toggle('casino-btn-primary', ids.every((id) => inStore(id) >= offer.wants[id])); // it's done as soon as it's taken
+        const label = `Take the contract from ${CONFIG.factories[offer.factory].name} for ${contractText(offer)}`;
+        if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
     }
 
-    function writeContract(row, contract, now) {
-        const name = CONFIG.factories[contract.factory].name;
+    /** One part of the truck's bed: a pile of what goes in it, and its name and how much is in on the side of the bed. key: "hold:" and what it is. */
+    function makeHold(key) {
+        const hold = make('div', '', 'farm-hold');
+        const pile = make('div', '', 'farm-hold-pile');
+        pile.setAttribute('aria-hidden', 'true');
+        const side = make('div', '', 'farm-hold-side');
+        side.append(make('span', wareName(key.split(':')[1]), 'farm-hold-name'), make('span', '', 'farm-hold-count'));
+        hold.append(pile, side);
+        return hold;
+    }
+
+    function writeHold(hold, id, { wants, got }) {
+        const across = Math.floor(PILE.all / Object.keys(wants).length);
+        const most = across * PILE.rows;
+        const isFull = got[id] >= wants[id];
+        const shown = isFull ? most : Math.min(most - 1, Math.ceil(got[id] / wants[id] * most)); // it only looks full when it is
+        const pile = hold.querySelector('.farm-hold-pile');
+        pile.style.setProperty('--across', across);
+        while (pile.children.length > shown) pile.lastChild.remove();
+        while (pile.children.length < shown) {
+            const n = pile.children.length;
+            const row = Math.floor(n / across); // from the bottom up
+            const one = icon(id);
+            one.style.gridArea = `${PILE.rows - row} / ${n % across + 1}`;
+            one.style.translate = `${row % 2 ? 26 : -10}% ${(n * 29) % 17 - 8}%`; // so they lie between the ones under them
+            one.style.rotate = `${(n * 47) % 50 - 25}deg`;
+            pile.append(one);
+        }
+        hold.classList.toggle('is-full', isFull);
+        putIn(hold, 'farm-hold-count', `${number(got[id])} / ${number(wants[id])}`);
+    }
+
+    /** The one that was taken: its note, with the time that's left, and the truck. */
+    function writeContract(contract, now) {
+        const { name, icon: picture } = CONFIG.factories[contract.factory];
         const at = roundTime(contract.until, now);
         const fine = R.contractFine(contract);
-        write(row, {
-            'farm-item-name': name,
-            'farm-pack-own': `Pays ${plural(contract.pays - R.contractUpfront(contract), 'coin')} more`,
-            'farm-item-text': `${contractText(contract)} · ${at === null ? 'waits with the market' : `${duration(at - now)} left`} · ${plural(fine, 'coin')} to break`,
-        });
-        const stop = row.querySelector('button');
+        const box = find('contracts-icon');
+        if (box.dataset.icon !== picture) box.replaceChildren(icon(picture));
+        box.dataset.icon = picture;
+        put('contracts-name', name);
+        put('contracts-pays', `Pays ${plural(contract.pays - R.contractUpfront(contract), 'coin')} more when all of it is in`);
+        put('contracts-left', at === null ? 'The time stands still until your next move' : `${duration(at - now)} left`);
+        const left = at === null ? contract.until - state.rounds : (at - now) / CONFIG.marketMs;
+        find('contracts-time').style.width = `${Math.min(100, Math.max(0, left / (contract.rounds ?? CONFIG.contractRounds) * 100))}%`;
+        const stop = find('contracts-break');
+        put('contracts-break', `Break for ${plural(fine, 'coin')}`);
         stop.disabled = state.coins < fine;
         stop.setAttribute('aria-label', `Break the contract from ${name} for a fine of ${plural(fine, 'coin')}`);
+        fillList(find('contracts-holds'), wantedIn(contract).map((id) => `hold:${id}`), makeHold, (hold, key) => writeHold(hold, key.split(':')[1], contract));
     }
 
-    function writeNoContract(row, now) {
-        const at = roundTime(Math.max(state.offersAt, state.rounds + 1), now); // a game from before the offers has no round for them yet
-        write(row, {
-            'farm-item-name': 'Waiting for new contracts',
-            'farm-pack-own': '',
-            'farm-item-text': at === null ? 'They wait for your next move, like the market.' : `They come in about ${duration(Math.ceil((at - now) / 60000) * 60000)}.`,
-        });
-    }
-
-    /** A factory's reputation row: its picture, name and number, what it does, and the bar under them. key: "reputation:" and the factory. */
-    function makeReputationRow(key) {
-        const n = Number(key.split(':')[1]);
-        const row = make('div', '', 'farm-pack-row farm-reputation-row');
-        row.append(icon(CONFIG.factories[n].icon), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
+    /** A factory's reputation: its picture, name and number, the bar, with a part for each contract it takes to fill, and what it does. key: "reputation:" and the factory. */
+    function makeStanding(key) {
+        const { name, icon: picture } = CONFIG.factories[key.split(':')[1]];
+        const card = make('div', '', 'farm-standing');
         const bar = make('div', '', 'farm-bar');
         bar.setAttribute('aria-hidden', 'true'); // the number says it
         bar.append(make('div', '', 'farm-bar-fill'));
-        row.append(bar);
-        return row;
+        card.append(icon(picture), make('h3', name), make('p', '', 'farm-standing-known'), bar, make('p', '', 'farm-standing-does'), make('p', '', 'farm-standing-falls'));
+        return card;
     }
 
-    /** A factory's row. Its reputation falls with playing time (state.played), which only moves with the player's moves, so it's said in that. */
-    function writeReputation(row, n) {
+    /** A factory's card. Its reputation falls with playing time (state.played), which only moves with the player's moves, so it's said in that. */
+    function writeStanding(card, n) {
         const known = R.reputation(state, n);
         const [was, at] = state.reputation[n];
         const pay = CONFIG.contractPay + Math.floor(known * CONFIG.reputationPay / 1000);
         const bigger = Math.floor(known * CONFIG.reputationSize / 1000);
-        const does = bigger >= 10 ? `Contracts ${percentDown(bigger)} bigger and longer, paying ${percentDown(pay)}` : `Contracts paying ${percentDown(pay)}`;
-        let falls = ''; // nothing to fall from at 0
+        let falls = 'Do a contract for it to get a better one'; // nothing to fall from at 0
         if (known > 0) {
             const minutes = (ms) => duration(Math.ceil(ms / 60000) * 60000);
             const emptyAt = at + Math.ceil(was * CONFIG.reputationFallMs / 1000);
-            falls = state.played < at ? ` · starts falling after ${minutes(at - state.played)} of play` : ` · empty after ${minutes(emptyAt - state.played)} of play`;
+            falls = state.played < at ? `Starts falling after ${minutes(at - state.played)} of play` : `Falling: empty after ${minutes(emptyAt - state.played)} of play`;
         }
-        write(row, {
-            'farm-item-name': CONFIG.factories[n].name,
-            'farm-pack-own': percentDown(known),
-            'farm-item-text': does + falls,
-        });
-        row.querySelector('.farm-bar-fill').style.width = `${known / 10}%`;
+        card.classList.toggle('is-falling', known > 0 && state.played >= at);
+        putIn(card, 'farm-standing-known', percentDown(known));
+        putIn(card, 'farm-standing-does', bigger >= 10 ? `Contracts ${percentDown(bigger)} bigger and longer, paying ${percentDown(pay)}` : `Contracts paying ${percentDown(pay)}`);
+        putIn(card, 'farm-standing-falls', falls);
+        card.querySelector('.farm-bar-fill').style.width = `${known / 10}%`;
     }
 
     function renderContracts() {
@@ -2573,19 +2627,25 @@
         if (!find('contracts').closest('dialog').open || !hasTruck) return;
         const now = clock();
         const { offers, contract } = state;
-        put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}${R.hasMachine(state) ? `. In the pantry: ${number(R.goodsCount(state))} / ${number(R.pantryCap(state))}` : ''}`);
-        put('contracts-title', offers.length ? 'Choose a contract' : 'Your contract');
-        put('contracts-done', `So far you have done ${plural(done, 'contract')} for ${plural(got, 'coin')}, missed ${number(missed)} and broken ${number(broken)} for ${plural(fines, 'coin')} in fines.`);
-        let keys = ['wait:0:0'];
-        if (contract) keys = [`taken:0:${contract.factory}`];
-        else if (offers.length) keys = offers.map(({ factory }, n) => `offer:${n}:${factory}`); // another factory gets a new row, so its picture is the right one
-        fillList(find('contracts'), keys, makeContractRow, (row, key) => {
-            if (contract) writeContract(row, contract, now);
-            else if (offers.length) writeOffer(row, offers[Number(key.split(':')[1])]);
-            else writeNoContract(row, now);
-        });
-        fillList(find('contracts-reputation'), CONFIG.factories.map((factory, n) => `reputation:${n}`), makeReputationRow,
-            (row, key) => writeReputation(row, Number(key.split(':')[1])));
+        find('contracts-deck').classList.toggle('is-busy', contract !== null); // its lamps, as on the farm
+        put('contracts-title', contract ? 'Your contract' : offers.length ? 'Choose a contract' : 'Contracts');
+        put('contracts-done', `${plural(done, 'contract')} done for ${plural(got, 'coin')}, ${number(missed)} missed and ${number(broken)} broken for ${plural(fines, 'coin')} in fines`);
+        put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}`);
+        find('contracts-pantry-row').hidden = !R.hasMachine(state);
+        put('contracts-pantry', `${number(R.goodsCount(state))} / ${number(R.pantryCap(state))}`);
+        if (contractsTab === 'reputation') {
+            fillList(find('contracts-reputation'), CONFIG.factories.map((factory, n) => `reputation:${n}`), makeStanding,
+                (card, key) => writeStanding(card, Number(key.split(':')[1])));
+            return;
+        }
+        for (const part of ['taken', 'lorry']) find(`contracts-${part}`).hidden = !contract;
+        find('contracts-none').hidden = contract !== null || offers.length > 0;
+        find('contracts').hidden = offers.length === 0;
+        // Another factory gets a new note, so its picture is the right one
+        fillList(find('contracts'), offers.map(({ factory }, n) => `offer:${n}:${factory}`), makeOrder, (card, key) => writeOrder(card, offers[Number(key.split(':')[1])]));
+        if (contract) writeContract(contract, now);
+        const at = roundTime(Math.max(state.offersAt, state.rounds + 1), now); // a game from before the offers has no round for them yet
+        put('contracts-next', at === null ? 'They wait for your next move, like the market.' : `They come in about ${duration(Math.ceil((at - now) / 60000) * 60000)}.`);
     }
 
     // Buying farms (see "Buying farms" in farmRules.js): its button by the Market shows once they can be bought. Its popup
