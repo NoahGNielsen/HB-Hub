@@ -30,6 +30,8 @@
 //   out from. shooed, scared and pecked: how many the player shooed away, how many a drone scared off and how many ate a
 //   crop (see "Crows")
 // - skin and skins: how the android is painted (an id in CONFIG.androidSkins, or null for its own colour), and the ones that have been bought
+// - stickers: {"<crop>.<sticker>": true} for the ones in the Collection Book that can't be counted from the rest of the save, and
+//   "night.moonmelon". nightCaught: how many of the caught golden crops were at night (see "The Collection Book")
 // - mole: {tile, until} or null, as a crow, which it takes turns with: crowAt is also when the next mole is due. moles, chased
 //   and dugUp: how many have come, how many the player chased away and how many dug up a crop (see "Moles")
 // - sickAt: when the sickness spreads next, or 0 while nothing is sick. sickRolls: how many times luck has decided whether
@@ -755,6 +757,8 @@
             const { kind } = s.golden;
             let coins = 0;
             s.caught++;
+            s.nightCaught += isDay(s.time) ? 0 : 1;
+            stick(s, s.tiles[s.golden.tile].crop, 'golden');
             if (kind === 'coins') {
                 coins = goldenCoins(s);
                 earn(s, coins);
@@ -983,8 +987,37 @@
         /** The best price for the crop on the market, in thousandths of its usual one: what the other farms look at. */
         const marketPrice = (s, crop) => factoryPrice(s, bestFactory(s, crop), crop);
 
-        /** What the player gets in thousandths of the market's price: 1000, or more when the crop is hot or boosted. */
-        const priceBonus = (s, crop, at) => 1000 + (hotCrop(at) === crop ? CONFIG.hotBonus : 0) + (s.priceUntil > at ? CONFIG.goldenPriceBonus : 0);
+        // ----- The Collection Book (the numbers and what each sticker takes are at HBHUB_FARM_STICKERS in farm.php). Each crop
+        // has a row of stickers. The first two are counted from s.picked, so an old save has them already, and the rest are
+        // put in s.stickers the first time it happens, by the player or a drone: reap() gives tasty (when it really is
+        // tasty in the silo), strain and titan, gather() gives patch (a giant pumpkin) and catchGolden() golden. With all
+        // of its row, the crop sells for more from then on (priceBonus()). The page for the genes shows the ones
+        // that are researched to the top, and the night's are counted from other parts of the save, but for the Moonmelon
+        // harvested at night. Which of them are new to the player is only known by the page.
+
+        /** Gives the player that crop's sticker, when it isn't in the book yet. */
+        function stick(s, crop, id) {
+            s.stickers[`${crop}.${id}`] = true;
+        }
+
+        /** The stickers that crop has in its row. */
+        const rowOf = (crop) => Object.keys(CONFIG.stickers).filter((id) => !CONFIG.stickers[id].only || CROPS[crop][CONFIG.stickers[id].only] !== undefined);
+
+        /** Whether the player has that sticker in the crop's row. */
+        const hasSticker = (s, crop, id) => (id === 'harvested' ? (s.picked[crop] ?? 0) > 0
+            : id === 'lots' ? (s.picked[crop] ?? 0) >= CONFIG.stickerLots[crop]
+                : s.stickers[`${crop}.${id}`] !== undefined);
+
+        /** Whether the player has every sticker in the crop's row, so that it sells for more. */
+        const isRowFull = (s, crop) => rowOf(crop).every((id) => hasSticker(s, crop, id));
+
+        /** How far the player is with a sticker of the night's page, and whether it's in the book. */
+        const nightCount = (s, id) => (CONFIG.nightStickers[id].what ? s[CONFIG.nightStickers[id].what] : s.stickers[`night.${id}`] ? 1 : 0);
+        const hasNightSticker = (s, id) => nightCount(s, id) >= (CONFIG.nightStickers[id].count ?? 1);
+
+        /** What the player gets in thousandths of the market's price: 1000, or more when the crop is hot or boosted, or its row in the Collection Book is full. */
+        const priceBonus = (s, crop, at) => 1000 + (hotCrop(at) === crop ? CONFIG.hotBonus : 0) + (s.priceUntil > at ? CONFIG.goldenPriceBonus : 0)
+            + (isRowFull(s, crop) ? CONFIG.stickerBonus : 0);
 
         /**
          * Sells up to count of them at that time, each one to the factory that pays the most by then, and gives back [the
@@ -1493,6 +1526,10 @@
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
             if (isTasty && !tile.residue) s.tasty[id] = tasty(s, id) + count;
             if (tile.residue && !isTasty) s.poor[id] = poor(s, id) + count; // both is an ordinary harvest
+            if (isTasty && !tile.residue) stick(s, id, 'tasty');
+            if (tile.dna) stick(s, id, 'strain');
+            if (isTitan) stick(s, id, 'titan');
+            if (CROPS[id].night && !isDay(s.time)) stick(s, 'night', id);
             if (contractNeeds(s, id) > 0) fillContract(s);
             harvested(s, i);
             return count;
@@ -1524,6 +1561,7 @@
             const giant = giantOf(s, i);
             const tiles = giant ?? [i];
             let count = 0;
+            if (giant) stick(s, s.tiles[i].crop, 'patch');
             for (const n of tiles) count += reap(s, n, giant ? CROPS[s.tiles[n].crop].giant : 1);
             return { tiles, count, giant: giant !== null };
         }
@@ -2354,6 +2392,7 @@
                 crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
                 mole: null, moles: 0, chased: 0, dugUp: 0,
                 skin: null, skins: [],
+                stickers: {}, nightCaught: 0,
                 sickAt: 0, sickRolls: 0, sickened: 0,
                 researched: {}, strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
                 farms: [], factories: [], stores: [], pricesBefore: {}, prices: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
@@ -2484,7 +2523,7 @@
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
-            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, poor, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
+            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, poor, cantFertilise, hotCrop, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
         };
     };

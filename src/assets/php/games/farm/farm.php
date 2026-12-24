@@ -360,6 +360,39 @@ const HBHUB_FARM_ANDROID_SKINS = [
     'gold' => ['name' => 'Solid Gold', 'cost' => 250000, 'body' => '#ffd84a', 'shade' => '#e0a81f', 'dark' => '#a87712', 'number' => '#7a1d12', 'band' => '#fffbe0', 'pattern' => 'spots', 'mark' => '#fffbe0'],
 ];
 
+// The Collection Book: a row of stickers for each crop, a page for the genes that are researched to the top, and one for the night
+// life. name and text: what the page shows, {n} being how many it takes and {crop} the crop.
+// STICKERS: a crop's row. only: it's just for the crops that have that in HBHUB_FARM_CROPS, as a sticker nobody can get would be
+// in the way of a full row. harvested and lots are counted from `picked` in the save, and the rest are kept in `stickers` ("The
+// Collection Book" in farmRules.js says when each is given).
+// A full row makes that crop sell for STICKER_BONUS more, in thousandths of the market's price and added to the hot crop's, for good
+// and wherever the player sells it. The other farms and the contracts don't get it.
+// STICKER_LOTS: how many have to be harvested for the "lots" one, fewer of the slow ones.
+// The bonus and that some are for crops are the owner's ideas. All the numbers are untuned first picks
+const HBHUB_FARM_STICKERS = [
+    'harvested' => ['name' => 'First harvest', 'text' => 'Harvest one'],
+    'lots' => ['name' => 'A whole load', 'text' => 'Harvest {n} in all'],
+    'tasty' => ['name' => 'Tasty', 'text' => 'Harvest a tasty one, with Flavour Feed on it or Better Taste from the DNA Lab'],
+    'golden' => ['name' => 'Golden', 'text' => 'Catch one while it is golden'],
+    'strain' => ['name' => 'Home-made', 'text' => 'Harvest one grown from a strain you made in the DNA Lab'],
+    'titan' => ['name' => 'Giant', 'text' => 'Harvest one that has grown into a giant, from a strain with Giant Growth'],
+    'patch' => ['name' => 'Nine in one', 'text' => 'Harvest the giant that 3 by 3 ripe ones next to each other become', 'only' => 'giant'],
+];
+const HBHUB_FARM_STICKER_LOTS = [
+    'wheat' => 1000, 'radish' => 750, 'carrot' => 750, 'lettuce' => 750, 'potato' => 750, 'squash' => 50, 'onion' => 400, 'corn' => 500,
+    'cabbage' => 100, 'tomato' => 500, 'peanut' => 1000, 'chili' => 750, 'pumpkin' => 1000, 'moonmelon' => 100,
+];
+const HBHUB_FARM_STICKER_BONUS = 50;
+// what: the number in the save that it's counted from, or none for one that's kept in `stickers` as "night.<id>". icon: what's on it
+const HBHUB_FARM_NIGHT_STICKERS = [
+    'mole' => ['name' => 'Peekaboo', 'text' => 'Chase a mole away', 'what' => 'chased', 'count' => 1, 'icon' => 'mole'],
+    'moles' => ['name' => 'Night guard', 'text' => 'Chase {n} moles away', 'what' => 'chased', 'count' => 25, 'icon' => 'moles'],
+    'dugUp' => ['name' => 'The one that got away', 'text' => 'Let a mole dig up a crop', 'what' => 'dugUp', 'count' => 1, 'icon' => 'moleHill'],
+    'firefly' => ['name' => 'Follow the light', 'text' => 'Let the fireflies lead you to a golden crop at night, and catch it', 'what' => 'nightCaught', 'count' => 1, 'icon' => 'firefly'],
+    'fireflies' => ['name' => 'Lit up', 'text' => 'Catch {n} golden crops at night', 'what' => 'nightCaught', 'count' => 10, 'icon' => 'fireflies'],
+    'moonmelon' => ['name' => 'Midnight snack', 'text' => 'Harvest a Moonmelon before the sun is up', 'icon' => 'moonmelon'],
+];
+
 // The Auto Trader (the shop's 'trader'; see "The Auto Trader" in farmRules.js). Right after each round of the market it
 // sells what's in the silo of every crop that pays at least the player's sellAt percent of its usual price (the hot crop
 // and a golden crop's better prices count, tasty and low quality don't), one at a time, so it stops once its own selling has taken the
@@ -890,6 +923,10 @@ function hbHubFarmConfig(): array
         'droneValueStepMs' => HBHUB_FARM_DRONE_VALUE_STEP_MS,
         'droneSkins' => HBHUB_FARM_DRONE_SKINS,
         'androidSkins' => HBHUB_FARM_ANDROID_SKINS,
+        'stickers' => HBHUB_FARM_STICKERS,
+        'stickerLots' => HBHUB_FARM_STICKER_LOTS,
+        'stickerBonus' => HBHUB_FARM_STICKER_BONUS,
+        'nightStickers' => HBHUB_FARM_NIGHT_STICKERS,
         'traderKeepMost' => HBHUB_FARM_TRADER_KEEP_MOST,
         'traderPercentMost' => HBHUB_FARM_TRADER_PERCENT_MOST,
         'contractOffers' => HBHUB_FARM_CONTRACT_OFFERS,
@@ -1998,6 +2035,8 @@ function hbHubFarmGoldenCoins(array $state): int
 function hbHubFarmCatchGolden(array &$state): void
 {
     $state['caught']++;
+    $state['nightCaught'] += hbHubFarmIsDay($state['time']) ? 0 : 1;
+    hbHubFarmStick($state, $state['tiles'][$state['golden']['tile']]['crop'], 'golden');
     if ($state['golden']['kind'] === 'coins') {
         hbHubFarmEarn($state, hbHubFarmGoldenCoins($state));
     } elseif ($state['golden']['kind'] === 'growth') {
@@ -2389,12 +2428,49 @@ function hbHubFarmMarketPrice(array $state, string $crop): int
     return hbHubFarmFactoryPrice($state, hbHubFarmBestFactory($state, $crop), $crop);
 }
 
+// ----- The Collection Book (see "The Collection Book" in farmRules.js and HBHUB_FARM_STICKERS)
+
 /**
- * What the player gets in thousandths of the market's price: 1000, or more when the crop is hot or boosted.
+ * Gives the player that crop's sticker, when it isn't in the book yet.
+ */
+function hbHubFarmStick(array &$state, string $crop, string $id): void
+{
+    $state['stickers']["$crop.$id"] = true;
+}
+
+/**
+ * Whether the player has that sticker in the crop's row.
+ */
+function hbHubFarmHasSticker(array $state, string $crop, string $id): bool
+{
+    return match ($id) {
+        'harvested' => ($state['picked'][$crop] ?? 0) > 0,
+        'lots' => ($state['picked'][$crop] ?? 0) >= HBHUB_FARM_STICKER_LOTS[$crop],
+        default => isset($state['stickers']["$crop.$id"]),
+    };
+}
+
+/**
+ * Whether the player has every sticker in the crop's row, so that it sells for more.
+ */
+function hbHubFarmIsRowFull(array $state, string $crop): bool
+{
+    foreach (HBHUB_FARM_STICKERS as $id => $sticker) {
+        if ((!isset($sticker['only']) || isset(HBHUB_FARM_CROPS[$crop][$sticker['only']])) && !hbHubFarmHasSticker($state, $crop, $id)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * What the player gets in thousandths of the market's price: 1000, or more when the crop is hot or boosted, or its row in
+ * the Collection Book is full.
  */
 function hbHubFarmPriceBonus(array $state, string $crop, int $at): int
 {
-    return 1000 + (hbHubFarmHotCrop($at) === $crop ? HBHUB_FARM_HOT_BONUS : 0) + ($state['priceUntil'] > $at ? HBHUB_FARM_GOLDEN_PRICE_BONUS : 0);
+    return 1000 + (hbHubFarmHotCrop($at) === $crop ? HBHUB_FARM_HOT_BONUS : 0) + ($state['priceUntil'] > $at ? HBHUB_FARM_GOLDEN_PRICE_BONUS : 0)
+        + (hbHubFarmIsRowFull($state, $crop) ? HBHUB_FARM_STICKER_BONUS : 0);
 }
 
 /**
@@ -2981,6 +3057,18 @@ function hbHubFarmReap(array &$state, int $i, int $times = 1): int
     if ($hasResidue && !$isTasty) { // both is an ordinary harvest
         $state['poor'][$id] = hbHubFarmPoor($state, $id) + $count;
     }
+    if ($isTasty && !$hasResidue) {
+        hbHubFarmStick($state, $id, 'tasty');
+    }
+    if (isset($state['tiles'][$i]['dna'])) {
+        hbHubFarmStick($state, $id, 'strain');
+    }
+    if ($isTitan) {
+        hbHubFarmStick($state, $id, 'titan');
+    }
+    if (isset(HBHUB_FARM_CROPS[$id]['night']) && !hbHubFarmIsDay($state['time'])) {
+        hbHubFarmStick($state, 'night', $id);
+    }
     if (hbHubFarmContractNeeds($state, $id) > 0) {
         hbHubFarmFillContract($state);
     }
@@ -3016,6 +3104,9 @@ function hbHubFarmGather(array &$state, int $i): int
 {
     $giant = hbHubFarmGiantOf($state, $i);
     $count = 0;
+    if ($giant !== null) {
+        hbHubFarmStick($state, $state['tiles'][$i]['crop'], 'patch');
+    }
     foreach ($giant ?? [$i] as $n) {
         $count += hbHubFarmReap($state, $n, $giant === null ? 1 : HBHUB_FARM_CROPS[$state['tiles'][$n]['crop']]['giant']);
     }
@@ -4366,6 +4457,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'crow' => null, 'crowAt' => 0, 'crows' => 0, 'shooed' => 0, 'scared' => 0, 'pecked' => 0,
         'mole' => null, 'moles' => 0, 'chased' => 0, 'dugUp' => 0,
         'skin' => null, 'skins' => [],
+        'stickers' => [], 'nightCaught' => 0,
         'sickAt' => 0, 'sickRolls' => 0, 'sickened' => 0,
         'researched' => [], 'strains' => [], 'strainsMade' => 0, 'failsAt' => 0, 'failures' => ['wilted' => 0, 'stunted' => 0, 'wild' => 0, 'sick' => 0],
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'prices' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
@@ -4684,7 +4776,7 @@ function hbHubFarmNormalize(array $saved): array
  */
 function hbHubFarmView(array $state): array
 {
-    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'poor', 'milestones', 'keep', 'researched', 'opened', 'picked'] as $key) {
+    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'poor', 'milestones', 'keep', 'researched', 'opened', 'picked', 'stickers'] as $key) {
         $state[$key] = (object) $state[$key];
     }
     return $state;
