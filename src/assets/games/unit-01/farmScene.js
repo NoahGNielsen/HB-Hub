@@ -97,7 +97,7 @@
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
         weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
         plan: 'rgba(16, 32, 58, 0.42)', zone: '#e5484d', zoneFill: 'rgba(229, 72, 77, 0.3)',
-        hose: '#3d5266', // the one that fills the giant sprinkler
+        hose: '#26313c', hoseLight: '#62717f', brass: '#d9a63c', brassDark: '#9c7226', // the giant sprinkler's hose, and its nozzles and couplings
         sick: '#8e44ad', sickDark: '#5b2a73', sickLight: '#c9a2dc', sickTint: 'rgba(74, 44, 62, 0.62)',
         wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop (and one that's dying of Purge Powder, more and more), and the label on a stick by a modified one
         road: '#8a7c68', roadEdge: '#5f5747', roadRut: '#75684f', dust: 'rgba(196, 180, 150, 0.5)', concrete: '#9aa1a8', concreteEdge: '#747b83',
@@ -132,10 +132,11 @@
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
     const GIANT_BOX = { left: -130, top: -110, width: 260, height: 175 }; // and a giant pumpkin's, around the middle of its 3x3
-    const RIG_BOX = { left: -72, top: -112, width: 152, height: 150 }; // and a giant sprinkler's, around the middle of its 2x2
-    // A giant sprinkler: how high up its glass tank starts and ends and half its width, how high up its arms turn and how long
-    // they are, how far out its water lands, how long it takes to turn 1 radian, and the water to land
-    const RIG = { glass: [44, 80], wide: 27, arms: 104, long: 62, reach: 236, turnMs: 1700, fallMs: 800 };
+    const RIG_BOX = { left: -72, top: -112, width: 156, height: 150 }; // and a giant sprinkler's, around the middle of its 2x2
+    // A giant sprinkler: how high up its tank starts and ends and half its width, how high up its arms turn and how long
+    // they are, how far out its water lands, how long it takes to turn 1 radian, the water to land, and how many drops are in
+    // the air from each arm
+    const RIG = { tank: [30, 76], wide: 30, arms: 103, long: 64, reach: 236, turnMs: 1700, fallMs: 800, drops: 60 };
     const SILOS_PER_GIANT = 3; // how many bigger silos are drawn as one giant instead
     const SILOS = [ // a small silo and a giant one: half its width, how high its wall is, how far up the bands around it are, how wide its window is and how far up it goes, and how many tiles it takes in the row
         { wide: 24, high: 70, bands: [22, 46], glass: [10, 60], room: 1.1 },
@@ -487,59 +488,88 @@
     }
 
     /**
-     * A giant sprinkler around 0, 0, the middle of its 2x2, without what moves (see drawGiantSprinkler()): built like the
-     * android, with a white shell on two legs and the pipe between them, a dark panel with lights, and a glass tank for the water.
+     * A giant sprinkler around 0, 0, the middle of its 2x2, without the arms (see drawGiantSprinkler()): a red steel tank on four
+     * wooden legs, with a gauge and a glass tube that shows the water in it. A hose fills it from a standpipe in the ground beside it.
      */
     function paintRig(ctx) {
         const p = pen(ctx);
         const { wall, drum } = roundPen(p);
-        const [bottom, top] = RIG.glass;
-        const { wide } = RIG;
-        const white = [COLOURS.android, COLOURS.androidShade, COLOURS.android];
-        const orange = [COLOURS.light, COLOURS.cabDark, COLOURS.eye];
-        const leg = ([hipX, hipY], [kneeX, kneeY], [footX, footY]) => {
-            p.blob(footX, footY + 2, 14, 7, COLOURS.metalDark);
-            p.blob(footX, footY - 1, 14, 7, COLOURS.metal);
-            p.line(COLOURS.metalDark, 9, [kneeX, kneeY], [footX, footY - 3]);
-            p.line(COLOURS.metal, 4, [kneeX - 1, kneeY], [footX - 1, footY - 4]);
-            p.line(COLOURS.androidDark, 17, [hipX, hipY], [kneeX, kneeY]);
-            p.line(COLOURS.android, 13, [hipX - 0.6, hipY - 1], [kneeX - 0.6, kneeY - 1]);
-            p.blob(kneeX, kneeY, 7.5, 7.5, COLOURS.cabDark);
-            p.blob(kneeX - 0.7, kneeY - 0.8, 6, 6, COLOURS.light);
+        const { tank: [bottom, top], wide } = RIG;
+        const red = [COLOURS.barn, COLOURS.barnDark, COLOURS.barn];
+        const steel = [COLOURS.metal, COLOURS.metalDark, COLOURS.metal];
+        const around = (angle, half, up) => [Math.cos(angle) * half, Math.sin(angle) * half * 0.5 - up];
+        const leg = (angle) => {
+            const [hip, foot] = [around(angle, wide, bottom + 3), around(angle, wide + 6, 0)];
+            p.blob(foot[0], foot[1] + 1, 8, 4, COLOURS.shadow);
+            p.line(COLOURS.woodDark, 8, hip, foot);
+            p.line(COLOURS.woodLight, 3.6, [hip[0] - 1.8, hip[1]], [foot[0] - 1.8, foot[1]]);
         };
+        /** The two boards crossed between two legs. */
+        const brace = (one, other) => {
+            p.line(COLOURS.woodDark, 3.6, around(one, wide + 1, bottom - 6), around(other, wide + 5, 5));
+            p.line(COLOURS.wood, 3.6, around(other, wide + 1, bottom - 6), around(one, wide + 5, 5));
+        };
+        const [right, left] = [Math.PI * 0.2, Math.PI * 0.8];
 
-        p.blob(3, 5, 66, 31, COLOURS.shadow);
-        p.bend(COLOURS.hose, 8, [70, 14], [34, 24], [4, 0]); // the hose that fills it
-        p.bend(COLOURS.waterDark, 3, [70, 12.5], [34, 22.5], [4, -1.5]);
-        p.blob(0, 0, 13, 6.5, COLOURS.metalDark);
-        p.line(COLOURS.metalDark, 17, [0, -1], [0, -24]);
-        p.line(COLOURS.metal, 6, [-3.4, 0], [-3.4, -24]);
+        p.blob(3, 5, 62, 30, COLOURS.shadow);
+        leg(-right);
+        leg(-left);
+        brace(-right, -left);
 
-        // The shell under the tank, with the panel on it
-        drum([18, 20], [32, wide + 4], white);
-        drum([32, wide + 4], [bottom - 5, wide + 4], white);
-        drum([bottom - 5, wide + 4], [bottom, wide + 3], orange);
-        leg([-25, -30], [-43, -24], [-53, 6]);
-        leg([25, -30], [43, -24], [53, 6]);
-        p.box(COLOURS.visor, -15, -28, 30, 15, 6);
-        for (const [x, colour] of [[-8, COLOURS.leafLight], [0, COLOURS.water], [8, COLOURS.eye]]) p.blob(x, -20.5, 2.6, 2.6, colour);
-
-        // The tank: the water with its surface, and the shine on the glass
-        wall(COLOURS.water, [bottom, wide], [top, wide]);
-        wall(COLOURS.waterDark, [bottom, wide], [top, wide], 0, 0.9);
-        wall(COLOURS.waterLight, [bottom, wide], [top, wide], 2.15, 2.5);
-        p.blob(0, -top, wide, wide * 0.5, COLOURS.waterLight);
-        p.blob(0, -top + 9, wide - 1, wide * 0.5 - 1, COLOURS.water);
-        for (const angle of [0.12, 1.05, Math.PI - 1.05, Math.PI - 0.12]) { // the rods that hold the cap
-            const [x, y] = [Math.cos(angle) * (wide + 1), Math.sin(angle) * (wide + 1) * 0.5];
-            p.line(COLOURS.metalDark, 4.4, [x, y - bottom], [x, y - top]);
-            p.line(COLOURS.metal, 1.8, [x - 0.7, y - bottom], [x - 0.7, y - top]);
+        // The pipe up into the tank, and the hose to it from the standpipe
+        p.blob(0, 1, 9, 4.5, COLOURS.metalDark);
+        p.line(COLOURS.metalDark, 10, [0, 0], [0, -bottom]);
+        p.line(COLOURS.metal, 4, [-2, 0], [-2, -bottom]);
+        p.blob(68, 9, 12, 6, COLOURS.concreteEdge); // the concrete it stands in
+        p.blob(68, 7.5, 11, 5.4, COLOURS.concrete);
+        for (const [colour, thick, up] of [[COLOURS.hose, 6.5, 0], [COLOURS.hoseLight, 2, 1.4]]) {
+            p.bend(colour, thick, [56, -9 - up], [52, 19 - up], [37, 19 - up]);
+            p.bend(colour, thick, [37, 19 - up], [20, 19 - up], [6, -5 - up]);
         }
+        p.line(COLOURS.brassDark, 8, [8.5, -2.5], [4, -7]);
+        p.line(COLOURS.brass, 4.5, [8, -3.8], [4, -7.8]);
+        p.line(COLOURS.metalDark, 8, [68, 6], [68, -20]);
+        p.line(COLOURS.metal, 3.4, [66.4, 5], [66.4, -20]);
+        p.line(COLOURS.metalDark, 7, [68, -13], [60, -13]);
+        p.line(COLOURS.brassDark, 8.5, [59, -13], [56, -9]);
+        p.line(COLOURS.brass, 5, [58.6, -14], [55.8, -10.4]);
+        p.line(COLOURS.metalDark, 3, [68, -20], [68, -27]);
+        p.blob(68, -27, 9, 4.5, COLOURS.barnDark); // the wheel that opens it
+        p.blob(68, -28.4, 9, 4.5, COLOURS.barn);
+        p.blob(68, -28.4, 5.6, 2.6, COLOURS.barnDark);
+        p.line(COLOURS.barn, 1.8, [61, -28.4], [75, -28.4]);
+        p.line(COLOURS.barn, 1.8, [68, -32], [68, -25]);
 
-        // The cap, with the collar the arms turn on
-        drum([top - 1, wide + 4], [top + 6, wide + 4], white);
-        drum([top + 6, wide + 4], [top + 15, 15], white);
-        drum([top + 14, 13], [RIG.arms - 3, 11], [COLOURS.metal, COLOURS.metalDark, COLOURS.metalDark]);
+        // The tank, with a steel band around each end and a pale one on the middle
+        wall(COLOURS.barnDark, [bottom - 6, wide - 12], [bottom, wide]);
+        drum([bottom, wide], [top, wide], red);
+        wall('#cf5a45', [bottom, wide], [top, wide], 2.2, 2.5); // the light on its side
+        for (const [low, high, colours] of [[bottom, bottom + 4, steel], [top - 4, top, steel]]) {
+            wall(colours[0], [low, wide + 1], [high, wide + 1]);
+            wall(colours[1], [low, wide + 1], [high, wide + 1], 0, 1.05);
+        }
+        brace(right, left);
+        leg(right);
+        leg(left);
+
+        // The glass tube with the water, and the gauge
+        const tube = [-14, 13.5 - bottom - 8]; // its lower end
+        p.line(COLOURS.brassDark, 7.5, tube, [tube[0], tube[1] - 27]);
+        p.line(COLOURS.waterLight, 4.4, [tube[0], tube[1] - 2], [tube[0], tube[1] - 25]);
+        p.line(COLOURS.waterDark, 4.4, [tube[0], tube[1] - 2], [tube[0], tube[1] - 17]);
+        const dial = [7, 14.5 - bottom - 22];
+        p.blob(...dial, 8, 8.4, COLOURS.brassDark);
+        p.blob(...dial, 6.4, 6.8, COLOURS.barnTrim);
+        p.line(COLOURS.visor, 1.6, dial, [dial[0] + 3, dial[1] - 4]);
+        p.blob(...dial, 1.4, 1.4, COLOURS.visor);
+
+        // The roof, and the post the arms turn on
+        const eaves = [top, wide + 3];
+        p.blob(0, -top, eaves[1], eaves[1] * 0.5, COLOURS.roofLight);
+        wall(COLOURS.roofLight, eaves, [top + 13, 8]);
+        wall(COLOURS.roof, eaves, [top + 13, 8], -0.5, 1.05);
+        p.blob(0, -top - 13, 8, 4, COLOURS.roofLight);
+        drum([top + 12, 6.5], [RIG.arms - 3, 6.5], [COLOURS.metal, COLOURS.metalDark, COLOURS.metalDark]);
     }
 
     /**
@@ -679,7 +709,7 @@
     }
 
     /**
-     * The DNA Lab, with the middle of its floor at 0, 0: built like the android and the giant sprinkler, a round white house with
+     * The DNA Lab, with the middle of its floor at 0, 0: built like the android, a round white house with
      * an orange edge, its door to the left and a dark window with plants under lamps to the right. On its roof is a glass tower
      * with a DNA strand in it as high as the tower, and a glass dome with the plant it's working on.
      */
@@ -1616,79 +1646,69 @@
         const giantArms = (turn) => [0, 1, 2].map((n) => turn + n * Math.PI * 2 / 3); // and all three
 
         /**
-         * A giant sprinkler, on its 2x2 tiles, with x, y in the middle of them: paintRig(), the bubbles in its tank, and the
-         * three arms that turn on top. The water they throw is drawn on its own (drawGiantWater()), as that's over the crops around it.
+         * A giant sprinkler, on its 2x2 tiles, with x, y in the middle of them: paintRig(), and the three pipes that turn on top.
+         * The water they throw is drawn on its own (drawGiantWater()), as that's over the crops around it.
          */
         function drawGiantSprinkler(x, y, now, still) {
-            const { arms: up, long, glass: [bottom, top], wide } = RIG;
+            const { arms: up, long } = RIG;
             const arms = giantArms(giantTurn(now, still)).sort((one, other) => Math.sin(one) - Math.sin(other)); // the one at the back first
             /** A point that far out along an arm and that high up. */
             const at = (angle, far, high) => [x + Math.cos(angle) * far, y + Math.sin(angle) * far * 0.5 - high];
             if (isDrone()) {
-                p.blob(x, y, 58, 29, COLOURS.androidShade);
-                p.blob(x, y - 12, 40, 21, COLOURS.water);
+                p.blob(x, y, 48, 25, COLOURS.barnDark);
+                p.blob(x, y - 12, 44, 23, COLOURS.roofLight);
                 for (const angle of arms) {
-                    p.line(COLOURS.android, 13, [x, y - 20], at(angle, 74, 20));
-                    p.blob(...at(angle, 76, 20), 12, 11, COLOURS.light);
+                    p.line(COLOURS.metal, 10, [x, y - 20], at(angle, 74, 20));
+                    p.blob(...at(angle, 76, 20), 9, 8, COLOURS.brass);
                 }
-                p.blob(x, y - 20, 19, 15, COLOURS.light);
+                p.blob(x, y - 20, 14, 11, COLOURS.barn);
                 return;
             }
             const paintArm = (angle) => {
-                const joint = at(angle, long * 0.56, up + 1);
-                p.line(COLOURS.metalDark, 10, at(angle, 5, up), joint);
-                p.line(COLOURS.metal, 4.4, at(angle, 5, up + 1.8), [joint[0], joint[1] - 1.8]);
-                p.line(COLOURS.androidDark, 13.5, joint, at(angle, long * 0.8, up + 5)); // the white sleeve, bent up a bit
-                p.line(COLOURS.android, 10, joint, at(angle, long * 0.8, up + 6));
-                p.line(COLOURS.cabDark, 12, at(angle, long * 0.84, up + 6), at(angle, long, up + 11));
-                p.line(COLOURS.light, 8.4, at(angle, long * 0.84, up + 7), at(angle, long, up + 12));
-                if (Math.sin(angle) > -0.5) p.blob(...at(angle, long + 3, up + 12.5), 3.6, 3.6, COLOURS.visor); // the hole the water comes out of
+                const bent = at(angle, long * 0.8, up + 2); // from here the end points up a bit
+                p.line(COLOURS.metalDark, 7, at(angle, 4, up), bent, at(angle, long * 0.9, up + 7));
+                p.line(COLOURS.metal, 3, at(angle, 4, up + 1.2), [bent[0], bent[1] - 1.2], at(angle, long * 0.9, up + 8));
+                p.line(COLOURS.metalDark, 1.4, at(angle, 0, up + 19), at(angle, long * 0.7, up + 3)); // the wire that holds it up
+                p.line(COLOURS.brassDark, 8, at(angle, long * 0.88, up + 6), at(angle, long, up + 12));
+                p.line(COLOURS.brass, 4.6, at(angle, long * 0.88, up + 7), at(angle, long, up + 13));
             };
 
             copyPicture(ctx, lens, pictureOf('rig', RIG_BOX, paintRig), RIG_BOX, x, y);
-            for (let n = 0; n < 7; n++) { // the bubbles in the tank
-                const part = still ? (n + 0.5) / 7 : (now / (1700 + n * 130) + n * 0.37) % 1;
-                const aside = ((n * 3) % 7 - 3) * wide * 0.2;
-                const size = 1.4 + (n % 3) * 0.7;
-                p.blob(x + aside + (still ? 0 : Math.sin(now / 300 + n) * 1.2), y + 8 - bottom - (top - bottom - 7) * part, size, size, COLOURS.waterLight);
-            }
             const behind = arms.filter((angle) => Math.sin(angle) < 0);
             for (const angle of behind) paintArm(angle);
-            p.blob(x, y - up + 2, 13.5, 10, COLOURS.cabDark);
-            p.blob(x, y - up - 1, 13, 9.4, COLOURS.light);
+            p.line(COLOURS.metalDark, 4, [x, y - up], [x, y - up - 19]); // the mast the wires hang from
+            p.blob(x, y - up + 2, 10.5, 7.5, COLOURS.barnDark);
+            p.blob(x, y - up - 1, 10, 7, COLOURS.barn);
             for (const angle of arms) if (!behind.includes(angle)) paintArm(angle);
-            p.blob(x, y - up - 6, 8.5, 6, COLOURS.android);
-            p.blob(x - 2, y - up - 8, 3.2, 1.9, COLOURS.sparkle);
+            p.blob(x, y - up - 20, 3, 3, COLOURS.brass);
         }
 
-        /** The jets from its arms, which land about as far out as it reaches, and trail behind as the arms turn. */
+        /**
+         * The water from its arms: drops all the way from the nozzle, close together there and further apart as they fall. They land
+         * anywhere from halfway out to as far as it reaches, and trail behind as the arms turn.
+         */
         function drawGiantWater(x, y, now, still) {
             if (isDrone()) return;
-            const { arms: up, long, reach, turnMs, fallMs } = RIG;
+            const { arms: up, long, reach, turnMs, fallMs, drops } = RIG;
             /** Where the water that's thrown that far is when it's that part of the way down, and that far to the side. */
-            const fall = (angle, land, part, aside = 0) => {
+            const fall = (angle, land, part, aside) => {
                 const way = angle - part * fallMs / turnMs + aside * part;
-                const out = long + 4 + (land - long - 4) * part;
+                const out = long + 2 + (land - long - 2) * part;
                 return [x + Math.cos(way) * out, y + Math.sin(way) * out * 0.5 - (up + 13) * (1 - part * part) - 95 * part * (1 - part)];
             };
-            const drops = [];
-            for (const [n, angle] of giantArms(giantTurn(now, still)).entries()) {
-                ctx.globalAlpha = 0.9;
-                const jet = Array.from({ length: 9 }, (_, k) => fall(angle, reach, k / 8 * 0.5)); // still in one piece at first
-                p.line(COLOURS.water, 6, ...jet.slice(0, 7));
-                p.line(COLOURS.water, 4, ...jet.slice(6));
-                p.line(COLOURS.waterLight, 2.4, ...jet.slice(0, 8));
-                for (let k = 0; k < 24; k++) { // and then in drops, some of which fall short
-                    const part = 0.36 + 0.64 * (still ? (k + 0.5) / 24 : (now / fallMs + k / 24 + n * 0.21) % 1);
-                    const isShort = k % 3 === 0;
-                    drops.push([...fall(angle, isShort ? reach * (0.62 + k % 4 * 0.07) : reach - k % 5 * 5, part, ((k * 5) % 7 - 3) * 0.045), (isShort ? 2.4 : 4.1) - part * 0.9]);
-                }
-            }
             ctx.fillStyle = COLOURS.water;
+            ctx.globalAlpha = 0.85;
             ctx.beginPath(); // the drops, all in one go
-            for (const [dropX, dropY, size] of drops) {
-                ctx.moveTo(dropX + size, dropY);
-                ctx.arc(dropX, dropY, size, 0, Math.PI * 2);
+            for (const [n, angle] of giantArms(giantTurn(now, still)).entries()) {
+                for (let k = 0; k < drops; k++) {
+                    const luck = (k * 0.618 + n * 0.37) % 1; // the same for a drop all the way, and spread out evenly
+                    const other = (k * 0.755 + n * 0.21) % 1;
+                    const part = still ? (k + 0.5) / drops : (now / fallMs + k / drops + n * 0.21) % 1;
+                    const [dropX, dropY] = fall(angle, reach * (1 - 0.45 * luck * luck), part, (other - 0.5) * 0.5);
+                    const size = (1.5 + 1.9 * Math.min(1, part * 2.5)) * (0.6 + 0.4 * ((k * 0.43) % 1)) * Math.min(1, (1 - part) * 8); // gone as it lands
+                    ctx.moveTo(dropX + size, dropY);
+                    ctx.arc(dropX, dropY, size, 0, Math.PI * 2);
+                }
             }
             ctx.fill();
             ctx.globalAlpha = 1;
@@ -1751,21 +1771,19 @@
                 p.line(COLOURS.metalDark, 5, [0, 2], [0, 14]);
                 p.line(COLOURS.metal, 4, [-7, 2], [7, 2]);
                 p.blob(0, 1, 3, 2.6, COLOURS.light);
-            } else if (tool === 'giantSprinkler') { // its shell and tank on their legs, with the arms on top
-                for (const side of [-1, 1]) {
-                    p.line(COLOURS.metalDark, 3, [side * 6, 13], [side * 10, 20]);
-                    p.blob(side * 8, 15, 2, 2, COLOURS.light);
-                }
-                p.shape(COLOURS.android, [-8.5, 9], [8.5, 9], [5.5, 17], [-5.5, 17]);
-                p.box(COLOURS.visor, -4, 11.5, 8, 3.4, 1.6);
-                p.box(COLOURS.water, -7, 0, 14, 8, 0);
-                p.box(COLOURS.waterDark, 3, 0, 4, 8, 0);
-                p.box(COLOURS.light, -8.5, 7, 17, 2.6, 1);
-                p.box(COLOURS.android, -8, -2.4, 16, 3.6, 1.8);
-                p.line(COLOURS.metalDark, 4.4, [-15, -7], [15, -7]);
-                p.line(COLOURS.android, 2.4, [-13, -7.4], [13, -7.4]);
-                for (const side of [-1, 1]) p.line(COLOURS.light, 4.4, [side * 13, -7], [side * 16, -8]);
-                p.blob(0, -6.5, 3.8, 3.6, COLOURS.light);
+            } else if (tool === 'giantSprinkler') { // its red tank on its legs, with the arms on top
+                for (const side of [-1, 1]) p.line(COLOURS.woodLight, 2.8, [side * 6.5, 10], [side * 7.5, 20]);
+                p.line(COLOURS.wood, 1.6, [-6.5, 12.5], [7, 18]);
+                p.line(COLOURS.wood, 1.6, [6.5, 12.5], [-7, 18]);
+                p.box(COLOURS.barn, -8, 0, 16, 12, 1);
+                p.box(COLOURS.barnDark, 3, 0, 5, 12, 1);
+                p.box(COLOURS.metal, -8.5, 9.4, 17, 2, 0);
+                p.box(COLOURS.water, -5, 2.4, 2.4, 6, 1);
+                p.shape(COLOURS.roofLight, [-9.5, 1], [9.5, 1], [2.5, -4], [-2.5, -4]);
+                p.line(COLOURS.metalDark, 2.6, [0, -3], [0, -7]);
+                p.line(COLOURS.metal, 2.6, [-14, -7], [14, -7]);
+                for (const side of [-1, 1]) p.line(COLOURS.brass, 3.4, [side * 13, -7], [side * 16, -8.6]);
+                p.blob(0, -7, 3, 2.8, COLOURS.barn);
             } else if (tool === 'scarecrow') { // its post, with the shirt and the head on top
                 p.line(COLOURS.woodDark, 3, [0, -6], [0, 20]);
                 p.line(COLOURS.woodDark, 2.4, [-8, -2], [8, -2]);
