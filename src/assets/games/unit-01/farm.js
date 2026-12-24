@@ -18,7 +18,7 @@
 // The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and in android view
 // only the tiles close to it can be worked on. In drone view the same keys move the camera instead. That's only checked here: the server isn't told where the android is.
 //
-// With a drone, the Drone plan button swaps the tools for the plan's brushes, and a drag on the canvas then marks
+// With a drone, the Drone controller swaps the tools for the plan's brushes, and a drag on the canvas then marks
 // an area of tiles for the drones instead of working on them (see "The drone plan").
 //
 // The farm fills the page and the buttons are on top of it (data-farm-hud), so the camera looks at the part they leave open
@@ -651,7 +651,7 @@
     function renderView() {
         isDirty = true;
         const view = scene.isDrone() ? 'Drone view' : 'Android view';
-        put('view', isPlanning ? 'Drone plan' : view);
+        put('view', isPlanning ? 'Drone controller' : view);
     }
 
     // ----- Walking: WASD and the arrow keys, the way they point on the screen, or the stick on a touch screen. Enter and Space
@@ -806,11 +806,12 @@
 
     document.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
-        if (isPlanning) return; // there are no tools to see then
-        const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's and 6 the fertiliser's
+        const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's, 6 the fertiliser's and 7 the Drone controller's
+        if (isPlaying && ['5', '6'].includes(event.key)) setPlanning(false); // also when there's none to choose. setTool() does it for the others
         if (isPlaying && button && !button.hidden) setTool(button.dataset.farmTool);
         if (isPlaying && event.key === '5') nextBuild();
         if (isPlaying && event.key === '6') nextFertiliser();
+        if (isPlaying && event.key === '7' && state.drones.length) setPlanning(!isPlanning);
     });
 
     function renderTools() {
@@ -1657,7 +1658,7 @@
     }
 
     // ----- The drone plan (see "The drone plan" in farmRules.js): what the drones plant and fertilise on each tile, and where
-    // they don't work. The Drone plan button by the Market shows once there's a drone. While planning, the picture shows the
+    // they don't work. The Drone controller, the last of the tools, shows once there's a drone. While planning, the picture shows the
     // plan (drawPlan() in farmScene.js), and the tools and seeds make way for the three parts of it (data-farm-plan-layer)
     // and the brushes for the chosen one. A drag on the farm marks the tiles from corner to corner, and letting go plans all
     // of them in one move ("l"). The right mouse button clears them instead, and Enter does the tile the android stands on.
@@ -1805,12 +1806,12 @@
 
     function setPlanning(isOn) {
         if (isOn === isPlanning) return;
+        const hadFocus = (isOn ? ['tools'] : ['plan-tools', 'plan']).some((name) => find(name).contains(document.activeElement));
         isPlanning = isOn;
         planDrag = null;
         gripTile = null; // the grip is for the tools
         message.until = 0;
         root.classList.toggle('is-planning', isOn);
-        find('plan-open').setAttribute('aria-pressed', String(isOn));
         closeRows();
         find('tools').hidden = isOn;
         for (const name of ['plan-tools', 'plan']) find(name).hidden = !isOn;
@@ -1822,6 +1823,8 @@
         render();
         sizePicture(); // the brushes take more room than the tools
         scene.fit(state, true, isOn);
+        // The button that was pressed is gone now
+        if (hadFocus) (isOn ? layerButtons.find((button) => button.dataset.farmPlanLayer === layer) : find('plan-open')).focus({ preventScroll: true });
     }
 
     const layerButtons = [...root.querySelectorAll('[data-farm-plan-layer]')];
@@ -1832,10 +1835,11 @@
             render();
         });
     }
-    find('plan-open').addEventListener('click', () => setPlanning(!isPlanning));
-    find('plan-done').addEventListener('click', () => {
-        setPlanning(false);
-        find('plan-open').focus({ preventScroll: true }); // the button that was pressed is gone
+    find('plan-open').addEventListener('click', () => setPlanning(true));
+    find('plan-done').addEventListener('click', () => setPlanning(false));
+    find('drones-plan').addEventListener('click', () => { // in Your drones
+        find('drones-plan').closest('dialog').close();
+        setPlanning(true);
     });
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || !isPlanning || document.querySelector('dialog[open]')) return;
@@ -2869,7 +2873,7 @@
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
         trader: ['Auto Trader: open it in the Shop to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'shop', 'trader'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
-        plan: ['Drone plan: open it by the Market to draw what your drones plant where, and where they stay away.', 'plan', 'plan'],
+        plan: ['Drone controller: choose it with your tools to draw what your drones plant where, and where they stay away.', 'plan', 'plan'],
         truck: ['Truck: open Contracts by the Market and take one of the orders there. You get part of the money right away.', 'contracts', 'contracts'],
         buyout: ['You can buy the other farms now. Open Farms by the Market to see what each one would pay you.', 'buyout', 'buyout'],
     };

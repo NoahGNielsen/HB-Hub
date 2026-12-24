@@ -295,11 +295,6 @@
   margin-top: 3px;
 }
 
-/* The drone plan's, while planning */
-.farm-tile[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
 /* The middle, with the stick in its corner, on touch screens only */
 .farm-clear {
   grid-area: clear;
@@ -659,6 +654,11 @@
 .farm-dock .farm-tool .farm-icon {
   width: calc(var(--farm-slot) - 26px);
   height: calc(var(--farm-slot) - 26px);
+}
+
+/* A bit away from the others, as it's for the drones and not for the hands */
+.farm-controller {
+  margin-left: 8px;
 }
 
 /* What the Omni-tool plants or puts on, under its name, on one line: a long name is cut off, but never how many there are */
@@ -2308,9 +2308,9 @@
     font-size: 0.85rem;
   }
 
-  /* So all 5 tools fit beside each other */
+  /* So all 6 tools fit beside each other, with the 8px by the Drone controller */
   .farm-dock {
-    --farm-slot: min(56px, (100vw - 2 * var(--farm-gap) - 4 * 6px) / 5);
+    --farm-slot: min(56px, (100vw - 2 * var(--farm-gap) - 5 * 6px - 8px) / 6);
   }
 
   .farm-tool {

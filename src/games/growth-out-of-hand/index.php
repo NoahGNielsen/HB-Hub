@@ -76,8 +76,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('greenAcres') ?> Farms</button>
                     <!-- Once there's a drone (renderDrones() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="drones" data-farm-hint="drones" data-farm-drones-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('harvestDrone') ?> Drones</button>
-                    <!-- Once there's a drone (renderPlan() in farm.js). No popup: the plan is drawn on the farm itself -->
-                    <button type="button" class="farm-tile" aria-pressed="false" data-farm-plan-open data-farm-hint="plan" data-farm-waits inert hidden><?= hbHubFarmIcon('plan') ?> Drone plan</button>
                 </div>
                 <div class="farm-menu farm-menu-game" role="group" aria-label="The game">
                     <button type="button" class="farm-tile" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('stats') ?> Stats</button>
@@ -154,9 +152,11 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
                     <!-- What's put down on the farm: the sprinklers and the scarecrows. It shows the one in the hand, and opens the row to choose one (renderBuild() in farm.js) -->
                     <button type="button" class="farm-tool farm-held" aria-expanded="false" aria-controls="farm-build-row" aria-keyshortcuts="5" title="Build a sprinkler or a scarecrow (5)" data-farm-build-open data-farm-hint="build"><?= hbHubFarmIcon('build') ?> <span><span class="games-visually-hidden">Choose what to build: </span><span data-farm-building>Build</span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+                    <!-- Once there's a drone (renderPlan() in farm.js). It swaps the tools for the parts of the drone plan, which is drawn on the farm itself -->
+                    <button type="button" class="farm-tool farm-controller" aria-keyshortcuts="7" title="Plan what your drones do and where (7)" data-farm-plan-open data-farm-hint="plan" hidden><?= hbHubFarmIcon('tablet') ?> Drone controller</button>
                 </div>
                 <!-- The parts of the drone plan, instead of the tools while planning (see "The drone plan" in farm.js) -->
-                <div class="farm-tools" role="group" aria-label="Drone plan" data-farm-plan-tools hidden>
+                <div class="farm-tools" role="group" aria-label="Drone controller" data-farm-plan-tools hidden>
                     <button type="button" class="farm-tool" aria-pressed="true" data-farm-plan-layer="planCrop"><?= hbHubFarmIcon('seedBag') ?> Crops</button>
                     <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="planFed"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser</button>
                     <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="avoid"><?= hbHubFarmIcon('noWork') ?> No-work zones</button>
@@ -212,8 +212,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <p>
                                 On a tile where you planted a crop by hand, they plant the same crop again with your seeds, and the
                                 fertiliser you put there by hand again with yours. Digging a crop up makes them forget that tile.
-                                With <strong>Drone plan</strong>, by the Market, you draw what goes where yourself, and where they
-                                stay away.
+                                With the <strong>Drone controller</strong>, the last of your tools, you draw what goes where yourself,
+                                and where they stay away.
                             </p>
                             <p>
                                 They run on electricity. A full battery does <?= number_format(HBHUB_FARM_DRONE_CHARGE) ?> jobs, and then the
@@ -403,6 +403,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
                 </div>
                 <p class="farm-popup-coins">You have <span data-farm-drones-coins></span></p>
+                <p><button type="button" class="casino-btn" data-farm-drones-plan>Open the Drone controller</button></p>
                 <ul class="farm-fertilisers farm-drones" aria-label="Choose a drone" data-farm-drones></ul>
                 <div class="farm-drone-head">
                     <div data-farm-drone-picture></div>
