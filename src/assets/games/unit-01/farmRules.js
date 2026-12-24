@@ -9,15 +9,16 @@
 //   tree has besides upgrades. picked: {crop: how many have been harvested} (see "Progress")
 // - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop or strain: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
+//   poor: {crop: how many of them are low quality} (see "Sickness")
 //   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, giantSprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, dna}. crop is an id or null, left how many
+//   {tilled, sprinkler, giantSprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, residue, dna}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
 //   replant the seed (a crop's or a strain's id) the player last planted there, which the drones plant again, or null, refeed the same for the
 //   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
 //   the kinds of drones that don't work there, [] for none (see "The drone plan"), and weeds and weedsAt whether
 //   and when weeds come up around the crop (see "Weeds"), sick whether it's sick and dying until when Purge
-//   Powder is killing what's there, or 0 (see "Sickness"), and dna what the DNA
+//   Powder is killing what's there, or 0, residue whether there's powder left in the soil for the next crop (see "Sickness"), and dna what the DNA
 //   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed} (see "The DNA Lab"). giantSprinkler is 0,
 //   or which of the giant sprinkler's four tiles it is (see under())
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
@@ -131,7 +132,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, giantSprinkler: 0, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, dna: null });
+        const newTile = () => ({ tilled: false, sprinkler: false, giantSprinkler: 0, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, residue: false, dna: null });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -213,13 +214,14 @@
         }
 
         // ----- Growing. A crop grows by 1 each ms, by 1 more while it's wet, by GROWTH_EXTRA more during a growth boost, by
-        // sunSpeed more in the sun (see "Weather") and by what a fertiliser for it gives, and is ripe at twice its growing time (so in that time when it's wet). A tile only keeps how far it was
+        // sunSpeed more in the sun (see "Weather") and by what a fertiliser for it gives, and is ripe at twice its growing time (so in that time when it's wet). With Purge Powder left in the soil it needs residueSlow thousandths more. A tile only keeps how far it was
         // at one moment, and the rest is worked out from there, so anything that changes the speed settles it first.
 
         const GROWTH_EXTRA = (CONFIG.goldenGrowth - 1) * 2;
         const needs = (tile) => {
             const crop = CROPS[tile.crop];
-            return Math.floor(2 * (crop.regrow && tile.left < crop.times ? crop.regrow : crop.grow) * (100 - gene(tile, 'speed')) / 100);
+            const needed = Math.floor(2 * (crop.regrow && tile.left < crop.times ? crop.regrow : crop.grow) * (100 - gene(tile, 'speed')) / 100);
+            return tile.residue ? Math.floor(needed * (1000 + CONFIG.residueSlow) / 1000) : needed;
         };
         const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || fed(s.tiles[i], 'wet') || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil + gene(s.tiles[i], 'weather'));
 
@@ -438,6 +440,10 @@
         // Until then nothing can be planted, put or dug up on the tile and it can't get sick. After that the crop has
         // wilted, as a modified one that failed, so a Tiller Drone or the shovel has to clear it before the next one is
         // planted. Nothing happens at that moment itself: tile.dying stays until the crop is cleared, and says it's dead.
+        // Some of the powder stays in the soil (tile.residue) for the next crop that grows there. That one needs residueSlow
+        // thousandths more to get ripe (needs()), and its harvest is low quality (s.poor, reap()): the opposite of a tasty
+        // one, which sells for poorLoss thousandths less. One that's both is an ordinary harvest. The crop takes the powder
+        // with it when it's harvested or eaten by a crow (harvested()), also when it grows back, but not when it's dug up.
         // The spreading stands still sickAwayMs after the last move, so a night away doesn't cost the farm, and goes on from
         // the next one. A drone's bad fertiliser can still make its tile sick meanwhile. A modified crop can also get sick by
         // failing, and one with the gene for it gets sick less often, whichever way (see "The DNA Lab").
@@ -497,7 +503,8 @@
          * A drone puts Purge Powder on tile i: everything on it and the 8 tiles around it starts dying, also what's healthy
          * (see "Sickness"). The fertiliser and the sickness are gone at once, and so is a golden crop on one of them or on a
          * giant that reaches in. What's dying or has wilted there already stays as it is. Soil with nothing on it stays
-         * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilise there again.
+         * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilise there again. All of
+         * the soil has some of the powder left in it for the next crop.
          */
         function purge(s, i) {
             const area = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows))).filter((n) => n !== -1 && s.tiles[n].tilled);
@@ -509,6 +516,8 @@
                 tile.fed = null;
                 tile.sick = false;
                 if (!isWilted(tile) && !isDying(tile, s.time)) tile.dying = s.time + CONFIG.purgeMs;
+                if (!tile.residue && tile.crop !== null) tile.grown = Math.floor(tile.grown * (1000 + CONFIG.residueSlow) / 1000); // needs() goes up as much, so what's dying looks as big as it was
+                tile.residue = true;
             }
             if (!s.tiles.some((tile) => tile?.sick)) s.sickAt = 0; // that was the last of it
         }
@@ -819,6 +828,7 @@
         /** Whether the Shop sells that fertiliser now: it has been unlocked, or the upgrade it needs has been bought. */
         const isOnSale = (s, fertiliser) => isOpen(s, fertiliser) && (!FERTILISERS[fertiliser].needs || has(s, FERTILISERS[fertiliser].needs) > 0);
         const tasty = (s, crop) => s.tasty[crop] ?? 0; // how many of them in the silo are (Flavour Feed)
+        const poor = (s, crop) => s.poor[crop] ?? 0; // and how many are low quality (what's left of Purge Powder)
 
         /** The crop that sells for more that day, the same for everyone. */
         const hotCrop = (at) => CROP_IDS[roll(CONFIG.hotSeed, Math.floor(at / DAY_MS), SALT_HOT, CROP_IDS.length)];
@@ -845,7 +855,7 @@
 
         /**
          * Sells up to count of them at that time, each one to the factory that pays the most by then, and gives back [the
-         * coins, how many were sold]. The tasty ones go first, while the price is best. least: it stops before one whose
+         * coins, how many were sold]. The tasty ones go first, while the price is best, and the low quality ones last. least: it stops before one whose
          * price times the player's bonus (both in thousandths, priceBonus()) is under that, so 0 sells them all. The player
          * doesn't get the coins here, and nothing leaves the silo: that's sold(). Once the factory that pays the most is
          * full, one more changes nothing there, so all the rest sell at that price and are counted at once: a big silo holds
@@ -854,6 +864,8 @@
         function sale(s, crop, count, at, least = 0) {
             const { sells, fills } = CROPS[crop];
             const bonus = priceBonus(s, crop, at);
+            const inSilo = s.silo[crop] ?? 0;
+            const good = inSilo - poor(s, crop); // how many go before the low quality ones
             let thousandths = 0;
             let sold = 0;
             for (; sold < count; sold++) {
@@ -861,24 +873,32 @@
                 const price = factoryPrice(s, n, crop);
                 if (price * bonus < least) break;
                 const extra = Math.floor(price * CONFIG.tastyBonus / 1000); // for a tasty one
+                const less = Math.floor(price * CONFIG.poorLoss / 1000); // and for a low quality one
                 const [stock, , , drift] = s.stores[n][crop];
                 if (stock === CONFIG.stockFull && drift <= 0) {
                     const rest = count - sold;
-                    thousandths += price * rest + extra * Math.max(0, Math.min(rest, tasty(s, crop) - sold));
+                    thousandths += price * rest + extra * Math.max(0, Math.min(rest, tasty(s, crop) - sold)) - less * Math.max(0, Math.min(count, inSilo) - Math.max(sold, good));
                     sold = count;
                     break;
                 }
-                thousandths += price + (sold < tasty(s, crop) ? extra : 0);
+                thousandths += price + (sold < tasty(s, crop) ? extra : 0) - (sold >= good && sold < inSilo ? less : 0);
                 deliver(s, n, crop, fills);
             }
             return [Math.floor(sells * thousandths * bonus / 1000000), sold];
         }
 
-        /** Takes count of the crop that sale() sold out of the silo, the tasty ones first, and gives the player the coins. */
+        /** Takes count of the crop that sale() sold out of the silo, the tasty ones first and the low quality ones last, and gives the player the coins. */
         function sold(s, crop, count, coins) {
             s.silo[crop] -= count;
             if (tasty(s, crop) > 0) s.tasty[crop] = Math.max(0, s.tasty[crop] - count);
+            if (poor(s, crop) > s.silo[crop]) s.poor[crop] = s.silo[crop];
             earn(s, coins);
+        }
+
+        /** After count of the crop left the silo for something that doesn't care how good they are: the low quality ones went first, and the tasty ones last. */
+        function takeWorst(s, crop, count) {
+            if (poor(s, crop) > 0) s.poor[crop] = Math.max(0, s.poor[crop] - count);
+            if (tasty(s, crop) > s.silo[crop]) s.tasty[crop] = s.silo[crop];
         }
 
         /** What count of them would sell for at that time, without selling them (only here: the server doesn't need it). */
@@ -1086,7 +1106,7 @@
 
         // ----- The Auto Trader ('trader' in the shop). Right after each round of the market it sells what's in the silo of
         // every crop that pays at least s.sellAt percent of its usual price (null: it sells nothing), with the hot crop and a
-        // golden crop's better prices but not tasty, one at a time, so it stops once its own selling has taken the price
+        // golden crop's better prices but not tasty or low quality, one at a time, so it stops once its own selling has taken the price
         // under that. Then it buys what's missing of each seed and fertiliser the player wants kept (s.keep: {id: how
         // many}), in the order of the Shop, as many as the coins and the room in the barn go to. s.traded counts what it did: {sold: crops, got:
         // coins for them, spent: coins on seeds and fertiliser}. It changes the silo, the seeds and the fertiliser the drones
@@ -1250,7 +1270,7 @@
         const contractNeeds = (s, crop) => (s.contract && isKey(s.contract.wants, crop) ? s.contract.wants[crop] - s.contract.got[crop] : 0);
 
         /**
-         * Moves what the silo has of what the contract still needs into it, the plain crops before the tasty ones, and gives
+         * Moves what the silo has of what the contract still needs into it, the low quality crops first and the tasty ones last, and gives
          * back {crop: how many}. When that was the last of it, the contract pays the rest and is over.
          */
         function fillContract(s) {
@@ -1260,7 +1280,7 @@
                 const count = Math.min(contractNeeds(s, id), s.silo[id] ?? 0);
                 if (count < 1) continue;
                 s.silo[id] -= count;
-                if (tasty(s, id) > s.silo[id]) s.tasty[id] = s.silo[id];
+                takeWorst(s, id, count);
                 contract.got[id] += count;
                 gave[id] = count;
             }
@@ -1295,7 +1315,8 @@
             s.harvests++;
             s.picked[id] = (s.picked[id] ?? 0) + count;
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
-            if (isTasty) s.tasty[id] = tasty(s, id) + count;
+            if (isTasty && !tile.residue) s.tasty[id] = tasty(s, id) + count;
+            if (tile.residue && !isTasty) s.poor[id] = poor(s, id) + count; // both is an ordinary harvest
             if (contractNeeds(s, id) > 0) fillContract(s);
             harvested(s, i);
             return count;
@@ -1303,12 +1324,13 @@
 
         /**
          * Tile i once its crop has been taken, by a harvest or a crow: it grows back when it can, or else the tile is empty,
-         * and tilled again with the Hand Tiller.
+         * and tilled again with the Hand Tiller. What was left of Purge Powder in the soil is gone.
          */
         function harvested(s, i) {
             const tile = s.tiles[i];
             const id = tile.crop;
             const growsBack = fed(tile, 'again') > 0;
+            tile.residue = false; // this crop took the last of the powder with it
             if (tile.left === 0 || !growsBack) tile.fed = null; // used up, but the one that makes it grow back waits for the last harvest
             if (tile.left > 0 || growsBack) {
                 setCrop(s, i, id, Math.max(0, tile.left - 1));
@@ -1880,7 +1902,7 @@
             },
 
             // ["research", gene]: research the next level of that gene in the DNA Lab. It takes the coins, the crops out of the
-            // silo (the tasty ones last) and the fertiliser out of the barn
+            // silo (the low quality ones first and the tasty ones last) and the fertiliser out of the barn
             research(s, id) {
                 if (!has(s, 'lab')) return no('noLab');
                 const cost = isKey(GENES, id) ? researchCost(s, id) : null;
@@ -1891,7 +1913,7 @@
                 s.coins -= cost.coins;
                 for (const [crop, count] of crops) {
                     s.silo[crop] -= count;
-                    if (tasty(s, crop) > s.silo[crop]) s.tasty[crop] = s.silo[crop];
+                    takeWorst(s, crop, count);
                 }
                 for (const [one, count] of fertilisers) s.fertilisers[one] -= count;
                 s.researched[id] = researched(s, id) + 1;
@@ -2068,7 +2090,7 @@
                 version: CONFIG.version, seed, time: now,
                 coins: 0, earned: 0, rest: 0,
                 chapter: 1, opened: {}, picked: {},
-                bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {},
+                bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {}, poor: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
                 golden: null, goldenAt: 0, goldens: 0, caught: 0, harvests: 0, sown: 0,
@@ -2202,7 +2224,7 @@
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
-            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
+            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, poor, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
         };
     };

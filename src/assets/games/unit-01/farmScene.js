@@ -2250,6 +2250,8 @@
                 drawFrame(ratio);
                 return;
             }
+            // Purge Powder left in the soil: a thin yellow layer, until the next harvest. drawDying() has its own while it works
+            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.residue && !R.isTaken(tile) && !R.isDying(tile, now) && isSeen(...placeOf(i))) fillDiamond(...placeOf(i), 0.94, FERTILISER.purge, 0.15); });
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile?.fed && isSeen(...placeOf(i))) drawFertiliser(tile.fed, ...placeOf(i)); });
             if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);

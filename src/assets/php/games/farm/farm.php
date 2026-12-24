@@ -71,6 +71,8 @@ const HBHUB_FARM_CROPS = [
 // Drones spread it on sick tiles by themselves, before anything else, and it kills all that grows on the tile and the 8
 // around it, and the sickness with it (see "Sickness" in farmRules.js). The crops take PURGE_MS to die, and then they've
 // wilted and have to be cleared by a Tiller Drone (or the shovel). That's the owner's idea, the prices are untuned.
+// Some of it stays in the soil, so the next crop there takes RESIDUE_SLOW longer to grow and is low quality, which is tasty the
+// other way round: it sells for POOR_LOSS less. That's the owner's idea too, how much slower is an untuned first pick.
 // The prices are fixed, so each one only pays on some crops: a fast, cheap crop isn't worth much of any of them.
 const HBHUB_FARM_FERTILISERS = [
     'waterGel' => ['name' => 'Water Gel', 'text' => 'Keeps the tile wet until the harvest', 'price' => 6, 'wet' => true],
@@ -78,11 +80,13 @@ const HBHUB_FARM_FERTILISERS = [
     'flavourFeed' => ['name' => 'Flavour Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'price' => 20, 'tasty' => true],
     'boneMeal' => ['name' => 'Bone Meal', 'text' => 'One more crop from the harvest', 'price' => 50, 'more' => 1],
     'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'price' => 30, 'again' => true],
-    'purge' => ['name' => 'Purge Powder', 'text' => 'Fertiliser Drones put it on sick tiles. Everything there and on the 8 tiles around wilts, and a Tiller Drone can clear it', 'price' => 40, 'needs' => 'purgeTank'],
+    'purge' => ['name' => 'Purge Powder', 'text' => 'Fertiliser Drones put it on sick tiles. Everything there and on the 8 tiles around wilts, and a Tiller Drone can clear it. The next crop there grows 50% slower and is low quality: it sells for 50% less', 'price' => 40, 'needs' => 'purgeTank'],
 ];
 const HBHUB_FARM_PURGE = 'purge';
 const HBHUB_FARM_PURGE_MS = 10000; // the owner's number
 const HBHUB_FARM_TASTY_BONUS = 500; // thousandths on top of what the factory pays for each tasty crop
+const HBHUB_FARM_POOR_LOSS = 500; // and thousandths off it for each low quality one
+const HBHUB_FARM_RESIDUE_SLOW = 500; // thousandths more growing time with Purge Powder left in the soil
 
 // What there's one or a few of. The ones in HBHUB_FARM_TREE without a cost there are upgrades, which are bought under Progress
 // (the move "unlock"). The rest is bought in the Shop (the move "b"): More Land, and what's put down on the farm
@@ -314,7 +318,7 @@ const HBHUB_FARM_DRONE_SKINS = [
 
 // The Auto Trader (the shop's 'trader'; see "The Auto Trader" in farmRules.js). Right after each round of the market it
 // sells what's in the silo of every crop that pays at least the player's sellAt percent of its usual price (the hot crop
-// and a golden crop's better prices count, tasty doesn't), one at a time, so it stops once its own selling has taken the
+// and a golden crop's better prices count, tasty and low quality don't), one at a time, so it stops once its own selling has taken the
 // price under that. Then it buys what's missing of each seed and fertiliser the player wants kept (keep), as many as
 // the coins and the room in the barn go to. So it works as long as the market moves: until HBHUB_FARM_MARKET_AWAY_MS after the last move.
 // The price and these two are first picks, not tuned with the sim.
@@ -771,6 +775,8 @@ function hbHubFarmConfig(): array
         'purge' => HBHUB_FARM_PURGE,
         'purgeMs' => HBHUB_FARM_PURGE_MS,
         'tastyBonus' => HBHUB_FARM_TASTY_BONUS,
+        'poorLoss' => HBHUB_FARM_POOR_LOSS,
+        'residueSlow' => HBHUB_FARM_RESIDUE_SLOW,
         'shop' => HBHUB_FARM_SHOP,
         'chapters' => HBHUB_FARM_CHAPTERS,
         'tree' => HBHUB_FARM_TREE,
@@ -943,7 +949,7 @@ function hbHubFarmRoll(int $seed, int $counter, int $salt, int $below): int
 
 function hbHubFarmNewTile(): array
 {
-    return ['tilled' => false, 'sprinkler' => false, 'giantSprinkler' => 0, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'sick' => false, 'dying' => 0, 'dna' => null];
+    return ['tilled' => false, 'sprinkler' => false, 'giantSprinkler' => 0, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'sick' => false, 'dying' => 0, 'residue' => false, 'dna' => null];
 }
 
 /**
@@ -1092,12 +1098,13 @@ function hbHubFarmFed(array $tile, string $does): int
 }
 
 /**
- * How far the crop on that tile has to grow to be ripe.
+ * How far the crop on that tile has to grow to be ripe: further with Purge Powder left in the soil.
  */
 function hbHubFarmNeeds(array $tile): int
 {
     $crop = HBHUB_FARM_CROPS[$tile['crop']];
-    return intdiv(2 * (isset($crop['regrow']) && $tile['left'] < $crop['times'] ? $crop['regrow'] : $crop['grow']) * (100 - hbHubFarmGene($tile, 'speed')), 100);
+    $needed = intdiv(2 * (isset($crop['regrow']) && $tile['left'] < $crop['times'] ? $crop['regrow'] : $crop['grow']) * (100 - hbHubFarmGene($tile, 'speed')), 100);
+    return $tile['residue'] ? intdiv($needed * (1000 + HBHUB_FARM_RESIDUE_SLOW), 1000) : $needed;
 }
 
 /**
@@ -1559,7 +1566,8 @@ function hbHubFarmHasPurge(array $state): bool
  * A drone puts Purge Powder on tile $i: everything on it and the 8 tiles around it starts dying, also what's healthy (see
  * "Sickness" in farmRules.js). The fertiliser and the sickness are gone at once, and so is a golden crop on one of them or
  * on a giant that reaches in. What's dying or has wilted there already stays as it is. Soil with nothing on it stays
- * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilise there again.
+ * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilise there again. All
+ * of the soil has some of the powder left in it for the next crop.
  */
 function hbHubFarmPurge(array &$state, int $i): void
 {
@@ -1583,6 +1591,10 @@ function hbHubFarmPurge(array &$state, int $i): void
         if (!hbHubFarmIsWilted($state['tiles'][$n]) && !hbHubFarmIsDying($state['tiles'][$n], $state['time'])) {
             $state['tiles'][$n]['dying'] = $state['time'] + HBHUB_FARM_PURGE_MS;
         }
+        if (!$state['tiles'][$n]['residue'] && $state['tiles'][$n]['crop'] !== null) {
+            $state['tiles'][$n]['grown'] = intdiv($state['tiles'][$n]['grown'] * (1000 + HBHUB_FARM_RESIDUE_SLOW), 1000); // hbHubFarmNeeds() goes up as much, so what's dying looks as big as it was
+        }
+        $state['tiles'][$n]['residue'] = true;
     }
     if (!in_array(true, array_column($state['tiles'], 'sick'), true)) {
         $state['sickAt'] = 0; // that was the last of it
@@ -2050,6 +2062,28 @@ function hbHubFarmTasty(array $state, string $crop): int
 }
 
 /**
+ * How many of the crop in the silo are low quality (grown with Purge Powder left in the soil).
+ */
+function hbHubFarmPoor(array $state, string $crop): int
+{
+    return $state['poor'][$crop] ?? 0;
+}
+
+/**
+ * After $count of the crop left the silo for something that doesn't care how good they are: the low quality ones went
+ * first, and the tasty ones last.
+ */
+function hbHubFarmTakeWorst(array &$state, string $crop, int $count): void
+{
+    if (hbHubFarmPoor($state, $crop) > 0) {
+        $state['poor'][$crop] = max(0, $state['poor'][$crop] - $count);
+    }
+    if (hbHubFarmTasty($state, $crop) > $state['silo'][$crop]) {
+        $state['tasty'][$crop] = $state['silo'][$crop];
+    }
+}
+
+/**
  * The crop that sells for more that day, the same for everyone.
  */
 function hbHubFarmHotCrop(int $at): string
@@ -2101,7 +2135,7 @@ function hbHubFarmPriceBonus(array $state, string $crop, int $at): int
 
 /**
  * Sells up to $count of them at that time, each one to the factory that pays the most by then, and gives back [the coins,
- * how many were sold]. The tasty ones go first, while the price is best. $least: it stops before one whose price times
+ * how many were sold]. The tasty ones go first, while the price is best, and the low quality ones last. $least: it stops before one whose price times
  * the player's bonus (both in thousandths, hbHubFarmPriceBonus()) is under that, so 0 sells them all. The player doesn't
  * get the coins here, and nothing leaves the silo: that's hbHubFarmSold(). Once the factory that pays the most is full, one
  * more changes nothing there, so all the rest sell at that price and are counted at once: a big silo holds 100,000.
@@ -2110,6 +2144,8 @@ function hbHubFarmSale(array &$state, string $crop, int $count, int $at, int $le
 {
     ['sells' => $sells, 'fills' => $fills] = HBHUB_FARM_CROPS[$crop];
     $bonus = hbHubFarmPriceBonus($state, $crop, $at);
+    $has = $state['silo'][$crop] ?? 0;
+    $good = $has - hbHubFarmPoor($state, $crop); // how many go before the low quality ones
     $thousandths = 0;
     for ($sold = 0; $sold < $count; $sold++) {
         $n = hbHubFarmBestFactory($state, $crop);
@@ -2118,27 +2154,32 @@ function hbHubFarmSale(array &$state, string $crop, int $count, int $at, int $le
             break;
         }
         $extra = intdiv($price * HBHUB_FARM_TASTY_BONUS, 1000); // for a tasty one
+        $less = intdiv($price * HBHUB_FARM_POOR_LOSS, 1000); // and for a low quality one
         [$stock, , , $drift] = $state['stores'][$n][$crop];
         if ($stock === HBHUB_FARM_STOCK_FULL && $drift <= 0) {
             $rest = $count - $sold;
-            $thousandths += $price * $rest + $extra * max(0, min($rest, hbHubFarmTasty($state, $crop) - $sold));
+            $thousandths += $price * $rest + $extra * max(0, min($rest, hbHubFarmTasty($state, $crop) - $sold)) - $less * max(0, min($count, $has) - max($sold, $good));
             $sold = $count;
             break;
         }
-        $thousandths += $price + ($sold < hbHubFarmTasty($state, $crop) ? $extra : 0);
+        $thousandths += $price + ($sold < hbHubFarmTasty($state, $crop) ? $extra : 0) - ($sold >= $good && $sold < $has ? $less : 0);
         hbHubFarmDeliver($state, $n, $crop, $fills);
     }
     return [intdiv($sells * $thousandths * $bonus, 1000000), $sold];
 }
 
 /**
- * Takes $count of the crop that hbHubFarmSale() sold out of the silo, the tasty ones first, and gives the player the coins.
+ * Takes $count of the crop that hbHubFarmSale() sold out of the silo, the tasty ones first and the low quality ones last, and gives
+ * the player the coins.
  */
 function hbHubFarmSold(array &$state, string $crop, int $count, int $coins): void
 {
     $state['silo'][$crop] -= $count;
     if (hbHubFarmTasty($state, $crop) > 0) {
         $state['tasty'][$crop] = max(0, $state['tasty'][$crop] - $count);
+    }
+    if (hbHubFarmPoor($state, $crop) > $state['silo'][$crop]) {
+        $state['poor'][$crop] = $state['silo'][$crop];
     }
     hbHubFarmEarn($state, $coins);
 }
@@ -2583,7 +2624,7 @@ function hbHubFarmContractNeeds(array $state, string $crop): int
 }
 
 /**
- * Moves what the silo has of what the contract still needs into it, the plain crops before the tasty ones. When that was
+ * Moves what the silo has of what the contract still needs into it, the low quality crops first and the tasty ones last. When that was
  * the last of it, the contract pays the rest and is over.
  */
 function hbHubFarmFillContract(array &$state): void
@@ -2594,9 +2635,7 @@ function hbHubFarmFillContract(array &$state): void
             continue;
         }
         $state['silo'][$id] -= $count;
-        if (hbHubFarmTasty($state, $id) > $state['silo'][$id]) {
-            $state['tasty'][$id] = $state['silo'][$id];
-        }
+        hbHubFarmTakeWorst($state, $id, $count);
         $state['contract']['got'][$id] += $count;
     }
     $contract = $state['contract'];
@@ -2641,8 +2680,12 @@ function hbHubFarmReap(array &$state, int $i, int $times = 1): int
     $state['harvests']++;
     $state['picked'][$id] = ($state['picked'][$id] ?? 0) + $count;
     $state['silo'][$id] = ($state['silo'][$id] ?? 0) + $count; // the last harvest always fits, also when it's a bit more than there's room for
-    if ($isTasty) {
+    $hasResidue = $state['tiles'][$i]['residue'];
+    if ($isTasty && !$hasResidue) {
         $state['tasty'][$id] = hbHubFarmTasty($state, $id) + $count;
+    }
+    if ($hasResidue && !$isTasty) { // both is an ordinary harvest
+        $state['poor'][$id] = hbHubFarmPoor($state, $id) + $count;
     }
     if (hbHubFarmContractNeeds($state, $id) > 0) {
         hbHubFarmFillContract($state);
@@ -2653,12 +2696,13 @@ function hbHubFarmReap(array &$state, int $i, int $times = 1): int
 
 /**
  * Tile $i once its crop has been taken, by a harvest or a crow: it grows back when it can, or else the tile is empty, and
- * tilled again with the Hand Tiller.
+ * tilled again with the Hand Tiller. What was left of Purge Powder in the soil is gone.
  */
 function hbHubFarmHarvested(array &$state, int $i): void
 {
     ['crop' => $id, 'left' => $left] = $state['tiles'][$i];
     $again = hbHubFarmFed($state['tiles'][$i], 'again') > 0;
+    $state['tiles'][$i]['residue'] = false; // this crop took the last of the powder with it
     if ($left === 0 || !$again) {
         $state['tiles'][$i]['fed'] = null; // used up, but the one that makes it grow back waits for the last harvest
     }
@@ -3780,7 +3824,7 @@ function hbHubFarmMoveUnlock(array &$state, mixed $id): ?string
 
 /**
  * ["research", gene]: research the next level of that gene in the DNA Lab. It takes the coins, the crops out of the silo
- * (the tasty ones last) and the fertiliser out of the barn.
+ * (the low quality ones first and the tasty ones last) and the fertiliser out of the barn.
  */
 function hbHubFarmMoveResearch(array &$state, mixed $gene): ?string
 {
@@ -3802,9 +3846,7 @@ function hbHubFarmMoveResearch(array &$state, mixed $gene): ?string
     $state['coins'] -= $cost['coins'];
     foreach ($cost['crops'] as $id => $count) {
         $state['silo'][$id] -= $count;
-        if (hbHubFarmTasty($state, $id) > $state['silo'][$id]) {
-            $state['tasty'][$id] = $state['silo'][$id];
-        }
+        hbHubFarmTakeWorst($state, $id, $count);
     }
     foreach ($fertilisers as $id => $count) {
         $state['fertilisers'][$id] -= $count;
@@ -3891,7 +3933,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'version' => HBHUB_FARM_VERSION, 'seed' => $seed, 'time' => $now,
         'coins' => 0, 'earned' => 0, 'rest' => 0,
         'chapter' => 1, 'opened' => [], 'picked' => [],
-        'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [],
+        'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [], 'poor' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
         'golden' => null, 'goldenAt' => 0, 'goldens' => 0, 'caught' => 0, 'harvests' => 0, 'sown' => 0,
@@ -4208,7 +4250,7 @@ function hbHubFarmNormalize(array $saved): array
  */
 function hbHubFarmView(array $state): array
 {
-    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'milestones', 'keep', 'researched', 'opened', 'picked'] as $key) {
+    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'poor', 'milestones', 'keep', 'researched', 'opened', 'picked'] as $key) {
         $state[$key] = (object) $state[$key];
     }
     return $state;

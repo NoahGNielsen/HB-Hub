@@ -306,7 +306,7 @@
 
     /** What's on a tile, for a tap the Omni-tool can't do anything with and for the arrow keys. */
     function describe(tile) {
-        const { crop, sprinkler, giantSprinkler, scarecrow, tilled, fed, sick, dying, dna } = state.tiles[tile];
+        const { crop, sprinkler, giantSprinkler, scarecrow, tilled, fed, sick, dying, residue, dna } = state.tiles[tile];
         if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet. The shovel picks it up again.';
         if (giantSprinkler) return 'A giant sprinkler: the tiles up to 3 away from it stay wet, except in the corners. The shovel picks it up again.';
         if (scarecrow) return `A scarecrow: half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it. The shovel picks it up again.`;
@@ -315,8 +315,9 @@
                 : `${CROPS[crop].name}: sick! It can't be harvested, and it makes the crops next to it sick too. Dig it up with the shovel.`;
         }
         const now = clock();
+        const slower = `grows ${CONFIG.residueSlow / 10}% slower and is low quality, which sells for ${CONFIG.poorLoss / 10}% less`;
         if (R.isDying(state.tiles[tile], now)) {
-            return crop === null ? `Soil with Purge Powder on it: it can be used again in ${duration(dying - now)}.`
+            return crop === null ? `Soil with Purge Powder on it: it can be used again in ${duration(dying - now)}. The next crop here ${slower}.`
                 : `${CROPS[crop].name}: Purge Powder is killing it. It wilts in ${duration(dying - now)}, and then a Tiller Drone or the shovel can clear it.`;
         }
         if (R.isDead(state.tiles[tile])) {
@@ -325,8 +326,9 @@
         }
         const isWet = R.isWet(state, tile, now);
         const modified = dna ? ` Modified: ${genesText(dna.genes)}.${dna.failed === 'stunted' ? ' It failed and is stunted, so it only gives half the harvest.' : ''}` : '';
-        const added = (fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '') + modified;
-        if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : 'Grass. It can be tilled.';
+        const left = residue ? ` There is Purge Powder left in the soil: ${crop === null ? 'the next crop' : 'this crop'} ${slower}.` : '';
+        const added = (fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '') + modified + left;
+        if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : `Grass. It can be tilled.${left}`;
         if (R.hasCrow(state, tile, now)) return `${CROPS[crop].name}: a crow is about to eat it! Tap it to shoo it away.`;
         if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
         const weeds = R.hasWeeds(state, tile, now) ? ' Weeds are growing around it: they drink its water and take half the harvest. Pull them with the Weeder.' : '';
@@ -340,7 +342,7 @@
             return `${name}: ripe in ${duration(R.readyAt(state, tile) - now)}, once all nine tiles are.${waits}${weeds}${added}`;
         }
         const alone = CROPS[crop].giant ? ` Plant nine of them in a 3×3 square and they grow into a giant one, with twice as many from each tile.` : '';
-        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}${modified}${alone}`;
+        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}${modified}${left}${alone}`;
         const isThirsty = !CROPS[crop].noWater && !isWet && !weeds;
         return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It only grows at half speed while it is dry.' : ''}${weeds}${added}${alone}`;
     }
@@ -1581,7 +1583,7 @@
             const { name } = FERTILISERS[CONFIG.purge];
             const healthy = state.sickAt === 0 ? ' Your farm is healthy again.' : '';
             const clearing = state.drones.some(({ kind }) => DRONES[kind].clears) ? 'your Tiller Drone clears it' : 'it has to be dug up, by you or a Tiller Drone';
-            say(`A Fertiliser Drone purged a sick tile. What grows there and around it wilts in ${duration(CONFIG.purgeMs)}, and then ${clearing}.${healthy}${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
+            say(`A Fertiliser Drone purged a sick tile. What grows there and around it wilts in ${duration(CONFIG.purgeMs)}, and then ${clearing}. The next crop there grows slower and is low quality.${healthy}${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
         }
         purgesSeen = count;
     }
@@ -2315,7 +2317,7 @@
             render();
         }), (button, id) => {
             write(button, {
-                'farm-sale-name': `${number(state.silo[id])} ${CROPS[id].name}${R.tasty(state, id) ? `, ${number(R.tasty(state, id))} tasty` : ''}`,
+                'farm-sale-name': `${number(state.silo[id])} ${CROPS[id].name}${R.tasty(state, id) ? `, ${number(R.tasty(state, id))} tasty` : ''}${R.poor(state, id) ? `, ${number(R.poor(state, id))} low quality` : ''}`,
                 'farm-sale-price': `Price ${priceText(id, now)}`,
                 'farm-sale-total': `Sell for ${number(worth(id))}`,
             });
