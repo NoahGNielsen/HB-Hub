@@ -15,7 +15,7 @@
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
 // the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, Silo, Barn,
-// Your drones, Market, Auto Trader, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
+// Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
@@ -68,8 +68,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <!-- The seeds, the fertiliser and the sprinklers and scarecrows not put down, which buying stops at (see "The barn" in farmRules.js) -->
                     <button type="button" class="farm-tile" data-farm-open="barn" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('redBarn') ?> Barn <span class="farm-tile-count" data-farm-barn-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-barn-fill></span></span></button>
                     <button type="button" class="farm-tile" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('market') ?> Market</button>
-                    <!-- Once the Auto Trader is unlocked under Progress (renderTrader() in farm.js) -->
-                    <button type="button" class="farm-tile" data-farm-open="trader" data-farm-hint="trader" data-farm-trader-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('trader') ?> Auto Trader</button>
                     <!-- Once the Truck is unlocked under Progress (renderContracts() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts</button>
                     <!-- Once buying the other farms is unlocked under Progress (renderBuyout() in farm.js) -->
@@ -165,7 +163,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </div>
 
-        <!-- Everything there is to buy, in four parts with a tab each (see "The Shop" in farm.js). It has a look of its own, .farm-window in farm.css, and not the other popups' -->
+        <!-- Everything there is to buy, in four parts with a tab each, and a fifth tab for the Auto Trader once it's unlocked (see "The Shop" in farm.js). It has a look of its own, .farm-window in farm.css, and not the other popups' -->
         <dialog class="farm-window farm-shop" data-farm-popup="shop" aria-labelledby="farm-shop-title">
             <div class="farm-awning" aria-hidden="true"></div>
             <div class="farm-window-body">
@@ -182,11 +180,13 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
-                <div class="farm-shop-tabs" role="tablist" aria-label="What to buy" data-farm-shop-tabs>
+                <div class="farm-shop-tabs" role="tablist" aria-label="Shop" data-farm-shop-tabs>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-seeds" aria-controls="farm-shop-seeds" aria-selected="true" data-farm-shop-tab="seeds"><?= hbHubFarmIcon('seedBag') ?> Seeds</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-fertiliser" aria-controls="farm-shop-fertiliser" aria-selected="false" tabindex="-1" data-farm-shop-tab="fertiliser"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-farm" aria-controls="farm-shop-farm" aria-selected="false" tabindex="-1" data-farm-shop-tab="farm"><?= hbHubFarmIcon('sprinkler') ?> Farm</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-drones" aria-controls="farm-shop-drones" aria-selected="false" tabindex="-1" data-farm-shop-tab="drones"><?= hbHubFarmIcon('drone') ?> Drones</button>
+                    <!-- Once the Auto Trader is unlocked under Progress (renderShop() in farm.js) -->
+                    <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-trader" aria-controls="farm-shop-trader" aria-selected="false" tabindex="-1" data-farm-shop-tab="trader" data-farm-trader-tab hidden><?= hbHubFarmIcon('trader') ?> Auto Trader</button>
                 </div>
                 <div class="farm-window-scroll" data-farm-shop-scroll>
                     <section id="farm-shop-seeds" role="tabpanel" aria-labelledby="farm-shop-tab-seeds">
@@ -224,6 +224,30 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <ul class="farm-shelf" data-farm-shop-drones></ul>
                         <h3>Charging stations</h3>
                         <ul class="farm-shelf" data-farm-shop-chargers></ul>
+                    </section>
+                    <!-- What the Auto Trader sells and buys by itself (see "The Auto Trader" in farm.js) -->
+                    <section id="farm-shop-trader" role="tabpanel" aria-labelledby="farm-shop-tab-trader" hidden>
+                        <p>
+                            Every time the market moves, once a minute, the Auto Trader sells your crops and buys seeds and fertiliser
+                            for you. Like the market, it stops <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
+                            move, also with the game closed, and goes on with your next one.
+                        </p>
+                        <p data-farm-trader-next></p>
+                        <h3>Auto sell</h3>
+                        <label class="farm-setting"><input type="checkbox" data-farm-trader-selling> Sell crops by itself</label>
+                        <label class="farm-setting">
+                            Sell a crop when it pays at least
+                            <input type="number" class="casino-input farm-trader-percent" min="0" max="<?= HBHUB_FARM_TRADER_PERCENT_MOST ?>" step="5" inputmode="numeric" data-farm-trader-sell-at>
+                            % of its usual price
+                        </label>
+                        <p class="casino-hint">
+                            This goes for every crop in the silo, which shows what each one pays now. Each one sold lowers the price
+                            a bit, so it stops when the price falls under this. The hot crop and a golden crop's better prices count.
+                        </p>
+                        <h3>Auto buy</h3>
+                        <p>It buys what's missing to have this many of each again, as far as your coins and the room in the barn go. 0 buys none.</p>
+                        <ul class="farm-shelf farm-trader-shelf" data-farm-trader-keep></ul>
+                        <p class="casino-hint" data-farm-trader-done></p>
                     </section>
                 </div>
             </div>
@@ -319,7 +343,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <!-- What each level of a gene costs (HBHUB_FARM_GENES), before a strain can have it -->
                     <section id="farm-lab-research" role="tabpanel" aria-labelledby="farm-lab-tab-research" hidden>
                         <p>Research a gene before you use it in a strain, one level at a time. It takes coins, crops from your silo and, for most genes, fertiliser from your barn.</p>
-                        <p data-farm-lab-selling hidden>Your Auto Trader is selling crops by itself, also the ones you save up for research. You can turn that off in Auto Trader, by the Market.</p>
+                        <p data-farm-lab-selling hidden>Your Auto Trader is selling crops by itself, also the ones you save up for research. You can turn that off in the Shop, under Auto Trader.</p>
                         <ul class="farm-genes" aria-label="Genes to research" data-farm-lab-research></ul>
                     </section>
                 </div>
@@ -418,36 +442,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-factories" data-farm-factories></div>
                 <h3 class="farm-market-title">Other farms</h3>
                 <ul class="farm-market-list" data-farm-farms></ul>
-            </div>
-        </dialog>
-
-        <dialog class="games-dialog farm-popup" data-farm-popup="trader" aria-labelledby="farm-trader-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
-                    <h2 id="farm-trader-title">Auto Trader</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
-                </div>
-                <p>
-                    Every time the market moves, once a minute, the Auto Trader sells your crops and buys seeds and fertiliser
-                    for you. Like the market, it stops <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
-                    move, also with the game closed, and goes on with your next one.
-                </p>
-                <p data-farm-trader-next></p>
-                <h3 class="farm-market-title">Auto sell</h3>
-                <label class="farm-setting"><input type="checkbox" data-farm-trader-selling> Sell crops by itself</label>
-                <label class="farm-setting">
-                    Sell a crop when it pays at least
-                    <input type="number" class="casino-input farm-trader-percent" min="0" max="<?= HBHUB_FARM_TRADER_PERCENT_MOST ?>" step="5" inputmode="numeric" data-farm-trader-sell-at>
-                    % of its usual price
-                </label>
-                <p class="casino-hint">
-                    This goes for every crop in the silo, which shows what each one pays now. Each one sold lowers the price
-                    a bit, so it stops when the price falls under this. The hot crop and a golden crop's better prices count.
-                </p>
-                <h3 class="farm-market-title">Auto buy</h3>
-                <p>It buys what's missing to have this many of each again, as far as your coins and the room in the barn go. 0 buys none.</p>
-                <ul class="farm-list" data-farm-trader-keep></ul>
-                <p class="casino-hint" data-farm-trader-done></p>
             </div>
         </dialog>
 

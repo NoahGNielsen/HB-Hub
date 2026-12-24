@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser, and the popups: Progress, the Shop, the DNA Lab, Your drones, the Auto Trader, Contracts, the silo and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser, and the popups: Progress, the Shop (with the Auto Trader), the DNA Lab, Your drones, Contracts, the silo and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -1065,7 +1065,8 @@
         });
     }
 
-    // ----- The Shop: one popup with a tab for the seeds, the fertiliser, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab). Each
+    // ----- The Shop: one popup with a tab for the seeds, the fertiliser, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab),
+    // and one for what the Auto Trader does, once it's unlocked. Each
     // thing on sale stands on a bit of the farm, with a button for each of PACKS under it, or one button when the next one costs
     // more. What it sells is unlocked under Progress, and the next one to unlock is there too. Only the tab that's
     // open is written, and only while the popup is
@@ -1089,13 +1090,14 @@
         };
         for (const tab of tabs) tab.addEventListener('click', () => show(nameOf(tab)));
         find(`${popup}-tabs`).addEventListener('keydown', (event) => {
-            const now = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
-            const last = tabs.length - 1;
+            const shown = tabs.filter((tab) => !tab.hidden);
+            const now = shown.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+            const last = shown.length - 1;
             const next = { ArrowRight: now === last ? 0 : now + 1, ArrowLeft: now === 0 ? last : now - 1, Home: 0, End: last }[event.key];
             if (next === undefined) return;
             event.preventDefault();
-            show(nameOf(tabs[next]));
-            tabs[next].focus();
+            show(nameOf(shown[next]));
+            shown[next].focus();
         });
         return show;
     }
@@ -1208,7 +1210,7 @@
 
     const youHave = (count = 0) => `You have ${number(count)}`;
 
-    const SHELVES = { // what each tab of the Shop has on sale
+    const SHELVES = { // writes what each tab of the Shop has on sale
         seeds(now) {
             const isOpen = (id) => R.isUnlocked(state, id);
             fillList(find('shop-seeds'), onShelf(Object.keys(CROPS), isOpen), (id) => makeShopItem(cropIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), (item, id) => {
@@ -1267,11 +1269,13 @@
                 });
             });
         },
+        trader: renderTrader, // nothing on sale: what the Auto Trader does
     };
 
     function renderShop() {
         if (!find('shop-tabs').closest('dialog').open) return;
         writeWindowHead('shop');
+        find('trader-tab').hidden = !R.has(state, 'trader');
         SHELVES[shopTab](clock());
     }
 
@@ -1628,7 +1632,7 @@
         return `Batteries: ${LIST.format(parts.filter(Boolean))}.`;
     }
 
-    /** One row of the other popups, with one button. The upgrades in Your drones have these, and Throw out, the Auto Trader, Contracts and Farms ones like them. */
+    /** One row of the other popups, with one button. The upgrades in Your drones have these, and Throw out, the Auto Trader's tab in the Shop, Contracts and Farms ones like them. */
     function makePackRow(picture, onBuy) {
         const row = make('div', '', 'farm-pack-row');
         row.append(picture, ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
@@ -1988,10 +1992,10 @@
         put('drone-sell', `Sell for ${plural(R.droneValue(state, drone), 'coin')}`);
     }
 
-    // The Auto Trader ('trader' in the shop, see "The Auto Trader" in farmRules.js): its button by the Market shows once
-    // it's bought, and its popup has what it sells at and how many of each seed and fertiliser it keeps. A change is a
-    // move ("o" and "k"), sent when the field is left or Enter is pressed. Only written while its popup is open, and a
-    // field being typed in is left alone
+    // The Auto Trader ('trader' in the shop, see "The Auto Trader" in farmRules.js): its tab in the Shop shows once it's
+    // unlocked, and has what it sells at and how many of each seed and fertiliser it keeps. A change is a move ("o" and
+    // "k"), sent when the field is left or Enter is pressed. Only written while its tab is open (SHELVES), and a field
+    // being typed in is left alone
 
     const TRADER_SELL_AT = 120; // the percent in the field before one has been chosen
     let sellAtChoice = null; // the percent in the field, also while selling is off
@@ -2039,11 +2043,8 @@
         return row;
     }
 
-    function renderTrader() {
-        const hasTrader = R.has(state, 'trader') > 0;
-        find('trader-open').hidden = !hasTrader;
-        if (!find('trader-keep').closest('dialog').open || !hasTrader) return;
-        const now = clock();
+    function renderTrader(now) {
+        tipDone('trader');
         sellAtChoice ??= state.sellAt ?? TRADER_SELL_AT;
         find('trader-selling').checked = state.sellAt !== null;
         const sellAtField = find('trader-sell-at');
@@ -2589,16 +2590,13 @@
         if (R.isUpgrade(id)) return null;
         if (id === 'buyout') return ['Unlocked. Buy them under Farms.', 'Open Farms', () => openInstead('buyout')];
         const tab = Object.entries({ seeds: CROPS, fertiliser: FERTILISERS, farm: SHOP }).find(([, list]) => list[id])?.[0] ?? 'drones';
-        return [isCrop(id) ? 'Unlocked. Buy its seeds in the Shop.' : 'Unlocked. Buy it in the Shop.', 'Open the Shop', () => {
-            showShopTab(tab);
-            openInstead('shop');
-        }];
+        return [isCrop(id) ? 'Unlocked. Buy its seeds in the Shop.' : 'Unlocked. Buy it in the Shop.', 'Open the Shop', () => openInstead('shop', tab)];
     }
 
-    /** Closes Progress and opens that popup. */
-    function openInstead(name) {
+    /** Closes Progress and opens that popup, the Shop at that tab. */
+    function openInstead(name, tab) {
         progressPopup.close();
-        find('hud').querySelector(`[data-farm-open="${name}"]`).click();
+        openPopup(name, tab);
     }
 
     /** Why it can't be unlocked now, for the line at the bottom, or nothing when it can. */
@@ -2785,9 +2783,9 @@
     });
     find('chapter-next').addEventListener('click', nextChapter);
 
-    // Where the tasks that aren't about something with an id are done: [what has to be unlocked first, the popup, what's on the button]
+    // Where the tasks that aren't about something with an id are done: [what has to be unlocked first, the popup, what's on the button, which of the Shop's tabs]
     const TASK_PLACES = {
-        drones: ['drone', 'shop', 'Shop'], contracts: ['truck', 'contracts', 'Contracts'], traded: ['trader', 'trader', 'Auto Trader'],
+        drones: ['drone', 'shop', 'Shop', 'drones'], contracts: ['truck', 'contracts', 'Contracts'], traded: ['trader', 'shop', 'Auto Trader', 'trader'],
         research: ['lab', 'lab', 'DNA Lab'], strains: ['lab', 'lab', 'DNA Lab'], farms: ['buyout', 'buyout', 'Farms'],
     };
 
@@ -2811,15 +2809,14 @@
         const task = chapter.tasks.find((one) => R.taskCount(state, one) < one.count);
         if (task.what === 'bought' && (!TREE[task.id] || R.isReached(state, task.id))) return saveUp(task.id, R.cost(state, task.id), () => buy(task.id));
         const count = R.taskCount(state, task);
-        const [needs = task.id, popup, button] = TASK_PLACES[task.what] ?? [];
+        const [needs = task.id, popup, button, tab] = TASK_PLACES[task.what] ?? [];
         const toUnlock = TREE[needs] && !R.isReached(state, needs) ? needs : null; // what it's about has to be unlocked first
         const isThere = popup && !toUnlock;
         return {
             text: `${task.text}: ${number(count)} / ${number(task.count)}`, percent: count / task.count * 100,
             button: isThere ? button : 'Progress', isOff: false, does: () => {
                 if (!isThere) return openProgress(toUnlock);
-                if (popup === 'shop') showShopTab('drones');
-                openInstead(popup);
+                openInstead(popup, tab);
             },
         };
     }
@@ -2840,7 +2837,7 @@
     // it has been used. They can be turned off under Settings, apart from what to do with a sickness, a full silo, a sprinkler
     // and a scarecrow
 
-    const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it]
+    const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it, which of the Shop's tabs it's for]
         can: ['Tap tilled soil to water it. It stays wet for a minute, and dry crops only grow at half speed.', 'w'],
         shovel: ['Tap a crop to dig it up, also a sick one, or a sprinkler or scarecrow to pick it up again.', 'd'],
         weeder: ['Tap weeds to pull them. They come up around some crops, more often with fertiliser, drink their water and take half the harvest.', 'x'],
@@ -2859,7 +2856,7 @@
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
         market: ['Prices move all the time. Open Market to see what each factory pays.', 'market', 'market'],
-        trader: ['Auto Trader: open it by the Market to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'trader'],
+        trader: ['Auto Trader: open it in the Shop to choose when it sells your crops, and how many seeds and fertiliser it keeps for you.', 'trader', 'shop', 'trader'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
         plan: ['Drone plan: open it by the Market to draw what your drones plant where, and where they stay away.', 'plan', 'plan'],
         truck: ['Truck: open Contracts by the Market and take one of the orders there. You get part of the money right away.', 'contracts', 'contracts'],
@@ -2921,7 +2918,7 @@
                 'Weeds have come up. Choose the Weeder: they drink the crop\'s water and take half its harvest.');
         }
         if (isNew && state.harvests === 0) return firstStep();
-        if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2] };
+        if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2], tab: TIPS[openTips[0]][3] };
         return isNew ? newStep() : { text: '' };
     }
 
@@ -3058,7 +3055,6 @@
         renderGoal();
         renderMarket();
         renderDrones();
-        renderTrader();
         renderContracts();
         renderBuyout();
         renderPlan();
@@ -3118,22 +3114,22 @@
         })));
     }
 
-    for (const button of root.querySelectorAll('[data-farm-open]')) {
-        button.addEventListener('click', () => {
-            if (button.dataset.farmOpen === 'stats') renderStats();
-            if (button.dataset.farmOpen === 'shop' && step.press === 'shop') showShopTab(step.tab); // the tips sent them here for that
-            if (button.dataset.farmOpen === 'progress') return openProgress(step.press === 'progress' ? step.thing : null);
-            if (button.dataset.farmOpen === 'lab' && R.sumOf(state.researched) === 0) showLabTab('research'); // there's nothing to make a strain with yet
-            root.querySelector(`[data-farm-popup="${button.dataset.farmOpen}"]`).showModal();
-            if (button.dataset.farmOpen === 'market') tipDone('market');
-            if (button.dataset.farmOpen === 'trader') tipDone('trader');
-            if (button.dataset.farmOpen === 'lab') tipDone('openLab');
-            if (button.dataset.farmOpen === 'drones') tipDone('drones');
-            if (button.dataset.farmOpen === 'contracts') tipDone('contracts');
-            if (button.dataset.farmOpen === 'buyout') tipDone('buyout');
-            if (isPlaying) render(); // most of the popups are only written while they're open
-        });
+    /** Opens that popup. tab: which of the Shop's to show, or the one the tips sent them there for, or else the one it had open. */
+    function openPopup(name, tab = step.press === 'shop' ? step.tab : undefined) {
+        if (name === 'stats') renderStats();
+        if (name === 'shop' && tab) showShopTab(tab);
+        if (name === 'progress') return openProgress(step.press === 'progress' ? step.thing : null);
+        if (name === 'lab' && R.sumOf(state.researched) === 0) showLabTab('research'); // there's nothing to make a strain with yet
+        root.querySelector(`[data-farm-popup="${name}"]`).showModal();
+        if (name === 'market') tipDone('market');
+        if (name === 'lab') tipDone('openLab');
+        if (name === 'drones') tipDone('drones');
+        if (name === 'contracts') tipDone('contracts');
+        if (name === 'buyout') tipDone('buyout');
+        if (isPlaying) render(); // most of the popups are only written while they're open
     }
+
+    for (const button of root.querySelectorAll('[data-farm-open]')) button.addEventListener('click', () => openPopup(button.dataset.farmOpen));
     for (const popup of root.querySelectorAll('[data-farm-popup]')) {
         popup.addEventListener('click', (event) => {
             if (event.target === popup || event.target.closest('[data-farm-close]')) popup.close();

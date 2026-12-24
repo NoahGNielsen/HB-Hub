@@ -985,8 +985,19 @@
   opacity: 0.6;
 }
 
-/* The Auto Trader: the field for its percent, and in each of its rows a field for how many to keep, where the other rows
-   have their buttons. Those have the buttons' background, as the row has the usual one */
+/* The Auto Trader, a tab in the Shop: the field for its percent, and in each of its rows a field for how many to keep, where
+   the other rows have their buttons. The rows are beside each other when there's room, on the same background as what's on sale */
+.farm-shelf.farm-trader-shelf {
+  margin-bottom: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+}
+
+.farm-trader-shelf .farm-pack-row {
+  height: 100%;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
 .farm-setting:has(.farm-trader-percent) {
   flex-wrap: wrap;
 }
@@ -1255,7 +1266,8 @@
   padding: 0 24px 16px;
   display: grid;
   flex: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column; /* as many as there are, as the Auto Trader's isn't always there */
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -1441,10 +1453,6 @@
 /* The DNA Lab and Progress: no awning, so the top has round corners too */
 :is(.farm-lab, .farm-progress) .farm-window-body {
   border-radius: var(--radius);
-}
-
-:is(.farm-lab, .farm-progress) .farm-shop-tabs {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .farm-lab .farm-window-scroll h3:first-child {
