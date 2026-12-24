@@ -1516,7 +1516,6 @@
                 return [x + Math.cos(way) * out, y + Math.sin(way) * out * 0.5 - (up + 13) * (1 - part * part) - 95 * part * (1 - part)];
             };
             const drops = [];
-            const rings = [];
             for (const [n, angle] of giantArms(giantTurn(now, still)).entries()) {
                 ctx.globalAlpha = 0.9;
                 const jet = Array.from({ length: 9 }, (_, k) => fall(angle, reach, k / 8 * 0.5)); // still in one piece at first
@@ -1528,10 +1527,6 @@
                     const isShort = k % 3 === 0;
                     drops.push([...fall(angle, isShort ? reach * (0.62 + k % 4 * 0.07) : reach - k % 5 * 5, part, ((k * 5) % 7 - 3) * 0.045), (isShort ? 2.4 : 4.1) - part * 0.9]);
                 }
-                for (const [k, land] of [reach, reach - 12, reach * 0.72].entries()) {
-                    const part = still ? 0.5 : (now / 560 + k * 0.37 + n * 0.2) % 1;
-                    rings.push([...fall(angle, land, 1, (k - 1) * 0.08), part]);
-                }
             }
             ctx.fillStyle = COLOURS.water;
             ctx.beginPath(); // the drops, all in one go
@@ -1540,14 +1535,6 @@
                 ctx.arc(dropX, dropY, size, 0, Math.PI * 2);
             }
             ctx.fill();
-            ctx.strokeStyle = COLOURS.waterLight;
-            ctx.lineWidth = 1.5;
-            for (const [ringX, ringY, part] of rings) { // where it lands
-                ctx.globalAlpha = 0.8 * (1 - part);
-                ctx.beginPath();
-                ctx.ellipse(ringX, ringY, 3 + 10 * part, 1.5 + 5 * part, 0, 0, Math.PI * 2);
-                ctx.stroke();
-            }
             ctx.globalAlpha = 1;
         }
 
