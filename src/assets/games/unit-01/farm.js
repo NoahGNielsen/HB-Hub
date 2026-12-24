@@ -2304,6 +2304,7 @@
         const result = act(...(kind === 'a' ? [kind, n] : [kind]));
         if (result && kind === 'a') {
             lastContract = contract; // it can be done already, from what was in the silo
+            scene.takeContract(contract); // so its trucks still come for it then
             const gave = LIST.format(Object.keys(CROPS).filter((id) => result.gave[id]).map((id) => `${number(result.gave[id])} ${CROPS[id].name.toLowerCase()}`));
             say(`You took the contract from ${name} and got ${plural(result.coins, 'coin')} upfront. ${gave ? `${gave} went in from your silo.` : 'What you harvest for it goes straight in.'}`);
         }

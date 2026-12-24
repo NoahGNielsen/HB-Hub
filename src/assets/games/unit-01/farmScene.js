@@ -5,7 +5,8 @@
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, point, tool, still, bars, plan, covered}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
-//     (see "The crows"). A truck comes to the loading station by the silo for each contract (see "The truck")
+//     (see "The crows"). Trucks come to the loading station by the silo for a contract, and are filled there with what's
+//     delivered (see "The trucks")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     square: the top left tile of a giant sprinkler's 2x2, which then has the outline instead of hover, or -1
 //     point: a tile with an arrow over it
@@ -36,6 +37,8 @@
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden)    a text flying up from a tile
+//   takeContract(contract)         the player just took that one: its trucks can then be filled even when the silo had all of it,
+//                                  so that it's over before it's drawn
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
@@ -141,7 +144,17 @@
     const SILO_ROW = -1.75; // the row the silos stand in, and the loading station beside them
     const ROAD = { aside: 0.85, wide: 0.5 }; // how many tiles the middle of the road is past the patch's last column, and half its width
     const ROAD_TO_SILO = -1.2 - ROAD.aside; // the first silo, in columns from the middle of the road
-    const TRUCK = { speed: 0.005, pull: 0.000004, stop: SILO_ROW + 0.36, stay: 1500 }; // tiles a ms at most, how fast it gets there (and brakes), the row it stops at with its bed under the spout, and the ms it stays there at least
+    const TRUCK = { speed: 0.005, pull: 0.000004, stop: SILO_ROW + 0.36, stay: 1500, away: 400, apart: 2.5 }; // tiles a ms at most, how fast it gets there (and brakes), the row it stops at with its bed under the spout, and the ms it stays there at least. away: the ms a full one stays, apart: tiles from the middle of one to the next in line
+    // What a truck carries: at most this many crops, then the next one comes. floor, rim: how high up they lie in an empty bed
+    // and a full one, heap: how much higher in its middle, slow, fast: how many are poured a ms, fall: the ms one takes down
+    const LOAD = { most: 250, floor: 20, rim: 30, heap: 6, slow: 0.011, fast: 0.1, fall: 260 };
+    const BED = { side: 0.27, back: -0.94, front: 0.22 }; // the opening of the truck's bed, in columns and rows from its middle
+    const HEAP = Array.from({ length: 55 }, (_, n) => { // where the crops you can see lie in the bed, [column, row, how far from under the spout, 0 to 1], the first ones in the middle
+        const [across, along] = [n % 5 - 2, Math.floor(n / 5) - 5];
+        const [col, row] = [across * 0.105 + ((n * 7) % 5 - 2) * 0.008, -0.36 + along * 0.1 + ((n * 3) % 7 - 3) * 0.009];
+        return [col, row, Math.min(1, Math.hypot(across / 2.6, along / 5.6))];
+    }).sort((a, b) => a[2] - b[2]);
+    const HEAP_ORDER = HEAP.map((_, n) => n).sort((a, b) => HEAP[a][0] + HEAP[a][1] - HEAP[b][0] - HEAP[b][1]); // and from the back to the front
     const STATION_ROOM = 3.6 * TILE_W / 2; // how far past the patch's right corner the loading station goes, in world pixels
     const TRUCK_BOX = { left: -80, top: -82, width: 160, height: 136 }; // what the truck's picture covers around its middle
     const STATION_BOX = { left: -80, top: -200, width: 144, height: 236 }; // and the front of the loading station's, with the pipe from its lift
@@ -540,7 +553,7 @@
         b.shape(top, at(left, back, high), at(right, back, high), at(right, front, high), at(left, front, high));
     }
 
-    /** The truck, with its middle at 0, 0, driving down to the left: an open wooden bed at the back and an orange cab, as its icon in icons.svg. */
+    /** The truck, with its middle at 0, 0, driving down to the left: an open wooden bed at the back and an orange cab (paintCab()), as its icon in icons.svg. */
     function paintTruck(ctx) {
         const b = pen(ctx);
         const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
@@ -550,8 +563,7 @@
         paintBlock(b, [-wide + 0.04, wide - 0.04], [-1, 0.96], [6, 11], [COLOURS.metalDark, COLOURS.metalDark, COLOURS.visor]);
         // The bed, open at the top, so the station can fill it
         paintBlock(b, [-wide, wide], [-1, 0.28], [11, 31], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
-        const rim = 0.06;
-        const [far, near, back, front] = [-wide + rim, wide - rim, -1 + rim, 0.28 - rim];
+        const [far, near, back, front] = [-BED.side, BED.side, BED.back, BED.front];
         b.shape(COLOURS.wiltedDark, at(far, back, 31), at(near, back, 31), at(near, front, 31), at(far, front, 31));
         ctx.save();
         ctx.clip(); // to the opening it just filled
@@ -560,7 +572,13 @@
         ctx.restore();
         for (const up of [17.5, 24]) b.line(COLOURS.wiltedDark, 1.3, at(wide, -1, up), at(wide, 0.28, up));
         for (const row of [-0.99, -0.57, -0.15, 0.27]) b.line(COLOURS.wood, 2.4, at(wide, row, 12), at(wide, row, 30));
-        // The cab, with its windscreen to the front and a window in the door
+    }
+
+    /** The truck's cab and its wheels, in front of what's in its bed: the windscreen to the front and a window in the door. */
+    function paintCab(ctx) {
+        const b = pen(ctx);
+        const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
+        const wide = 0.33;
         paintBlock(b, [-wide, wide], [0.4, 1], [8, 25], [COLOURS.eye, COLOURS.light, COLOURS.cabDark]);
         paintBlock(b, [-wide, wide], [0.4, 0.92], [25, 42], [COLOURS.eye, COLOURS.light, COLOURS.cabDark]);
         b.shape(COLOURS.water, at(-wide + 0.06, 0.92, 26.5), at(wide - 0.06, 0.92, 26.5), at(wide - 0.06, 0.92, 38.5), at(-wide + 0.06, 0.92, 38.5));
@@ -624,7 +642,7 @@
         const around = (middle, by) => [middle - by, middle + by];
 
         // The funnel, with a rubber end over the bed
-        drum([42, 8], [52, 8], [COLOURS.visor, COLOURS.visor, COLOURS.visor]);
+        drum([47, 8], [52, 8], [COLOURS.visor, COLOURS.visor, COLOURS.visor]);
         wall(COLOURS.metal, [54, 10], [deck, wide]);
         wall(COLOURS.metalDark, [54, 10], [deck, wide], 0, 1.05);
         wall(COLOURS.light, [51, 10.5], [56, 11.5]);
@@ -2236,14 +2254,62 @@
             });
         }
 
-        // ----- The truck: one drives in from the top right when the player takes a contract, stops under the loading station and
-        // stays while it lasts. When it's done, broken or missed, the truck drives on down the road and out of the picture. A
-        // contract the silo can fill at once is over as it's taken, and gets a truck that only stops for a moment. It isn't in
-        // the save: when the game is opened with a contract, its truck is already there. With still it only comes and goes
+        // ----- The trucks: one drives in from the top right when the player takes a contract, stops under the loading station and
+        // stays while it lasts. Each time something is delivered to the contract (its got goes up), the same crops are poured
+        // from the station into the truck. It takes LOAD.most of them: then it drives on down the road and out of the
+        // picture, and the next one comes for the rest. What's delivered meanwhile waits in the station's bin, and with more
+        // there than the truck has room for, the next one already stops in line behind it. When the contract is done the last
+        // truck leaves with what was missing, and when it's broken or missed it leaves with what it has. None of it is in the
+        // save, and the contract doesn't wait for it: when the game is opened with a contract, its truck is already there with
+        // what the ones before it didn't take. With still they only come and go, and what's in them just changes
 
-        let truck = null; // {at: the row it's at, or null while it waits to drive in, speed: tiles a ms, stopped: when it did, leaves}
-        let driven = 0; // when it last moved
+        let trucks = []; // the first one first: {at: the row it's at, speed: tiles a ms, rested: when it stopped or last got something, leaves, count: the crops in it, top: the crop at each place in HEAP}
+        let bin = {}; // {crop: how many wait in the station}
+        let falling = []; // the crops on their way down into the truck: {id, born, aside}
+        let poured = 0; // the part of the next crop that's out of the spout
+        let order = null; // the contract as it was last drawn: {key, wants, got}
+        let driven = 0; // when they last moved
         let doneBefore = null; // how many contracts were done then; null until the first draw
+
+        const totalOf = (crops) => Object.values(crops).reduce((sum, count) => sum + count, 0);
+        const contractKey = ({ factory, pays }) => `${factory} ${pays}`; // the same for an offer and the contract it becomes
+        const newTruck = (at, speed) => ({ at, speed, rested: null, leaves: false, count: 0, top: [] });
+
+        function takeContract(contract) {
+            order = { key: contractKey(contract), wants: contract.wants, got: {} };
+        }
+
+        /** The truck that's there when a contract is seen for the first time, with what's left of its crops when the full ones have gone. */
+        function waitingTruck({ got }) {
+            const truck = { ...newTruck(TRUCK.stop, 0), rested: -Infinity };
+            const all = totalOf(got);
+            truck.count = all % LOAD.most;
+            for (let n = 0; n < Math.min(truck.count, HEAP.length); n++) { // as mixed as what was delivered
+                let nth = (n * 0.618 % 1) * all;
+                truck.top.push(Object.keys(got).find((id) => (nth -= got[id]) < 0));
+            }
+            return truck;
+        }
+
+        /** Puts what was delivered since the last time in the bin, for the trucks. */
+        function fillBin(s) {
+            const deliver = (now) => {
+                for (const id of Object.keys(now)) {
+                    const more = now[id] - (order.got[id] ?? 0);
+                    if (more > 0) bin[id] = (bin[id] ?? 0) + more;
+                }
+            };
+            const { contract } = s;
+            if (order && (!contract || contractKey(contract) !== order.key)) { // it's over
+                if (s.contracted.done > doneBefore) deliver(order.wants);
+                else bin = {};
+                order = null;
+            }
+            if (!contract) return;
+            order ??= { key: contractKey(contract), wants: contract.wants, got: {} };
+            deliver(contract.got);
+            order.got = { ...contract.got };
+        }
 
         /** How many tiles up the road from the station is out of the picture: at least a few, and not so many that it takes ages. */
         function awayFrom([x, y]) {
@@ -2251,48 +2317,128 @@
             return Math.min(30, Math.max(6, far));
         }
 
-        const truckPlace = (s) => place(R.size(s)[0] + ROAD.aside, truck.at);
+        const truckPlace = (s, truck) => place(R.size(s)[0] + ROAD.aside, truck.at);
+        const isLoading = (truck) => !truck.leaves && truck.at === TRUCK.stop;
 
-        function driveTruck(s, now, still, covered) {
-            const ms = Math.min(200, now - driven);
-            driven = now;
-            const isWanted = s.contract !== null;
-            const isFirst = doneBefore === null;
-            const isNew = isWanted || (!isFirst && s.contracted.done > doneBefore);
-            doneBefore = s.contracted.done;
-            if (still || (isFirst && isWanted)) {
-                truck = isWanted ? { at: TRUCK.stop, speed: 0, stopped: -Infinity, leaves: false } : null;
+        /** Pours from the bin into the truck under the spout: a few crops one by one, and a lot of them in a stream. */
+        function pour(truck, now, ms) {
+            falling = falling.filter((crop) => {
+                if (now - crop.born < LOAD.fall) return true;
+                truck.top[truck.count % HEAP.length] = crop.id; // on top of what's there
+                truck.count++;
+                truck.rested = now;
+                return false;
+            });
+            const waiting = Math.min(totalOf(bin), LOAD.most - truck.count - falling.length);
+            if (waiting <= 0) {
+                poured = 0;
                 return;
             }
-            if (isNew && (!truck || (isWanted && truck.leaves))) truck = { at: null, speed: TRUCK.speed, stopped: null, leaves: false };
-            if (!truck) return;
-            if (truck.at === null) {
-                if (covered) return;
-                truck.at = TRUCK.stop - awayFrom(place(R.size(s)[0] + ROAD.aside, TRUCK.stop));
+            poured += ms * Math.min(LOAD.fast, Math.max(LOAD.slow, totalOf(bin) / 800));
+            const count = Math.min(waiting, Math.floor(poured));
+            poured -= Math.floor(poured);
+            for (let n = 0; n < count; n++) {
+                const id = Object.keys(bin).find((crop) => bin[crop] > 0);
+                bin[id]--;
+                falling.push({ id, born: now - ms * n / count, aside: Math.random() * 2 - 1 });
             }
-            if (truck.leaves) {
-                truck.speed = Math.min(TRUCK.speed, truck.speed + TRUCK.pull * ms);
-                truck.at += truck.speed * ms;
-                const [x, y] = truckPlace(s);
-                const isOut = x < sight[0] - TILE_W || x > sight[2] + TILE_W || y < sight[1] - TILE_W || y > sight[3] + TILE_W;
-                if (truck.at > TRUCK.stop + 4 && (isOut || truck.at > R.size(s)[1] + 30)) truck = null;
-                return;
-            }
-            const left = TRUCK.stop - truck.at;
-            if (left > 0) {
-                truck.speed = Math.min(TRUCK.speed, Math.sqrt(2 * TRUCK.pull * left)); // braking so it stops right there
-                truck.at = Math.min(TRUCK.stop, truck.at + Math.max(truck.speed, TRUCK.speed / 50) * ms);
-                return;
-            }
-            truck.speed = 0;
-            truck.stopped ??= now;
-            if (!isWanted && now - truck.stopped > TRUCK.stay) truck.leaves = true;
         }
 
-        /** The truck, with dust behind it while it drives, and over it the front of the loading station, which is always there. */
+        function driveTrucks(s, now, still, covered) {
+            const ms = Math.max(0, Math.min(200, now - driven));
+            driven = now;
+            const isFirst = doneBefore === null;
+            if (still || (isFirst && s.contract)) {
+                trucks = s.contract ? [waitingTruck(s.contract)] : [];
+                [bin, falling] = [{}, []];
+                order = s.contract && { key: contractKey(s.contract), wants: s.contract.wants, got: { ...s.contract.got } };
+                doneBefore = s.contracted.done;
+                return;
+            }
+            fillBin(s);
+            doneBefore = s.contracted.done;
+
+            // One is there while there's a contract or something to load, and one more when that's more than it has room for
+            const here = trucks.filter((truck) => !truck.leaves);
+            const waiting = totalOf(bin);
+            const isWanted = here.length ? here.length < 2 && waiting > LOAD.most - here[0].count - falling.length : s.contract !== null || waiting > 0;
+            if (isWanted && (trucks.length || !covered)) {
+                const start = TRUCK.stop - awayFrom(place(R.size(s)[0] + ROAD.aside, TRUCK.stop));
+                trucks.push(newTruck(Math.min(start, (trucks.at(-1)?.at ?? Infinity) - TRUCK.apart), TRUCK.speed));
+            }
+
+            trucks.forEach((truck, n) => {
+                if (isLoading(truck)) {
+                    truck.speed = 0;
+                    truck.rested ??= now;
+                    pour(truck, now, ms);
+                    const isFull = truck.count >= LOAD.most;
+                    const isOver = !s.contract && !falling.length && !totalOf(bin);
+                    if ((isFull || isOver) && now - truck.rested > (isFull ? TRUCK.away : TRUCK.stay)) truck.leaves = true;
+                    return;
+                }
+                truck.speed = Math.min(TRUCK.speed, truck.speed + TRUCK.pull * ms);
+                if (truck.leaves) {
+                    truck.at += truck.speed * ms;
+                    return;
+                }
+                const stop = Math.min(TRUCK.stop, (trucks[n - 1]?.at ?? Infinity) - TRUCK.apart); // under the station, or behind the one in front
+                const left = stop - truck.at;
+                if (left <= 0) {
+                    truck.speed = 0;
+                    return;
+                }
+                truck.speed = Math.min(truck.speed, Math.sqrt(2 * TRUCK.pull * left)); // braking so it stops right there
+                truck.at = Math.min(stop, truck.at + Math.max(truck.speed, TRUCK.speed / 50) * ms);
+            });
+            trucks = trucks.filter((truck) => {
+                const [x, y] = truckPlace(s, truck);
+                const isOut = x < sight[0] - TILE_W || x > sight[2] + TILE_W || y < sight[1] - TILE_W || y > sight[3] + TILE_W;
+                return !truck.leaves || truck.at <= TRUCK.stop + 4 || !(isOut || truck.at > R.size(s)[1] + 30);
+            });
+        }
+
+        const cropColours = (id) => FRUIT[id] ?? FRUIT.wheat;
+
+        /** How high up in the bed the crops lie, that far from under the spout (0 to 1). */
+        function heapUp(count, far) {
+            const part = Math.min(1, count / LOAD.most);
+            return LOAD.floor + (LOAD.rim - LOAD.floor) * part + LOAD.heap * Math.sqrt(part) * (1 - far * far);
+        }
+
+        /** What's in the bed of a truck with its middle at x, y: every crop while there are few, and then the ones on top of the heap. */
+        function drawLoad({ count, top }, x, y) {
+            if (!count) return;
+            const at = (col, row, up) => {
+                const [right, down] = place(col, row);
+                return [x + right, y + down - up];
+            };
+            const { side, back, front } = BED;
+            const rim = [at(side, back, 31), at(side, front, 31), at(-side, front, 31)]; // the edge of the near sides, which hide what's low behind them
+            ctx.save();
+            ctx.beginPath();
+            for (const [px, py] of [...rim, at(-side, front, 60), at(-side, back, 60), at(side, back, 60)]) ctx.lineTo(px, py);
+            ctx.clip();
+            if (count >= HEAP.length) {
+                const up = heapUp(count, 1);
+                p.shape(cropColours(top[0])[1], at(-side, back, up), at(side, back, up), at(side, front, up), at(-side, front, up));
+            }
+            for (const n of HEAP_ORDER) {
+                if (!top[n]) continue;
+                const [col, row, far] = HEAP[n];
+                const [cropX, cropY] = at(col, row, heapUp(count, far) + 2);
+                const [colour, dark] = cropColours(top[n]);
+                if (!isDrone()) p.blob(cropX, cropY + 0.8, 4.4, 3.7, dark);
+                p.blob(cropX - 0.4, cropY, 3.6, 2.9, colour);
+            }
+            ctx.restore();
+        }
+
+        /** The trucks, with dust behind them while they drive, and over them the front of the loading station, which is always there. */
         function drawStation(s, now, still) {
-            if (truck && truck.at !== null) {
-                const [x, y] = truckPlace(s);
+            const [stationX, stationY] = place(R.size(s)[0] + ROAD.aside, SILO_ROW);
+            for (const truck of trucks.toReversed()) { // from the back to the front
+                const [x, y] = truckPlace(s, truck);
                 const isDriving = !still && truck.speed > 0;
                 if (isDriving && !isDrone() && !isPlain()) {
                     for (let n = 0; n < 6; n++) {
@@ -2305,9 +2451,21 @@
                 }
                 const bounce = isDriving ? Math.abs(Math.sin(now / 70)) * 1.2 * truck.speed / TRUCK.speed : 0;
                 copyPicture(ctx, lens, pictureOf('truck', TRUCK_BOX, paintTruck), TRUCK_BOX, x, y - bounce);
+                drawLoad(truck, x, y - bounce);
+                if (isLoading(truck)) {
+                    const land = heapUp(truck.count, 0) + 2;
+                    for (const { id, born, aside } of falling) {
+                        const part = Math.min(1, (now - born) / LOAD.fall);
+                        const [colour, dark] = cropColours(id);
+                        const [cropX, cropY] = [stationX + aside * (3 + part * 4), stationY - 50 + (50 - land) * part * part];
+                        p.blob(cropX, cropY + 0.8, 4, 3.7, dark);
+                        p.blob(cropX - 0.4, cropY, 3.2, 2.9, colour);
+                    }
+                }
+                copyPicture(ctx, lens, pictureOf('cab', TRUCK_BOX, paintCab), TRUCK_BOX, x, y - bounce);
             }
-            const isBusy = truck !== null && truck.at !== null && truck.speed === 0;
-            copyPicture(ctx, lens, pictureOf(`station ${isBusy}`, STATION_BOX, (brush) => paintStation(brush, isBusy)), STATION_BOX, ...place(R.size(s)[0] + ROAD.aside, SILO_ROW));
+            const isBusy = trucks.some(isLoading);
+            copyPicture(ctx, lens, pictureOf(`station ${isBusy}`, STATION_BOX, (brush) => paintStation(brush, isBusy)), STATION_BOX, stationX, stationY);
         }
 
         /**
@@ -2330,7 +2488,7 @@
                     || isOnBlock(point, around(road, 0.34), around(SILO_ROW, 0.34), top) // the bin
                     || isOnBlock(point, around(road + liftAt, 0.19), around(SILO_ROW, 0.19), lift + 19);
                 if (isOnStation) return 'station';
-                if (truck && truck.at !== null && isOnBlock(point, around(road, 0.33), around(truck.at, 1), 42)) return 'station';
+                if (trucks.some((truck) => isOnBlock(point, around(road, 0.33), around(truck.at, 1), 42))) return 'station';
             }
             const { side, wide, long, high, roof } = barnOf(s);
             const end = rows + BARN_ROW;
@@ -2545,7 +2703,7 @@
             const [cols, rows] = R.size(s);
             flyDrones(s, now, still);
             drawSiloLevels(s);
-            driveTruck(s, now, still, covered);
+            driveTrucks(s, now, still, covered);
             if (plan) { // without the drones and the android, as they'd be in the way
                 drawStation(s, now, still);
                 bits = [];
@@ -2613,6 +2771,6 @@
             if (isDrone()) drawFrame(ratio);
         }
 
-        return { draw, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst };
+        return { draw, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract };
     };
 })();
