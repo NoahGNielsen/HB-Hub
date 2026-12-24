@@ -2463,7 +2463,7 @@
     const COMMISSION = `${CONFIG.commission / 100}%`; // 17.25%
 
     /** What a load from farm n would pay the player now, at the best price for the crop it sells. */
-    const loadPays = (n) => R.commissionOf(R.loadWorth(state.farms[n], R.marketPrice(state, state.farms[n])));
+    const loadPays = (n) => R.commissionOf(R.loadWorth(state, state.farms[n], R.marketPrice(state, state.farms[n])));
 
     function buyFarm(n) {
         const result = act('q', n);
@@ -2758,7 +2758,7 @@
         render();
     });
 
-    // ----- The market: every crop's best price with who pays it and how many farms sell it, then what each factory pays for
+    // ----- The market: how much it has grown, every crop's best price with who pays it and how many farms sell it, then what each factory pays for
     // its crops, how full its storage is and how much it wants, and what each farm sells. It's only written while its popup is open, and only when something in it changed
 
     /** An element with that text. */
@@ -2781,6 +2781,11 @@
     function renderMarket() {
         if (!find('market').closest('dialog').open) return;
         const now = clock();
+        const size = R.marketSize(state);
+        const times = Math.floor(size / 100) / 10; // 1.8, and only what it has reached
+        let grown = '';
+        if (times > 1) grown = ` They now take ${number(times)} times as many as at the start${size === CONFIG.marketMost ? ', and that\'s the most they will' : ''}.`;
+        put('market-size', `The market grows with time, so the factories need more and more of the same crops, and the other farms bring more too.${grown}`);
         const hot = R.hotCrop(now);
         const named = (ids) => LIST.format(ids.map((id) => CROPS[id].name)).toLowerCase();
         const percent = (thousandths) => `${Math.round(thousandths / 10)}%`;

@@ -37,9 +37,9 @@
 //   failures: {kind: how many have} (see "The DNA Lab")
 // - weatherAt: when the weather is looked at next, sunUntil: until when the sun makes the crops grow faster (see "Weather")
 // - farms: the crop each of the other farms sells. factories: the crops each factory makes something with now, the one it
-//   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift]}:
+//   has used the longest first. stores: what each factory has of each crop it uses, {crop: [stock, waited, raise, drift, part]}:
 //   how full its storage is, how much it wants on top since it has waited, what it pays over its own price to outbid the
-//   others, and how much more or less (under 0) it wants just now.
+//   others, how much more or less (under 0) it wants just now, and what the player's last crop left over (see deliverOne()).
 //   pricesBefore: {crop: the best price right before the last round}. rounds: how many the market has had. roundAt: when
 //   the next one is (see "The market")
 // - drones: the ones the player has, in the order they were bought: {kind, next, tile, goal, there, job, done, charge, plug,
@@ -891,7 +891,7 @@
          * 100,000, and the page works out what it's worth all the time.
          */
         function sale(s, crop, count, at, least = 0) {
-            const { sells, fills } = CROPS[crop];
+            const { sells } = CROPS[crop];
             const bonus = priceBonus(s, crop, at);
             const inSilo = s.silo[crop] ?? 0;
             const good = inSilo - poor(s, crop); // how many go before the low quality ones
@@ -911,7 +911,7 @@
                     break;
                 }
                 thousandths += price + (sold < tasty(s, crop) ? extra : 0) - (sold >= good && sold < inSilo ? less : 0);
-                deliver(s, n, crop, fills);
+                deliverOne(s, n, crop);
             }
             return [Math.floor(sells * thousandths * bonus / 1000000), sold];
         }
@@ -994,6 +994,9 @@
         // ----- The market: the factories, the other farms and the prices. The numbers are explained at HBHUB_FARM_MARKET_MS
         // in farm.php
 
+        /** How big every storage is by now, in thousandths of its size in a new game: it grows with each round. */
+        const marketSize = (s) => Math.min(CONFIG.marketMost, 1000 + s.rounds * CONFIG.marketGrows);
+
         /**
          * How much factory n wants of the crop, in thousandths: what's missing in its storage, more when it has waited long,
          * and more or less as its demand drifts.
@@ -1017,6 +1020,18 @@
             if (store[3] > 0) store[3] = Math.max(0, store[3] - over);
         }
 
+        /**
+         * Puts one of the crop from the player in factory n's storage. In a market that has grown it can fill less than a
+         * thousandth, so what's left over is kept for the next one: selling one at a time fills as much as selling them all.
+         */
+        function deliverOne(s, n, crop) {
+            const size = marketSize(s);
+            const store = s.stores[n][crop];
+            const part = store[4] + CROPS[crop].fills * 1000;
+            store[4] = part % size;
+            deliver(s, n, crop, Math.floor(part / size));
+        }
+
         /** How many of the other farms sell the crop. */
         const sellers = (s, crop) => s.farms.filter((id) => id === crop).length;
 
@@ -1028,7 +1043,7 @@
                 const start = roll(s.seed, n + 1, SALT_MARKET_START, uses.length);
                 return Array.from({ length: CONFIG.factoryNeeds }, (_, need) => uses[(start + need) % uses.length]);
             });
-            s.stores = CONFIG.factories.map(({ uses }) => Object.fromEntries(uses.map((id) => [id, [CONFIG.stockStart, 0, 0, 0]])));
+            s.stores = CONFIG.factories.map(({ uses }) => Object.fromEntries(uses.map((id) => [id, [CONFIG.stockStart, 0, 0, 0, 0]])));
             s.pricesBefore = Object.fromEntries(CROP_IDS.map((id) => [id, marketPrice(s, id)]));
         }
 
@@ -1103,7 +1118,7 @@
                 const factory = bestFactory(s, id);
                 const owned = s.owned.find((one) => one.farm === n);
                 if (owned) { // the player's part, at the price from before the load lowers it
-                    const coins = commissionOf(loadWorth(id, factoryPrice(s, factory, id)));
+                    const coins = commissionOf(loadWorth(s, id, factoryPrice(s, factory, id)));
                     owned.got += coins;
                     earn(s, coins);
                 }
@@ -1127,8 +1142,8 @@
         /** The price of the next farm bought, or null when there are no more. */
         const buyoutCost = (s) => CONFIG.buyoutCosts[s.owned.length] ?? null;
 
-        /** What a load of the crop sells for at that price, in thousandths of its usual one: as many of them as farmLoad fills. */
-        const loadWorth = (crop, price) => Math.floor(CROPS[crop].sells * Math.floor(CONFIG.farmLoad / CROPS[crop].fills) * price / 1000);
+        /** What a load of the crop sells for at that price, in thousandths of its usual one: as many of them as farmLoad fills, which is more as the market grows. */
+        const loadWorth = (s, crop, price) => Math.floor(CROPS[crop].sells * Math.floor(CONFIG.farmLoad * marketSize(s) / (CROPS[crop].fills * 1000)) * price / 1000);
 
         /** The player's part of what a bought farm's load sold for. */
         const commissionOf = (worth) => Math.floor(worth * CONFIG.commission / 10000);
@@ -2315,7 +2330,7 @@
             needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, hasWeeds, hasCrow, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
-            isFarmOwned, isBuyoutOpen, buyoutCost, loadWorth, commissionOf,
+            isFarmOwned, isBuyoutOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, tasty, poor, cantFertilise, hotCrop, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, saleValue, cost, comboPercent, goldenCoins,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,

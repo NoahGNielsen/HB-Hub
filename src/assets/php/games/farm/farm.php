@@ -39,7 +39,7 @@ const HBHUB_FARM_SIZES = [ // [columns, rows] after 0, 1, 2... expansions: one f
 
 // id => seed: what one seed costs in the Shop
 // (0 is free, but they're still taken there before planting). grow: ms to ripe while wet (dry crops grow at half speed). sells: coins each at the usual price. count: [fewest, most] from one harvest. fills: how many
-// thousandths of a factory's storage one of them takes up. regrow and times: ripe again after that long, that many times.
+// thousandths of a factory's storage one of them takes up in a new game, and fewer as the market grows (HBHUB_FARM_MARKET_GROWS). regrow and times: ripe again after that long, that many times.
 // noWater: always grows at full speed. giant: nine of them in a 3x3 square grow into one giant, which is harvested all at
 // once and gives this many times as many on each tile (see "Giant pumpkins" in farmRules.js). The order is the one they're shown in, and the hot crop is picked from it, so a new
 // crop changes which one is hot. All but wheat are unlocked under Progress (HBHUB_FARM_TREE), and they're listed in the order
@@ -569,6 +569,12 @@ const HBHUB_FARM_COMBO_MAX = 100;
 // What the player sells fills the storages in the same way, so it lowers the price with each one. The market stands still
 // once nothing has been done for MARKET_AWAY_MS, for the same reason as GOLDEN_AWAY_MS below, and goes on after the first
 // move when the player is back.
+// The market grows the longer the game goes on, so the factories need more and more of the same crops: each round every
+// storage gets MARKET_GROWS thousandths of its first size bigger, up to MARKET_MOST thousandths of it. A storage is still
+// counted in thousandths of a full one, so what a factory uses grows with it, one crop from the player fills less of it,
+// and the other farms' loads are as much bigger. That way the prices stay as they were, only it takes more to lower them.
+const HBHUB_FARM_MARKET_GROWS = 5; // so 30% an hour, and 5 times as big after 13 hours and 20 minutes
+const HBHUB_FARM_MARKET_MOST = 5000;
 const HBHUB_FARM_MARKET_MS = 60000;
 const HBHUB_FARM_MARKET_AWAY_MS = 3600000;
 const HBHUB_FARM_STOCK_FULL = 1000;
@@ -636,11 +642,11 @@ const HBHUB_FARM_FARM_LEAST = 400;
 // the farms above can be bought. BUYOUT_COSTS: the price of the 1st, 2nd, 3rd... one bought, whichever farm it is, one for
 // each farm, so every one costs more than the last. A bought farm goes on as before, picking its own crop and bringing it
 // to the factory that pays the most, and pays the player COMMISSION ten-thousandths of what each of its loads sells for: as
-// many of the crop as FARM_LOAD fills, at what that factory pays right before the load lowers its price. Like for the farms
+// many of the crop as FARM_LOAD fills (more as the market grows), at what that factory pays right before the load lowers its price. Like for the farms
 // themselves, only the market's price counts, not the hot crop or the golden crops. As it comes with the market's rounds,
-// it stands still with the market. A load is worth about 4,000 coins at the usual prices (from 208 for wheat to 20,800 for
+// it stands still with the market. In a new market, a load is worth about 4,000 coins at the usual prices (from 208 for wheat to 20,800 for
 // winter squash), and in 20 games of 10 hours a bought farm paid 17,800 an hour of play on average (10,300 to 27,500), so
-// the first one pays for itself in about 28 hours and the last ones never do. The 17.25% and that buying one is very
+// the first one pays for itself in about 28 hours and the last ones never do. That was before the market grew: now it's up to MARKET_MOST as much. The 17.25% and that buying one is very
 // expensive are the owner's; the prices are first picks, not tuned with the sim.
 const HBHUB_FARM_BUYOUT_COSTS = [
     500000, 750000, 1100000, 1700000, 2500000, 3800000, 5700000, 8500000, 13000000, 19000000, 29000000, 43000000, 65000000,
@@ -862,6 +868,8 @@ function hbHubFarmConfig(): array
         'marketMs' => HBHUB_FARM_MARKET_MS,
         'marketAwayMs' => HBHUB_FARM_MARKET_AWAY_MS,
         'marketStride' => HBHUB_FARM_MARKET_STRIDE,
+        'marketGrows' => HBHUB_FARM_MARKET_GROWS,
+        'marketMost' => HBHUB_FARM_MARKET_MOST,
         'stockFull' => HBHUB_FARM_STOCK_FULL,
         'stockStart' => HBHUB_FARM_STOCK_START,
         'stockLow' => HBHUB_FARM_STOCK_LOW,
@@ -2204,7 +2212,7 @@ function hbHubFarmPriceBonus(array $state, string $crop, int $at): int
  */
 function hbHubFarmSale(array &$state, string $crop, int $count, int $at, int $least = 0): array
 {
-    ['sells' => $sells, 'fills' => $fills] = HBHUB_FARM_CROPS[$crop];
+    $sells = HBHUB_FARM_CROPS[$crop]['sells'];
     $bonus = hbHubFarmPriceBonus($state, $crop, $at);
     $has = $state['silo'][$crop] ?? 0;
     $good = $has - hbHubFarmPoor($state, $crop); // how many go before the low quality ones
@@ -2225,7 +2233,7 @@ function hbHubFarmSale(array &$state, string $crop, int $count, int $at, int $le
             break;
         }
         $thousandths += $price + ($sold < hbHubFarmTasty($state, $crop) ? $extra : 0) - ($sold >= $good && $sold < $has ? $less : 0);
-        hbHubFarmDeliver($state, $n, $crop, $fills);
+        hbHubFarmDeliverOne($state, $n, $crop);
     }
     return [intdiv($sells * $thousandths * $bonus, 1000000), $sold];
 }
@@ -2265,6 +2273,14 @@ function hbHubFarmComboPercent(array $state): int
 // ----- The market: the factories, the other farms and the prices (the numbers are explained at HBHUB_FARM_MARKET_MS)
 
 /**
+ * How big every storage is by now, in thousandths of its size in a new game (HBHUB_FARM_MARKET_GROWS).
+ */
+function hbHubFarmMarketSize(array $state): int
+{
+    return min(HBHUB_FARM_MARKET_MOST, 1000 + $state['rounds'] * HBHUB_FARM_MARKET_GROWS);
+}
+
+/**
  * How much factory $n wants of the crop, in thousandths: what's missing in its storage, more when it has waited long, and
  * more or less as its demand drifts.
  */
@@ -2295,6 +2311,18 @@ function hbHubFarmDeliver(array &$state, int $n, string $crop, int $amount): voi
 }
 
 /**
+ * Puts one of the crop from the player in factory $n's storage. In a market that has grown it can fill less than a
+ * thousandth, so what's left over is kept for the next one: selling one at a time fills as much as selling them all.
+ */
+function hbHubFarmDeliverOne(array &$state, int $n, string $crop): void
+{
+    $size = hbHubFarmMarketSize($state);
+    $part = $state['stores'][$n][$crop][4] + HBHUB_FARM_CROPS[$crop]['fills'] * 1000;
+    $state['stores'][$n][$crop][4] = $part % $size;
+    hbHubFarmDeliver($state, $n, $crop, intdiv($part, $size));
+}
+
+/**
  * How many of the other farms sell the crop.
  */
 function hbHubFarmSellers(array $state, string $crop): int
@@ -2318,7 +2346,7 @@ function hbHubFarmOpenMarket(array &$state): void
         for ($need = 0; $need < HBHUB_FARM_FACTORY_NEEDS; $need++) {
             $state['factories'][$n][] = $uses[($first + $need) % count($uses)];
         }
-        $state['stores'][$n] = array_fill_keys($uses, [HBHUB_FARM_STOCK_START, 0, 0, 0]);
+        $state['stores'][$n] = array_fill_keys($uses, [HBHUB_FARM_STOCK_START, 0, 0, 0, 0]);
     }
     foreach ($ids as $id) {
         $state['pricesBefore'][$id] = hbHubFarmMarketPrice($state, $id);
@@ -2426,7 +2454,7 @@ function hbHubFarmMarketRound(array &$state): void
         $factory = hbHubFarmBestFactory($state, $id);
         foreach ($state['owned'] as $k => ['farm' => $farm]) {
             if ($farm === $n) { // the player's part, at the price from before the load lowers it
-                $coins = hbHubFarmCommissionOf(hbHubFarmLoadWorth($id, hbHubFarmFactoryPrice($state, $factory, $id)));
+                $coins = hbHubFarmCommissionOf(hbHubFarmLoadWorth($state, $id, hbHubFarmFactoryPrice($state, $factory, $id)));
                 $state['owned'][$k]['got'] += $coins;
                 hbHubFarmEarn($state, $coins);
             }
@@ -2463,12 +2491,13 @@ function hbHubFarmBuyoutCost(array $state): ?int
 }
 
 /**
- * What a load of the crop sells for at that price, in thousandths of its usual one: as many of them as HBHUB_FARM_FARM_LOAD fills.
+ * What a load of the crop sells for at that price, in thousandths of its usual one: as many of them as HBHUB_FARM_FARM_LOAD
+ * fills, which is more as the market grows.
  */
-function hbHubFarmLoadWorth(string $crop, int $price): int
+function hbHubFarmLoadWorth(array $state, string $crop, int $price): int
 {
     ['sells' => $sells, 'fills' => $fills] = HBHUB_FARM_CROPS[$crop];
-    return intdiv($sells * intdiv(HBHUB_FARM_FARM_LOAD, $fills) * $price, 1000);
+    return intdiv($sells * intdiv(HBHUB_FARM_FARM_LOAD * hbHubFarmMarketSize($state), $fills * 1000) * $price, 1000);
 }
 
 /**
