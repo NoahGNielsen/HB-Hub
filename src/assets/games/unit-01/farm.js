@@ -806,12 +806,13 @@
 
     document.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
-        const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's, 6 the fertiliser's and 7 the Drone controller's
-        if (isPlaying && ['5', '6'].includes(event.key)) setPlanning(false); // also when there's none to choose. setTool() does it for the others
+        const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's, 6 the Drone controller's and F the fertiliser's
+        const isF = event.key.toLowerCase() === 'f';
+        if (isPlaying && (event.key === '5' || isF)) setPlanning(false); // also when there's none to choose. setTool() does it for the others
         if (isPlaying && button && !button.hidden) setTool(button.dataset.farmTool);
         if (isPlaying && event.key === '5') nextBuild();
-        if (isPlaying && event.key === '6') nextFertiliser();
-        if (isPlaying && event.key === '7' && state.drones.length) setPlanning(!isPlanning);
+        if (isPlaying && event.key === '6' && state.drones.length) setPlanning(!isPlanning);
+        if (isPlaying && isF) nextFertiliser();
     });
 
     function renderTools() {
@@ -1050,7 +1051,7 @@
         });
     }
 
-    // The fertiliser the player has, as cards that choose it like a tool (6 on the keyboard goes through them)
+    // The fertiliser the player has, as cards that choose it like a tool (F on the keyboard goes through them)
 
     const handFertilisers = Object.keys(FERTILISERS).filter((id) => id !== CONFIG.purge); // Purge Powder is only for the drones
     const fertilisersLeft = () => handFertilisers.filter((id) => state.fertilisers[id] > 0);
@@ -1071,7 +1072,7 @@
         const left = fertilisersLeft();
         find('fertilisers').hidden = left.length === 0;
         fillList(find('fertilisers'), left, (id) => makeButton('farm-fertiliser', icon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseFertiliser(id)), (button, id) => {
-            button.title = `${FERTILISERS[id].text} (6)`;
+            button.title = `${FERTILISERS[id].text} (F)`;
             button.setAttribute('aria-pressed', String(tool === 'fertiliser' && fertiliser === id));
             write(button, { 'farm-fertiliser-name': FERTILISERS[id].name, 'farm-fertiliser-count': `${number(state.fertilisers[id])} left` });
         });
