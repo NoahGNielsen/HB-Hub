@@ -392,48 +392,96 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <dialog class="games-dialog farm-popup" data-farm-popup="silo" aria-labelledby="farm-silo-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
+        <!-- What's in the silo, as layers in its window (data-farm-silo-layers) and a plate for each crop with a button that sells it. With
+             the Shop's kind of look: see "The Silo" in farm.css -->
+        <dialog class="farm-window farm-silo" data-farm-popup="silo" aria-labelledby="farm-silo-title">
+            <div class="farm-dome" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
                     <h2 id="farm-silo-title">Silo</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                    <p class="farm-silo-count"><span data-farm-silo-popup-count></span> crops</p>
+                    <p class="farm-coins"><span data-farm-silo-coins>0</span> <span class="farm-coins-unit" data-farm-silo-coins-unit>coins</span></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <p class="farm-popup-coins">You have <span data-farm-silo-coins></span></p>
-                <p class="farm-popup-coins">In the silo: <span data-farm-silo-popup-count></span></p>
-                <ul class="farm-list" data-farm-silo></ul>
-                <p class="casino-hint" data-farm-silo-empty>Empty. What you harvest ends up here.</p>
-                <button type="button" class="casino-btn casino-btn-primary farm-sell-all" data-farm-sell-all data-farm-hint="sell" disabled>Sell all</button>
-                <!-- What the Auto Trader sells, once it's unlocked (see "The Auto Trader" in farm.js). What it buys is in the Shop -->
-                <section data-farm-auto-sell hidden>
-                    <h3 class="farm-market-title">Auto sell</h3>
-                    <label class="farm-setting"><input type="checkbox" data-farm-trader-selling> Sell crops by itself</label>
-                    <label class="farm-setting">
-                        Sell a crop when it pays at least
-                        <input type="number" class="casino-input farm-trader-percent" min="0" max="<?= HBHUB_FARM_TRADER_PERCENT_MOST ?>" step="5" inputmode="numeric" data-farm-trader-sell-at>
-                        % of its usual price
-                    </label>
-                    <p class="casino-hint">
-                        Your Auto Trader looks once a minute, when the market moves. Each crop it sells lowers the price a bit,
-                        so it stops when the price falls under this. The hot crop and a golden crop's better prices count.
-                        <span data-farm-trader-next></span>
-                    </p>
-                </section>
+                <div class="farm-silo-room">
+                    <div class="farm-gauge" aria-hidden="true">
+                        <ul class="farm-gauge-marks" data-farm-silo-marks></ul>
+                        <div class="farm-gauge-glass" data-farm-silo-layers></div>
+                    </div>
+                    <div class="farm-window-scroll">
+                        <p class="farm-silo-full" data-farm-silo-full hidden>The silo is full. Sell some crops before you harvest more.</p>
+                        <ul class="farm-plates" data-farm-silo></ul>
+                        <p class="farm-silo-empty" data-farm-silo-empty>Empty. What you harvest ends up here.</p>
+                        <!-- What the Auto Trader sells, once it's unlocked (see "The Auto Trader" in farm.js). What it buys is in the Shop -->
+                        <section class="farm-trader" aria-labelledby="farm-auto-sell-title" data-farm-auto-sell hidden>
+                            <?= hbHubFarmIcon('trader') ?>
+                            <h3 id="farm-auto-sell-title">Auto sell</h3>
+                            <label><input type="checkbox" data-farm-trader-selling> Sell crops by itself</label>
+                            <label>
+                                Sell a crop when it pays at least
+                                <input type="number" class="casino-input" min="0" max="<?= HBHUB_FARM_TRADER_PERCENT_MOST ?>" step="5" inputmode="numeric" data-farm-trader-sell-at>
+                                % of its usual price
+                            </label>
+                            <p>
+                                Your Auto Trader looks once a minute, when the market moves. Each crop it sells lowers the price a bit,
+                                so it stops when the price falls under this. The hot crop and a golden crop's better prices count.
+                                <span data-farm-trader-next></span>
+                            </p>
+                        </section>
+                    </div>
+                </div>
+                <div class="farm-window-foot">
+                    <button type="button" class="casino-btn casino-btn-primary" data-farm-sell-all data-farm-hint="sell" disabled>Sell all</button>
+                </div>
             </div>
         </dialog>
 
-        <!-- What's in the barn, and throwing it out to make room (the move "j" in farmRules.js) -->
-        <dialog class="games-dialog farm-popup" data-farm-popup="barn" aria-labelledby="farm-barn-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
+        <!-- What's in the barn, in crates on a shelf for each kind, and throwing out of the chosen one to make room (the move "j" in
+             farmRules.js). The look is "The Barn" in farm.css -->
+        <dialog class="farm-window farm-barn" data-farm-popup="barn" aria-labelledby="farm-barn-title">
+            <div class="farm-gable" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
                     <h2 id="farm-barn-title">Barn</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <p class="farm-popup-coins">In the barn: <span data-farm-barn-popup-count></span></p>
-                <p data-farm-barn-text></p>
-                <div data-farm-barn-throw hidden>
-                    <h3 class="farm-popup-subtitle">Throw out</h3>
-                    <p>Throw out seeds, fertiliser, sprinklers and scarecrows to make room in the barn. They're gone for good, and you get nothing back for them.</p>
-                    <ul class="farm-list" data-farm-barn-list></ul>
+                <div class="farm-beam">
+                    <p class="farm-beam-count" data-farm-barn-popup-count></p>
+                    <div class="farm-beam-bar" aria-hidden="true"><span data-farm-barn-seeds-part></span><span data-farm-barn-sacks-part></span><span data-farm-barn-things-part></span></div>
+                    <p class="farm-beam-full" data-farm-barn-full hidden>It's full. Plant or use some, or throw some out, before you buy more.</p>
+                </div>
+                <div class="farm-window-scroll">
+                    <div class="farm-shelves">
+                        <section aria-labelledby="farm-barn-seeds-title" data-farm-barn-seeds>
+                            <h3 class="farm-shelf-name" id="farm-barn-seeds-title">Seeds <span data-farm-barn-seeds-count></span></h3>
+                            <ul class="farm-boards" data-farm-barn-seeds-list></ul>
+                        </section>
+                        <section aria-labelledby="farm-barn-sacks-title" data-farm-barn-sacks>
+                            <h3 class="farm-shelf-name" id="farm-barn-sacks-title">Fertiliser <span data-farm-barn-sacks-count></span></h3>
+                            <ul class="farm-boards" data-farm-barn-sacks-list></ul>
+                        </section>
+                        <section aria-labelledby="farm-barn-things-title" data-farm-barn-things>
+                            <h3 class="farm-shelf-name" id="farm-barn-things-title">Not put down yet <span data-farm-barn-things-count></span></h3>
+                            <ul class="farm-boards" data-farm-barn-things-list></ul>
+                        </section>
+                    </div>
+                    <div data-farm-barn-empty>
+                        <div class="farm-boards is-bare" aria-hidden="true"></div>
+                        <p class="farm-barn-empty">Empty. The seeds, fertiliser, sprinklers and scarecrows you buy are kept here.</p>
+                    </div>
+                </div>
+                <div class="farm-window-foot">
+                    <p class="farm-barn-hint" data-farm-barn-hint>Choose a crate to throw some of it out and make room.</p>
+                    <div class="farm-barn-icon" data-farm-barn-icon></div>
+                    <div class="farm-barn-about" aria-live="polite" data-farm-barn-about>
+                        <p class="farm-barn-name" data-farm-barn-name></p>
+                        <p data-farm-barn-text></p>
+                    </div>
+                    <div class="farm-throws" role="group" aria-label="Throw out" data-farm-barn-throws><strong aria-hidden="true">Throw out</strong></div>
                 </div>
             </div>
         </dialog>

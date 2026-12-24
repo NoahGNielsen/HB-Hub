@@ -960,11 +960,11 @@
         const coins = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - part) ** 3)); // slower at the end
         if (coins === counting.shown) return;
         counting.shown = coins;
-        for (const name of ['', 'shop-', 'lab-', 'progress-']) {
+        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-']) {
             put(`${name}coins`, number(coins));
             put(`${name}coins-unit`, coins === 1 ? 'coin' : 'coins');
         }
-        for (const name of ['silo', 'drones', 'buyout']) put(`${name}-coins`, plural(coins, 'coin'));
+        for (const name of ['drones', 'buyout']) put(`${name}-coins`, plural(coins, 'coin'));
     }
 
     /** Makes the list have one button for each key, in that order. make(key) makes one, update(button, key) fills it in. */
@@ -2226,7 +2226,7 @@
     }
 
     // The Auto Trader ('trader' in the shop, see "The Auto Trader" in farmRules.js): once it's unlocked,
-    // what it sells at is under Sell all in the Silo popup, and how many it keeps of each seed and fertiliser is a field on
+    // what it sells at is under the crops in the Silo popup, and how many it keeps of each seed and fertiliser is a field on
     // that one in the Shop, or in the DNA Lab for a strain's seeds. A change is a move ("o" and "k"), sent when the field is
     // left or Enter is pressed. Only written while its popup is open, and a field being typed in is left alone
 
@@ -2517,57 +2517,88 @@
             : 'You don\'t own any of them yet.');
     }
 
+    // ----- The silo: how full it is on its button, and in its popup a layer for each crop in the window up its side (in the same order as
+    // the plates beside it, which sell them). The popup is only written while it's open
+
     const sell = (id) => act('v', id, state.silo[id]);
+    const SILO_MARKS = [1, 0.75, 0.5, 0.25, 0]; // the parts of what there's room for that are written up the side of the window
+
+    // Every crop has its layer all the time, so one that's sold can sink to nothing
+    find('silo-layers').append(...Object.keys(CROPS).map((id) => {
+        const layer = make('div', '', 'farm-layer is-none');
+        layer.dataset.key = id;
+        layer.append(cropIcon(id));
+        return layer;
+    }));
+
+    /** A crop's plate: its picture, how many there are and the price now, and the button that sells them all. */
+    function makePlate(id) {
+        const plate = make('div', '', 'farm-plate');
+        const about = make('div', '', 'farm-plate-about');
+        about.append(...['farm-plate-name', 'farm-plate-hot', 'farm-plate-price', 'farm-plate-quality'].map((part) => make('span', '', part)));
+        const button = make('button', '', 'farm-plate-sell');
+        button.type = 'button';
+        button.append(make('span', '', 'farm-plate-verb'), make('span', '', 'farm-plate-total'));
+        button.addEventListener('click', () => {
+            sell(id);
+            render();
+        });
+        plate.append(cropIcon(id), about, button);
+        return plate;
+    }
 
     function renderSilo() {
         const now = clock();
         const cap = R.siloCap(state);
         const count = R.siloCount(state);
-        for (const name of ['silo-count', 'silo-popup-count']) put(name, `${number(count)} / ${number(cap)}`);
+        put('silo-count', `${number(count)} / ${number(cap)}`);
         find('silo-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
         find('silo-fill').classList.toggle('is-full', count >= cap);
-        renderAutoSell(now);
 
         const inSilo = Object.keys(CROPS).filter((id) => state.silo[id] > 0);
         const worth = (id) => R.saleValue(state, id, state.silo[id], now);
-        find('silo-empty').hidden = inSilo.length > 0;
-        find('sell-all').disabled = inSilo.length === 0;
-        find('quick-sell').disabled = inSilo.length === 0;
         const sellAll = inSilo.length ? `Sell all for ${number(inSilo.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
-        put('sell-all', sellAll);
-        put('quick-sell', sellAll);
-        fillList(find('silo'), inSilo, (id) => makeButton('farm-sale', cropIcon(id), ['farm-sale-name', 'farm-sale-price', 'farm-sale-total'], () => {
-            sell(id);
-            render();
-        }), (button, id) => {
-            write(button, {
-                'farm-sale-name': `${number(state.silo[id])} ${CROPS[id].name}${R.tasty(state, id) ? `, ${number(R.tasty(state, id))} tasty` : ''}${R.poor(state, id) ? `, ${number(R.poor(state, id))} low quality` : ''}`,
-                'farm-sale-price': `Price ${priceText(id, now)}`,
-                'farm-sale-total': `Sell for ${number(worth(id))}`,
+        for (const name of ['sell-all', 'quick-sell']) {
+            find(name).disabled = inSilo.length === 0;
+            put(name, sellAll);
+        }
+        if (!find('silo').closest('dialog').open) return;
+
+        renderAutoSell(now);
+        put('silo-popup-count', `${number(count)} / ${number(cap)}`);
+        find('silo-full').hidden = count < cap;
+        find('silo-empty').hidden = inSilo.length > 0;
+        fillRows('silo-marks', SILO_MARKS.map((part) => Math.round(cap * part)), (mark) => make('li', number(mark)));
+        for (const layer of find('silo-layers').children) {
+            const has = state.silo[layer.dataset.key] ?? 0;
+            layer.style.height = `${has / Math.max(cap, count) * 100}%`; // the last harvest can be a bit more than there's room for
+            layer.classList.toggle('is-none', has === 0);
+        }
+        const hot = R.hotCrop(now);
+        fillList(find('silo'), inSilo, makePlate, (plate, id) => {
+            const { name } = CROPS[id];
+            const price = priceText(id, now);
+            const [tasty, poor] = [R.tasty(state, id), R.poor(state, id)];
+            write(plate, {
+                'farm-plate-name': `${number(state.silo[id])} ${name}`,
+                'farm-plate-hot': hot === id ? 'Hot ×2' : '',
+                'farm-plate-price': `Price ${price}`,
+                'farm-plate-quality': [tasty ? `${number(tasty)} tasty` : '', poor ? `${number(poor)} low quality` : ''].filter(Boolean).join(', '),
+                'farm-plate-verb': 'Sell for',
+                'farm-plate-total': number(worth(id)),
             });
+            for (const way of ['rising', 'falling']) plate.classList.toggle(`is-${way}`, price.endsWith(way));
+            plate.querySelector('button').setAttribute('aria-label', `Sell ${number(state.silo[id])} ${name} for ${plural(worth(id), 'coin')}`);
         });
     }
 
-    /** The barn: how full it is, and with what. Buying stops when it's full (see "The barn" in farmRules.js). */
+    /** The barn's button: how full it is. Buying stops when it's full (see "The barn" in farmRules.js). */
     function renderBarn() {
         const cap = R.barnCap(state);
         const count = R.barnCount(state);
         put('barn-count', `${number(count)} / ${number(cap)}`);
         find('barn-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
         find('barn-fill').classList.toggle('is-full', count >= cap);
-        if (count === 0) {
-            put('barn-text', 'Empty. The seeds, fertiliser, sprinklers and scarecrows you buy are kept here.');
-            return;
-        }
-        const spares = PLACED.filter((id) => R.spare(state, id) > 0);
-        const parts = [
-            plural(R.sumOf(state.seeds), 'seed'),
-            `${number(R.sumOf(state.fertilisers))} fertiliser`, // "fertiliser" for one and many, as everywhere on the page
-            ...spares.map((id) => plural(R.spare(state, id), placedName(id))),
-        ].filter(Boolean);
-        let more = spares.length ? ` The ${LIST.format(spares.map((id) => `${placedName(id)}s`))} are the ones you haven't put down.` : '';
-        if (count >= cap) more = ' It\'s full: plant or use some, or throw some out, before you buy more.';
-        put('barn-text', `${LIST.format(parts)}.${more}`);
     }
 
     // ----- The weather (see "Weather" in farmRules.js): the corner of the picture says what it is now, for how long, and
@@ -2624,16 +2655,22 @@
         shownWeather = now.kind;
     }
 
-    // ----- Throwing out of the barn (in the Barn popup, the move "j"): a row for each seed and fertiliser in it, and the sprinklers and scarecrows not put down, like
-    // Your drones' upgrades. Only written while the popup is open
+    // ----- The Barn popup: a shelf for each kind of thing in it, with a crate for each seed and fertiliser, and for the sprinklers and
+    // scarecrows not put down. The chosen crate is at the bottom, with the buttons that throw some of it out (the move "j"). Only written while the popup is open
 
     const THROWS = [1, 10, 'all']; // how many each button throws out
 
     /** How many of a seed, a fertiliser or something in PLACED there are in the barn. */
     const inBarn = (id) => (PLACED.includes(id) ? R.spare(state, id) : (isSeed(id) ? state.seeds : state.fertilisers)[id] ?? 0);
 
-    /** What there is any of: the seeds and the fertiliser in the order of the Shop, then the sprinklers and the scarecrows. */
-    const throwable = () => [...Object.keys(CROPS), ...strainIds(), ...Object.keys(FERTILISERS), ...PLACED].filter((id) => inBarn(id) > 0);
+    /** What each shelf can have on it, in the order of the Shop. The names are the ones in data-farm-barn-<shelf>. */
+    const SHELF_IDS = {
+        seeds: () => [...Object.keys(CROPS), ...strainIds()],
+        sacks: () => Object.keys(FERTILISERS),
+        things: () => PLACED,
+    };
+
+    let crate = null; // the chosen one: a seed, a fertiliser or something in PLACED
 
     /** "10 wheat seeds", "10 Quick Grow" or "10 sprinklers", for the message and screen readers. */
     const throwName = (id, count) => (PLACED.includes(id) ? plural(count, placedName(id)) : isSeed(id) ? plural(count, `${seedCalled(id)} seed`) : `${number(count)} ${FERTILISERS[id].name}`);
@@ -2642,45 +2679,76 @@
         if (act('j', id, count)) say(`You threw out ${throwName(id, count)}.`);
         if (PLACED.includes(tool) && R.spare(state, tool) === 0) tool = 'hand'; // its card is gone
         render();
+        // The pressed button can be gone or greyed out now, which would lose the keyboard's place
+        if (crate !== null && document.activeElement?.matches(':enabled')) return;
+        (root.querySelector('.farm-crate[aria-pressed="true"]') ?? root.querySelector('.farm-crate') ?? root.querySelector('.farm-barn [data-farm-close]')).focus();
     }
 
-    /** One row: as Your drones' upgrades (makePackRow()), with a button for each of THROWS. */
-    function makeThrowRow(id) {
-        const row = make('div', '', 'farm-pack-row');
-        row.append(isSeed(id) ? seedIcon(id) : icon(id), ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
-        const packs = make('div', '', 'farm-packs');
-        for (const count of THROWS) {
-            const button = make('button', `Toss ${count}`, 'casino-btn');
-            button.type = 'button';
-            button.dataset.count = count;
-            button.addEventListener('click', () => throwOut(id, count === 'all' ? inBarn(id) : count));
-            packs.append(button);
+    for (const count of THROWS) {
+        const button = make('button', count === 'all' ? 'All' : String(count));
+        button.type = 'button';
+        button.dataset.count = count;
+        button.addEventListener('click', () => throwOut(crate, count === 'all' ? inBarn(crate) : count));
+        find('barn-throws').append(button);
+    }
+
+    function makeCrate(id) {
+        const front = make('span', '', 'farm-crate-front');
+        const button = make('button', '', 'farm-crate');
+        button.type = 'button';
+        front.append(make('span', '', 'farm-crate-name'), make('span', '', 'farm-crate-count'));
+        button.append(isSeed(id) ? seedIcon(id) : icon(id), front);
+        button.addEventListener('click', () => {
+            crate = crate === id ? null : id;
+            render();
+        });
+        return button;
+    }
+
+    /** The bottom of the popup: the chosen crate, or what to do when there's none. */
+    function renderCrate() {
+        for (const name of ['icon', 'about', 'throws']) find(`barn-${name}`).hidden = crate === null;
+        find('barn-hint').hidden = crate !== null || R.barnCount(state) === 0;
+        if (crate === null) return;
+        const owned = inBarn(crate);
+        const keep = R.has(state, 'trader') ? state.keep[crate] ?? 0 : 0;
+        const picture = find('barn-icon');
+        if (picture.dataset.shows !== crate) {
+            picture.dataset.shows = crate;
+            picture.replaceChildren(isSeed(crate) ? seedIcon(crate) : icon(crate));
         }
-        row.append(packs);
-        return row;
+        put('barn-name', `${number(owned)} ${PLACED.includes(crate) ? `${SHOP[crate].name}${owned === 1 ? '' : 's'}` : keepName(crate)}`);
+        let text = 'What you throw out is gone for good, and you get nothing back for it.';
+        if (PLACED.includes(crate)) text = 'You get nothing back for one you throw out, but the next one in the Shop gets cheaper again.';
+        else if (keep) text = `The Auto Trader keeps ${number(keep)}, so it ${isSeed(crate) && !isCrop(crate) ? 'makes' : 'buys'} them again. You get nothing back for what you throw out.`;
+        put('barn-text', text);
+        for (const button of find('barn-throws').querySelectorAll('button')) {
+            const count = button.dataset.count === 'all' ? owned : Number(button.dataset.count);
+            button.disabled = owned < count;
+            button.setAttribute('aria-label', `Throw out ${throwName(crate, count)}`);
+        }
     }
 
     function renderBarnPopup() {
-        if (!find('barn-list').closest('dialog').open) return;
-        put('barn-popup-count', `${number(R.barnCount(state))} / ${number(R.barnCap(state))}`);
-        const kept = throwable();
-        find('barn-throw').hidden = kept.length === 0;
-        fillList(find('barn-list'), kept, makeThrowRow, (row, id) => {
-            const owned = inBarn(id);
-            const isPlaced = PLACED.includes(id);
-            const keep = R.has(state, 'trader') ? state.keep[id] ?? 0 : 0;
-            write(row, {
-                'farm-item-name': isPlaced ? `${SHOP[id].name}s` : keepName(id),
-                'farm-pack-own': `You have ${number(owned)}`,
-                'farm-item-text': isPlaced ? 'Only the ones you haven\'t put down. The next one in the shop gets cheaper again'
-                    : keep ? `The Auto Trader keeps ${number(keep)}, so it ${isSeed(id) && !isCrop(id) ? 'makes' : 'buys'} them again` : '',
+        if (!find('barn-throws').closest('dialog').open) return;
+        const [count, cap] = [R.barnCount(state), R.barnCap(state)];
+        put('barn-popup-count', `${number(count)} / ${number(cap)}`);
+        find('barn-full').hidden = count < cap;
+        find('barn-empty').hidden = count > 0;
+        if (crate !== null && !(inBarn(crate) > 0)) crate = null; // all of it is gone
+        for (const [shelf, idsOf] of Object.entries(SHELF_IDS)) {
+            const ids = idsOf().filter((id) => inBarn(id) > 0);
+            const has = ids.reduce((sum, id) => sum + inBarn(id), 0);
+            find(`barn-${shelf}`).hidden = has === 0;
+            find(`barn-${shelf}-part`).style.width = `${has / Math.max(cap, count) * 100}%`; // it can have more than there's room for
+            put(`barn-${shelf}-count`, number(has));
+            fillList(find(`barn-${shelf}-list`), ids, makeCrate, (button, id) => {
+                button.setAttribute('aria-pressed', String(crate === id));
+                button.querySelector('.farm-crate-name').textContent = isSeed(id) ? seedName(id) : (FERTILISERS[id] ?? SHOP[id]).name;
+                button.querySelector('.farm-crate-count').textContent = number(inBarn(id));
             });
-            for (const button of row.querySelectorAll('button')) {
-                const count = button.dataset.count === 'all' ? owned : Number(button.dataset.count);
-                button.disabled = owned < count;
-                button.setAttribute('aria-label', `Throw out ${throwName(id, count)}`);
-            }
-        });
+        }
+        renderCrate();
     }
 
     // The button in the Silo popup, and the one by the coins

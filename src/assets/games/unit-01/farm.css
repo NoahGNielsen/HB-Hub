@@ -632,8 +632,7 @@
 
 .farm-tool,
 .farm-seed,
-.farm-fertiliser,
-.farm-sale {
+.farm-fertiliser {
   padding: 8px 12px;
   box-sizing: border-box;
   border: 2px solid transparent;
@@ -727,8 +726,7 @@
 
 .farm-tool:hover,
 .farm-seed:hover,
-.farm-fertiliser:hover,
-.farm-sale:hover {
+.farm-fertiliser:hover {
   background: color-mix(in srgb, var(--text) 8%, var(--background));
 }
 
@@ -750,8 +748,7 @@
 
 .farm-tool:focus-visible,
 .farm-seed:focus-visible,
-.farm-fertiliser:focus-visible,
-.farm-sale:focus-visible {
+.farm-fertiliser:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -881,8 +878,7 @@
 }
 
 .farm-seed-name,
-.farm-item-name,
-.farm-sale-name {
+.farm-item-name {
   font-weight: 700;
 }
 
@@ -934,42 +930,7 @@
   }
 }
 
-/* What's in the silo, in its popup */
-.farm-sale {
-  width: 100%;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 2px 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.farm-sale .farm-icon {
-  grid-row: 1 / 3;
-  align-self: center;
-}
-
-.farm-sale-total {
-  grid-column: 2 / -1;
-}
-
-.farm-sale-price {
-  font-size: 0.85rem;
-  line-height: 1.6;
-  opacity: 0.8;
-}
-
-.farm-sale-total {
-  color: var(--accent);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.farm-sell-all {
-  width: 100%;
-  margin-top: 16px;
-}
-
-/* The rows in the popups, in Your drones, Throw out, Contracts and Farms: a picture, the text, and buttons beside it
+/* The rows in the popups, in Your drones, Contracts and Farms: a picture, the text, and buttons beside it
    (under it on small screens) */
 .farm-popup-coins {
   font-weight: 700;
@@ -1033,16 +994,6 @@
 
 .farm-pack-row.is-locked {
   opacity: 0.6;
-}
-
-/* What the Auto Trader sells at, in the Silo popup */
-.farm-setting:has(.farm-trader-percent) {
-  flex-wrap: wrap;
-}
-
-.farm-trader-percent {
-  width: 6em;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Your drones: a card for each, like the fertiliser's, and then the chosen one */
@@ -1130,7 +1081,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress and the DNA Lab have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Silo and the Barn have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -2427,7 +2378,7 @@ button.farm-bay:hover {
   align-self: end;
 }
 
-/* What's under the tabs' own part, out of what scrolls. Only Progress and a finished chapter have it */
+/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo and the Barn have it */
 .farm-window-foot {
   padding: 12px 24px;
   display: grid;
@@ -3050,6 +3001,725 @@ button.farm-bay:hover {
   font-weight: 700;
 }
 
+/* The Silo: the inside of one. A domed steel roof over a corrugated wall, a window up the side with the crops in layers, and the pipe
+   at the bottom that takes them out. What's on the wall is dark steel, but for the Auto Trader, which is a machine of its own */
+.farm-silo {
+  --farm-dome: var(--farm-awning-height, 96px);
+  --farm-dark: #1b2530; /* the window, as on the silos on the farm */
+  --farm-key: linear-gradient(#e9eef2, #b9c4ce);
+  --text: #f4f7fa;
+  --secondary: #46525f;
+  --background: #1b2530;
+  min-height: var(--farm-window-most); /* so the window is as high whatever is in it */
+}
+
+.farm-dome {
+  height: var(--farm-dome);
+  margin: 0 calc(-1 * var(--farm-awning-out));
+  position: relative;
+  z-index: 1;
+  flex: none;
+  background: url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% 100%;
+}
+
+/* The hatch at the top, and the ring the roof stands on */
+.farm-dome::before {
+  content: "";
+  width: 112px;
+  height: 18px;
+  position: absolute;
+  top: -8px;
+  left: calc(50% - 56px);
+  border-radius: 9px 9px 3px 3px;
+  background: linear-gradient(90deg, #8794a4, #e3e8ee 35%, #7a8695);
+  box-shadow: 0 4px 0 rgba(27, 37, 48, 0.35);
+}
+
+.farm-dome::after {
+  content: "";
+  height: 14px;
+  position: absolute;
+  inset: auto 0 -7px;
+  border-radius: 7px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.35), transparent 45%, rgba(0, 0, 0, 0.3)),
+    linear-gradient(90deg, #7a8695, #d3dae1 35%, #6e7a88);
+}
+
+/* The wall's waves go round it. It's lit from the left, as the roof is */
+.farm-silo .farm-window-body {
+  background:
+    linear-gradient(rgba(16, 24, 32, 0.45), transparent 70px),
+    linear-gradient(90deg, rgba(16, 24, 32, 0.38), transparent 34%, rgba(16, 24, 32, 0.42)),
+    repeating-linear-gradient(rgba(255, 255, 255, 0.07) 0 3px, transparent 8px 14px, rgba(0, 0, 0, 0.16) 20px 22px),
+    var(--secondary);
+}
+
+.farm-window-head .farm-silo-count {
+  margin-right: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-silo-room {
+  min-height: 0;
+  flex: 1;
+  padding-left: 24px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px;
+}
+
+.farm-silo-room .farm-window-scroll {
+  padding-top: 4px;
+  border-top: none;
+}
+
+/* The window, with what there's room for up its side */
+.farm-gauge {
+  padding: 4px 0 20px;
+  display: grid;
+  grid-template-columns: auto 150px;
+  gap: 8px;
+}
+
+.farm-gauge-marks {
+  margin: 0;
+  padding: 8px 0; /* as the window's frame */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.farm-gauge-marks li::after {
+  content: "";
+  width: 8px;
+  height: 2px;
+  margin-left: 6px;
+  display: inline-block;
+  vertical-align: middle;
+  background: currentColor;
+}
+
+.farm-gauge-glass {
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border: 8px solid #8794a4;
+  border-color: #c3ccd6 #6e7a88 #5b6673 #a5b0bc;
+  border-radius: 22px;
+  background: var(--farm-dark);
+}
+
+.farm-gauge-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 12%, rgba(255, 255, 255, 0.13) 12% 24%, transparent 24% 30%, rgba(255, 255, 255, 0.08) 30% 34%, transparent 34%);
+  box-shadow: inset 0 10px 18px rgba(0, 0, 0, 0.5);
+}
+
+/* A layer for each crop, as high as its part of the silo (farm.js). Round ones, side by side, and its top is a row of them */
+.farm-layer {
+  --grain: 16px;
+  --round: radial-gradient(circle, var(--crop) 0 5.6px, transparent 6.2px);
+  height: 0;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  background: var(--round) 0 0 / var(--grain) var(--grain), var(--round) 8px 8px / var(--grain) var(--grain), var(--crop-dark);
+  transition: height 0.5s;
+}
+
+.farm-layer::before {
+  content: "";
+  height: 8px;
+  position: absolute;
+  inset: -7px 0 auto;
+  background: radial-gradient(circle at 50% 8px, var(--crop) 0 5.6px, var(--crop-dark) 6.2px 7.2px, transparent 7.6px) 0 0 / var(--grain) 8px;
+}
+
+.farm-layer.is-none {
+  visibility: hidden;
+  transition: height 0.5s, visibility 0s 0.5s;
+}
+
+.farm-layer .farm-icon {
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  display: none;
+  z-index: 1;
+  border-radius: 50%;
+  background: var(--farm-dark);
+}
+
+@container (min-height: 58px) {
+  .farm-layer .farm-icon {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-layer.farm-layer {
+    transition: none;
+  }
+}
+
+/* The ripe crops' colours, as FRUIT in farmScene.js */
+.farm-silo [data-key="wheat"] { --crop: #f0c552; --crop-dark: #c8962f; }
+.farm-silo [data-key="radish"] { --crop: #ee4f77; --crop-dark: #bb2f55; }
+.farm-silo [data-key="carrot"] { --crop: #ff9436; --crop-dark: #d96f1c; }
+.farm-silo [data-key="lettuce"] { --crop: #a6e06a; --crop-dark: #6fae3f; }
+.farm-silo [data-key="potato"] { --crop: #d9b27c; --crop-dark: #ab8250; }
+.farm-silo [data-key="squash"] { --crop: #f0953a; --crop-dark: #c26a1d; }
+.farm-silo [data-key="onion"] { --crop: #f2e3c2; --crop-dark: #c9a56a; }
+.farm-silo [data-key="corn"] { --crop: #ffe066; --crop-dark: #dcae2c; }
+.farm-silo [data-key="cabbage"] { --crop: #9fd8c0; --crop-dark: #62a58a; }
+.farm-silo [data-key="tomato"] { --crop: #ee4534; --crop-dark: #b92a20; }
+.farm-silo [data-key="peanut"] { --crop: #d8a866; --crop-dark: #a3743a; }
+.farm-silo [data-key="chili"] { --crop: #ff5a2a; --crop-dark: #c23410; }
+.farm-silo [data-key="pumpkin"] { --crop: #f57c1f; --crop-dark: #c4520e; }
+
+.farm-window-scroll .farm-silo-full {
+  margin: 0 0 10px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #ffd84a;
+  color: #1b2530;
+  font-weight: 700;
+}
+
+.farm-window-scroll .farm-silo-empty {
+  margin: 24px 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* A plate on the wall for each crop, with its layer's colour along the edge */
+.farm-plates {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 8px;
+  list-style: none;
+}
+
+.farm-plate {
+  height: 100%;
+  min-height: 72px;
+  padding: 8px 10px 8px 16px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--crop) 6px, transparent 0), rgba(20, 28, 37, 0.78);
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-plate .farm-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.farm-plate-about span {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.farm-plate-about .farm-plate-name {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.farm-plate-about .farm-plate-hot {
+  color: var(--casino-gold);
+  font-weight: 700;
+}
+
+.farm-plate.is-rising .farm-plate-price {
+  color: #a9e67c;
+}
+
+.farm-plate.is-falling .farm-plate-price {
+  color: #ffb3a1;
+}
+
+.farm-plate-sell {
+  min-width: 84px;
+  min-height: 48px;
+  padding: 2px 10px;
+  border: none;
+  border-radius: 8px;
+  background: var(--farm-key);
+  box-shadow: 0 3px #75818e;
+  color: #1b2530;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: var(--farm-point);
+}
+
+.farm-plate-sell:hover {
+  background: #fff;
+}
+
+.farm-plate-sell:active {
+  box-shadow: 0 1px #75818e;
+  transform: translateY(2px);
+}
+
+.farm-plate-sell span {
+  display: block;
+}
+
+.farm-plate-sell .farm-plate-verb {
+  font-size: 0.75rem;
+}
+
+/* The Auto Trader: white with an orange edge, as the android and the loading station */
+.farm-trader {
+  --text: #1b2530;
+  --background: #fff;
+  margin-top: 16px;
+  padding: 18px 18px 14px;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 4px 16px;
+  border-radius: 12px;
+  background: linear-gradient(var(--accent) 6px, transparent 0), linear-gradient(#f1f4f8, #d5dce3);
+  color: var(--text);
+}
+
+.farm-trader > .farm-icon {
+  width: 48px;
+  height: 48px;
+  grid-row: 1 / 5;
+}
+
+.farm-window-scroll .farm-trader :is(h3, p) {
+  margin: 0;
+}
+
+.farm-trader label {
+  min-height: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-weight: 600;
+}
+
+.farm-trader p {
+  font-size: 0.85rem;
+}
+
+.farm-trader input[type="number"] {
+  width: 5.5em;
+  padding: 5px 10px;
+  border-color: #8794a4;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-trader input[type="number"]:focus {
+  border-color: var(--accent);
+}
+
+/* A switch */
+.farm-trader input[type="checkbox"] {
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  flex: none;
+  appearance: none;
+  border-radius: 13px;
+  background: radial-gradient(circle at 13px 50%, #fff 9px, transparent 10px) #6e7a88;
+  cursor: var(--farm-point);
+}
+
+.farm-trader input[type="checkbox"]:checked {
+  background: radial-gradient(circle at 33px 50%, #fff 9px, transparent 10px) #2c7429;
+}
+
+.farm-trader input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* The pipe out, from side to side with a ring by each end, and the button on the middle of it */
+.farm-silo .farm-window-foot {
+  --pipe: linear-gradient(#6e7a88, #dfe5ea 28%, #8794a4 62%, #55606c);
+  padding-block: 14px;
+  justify-items: center;
+  border-top: none;
+  background:
+    var(--pipe) 60px 50% / 14px 44px no-repeat,
+    var(--pipe) calc(100% - 60px) 50% / 14px 44px no-repeat,
+    var(--pipe) 0 50% / 100% 32px no-repeat,
+    var(--farm-dark);
+}
+
+.farm-silo .casino-btn-primary {
+  min-width: min(360px, 100%);
+  min-height: 52px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-silo .casino-btn-primary:enabled:not(.is-hinted) {
+  box-shadow: 0 4px #a8450c;
+}
+
+.farm-silo .casino-btn-primary:active:enabled {
+  box-shadow: 0 1px #a8450c;
+  transform: translateY(3px);
+}
+
+.farm-silo .casino-btn-primary:disabled {
+  background: #38434f;
+  color: #c3ccd6;
+  opacity: 1;
+}
+
+.farm-window:is(.farm-silo, .farm-barn) button:focus-visible {
+  outline-color: var(--text);
+}
+
+/* The Barn: its red front, with the roof and the hay loft on top, and the door open. The beam over the door shows how full it is, and in there
+   everything stands in crates on shelves. The floor in front has what's done with the chosen crate */
+.farm-barn {
+  --farm-gable: var(--farm-awning-height, 100px);
+  --farm-trim: #f0e4d4;
+  --farm-ink: #2e1b0e; /* the text on wood */
+  --farm-row: 128px; /* a shelf and what's on it */
+  --text: #fff4e0;
+  --secondary: #8f2f23;
+  --background: rgba(46, 27, 14, 0.25);
+  --farm-seeds: #4c8a34;
+  --farm-sacks: #7d56b8;
+  --farm-things: #2f7fb0;
+  min-height: var(--farm-window-most);
+}
+
+.farm-gable {
+  height: var(--farm-gable);
+  margin: 0 calc(-1 * var(--farm-awning-out));
+  position: relative;
+  z-index: 1;
+  flex: none;
+  background: url("/assets/games/unit-01/barnRoof.svg") 0 0 / 100% 100%;
+}
+
+/* The loft's hatch, with hay in it */
+.farm-gable::after {
+  content: "";
+  width: 84px;
+  height: 46px;
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 42px);
+  box-sizing: border-box;
+  border: 5px solid var(--farm-trim);
+  border-radius: 3px;
+  background:
+    radial-gradient(22px 16px at 30% 100%, #e9c46a 97%, transparent),
+    radial-gradient(26px 22px at 68% 100%, #c79b3f 97%, transparent),
+    #2a1a10;
+}
+
+.farm-barn .farm-window-body {
+  background:
+    linear-gradient(90deg, #6f2219 2px, transparent 0) 0 0 / calc(100% / 22) 100%,
+    var(--secondary);
+}
+
+.farm-barn .farm-window-head {
+  padding-top: 8px;
+}
+
+/* The beam: what's in there, with a colour for each kind that's on its shelf too */
+.farm-beam {
+  --text: var(--farm-ink);
+  margin: 0 12px;
+  padding: 10px 16px 12px;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 16px;
+  border-radius: 6px;
+  background: linear-gradient(transparent calc(100% - 5px), rgba(46, 27, 14, 0.22) 0), var(--farm-trim);
+  box-shadow: 0 5px 8px rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-beam p {
+  margin: 0;
+}
+
+.farm-beam-count {
+  font-size: 1.15rem;
+}
+
+.farm-beam-bar {
+  height: 16px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--background);
+}
+
+.farm-beam-bar span {
+  width: 0;
+  flex: none;
+  transition: width 0.4s;
+}
+
+.farm-beam-bar span + span {
+  box-shadow: inset 1px 0 var(--farm-trim);
+}
+
+.farm-beam .farm-beam-full {
+  grid-column: 1 / -1;
+  color: #97200f;
+}
+
+[data-farm-barn-seeds-part],
+[data-farm-barn-seeds] { --kind: var(--farm-seeds); }
+[data-farm-barn-sacks-part],
+[data-farm-barn-sacks] { --kind: var(--farm-sacks); }
+[data-farm-barn-things-part],
+[data-farm-barn-things] { --kind: var(--farm-things); }
+
+.farm-beam-bar span {
+  background: var(--kind);
+}
+
+/* Inside, with a lamp under the beam */
+.farm-barn .farm-window-scroll {
+  margin: 0 24px;
+  padding: 18px 16px 20px;
+  border: solid var(--farm-trim);
+  border-width: 0 7px;
+  background: radial-gradient(70% 300px at 50% 0, rgba(255, 196, 107, 0.3), transparent), #2f1d13;
+}
+
+.farm-shelves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 20px;
+}
+
+.farm-shelves section {
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+.farm-shelves [data-farm-barn-sacks] {
+  flex: 2 1 420px;
+}
+
+.farm-shelves [data-farm-barn-things] {
+  flex: 1 1 220px;
+}
+
+.farm-window-scroll .farm-shelf-name {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+
+.farm-shelf-name::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 4px;
+  background: var(--kind);
+  box-shadow: 0 0 0 2px var(--farm-trim);
+}
+
+/* The boards are the list's background, one for each row, so they go all the way across */
+.farm-boards {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  grid-auto-rows: var(--farm-row);
+  background: linear-gradient(transparent calc(100% - 12px), #d3a871 0 calc(100% - 9px), #a5754b 0 calc(100% - 2px), rgba(0, 0, 0, 0.5) 0) 0 0 / 100% var(--farm-row);
+  list-style: none;
+}
+
+.farm-boards li {
+  padding: 0 5px 12px;
+  display: grid;
+  align-items: end;
+}
+
+/* An empty barn: only the shelves */
+.farm-boards.is-bare {
+  height: calc(2 * var(--farm-row));
+}
+
+.farm-barn .farm-barn-empty {
+  max-width: none;
+  margin: 12px 0 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+.farm-crate {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--farm-ink);
+  font: inherit;
+  text-align: center;
+  cursor: var(--farm-point);
+}
+
+.farm-crate .farm-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto -14px;
+  transition: transform 0.15s;
+}
+
+.farm-crate:is(:hover, [aria-pressed="true"]) .farm-icon {
+  transform: translateY(-5px);
+}
+
+/* The front of the crate: a board between two posts */
+.farm-crate-front {
+  height: 56px;
+  padding: 0 10px;
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, #9b6a3e 7px, transparent 0 calc(100% - 7px), #9b6a3e 0),
+    linear-gradient(#e6c594 3px, transparent 0 calc(100% - 4px), #a5754b 0),
+    #d3a871;
+}
+
+.farm-crate:hover .farm-crate-front {
+  background-color: #e0b884;
+}
+
+.farm-crate[aria-pressed="true"] .farm-crate-front {
+  background-color: var(--farm-trim);
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.farm-crate-name {
+  max-height: 2.2em; /* two lines */
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.farm-crate-count {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The floor */
+.farm-barn .farm-window-foot {
+  min-height: 84px;
+  box-sizing: border-box;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  border-top: 6px solid var(--farm-trim);
+  background: linear-gradient(rgba(0, 0, 0, 0.3), transparent 12px), #5b3d28;
+}
+
+.farm-barn-icon,
+.farm-barn-icon .farm-icon {
+  width: 56px;
+  height: 56px;
+}
+
+.farm-barn-about {
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.farm-barn-about .farm-barn-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.farm-barn-hint {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  text-align: center;
+}
+
+.farm-throws {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.farm-throws button {
+  min-width: 52px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--farm-trim);
+  box-shadow: 0 3px #a98f74;
+  color: var(--farm-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: var(--farm-point);
+}
+
+.farm-throws button:hover:enabled {
+  background: #fff;
+}
+
+.farm-throws button:active:enabled {
+  box-shadow: 0 1px #a98f74;
+  transform: translateY(2px);
+}
+
+.farm-throws button:disabled {
+  background: rgba(240, 228, 212, 0.18);
+  box-shadow: none;
+  color: rgba(255, 244, 224, 0.6);
+  cursor: not-allowed;
+}
+
 /* The other popups. The padding is on the inside, so a click on the dialog itself is always outside it, which closes it. */
 .games-dialog.farm-popup {
   width: min(640px, calc(100vw - 32px));
@@ -3400,6 +4070,32 @@ button.farm-bay:hover {
     --size: 44px;
   }
 
+  .farm-dome::before,
+  .farm-gable::after {
+    display: none;
+  }
+
+  .farm-gauge {
+    padding-bottom: 8px;
+  }
+
+  .farm-silo .farm-window-foot {
+    padding-block: 6px 8px;
+  }
+
+  .farm-silo .casino-btn-primary {
+    min-height: 40px;
+    padding-block: 4px;
+  }
+
+  .farm-beam {
+    padding-block: 4px 8px;
+  }
+
+  .farm-barn .farm-window-foot {
+    min-height: 68px;
+  }
+
   .farm-window-head {
     padding: 14px 16px 4px 24px;
   }
@@ -3577,6 +4273,81 @@ button.farm-bay:hover {
     padding: 8px 10px 4px;
     gap: 8px;
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-window-head .farm-silo-count {
+    margin-right: 6px;
+    grid-area: 2 / 2;
+  }
+
+  /* Only the window, and narrow */
+  .farm-silo-room {
+    padding-left: 10px;
+  }
+
+  .farm-gauge {
+    grid-template-columns: 40px;
+  }
+
+  .farm-gauge-marks {
+    display: none;
+  }
+
+  .farm-gauge-glass {
+    border-width: 5px;
+    border-radius: 14px;
+  }
+
+  .farm-layer .farm-icon {
+    width: 28px;
+    height: 28px;
+    padding: 2px;
+  }
+
+  .farm-silo-room .farm-window-scroll {
+    padding: 4px 10px 16px;
+  }
+
+  .farm-plate {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    padding-right: 8px;
+  }
+
+  .farm-plate .farm-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .farm-trader {
+    padding-inline: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-trader > .farm-icon {
+    display: none;
+  }
+
+  .farm-beam {
+    margin: 0 4px;
+    padding-inline: 12px;
+  }
+
+  .farm-barn .farm-window-scroll {
+    margin: 0 8px;
+    padding: 14px 8px 16px;
+    border-width: 0 5px;
+  }
+
+  .farm-barn .farm-window-foot {
+    min-height: 150px; /* so nothing moves when a crate is chosen */
+  }
+
+  .farm-throws {
+    grid-column: 1 / -1;
+  }
+
+  .farm-throws button {
+    flex: 1;
   }
 
   .farm-screen {
