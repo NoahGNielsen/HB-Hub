@@ -144,7 +144,10 @@
     const TRUCK = { speed: 0.005, pull: 0.000004, stop: SILO_ROW + 0.36, stay: 1500 }; // tiles a ms at most, how fast it gets there (and brakes), the row it stops at with its bed under the spout, and the ms it stays there at least
     const STATION_ROOM = 3.6 * TILE_W / 2; // how far past the patch's right corner the loading station goes, in world pixels
     const TRUCK_BOX = { left: -80, top: -82, width: 160, height: 136 }; // what the truck's picture covers around its middle
-    const STATION_BOX = { left: -116, top: -152, width: 180, height: 204 }; // and the front of the loading station's, with the pipe from the silo
+    const STATION_BOX = { left: -80, top: -200, width: 144, height: 236 }; // and the front of the loading station's, with the pipe from its lift
+    // The loading station: how far its legs are from its middle (in columns and rows), how high up its deck, the top of its bin
+    // and the top of the bin's roof are, half the bin's width, how high its lift is and how many columns that's from the middle
+    const STATION = { legs: [0.6, 0.44], deck: 82, bin: 118, roof: 137, wide: 31, lift: 148, liftAt: -1.18 };
     const BARN_ROW = -0.9; // the row the barn's front is in, from the patch's last one
     const BARNS = [ // the barn before and after the Bigger Barn: the column its side along the fence is in, its size in tiles, how high its walls, its roof over them and its door are, and where the windows are along its side
         { side: -1.45, wide: 1.15, long: 1.2, high: 34, roof: 26, door: 24, windows: [[0.35, 0.65]] },
@@ -447,15 +450,9 @@
         ctx.restore();
     }
 
-    /**
-     * A giant sprinkler around 0, 0, the middle of its 2x2, without what moves (see drawGiantSprinkler()): built like the
-     * android, with a white shell on two legs and the pipe between them, a dark panel with lights, and a glass tank for the water.
-     */
-    function paintRig(ctx) {
-        const p = pen(ctx);
-        const [bottom, top] = RIG.glass;
-        const { wide } = RIG;
-        /** The wall of something round standing at 0, 0, from one height to another, half as wide as that at each. */
+    /** The round shapes the giant sprinkler and the loading station are made of, standing at 0, 0. */
+    function roundPen(p) {
+        /** The wall of something round, from one height to another, half as wide as that at each: [height, half its width]. */
         const wall = (colour, [low, lowWide], [high, highWide], from = 0, to = Math.PI) => {
             const ring = (up, half) => Array.from({ length: 17 }, (_, n) => {
                 const angle = from + (to - from) * n / 16;
@@ -463,11 +460,26 @@
             });
             p.shape(colour, ...ring(low, lowWide), ...ring(high, highWide).reverse());
         };
-        const drum = (low, high, [face, shade, lid]) => {
-            wall(face, low, high);
-            wall(shade, low, high, 0, 1.05);
-            p.blob(0, -high[0], high[1], high[1] * 0.5, lid);
+        return {
+            wall,
+            /** The same with its shaded side and a lid. */
+            drum(low, high, [face, shade, lid]) {
+                wall(face, low, high);
+                wall(shade, low, high, 0, 1.05);
+                p.blob(0, -high[0], high[1], high[1] * 0.5, lid);
+            },
         };
+    }
+
+    /**
+     * A giant sprinkler around 0, 0, the middle of its 2x2, without what moves (see drawGiantSprinkler()): built like the
+     * android, with a white shell on two legs and the pipe between them, a dark panel with lights, and a glass tank for the water.
+     */
+    function paintRig(ctx) {
+        const p = pen(ctx);
+        const { wall, drum } = roundPen(p);
+        const [bottom, top] = RIG.glass;
+        const { wide } = RIG;
         const white = [COLOURS.android, COLOURS.androidShade, COLOURS.android];
         const orange = [COLOURS.light, COLOURS.cabDark, COLOURS.eye];
         const leg = ([hipX, hipY], [kneeX, kneeY], [footX, footY]) => {
@@ -561,22 +573,85 @@
         }
     }
 
+    /** One of the loading station's four legs, standing at x, y: white as the android, on a steel foot and with an orange joint. */
+    function paintStationLeg(b, [x, y]) {
+        const { deck } = STATION;
+        b.blob(x, y + 1.5, 9, 4.5, COLOURS.metalDark);
+        b.blob(x, y, 7.5, 3.7, COLOURS.metal);
+        b.box(COLOURS.androidShade, x - 4, y - deck, 8, deck + 1, 2);
+        b.box(COLOURS.android, x - 4, y - deck, 4.5, deck, 2);
+        b.box(COLOURS.cabDark, x - 5, y - 21, 10, 8, 2.5);
+        b.box(COLOURS.light, x - 5, y - 21, 6, 8, 2.5);
+    }
+
     /**
-     * What's in front of a truck in the loading station, or over it, with the middle of the station at 0, 0: the spout, the two
-     * front posts, the roof with its hopper, and the pipe that comes from the top of the silo beside it.
+     * The loading station's lift, with the middle of the station at 0, 0: its foot with the chute from the silo, the shaft with
+     * its bands, and the motor on top. It's behind the truck, as the station's back legs are.
      */
-    function paintStation(ctx) {
+    function paintLift(ctx) {
         const b = pen(ctx);
         const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
-        const none = [COLOURS.metal, COLOURS.metal, COLOURS.metalDark];
-        paintBlock(b, [-0.09, 0.09], [-0.09, 0.09], [38, 60], none);
-        for (const row of [-0.42, 0.42]) paintBlock(b, [0.56, 0.64], [row - 0.04, row + 0.04], [0, 58], none);
-        paintBlock(b, [-0.72, 0.72], [-0.52, 0.52], [57, 64], [COLOURS.roofLight, COLOURS.light, COLOURS.cabDark]);
-        paintBlock(b, [-0.3, 0.3], [-0.26, 0.26], [64, 84], none);
-        b.shape(COLOURS.visor, at(-0.24, -0.2, 84), at(0.24, -0.2, 84), at(0.24, 0.2, 84), at(-0.24, 0.2, 84));
-        const pipe = [at(ROAD_TO_SILO, 0, 84), at(-0.1, 0, 98), at(0, 0, 96), at(0, 0, 84)];
-        b.line(COLOURS.metalDark, 8, ...pipe);
-        b.line(COLOURS.metal, 4.5, ...pipe);
+        const { lift, liftAt } = STATION;
+        const block = (by, low, high, colours) => paintBlock(b, [liftAt - by, liftAt + by], [-by, by], [low, high], colours);
+        const orange = [COLOURS.eye, COLOURS.light, COLOURS.cabDark];
+        const steel = [COLOURS.metal, COLOURS.metal, COLOURS.metalDark];
+        b.line(COLOURS.metalDark, 11, at(ROAD_TO_SILO + 0.3, 0.12, 22), at(liftAt, 0, 11));
+        b.line(COLOURS.metal, 6.5, at(ROAD_TO_SILO + 0.3, 0.12, 23), at(liftAt, 0, 12));
+        block(0.2, 0, 16, [COLOURS.roofLight, COLOURS.metalDark, COLOURS.roof]);
+        block(0.12, 16, lift, [COLOURS.android, COLOURS.android, COLOURS.androidShade]);
+        for (const up of [46, 78, 110]) block(0.13, up, up + 3, steel);
+        block(0.19, lift, lift + 15, orange);
+        block(0.12, lift + 15, lift + 19, steel);
+    }
+
+    /**
+     * What's in front of a truck in the loading station, or over it, with the middle of the station at 0, 0. It's a small grain
+     * elevator, as on real farms, built like the android: a white bin on four legs with a funnel over the truck's bed, and
+     * between it and the silo a tall lift (paintLift()) that brings the crops up and drops them into the bin through a pipe. The
+     * lamps on the edge of its deck are red while a truck stands there (isBusy), and green when there's room for one.
+     */
+    function paintStation(ctx, isBusy) {
+        const b = pen(ctx);
+        const { wall, drum } = roundPen(b);
+        const at = (col, row, up) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
+        const { legs: [aside, along], deck, bin, wide, roof, lift, liftAt } = STATION;
+        const around = (middle, by) => [middle - by, middle + by];
+
+        // The funnel, with a rubber end over the bed
+        drum([42, 8], [52, 8], [COLOURS.visor, COLOURS.visor, COLOURS.visor]);
+        wall(COLOURS.metal, [54, 10], [deck, wide]);
+        wall(COLOURS.metalDark, [54, 10], [deck, wide], 0, 1.05);
+        wall(COLOURS.light, [51, 10.5], [56, 11.5]);
+        wall(COLOURS.cabDark, [51, 10.5], [56, 11.5], 0, 1.05);
+
+        // The deck on its two front legs, and the lamps
+        for (const row of [-along, along]) paintStationLeg(b, at(aside, row, 0));
+        paintBlock(b, around(0, aside + 0.08), around(0, along + 0.08), [deck, deck + 7], [COLOURS.roofLight, COLOURS.light, COLOURS.cabDark]);
+        const edge = along + 0.08;
+        b.shape(COLOURS.visor, at(-0.24, edge, deck - 5), at(0.24, edge, deck - 5), at(0.24, edge, deck + 9), at(-0.24, edge, deck + 9));
+        for (const [col, colour] of [[-0.11, isBusy ? COLOURS.number : COLOURS.metalDark], [0.11, isBusy ? COLOURS.metalDark : COLOURS.leaf]]) b.blob(...at(col, edge, deck + 2), 3.4, 4, colour);
+
+        // The bin, with an ear of wheat on it, and its roof
+        const floor = deck + 7;
+        drum([floor, wide], [bin, wide], [COLOURS.android, COLOURS.androidShade, COLOURS.android]);
+        wall(COLOURS.light, [bin - 6, wide + 0.5], [bin, wide + 0.5]);
+        wall(COLOURS.cabDark, [bin - 6, wide + 0.5], [bin, wide + 0.5], 0, 1.05);
+        const ear = [-9, 11 - floor]; // where its stalk starts
+        b.line(COLOURS.strawDark, 1.8, ear, [ear[0], ear[1] - 21]);
+        for (let n = 0; n < 3; n++) {
+            for (const side of [-1, 1]) b.leaf(ear[0], ear[1] - 5 - n * 5, 8, 2.8, side * 0.7, side < 0 ? FRUIT.wheat[0] : FRUIT.wheat[1]);
+        }
+        b.leaf(ear[0], ear[1] - 19, 7, 2.8, 0, FRUIT.wheat[0]);
+        const eaves = [bin, wide + 3];
+        b.blob(0, -bin, eaves[1], eaves[1] * 0.5, COLOURS.roofLight);
+        wall(COLOURS.roofLight, eaves, [roof, 7]);
+        wall(COLOURS.roof, eaves, [roof, 7], -0.5, 1.05);
+        b.blob(0, -roof, 7, 3.5, COLOURS.metal);
+
+        // The pipe from the top of the lift to the middle of the roof
+        const pipe = [at(liftAt + 0.16, 0, lift + 7), at(-0.12, 0, roof + 9), at(0, 0, roof)];
+        b.line(COLOURS.metalDark, 9, ...pipe);
+        b.line(COLOURS.metal, 5, ...pipe);
     }
 
     /**
@@ -1022,8 +1097,8 @@
 
         /**
          * The road: past the patch's right side and the silos, straight on out of the picture both ways, with ruts from the
-         * wheels, and the concrete the loading station and the first silo stand on. The station's two back posts are here too,
-         * as the truck is always in front of them. The rest of it is over the truck (drawStation()).
+         * wheels, and the concrete the loading station and the first silo stand on. What's behind a truck in the station
+         * is in drawStationBack(), and the rest of it is over the truck (drawStation()).
          */
         function drawRoad(cols, rows) {
             const middle = cols + ROAD.aside;
@@ -1039,12 +1114,22 @@
             };
             slab(COLOURS.concreteEdge, 0.04, 2);
             slab(COLOURS.concrete, 0, 0);
-            for (const side of [-0.4, 0.4]) g.line(COLOURS.golden, 2, corner(middle + side, SILO_ROW - 0.6), corner(middle + side, SILO_ROW + 0.6)); // where to park
-            for (const row of [-0.42, 0.42]) {
-                const [x, y] = corner(middle - 0.6, SILO_ROW + row);
-                g.box(COLOURS.metalDark, x - 2.6, y - 58, 5.2, 59, 1.5);
-                g.box(COLOURS.metal, x - 2.6, y - 58, 2.8, 58, 1.5);
-            }
+            // The scale the truck is weighed on, with yellow lines to park between
+            const plate = (colour, wide, long) => g.shape(colour, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([col, row]) => corner(middle + col * wide, SILO_ROW + row * long)));
+            plate(COLOURS.golden, 0.45, 0.63);
+            plate(COLOURS.metalDark, 0.42, 0.6);
+            for (const side of [-0.29, 0.29]) g.line(COLOURS.metal, 6, corner(middle + side, SILO_ROW - 0.52), corner(middle + side, SILO_ROW + 0.52));
+        }
+
+        /** What's behind a truck in the loading station: its lift, beside the first silo, and its two back legs. */
+        function drawStationBack(cols) {
+            const middle = cols + ROAD.aside;
+            const [aside, along] = STATION.legs;
+            ground.save();
+            ground.translate(...place(middle, SILO_ROW));
+            paintLift(ground);
+            ground.restore();
+            for (const row of [-along, along]) paintStationLeg(g, corner(middle - aside, SILO_ROW + row));
         }
 
         function drawFence(cols, rows) {
@@ -1144,12 +1229,13 @@
             drawTree(0.3, -3, 1.15);
             if (!R.has(s, 'lab')) drawTree(-1.9, -1.8, 0.9); // the lab is built where it stood
             drawLab(s);
-            drawTree(cols - 0.7, -4.2, 1); // behind the silos, on the far side of the road
+            drawTree(cols - 0.9, -5, 1); // behind the silos and the loading station, on the far side of the road
             drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
             drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawCharger(s.chargers[n], at));
             drawRoad(cols, rows);
             silosOf(s).reverse().forEach(drawSilo); // the newest is furthest back
+            drawStationBack(cols);
             drawFence(cols, rows);
             drawSides(cols, rows);
             soil.forEach((kind, i) => { if (kind) drawSoil(i, kind); });
@@ -2169,7 +2255,8 @@
                 const bounce = isDriving ? Math.abs(Math.sin(now / 70)) * 1.2 * truck.speed / TRUCK.speed : 0;
                 copyPicture(ctx, lens, pictureOf('truck', TRUCK_BOX, paintTruck), TRUCK_BOX, x, y - bounce);
             }
-            copyPicture(ctx, lens, pictureOf('station', STATION_BOX, paintStation), STATION_BOX, ...place(R.size(s)[0] + ROAD.aside, SILO_ROW));
+            const isBusy = truck !== null && truck.at !== null && truck.speed === 0;
+            copyPicture(ctx, lens, pictureOf(`station ${isBusy}`, STATION_BOX, (brush) => paintStation(brush, isBusy)), STATION_BOX, ...place(R.size(s)[0] + ROAD.aside, SILO_ROW));
         }
 
         /**
@@ -2187,7 +2274,11 @@
             const around = (middle, by) => [middle - by, middle + by];
             const road = cols + ROAD.aside;
             if (R.has(s, 'truck')) {
-                if (isOnBlock(point, around(road, 0.74), around(SILO_ROW, 0.66), 64) || isOnBlock(point, around(road, 0.3), around(SILO_ROW, 0.26), 84)) return 'station'; // with the hopper on its roof
+                const { legs: [aside, along], deck, roof: top, lift, liftAt } = STATION;
+                const isOnStation = isOnBlock(point, around(road, aside + 0.1), around(SILO_ROW, along + 0.1), deck + 7)
+                    || isOnBlock(point, around(road, 0.34), around(SILO_ROW, 0.34), top) // the bin
+                    || isOnBlock(point, around(road + liftAt, 0.19), around(SILO_ROW, 0.19), lift + 19);
+                if (isOnStation) return 'station';
                 if (truck && truck.at !== null && isOnBlock(point, around(road, 0.33), around(truck.at, 1), 42)) return 'station';
             }
             const { side, wide, long, high, roof } = barnOf(s);
