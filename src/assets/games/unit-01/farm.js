@@ -26,7 +26,7 @@
 //
 // What the player is told goes in three places: the line over the tools (data-farm-note) says what just happened, what's on
 // a tile and what to do next (see "Tips"), the site's .toast at the top of the farm what's worth more than that (a golden crop, a
-// new crop or drone, welcome back and what the drones did meanwhile), and the line on the picture (data-farm-status) only that the loading or saving has trouble.
+// new crop or drone, a finished task, welcome back and what the drones did meanwhile), and the line on the picture (data-farm-status) only that the loading or saving has trouble.
 (() => {
     const root = document.querySelector('[data-farm]');
     if (!root) return;
@@ -263,6 +263,7 @@
         price: () => ['Prices ×2', `A golden crop! Everything sells for twice as much for ${duration(CONFIG.goldenPriceMs)}.`],
     };
 
+    /** Harvests that tile, and shows what it gave. */
     function harvest(tile) {
         const result = act('h', tile);
         if (!result) return;
@@ -272,10 +273,10 @@
             scene.burst(tile, 'gold');
             toast(long);
         } else if (result.giant) { // all nine of it
-            scene.float(result.tiles[4], `Giant! +${result.count}`, true);
+            scene.float(result.tiles[4], `Giant! +${result.count}`, true, result.coins);
             for (const n of result.tiles) scene.burst(n, 'fruit', result.crop);
         } else {
-            scene.float(tile, `+${result.count}`);
+            scene.float(tile, `+${result.count}`, false, result.coins); // the coins are the combo's
             scene.burst(tile, 'fruit', result.crop);
         }
         if (result.giant && !settings.seen.includes('giant')) {
@@ -933,6 +934,29 @@
     // a click is never lost because the button was swapped under it
 
     /** Makes the list have one button for each key, in that order. make(key) makes one, update(button, key) fills it in. */
+    // The coins, over the farm and in the popups. They count up or down to what the player has, so a sale or a purchase can be
+    // seen, and are green while they count up. Only what's shown: everything else goes by state.coins
+    const COUNT_MS = 600;
+    const counting = { from: 0, to: null, since: 0, shown: null }; // to is null before the first time, which shows them right away
+
+    /** Goes on counting, every frame. time: the frame's. */
+    function countCoins(time, still) {
+        if (counting.to !== state.coins) {
+            Object.assign(counting, { from: counting.shown ?? state.coins, to: state.coins, since: time });
+            find('coins').parentElement.classList.toggle('is-up', counting.to > counting.from);
+        }
+        const part = still ? 1 : Math.min(1, Math.max(0, time - counting.since) / COUNT_MS);
+        const coins = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - part) ** 3)); // slower at the end
+        if (part === 1) find('coins').parentElement.classList.remove('is-up');
+        if (coins === counting.shown) return;
+        counting.shown = coins;
+        for (const name of ['', 'shop-', 'lab-', 'progress-']) {
+            put(`${name}coins`, number(coins));
+            put(`${name}coins-unit`, coins === 1 ? 'coin' : 'coins');
+        }
+        for (const name of ['silo', 'drones', 'buyout']) put(`${name}-coins`, plural(coins, 'coin'));
+    }
+
     function fillList(list, keys, make, update) {
         const items = new Map([...list.children].map((item) => [item.dataset.key, item]));
         keys.forEach((key, n) => {
@@ -1306,8 +1330,6 @@
 
     /** The coins and how full the barn is, at the top of the Shop and the DNA Lab. */
     function writeWindowHead(name) {
-        put(`${name}-coins`, number(state.coins));
-        put(`${name}-coins-unit`, state.coins === 1 ? 'coin' : 'coins');
         const [count, cap] = [R.barnCount(state), R.barnCap(state)];
         put(`${name}-barn-count`, `${number(count)} / ${number(cap)}`);
         find(`${name}-barn-fill`).style.width = `${Math.min(100, count / cap * 100)}%`;
@@ -2133,7 +2155,6 @@
         const drone = theDrone() ?? state.drones[0];
         const { kind, no } = drone;
         chosenDrone = no;
-        put('drones-coins', plural(state.coins, 'coin'));
         fillList(find('drones'), state.drones.map((one) => `${one.no}:${one.skin}`), (key) => { // painted, it gets a new card with a new picture
             const one = state.drones.find((other) => other.no === parseInt(key, 10));
             return makeButton('farm-fertiliser', droneIcon(one.kind, one.skin), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => {
@@ -2460,7 +2481,6 @@
         opener.hidden = !isOpen;
         if (!find('buyout').closest('dialog').open || !isOpen) return;
         const price = R.buyoutCost(state);
-        put('buyout-coins', plural(state.coins, 'coin'));
         fillList(find('buyout'), CONFIG.farms.map((farm, n) => String(n)), makeBuyoutRow, (row, key) => {
             const n = Number(key);
             const { name } = CONFIG.farms[n];
@@ -2493,7 +2513,6 @@
         const cap = R.siloCap(state);
         const count = R.siloCount(state);
         for (const name of ['silo-count', 'silo-popup-count']) put(name, `${number(count)} / ${number(cap)}`);
-        put('silo-coins', plural(state.coins, 'coin'));
         find('silo-fill').style.width = `${Math.min(100, count / cap * 100)}%`;
         find('silo-fill').classList.toggle('is-full', count >= cap);
         renderAutoSell(now);
@@ -2750,14 +2769,16 @@
     // Unlock: the tree, with a part for each chapter, which opens at the one that's chosen in it. Each thing is a button (data-thing)
     // that only chooses it: what it does, what it costs and the button that unlocks it are at the bottom all the time. The lines from each
     // thing to the ones it opens are drawn behind them (drawBranches()), but not on a small screen, where the things in a chapter are
-    // just after each other (farm.css). The goal over the farm is the first task that isn't done
+    // just after each other (farm.css). The goal over the farm is the first task that isn't done. A finished task gets a toast, and
+    // starting the next chapter pays the reward and opens a popup of its own (data-farm-popup="chapter-done", nextChapter())
 
     const tree = find('tree');
     const branches = find('branches');
     const progressPopup = tree.closest('dialog');
+    const NO_MORE_CHAPTERS = 'There are no more chapters so far. Keep growing: the farm can still get bigger.';
     let chosenThing = null; // its id in TREE, or null until the tree is shown, which then chooses one
     let treeWidth = 0; // 0 while it isn't shown
-    let doneBefore = null; // whether the chapter was done the last time it was drawn, to tell when it is
+    let doneBefore = null; // {chapter: its number, tasks: the ones that were done the last time it was drawn, isDone: whether all were}, to tell when one is
 
     const showProgressTab = makeTabs('progress', (name) => {
         find('progress-foot').hidden = name !== 'unlock';
@@ -2814,16 +2835,53 @@
         render();
     }
 
-    /** Starts the next chapter, and shows it. */
+    /** Starts the next chapter, and shows the popup about it: the reward, what comes now and what can be unlocked. */
     function nextChapter() {
-        if (act('chapter')) {
+        const result = act('chapter');
+        if (result) {
             const next = CHAPTERS[state.chapter - 1];
-            say(next ? `Chapter ${state.chapter}: ${next.name}.` : 'That was the last chapter so far. Well done!');
-            openProgress();
-            find('chapter-name').focus({ preventScroll: true }); // the button is gone or can't be pressed any more, and this is what's new
+            put('done-title', `Chapter ${state.chapter - 1} is done!`);
+            put('done-reward', `+${plural(result.coins, 'coin')}`);
+            put('done-number', next ? `Chapter ${state.chapter} of ${CHAPTERS.length}` : 'Every chapter is done');
+            put('done-name', next ? next.name : 'You made it all the way');
+            put('done-text', next ? next.text : NO_MORE_CHAPTERS);
+            const opened = Object.keys(TREE).filter((id) => TREE[id].chapter === state.chapter);
+            find('done-opened').hidden = opened.length === 0;
+            find('done-things').replaceChildren(...opened.map((id, n) => {
+                const { name, icon: picture } = aboutThing(id);
+                const thing = makeButton('farm-thing', icon(picture), ['farm-thing-name', 'farm-thing-state'], () => leaveDone(id));
+                write(thing, { 'farm-thing-name': name, 'farm-thing-state': plural(R.unlockCost(state, id) ?? 0, 'coin') });
+                thing.classList.toggle('is-ready', R.cantUnlock(state, id) === null);
+                const item = document.createElement('li');
+                item.style.setProperty('--n', n); // they come one after the other (farm.css)
+                item.append(thing);
+                return item;
+            }));
+            put('done-go', next ? 'See what you can unlock' : 'Back to the farm');
+            // The toast that said to go on isn't needed any more, whether it's shown now or waits for another one
+            const isOver = (text) => text.startsWith(`Chapter ${state.chapter - 1} is done!`);
+            for (let n = toasts.length - 1; n > 0; n--) if (isOver(toasts[n])) toasts.splice(n, 1);
+            if (toasts.length && isOver(toasts[0])) find('clear').querySelector('.toast')?.click();
+            progressPopup.close();
+            donePopup.showModal();
         }
         render();
     }
+
+    const donePopup = find('done-title').closest('dialog');
+
+    /** Closes the popup about a finished chapter, and goes on to that thing in the tree when there is one. */
+    function leaveDone(id) {
+        donePopup.close();
+        if (id) openProgress(id);
+    }
+
+    // The first thing there that can be unlocked with the coins the player has now, or else the cheapest
+    find('done-go').addEventListener('click', () => {
+        const [first] = Object.keys(TREE).filter((id) => TREE[id].chapter === state.chapter && !R.isReached(state, id))
+            .sort((one, other) => (R.cantUnlock(state, one) !== null) - (R.cantUnlock(state, other) !== null) || R.unlockCost(state, one) - R.unlockCost(state, other));
+        leaveDone(first);
+    });
 
     /** One thing in the tree. Its place there is its column and row in the config, which small screens don't use. */
     function makeThing(id) {
@@ -2892,18 +2950,29 @@
     function renderProgress() {
         const chapter = CHAPTERS[state.chapter - 1];
         const isDone = R.isChapterDone(state);
-        if (isDone && doneBefore === false) toast(`Chapter ${state.chapter} is done! Start the next one under Progress.`);
-        doneBefore = isDone;
-        const doneTasks = chapter ? chapter.tasks.filter((task) => R.taskCount(state, task) >= task.count).length : 1;
+        const finished = chapter ? chapter.tasks.filter((task) => R.taskCount(state, task) >= task.count) : [];
+        if (doneBefore?.chapter !== state.chapter) { // the first time, or a new chapter: what's done already isn't news
+            doneBefore = { chapter: state.chapter, tasks: new Set(finished), isDone };
+        } else if (isDone && !doneBefore.isDone) {
+            doneBefore.isDone = true;
+            toast(`Chapter ${state.chapter} is done! Press Go on to get ${plural(chapter.reward, 'coin')} and see what comes next.`);
+        } else if (!isDone) {
+            for (const task of finished) {
+                if (doneBefore.tasks.has(task)) continue;
+                doneBefore.tasks.add(task);
+                toast(`Task done: ${lower(task.text)}. That's ${finished.length} of ${chapter.tasks.length} in this chapter.`);
+            }
+        }
+        const doneTasks = chapter ? finished.length : 1;
         put('progress-count', chapter ? `Chapter ${state.chapter}` : 'All chapters');
         find('progress-fill').style.width = `${doneTasks / (chapter?.tasks.length ?? 1) * 100}%`;
         if (!progressPopup.open) return;
 
-        put('progress-coins', number(state.coins));
-        put('progress-coins-unit', state.coins === 1 ? 'coin' : 'coins');
         put('chapter-number', chapter ? `Chapter ${state.chapter} of ${CHAPTERS.length}` : 'Every chapter is done');
         put('chapter-name', chapter ? chapter.name : 'You made it all the way');
-        put('chapter-text', chapter ? chapter.text : 'There are no more chapters so far. Keep growing: the farm can still get bigger.');
+        put('chapter-text', chapter ? chapter.text : NO_MORE_CHAPTERS);
+        find('chapter-reward').hidden = !chapter;
+        put('chapter-reward', chapter ? `Reward: ${plural(chapter.reward, 'coin')}` : '');
         fillList(find('tasks'), (chapter?.tasks ?? []).map((task, n) => String(n)), () => {
             const row = make('div', '', 'farm-task');
             const bar = make('div', '', 'farm-bar');
@@ -3001,7 +3070,7 @@
             if (!id) return { text: 'You have reached every goal so far', percent: 100, button: 'Buy', isOff: true, does: () => {} };
             return saveUp(id, R.cost(state, id), () => (TREE[id] ? unlock(id) : buy(id)));
         }
-        if (R.isChapterDone(state)) return { text: `Chapter ${state.chapter} is done!`, percent: 100, button: 'Go on', isOff: false, does: nextChapter };
+        if (R.isChapterDone(state)) return { text: `Chapter ${state.chapter} is done! Reward: ${plural(CHAPTERS[state.chapter - 1].reward, 'coin')}`, percent: 100, button: 'Go on', isOff: false, does: nextChapter };
         const task = chapter.tasks.find((one) => R.taskCount(state, one) < one.count);
         if (task.what === 'bought' && (!TREE[task.id] || R.isReached(state, task.id))) return saveUp(task.id, R.cost(state, task.id), () => buy(task.id));
         const count = R.taskCount(state, task);
@@ -3114,9 +3183,13 @@
                 'Weeds have come up. Choose the Weeder: they drink the crop\'s water and take half its harvest.');
         }
         if (isNew && state.harvests === 0) return firstStep();
+        if (!isNew && R.isChapterDone(state)) return chapterStep(); // someone new may have a sprinkler to put down first: newStep()
         if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2] };
         return isNew ? newStep() : { text: '' };
     }
+
+    /** To the next chapter, which there's a ring around the button for. */
+    const chapterStep = () => ({ text: `Chapter ${state.chapter} is done. Go on to the next one, which opens new things to unlock.`, press: 'goal' });
 
     /** Something to do on a tile with that tool, or to choose the tool first. */
     const withTool = (name, tile, text, choose) => (tool === name ? { text, tile } : { text: choose, press: name });
@@ -3159,7 +3232,7 @@
     function newStep() {
         const now = clock();
         if (R.spare(state, 'sprinkler') > 0) return { text: 'You have a sprinkler. Choose it under Build to put it down.', press: 'build-sprinkler' };
-        if (R.isChapterDone(state)) return { text: `Chapter ${state.chapter} is done. Go on to the next one, which opens new things to unlock.`, press: 'goal' };
+        if (R.isChapterDone(state)) return chapterStep();
         const next = nextWish();
         const missing = next.price - state.coins;
         if (missing <= 0) return next;
@@ -3228,8 +3301,6 @@
         const now = clock();
         if (!seedOf(seed)) seed = 'wheat'; // its strain was thrown out
         if (brushes.planCrop !== null && !seedOf(brushes.planCrop)) brushes.planCrop = 'wheat';
-        put('coins', number(state.coins));
-        put('coins-unit', state.coins === 1 ? 'coin' : 'coins');
         const combo = state.combo.until > now ? R.comboPercent(state) : 0;
         put('buffs', [
             combo ? `Combo +${combo}%` : '',
@@ -3547,6 +3618,7 @@
         watchLab();
         watchPurges();
         const still = hbHubEffects.reducedMotion.matches;
+        countCoins(time, still);
         if (scene.isWalking()) {
             isDirty = true;
             // Holding down and walking goes on to the tiles that come under the finger or close enough

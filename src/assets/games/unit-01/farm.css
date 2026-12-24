@@ -161,6 +161,11 @@
   color: var(--accent);
 }
 
+/* While they count up (countCoins() in farm.js) */
+.farm-coins.is-up [data-farm-coins] {
+  color: var(--farm-growth);
+}
+
 .farm-quick-sell {
   min-height: 44px;
   padding: 4px 14px;
@@ -2300,7 +2305,7 @@ button.farm-bay:hover {
   align-self: end;
 }
 
-/* What's under the tabs' own part, out of what scrolls. Only Progress has it */
+/* What's under the tabs' own part, out of what scrolls. Only Progress and a finished chapter have it */
 .farm-window-foot {
   padding: 12px 24px;
   display: grid;
@@ -2336,7 +2341,10 @@ button.farm-bay:hover {
 .farm-chapter h3 {
   margin: 0 0 4px;
   font-size: 1.35rem;
-  outline: none; /* it only has the focus so it's read out when a chapter starts */
+}
+
+.farm-chapter .farm-chapter-reward {
+  font-weight: 700;
 }
 
 .farm-tasks {
@@ -2518,6 +2526,61 @@ button.farm-bay:hover {
 .farm-thing[aria-pressed="true"] .farm-icon {
   background: color-mix(in srgb, var(--accent) 25%, var(--secondary));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 80%, transparent);
+}
+
+/* A finished chapter: smaller than the other windows and in the middle. The reward pops out, and then the new things come one after
+   the other */
+.farm-done {
+  width: min(640px, calc(100vw - 48px));
+  min-height: 0;
+  margin: auto;
+}
+
+.farm-window-scroll .farm-done-reward {
+  margin: 0 0 16px;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--farm-growth);
+  font-variant-numeric: tabular-nums;
+  transform-origin: left;
+  animation: farm-done-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.farm-done .farm-chapter {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.farm-done .farm-chapter p:last-child {
+  margin-bottom: 0;
+}
+
+.farm-done-things {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 14px 4px;
+  list-style: none;
+}
+
+.farm-done-things li {
+  animation: farm-done-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) calc(0.35s + var(--n) * 0.07s) backwards;
+}
+
+.farm-done .casino-btn {
+  justify-self: end;
+}
+
+@keyframes farm-done-pop {
+  from { opacity: 0; transform: scale(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-window-scroll .farm-done-reward,
+  .farm-done-things li {
+    animation: none;
+  }
 }
 
 /* The chosen one */

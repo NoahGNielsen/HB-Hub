@@ -2135,12 +2135,14 @@
                 return { coins: -price };
             },
 
-            // ["chapter"]: start the next chapter, once this one's tasks are done
+            // ["chapter"]: start the next chapter, once this one's tasks are done. It pays the finished one's reward
             chapter(s) {
                 if (!isChapterDone(s)) return no('chapterNotDone');
+                const { reward } = CONFIG.chapters[s.chapter - 1];
+                earn(s, reward);
                 s.chapter++;
                 s.milestones[`chapter${s.chapter}`] = s.played;
-                return {};
+                return { coins: reward };
             },
         };
 

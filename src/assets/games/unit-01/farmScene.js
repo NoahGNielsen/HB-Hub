@@ -36,7 +36,7 @@
 //                                  (everything is in drone view, and further with Long Arms in the game drawn last)
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
-//   float(tile, text, isGolden)    a text flying up from a tile
+//   float(tile, text, isGolden, coins)  a text flying up from a tile, with the coins it gave under it when there are any
 //   takeContract(contract)         the player just took that one: its trucks can then be filled even when the silo had all of it,
 //                                  so that it's over before it's drawn
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop) or fertiliser (of that kind)
@@ -846,7 +846,7 @@
         const camera = { x: 0, y: 0, scale: 1 };
         let target = null; // where the camera is gliding to, {x, y, scale}
         const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity }; // goX, goY: see steer(). away: its back is to the camera
-        let floats = []; // {x, y, text, colour, born}, born null until it's drawn the first time
+        let floats = []; // {x, y, text, colour, coins, born}, born null until it's drawn the first time
         let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same
         let drawn = 0;
         let zoomed = { scale: 0, at: 0 }; // when the scale last changed
@@ -2134,9 +2134,9 @@
 
         // ----- What flies up from the tiles
 
-        function float(tile, text, isGolden = false) {
+        function float(tile, text, isGolden = false, coins = 0) {
             const [x, y] = placeOf(tile);
-            floats.push({ x, y: y - 30, text, colour: isGolden ? COLOURS.golden : COLOURS.text, born: null });
+            floats.push({ x, y: y - 30, text, colour: isGolden ? COLOURS.golden : COLOURS.text, coins, born: null });
             if (floats.length > 40) floats.shift();
         }
 
@@ -2156,6 +2156,11 @@
                 ctx.strokeText(one.text, one.x, y);
                 ctx.fillStyle = one.colour;
                 ctx.fillText(one.text, one.x, y);
+                if (!one.coins) continue;
+                const line = `+${one.coins.toLocaleString('en-US')} ${one.coins === 1 ? 'coin' : 'coins'}`;
+                ctx.strokeText(line, one.x, y + size * 1.1);
+                ctx.fillStyle = COLOURS.golden;
+                ctx.fillText(line, one.x, y + size * 1.1);
             }
             ctx.globalAlpha = 1;
         }

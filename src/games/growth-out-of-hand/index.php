@@ -252,8 +252,9 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <div class="farm-chapter">
                             <div>
                                 <p class="farm-chapter-number" data-farm-chapter-number></p>
-                                <h3 tabindex="-1" data-farm-chapter-name></h3>
+                                <h3 data-farm-chapter-name></h3>
                                 <p data-farm-chapter-text></p>
+                                <p class="farm-chapter-reward" data-farm-chapter-reward></p>
                                 <button type="button" class="casino-btn casino-btn-primary" data-farm-chapter-next disabled>Start the next chapter</button>
                             </div>
                             <ul class="farm-tasks" aria-label="Tasks" data-farm-tasks></ul>
@@ -276,6 +277,35 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </div>
                     <p class="farm-progress-text" id="farm-thing-why" aria-live="polite" data-farm-thing-why></p>
                     <button type="button" class="casino-btn casino-btn-primary" aria-describedby="farm-thing-why" data-farm-thing-unlock>Unlock</button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- A finished chapter: its reward, the one that starts now and what can be unlocked in it (nextChapter() in farm.js) -->
+        <dialog class="farm-window farm-progress farm-done" data-farm-popup="chapter-done" aria-labelledby="farm-done-title">
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-done-title" data-farm-done-title></h2>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-window-scroll">
+                    <p class="farm-done-reward" data-farm-done-reward></p>
+                    <div class="farm-chapter">
+                        <div>
+                            <p class="farm-chapter-number" data-farm-done-number></p>
+                            <h3 data-farm-done-name></h3>
+                            <p data-farm-done-text></p>
+                        </div>
+                    </div>
+                    <div data-farm-done-opened>
+                        <h3>New to unlock</h3>
+                        <ul class="farm-done-things" data-farm-done-things></ul>
+                    </div>
+                </div>
+                <div class="farm-window-foot">
+                    <button type="button" class="casino-btn casino-btn-primary" autofocus data-farm-done-go></button>
                 </div>
             </div>
         </dialog>

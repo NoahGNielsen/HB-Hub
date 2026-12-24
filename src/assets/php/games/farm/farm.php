@@ -370,42 +370,44 @@ const HBHUB_FARM_REPUTATION_PAY = 700;
 // hbHubFarmTaskCount()): picked is how many of the crop id have been harvested, by hand or by drones, and bought how many
 // of id from the shop the player has. The rest is of everything: caught (golden crops), drones (bought), jobs (that drones have
 // done), contracts (done), traded (crops the Auto Trader sold), research (gene levels), strains (made) and farms (bought).
+// reward: the coins for finishing the chapter, which the player gets when they start the next one. It's about what the first
+// thing to unlock there costs, so there's something new to get right away.
 // The chapters, tasks and prices are first picks: a sim that plays through it is in docs/plans/farming-game-execution.md.
 const HBHUB_FARM_CHAPTERS = [
-    ['name' => 'A patch of dirt', 'text' => 'A small patch, a bag of wheat and your own two hands. See what grows here.', 'tasks' => [
+    ['name' => 'A patch of dirt', 'text' => 'A small patch, a bag of wheat and your own two hands. See what grows here.', 'reward' => 100, 'tasks' => [
         ['text' => 'Harvest wheat', 'what' => 'picked', 'id' => 'wheat', 'count' => 10],
         ['text' => 'Harvest radishes', 'what' => 'picked', 'id' => 'radish', 'count' => 10],
         ['text' => 'Buy More Land in the Shop', 'what' => 'bought', 'id' => 'land', 'count' => 1],
     ]],
-    ['name' => 'Running water', 'text' => 'Dry soil slows everything down. It is time the water came by itself.', 'tasks' => [
+    ['name' => 'Running water', 'text' => 'Dry soil slows everything down. It is time the water came by itself.', 'reward' => 300, 'tasks' => [
         ['text' => 'Buy a Sprinkler', 'what' => 'bought', 'id' => 'sprinkler', 'count' => 1],
         ['text' => 'Harvest carrots', 'what' => 'picked', 'id' => 'carrot', 'count' => 25],
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 2],
     ]],
-    ['name' => 'Full hands', 'text' => 'The patch is a field now. Better tools let one android keep up with it.', 'tasks' => [
+    ['name' => 'Full hands', 'text' => 'The patch is a field now. Better tools let one android keep up with it.', 'reward' => 1000, 'tasks' => [
         ['text' => 'Harvest potatoes', 'what' => 'picked', 'id' => 'potato', 'count' => 60],
         ['text' => 'Catch golden crops', 'what' => 'caught', 'count' => 2],
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 4],
     ]],
-    ['name' => 'Help from above', 'text' => 'Two hands are not enough any more. The first drones are ready to fly, and the factories have heard of you.', 'tasks' => [
+    ['name' => 'Help from above', 'text' => 'Two hands are not enough any more. The first drones are ready to fly, and the factories have heard of you.', 'reward' => 3000, 'tasks' => [
         ['text' => 'Buy a drone', 'what' => 'drones', 'count' => 1],
         ['text' => 'Let your drones do jobs', 'what' => 'jobs', 'count' => 100],
         ['text' => 'Harvest corn', 'what' => 'picked', 'id' => 'corn', 'count' => 50],
         ['text' => 'Finish a contract', 'what' => 'contracts', 'count' => 1],
     ]],
-    ['name' => 'Machines', 'text' => 'A drone for every job, and someone to sell what they bring in.', 'tasks' => [
+    ['name' => 'Machines', 'text' => 'A drone for every job, and someone to sell what they bring in.', 'reward' => 8000, 'tasks' => [
         ['text' => 'Buy drones', 'what' => 'drones', 'count' => 4],
         ['text' => 'Harvest tomatoes', 'what' => 'picked', 'id' => 'tomato', 'count' => 150],
         ['text' => 'Let the Auto Trader sell crops', 'what' => 'traded', 'count' => 100],
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 6],
     ]],
-    ['name' => 'Better by design', 'text' => 'Why settle for the crops you have? In the DNA Lab you make your own, for better or worse.', 'tasks' => [
+    ['name' => 'Better by design', 'text' => 'Why settle for the crops you have? In the DNA Lab you make your own, for better or worse.', 'reward' => 20000, 'tasks' => [
         ['text' => 'Research gene levels', 'what' => 'research', 'count' => 3],
         ['text' => 'Make a strain in the DNA Lab', 'what' => 'strains', 'count' => 1],
         ['text' => 'Harvest peanuts', 'what' => 'picked', 'id' => 'peanut', 'count' => 300],
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 10],
     ]],
-    ['name' => 'Out of hand', 'text' => 'The neighbours are looking over the fence. Soon it may be your fence.', 'tasks' => [
+    ['name' => 'Out of hand', 'text' => 'The neighbours are looking over the fence. Soon it may be your fence.', 'reward' => 100000, 'tasks' => [
         ['text' => 'Harvest pumpkins', 'what' => 'picked', 'id' => 'pumpkin', 'count' => 500],
         ['text' => 'Buy one of the other farms', 'what' => 'farms', 'count' => 1],
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 14],
@@ -3890,13 +3892,14 @@ function hbHubFarmIsChapterDone(array $state): bool
 
 /**
  * ["chapter"]: start the next chapter, once this one's tasks are done. After the last one, the chapter is one more than
- * there are.
+ * there are. It pays the finished one's reward.
  */
 function hbHubFarmMoveChapter(array &$state): ?string
 {
     if (!hbHubFarmIsChapterDone($state)) {
         return 'chapterNotDone';
     }
+    hbHubFarmEarn($state, HBHUB_FARM_CHAPTERS[$state['chapter'] - 1]['reward']);
     $state['chapter']++;
     $state['milestones']['chapter' . $state['chapter']] = $state['played'];
     return null;
