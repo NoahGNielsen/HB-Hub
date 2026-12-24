@@ -37,6 +37,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <main class="casino games farm" data-farm data-tab="<?= bin2hex(random_bytes(16)) ?>" data-user="<?= (int) $hbHubUser['userId'] ?>"
           data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>" data-rules="<?= hbHubFarmRulesId() ?>">
         <h1 class="games-visually-hidden">Growth out of hand</h1>
+        <!-- On a phone this is all there is: farm.css hides the rest, and farm.js doesn't start the game -->
+        <p class="farm-phone">Please use a computer.</p>
         <!-- The canvas can't be tabbed through, so this takes the keys for it: see "Walking" in farm.js -->
         <div class="farm-view" tabindex="0" role="application" aria-label="Your farm. The arrow keys walk, and Enter uses the chosen tool on the tile you stand on." data-farm-keys data-farm-waits inert>
             <canvas class="farm-canvas" role="img" aria-label="Your farm, seen from above at an angle" data-farm-canvas></canvas>

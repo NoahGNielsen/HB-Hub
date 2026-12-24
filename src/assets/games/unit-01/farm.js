@@ -31,6 +31,15 @@
     const root = document.querySelector('[data-farm]');
     if (!root) return;
 
+    // A phone only gets "Please use a computer" (.farm-phone in farm.css, with the same sizes). It stops before the first
+    // save, which would claim the game for this tab and stop it on the computer. A phone that folds out to a tablet's
+    // size loads the page again, now with the game.
+    const PHONE = matchMedia('(pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 520px)');
+    if (PHONE.matches) {
+        PHONE.addEventListener('change', () => location.reload(), { once: true });
+        return;
+    }
+
     const CONFIG = JSON.parse(root.dataset.config);
     const CROPS = CONFIG.crops;
     const FERTILISERS = CONFIG.fertilisers;

@@ -21,6 +21,29 @@
   display: none !important;
 }
 
+/* A phone, either way round, only gets this instead of the game. The same as PHONE in farm.js, which doesn't start it there */
+.farm-phone {
+  display: none;
+}
+
+@media (pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 520px) {
+  .casino.farm > :not(h1, .farm-phone) {
+    display: none;
+  }
+
+  .farm-phone {
+    height: 100%;
+    margin: 0;
+    padding: 24px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
 /* Nothing to use yet: the farm is loading (farm.js takes inert away) */
 .farm [data-farm-waits][inert] {
   opacity: 0.55;
