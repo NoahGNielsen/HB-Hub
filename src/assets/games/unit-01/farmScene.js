@@ -2241,10 +2241,15 @@
             }
         }
 
+        // The sprinklers are off while it rains, as the rain waters every tile: no water, and the arms stand still where they were
+        // when it started, and turn on from there when it's over. It's only drawn: the rules needn't know, as it's all wet anyway
+        let isRaining = false; // in this frame
+        let rained = 0; // how many ms of rain there have been since the page opened, which the arms are behind
+
         function drawSprinkler(x, y, now, still) {
             if (isDrone()) {
                 fillDiamond(x, y, 0.5, COLOURS.metal);
-                p.blob(x, y, 8, 8, COLOURS.water);
+                p.blob(x, y, 8, 8, isRaining ? COLOURS.metalDark : COLOURS.water);
                 return;
             }
             p.blob(x, y + 2, 17, 8, COLOURS.shadow);
@@ -2252,10 +2257,11 @@
             p.line(COLOURS.metalDark, 3, [x, y - 14], [x, y + 6]);
             p.line(COLOURS.metalDark, 6, [x, y - 8], [x, y - 25]);
             p.line(COLOURS.metal, 3, [x - 1, y - 8], [x - 1, y - 25]);
-            const turn = still ? 0.6 : now / 450 % (Math.PI * 2);
+            const turn = still ? 0.6 : (now - rained) / 450 % (Math.PI * 2);
             const [armX, armY] = [Math.cos(turn) * 12, Math.sin(turn) * 5];
             p.line(COLOURS.metal, 4, [x - armX, y - 27 - armY], [x + armX, y - 27 + armY]);
             p.blob(x, y - 28, 4, 3.4, COLOURS.light);
+            if (isRaining) return;
             ctx.globalAlpha = 0.85;
             for (const end of [0, Math.PI]) {
                 for (let n = 1; n <= 6; n++) { // two arcs of drops, trailing behind the arms
@@ -2267,7 +2273,7 @@
             ctx.globalAlpha = 1;
         }
 
-        const giantTurn = (now, still) => (still ? 0.4 : now / RIG.turnMs % (Math.PI * 2)); // which way a giant sprinkler's first arm points
+        const giantTurn = (now, still) => (still ? 0.4 : (now - rained) / RIG.turnMs % (Math.PI * 2)); // which way a giant sprinkler's first arm points
         const giantArms = (turn) => [0, 1, 2].map((n) => turn + n * Math.PI * 2 / 3); // and all three
 
         /**
@@ -2313,7 +2319,7 @@
          * anywhere from halfway out to as far as it reaches, and trail behind as the arms turn.
          */
         function drawGiantWater(x, y, now, still) {
-            if (isDrone()) return;
+            if (isDrone() || isRaining) return;
             const { arms: up, long, reach, turnMs, fallMs, drops } = RIG;
             /** Where the water that's thrown that far is when it's that part of the way down, and that far to the side. */
             const fall = (angle, land, part, aside) => {
@@ -3457,6 +3463,8 @@
             measure(s);
             walk(now);
             glide(now, still);
+            isRaining = R.weatherOf(now) === 'rain';
+            if (isRaining) rained += now - drawn;
             drawn = now;
             if (camera.scale !== zoomed.scale) zoomed = { scale: camera.scale, at: now };
             const isSettled = still || now - zoomed.at > SETTLE_MS;

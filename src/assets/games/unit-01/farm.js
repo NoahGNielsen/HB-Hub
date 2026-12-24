@@ -348,8 +348,9 @@
     /** What's on a tile, for a tap the Omni-tool can't do anything with and for the arrow keys. */
     function describe(tile) {
         const { crop, sprinkler, giantSprinkler, scarecrow, tilled, fed, sick, dying, residue, dna } = state.tiles[tile];
-        if (sprinkler) return 'A sprinkler: the 8 tiles around it stay wet.';
-        if (giantSprinkler) return 'A giant sprinkler: the tiles up to 3 away from it stay wet, except in the corners.';
+        const off = R.weatherOf(clock()) === 'rain' ? ' It is off while it rains, as the rain waters every tile.' : ''; // farmScene.js draws it like that
+        if (sprinkler) return `A sprinkler: the 8 tiles around it stay wet.${off}`;
+        if (giantSprinkler) return `A giant sprinkler: the tiles up to 3 away from it stay wet, except in the corners.${off}`;
         if (scarecrow) return `A scarecrow: half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it.`;
         if (sick) {
             return crop === null ? 'Sick soil: nothing can grow here, and it makes the crops next to it sick. Dig it up with the shovel.'
