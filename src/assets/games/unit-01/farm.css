@@ -3932,12 +3932,14 @@ button.farm-bay:hover {
   font-weight: 800;
 }
 
+/* What it makes over how long it has left (the line break is in the text), as there isn't always room for both on one line */
 .farm-machine-doing {
+  min-height: 2lh;
   overflow: hidden;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre;
 }
 
 .farm-machine.is-waiting .farm-machine-doing {
@@ -4992,6 +4994,11 @@ button.farm-bay:hover {
 
   .farm-machine .farm-icon {
     display: none;
+  }
+
+  .farm-machine-doing {
+    min-height: 0;
+    white-space: nowrap;
   }
 
   /* Only the turf, without the plants */

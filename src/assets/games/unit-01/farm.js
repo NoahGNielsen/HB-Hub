@@ -2786,13 +2786,13 @@
         render();
     }
 
-    /** What the machine is doing, in a few words under its name. */
+    /** What the machine is doing, in a few words under its name. farm.css puts it on one line again on low screens. */
     function machineDoes(id, now) {
         const { queue, doneAt, waits } = state.machines[id];
-        if (!R.has(state, id)) return 'Not built yet';
-        if (waits) return 'Waits for room';
-        if (!queue.length) return 'Nothing to do';
-        return `${wareName(queue[0].id)}, ${duration(Math.max(1000, Math.ceil((doneAt - now) / 1000) * 1000))}`;
+        if (!R.has(state, id)) return 'Not built\nyet';
+        if (waits) return 'Waits\nfor room';
+        if (!queue.length) return 'Nothing\nto do';
+        return `${wareName(queue[0].id)},\n${duration(Math.max(1000, Math.ceil((doneAt - now) / 1000) * 1000))}`;
     }
 
     /** How far it is with the batch it's on, from 0 to 1. */
