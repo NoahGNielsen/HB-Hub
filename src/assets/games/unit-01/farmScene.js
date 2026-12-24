@@ -149,11 +149,11 @@
     const TITAN_SIZE = [1.7, 2.2, 2.7, 3.1]; // how many times as big as the others its one plant is, by stage, so it outgrows them more and more
     const RIG_BOX = { left: -72, top: -112, width: 156, height: 150 }; // and a giant sprinkler's, around the middle of its 2x2
     const STAND_BOX = { left: -30, top: -50, width: 76, height: 70 }; // and the small one's, around its tile's middle
-    // The two sprinklers: how high up their arms turn, how long and how thick they are (1 is the giant's), how far out the
+    // The two sprinklers: how many arms they have, how high up those turn, how long and how thick they are (1 is the giant's), how far out the
     // water lands, how high it's thrown on the way, how long it takes to turn 1 radian, the water to land, and how many drops
     // are in the air from each arm. The giant one also has how high up its tank starts and ends and half its width
-    const RIG = { tank: [30, 76], wide: 30, arms: 103, long: 64, thick: 1, reach: 236, hump: 95, turnMs: 1700, fallMs: 800, drops: 60 };
-    const SPRINKLER = { arms: 43, long: 27, thick: 0.6, reach: 88, hump: 34, turnMs: 1000, fallMs: 600, drops: 16 };
+    const RIG = { tank: [30, 76], wide: 30, count: 3, arms: 103, long: 64, thick: 1, reach: 236, hump: 95, turnMs: 1700, fallMs: 800, drops: 60 };
+    const SPRINKLER = { count: 2, arms: 43, long: 27, thick: 0.6, reach: 88, hump: 34, turnMs: 1000, fallMs: 600, drops: 22 };
     const SILOS_PER_GIANT = 3; // how many bigger silos are drawn as one giant instead
     const SILOS = [ // a small silo and a giant one: half its width, how high its wall is, how far up the bands around it are, how wide its window is and how far up it goes, and how many tiles it takes in the row
         { wide: 24, high: 70, bands: [22, 46], glass: [10, 60], room: 1.1 },
@@ -2441,11 +2441,11 @@
         let rained = 0; // how many ms of rain there have been since the page opened, which the arms are behind
 
         const turnOf = (rig, now, still) => (still ? 0.4 : (now - rained) / rig.turnMs % (Math.PI * 2)); // which way a sprinkler's first arm points
-        const armsOf = (turn) => [0, 1, 2].map((n) => turn + n * Math.PI * 2 / 3); // and all three
+        const armsOf = (rig, turn) => Array.from({ length: rig.count }, (_, n) => turn + n * Math.PI * 2 / rig.count); // and all of them
 
-        /** A sprinkler's three arms from the back to the front, and what finds a point that far out along one and that high up. */
+        /** A sprinkler's arms from the back to the front, and what finds a point that far out along one and that high up. */
         const armsAt = (rig, x, y, now, still) => [
-            armsOf(turnOf(rig, now, still)).sort((one, other) => Math.sin(one) - Math.sin(other)),
+            armsOf(rig, turnOf(rig, now, still)).sort((one, other) => Math.sin(one) - Math.sin(other)),
             (angle, far, high) => [x + Math.cos(angle) * far, y + Math.sin(angle) * far * 0.5 - high],
         ];
 
@@ -2524,7 +2524,7 @@
             ctx.fillStyle = COLOURS.water;
             ctx.globalAlpha = 0.85;
             ctx.beginPath(); // the drops, all in one go
-            for (const [n, angle] of armsOf(turnOf(rig, now, still)).entries()) {
+            for (const [n, angle] of armsOf(rig, turnOf(rig, now, still)).entries()) {
                 for (let k = 0; k < drops; k++) {
                     const luck = (k * 0.618 + n * 0.37) % 1; // the same for a drop all the way, and spread out evenly
                     const other = (k * 0.755 + n * 0.21) % 1;
