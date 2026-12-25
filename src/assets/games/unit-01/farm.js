@@ -292,7 +292,6 @@
         pending.push({ move, at });
         lastAt = at;
         tipDone(move[0]);
-        if (move[0] === 'w') see('watered');
         if (move[0] === 'x') see('weeder');
         if (pending.length >= CONFIG.maxMoves / 2) save();
         return result;
@@ -5373,7 +5372,7 @@
     const STORY_COUNTS = { // what a talk can wait for besides what a chapter's task can (R.taskCount())
         tilled: () => Number(state.sown > 0 || state.tiles.some((tile) => tile?.tilled)),
         planted: () => state.sown,
-        watered: () => Number(settings.seen.includes('watered')),
+        room: () => Number(hasWatered() && state.tiles.some((tile) => tile && tile.crop === null && !R.isTaken(tile))), // they've watered their first crop, and there's more to plant
         ripe: ({ id }) => Number(state.tiles.some((tile, i) => tile && (!id || tile.crop === id) && R.isReady(state, i, clock()))), // id: only that crop
         harvested: () => state.harvests,
         sold: () => Number(state.harvests > 0 && R.siloCount(state) === 0),
@@ -5388,6 +5387,7 @@
         day: () => Number(isPestTime(true) && state.tiles.some((tile, i) => tile && R.isRipe(state, i, clock()))), // there's something for a crow to land on
         night: () => Number(isPestTime(false) && state.tiles.some((tile) => tile && tile.crop !== null && !R.isDead(tile))), // or for a mole to dig up
     };
+    const hasWatered = () => state.tiles.some((tile) => tile?.wetUntil > 0); // it never rains in chapter 1, so it was them
     const hasWeedy = () => state.tiles.some((tile, i) => tile && R.hasWeeds(state, i, clock()));
     const isPestTime = (isDay) => isShown('weeds') && R.isDay(clock()) === isDay; // the weeds come first, as one new thing at a time is enough
     const isReachedBy = (goal) => (STORY_COUNTS[goal.what] ? STORY_COUNTS[goal.what](goal) : R.taskCount(state, goal)) >= goal.count;
@@ -5736,6 +5736,9 @@
     /** Something to do on a tile with that tool, or to choose the tool first. */
     const withTool = (name, tile, text, choose) => (tool === name ? { text, tile } : { text: choose, press: name });
 
+    /** Whether Niels is about to say what to do next, so the arrow doesn't get there before him. It's there for his last line about the rest of the field, which is what it points at. */
+    const isNielsFirst = () => settings.story && (isDue('planted') || (isDue('rest') && !(talk?.id === 'rest' && talk.n === talk.lines.length - 1)));
+
     /** Up to the first harvest. */
     function firstStep() {
         const now = clock();
@@ -5749,7 +5752,8 @@
             return withTool('hand', bare, 'Tap the tilled soil to plant wheat.', 'Choose the Omni-tool to plant.');
         }
         if (ripe !== -1) return withTool('hand', ripe, 'Ripe crops sparkle. Tap it to harvest it.', 'Ripe crops sparkle. Choose the Omni-tool to harvest.');
-        if (dry !== -1 && isShown('can') && !settings.seen.includes('watered')) {
+        if (isNielsFirst()) return { text: '' };
+        if (dry !== -1 && isShown('can') && !hasWatered()) {
             return withTool('can', dry, 'Tap your crop to water it.', 'Choose the watering can: dry crops only grow at half speed.');
         }
         if (bare !== -1 && !R.hasSeed(state, seed)) return { text: 'Get more wheat seeds in the Shop, so you can plant the rest.', press: 'shop', tab: 'seeds' };

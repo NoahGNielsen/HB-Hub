@@ -743,6 +743,11 @@ const HBHUB_FARM_STORY = [
         ['worried', 'It\'s thirsty, the poor thing, and struggling to grow.'],
         ['happy', 'Here, take my watering can. Choose it and tap the crop to give it a drink, or just use the right mouse button.'],
     ]],
+    // Before the arrow goes on to the other tiles (isNielsFirst() in farm.js), so nobody wonders why it does
+    'rest' => ['chapter' => 1, 'when' => ['what' => 'room', 'count' => 1], 'unless' => ['what' => 'harvested', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['proud', 'That\'s better. A crop grows twice as fast when it\'s had some water.'],
+        ['happy', 'But one crop doesn\'t make a farm. While it grows, till the rest of the field and plant wheat there too. You can get more seeds in the Shop.'],
+    ]],
     'ripe' => ['chapter' => 1, 'when' => ['what' => 'ripe', 'count' => 1], 'unless' => ['what' => 'harvested', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['surprised', 'It sparkles! That means it\'s ripe. Go on, tap it with the Omni-tool. The first one is yours.'],
     ]],
