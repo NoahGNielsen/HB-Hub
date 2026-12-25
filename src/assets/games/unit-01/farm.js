@@ -335,7 +335,10 @@
             toast(`A giant ${name}! Each of its nine tiles gives twice as many as a ${name} on its own: you got ${plural(result.count, name)}.`);
             see('giant');
         }
-        if (result.weedy) say(`The weeds took ${result.count ? 'part' : 'all'} of that harvest. Pull them with the Weeder before you harvest.`);
+        if (result.weedy) {
+            say(`The weeds took ${result.count ? 'part' : 'all'} of that harvest. Pull them with the Weeder before you harvest.`);
+            sawWeedy();
+        }
     }
 
     /** Shoos the crow off that tile, or chases the mole away (see "Crows" and "Moles" in farmRules.js). */
@@ -5335,7 +5338,8 @@
     // has him by the field through the first lessons, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
     // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. It's also what gives someone new their tools, and lets
     // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js), so with him turned off that happens without a word. Under Progress the player can ask him about
-    // the task they're on, which has his answer (help). He also has a comment on everything they get there (says in the tree), which isn't in the save. He can be turned off under Settings: what he would have said meanwhile isn't said later
+    // the task they're on, which has his answer (help). He also has a comment on everything they get there (says in the tree), and in the first chapters on a harvest with weeds
+    // around it (CONFIG.weedyTalk), which aren't in the save. He can be turned off under Settings: what he would have said meanwhile isn't said later
 
     const STORY = CONFIG.story;
     const talkBox = find('talk');
@@ -5348,6 +5352,8 @@
 
     let talk = null; // what he's saying or on his way to say: {id: in STORY, or null for an answer or a comment, lines: [[mood, text], ...], n: the line, from: when he set off or the line began, isTyped, faceAt}
     let remarks = []; // his comments on what the player has just got under Progress, as lines, until the popup is closed and he can say them
+    let isWeedy = false; // the player harvested a crop with weeds around it, and he hasn't said anything about it yet
+    let weedyTalks = 0; // how many times he has, so it isn't the same words each time
     let quietAt = 0; // when the last one was over
     let lookedForTalk = 0;
 
@@ -5399,6 +5405,20 @@
     function remarkOn(id) {
         const hasTalk = Object.keys(STORY).some((talkId) => STORY[talkId].when?.what === 'opened' && STORY[talkId].when.id === id && !hasTold(talkId));
         if (settings.story && !hasTalk) remarks.push(TREE[id].says);
+    }
+
+    /** The player harvested a crop with weeds around it. Not before he has told what weeds are, and a whole row of them while he's on about it is one time. */
+    function sawWeedy() {
+        const knowsWeeds = isShown('shovel') || talk?.id === 'weeds';
+        if (settings.story && state.chapter <= CONFIG.weedyTalk.until && knowsWeeds && !talk?.isWeedy) isWeedy = true;
+    }
+
+    /** He asks them to remember the Weeder, or to get one. */
+    function startWeedyTalk() {
+        const { lines, noWeeder } = CONFIG.weedyTalk;
+        isWeedy = false;
+        startTalk(null, [R.has(state, 'weeder') ? lines[weedyTalks++ % lines.length] : noWeeder]);
+        talk.isWeedy = true;
     }
 
     const spoken = (text) => text.replaceAll('{strain}', state.strains.length ? seedName(state.strains.at(-1).id) : 'This one');
@@ -5479,6 +5499,7 @@
         if (id && !settings.story) act('told', id);
         else if (id && !isBusy) startTalk(id, STORY[id].lines);
         else if (remarks.length && !isBusy) startTalk(null, remarks.splice(0)); // all of them in one talk, when they got more than one thing
+        else if (isWeedy && !isBusy && R.isOpen(state, 'weeder')) startWeedyTalk(); // the shop has it once he has told about it, which comes first
         else if (isStaying()) scene.ownerComes();
         else if (now - quietAt > GOES_MS) scene.ownerLeaves();
     }
@@ -5907,6 +5928,7 @@
             saveSettings();
             if (name === 'story' && !box.checked) {
                 remarks = [];
+                isWeedy = false;
                 if (talk) endTalk();
             }
             if (isPlaying) render();

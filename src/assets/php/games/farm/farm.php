@@ -916,6 +916,18 @@ const HBHUB_FARM_STORY = [
     ]],
 ];
 
+// What he says each time the player harvests a crop with the weeds still around it, in the first chapters (see "Niels" in farm.js).
+// until: the last chapter he does it in. lines: one each time, from the top and then over again. noWeeder: for someone who hasn't bought the Weeder yet.
+const HBHUB_FARM_WEEDY_TALK = [
+    'until' => 3,
+    'lines' => [
+        ['worried', 'Hold on, that crop still had weeds around it. They take half the harvest. Remember to pull them with the Weeder first.'],
+        ['sad', 'Weeds in the harvest again. I know how it is, you\'re in a hurry. But use the Weeder before you harvest, and you get all of it.'],
+        ['worried', 'There were weeds around that one too. Look for them before you harvest, and remember the Weeder. It only takes a tap.'],
+    ],
+    'noWeeder' => ['worried', 'That crop still had weeds around it, and they take half the harvest. Get a Weeder in the Shop, under Farm, and remember to pull them before you harvest.'],
+];
+
 // The tree under Progress: everything that's unlocked there, once the player is in its chapter and has what it needs.
 // id => chapter: its number in HBHUB_FARM_CHAPTERS, from 1. needs: the ids that have to be unlocked first. cost: what
 // unlocking it costs, for what's then bought in the Shop as often as the player likes: a crop's seeds, a fertiliser, a kind of
@@ -1497,6 +1509,7 @@ function hbHubFarmConfig(): array
         'chapters' => HBHUB_FARM_CHAPTERS,
         'owner' => HBHUB_FARM_OWNER,
         'story' => HBHUB_FARM_STORY,
+        'weedyTalk' => HBHUB_FARM_WEEDY_TALK,
         'tree' => HBHUB_FARM_TREE,
         'drones' => HBHUB_FARM_DRONES,
         'genes' => HBHUB_FARM_GENES,
