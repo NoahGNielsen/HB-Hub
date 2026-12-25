@@ -4385,9 +4385,9 @@
         // gone they all go back to their own places. They're drawn over the dark, as they're light. The ones with nothing to show
         // aren't there with reduced motion or with the plain meadow (maxPerformance), and without motion the others hang still in the air
 
-        const FLOCK = 18; // how many of them come to a golden crop, and how many there are at the least
-        const FLY_TILES = 6; // one more of them for each this many tiles
-        const FLY_GUIDES = 7; // how many of the flock fly from the android to a golden crop
+        const FLOCK = 12; // how many of them come to a golden crop, and how many there are at the least
+        const FLY_TILES = 9; // one more of them for each this many tiles
+        const FLY_GUIDES = 5; // how many of the flock fly from the android to a golden crop
         const FLY_TRIP_MS = 2600; // from the one to the other
         const FLY_NEAR = 150; // closer to it than this many world pixels the player needs no guides
         const FLY_JOIN_MS = 900; // how long a guide takes to get to its place on the way
