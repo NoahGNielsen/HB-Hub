@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser, and the popups: Progress, the Shop, the DNA Lab, the Market (with a graph of each crop's price), Your drones, Contracts, Goods (the mill, the press, the kitchen and the pantry), the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser, and the popups: Progress, the Shop, the DNA Lab, the Collection Book, the Market (with a graph of each crop's price), Your drones, Contracts, Goods (the mill, the press, the kitchen and the pantry), the Power House (what the greenhouses run on), the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -11,7 +11,7 @@
 // On the canvas, a tap uses the chosen tool on the tile. With a mouse it counts when the button goes down, and the right
 // button always waters. On a touch screen it counts when the finger goes up again, since it may turn into a drag (which
 // moves the picture) or a pinch (which zooms). With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
-// planted, fertilised or harvested does the same to every tile on the way. Sprinklers and scarecrows are put down with the Build tool, where one of them is chosen first. In drone view the hands can't reach: only golden crops,
+// planted, fertilised or harvested does the same to every tile on the way. Sprinklers, scarecrows, solar panels, wind turbines and greenhouses are put down with the Build tool, where one of them is chosen first. In drone view the hands can't reach: only golden crops,
 // crows, sprinklers and scarecrows work there, and a tap on anything else goes down to it. A tap on a crow shoos it with any tool, from anywhere. With the keyboard, Enter or Space uses the tool on
 // the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on.
 //
@@ -54,6 +54,8 @@
     const PLACED = CONFIG.placed; // what's bought in the shop and put down on a tile with the Build tool, where the one chosen is the tool then
     const FENCE = 'fence'; // the vine fence of chapter 9, which is under Build too, but is paid for when it's put down (see "The vines")
     const SPRAY = 'weedkiller'; // and what's sprayed on a root, which comes from the pantry
+    const HOUSE = 'greenhouse'; // and so is a greenhouse of chapter 10. With this as the tool, moving says whether it's a new one (see "The greenhouses and their power")
+    const HOUSE_SIZE = CONFIG.greenhouseSize;
     const R = hbHubFarmRules(CONFIG);
     const find = (name) => root.querySelector(`[data-farm-${name}]`);
     const canvas = find('canvas');
@@ -92,7 +94,7 @@
         clockOffset = Math.min(Math.max(clockOffset ?? least, least), serverNow - sentAt);
     }
 
-    let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, fence or fertiliser
+    let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine, fence, greenhouse or fertiliser
     let seed = 'wheat';
     let fertiliser = null; // the one the fertiliser tool puts on
     let mouse = null; // where the mouse is on the canvas, [x, y]
@@ -102,14 +104,15 @@
 
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
     // player's number in the key, so the next one on a school computer gets the tips too. seen: the tips that are done
-    // (see "Tips")
+    // (see "Tips"). stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
-    const settings = { tips: true, bars: true, seen: [] };
+    const settings = { tips: true, bars: true, seen: [], stickers: null };
     try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) ?? {};
         for (const key of ['tips', 'bars']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
         if (Array.isArray(saved.seen)) settings.seen = saved.seen;
+        if (Array.isArray(saved.stickers)) settings.stickers = saved.stickers;
     } catch {
         // no storage, or it's broken: as if it was the first time
     }
@@ -142,7 +145,7 @@
     const isCrop = (id) => Object.hasOwn(CROPS, id);
     const isSeed = (id) => !Object.hasOwn(FERTILISERS, id) && !PLACED.includes(id);
     const placedName = (id) => SHOP[id].name.toLowerCase(); // "giant sprinkler", in the middle of a sentence
-    const PLACE_BURST = { sprinkler: 'water', giantSprinkler: 'water', scarecrow: 'soil' }; // what flies when one is put down or picked up
+    const PLACE_BURST = { sprinkler: 'water', giantSprinkler: 'water', scarecrow: 'soil', panel: 'soil', turbine: 'soil' }; // what flies when one is put down or picked up
 
     /** {crop, genes (null for a plain one), price} of that seed, or null when it's gone or not open. */
     const seedOf = (id) => R.seedOf(state, id);
@@ -200,7 +203,14 @@
         notResearched: 'You have to research that in the DNA Lab first.',
         researchNeeds: 'You no longer have everything that research takes.',
         cantPlace: 'That needs a tile with nothing on it.',
-        noRoom: 'The giant sprinkler needs 2×2 tiles with nothing on them.',
+        noRoom: 'That needs 2×2 tiles with nothing on them.',
+        needsGlass: 'That only grows in a greenhouse.',
+        glassEdge: `A greenhouse needs ${CONFIG.greenhouseSize}×${CONFIG.greenhouseSize} tiles of your farm.`,
+        glassOver: 'There is another greenhouse in the way.',
+        glassTall: 'A giant sprinkler, a solar panel or a wind turbine is in the way. Take it up with the shovel first.',
+        glassGiant: 'A giant crop is in the way: all of it has to be inside, or none of it.',
+        underGlass: 'That can\'t stand in a greenhouse. Put it outside.',
+        cantShift: 'It stands there already.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
         noCrow: 'It has gone already.',
@@ -445,10 +455,15 @@
         return tilled ? ['p', seed] : ['t'];
     }
 
+    /** Whether the chosen seed only grows in a greenhouse, and that tile isn't in one. */
+    const isWrongPlace = (tile, id = seed) => R.needsGlass(state, id) && R.houseOf(state, tile) === -1;
+
     /** What the chosen tool would do on that tile when it's dragged over it: as handMove(), or ["f"]. */
     function dragged(tile) {
         if (tool === 'fertiliser') return R.cantFertilise(state, tile) ? null : ['f'];
-        return tool === 'hand' ? handMove(tile) : null;
+        if (tool !== 'hand') return null;
+        const move = handMove(tile);
+        return move?.[0] === 'p' && isWrongPlace(tile) ? null : move; // a tap says why
     }
 
     /** What's on a tile, for a tap the Omni-tool can't do anything with and for the arrow keys. */
@@ -459,10 +474,12 @@
     }
 
     function describeTile(tile) {
-        const { crop, sprinkler, giantSprinkler, scarecrow, tilled, fed, sick, dying, residue, dna } = state.tiles[tile];
+        const { crop, sprinkler, giantSprinkler, scarecrow, panel, turbine, tilled, fed, sick, dying, residue, dna } = state.tiles[tile];
         const off = R.weatherOf(clock()) === 'rain' ? ' It is off while it rains, as the rain waters every tile.' : ''; // farmScene.js draws it like that
         if (sprinkler) return `A sprinkler: the 8 tiles around it stay wet.${off}`;
         if (giantSprinkler) return `A giant sprinkler: the tiles up to 3 away from it stay wet, except in the corners.${off}`;
+        if (panel) return `A solar panel: it makes ${madeBy('panel')} kW now, ${R.isDay(clock()) ? `and nothing after the sun sets at ${CLOCK.format(R.sunTurn(clock()))}` : `and starts when the sun rises at ${CLOCK.format(R.sunTurn(clock()))}`}.`;
+        if (turbine) return `A wind turbine: it makes ${madeBy('turbine')} kW now. It blows the most in the rain, and a bit more at night.`;
         if (scarecrow) return `A scarecrow: half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it.`;
         if (sick) {
             return crop === null ? 'Sick soil: nothing can grow here, and it makes the crops next to it sick. Dig it up with the shovel.'
@@ -482,7 +499,8 @@
         const huge = dna?.titan ? ` It's a giant: it gives ${CONFIG.titanHarvest / 100} times as many, and it's too big for the crows.` : '';
         const modified = dna ? `${huge} Modified: ${genesText(dna.genes)}.${dna.failed === 'stunted' ? ' It failed and is stunted, so it only gives half the harvest.' : ''}` : '';
         const left = residue ? ` There is Purge Powder left in the soil: ${crop === null ? 'the next crop' : 'this crop'} ${slower}.` : '';
-        const added = (fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '') + modified + left;
+        const glass = glassText(tile);
+        const added = (fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '') + modified + left + glass;
         if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : `Grass. It can be tilled.${left}`;
         if (R.hasCrow(state, tile, now)) return `${CROPS[crop].name}: a crow is about to eat it! Tap it to shoo it away.`;
         if (R.hasMole(state, tile, now)) return `${CROPS[crop].name}: a mole is digging it up! Tap it to chase it away.`;
@@ -495,7 +513,8 @@
             if (giant.some((n) => R.isDead(state.tiles[n]))) return `${name}: one of its nine tiles has wilted, so it can't be harvested. Dig the wilted one up with the shovel.`;
             if (R.isReady(state, tile, now)) return `${name}: ripe. Harvest it to get all nine tiles at once, with twice as many from each.${weeds}`;
             const waits = R.isRipe(state, tile, now) ? ' This tile is ripe, and waits for the rest of it.' : '';
-            return `${name}: ripe in ${duration(R.readyAt(state, tile) - now)}, once all nine tiles are.${waits}${weeds}${added}`;
+            const readyAt = R.readyAt(state, tile);
+            return `${name}: ${readyAt === Infinity ? 'it stands still' : `ripe in ${duration(readyAt - now)}, once all nine tiles are`}.${waits}${weeds}${added}`;
         }
         const alone = CROPS[crop].giant ? ` Plant nine of them in a 3×3 square and they grow into a giant one, with twice as many from each tile.` : '';
         if (R.isRipe(state, tile, now)) {
@@ -503,6 +522,7 @@
             const soon = creeps === 0 || !R.creepsTo(state, tile).length ? '' : ` Harvest it, or it spreads to the free tilled soil next to it ${creeps > now ? `in ${duration(creeps - now)}` : 'soon'}.`;
             return `${CROPS[crop].name}: ripe.${soon}${weeds}${modified}${left}${alone}`;
         }
+        if (R.stillBy(state, tile)) return `${CROPS[crop].name}: it stands still.${weeds}${added}`; // glassText() says why
         const isThirsty = !CROPS[crop].noWater && !isWet && !weeds;
         if (CROPS[crop].night) { // its time counts the days it has to sleep through
             const ripeAt = R.ripeAt(state, tile);
@@ -510,6 +530,20 @@
             return `${CROPS[crop].name}: ${R.isAsleep(crop, now) ? `asleep until the sun sets at ${CLOCK.format(R.sunTurn(now))}, as it only grows in the dark, and ${when}` : `it grows while it's dark, and is ${when}`}.${weeds}${added}`;
         }
         return `${CROPS[crop].name}: ripe in ${duration(R.ripeAt(state, tile) - now)}.${isThirsty ? ' It only grows at half speed while it is dry.' : ''}${weeds}${added}${alone}`;
+    }
+
+    /** That tile is in a greenhouse, and whether it has power, or '' when it isn't. With a crop there that stands still because of it, why. */
+    function glassText(tile) {
+        const { crop } = state.tiles[tile];
+        const n = R.houseOf(state, tile);
+        const still = crop === null ? null : R.stillBy(state, tile);
+        if (n === -1) return still ? ' It only grows in a greenhouse. Move one over it, or dig it up.' : '';
+        const where = ` It is under glass, in greenhouse ${n + 1}`;
+        if (still === 'lamps') return `${where}, where the lamps are never out. It only grows in the dark, so switch them off under Power.`;
+        if (state.greenhouses[n].lit) return `${where}, which has power: it is always sunny and wet in there.`;
+        const why = state.greenhouses[n].on ? 'which has no power now' : 'which is switched off';
+        if (still) return `${where}, ${why}. It goes on when the lamps do.`;
+        return `${where}, ${why}${crop === null || CROPS[crop].noWater ? '.' : ', so it has to be watered.'}`;
     }
 
     const HOW_TO_WALK = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'the stick on the farm' : 'WASD or the arrow keys'; // as in farm.css
@@ -579,6 +613,8 @@
                 scene.burst(tile, 'soil');
                 scene.float(tile, pay === 'fibre' ? `−${number(CONFIG.vineFenceFibre)} fibre` : `−${number(CONFIG.vineFenceCost)}`);
             }
+        } else if (withTool === HOUSE) {
+            putHouse(tile);
         } else if (isGolden && withTool !== 'shovel') {
             scene.work('hand');
             harvest(tile);
@@ -601,7 +637,7 @@
             if (result?.wasSick && state.sickAt === 0) say('That was the last of it. Your farm is healthy again.');
             if (result?.took) say(`The ${placedName(result.took)} is under Build, so you can put it somewhere else.`);
         } else if (PLACED.includes(withTool)) {
-            const result = act('s', withTool === 'giantSprinkler' ? giantSpot(tile) : tile, ...(withTool === 'sprinkler' ? [] : [withTool]));
+            const result = act('s', CONFIG.wide.includes(withTool) ? wideSpot(tile, withTool) : tile, ...(withTool === 'sprinkler' ? [] : [withTool]));
             if (result) {
                 scene.work(withTool);
                 result.tiles.forEach((n) => scene.burst(n, PLACE_BURST[withTool]));
@@ -654,21 +690,21 @@
     }
 
     /**
-     * The top left tile a giant sprinkler gets when it's put down on that one: the tapped tile, or one further left or up when
+     * The top left tile a giant sprinkler or a wind turbine (id) gets when it's put down on that one: the tapped tile, or one further left or up when
      * only that has room for all of it, as by the edges of the farm.
      */
-    function giantSpot(tile) {
+    function wideSpot(tile, id) {
         const spots = [[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([cols, rows]) => R.beside(state, tile, cols, rows))
-            .filter((n) => n !== -1 && !R.under(state, n, 'giantSprinkler').includes(-1));
-        return spots.find((n) => R.hasRoom(state, n, 'giantSprinkler')) ?? spots[0];
+            .filter((n) => n !== -1 && !R.under(state, n, id).includes(-1));
+        return spots.find((n) => R.hasRoom(state, n, id)) ?? spots[0];
     }
 
-    /** The top left tile of the giant sprinkler or the heart of the vines under the mouse, or of where the one in the hand would go. -1 when it's neither. */
+    /** The top left tile of the giant sprinkler, the wind turbine or the heart of the vines under the mouse, or of where the one in the hand would go. -1 when it's neither. */
     function squareAt(tile) {
         if (tile === -1 || isPlanning) return -1;
         if (vineOn(tile)) return vineOn(tile).kind === 'heart' ? vineOn(tile).root : -1;
-        if (state.tiles[tile].giantSprinkler) return R.cornerOf(state, tile);
-        return tool === 'giantSprinkler' && !R.isTaken(state.tiles[tile]) ? giantSpot(tile) : -1;
+        if (state.tiles[tile].giantSprinkler || state.tiles[tile].turbine) return R.cornerOf(state, tile);
+        return CONFIG.wide.includes(tool) && !R.isTaken(state.tiles[tile]) ? wideSpot(tile, tool) : -1;
     }
 
     /** The tiles the tool would work on from that one: all around a sprinkler, a scarecrow's range, or the big can's three in a row. */
@@ -680,12 +716,14 @@
             return isWide ? around(1).map(([cols, rows]) => R.beside(state, tile, cols, rows)).filter((n) => n !== -1 && vineOn(n)?.kind === 'vine') : [];
         }
         const square = squareAt(tile);
+        if (square !== -1 && (state.tiles[tile].turbine || (tool === 'turbine' && !state.tiles[tile].giantSprinkler))) return []; // it does nothing for the tiles around it
         if (square !== -1) { // the 8x8 around it without the corners, as giantSprinkled() in farmRules.js
             const far = (n) => n === -3 || n === 4;
             const spots = Array.from({ length: 64 }, (_, n) => [n % 8 - 3, Math.floor(n / 8) - 3]).filter(([cols, rows]) => !far(cols) || !far(rows));
             return spots.map(([cols, rows]) => R.beside(state, square, cols, rows)).filter((n) => n !== -1);
         }
-        const { sprinkler, scarecrow } = state.tiles[tile];
+        const { sprinkler, scarecrow, panel } = state.tiles[tile];
+        if (panel) return [];
         let reach = [];
         if (scarecrow || (tool === 'scarecrow' && !sprinkler)) reach = around(CONFIG.scarecrowRange);
         else if (sprinkler || tool === 'sprinkler') reach = around(1);
@@ -699,7 +737,7 @@
     // tile it's dragged over ("h", "p" or "f"), or null. isDone: it already counted when it went down, so it doesn't pan
     const fingers = new Map();
 
-    const POPUP_OF = { barn: ['barn'], lab: ['lab'], station: ['contracts'], ...Object.fromEntries(MACHINES.map((id) => [id, ['goods', id]])) }; // what a click on each building opens, the same as its button, and the tab in it
+    const POPUP_OF = { barn: ['barn'], lab: ['lab'], station: ['contracts'], powerHouse: ['power'], ...Object.fromEntries(MACHINES.map((id) => [id, ['goods', id]])) }; // what a click on each building opens, the same as its button, and the tab in it
     let tapped = null; // the building the last tap was on
 
     const spot = (event) => {
@@ -876,12 +914,12 @@
         const isTaken = R.isTaken(state.tiles[tile]);
         if (hasPest(tile)) return true; // every tool shoos it, see use()
         if (vineOn(tile)) return vineOn(tile).kind === 'vine' || !whyShut(tile); // and cuts these
-        if (tool === FENCE || tool === SPRAY) return false; // so a walk with Space held down doesn't cost a fence for each step
+        if (tool === FENCE || tool === SPRAY || tool === HOUSE) return false; // so a walk with Space held down doesn't cost a fence or a greenhouse for each step
         if (state.golden?.tile === tile && tool !== 'shovel') return true; // every other tool harvests it
         if (tool === 'can') return tilled;
         if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
         if (tool === 'shovel') return isTaken || crop !== null || sick;
-        if (tool === 'giantSprinkler') return R.hasRoom(state, giantSpot(tile), tool);
+        if (CONFIG.wide.includes(tool)) return R.hasRoom(state, wideSpot(tile, tool), tool);
         if (PLACED.includes(tool)) return !isTaken && crop === null && !sick;
         return dragged(tile) !== null; // the Omni-tool and the fertiliser
     }
@@ -983,6 +1021,8 @@
         setPlanning(false); // it's there to be used
         closeRows();
         tool = name;
+        moving = aim = -1;
+        if (name === HOUSE) message.until = 0; // what to do with it is said right away
         if (['can', 'shovel', 'weeder', 'fertiliser'].includes(name)) openTip(name);
         render();
     }
@@ -1071,11 +1111,12 @@
 
     // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as cards that choose
     // which one to put down (5 on the keyboard goes through them). While there are vines it has the fence too, with what one costs,
-    // and the Weedkiller from the pantry, which goes on a root
+    // and the Weedkiller from the pantry, which goes on a root. From chapter 10 it has the next greenhouse
 
-    const buildsLeft = () => [...PLACED.filter((id) => R.spare(state, id) > 0), ...(canFence() ? [FENCE] : []), ...(canSpray() ? [SPRAY] : [])];
-    const isBuild = (id) => id === FENCE || id === SPRAY || PLACED.includes(id);
-    const buildCount = (id) => (id === FENCE ? 0 : id === SPRAY ? state.goods[SPRAY] : R.spare(state, id));
+    const buildsLeft = () => [...PLACED.filter((id) => R.spare(state, id) > 0), ...(canFence() ? [FENCE] : []), ...(canSpray() ? [SPRAY] : []), ...(canBuildHouse() ? [HOUSE] : [])];
+    const isBuild = (id) => id === FENCE || id === SPRAY || id === HOUSE || PLACED.includes(id);
+    const buildCount = (id) => (id === FENCE || id === HOUSE ? 0 : id === SPRAY ? state.goods[SPRAY] : R.spare(state, id));
+    const BUILD_LABELS = { giantSprinkler: 'Giant', panel: 'Panel', turbine: 'Turbine' }; // on the button, when the whole name is too long for it
 
     /** {name, text, icon} of something to build. */
     const aboutBuild = (id) => (id === FENCE ? TREE[id] : id === SPRAY ? { name: GOODS[id].name, text: 'Tap a root or the heart with it, and it opens again sooner after a hit', icon: id } : { ...SHOP[id], icon: id });
@@ -1091,14 +1132,15 @@
         }
     }
 
-    /** Its button, with what's in the hand (only "Giant" for the giant sprinkler, so it fits) or how many there are to put down in all, and the cards in its row. */
+    /** Its button, with what's in the hand (BUILD_LABELS) or how many there are to put down in all, and the cards in its row. */
     function renderBuild() {
         if ((tool === FENCE && !canFence()) || (tool === SPRAY && !canSpray())) tool = 'hand'; // the vines are gone
+        if (tool === HOUSE && moving === -1 && !canBuildHouse()) tool = 'hand'; // that was the last one
         const left = buildsLeft();
         const isBuilding = isBuild(tool);
         setPicture(buildButton, isBuilding ? aboutBuild(tool).icon : 'build');
         const count = (isBuilding ? [tool] : left).reduce((sum, id) => sum + buildCount(id), 0);
-        put('building', `${tool === 'giantSprinkler' ? 'Giant' : isBuilding ? aboutBuild(tool).name : 'Build'}${count ? ` (${number(count)})` : ''}`);
+        put('building', `${isBuilding ? BUILD_LABELS[tool] ?? aboutBuild(tool).name : 'Build'}${count ? ` (${number(count)})` : ''}`);
         buildButton.classList.toggle('is-used', isBuilding);
         find('build-empty').hidden = left.length > 0;
         find('builds').hidden = left.length === 0;
@@ -1107,7 +1149,7 @@
             const { name, text } = aboutBuild(id);
             button.title = `${text} (5)`;
             button.setAttribute('aria-pressed', String(tool === id));
-            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': id === FENCE ? (payFor() === 'fibre' ? `${number(CONFIG.vineFenceFibre)} fibre` : plural(CONFIG.vineFenceCost, 'coin')) : `${number(buildCount(id))} left` });
+            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': id === FENCE ? (payFor() === 'fibre' ? `${number(CONFIG.vineFenceFibre)} fibre` : plural(CONFIG.vineFenceCost, 'coin')) : id === HOUSE ? plural(R.cost(state, HOUSE), 'coin') : `${number(buildCount(id))} left` });
         });
     }
 
@@ -1141,7 +1183,7 @@
         const coins = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - part) ** 3)); // slower at the end
         if (coins === counting.shown) return;
         counting.shown = coins;
-        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-', 'goods-', 'contracts-']) {
+        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-', 'goods-', 'contracts-', 'power-']) {
             put(`${name}coins`, number(coins));
             put(`${name}coins-unit`, coins === 1 ? 'coin' : 'coins');
         }
@@ -1248,16 +1290,16 @@
     /** Everything about a crop in one line, for when its seed is chosen. */
     function seedText(id) {
         const { crop, genes, price } = seedOf(id);
-        const { times, regrow, noWater, night, fibre, spreads } = CROPS[crop];
+        const { times, regrow, noWater, night, fibre, spreads, glass } = CROPS[crop];
         const grow = growTime(id);
         if (genes) {
-            return `${seedName(id)}: ${plural(price, 'coin')} a seed, ${ripeText(id)}, and ${R.strainRisk(genes)}% of the seeds fail. Modified: ${genesText(genes)}.`;
+            return `${seedName(id)}: ${plural(price, 'coin')} a seed, ${ripeText(id)}, and ${R.strainRisk(genes)}% of the seeds fail. Modified: ${genesText(genes)}.${glass ? ' It only grows in a greenhouse with power.' : ''}`;
         }
         return [
             `${seedName(id)}: ${price ? `${plural(price, 'coin')} a seed` : 'free seeds'}, ${ripeText(id)}${noWater ? '' : ' (slower when it is dry)'}`,
             `sells for ${sellsFor(crop, clock())} right now`,
             times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
-            noWater ? 'needs no water' : '',
+            glass ? 'only grows in a greenhouse with power' : noWater ? 'needs no water' : '',
             night ? 'sleeps while the sun is up' : '',
             fibre ? 'leaves some vine fibre' : '',
             spreads ? 'spreads if you leave it ripe for too long' : '',
@@ -1329,10 +1371,10 @@
      * is opened. Gives back the function that opens one.
      */
     function makeTabs(popup, onShow) {
-        const every = [...root.querySelectorAll(`[data-farm-${popup}-tab]`)];
+        const tabs = [...root.querySelectorAll(`[data-farm-${popup}-tab]`)];
         const nameOf = (tab) => tab.getAttribute(`data-farm-${popup}-tab`);
         const show = (name) => {
-            for (const tab of every) {
+            for (const tab of tabs) {
                 const isOn = nameOf(tab) === name;
                 tab.setAttribute('aria-selected', String(isOn));
                 tab.tabIndex = isOn ? 0 : -1; // the arrow keys go to the others
@@ -1341,16 +1383,16 @@
             find(`${popup}-scroll`).scrollTop = 0;
             onShow(name);
         };
-        for (const tab of every) tab.addEventListener('click', () => show(nameOf(tab)));
+        for (const tab of tabs) tab.addEventListener('click', () => show(nameOf(tab)));
         find(`${popup}-tabs`).addEventListener('keydown', (event) => {
-            const tabs = every.filter((tab) => !tab.hidden);
-            const now = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
-            const last = tabs.length - 1;
+            const there = tabs.filter((tab) => !tab.hidden);
+            const now = there.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+            const last = there.length - 1;
             const next = { ArrowRight: now === last ? 0 : now + 1, ArrowLeft: now === 0 ? last : now - 1, Home: 0, End: last }[event.key];
             if (next === undefined) return;
             event.preventDefault();
-            show(nameOf(tabs[next]));
-            tabs[next].focus();
+            show(nameOf(there[next]));
+            there[next].focus();
         });
         return show;
     }
@@ -1470,11 +1512,11 @@
             const known = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || state.chapter >= CONFIG.vineChapter);
             fillList(find('shop-seeds'), onShelf(known, isOpen), (id) => addKeep(makeShopItem(cropIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), id), (item, id) => {
                 writeKeep(item, id);
-                const { name, seed: price, grow } = CROPS[id];
+                const { name, seed: price, grow, glass } = CROPS[id];
                 writeShopItem(item, {
                     name, price, isOpen: isOpen(id), opens: isOpen(id) ? '' : howToOpen(id), own: youHave(state.seeds[id]), inBarn: true,
                     called: (count) => plural(count, `${name.toLowerCase()} seed`),
-                    text: `Ripe in ${duration(grow)}, sells for ${sellsFor(id, now)} coins`,
+                    text: `Ripe in ${duration(grow)}, sells for ${sellsFor(id, now)} coins${glass ? '. Only grows in a greenhouse' : ''}`,
                 });
             });
         },
@@ -1978,6 +2020,321 @@
         labSeen = making;
     }
 
+    // ----- The Collection Book (see "The Collection Book" in farmRules.js, and HBHUB_FARM_STICKERS in farm.php for the numbers): its button by the
+    // Shop shows from the first sticker. Its popup is an album (farm.css) with a bookmark for each part: a row of stickers for each crop, then
+    // the genes, the night life, the vines and the greenhouses. The crops take more than the two pages there's room for, so the buttons at the bottom turn them,
+    // on through the other parts too. A sticker they don't have is only its shape, printed on the page, and the line at the bottom says how to get
+    // the chosen one. A sticker is called "corn.tasty", "gene.speed", "night.mole", "vine.heart" or "glass.power". Which ones they have looked at is in
+    // settings.stickers, and the rest are counted on the button and the bookmarks until their page has been open
+
+    const STICKERS = CONFIG.stickers;
+    const BOOK_ROWS = 4; // how many crops there's room for on a page, and one less on the first, which has the title
+    const BOOK_NAMES = 4; // a message about more new ones than this only says how many
+
+    /** An even shape with that many points, which are far from the middle, and with what's between them near it. */
+    const evenShape = (points, far, near) => `M${Array.from({ length: points * 2 }, (_, n) => {
+        const turn = Math.PI * n / points - Math.PI / 2;
+        const from = n % 2 ? near : far;
+        return `${(32 + from * Math.cos(turn)).toFixed(1)} ${(32 + from * Math.sin(turn)).toFixed(1)}`;
+    }).join('L')}Z`;
+
+    // What each kind is cut out like, 64 by 64, and what's printed on it behind the picture
+    const CUTS = {
+        harvested: ['M32 6A26 26 0 1 1 31.9 6Z'],
+        lots: ['M13 8H51Q56 8 56 13V51Q56 56 51 56H13Q8 56 8 51V13Q8 8 13 8Z', 'M8 24H56M8 40H56'],
+        tasty: ['M23.2 10.8A9.3 9.3 0 0 1 40.8 10.8A9.3 9.3 0 0 1 53.2 23.2A9.3 9.3 0 0 1 53.2 40.8A9.3 9.3 0 0 1 40.8 53.2A9.3 9.3 0 0 1 23.2 53.2A9.3 9.3 0 0 1 10.8 40.8A9.3 9.3 0 0 1 10.8 23.2A9.3 9.3 0 0 1 23.2 10.8Z'],
+        golden: [evenShape(14, 28, 23), 'M13 21v8M9 25h8M50 36v8M46 40h8M46 12v5M43.500 14.500h5'],
+        strain: [evenShape(3, 28, 28)],
+        titan: ['M10 8H54V36Q54 50 32 58Q10 50 10 36Z', 'M10 42H54'],
+        patch: ['M32 5L59 32L32 59L5 32Z', 'M23 14L50 41M14 23L41 50M41 14L14 41M50 23L23 50'],
+        gene: [evenShape(4, 28, 28)],
+        night: ['M9 57V31A23 23 0 0 1 55 31V57Z', 'M20 20v5M17.500 22.500h5M45 17v4M43 19h4M48 32v3M46.500 33.500h3'],
+        glass: ['M32 5L58 24V56H6V24Z', 'M6 24H58M32 5V56M19 14.500V56M45 14.500V56'],
+        vine: ['M32 4Q42 14 51 24Q60 36 52 48Q44 59 32 59Q20 59 12 48Q4 36 13 24Q22 14 32 4Z'],
+    };
+
+    const bookPopup = find('book-count').closest('dialog');
+    let bookTab = 'crops';
+    let bookPart = 0; // which two pages of the crops
+    let chosenSticker = null;
+    let bookShown = null; // the spread the open book shows, as its place in bookSpreads(), or null while it's closed
+    let stickersHad = null; // the ones they had the last time it was looked at, to tell of new ones
+    const freshStickers = new Set(); // the ones that are new until the book is closed again
+
+    let opensAt = 0; // the bookPart that the next bookmark opens at
+    const showBookTab = makeTabs('book', (name) => {
+        bookTab = name;
+        bookPart = opensAt;
+        opensAt = 0;
+        chosenSticker = null;
+        if (isPlaying) renderBook();
+    });
+
+    /** Whether there's a page about the vines, which are a surprise until their chapter. */
+    const hasVinePage = () => state.chapter >= CONFIG.vineChapter || state.vines.won > 0;
+
+    /** And about the greenhouses, which is there from their chapter. */
+    const hasGlassPage = () => state.chapter >= TREE[HOUSE].chapter;
+
+    /** The stickers there are, for each part of the book. The rare gene isn't there before the vines are either. */
+    const bookStickers = () => ({
+        crops: Object.keys(CROPS).flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)),
+        genes: Object.keys(GENES).filter((id) => !GENES[id].rare || hasVinePage()).map((id) => `gene.${id}`),
+        night: Object.keys(CONFIG.nightStickers).map((id) => `night.${id}`),
+        vines: hasVinePage() ? Object.keys(CONFIG.vineStickers).map((id) => `vine.${id}`) : [],
+        glass: hasGlassPage() ? Object.keys(CONFIG.glassStickers).map((id) => `glass.${id}`) : [],
+    });
+
+    /** The crops on each page. */
+    function cropPages() {
+        const crops = Object.keys(CROPS);
+        const pages = [crops.splice(0, BOOK_ROWS - 1)];
+        while (crops.length) pages.push(crops.splice(0, BOOK_ROWS));
+        return pages;
+    }
+
+    /** What the book opens at, two pages at a time: [the part, which two of its pages]. */
+    const bookSpreads = () => [
+        ...Array.from({ length: Math.ceil(cropPages().length / 2) }, (_, n) => ['crops', n]), ['genes', 0], ['night', 0], ...(hasVinePage() ? [['vines', 0]] : []), ...(hasGlassPage() ? [['glass', 0]] : []),
+    ];
+
+    /** Everything about a sticker: {kind: its shape, name, of: the crop's name or '', text: how to get it, got and needs: how far they are, has}. */
+    function aboutSticker(sticker) {
+        const [page, id] = sticker.split('.');
+        if (page === 'gene') {
+            const { name, most, rare } = GENES[id];
+            const got = R.researched(state, id);
+            const text = rare && state.vines.won === 0 ? 'Nobody has made this gene. Bring down the heart of the vines to find it, and then research it' : `Research ${most > 1 ? `all ${most} levels of it` : 'it'} in the DNA Lab`;
+            return { kind: 'gene', name, of: '', text, got, needs: most, has: got >= most };
+        }
+        if (['night', 'vine', 'glass'].includes(page)) {
+            const { name, text, count: needs = 1 } = CONFIG[`${page}Stickers`][id];
+            const [got, has] = {
+                night: () => [R.nightCount(state, id), R.hasNightSticker(state, id)], vine: () => [R.vineCount(state, id), R.hasVineSticker(state, id)], glass: () => [R.glassCount(state, id), R.hasGlassSticker(state, id)],
+            }[page]();
+            return { kind: page, name, of: '', text: text.replace('{n}', number(needs)), got, needs, has };
+        }
+        const { name, text } = STICKERS[id];
+        const has = R.hasSticker(state, page, id);
+        const needs = id === 'lots' ? CONFIG.stickerLots[page] : 1;
+        return { kind: id, name, of: CROPS[page].name, text: text.replace('{n}', number(needs)), got: id === 'lots' ? state.picked[page] ?? 0 : Number(has), needs, has };
+    }
+
+    /** "Tasty (corn)", or "Peekaboo" */
+    const stickerCalled = ({ name, of }) => (of ? `${name} (${of.toLowerCase()})` : name);
+
+    /** The pictures on a sticker. The kinds of the crops' are different by them too, not only by their shape and colour. */
+    function stickerPictures(sticker, kind) {
+        const [page, id] = sticker.split('.');
+        if (kind === 'gene') {
+            const flask = makeFlask();
+            fillFlask(flask, 1);
+            return [flask];
+        }
+        if (['night', 'vine', 'glass'].includes(kind)) return [icon(CONFIG[`${kind}Stickers`][id].icon)];
+        const picture = cropIcon(page);
+        if (kind === 'strain') picture.append(icon('dna').firstChild); // the DNA Lab's mark, as on a strain's seeds
+        if (kind === 'lots') return [cropIcon(page), cropIcon(page), picture]; // a pile
+        if (kind === 'titan') return [picture, cropIcon(page)]; // a big one, with an ordinary one in front of it
+        return kind === 'tasty' ? [picture, icon('flavourFeed')] : [picture];
+    }
+
+    /** A sticker, or the empty place for it. isBig: with its name under it. */
+    function makeSticker(sticker, isBig = false) {
+        const { kind, name } = aboutSticker(sticker);
+        const button = make('button', '', 'farm-sticker');
+        button.type = 'button';
+        button.dataset.kind = kind;
+        if (kind === 'gene') button.dataset.key = sticker.split('.')[1]; // its colour
+        const [cut, print = ''] = CUTS[kind];
+        const paper = shape('svg', { viewBox: '0 0 64 64', 'aria-hidden': 'true' }, 'farm-sticker-cut');
+        paper.append(shape('path', { d: cut }, 'farm-sticker-edge'), shape('path', { d: cut }, 'farm-sticker-face'), shape('path', { d: print }, 'farm-sticker-print'));
+        const picture = make('i', '', 'farm-sticker-picture');
+        picture.append(...stickerPictures(sticker, kind));
+        const both = make('i', '', 'farm-sticker-both');
+        both.append(paper, picture);
+        button.append(both);
+        if (isBig) button.append(make('b', name));
+        button.addEventListener('click', () => {
+            chosenSticker = sticker;
+            renderBook();
+        });
+        return button;
+    }
+
+    function writeSticker(button, sticker) {
+        const about = aboutSticker(sticker);
+        const isNew = freshStickers.has(sticker);
+        button.classList.toggle('is-missing', !about.has);
+        button.classList.toggle('is-new', isNew);
+        button.setAttribute('aria-pressed', String(sticker === chosenSticker));
+        const label = `${stickerCalled(about)}, ${about.has ? 'in your book' : 'missing'}${isNew ? ', new' : ''}`;
+        if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+    }
+
+    /** A crop's row: its name, how many of its stickers they have, or a stamp when that's all of them, and the stickers. */
+    function makeStickerRow(crop) {
+        const row = make('div', '', 'farm-sticker-row');
+        const head = make('p', '', 'farm-sticker-row-head');
+        head.append(make('b', CROPS[crop].name), make('span', '', 'farm-sticker-row-count'), make('span', '', 'farm-stamp'));
+        const list = make('ul', '');
+        list.setAttribute('aria-label', CROPS[crop].name);
+        row.append(head, list);
+        return row;
+    }
+
+    function writeStickerRow(row, crop) {
+        const ids = R.rowOf(crop);
+        const isFull = R.isRowFull(state, crop);
+        write(row.querySelector('.farm-sticker-row-head'), {
+            'farm-sticker-row-count': isFull ? '' : `${ids.filter((id) => R.hasSticker(state, crop, id)).length} of ${ids.length}`,
+            'farm-stamp': isFull ? `Sells for ${CONFIG.stickerBonus / 10}% more` : '',
+        });
+        fillList(row.querySelector('ul'), ids.map((id) => `${crop}.${id}`), (sticker) => makeSticker(sticker), writeSticker);
+    }
+
+    /** Which part of the book it's in. */
+    const partOf = (sticker) => ({ gene: 'genes', night: 'night', vine: 'vines', glass: 'glass' })[sticker.split('.')[0]] ?? 'crops';
+
+    /** The stickers they have. */
+    const ownStickers = () => Object.values(bookStickers()).flat().filter((sticker) => aboutSticker(sticker).has);
+
+    /** Tells of the ones they got since the last time, all of them in one message, once there's no other one being shown. */
+    function tellStickers(own) {
+        if (toasts.length || own.every((sticker) => stickersHad.has(sticker))) return;
+        const got = own.filter((sticker) => !stickersHad.has(sticker));
+        stickersHad = new Set([...stickersHad, ...own]);
+        const names = LIST.format(got.map((sticker) => stickerCalled(aboutSticker(sticker))));
+        const what = got.length === 1 ? `A new sticker for your Collection Book: ${names}!`
+            : `${number(got.length)} new stickers for your Collection Book${got.length > BOOK_NAMES ? '' : `: ${names}`}!`;
+        const full = Object.keys(CROPS).filter((crop) => got.some((sticker) => sticker.startsWith(`${crop}.`)) && R.isRowFull(state, crop));
+        const bonus = full.length ? ` You have the whole row for ${LIST.format(full.map((crop) => CROPS[crop].name.toLowerCase()))} now, and sell ${full.length === 1 ? 'it' : 'them'} for ${CONFIG.stickerBonus / 10}% more from now on.` : '';
+        toast(what + bonus);
+    }
+
+    /** Opens it where the first new sticker is, or else where it was. */
+    function openBook() {
+        const first = ownStickers().find((sticker) => !settings.stickers.includes(sticker));
+        if (first) {
+            const [crop] = first.split('.');
+            opensAt = Math.max(0, Math.floor(cropPages().findIndex((page) => page.includes(crop)) / 2));
+            showBookTab(partOf(first));
+        }
+        bookPopup.showModal();
+    }
+
+    bookPopup.addEventListener('close', () => {
+        freshStickers.clear();
+        bookShown = null;
+    });
+
+    /** Turns to the next two pages, or the ones before. */
+    function turnTo(by) {
+        const next = bookSpreads()[bookShown + by];
+        if (!next) return;
+        [, opensAt] = next;
+        showBookTab(next[0]);
+        const [back, on] = [find('book-back'), find('book-on')];
+        if (back.disabled) on.focus(); // so the focus isn't lost at the first page and the last
+        if (on.disabled) back.focus();
+    }
+
+    find('book-back').addEventListener('click', () => turnTo(-1));
+    find('book-on').addEventListener('click', () => turnTo(1));
+
+    const pagesOf = (tab) => [...document.getElementById(`farm-book-${tab}`).querySelectorAll(':scope > .farm-page')];
+
+    /** The page that turns, over the ones that are there already. from: copies of the two pages before. way: 1 for on, -1 for back. */
+    function turnLeaf(from, way) {
+        const to = pagesOf(bookTab);
+        if (hbHubEffects.reducedMotion.matches || to[0].offsetTop !== to[1].offsetTop) return; // under each other, there's no page to turn
+        const [stays, front, back] = way === 1 ? [from[0], from[1], to[0].cloneNode(true)] : [from[1], from[0], to[1].cloneNode(true)];
+        const turn = make('div', '', `farm-leaf-over ${way === 1 ? 'is-on' : 'is-back'}`);
+        turn.setAttribute('aria-hidden', 'true');
+        turn.inert = true;
+        const leaf = make('div', '', 'farm-leaf');
+        leaf.append(front, back);
+        turn.append(stays, leaf);
+        leaf.addEventListener('animationend', (event) => {
+            if (event.target === leaf) turn.remove();
+        });
+        for (const other of bookPopup.querySelectorAll('.farm-leaf-over')) other.remove(); // turned faster than it moves
+        to[0].parentElement.append(turn);
+    }
+
+    /** The count on the button and on each bookmark of the stickers they haven't looked at. */
+    function markNew(where, count) {
+        const mark = root.querySelector(`[data-farm-book-new="${where}"]`);
+        mark.hidden = count === 0;
+        if (mark.dataset.count === String(count)) return;
+        mark.dataset.count = count;
+        mark.replaceChildren(count > 99 ? '99+' : String(count), make('span', ' new', 'games-visually-hidden'));
+    }
+
+    function renderBook() {
+        if ((bookTab === 'vines' && !hasVinePage()) || (bookTab === 'glass' && !hasGlassPage())) { // the game was reset with the book open there
+            bookShown = null;
+            showBookTab('crops');
+        }
+        const all = bookStickers();
+        const own = ownStickers();
+        if (stickersHad) tellStickers(own);
+        find('book-open').hidden = own.length === 0;
+        if (bookPopup.open) {
+            const spreads = bookSpreads();
+            const at = spreads.findIndex(([tab, part]) => tab === bookTab && part === bookPart);
+            const before = bookShown !== null && bookShown !== at ? pagesOf(spreads[bookShown][0]).map((page) => page.cloneNode(true)) : null;
+            const way = Math.sign(at - bookShown);
+            bookShown = at;
+
+            const crops = cropPages().slice(bookPart * 2, bookPart * 2 + 2);
+            const half = Math.ceil(all[bookTab].length / 2);
+            const shown = bookTab === 'crops' ? crops.flat().flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)) : all[bookTab];
+            const unseen = shown.filter((sticker) => own.includes(sticker) && !settings.stickers.includes(sticker));
+            if (unseen.length) {
+                for (const sticker of unseen) freshStickers.add(sticker);
+                settings.stickers.push(...unseen);
+                saveSettings();
+            }
+            pagesOf(bookTab).forEach((page, n) => {
+                page.dataset.page = at * 2 + n + 1;
+                if (bookTab === 'crops') {
+                    page.classList.toggle('is-later', bookPart > 0); // the title is only on the first one
+                    fillList(page.querySelector('.farm-sticker-rows'), crops[n] ?? [], makeStickerRow, writeStickerRow);
+                } else fillList(page.querySelector('.farm-stickers'), n ? all[bookTab].slice(half) : all[bookTab].slice(0, half), (sticker) => makeSticker(sticker, true), writeSticker);
+            });
+            if (before) turnLeaf(before, way);
+
+            put('book-count', `${number(own.length)} of ${plural(Object.values(all).flat().length, 'sticker')}`);
+            find('book-back').disabled = at === 0;
+            find('book-on').disabled = at === spreads.length - 1;
+            writeAbout();
+        }
+        const unseen = own.filter((sticker) => !settings.stickers.includes(sticker));
+        markNew('all', unseen.length);
+        for (const tab of Object.keys(all)) markNew(tab, unseen.filter((sticker) => partOf(sticker) === tab).length);
+        root.querySelector('[data-farm-book-tab="vines"]').hidden = !hasVinePage();
+        root.querySelector('[data-farm-book-tab="glass"]').hidden = !hasGlassPage();
+    }
+
+    /** The line at the bottom: what the chosen sticker is, how to get it and how far they are. */
+    function writeAbout() {
+        if (!chosenSticker) {
+            put('book-name', '');
+            put('book-hint', 'Choose a sticker to read about it, or an empty place to see how to fill it.');
+            put('book-has', '');
+            return;
+        }
+        const about = aboutSticker(chosenSticker);
+        const [crop] = chosenSticker.split('.');
+        const isLocked = about.of !== '' && !R.isUnlocked(state, crop);
+        put('book-name', about.of ? `${about.of}: ${lower(about.name)}` : about.name);
+        put('book-hint', `${about.text}.${isLocked ? ` ${about.of}: ${lower(howToOpen(crop))}.` : ''}`);
+        const missing = about.needs > 1 ? `${number(about.got)} / ${number(about.needs)}` : 'Not yet';
+        put('book-has', about.has ? 'In your book' : missing);
+        find('book-has').classList.toggle('is-missing', !about.has);
+    }
+
     // A modified crop that fails says so, with bits flying from its tile
 
     const FAILED = { // kind => [the bits, what happened]
@@ -2120,10 +2477,14 @@
         });
     }
 
-    function planTiles(tiles, isErasing) {
+    function planTiles(all, isErasing) {
         const value = brushValue(isErasing);
         isDirty = true;
-        if (act('l', tiles, layer, value)) {
+        // What only grows in a greenhouse is only planned on the tiles that are in one, so a drag can go past its edge
+        const tiles = layer === 'planCrop' && value !== null ? all.filter((tile) => !isWrongPlace(tile, value)) : all;
+        if (all.length && !tiles.length) {
+            say(REFUSED.needsGlass);
+        } else if (act('l', tiles, layer, value)) {
             const where = plural(tiles.length, 'tile');
             if (layer === 'avoid') {
                 if (value.length) say(`${isForAll(value) ? 'All drones' : droneNames(value)} stay away from ${where} now.`);
@@ -2149,6 +2510,8 @@
         const byHand = names(planCrop ? null : replant, planFed ? null : refeed);
         let zone = '';
         if (avoid.length) zone = isForAll(avoid) ? 'No drones work here.' : `These don't work here: ${droneNames(avoid)}.`;
+        const isOut = !zone && (planCrop ?? replant) && seedOf(planCrop ?? replant) && isWrongPlace(tile, planCrop ?? replant); // the greenhouse was moved
+        if (isOut) zone = `The drones don't plant the ${seedCalled(planCrop ?? replant)}, as it only grows in a greenhouse.`;
         return [planned ? `Planned: ${planned}.` : '', byHand ? `Not planned, but put here by you last: ${byHand}.` : '', zone].filter(Boolean).join(' ');
     }
 
@@ -2172,7 +2535,8 @@
         }
         if (layer === 'planCrop') {
             if (brush === null) return 'Drag to take crops off the plan. The drones then plant what you last planted there yourself.';
-            return hasDroneFor('p') ? `Drag over the tiles where the drones should plant ${planName(brush)}.` : 'You have no drone that plants yet. A Farm Drone or a Planter Drone does.';
+            if (hasDroneFor('p')) return `Drag over the tiles where the drones should plant ${planName(brush)}.${R.needsGlass(state, brush) ? ' It only grows in a greenhouse.' : ''}`;
+            return 'You have no drone that plants yet. A Farm Drone or a Planter Drone does.';
         }
         if (brush === null) return 'Drag to take fertiliser off the plan. The drones then use what you last put there yourself.';
         return hasDroneFor('f') ? `Drag over the tiles that should always get ${planName(brush)}.` : 'Only a Fertiliser Drone puts fertiliser down, and you have none yet. You can plan for it already.';
@@ -3345,6 +3709,326 @@
         queuesSeen = now;
     }
 
+    // ----- The greenhouses and their power (see "Greenhouses" and "Power" in farmRules.js). A greenhouse is built and moved with the Build tool:
+    // the picture shows where it would stand, and on a touch screen, where nothing shows that before the tap, the first tap only marks the place.
+    // The popup is the inside of the Power House (farm.css), and is there from the first greenhouse, also without the building: a switchboard with
+    // what the sun and the wind make, what's in the batteries and what the greenhouses use, a line that says when that changes, the
+    // next hours, and a switch for each greenhouse with its number, which is on its front too. The order is who keeps the light the longest
+
+    let moving = -1; // with HOUSE as the tool: the number (from 0) of the greenhouse that's being moved, or -1 for a new one
+    let aim = -1; // where the first tap was on a touch screen: the top left tile of the house there, or -1
+
+    const canBuildHouse = () => R.isReached(state, HOUSE) && R.cost(state, HOUSE) !== null;
+
+    /** The top left tile of the greenhouse that goes over that one: a bit up and left of it, and always on the farm. */
+    function houseSpot(tile) {
+        const [cols, rows] = R.size(state);
+        const fit = (n, most) => Math.min(Math.max(n - Math.floor((HOUSE_SIZE - 1) / 2), 0), most - HOUSE_SIZE);
+        return fit(Math.floor(tile / CONFIG.stride), rows) * CONFIG.stride + fit(tile % CONFIG.stride, cols);
+    }
+
+    /** Where the picture shows it before it's put down, for scene.draw(), or null. */
+    function ghostAt(tile) {
+        if (tool !== HOUSE || isPlanning) return null;
+        const at = tile === -1 ? aim : houseSpot(tile);
+        return at === -1 ? null : { at, isOk: !R.cantGlass(state, at, moving) && (tile === -1 || scene.canReach(tile)), moves: moving };
+    }
+
+    /** Builds a greenhouse over that tile, or moves the one that's being moved there. */
+    function putHouse(tile) {
+        const at = houseSpot(tile);
+        if (!mouse && !isByKeys && aim !== at && !R.cantGlass(state, at, moving)) {
+            aim = at;
+            say(`Tap there again to ${moving === -1 ? 'build' : 'move'} it there.`);
+            return;
+        }
+        const isNew = moving === -1;
+        const result = isNew ? act('glass', at) : act('shift', at, moving);
+        if (!result) return;
+        scene.work('hoe');
+        for (const n of result.tiles) scene.burst(n, 'soil');
+        if (isNew) scene.float(tile, `−${number(-result.coins)}`);
+        const { lit } = state.greenhouses[isNew ? state.greenhouses.length - 1 : moving];
+        if (lit) say(isNew ? 'It has power: it is always sunny and wet in there.' : `Greenhouse ${moving + 1} stands here now.`);
+        else say(`${isNew ? 'Your greenhouse is up, but it' : `Greenhouse ${moving + 1} stands here now. It`} has no power. ${makers() ? 'Open Power to see why.' : 'It needs solar panels or a wind turbine.'}`);
+        tool = 'hand';
+        moving = aim = -1;
+    }
+
+    /** The lamps rest while the player is away for long: they go on again when they're back, before anything else is done. */
+    function wakeLamps() {
+        if (!isPlaying || !state.power.resting || !state.greenhouses.length) return;
+        act('back');
+        render();
+    }
+
+    for (const name of ['pointermove', 'pointerdown', 'keydown']) addEventListener(name, wakeLamps, { passive: true });
+
+    const inKwh = (power) => number(Math.floor(power / CONFIG.kwh)); // whole ones, as the batteries never have more than there's power for
+    const makers = () => state.power.panel + state.power.turbine; // how many panels and turbines there are on the farm
+
+    /** How many kW one solar panel or wind turbine makes now. */
+    function madeBy(id, at = clock()) {
+        const made = CONFIG.weather[R.weatherOf(at)][id];
+        if (R.isDay(at)) return made;
+        return id === 'panel' ? 0 : made + CONFIG.nightWind;
+    }
+
+    const isShort = ({ on, lit }) => on && !lit && !state.power.resting; // there isn't enough for it
+    let houseLights = null; // what the last frame saw: the top left tile of each => whether it was lit
+    let darkToldAt = -Infinity;
+    const DARK_AGAIN_MS = 600000; // the least time between two messages about it
+
+    /** Says so when one goes dark because there isn't enough power. */
+    function watchPower() {
+        const now = new Map(state.greenhouses.map((house) => [house.at, house.lit]));
+        const dark = state.greenhouses.flatMap((house, n) => (isShort(house) && houseLights?.get(house.at) ? [n + 1] : []));
+        houseLights = now;
+        if (!dark.length || clock() - darkToldAt < DARK_AGAIN_MS) return;
+        darkToldAt = clock();
+        toast(`There isn't enough power, so greenhouse ${LIST.format(dark.map(String))} went dark. Nothing in it dies. Open Power to see when it comes back.`);
+    }
+
+    /** What the welcome back message says about the power. ranOutBefore: state.power.ranOut from before they left. */
+    function backToPower(ranOutBefore) {
+        const { ranOut } = state.power;
+        const cap = R.batteryCap(state);
+        if (!state.greenhouses.length) return '';
+        const after = ranOut - state.lastAction;
+        const ran = ranOut > ranOutBefore ? ` ${after < 60000 ? 'Right' : duration(Math.floor(after / 60000) * 60000)} after you left, there wasn't enough power for all your greenhouses any more.` : '';
+        return `${ran}${cap ? ` There are ${inKwh(R.powerAt(state, clock()).stored)} of ${inKwh(cap)} kWh in your batteries.` : ''}`;
+    }
+
+    const powerPopup = find('power-title').closest('dialog');
+    const AHEAD_MS = 43200000; // how far ahead the popup looks for when the batteries are full or empty
+
+    /** What the next hours make, in pieces that are the same all through: [{at, kind, gives, turn: 'rise', 'set' or null}]. */
+    function powerHours(now) {
+        const hours = [];
+        for (let at = now; at < now + CONFIG.forecastMs; at = R.weatherEnd(at)) {
+            const [kind, gives, before] = [R.weatherOf(at), R.givesAt(state, at), hours.at(-1)];
+            const turn = at > now && R.isDay(at) !== R.isDay(at - 1) ? (R.isDay(at) ? 'rise' : 'set') : null;
+            if (before?.kind !== kind || before.gives !== gives || turn) hours.push({ at, kind, gives, turn });
+        }
+        return hours;
+    }
+
+    /** The line under the switchboard: what happens next with the power. */
+    function powerLine(now, ahead) {
+        const [gives, uses, cap] = [R.givesAt(state, now), R.usedNow(state), R.batteryCap(state)];
+        const { stored } = R.powerAt(state, now);
+        const isAny = state.greenhouses.some(({ on }) => on);
+        if (!state.greenhouses.length) return 'Build a greenhouse first: it is what the power is for.';
+        if (!makers()) return `Nothing makes power${stored ? '' : ' yet'}. Put solar panels or a wind turbine on the farm.`;
+        if (state.power.resting) return 'The lamps rest while you are away, and the batteries charge.';
+        if (state.greenhouses.some(isShort)) {
+            const when = ahead.lightAt ? `, at about ${CLOCK.format(ahead.lightAt)}` : '';
+            return `There isn't enough power for every greenhouse. The next one gets its light back when there is more${when}.`;
+        }
+        if (gives > uses) {
+            if (!cap) return `You make ${gives - uses} kW more than you use, and without batteries that is lost.`;
+            if (stored >= cap) return `The batteries are full, and you make ${gives - uses} kW more than you use.`;
+        }
+        if (ahead.darkAt) return `If you stay, the power runs out at about ${CLOCK.format(ahead.darkAt)}, and the last greenhouse goes dark first.`;
+        if (ahead.fullAt && gives > uses) return `The batteries charge, and are full at about ${CLOCK.format(ahead.fullAt)}.`;
+        return isAny ? `There is enough power for the next ${duration(AHEAD_MS)}, also at night.` : 'Every greenhouse is switched off, so nothing uses the power.';
+    }
+
+    /** Why that greenhouse is lit or dark, for its row. number: counted from 0. */
+    function houseState(number, ahead) {
+        const house = state.greenhouses[number];
+        if (house.lit) return `Has power, and uses ${CONFIG.greenhouseUses} kW`;
+        if (!house.on) return 'Switched off';
+        if (state.power.resting) return 'The lamps rest while you are away';
+        const before = state.greenhouses.slice(0, number).filter(({ on }) => on).length;
+        const makes = `you make ${(before + 1) * CONFIG.greenhouseUses} kW`;
+        const needs = R.comesOnAt(state, number);
+        const isNext = !state.greenhouses.slice(0, number).some(isShort) && ahead.lightAt;
+        const when = isNext ? ` (at about ${CLOCK.format(ahead.lightAt)})` : '';
+        return `Not enough power. It gets light when ${R.batteryCap(state) < needs ? makes : `there are ${inKwh(needs)} kWh in the batteries or ${makes}`}${when}`;
+    }
+
+    /** What grows in it, the most of it first: [[crop, how many tiles]]. */
+    function growsIn({ at }) {
+        const counts = {};
+        for (const i of R.squareOf(state, at)) {
+            const { crop } = state.tiles[i];
+            if (crop !== null) counts[crop] = (counts[crop] ?? 0) + 1;
+        }
+        return Object.entries(counts).sort(([, one], [, other]) => other - one);
+    }
+
+    /** One greenhouse on the switchboard. key: its top left tile, as its number changes when it's moved up. */
+    function makeBreaker(key) {
+        const row = make('div', '', 'farm-breaker');
+        const plate = make('b', '', 'farm-breaker-number');
+        const text = make('p', '', 'farm-breaker-text');
+        text.append(make('span', '', 'farm-breaker-name'), make('span', '', 'farm-breaker-state'));
+        const crops = make('p', '', 'farm-breaker-crops');
+        const does = make('div', '', 'farm-breaker-does');
+        const at = Number(key);
+        const placeOf = () => state.greenhouses.findIndex((house) => house.at === at);
+        const press = (name, onClick) => {
+            const button = make('button', name, 'casino-btn');
+            button.type = 'button';
+            button.addEventListener('click', () => onClick(placeOf()));
+            return button;
+        };
+        const up = press('Move up', (n) => {
+            act('rank', n);
+            render();
+            if (up.disabled) row.querySelector('input').focus();
+        });
+        up.classList.add('farm-breaker-up');
+        does.append(up, press('Show', () => {
+            powerPopup.close();
+            scene.lookAt(R.squareOf(state, at)[HOUSE_SIZE + 1]);
+            render();
+        }), press('Move', (n) => {
+            powerPopup.close();
+            setTool(HOUSE);
+            moving = n;
+            scene.lookAt(R.squareOf(state, at)[HOUSE_SIZE + 1]);
+            render();
+        }));
+        const label = make('label', '', 'farm-breaker-switch');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.addEventListener('change', () => {
+            act('lamps', placeOf(), box.checked);
+            render();
+        });
+        label.append(make('span', 'Lamps', 'games-visually-hidden'), box);
+        row.append(plate, text, crops, does, label);
+        return row;
+    }
+
+    function writeBreaker(row, key, ahead) {
+        const n = state.greenhouses.findIndex((house) => String(house.at) === key);
+        const house = state.greenhouses[n];
+        row.classList.toggle('is-lit', house.lit);
+        row.classList.toggle('is-short', isShort(house));
+        const plate = row.querySelector('.farm-breaker-number');
+        if (plate.textContent !== String(n + 1)) plate.textContent = n + 1;
+        write(row.querySelector('.farm-breaker-text'), { 'farm-breaker-name': `Greenhouse ${n + 1}`, 'farm-breaker-state': houseState(n, ahead) });
+        const crops = growsIn(house);
+        const list = row.querySelector('.farm-breaker-crops');
+        const shows = JSON.stringify(crops);
+        if (list.dataset.shows !== shows) {
+            list.dataset.shows = shows;
+            list.replaceChildren(...(crops.length ? crops.slice(0, 4).map(([crop, count]) => {
+                const one = make('span', '');
+                one.title = `${CROPS[crop].name} on ${plural(count, 'tile')}`;
+                one.append(cropIcon(crop), String(count), make('span', ` ${CROPS[crop].name.toLowerCase()}`, 'games-visually-hidden'));
+                return one;
+            }) : [document.createTextNode('Nothing grows here')]));
+        }
+        const box = row.querySelector('input');
+        box.checked = house.on;
+        box.previousElementSibling.textContent = `The lamps in greenhouse ${n + 1}`;
+        const [up, show, move] = row.querySelectorAll('button');
+        up.disabled = n === 0;
+        up.setAttribute('aria-label', `Move greenhouse ${n + 1} up, so it keeps its light longer`);
+        show.setAttribute('aria-label', `Show greenhouse ${n + 1} on the farm`);
+        move.setAttribute('aria-label', `Move greenhouse ${n + 1} to another place`);
+    }
+
+    /** A gauge's needle and its number. part: from 0 to 1. */
+    function writeDial(name, part, value, below) {
+        const needle = find(`power-${name}-needle`);
+        needle.style.transform = `rotate(${Math.round(-90 + 180 * Math.min(1, part))}deg)`;
+        needle.closest('.farm-dial').style.setProperty('--part', Math.round(100 * Math.min(1, part)));
+        put(`power-${name}`, value);
+        put(`power-${name}-text`, below);
+    }
+
+    const CELLS = 10; // the batteries in the rack
+
+    function renderPower() {
+        const isHere = R.isReached(state, HOUSE);
+        find('power-open').hidden = !isHere;
+        if (!isHere) return;
+        const now = clock();
+        const { stored } = R.powerAt(state, now);
+        const [gives, uses, cap] = [R.givesAt(state, now), R.usedNow(state), R.batteryCap(state)];
+        const dark = state.greenhouses.filter(isShort).length;
+        put('power-count', dark ? `${number(dark)} dark` : cap ? `${inKwh(stored)} / ${inKwh(cap)} kWh` : `${number(gives)} kW`);
+        find('power-open').classList.toggle('is-short', dark > 0);
+        const part = cap ? stored / cap : 0;
+        find('power-fill').style.width = `${(cap ? part : gives ? Math.min(1, gives / Math.max(uses, CONFIG.greenhouseUses)) : 0) * 100}%`;
+        if (!powerPopup.open) return;
+
+        const { panel, turbine } = state.power;
+        const [sun, wind] = [panel * madeBy('panel', now), turbine * madeBy('turbine', now)];
+        const mostWind = Math.max(...Object.values(CONFIG.weather).map((kind) => kind.turbine)) + CONFIG.nightWind;
+        const ons = state.greenhouses.filter(({ on }) => on).length;
+        writeDial('sun', panel ? sun / (panel * CONFIG.weather.sun.panel) : 0, `${number(sun)} kW`, panel ? plural(panel, 'solar panel') : 'No solar panels');
+        writeDial('wind', turbine ? wind / (turbine * mostWind) : 0, `${number(wind)} kW`, turbine ? plural(turbine, 'wind turbine') : 'No wind turbines');
+        writeDial('used', ons ? uses / (ons * CONFIG.greenhouseUses) : 0, `${number(uses)} kW`, state.greenhouses.length ? `${number(uses / CONFIG.greenhouseUses)} of ${plural(state.greenhouses.length, 'greenhouse')} lit` : 'No greenhouses');
+        const board = find('power-board');
+        for (const [name, isLive] of [['sun', sun > 0], ['wind', wind > 0], ['used', uses > 0]]) board.classList.toggle(`has-${name}`, isLive);
+        board.classList.toggle('is-charging', gives > uses && stored < cap);
+        board.classList.toggle('is-draining', gives < uses && stored > 0);
+        const cells = find('power-cells');
+        while (cells.children.length < CELLS) cells.append(make('i', ''));
+        const full = part * CELLS;
+        [...cells.children].forEach((cell, n) => cell.style.setProperty('--full', `${Math.round(Math.min(1, Math.max(0, full - n)) * 100)}%`));
+        cells.classList.toggle('is-low', part < 0.15);
+        cells.classList.toggle('is-none', !cap);
+        put('power-stored', cap ? `${inKwh(stored)} / ${inKwh(cap)} kWh` : 'No batteries');
+        find('power-more').hidden = R.cantUnlock(state, 'powerHouse') === 'soldOut';
+        put('power-more', cap ? 'More batteries' : 'Get batteries');
+
+        const ahead = R.powerAhead(state, AHEAD_MS);
+        put('power-line', powerLine(now, ahead));
+        const hours = powerHours(now);
+        const wanted = ons * CONFIG.greenhouseUses;
+        const most = Math.max(1, wanted, ...hours.map((one) => one.gives));
+        const plot = find('power-hours');
+        plot.style.setProperty('--wanted', `${wanted / most * 100}%`);
+        fillRows('power-hours', hours.map(({ at, kind, gives: makes, turn }, n) => [n ? at : 0, kind, makes, turn, Math.round(makes / most * 100), makes >= wanted]), ([at, kind, makes, turn, high, isEnough]) => {
+            const item = make('li', '', isEnough ? 'is-enough' : '');
+            const bar = make('span', '', 'farm-hour-bar');
+            const fill = make('i', '');
+            fill.style.height = `${high}%`;
+            bar.append(fill);
+            const when = make('span', at ? CLOCK.format(at) : 'Now', 'farm-hour-time');
+            item.title = `${WEATHER[kind].name}${at ? ` from ${CLOCK.format(at)}` : ''}: ${number(makes)} kW`;
+            item.append(make('b', `${number(makes)} kW`), bar, icon(kind), when);
+            if (turn) item.append(make('span', turn === 'rise' ? 'Sunrise' : 'Sunset', 'farm-hour-turn'));
+            return item;
+        });
+        const turnAt = R.sunTurn(now);
+        put('power-turns', `The sun ${R.isDay(now) ? 'sets' : 'rises'} at ${CLOCK.format(turnAt)} and ${R.isDay(now) ? 'rises' : 'sets'} at ${CLOCK.format(R.sunTurn(turnAt))}.${wanted ? ` The dashed line is the ${number(wanted)} kW your greenhouses use.` : ''}`);
+
+        find('power-none').hidden = state.greenhouses.length > 0;
+        find('power-order').hidden = state.greenhouses.length < 2;
+        fillList(find('power-houses'), state.greenhouses.map(({ at }) => String(at)), makeBreaker, (row, key) => writeBreaker(row, key, ahead));
+        const cost = R.cost(state, HOUSE);
+        const build = find('power-build');
+        build.hidden = cost === null;
+        build.disabled = cost !== null && state.coins < cost;
+        if (cost !== null) put('power-build', `Build a greenhouse for ${plural(cost, 'coin')}`);
+        put('power-houses-count', `${number(state.greenhouses.length)} of ${number(SHOP[HOUSE].costs.length)} built`);
+        find('power-shop').hidden = !['panel', 'turbine'].some((id) => R.isReached(state, id));
+        find('power-unlock').hidden = !find('power-shop').hidden;
+    }
+
+    find('power-build').addEventListener('click', () => {
+        powerPopup.close();
+        setTool(HOUSE);
+    });
+    find('power-shop').addEventListener('click', () => {
+        powerPopup.close();
+        openPopup('shop', 'farm');
+    });
+    for (const [name, id] of [['power-more', 'powerHouse'], ['power-unlock', 'panel']]) {
+        find(name).addEventListener('click', () => {
+            powerPopup.close();
+            openProgress(id);
+        });
+    }
+
     // ----- The weather (see "Weather" in farmRules.js): the corner of the picture says what it is now, for how long, and
     // when the next CONFIG.forecastMs change it, and a toast says what it does when it turns to sun, rain or drought.
     // Day and night are in it too, as sunrise and sunset change the weather, and its tooltip says when the next one is
@@ -3714,6 +4398,7 @@
         const uses = CONFIG.factories.filter((factory, n) => state.factories[n].includes(id));
         if (uses.length) facts.push([uses[0].icon, `${LIST.format(uses.map(({ name }) => name))} ${uses.length === 1 ? 'is' : 'are'} making something with it, and ${uses.length === 1 ? 'uses' : 'use'} up the stock faster.`]);
         else facts.push(['bakery', 'No factory is making something with it now, so the stock lasts longer.']);
+        if (R.isRowFull(state, id)) facts.push(['book', `You sell it for ${CONFIG.stickerBonus / 10}% more, as its row in your Collection Book is full.`]);
         if (R.isUnlocked(state, id)) {
             const open = Object.keys(CROPS).filter((crop) => R.isUnlocked(state, crop));
             const pays = tilePays(id, now);
@@ -3903,6 +4588,10 @@
             progressPopup.close();
             if (canFence()) setTool(FENCE);
         }];
+        if (id === HOUSE) return [canBuildHouse() ? 'Unlocked. Choose it under Build.' : 'You have built all of them.', 'Back to the farm', () => {
+            progressPopup.close();
+            if (canBuildHouse()) setTool(HOUSE);
+        }];
         if (id === 'paintShop') return ['Unlocked. Buy them under Android.', 'Open Android', () => openInstead('android')];
         const tab = Object.entries({ seeds: CROPS, fertiliser: FERTILISERS, farm: SHOP }).find(([, list]) => list[id])?.[0] ?? 'drones';
         return [isCrop(id) ? 'Unlocked. Buy its seeds in the Shop.' : 'Unlocked. Buy it in the Shop.', 'Open the Shop', () => openInstead('shop', tab)];
@@ -3926,10 +4615,10 @@
     function unlock(id) {
         if (act('unlock', id)) {
             message.until = 0;
-            if (['paintShop', FENCE, SPRAY].includes(id) && openTip(id)) say(`Unlocked: ${aboutThing(id).name}.`);
+            if (['paintShop', FENCE, SPRAY, HOUSE, 'panel', 'turbine'].includes(id) && openTip(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
-            if (['truck', 'lab', ...MACHINES].includes(id)) scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the lab and the machines behind it
+            if (['truck', 'lab', 'powerHouse', ...MACHINES].includes(id)) scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the others behind it
             const thing = things.get(id);
             thing.classList.remove('is-new');
             void thing.offsetWidth; // so it jumps again for the next level
@@ -4102,7 +4791,7 @@
     const cropOf = ({ tasks, plant }) => plant ?? tasks.find(({ what }) => what === 'picked')?.id ?? 'wheat';
 
     // What's on a task's seed packet when it isn't about something with an id
-    const TASK_ICONS = { caught: 'wheat', drones: 'drone', jobs: 'harvestDrone', contracts: 'truck', traded: 'trader', research: 'lab', strains: 'testTube', farms: 'greenAcres', dishes: 'soup', goodsContracts: 'truck', sprout: 'vine', vines: 'vines', roots: 'vineRoot', heart: 'vineHeart' };
+    const TASK_ICONS = { caught: 'wheat', drones: 'drone', jobs: 'harvestDrone', contracts: 'truck', traded: 'trader', research: 'lab', strains: 'testTube', farms: 'greenAcres', dishes: 'soup', goodsContracts: 'truck', sprout: 'vine', vines: 'vines', roots: 'vineRoot', heart: 'vineHeart', power: 'power' };
 
     /** That thing on its bit of the farm: soil for what's planted or spread, and grass for the rest. */
     const onGround = (id, picture) => [icon(isCrop(id) || FERTILISERS[id] ? 'plotSoil' : 'plotGrass'), icon(picture)];
@@ -4246,7 +4935,7 @@
     const TASK_PLACES = {
         drones: ['drone', 'shop', 'Shop', 'drones'], contracts: ['truck', 'contracts', 'Contracts'], traded: ['trader', 'silo', 'Silo'],
         research: ['lab', 'lab', 'DNA Lab'], strains: ['lab', 'lab', 'DNA Lab'], farms: ['buyout', 'buyout', 'Farms'],
-        dishes: ['kitchen', 'goods', 'Goods', 'kitchen'], goodsContracts: ['mill', 'contracts', 'Contracts'],
+        dishes: ['kitchen', 'goods', 'Goods', 'kitchen'], goodsContracts: ['mill', 'contracts', 'Contracts'], power: [HOUSE, 'power', 'Power'],
         ...Object.fromEntries(['sprout', 'vines', 'roots', 'heart'].map((what) => [what, [undefined, 'vines', 'Vines']])),
     };
 
@@ -4271,10 +4960,15 @@
         }
         if (R.isChapterDone(state)) return { text: `Chapter ${state.chapter} is done! Reward: ${plural(CHAPTERS[state.chapter - 1].reward, 'coin')}`, percent: 100, button: 'Go on', isOff: false, does: nextChapter };
         const task = chapter.tasks.find((one) => R.taskCount(state, one) < one.count);
+        if (task.id === HOUSE && R.isReached(state, HOUSE)) { // built with the tool, and not bought in the Shop
+            const goal = saveUp(HOUSE, R.cost(state, HOUSE), () => setTool(HOUSE));
+            return goal.isOff ? goal : { ...goal, text: 'Build a greenhouse', button: 'Build' };
+        }
         if (task.what === 'bought' && (!TREE[task.id] || R.isReached(state, task.id))) return saveUp(task.id, R.cost(state, task.id), () => buy(task.id));
         const count = R.taskCount(state, task);
         const [needs = task.id, popup, button, tab] = (task.what === 'made' ? makePlace(task.id) : TASK_PLACES[task.what]) ?? [];
-        const toUnlock = TREE[needs] && !R.isReached(state, needs) ? needs : null; // what it's about has to be unlocked first
+        const isPowerless = task.what === 'power' && !['panel', 'turbine'].some((id) => R.isReached(state, id));
+        const toUnlock = isPowerless ? 'panel' : TREE[needs] && !R.isReached(state, needs) ? needs : null; // what it's about has to be unlocked first
         const isThere = popup && !toUnlock;
         return {
             text: `${task.text}: ${number(count)} / ${number(task.count)}`, percent: count / task.count * 100,
@@ -4504,7 +5198,7 @@
         gloves: ['Gloves: your combo grows twice as fast now. Harvest quickly one after another.', 'h'],
         arms: ['Long Arms: you reach the tiles two steps away now, so you can work on more of the farm without walking.', 'h'],
         silo: ['Your silo holds more now, so you can wait for better prices.', 'v'],
-        barn: ['Your barn holds more now, so you can keep more seeds, fertiliser, sprinklers and scarecrows.', 'g'],
+        barn: ['Your barn holds more now, so you can keep more seeds, fertiliser and things to build.', 'g'],
         seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row. It works with fertiliser too.', 'dragPlant'],
         grip: ['Steady Grip: hold Space and walk. The tool you have chosen is used on every tile you step on.', 'grip'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
@@ -4514,6 +5208,7 @@
         backpack: ['Battery Backpack: a drone with a flat battery can charge at your back now. It finds you by itself, wherever you are.', 'h'],
         paintShop: ['Paint jobs: open Android by the Market to give your android new colours.', 'android', 'android'],
         lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
+        book: ['Collection Book: open Book by the Shop to see the stickers you have, and how to get the rest. A full row makes a crop sell for more.', 'book', 'book'],
         market: ['Prices move all the time. Open Market to see how, and when it is a good time to sell.', 'market', 'market'],
         trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertiliser it buys for you is on each of them in the Shop.', 'trader', 'silo'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
@@ -4527,6 +5222,10 @@
         fence: [`Vine fence: choose it under Build and put it where the vines are about to go. Each costs ${plural(CONFIG.vineFenceCost, 'coin')} or ${CONFIG.vineFenceFibre} vine fibre and stops them ${CONFIG.vineFenceHolds} times.`, 'fence', 'build'],
         weedkiller: ['Weedkiller: make it from chili and onion in the Kitchen under Goods. Then it is under Build, for the roots.', 'spray', 'goods'],
         shears: ['Shears: a cut now also takes the vines on the 8 tiles around it.', 'cut'],
+        greenhouse: [`Greenhouse: choose it under Build and tap where it goes, over ${HOUSE_SIZE}×${HOUSE_SIZE} tiles. What grows there stays, and you can move it later.`, 'glass', 'build'],
+        panel: ['Solar panels: buy some in the Shop, under Farm, and put them on tiles outside. Each makes power while the sun is up.', 's', 'shop'],
+        turbine: ['Wind turbine: buy one in the Shop, under Farm. It takes up 2×2 tiles outside and makes power day and night.', 's', 'shop'],
+        powerHouse: ['Power House: its batteries keep what you make for the night. Open Power by the Barn to see how much there is.', 'openPower', 'power'],
         vineBlades: ['Vine Blades: your Weeder Drones cut thick stems at once now.', 'cut'],
     };
     let openTips = []; // the ones to show, the newest first
@@ -4566,6 +5265,12 @@
         }
         if (tool === 'giantSprinkler') return { text: 'Tap where to put the giant sprinkler. It takes up 2×2 tiles and keeps the ones up to 3 away wet, except in the corners.' };
         if (tool === 'scarecrow') return { text: `Tap the tile to put the scarecrow on. Half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it.` };
+        if (tool === 'panel') return { text: `Tap the tile to put the solar panel on. It makes up to ${CONFIG.weather.sun.panel} kW while the sun is up, and nothing at night.` };
+        if (tool === 'turbine') return { text: 'Tap where to put the wind turbine. It takes up 2×2 tiles, and makes power day and night.' };
+        if (tool === HOUSE) {
+            return { text: moving === -1 ? `Tap where to build the greenhouse, over ${HOUSE_SIZE}×${HOUSE_SIZE} tiles. It costs ${plural(R.cost(state, HOUSE), 'coin')}, and what grows there stays.`
+                : `Tap where to move greenhouse ${moving + 1}. The crops stay where they are, so what only grows under glass stands still until it's covered again.` };
+        }
         if (tool === FENCE) return { text: `Tap a tile to put a fence around it for ${fenceCosts()}. The vines have to break it down ${CONFIG.vineFenceHolds - R.vineGene(state, 'fence')} times before they get in.` };
         if (tool === SPRAY) return { text: `Tap a root or the heart to soak it in Weedkiller. After each of the next ${CONFIG.vineSpray} hits it opens again in half the time.` };
         if (state.sickAt > 0) { // the longer it's left, the more there is to dig up
@@ -4739,10 +5444,12 @@
         renderSilo();
         renderBarn();
         renderGoods();
+        renderPower();
         renderWeather();
         renderBarnPopup();
         renderShop();
         renderLab();
+        renderBook();
         renderProgress();
         renderGoal();
         renderMarket();
@@ -4783,6 +5490,7 @@
         const fight = vines.wave ? [
             ['Vines cut', number(vines.cut)], ['Roots pulled out', number(vines.pulled)], ['The heart of the vines', vines.won ? 'Destroyed' : 'Still out there'],
         ] : [];
+        const glass = state.greenhouses.length ? [['Greenhouses', number(state.greenhouses.length)], ['Power made', `${inKwh(R.powerAt(state, clock()).made)} kWh`]] : [];
         const goods = R.sumOf(state.made) ? [
             ...WARES.filter((id) => state.made[id]).map((id) => [`${GOODS[id].name} made`, number(state.made[id])]),
             ['Goods sold', `${number(state.goodsSold.count)} for ${plural(state.goodsSold.got, 'coin')}`],
@@ -4811,7 +5519,7 @@
             ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)],
             ['Crows shooed', number(state.shooed)], ['Crows scared off by drones', number(state.scared)], ['Crops eaten by crows', number(state.pecked)],
             ['Moles chased away', number(state.chased)], ['Crops dug up by moles', number(state.dugUp)],
-            ['Tiles that got sick', number(state.sickened)], ...fight, ...lab, ...drones, ...goods, ...trader, ...contracts, ...owned, ...bought,
+            ['Tiles that got sick', number(state.sickened)], ...fight, ...glass, ...lab, ...drones, ...goods, ...trader, ...contracts, ...owned, ...bought,
         ];
         find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
             const cell = document.createElement(n ? 'dd' : 'dt');
@@ -4831,12 +5539,15 @@
             if (goodsTab === 'kitchen') tipDone('openKitchen');
         }
         if (name === 'progress') return openProgress(step.press === 'progress' ? step.thing : null);
+        if (name === 'book') openBook();
         if (name === 'lab' && R.sumOf(state.researched) === 0) showLabTab('research'); // there's nothing to make a strain with yet
         else if (name === 'lab' && labTab === 'strains' && state.strains.length === 0) showLabTab('new'); // and the cabinet is empty
-        root.querySelector(`[data-farm-popup="${name}"]`).showModal();
+        if (name !== 'book') root.querySelector(`[data-farm-popup="${name}"]`).showModal();
         if (name === 'market') tipDone('market');
+        if (name === 'book') tipDone('book');
         if (name === 'silo') tipDone('trader');
         if (name === 'lab') tipDone('openLab');
+        if (name === 'power') tipDone('openPower');
         if (name === 'drones') tipDone('drones');
         if (name === 'android') tipDone('android');
         if (name === 'contracts') tipDone('contracts');
@@ -5067,6 +5778,7 @@
         watchMachines();
         watchPurges();
         watchVines();
+        watchPower();
         const still = hbHubEffects.reducedMotion.matches;
         countCoins(time, still);
         if (scene.isWalking()) {
@@ -5092,7 +5804,7 @@
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
             canvas.classList.toggle('is-on-building', Boolean(mouse) && hover === -1 && !isPlanning && scene.buildingAt(state, ...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
-            scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, covered: document.querySelector('dialog[open]') !== null });
+            scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, covered: document.querySelector('dialog[open]') !== null });
         }
         if (time - rendered > RENDER_MS) {
             rendered = time;
@@ -5108,11 +5820,18 @@
         seed = [...Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)), ...strainIds()].find((id) => R.hasSeed(state, id)) ?? seed;
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
         scene.stand(state);
+        const had = ownStickers();
+        stickersHad = new Set(had);
+        // The first time with a book in this browser, only what comes from now on is new. Later, a game that was reset has lost some
+        settings.stickers = settings.stickers ? settings.stickers.filter((sticker) => had.includes(sticker)) : had;
+        saveSettings();
         welcomeBack();
+        wakeLamps();
         tellChapter();
         pestSeen = { pecked: state.pecked, dug: state.dugUp, tile: -1, crop: null }; // one that ate while the page was closed isn't news
         failsSeen = { count: R.sumOf(state.failures), at: state.time, text: '' }; // nor is a modified crop that failed: welcomeBack() counts them
         if (state.drones.length) openTip('plan');
+        if (R.has(state, 'sprinkler') && had.length) openTip('book');
         if (R.has(state, 'sprinkler')) openTip('market'); // before that, someone new has enough to look at
         render();
         sizePicture(); // after the first render(), as the buttons it shows take room from the farm
@@ -5129,7 +5848,7 @@
         requestAnimationFrame(frame);
     }
 
-    /** For someone who was away for a while: how long, what the drones, the machines and the Auto Trader did meanwhile, what the farms paid, whether the contract was done or ran out, and what's waiting. */
+    /** For someone who was away for a while: how long, what the drones, the machines and the Auto Trader did meanwhile, what the farms paid, whether the power ran out, whether the contract was done or ran out, and what's waiting. */
     function welcomeBack() {
         const now = clock();
         const away = now - state.lastAction;
@@ -5138,6 +5857,7 @@
         const madeBefore = { ...state.made };
         const { done, missed } = state.contracted;
         const failedBefore = R.sumOf(state.failures);
+        const ranOutBefore = state.power.ranOut;
         const { contract } = state;
         const paidBefore = state.owned.reduce((sum, one) => sum + one.got, 0);
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
@@ -5155,6 +5875,7 @@
         const farms = paid ? ` Your farms paid you ${plural(paid, 'coin')}.` : '';
         const failed = R.sumOf(state.failures) - failedBefore;
         const failures = failed ? ` ${plural(failed, 'modified crop')} failed.` : '';
+        const power = backToPower(ranOutBefore);
         let contracts = state.contracted.missed > missed ? ` Your contract ran out, and what you got upfront was paid back.${ranOut(contract?.factory)}` : '';
         if (state.contracted.done > done) contracts = ` ${doneText(contract)}`;
         const ripe = state.tiles.filter((tile, i) => tile && R.isReady(state, i, now)).length;
@@ -5167,7 +5888,7 @@
         if (wilted) waiting += ` ${plural(wilted, 'crop')} wilted: dig ${wilted === 1 ? 'it' : 'them'} up to use the soil again.`;
         if (sick) waiting += ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} sick: dig ${sick === 1 ? 'it' : 'them'} up before it spreads.`;
         if (state.vines.on.length) waiting += ` The vines stood still, and cover ${coveredNow()}% of your farm.`;
-        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${goods}${trader}${farms}${contracts}${failures} ${waiting} ${CROPS[R.hotCrop(now, state)].name} sells for twice as much today.`);
+        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${goods}${trader}${farms}${contracts}${failures}${power} ${waiting} ${CROPS[R.hotCrop(now, state)].name} sells for twice as much today.`);
     }
 
     const [leftKeys, left] = readRuns();

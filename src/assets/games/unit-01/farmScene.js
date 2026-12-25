@@ -2,17 +2,18 @@
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
-//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, point, tool, still, bars, plan, covered}
+//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, covered}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
 //     (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to a golden
 //     crop (see "The fireflies"). The vines of chapter 9 creep over the tiles (see "The vines"), with an arrow at the edge of the
 //     picture to each root that's outside it. Trucks come to the loading station by the silo for a contract, and are filled there with what's
-//     delivered (see "The trucks")
+//     delivered (see "The trucks"). The greenhouses of chapter 10 stand over the tiles, and glow at night while they have power (see "The greenhouses")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
-//     square: the top left tile of a giant sprinkler's 2x2, which then has the outline instead of hover, or -1
+//     square: the top left tile of the 2x2 of a giant sprinkler or a wind turbine, which then has the outline instead of hover, or -1
+//     house: where a greenhouse is about to be put down, {at: its top left tile, isOk: whether it can stand there, moves: the number of the one that's being moved, or -1}, or null
 //     point: a tile with an arrow over it
-//     tool: what the android holds (hand, can, shovel, weeder, sprinkler, giantSprinkler, scarecrow or fertiliser). still: nothing moves by itself
+//     tool: what the android holds (hand, can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine or fertiliser). still: nothing moves by itself
 //     bars: whether growing crops have their bar
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
@@ -21,7 +22,7 @@
 //                                  pixels) with no buttons over it. The camera's middle is the middle of that, not of the canvas
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
-//   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'station' (the
+//   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'powerHouse' (the same too), 'station' (the
 //                                  loading station or its truck, once the truck is bought) or null
 //   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station beside it once the truck
 //                                  is bought, and the DNA Lab behind it (not on a small canvas). The mill, the press and the kitchen are beside the patch, where there's room for them already. glide: moves there instead of
@@ -115,17 +116,23 @@
         mole: '#77646e', moleDark: '#4d3f48', moleLight: '#9a8690', moleSkin: '#f0a3ad', mound: '#7a5534', moundDark: '#543820',
         firefly: '#f2ffb0', coldFly: '#c4ecff', moonFlower: '#eef4ff', moonFlowerDark: '#b9c8ea', melonUnripe: '#7f9fc0', melonUnripeDark: '#56749a', crater: '#86b2dc',
         vine: '#47683d', vineDark: '#1b2c24', vineLight: '#8fb163', vineTip: '#c3dc85', thorn: '#efe3b8', husk: '#2c4a37', huskLight: '#557b4c', // the vines of chapter 9, darker than any crop
-        spray: '#ffe9df', sprayDark: '#d9542b', vineTint: 'rgba(16, 34, 28, 0.42)', vineTile: '#16241f', dried: '#9a8260', driedDark: '#5f4c36', driedLight: '#bfa67c', driedTint: 'rgba(110, 84, 54, 0.8)',
+        spray: '#ffe9df', sprayDark: '#d9542b',
+        glass: 'rgba(222, 241, 244, 0.13)', glassTop: 'rgba(236, 248, 250, 0.2)', glassDark: 'rgba(74, 104, 124, 0.2)', glassShine: 'rgba(255, 255, 255, 0.2)', glassFrame: '#f4f6f4', glassFrameDark: '#c3cdca', glassLit: 'rgba(255, 214, 128, 0.13)', // the greenhouses of chapter 10
+        warm: '255, 176, 72', trickle: 'rgba(214, 238, 255, 0.95)', isOn: '#8ff06a', isOut: '#ff5a48', isOff: '#59636f', refused: 'rgba(229, 72, 77, 0.4)', allowed: 'rgba(143, 240, 106, 0.3)',
+        cell: '#234a7d', cellLight: '#3f6ea6', cellLine: '#9db8d6', ceramic: '#f1ece0', // the solar panels, and the power house's insulators
+        vineTint: 'rgba(16, 34, 28, 0.42)', vineTile: '#16241f', dried: '#9a8260', driedDark: '#5f4c36', driedLight: '#bfa67c', driedTint: 'rgba(110, 84, 54, 0.8)',
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
     const FRUIT = { // each crop's ripe colour and its shaded side
         radish: ['#ee4f77', '#bb2f55'], wheat: ['#f0c552', '#c8962f'], carrot: ['#ff9436', '#d96f1c'], potato: ['#d9b27c', '#ab8250'],
         squash: ['#f0953a', '#c26a1d'], corn: ['#ffe066', '#dcae2c'], tomato: ['#ee4534', '#b92a20'],
         lettuce: ['#a6e06a', '#6fae3f'], onion: ['#f2e3c2', '#c9a56a'], cabbage: ['#9fd8c0', '#62a58a'], peanut: ['#d8a866', '#a3743a'], chili: ['#ff5a2a', '#c23410'],
-        pumpkin: ['#f57c1f', '#c4520e'], moonmelon: ['#cfe6fb', '#4c74b4'], vineBerry: ['#b45ae6', '#6a2596'],
+        pumpkin: ['#f57c1f', '#c4520e'], moonmelon: ['#cfe6fb', '#4c74b4'], strawberry: ['#f0384a', '#b01c34'], vanilla: ['#f3e4a4', '#6b4020'], // vanilla's flowers and its pods
+        vineBerry: ['#b45ae6', '#6a2596'],
         // And the goods, for the sacks, bottles and boxes of them in a truck
         flour: ['#f4efe2', '#c9bfa6'], cornmeal: ['#f3d774', '#c9a53c'], oil: ['#f0c53a', '#b98a1c'], juice: ['#ee4534', '#a5281d'], bread: ['#d99a52', '#9c6429'],
-        crisps: ['#f2c94c', '#d9542b'], soup: ['#e98a3a', '#8794a4'], pie: ['#e0a04c', '#a5652a'], rope: ['#e6c892', '#a3743a'], weedkiller: ['#e8efe6', '#d9542b'],
+        crisps: ['#f2c94c', '#d9542b'], soup: ['#e98a3a', '#8794a4'], pie: ['#e0a04c', '#a5652a'], jam: ['#d3263c', '#f1ece0'], cake: ['#f7d9d3', '#d99a52'],
+        rope: ['#e6c892', '#a3743a'], weedkiller: ['#e8efe6', '#d9542b'],
     };
     const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
         waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6', purge: '#e3d33b',
@@ -215,6 +222,19 @@
     const MILL = { at: [-2.85, -0.1], wide: [29, 19], high: 86, hub: 84, sail: 50, turnMs: 1100 };
     const PRESS = { at: [-2.45, 1.85], barrel: 24, plate: [25, 42], beam: 62, pressMs: 2600 };
     const KITCHEN = { at: [-2.4, 3.8], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
+    // The power house of chapter 10, behind the fence between the lab and the silos: the column and row of its middle, half its size in tiles, which
+    // grows along the fence with each level (more batteries), and in pixels its walls and its roof over them. cells: how many lamps show how full the batteries are
+    const POWER_HOUSE = { at: [1.35, -2.25], half: [0.56, 0.62], grows: 0.13, high: 46, roof: 26, cells: 5 };
+    // A wind turbine, on its 2x2: how high up its hub is, how long its blades are, and how many ms one that makes 1 kW takes to turn 1 radian
+    const TURBINE = { hub: 136, blade: 52, turnMs: 5200 };
+    const TURBINE_BOX = { left: -62, top: -166, width: 124, height: 204 }; // and what its tower's picture covers around the middle of its 2x2
+    const PANEL_BOX = { left: -48, top: -60, width: 96, height: 92 }; // a solar panel's, around its tile's middle
+    const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
+    // A greenhouse: how far inside the edge of its tiles its walls are, in tiles, and in pixels how high its brick foot, its walls and its roof over them
+    // are. It's drawn a tile at a time, so what's in front of it, in it and behind it comes in the right order (see "The greenhouses")
+    const HOUSE = { inside: 0.06, foot: 7, wall: 48, roof: 42 };
+    const HOUSE_BOX = { left: -54, top: -122, width: 108, height: 152 }; // what one of its parts covers around its tile's middle
+    const DOOR_BOX = { left: -74, top: -78, width: 76, height: 104 }; // and its door, which is beside its tile's middle
     const ONE_PLANT = ['squash', 'pumpkin', 'moonmelon', 'vineBerry']; // the crops with one big plant on a tile, instead of four
 
     /** The small shapes everything is made of, on that canvas. */
@@ -532,6 +552,56 @@
                 p.blob(x - 0.4, y - 0.5, 3, 2.8, fruit);
                 p.blob(x - 1.4, y - 1.6, 0.9, 0.7, COLOURS.shine);
             }
+        },
+        strawberry(p, stage, c) { // a low bush with its leaves in threes, white flowers, and berries that hang out over the soil
+            if (stage === 0) return sprout(p, c, 1.1);
+            const size = [0, 0.7, 1, 1][stage];
+            const three = (x, y, big, colour) => { // one leaf: three round ones on a stem
+                p.line(c.stem, 1.3, [0, 0], [x * 0.7, y + 2]);
+                for (const [side, up] of [[-3.2, 0.6], [3.2, 0.6], [0, -2.4]]) p.blob(x + side * big, y + up * big, 3.3 * big, 2.7 * big, colour, side * 0.09);
+            };
+            for (const [x, y, colour] of [[-7, -8, c.leafDark], [7, -8, c.leafDark], [0, -13, c.leafDark], [-4, -10, c.leaf], [5, -11, c.leaf], [0, -7, c.leafLight]]) three(x * size, y * size, size, colour);
+            if (stage === 2) {
+                for (const [x, y] of [[-6, -4], [6, -5], [1, -13]]) {
+                    for (let n = 0; n < 5; n++) p.blob(x + Math.cos(n * 1.257 - 1.57) * 1.7, y + Math.sin(n * 1.257 - 1.57) * 1.5, 1.4, 1.2, COLOURS.petal);
+                    p.blob(x, y, 1, 0.9, COLOURS.golden);
+                }
+            }
+            if (stage < 3) return;
+            for (const [x, y] of [[-7.5, -1], [7.5, -2], [0.5, 1.5], [-2, -9.5], [5, -8]]) {
+                p.bend(c.stem, 1, [x * 0.4, y - 6], [x * 0.9, y - 7], [x, y - 3.4]);
+                p.leaf(x, y + 4.6, 9.4, 5.4, 0, c.fruitDark); // pointed at the bottom
+                p.blob(x, y - 1.4, 3.7, 3, c.fruitDark);
+                p.blob(x - 0.4, y - 1.6, 3.1, 2.6, c.fruit);
+                p.leaf(x - 0.3, y + 3.4, 6.6, 3.6, 0, c.fruit);
+                for (const [dx, dy] of [[-1.5, -1.6], [1.1, -1.9], [-0.2, 0.3]]) p.blob(x + dx, y + dy, 0.45, 0.6, COLOURS.goldenLeaf);
+                for (const turn of [-1.2, 0, 1.2]) p.leaf(x, y - 3.4, 3, 1.4, turn, c.leafLight);
+            }
+        },
+        vanilla(p, stage, c) { // an orchid that climbs a stick, with thick leaves, pale flowers and long brown pods
+            const tall = [11, 22, 32, 34][stage];
+            p.line(COLOURS.woodDark, 2.6, [0, 1], [0, -tall - 3]);
+            p.line(COLOURS.woodLight, 1.2, [-0.6, 1], [-0.6, -tall - 3]);
+            for (let up = 2, side = 1; up < tall - 3; up += 6, side = -side) { // the vine, round and round it
+                p.bend(c.stem, 2, [side * 2, -up], [side * -4.4, -up - 3], [side * -2, -up - 6]);
+                p.leaf(side * 1.6, -up - 2, 9, 3.4, side * 1.15, side < 0 ? c.leafDark : c.leaf);
+            }
+            p.leaf(0, -tall + 1, 7, 3, 0.35, c.leafLight);
+            if (stage < 2) return;
+            const flower = (x, y, size) => {
+                for (const turn of [-1.9, -0.95, 0, 0.95, 1.9]) p.leaf(x, y, 5.4 * size, 2 * size, turn, turn ? COLOURS.goldenLeaf : c.fruit);
+                p.blob(x, y + 0.6 * size, 1.5 * size, 1.6 * size, COLOURS.golden);
+            };
+            if (stage === 2) {
+                flower(-5, -17, 1);
+                flower(5.5, -25, 1);
+                return;
+            }
+            for (const [x, y, long] of [[-6.6, -17, 13], [-4.6, -18, 14.5], [-2.8, -17, 12], [4.6, -26, 13], [6.6, -25, 14.5]]) { // the pods, in bunches
+                p.bend(c.fruitDark, 2.1, [x * 0.5, y], [x * 1.25, y + 2], [x * 1.1, y + long]);
+                p.bend(COLOURS.woodLight, 0.6, [x * 0.5 - 0.5, y + 1], [x * 1.25 - 0.5, y + 3], [x * 1.1 - 0.5, y + long - 2]);
+            }
+            flower(4, -32, 0.95);
         },
     };
 
@@ -1337,6 +1407,269 @@
         }
     }
 
+    // ----- What chapter 10 builds: the solar panel, the wind turbine, the power house and the greenhouse, in the wood, brick and steel the rest of the farm has
+
+    /** A solar panel around 0, 0, the middle of its tile: a steel frame with dark blue cells on wooden legs, leaning back, on two bricks. */
+    function paintPanel(ctx) {
+        const b = pen(ctx);
+        ctx.lineJoin = 'round';
+        const at = beside;
+        const [low, high, out] = [7, 37, 0.4];
+        const on = (along, up) => at(-out + along * 2 * out, 0.31 - up * 0.6, low + (high - low) * up); // a point on it, 0 to 1 each way
+        b.shape(COLOURS.shadow, at(-0.42, -0.34), at(0.44, -0.34), at(0.44, 0.38), at(-0.42, 0.38));
+        for (const along of [0.12, 0.88]) {
+            const [foot, top] = [at(-out + along * 2 * out, -0.26), on(along, 0.94)];
+            b.blob(foot[0], foot[1], 5, 2.6, COLOURS.brickDark);
+            b.line(COLOURS.woodDark, 4.6, foot, top);
+            b.line(COLOURS.woodLight, 2, [foot[0] - 1, foot[1]], [top[0] - 1, top[1]]);
+            b.line(COLOURS.wood, 3, at(-out + along * 2 * out, -0.24, 3), on(along, 0.1));
+        }
+        b.shape(COLOURS.metalDark, on(0, 0), on(1, 0), on(1, 1), on(0, 1)); // its edge under it
+        const lift = ([x, y]) => [x, y - 2.6];
+        b.shape(COLOURS.metal, ...[[0, 0], [1, 0], [1, 1], [0, 1]].map(([along, up]) => lift(on(along, up))));
+        const inner = (along, up) => lift(on(0.05 + along * 0.9, 0.05 + up * 0.9));
+        b.shape(COLOURS.cell, inner(0, 0), inner(1, 0), inner(1, 1), inner(0, 1));
+        b.shape(COLOURS.cellLight, inner(0.5, 1), inner(0.86, 1), inner(0.42, 0), inner(0.06, 0)); // the sky in it
+        for (const part of [0.25, 0.5, 0.75]) b.line(COLOURS.cellLine, 1, inner(part, 0), inner(part, 1));
+        for (const part of [1 / 3, 2 / 3]) b.line(COLOURS.cellLine, 1, inner(0, part), inner(1, part));
+        b.line(COLOURS.android, 1.4, lift(on(0, 1)), lift(on(1, 1)));
+    }
+
+    /** A wind turbine's tower around 0, 0, the middle of its 2x2, without its blades (paintBlades()): four steel legs with braces, on brick, with a ladder and a wooden box for the wires. */
+    function paintTower(ctx) {
+        const b = pen(ctx);
+        ctx.lineJoin = 'round';
+        const { hub } = TURBINE;
+        const [foot, neck, top] = [0.4, 0.07, hub - 8];
+        const at = (col, row, up) => { // on the corner of the tower at that height
+            const half = foot + (neck - foot) * up / top;
+            return beside(col * half, row * half, up);
+        };
+        b.shape(COLOURS.shadow, beside(-0.5, -0.5), beside(0.66, -0.5), beside(0.66, 0.62), beside(-0.5, 0.62));
+        paintBlock(b, [-0.52, 0.52], [-0.52, 0.52], [-1, 7], [COLOURS.concrete, COLOURS.brick, COLOURS.brickDark]);
+        for (const n of [-0.3, 0, 0.3]) {
+            b.line(COLOURS.brickEdge, 1, beside(n, 0.52, 0), beside(n, 0.52, 6));
+            b.line(COLOURS.brickEdge, 1, beside(0.52, n, 0), beside(0.52, n, 6));
+        }
+        const legs = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+        const levels = [7, 38, 66, 90, 110, top];
+        const side = (one, other, colour, thick) => levels.slice(1).forEach((up, n) => {
+            b.line(colour, thick, at(...one, levels[n]), at(...other, up));
+            b.line(colour, thick, at(...other, levels[n]), at(...one, up));
+            b.line(colour, thick, at(...one, up), at(...other, up));
+        });
+        side(legs[0], legs[1], COLOURS.metalDark, 1.3);
+        side(legs[0], legs[2], COLOURS.metalDark, 1.3);
+        b.line(COLOURS.metalDark, 3, at(...legs[0], 7), at(...legs[0], top));
+        side(legs[2], legs[3], COLOURS.metal, 1.6);
+        side(legs[1], legs[3], COLOURS.metalDark, 1.6);
+        for (const leg of legs.slice(1)) {
+            b.line(COLOURS.metalDark, 4, at(...leg, 7), at(...leg, top));
+            b.line(COLOURS.metal, 1.8, [at(...leg, 7)[0] - 0.9, at(...leg, 7)[1]], [at(...leg, top)[0] - 0.9, at(...leg, top)[1]]);
+        }
+        paintBlock(b, [0.06, 0.36], [0.3, 0.46], [7, 27], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]); // the box, with a sign on it
+        const [signX, signY] = beside(0.21, 0.46, 17);
+        paintBolt(b, signX, signY, 0.62);
+        // The head, and the tail that turns it to the wind
+        b.line(COLOURS.metalDark, 3.4, [0, -hub], [26, -hub - 13]);
+        b.shape(COLOURS.barn, [22, -hub - 9], [44, -hub - 28], [46, -hub - 13], [30, -hub - 6]);
+        b.shape(COLOURS.barnTrim, [29, -hub - 15], [34, -hub - 19.5], [38, -hub - 9.5], [33, -hub - 7.5]);
+        b.box(COLOURS.metalDark, -8, -hub - 7, 17, 14, 5);
+        b.box(COLOURS.metal, -8, -hub - 7, 15, 10, 5);
+    }
+
+    /** Its three blades, turned that far: painted wood with red ends, on the side to the front as the mill's sails. size: of what's drawn, for a smaller one. */
+    function paintBlades(p, turn) {
+        const at = (angle, out, aside) => {
+            const [along, up] = [Math.cos(angle) * out - Math.sin(angle) * aside, Math.sin(angle) * out + Math.cos(angle) * aside];
+            return [-9 - along * 0.8, 4 + along * 0.4 - up * 0.92 - TURBINE.hub];
+        };
+        for (let n = 0; n < 3; n++) {
+            const angle = turn + n * Math.PI * 2 / 3;
+            const long = TURBINE.blade;
+            p.shape(COLOURS.androidShade, at(angle, 3, -2.4), at(angle, 14, -5.4), at(angle, long, -2), at(angle, long, 2), at(angle, 3, 2.4));
+            p.shape(COLOURS.android, at(angle, 3, 0), at(angle, 14, -4.4), at(angle, long, -1), at(angle, long, 2), at(angle, 3, 2.4));
+            p.shape(COLOURS.band, at(angle, long - 11, -2.8), at(angle, long, -2), at(angle, long, 2), at(angle, long - 11, 2.1));
+        }
+        const [x, y] = at(0, 0, 0);
+        p.blob(x, y, 5.6, 6, COLOURS.cabDark);
+        p.blob(x - 0.8, y - 0.8, 4.2, 4.6, COLOURS.light);
+    }
+
+    /** The yellow sign with a bolt of lightning, around a point. */
+    function paintBolt(b, x, y, size = 1) {
+        const at = (dx, dy) => [x + dx * size, y + dy * size];
+        b.shape(COLOURS.visor, at(0, -10.5), at(10.5, 8.5), at(-10.5, 8.5));
+        b.shape(COLOURS.golden, at(0, -8), at(8.4, 7.2), at(-8.4, 7.2));
+        b.shape(COLOURS.visor, at(1.4, -4.6), at(-3.2, 2), at(-0.4, 2), at(-1.4, 6.2), at(3.4, 0.2), at(0.6, 0.2));
+    }
+
+    /** Half the power house's width along the fence at that level, in tiles. It grows to the right, away from the lab. */
+    const powerWide = (level) => POWER_HOUSE.half[0] + POWER_HOUSE.grows * level;
+
+    /** The windows in its front, each with a stack of batteries behind it, by the column they start at. */
+    const powerWindows = (level) => Array.from({ length: level + 1 }, (_, n) => -powerWide(level) + 0.12 + n * 0.26);
+
+    /** The power house around 0, 0, its middle: brick with a steel roof, high windows with the batteries behind them, a green double door, and the wires in on insulators under the gutter. */
+    function paintPowerHouse(ctx, level) {
+        const b = pen(ctx);
+        ctx.lineJoin = 'round';
+        const at = beside;
+        const [wide, long] = [powerWide(level), POWER_HOUSE.half[1]];
+        const { high, roof } = POWER_HOUSE;
+        b.shape(COLOURS.shadow, at(-wide, -long, -3), at(wide + 0.18, -long, -3), at(wide + 0.18, long + 0.18, -3), at(-wide, long + 0.18, -3));
+        paintBlock(b, [-wide - 0.05, wide + 0.05], [-long - 0.05, long + 0.05], [-2, 5], [COLOURS.concrete, COLOURS.concreteEdge, COLOURS.concreteEdge]);
+        // The front along the fence, and its end with the gable to the right
+        b.shape(COLOURS.brick, at(-wide, long, 5), at(wide, long, 5), at(wide, long, high), at(-wide, long, high));
+        b.shape(COLOURS.brickDark, at(wide, -long, 5), at(wide, long, 5), at(wide, long, high), at(wide, 0, high + roof), at(wide, -long, high));
+        for (let up = 11; up < high; up += 6) {
+            b.line(COLOURS.brickEdge, 0.9, at(-wide, long, up), at(wide, long, up), at(wide, -long, up));
+            for (let along = up % 12 === 11 ? 0.1 : 0.24; along < wide * 2; along += 0.28) b.line(COLOURS.brickEdge, 0.9, at(-wide + along, long, up), at(-wide + along, long, up - 6));
+            for (const along of [-0.42, -0.14, 0.14, 0.42]) b.line(COLOURS.brickEdge, 0.9, at(wide, along + (up % 12 === 11 ? 0.1 : 0), up), at(wide, along + (up % 12 === 11 ? 0.1 : 0), up - 6));
+        }
+        // The windows: tall ones in steel, dark until the batteries behind them are lit (drawPowerHouse())
+        for (const from of powerWindows(level)) {
+            b.shape(COLOURS.plaster, at(from - 0.03, long, 9), at(from + 0.21, long, 9), at(from + 0.21, long, 40), at(from - 0.03, long, 40));
+            b.shape(COLOURS.visor, at(from, long, 11), at(from + 0.18, long, 11), at(from + 0.18, long, 38), at(from, long, 38));
+        }
+        // The door, and the sign over it
+        const [doorFrom, doorTo] = [wide - 0.52, wide - 0.1];
+        b.shape(COLOURS.concrete, at(doorFrom - 0.04, long + 0.14), at(doorTo + 0.04, long + 0.14), at(doorTo + 0.04, long), at(doorFrom - 0.04, long));
+        b.shape(COLOURS.plaster, at(doorFrom - 0.04, long, 0), at(doorTo + 0.04, long, 0), at(doorTo + 0.04, long, 33), at(doorFrom - 0.04, long, 33));
+        b.shape(COLOURS.doorGreen, at(doorFrom, long, 0), at(doorTo, long, 0), at(doorTo, long, 30.5), at(doorFrom, long, 30.5));
+        const half = (doorFrom + doorTo) / 2;
+        b.line(COLOURS.visor, 1.2, at(half, long, 0), at(half, long, 30.5));
+        for (const up of [6, 17]) for (const [from, to] of [[doorFrom + 0.04, half - 0.04], [half + 0.04, doorTo - 0.04]]) b.line(COLOURS.metalDark, 1.2, at(from, long, up), at(to, long, up), at(to, long, up + 8), at(from, long, up + 8), at(from, long, up));
+        paintBolt(b, ...at(wide, 0.02, 28), 1.1);
+        // The insulators on the gable, where the wires from the farm come in through its pole
+        const [poleX, poleY] = at(wide + 0.1, long + 0.3);
+        b.blob(poleX, poleY, 6, 3, COLOURS.shadow);
+        b.line(COLOURS.woodDark, 5, [poleX, poleY], [poleX, poleY - 78]);
+        b.line(COLOURS.woodLight, 2, [poleX - 1, poleY], [poleX - 1, poleY - 78]);
+        b.line(COLOURS.woodDark, 4, [poleX - 12, poleY - 66], [poleX + 12, poleY - 78]);
+        for (const side of [-1, 0, 1]) {
+            const [topX, topY] = [poleX + side * 10, poleY - 76 - side * 5];
+            const wall = at(wide, -0.3 + (side + 1) * 0.14, high - 4);
+            b.bend(COLOURS.visor, 1.1, [topX, topY - 1], [(topX + wall[0]) / 2, Math.max(topY, wall[1]) + 6], wall);
+            for (const [x, y] of [[topX, topY], wall]) {
+                b.blob(x, y + 1.6, 2.8, 1.8, COLOURS.plasterEdge);
+                b.blob(x, y, 2.4, 2, COLOURS.ceramic);
+            }
+        }
+        // The roof: steel sheets, with two cowls that let the warm air out
+        const [out, over] = [long + 0.12, wide + 0.1];
+        b.shape(COLOURS.roof, at(-over, -out, high - 4), at(over, -out, high - 4), at(over, 0, high + roof + 2), at(-over, 0, high + roof + 2));
+        b.shape(COLOURS.roofLight, at(-over, out, high - 4), at(over, out, high - 4), at(over, 0, high + roof + 2), at(-over, 0, high + roof + 2));
+        for (let along = -over + 0.16; along < over; along += 0.16) b.line(COLOURS.roof, 1.1, at(along, out, high - 4), at(along, 0, high + roof + 2));
+        b.line(COLOURS.roofTop, 3, at(-over, 0, high + roof + 3), at(over, 0, high + roof + 3));
+        b.line(COLOURS.metalDark, 2.4, at(-over, out, high - 5), at(over, out, high - 5));
+        for (const along of level > 1 ? [-wide * 0.5, wide * 0.4] : [0]) {
+            const [x, y] = at(along, 0, high + roof);
+            b.box(COLOURS.metalDark, x - 5, y - 13, 10, 15, 1.5);
+            b.box(COLOURS.metal, x - 5, y - 13, 6, 14, 1.5);
+            b.blob(x, y - 14, 9, 4, COLOURS.roof);
+            b.blob(x, y - 16, 7.6, 3.4, COLOURS.roofTop);
+        }
+    }
+
+    /** How high up a greenhouse's roof is over a point that many tiles from its ridge. half: half as wide as it is. */
+    const roofUp = (aside, half) => HOUSE.wall + HOUSE.roof * (1 - Math.min(1, Math.abs(aside) / half));
+
+    /**
+     * One part of a greenhouse, around the middle of the tile it's over. The house stands over size x size tiles, with its ridge along the rows, so
+     * its gables are to the back and to the front, where the door is. part: 'back' or 'left' for its walls there, 'roof', 'front' or 'right'.
+     * col, row: which of its tiles. light: 'lit', 'dark' without power, or 'ghost' for one that isn't there yet.
+     */
+    function paintGlass(ctx, part, col, row, size, light) {
+        const b = pen(ctx);
+        ctx.lineJoin = 'round';
+        const { inside, foot, wall } = HOUSE;
+        const last = size - 1;
+        const edge = (n, from) => (from < 0 ? (n === 0 ? -0.5 + inside : -0.5) : (n === last ? 0.5 - inside : 0.5));
+        const [left, right, back, front] = [edge(col, -1), edge(col, 1), edge(row, -1), edge(row, 1)];
+        const half = size / 2 - inside;
+        const upAt = (c) => roofUp(col - last / 2 + c, half);
+        const [frame, frameDark] = [COLOURS.glassFrame, COLOURS.glassFrameDark];
+        const pane = (colour) => (light === 'lit' ? COLOURS.glassLit : light === 'dark' ? COLOURS.glassDark : colour);
+        const bricks = (points, colour) => {
+            const [[fromX, fromY], [toX, toY]] = points;
+            b.shape(colour, [fromX, fromY], [toX, toY], [toX, toY - foot], [fromX, fromY - foot]);
+            b.line(COLOURS.brickEdge, 0.9, [fromX, fromY - foot / 2], [toX, toY - foot / 2]);
+            for (let n = 0.12; n < 1; n += 0.25) for (const [aside, low] of [[0, 0], [0.12, foot / 2]]) {
+                const [x, y] = [fromX + (toX - fromX) * (n + aside), fromY + (toY - fromY) * (n + aside)];
+                b.line(COLOURS.brickEdge, 0.9, [x, y - low], [x, y - low - foot / 2]);
+            }
+            b.line(COLOURS.concrete, 1.6, [fromX, fromY - foot], [toX, toY - foot]);
+        };
+        if (part === 'roof') {
+            const at = (c, r) => beside(c, r, upAt(c));
+            const isRight = col > last / 2;
+            const out = [row === 0 ? back - 0.03 : back, row === last ? front + 0.03 : front];
+            b.shape(pane(isRight ? COLOURS.glassTop : COLOURS.glass), at(left, out[0]), at(right, out[0]), at(right, out[1]), at(left, out[1]));
+            if (isRight && (row + col) % 2) b.shape(COLOURS.glassShine, at(left, -0.1), at(right, -0.34), at(right, -0.12), at(left, 0.12)); // the sky in it
+            b.line(frameDark, 1.2, at(left, 0), at(right, 0));
+            b.line(frame, 2.2, at(left, out[1]), at(right, out[1]));
+            if (row === 0) b.line(frame, 2.2, at(left, out[0]), at(right, out[0]));
+            if (col === 0 || col === last) b.line(frame, 2.6, at(col ? right : left, out[0]), at(col ? right : left, out[1])); // the gutter
+            else if (col === last / 2 + 0.5) b.line(frame, 3.4, at(left, out[0]), at(left, out[1])); // and the ridge
+            else b.line(frameDark, 1.2, at(right, out[0]), at(right, out[1]));
+            return;
+        }
+        if (part === 'front' || part === 'back') {
+            const r = part === 'front' ? front : back;
+            const at = (c, up) => beside(c, r, up);
+            const isBack = part === 'back';
+            b.shape(pane(isBack ? COLOURS.glass : COLOURS.glassTop), at(left, foot), at(right, foot), at(right, upAt(right)), at(left, upAt(left)));
+            b.line(frameDark, 1.2, at(0, foot), at(0, upAt(0)));
+            b.line(isBack ? frameDark : frame, 1.8, at(left, wall), at(right, wall));
+            b.line(isBack ? frameDark : frame, 2.6, at(left, upAt(left)), at(right, upAt(right)));
+            if (col === 0) b.line(frame, 3, at(left, foot), at(left, upAt(left)));
+            else b.line(isBack ? frameDark : frame, 1.8, at(left, foot), at(left, upAt(left)));
+            if (col === last) b.line(frame, 3, at(right, foot), at(right, upAt(right)));
+            bricks([at(left, 0), at(right, 0)], isBack ? COLOURS.brickDark : COLOURS.brick);
+            return;
+        }
+        const c = part === 'right' ? right : left;
+        const at = (r, up) => beside(c, r, up);
+        const isFar = part === 'left';
+        b.shape(pane(COLOURS.glass), at(back, foot), at(front, foot), at(front, wall), at(back, wall));
+        if (!isFar && row % 2) b.shape(COLOURS.glassShine, at(-0.1, foot), at(0.12, foot), at(0.34, wall), at(0.12, wall));
+        b.line(frameDark, 1.2, at(0, foot), at(0, wall));
+        b.line(frameDark, 1.2, at(back, (foot + wall) / 2 + 6), at(front, (foot + wall) / 2 + 6));
+        b.line(isFar ? frameDark : frame, 1.8, at(back, foot), at(back, wall));
+        b.line(isFar ? frameDark : frame, 2.6, at(back, wall), at(front, wall));
+        if (row === last) b.line(frame, 3, at(front, foot), at(front, wall));
+        bricks([at(back, 0), at(front, 0)], COLOURS.brickDark);
+    }
+
+    /** Its door in the middle of the front, which is on the left edge of its tile, and over it the plate with its number and a lamp: green while it has power, red when there isn't enough. */
+    function paintDoor(ctx, number, lamp) {
+        const b = pen(ctx);
+        ctx.lineJoin = 'round';
+        const at = (c, up) => beside(-0.5 + c, 0.5 - HOUSE.inside, up);
+        const box = (colour, half, low, high) => b.shape(colour, at(-half, low), at(half, low), at(half, high), at(-half, high));
+        box(COLOURS.glassFrame, 0.27, 0, 41);
+        box(COLOURS.doorGreen, 0.22, 0, 38);
+        for (const side of [-1, 1]) {
+            b.shape(COLOURS.waterLight, at(side * 0.03, 17), at(side * 0.18, 17), at(side * 0.18, 34), at(side * 0.03, 34));
+            b.line(COLOURS.glassFrameDark, 1, at(side * 0.03, 25), at(side * 0.18, 25));
+        }
+        b.line(COLOURS.visor, 1.1, at(0, 0), at(0, 38));
+        b.blob(...at(0.05, 15), 1.3, 1.3, COLOURS.golden);
+        ctx.save();
+        ctx.transform(1, TILE_H / TILE_W, 0, 1, ...at(0, 54)); // along the wall
+        b.box(COLOURS.visor, -15, -9.5, 30, 19, 3.5);
+        b.box(COLOURS.android, -13.6, -8.1, 27.2, 16.2, 2.5);
+        ctx.font = '800 15px Raleway, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = COLOURS.visor;
+        ctx.fillText(String(number), -5, 0.8);
+        b.blob(6.5, 0, 4, 4, COLOURS.visor);
+        b.blob(6.5, 0, 2.9, 2.9, lamp);
+        ctx.restore();
+    }
+
     /** The truck, with its middle at 0, 0, driving down to the left: an open wooden bed at the back and an orange cab (paintCab()), as its icon in icons.svg. */
     function paintTruck(ctx) {
         const b = pen(ctx);
@@ -1680,6 +2013,16 @@
                 p.line(COLOURS.metal, 2.4, [-8, 0], [8, 0]);
                 for (const side of [-1, 1]) p.line(COLOURS.brass, 3, [side * 7.5, 0], [side * 10, -1.6]);
                 p.blob(0, 0, 2.8, 2.6, COLOURS.barn);
+            } else if (tool === 'panel') {
+                p.shape(COLOURS.metal, [6, -3], [20, -9], [23, 5], [9, 11]);
+                p.shape(COLOURS.cell, [7.6, -2], [18.8, -6.9], [21.3, 4.2], [10, 9]);
+                p.line(COLOURS.cellLine, 0.9, [13.2, -4.4], [15.6, 6.6]);
+                p.line(COLOURS.cellLine, 0.9, [8.8, 3.4], [20, -1.4]);
+            } else if (tool === 'turbine') { // its blades, on a short mast
+                p.line(COLOURS.metalDark, 3.4, [10, 12], [13, -10]);
+                p.line(COLOURS.metal, 1.4, [9.4, 12], [12.4, -10]);
+                for (const turn of [0.2, 2.3, 4.4]) p.leaf(13, -11, 13, 3.2, turn, COLOURS.android);
+                p.blob(13, -11, 2.8, 2.8, COLOURS.light);
             } else if (tool === 'giantSprinkler') { // its red tank on its legs, with the arms on top
                 for (const side of [-1, 1]) p.line(COLOURS.woodLight, 2.8, [side * 6.5, 10], [side * 7.5, 20]);
                 p.line(COLOURS.wood, 1.6, [-6.5, 12.5], [7, 18]);
@@ -2202,6 +2545,39 @@
             }
         }
 
+        /** The power house, once it's bought: as wide as its level, with its left end where it always was. */
+        const powerPlace = (level) => place(POWER_HOUSE.at[0] + powerWide(level) - powerWide(1), POWER_HOUSE.at[1]);
+
+        function drawPowerHouse(s) {
+            const level = R.has(s, 'powerHouse');
+            if (!level) return;
+            ground.save();
+            ground.translate(...powerPlace(level));
+            paintPowerHouse(ground, level);
+            ground.restore();
+        }
+
+        /** How full the batteries are, in the power house's windows: a lamp for each fifth, from the bottom. The last one is red. */
+        function drawCharge(s, now) {
+            const level = R.has(s, 'powerHouse');
+            if (!level) return;
+            const [x, y] = powerPlace(level);
+            const part = R.powerAt(s, now).stored / R.batteryCap(s);
+            const lit = part <= 0 ? 0 : Math.ceil(part * POWER_HOUSE.cells);
+            const picture = pictureOf(`charge ${level} ${lit}`, POWER_BOX, (brush) => {
+                const b = pen(brush);
+                const long = POWER_HOUSE.half[1];
+                for (const from of powerWindows(level)) {
+                    for (let n = 0; n < POWER_HOUSE.cells; n++) {
+                        const low = 12.5 + n * 5.1;
+                        const colour = n >= lit ? COLOURS.isOff : lit === 1 ? COLOURS.isOut : COLOURS.golden;
+                        b.shape(colour, beside(from + 0.025, long, low), beside(from + 0.155, long, low), beside(from + 0.155, long, low + 3.7), beside(from + 0.025, long, low + 3.7));
+                    }
+                }
+            });
+            copyPicture(ctx, lens, picture, POWER_BOX, x, y);
+        }
+
         const isMaking = (s, id) => s.machines[id].doneAt > 0 && !s.machines[id].waits;
 
         /**
@@ -2409,7 +2785,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !(tile.vine?.under ?? tile).tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), R.has(s, 'lab'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -2431,6 +2807,7 @@
             drawTree(0.3, -3, 1.15);
             if (!R.has(s, 'lab')) drawTree(-1.9, -1.8, 0.9); // the lab is built where it stood
             drawLab(s);
+            drawPowerHouse(s);
             drawMachineHouses(s);
             drawTree(cols - 0.9, -5, 1); // behind the silos and the loading station, on the far side of the road
             drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
@@ -2564,7 +2941,9 @@
             if (golden) fillDiamond(x, y, 2.9, COLOURS.golden, still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120));
             for (const n of square) if (R.hasWeeds(s, n, now)) drawWeeds(...placeOf(n)); // under it, so the front ones show
             const bob = still ? 0 : Math.abs(Math.sin(now / 480 + corner)) * 3;
-            copyPicture(ctx, lens, pictureOf(`giant ${golden}`, GIANT_BOX, (brush) => paintGiant(brush, golden)), GIANT_BOX, x, y - bob);
+            const picture = pictureOf(`giant ${golden}`, GIANT_BOX, (brush) => paintGiant(brush, golden));
+            if (isInHouse(corner)) stretchPicture(picture, GIANT_BOX, x, y - bob, { wide: 0.86, high: 0.68 }); // so it's under the roof
+            else copyPicture(ctx, lens, picture, GIANT_BOX, x, y - bob);
             if (golden) {
                 drawBar(x, y + 40, goldenPart(s.golden, now), COLOURS.golden);
             } else {
@@ -2712,7 +3091,7 @@
             const bob = ripe && !still ? Math.abs(Math.sin(now / 320 + i)) * 2 : 0;
             const stage = ripe ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES));
             const isStunted = tile.dna?.failed === 'stunted'; // half as many, so it's drawn smaller
-            const asleep = R.isAsleep(tile.crop, now);
+            const asleep = R.isAsleep(tile.crop, now) || R.stillBy(s, i) === 'lamps'; // it's never dark under the lamps of a greenhouse
             const [paint, box, size] = plantsOn(tile);
             if (CONFIG.crops[tile.crop].night && !asleep && stage > 0) glows.push([x, y - (isTitan ? 40 : 14), (isTitan ? 110 : 60) * (isStunted ? 0.6 : 1) * (0.6 + 0.4 * grown)]);
             const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}${tile.dna ? ' modified' : ''}${isStunted ? ' stunted' : ''}${size}${asleep ? ' asleep' : ''}`, box, (brush) => {
@@ -2722,7 +3101,8 @@
                 brush.restore();
                 if (tile.dna) paintLabel(brush);
             });
-            copyPicture(ctx, lens, picture, box, x, y - bob);
+            if (isTitan && isInHouse(i)) stretchPicture(picture, box, x, y - bob, { wide: 0.72, high: 0.58 }); // the same for a giant of Giant Growth
+            else copyPicture(ctx, lens, picture, box, x, y - bob);
             if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
             if (golden) {
                 drawBar(x, y + 15, goldenPart(s.golden, now), COLOURS.golden);
@@ -3336,6 +3716,259 @@
             }
             ctx.fill();
             ctx.globalAlpha = 1;
+        }
+
+        /** A solar panel on its tile. A bit of light goes over it now and then while the sun is out. */
+        function drawPanel(x, y, now, still) {
+            if (isDrone()) {
+                fillDiamond(x, y, 0.86, COLOURS.metal);
+                fillDiamond(x, y, 0.74, COLOURS.cell);
+                p.line(COLOURS.cellLine, 2, [x - TILE_W * 0.18, y - TILE_H * 0.18], [x + TILE_W * 0.18, y + TILE_H * 0.18]);
+                p.line(COLOURS.cellLine, 2, [x + TILE_W * 0.18, y - TILE_H * 0.18], [x - TILE_W * 0.18, y + TILE_H * 0.18]);
+                return;
+            }
+            copyPicture(ctx, lens, pictureOf('panel', PANEL_BOX, paintPanel), PANEL_BOX, x, y);
+            if (still || !isSunny) return;
+            const part = (now / 5200 - (x + y * 2) / 900) % 1; // from one to the next, as a cloud's shadow goes
+            const at = part * 5;
+            if (at > 1) return;
+            const on = (along, up) => { const [aside, down] = beside(-0.36 + along * 0.72, 0.28 - up * 0.54, 11 + 27 * up); return [x + aside, y + down]; };
+            ctx.globalAlpha = 0.45 * Math.sin(at * Math.PI);
+            p.shape(COLOURS.android, on(Math.max(0, at - 0.14), 0), on(at, 0), on(Math.min(1, at + 0.14), 1), on(at, 1));
+            ctx.globalAlpha = 1;
+        }
+
+        let isSunny = false; // in this frame, as isRaining
+        let bladeTurn = 0.5; // which way the turbines' first blade points: it goes on from where it was, however the wind changes
+        let glassAt = 0; // when the last frame was, for that and for the glass that fades
+
+        /** Turns the turbines' blades on since the last frame, as fast as the wind is: each makes that many kW. */
+        function turnBlades(s, now, still) {
+            const { turbine } = s.power;
+            if (turbine && !still) {
+                const isDay = R.isDay(now);
+                const each = CONFIG.weather[R.weatherOf(now)].turbine + (isDay ? 0 : CONFIG.nightWind);
+                bladeTurn = (bladeTurn + Math.min(100, Math.max(0, now - glassAt)) * each / TURBINE.turnMs) % (Math.PI * 2);
+            }
+        }
+
+        /** A wind turbine on its 2x2 tiles, with x, y in the middle of them. */
+        function drawTurbine(x, y) {
+            if (isDrone()) {
+                p.blob(x, y, 34, 18, COLOURS.brickDark);
+                p.blob(x, y - 2, 26, 13.5, COLOURS.concrete);
+                for (let n = 0; n < 3; n++) {
+                    const angle = bladeTurn + n * Math.PI * 2 / 3;
+                    p.line(COLOURS.android, 9, [x, y - 6], [x + Math.cos(angle) * 60, y - 6 + Math.sin(angle) * 30]);
+                    p.line(COLOURS.band, 9, [x + Math.cos(angle) * 50, y - 6 + Math.sin(angle) * 25], [x + Math.cos(angle) * 60, y - 6 + Math.sin(angle) * 30]);
+                }
+                p.blob(x, y - 6, 11, 8, COLOURS.light);
+                return;
+            }
+            copyPicture(ctx, lens, pictureOf('tower', TURBINE_BOX, paintTower), TURBINE_BOX, x, y);
+            ctx.save();
+            ctx.translate(x, y);
+            paintBlades(p, bladeTurn);
+            ctx.restore();
+        }
+
+        // ----- The greenhouses (see "Greenhouses" in farmRules.js). One stands over its tiles, and what's in it has to be seen and hit
+        // as anywhere else. So its glass is almost clear, and fades (see glassSee) while the android is in it or beside it, or the mouse is on one of its tiles.
+        // It's drawn a tile at a time by draw(): its back walls before the tiles they're behind, and the roof and the front walls after the ones
+        // under them. With power its lamps are on, and at night all of it glows, over the dark and out on the field (drawHouseLights()).
+        // In drone view it's only a frame around its tiles with its number (drawHousesAbove())
+
+        const SIZE = CONFIG.greenhouseSize;
+        const glassSee = new Map(); // the top left tile of each => how much of its glass is seen now, from GLASS_LEAST to 1
+        const GLASS_LEAST = 0.28;
+        const GLASS_MS = 130; // two thirds of the way there after this long
+        let housesHere = []; // in this frame: {n, at, col, row, lit, on, see}
+        let isInHouse = () => false; // whether that tile is in one of them
+
+        /** Finds the greenhouses in the picture, and how clear each one's glass is now. */
+        function lookAtHouses(s, hover, now, still) {
+            const [androidCol, androidRow] = spotOf(android);
+            const part = still ? 1 : 1 - Math.exp(-Math.min(100, Math.max(0, now - glassAt)) / GLASS_MS);
+            const over = hover === -1 ? -1 : R.houseOf(s, hover);
+            housesHere = s.greenhouses.map(({ at, lit, on }, n) => {
+                const [col, row] = [at % STRIDE, Math.floor(at / STRIDE)];
+                const near = 1.1;
+                const isBy = !isDrone() && androidCol > col - near && androidCol < col + SIZE - 1 + near && androidRow > row - near - 1 && androidRow < row + SIZE - 1 + near;
+                const before = glassSee.get(at) ?? 1;
+                const see = before + ((isBy || over === n ? GLASS_LEAST : 1) - before) * part;
+                glassSee.set(at, see);
+                return { n, at, col, row, lit, on, see };
+            });
+            isInHouse = housesHere.length ? (i) => R.houseOf(s, i) !== -1 : () => false;
+        }
+
+        const lampColour = ({ lit, on }) => (lit ? COLOURS.isOn : on ? COLOURS.isOut : COLOURS.isOff);
+
+        /** One part of a greenhouse, over the tile with its middle at x, y (see paintGlass()). */
+        function drawGlass(part, col, row, x, y, light) {
+            const picture = pictureOf(`glass ${part} ${col} ${row === 0 ? 0 : row === SIZE - 1 ? 2 : 1} ${row % 2} ${light}`, HOUSE_BOX, (brush) => paintGlass(brush, part, col, row, SIZE, light));
+            copyPicture(ctx, lens, picture, HOUSE_BOX, x, y);
+        }
+
+        /** What of a greenhouse is behind the tile in that column and row of it. */
+        function drawHouseBack(house, col, row, x, y, light = house.lit ? 'lit' : 'dark') {
+            if (row === 0) drawGlass('back', col, 0, x, y, light);
+            if (col === 0) drawGlass('left', 0, row, x, y, light);
+        }
+
+        /** And what's over it and in front of it. The lamps hang under the ridge. */
+        function drawHouseFront(house, col, row, x, y, light = house.lit ? 'lit' : 'dark') {
+            if (col === SIZE / 2 && row % 2 === 1) drawHouseLamp(house, x - TILE_W / 4, y - TILE_H / 4 - TILE_H / 4);
+            ctx.globalAlpha = house.see;
+            drawGlass('roof', col, row, x, y, light);
+            if (row === SIZE - 1) drawGlass('front', col, SIZE - 1, x, y, light);
+            if (col === SIZE - 1) drawGlass('right', SIZE - 1, row, x, y, light);
+            ctx.globalAlpha = 1;
+            if (light === 'ghost' || row !== SIZE - 1 || col !== SIZE / 2) return;
+            const lamp = lampColour(house);
+            ctx.globalAlpha = Math.min(1, house.see + 0.35); // its number can always be read
+            copyPicture(ctx, lens, pictureOf(`door ${house.n} ${lamp}`, DOOR_BOX, (brush) => paintDoor(brush, house.n + 1, lamp)), DOOR_BOX, x, y);
+            ctx.globalAlpha = 1;
+        }
+
+        /** A lamp on its wire under the ridge, over that point of the ground. */
+        function drawHouseLamp({ lit, see }, x, y) {
+            const up = HOUSE.wall + 12;
+            ctx.globalAlpha = Math.min(1, see + 0.3);
+            p.line(COLOURS.visor, 1.2, [x, y - HOUSE.wall - HOUSE.roof + 2], [x, y - up]);
+            p.shape(COLOURS.doorGreen, [x - 3, y - up - 3], [x + 3, y - up - 3], [x + 11, y - up + 4], [x - 11, y - up + 4]);
+            p.blob(x, y - up + 4, 11, 3.6, COLOURS.visor);
+            p.blob(x, y - up + 4, 9, 2.7, lit ? COLOURS.sparkle : COLOURS.metalDark);
+            ctx.globalAlpha = 1;
+        }
+
+        /** The rain that runs down the glass: drops that go from the ridge to the gutter, and on down the wall. */
+        function drawTrickles(house, now, still) {
+            if (!isRaining || isDrone() || isPlain()) return;
+            const [x, y] = place(house.col + (SIZE - 1) / 2, house.row + (SIZE - 1) / 2);
+            const half = SIZE / 2 - HOUSE.inside;
+            const long = half + 0.9; // tiles down the roof, and as if the wall was as many more
+            const on = (down, along) => beside(Math.min(half, down), along, down < half ? roofUp(down, half) : HOUSE.wall - (HOUSE.wall - HOUSE.foot) * (down - half) / (long - half));
+            ctx.strokeStyle = COLOURS.trickle;
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = Math.min(1, house.see + 0.1);
+            ctx.beginPath();
+            for (let n = 0; n < 26; n++) {
+                const luck = (n * 0.618) % 1;
+                const speed = 1 / (1500 + 1300 * ((n * 0.37) % 1));
+                const down = (still ? luck : (now * speed + luck) % 1) * long;
+                const along = (n / 26 * 2 - 1) * (half - 0.05) + 0.03 * Math.sin(down * 9 + n); // it winds a bit
+                const [fromX, fromY] = on(Math.max(0, down - 0.24), along);
+                const [toX, toY] = on(down, along);
+                ctx.moveTo(x + fromX, y + fromY);
+                ctx.lineTo(x + toX, y + toY);
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+
+        /** The corners of what the greenhouse with that middle stands over, as wide as that part of it. */
+        const houseCorners = ({ col, row }, part = 1) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([c, r]) => corner(col + (SIZE - 1) / 2 + c * SIZE / 2 * part, row + (SIZE - 1) / 2 + r * SIZE / 2 * part));
+
+        /** The greenhouses from drone view and in the drone plan: a white frame with the ridge, and the number in the front corner. */
+        function drawHousesAbove(isDark) {
+            for (const house of housesHere) {
+                const corners = houseCorners(house, 0.985);
+                const thick = Math.max(4, 1.8 / camera.scale);
+                p.shape(isDark ? 'rgba(222, 241, 244, 0.06)' : house.lit ? 'rgba(255, 214, 120, 0.16)' : 'rgba(150, 190, 214, 0.24)', ...corners);
+                p.line(COLOURS.visor, thick * 1.7, ...corners, corners[0]);
+                p.line(COLOURS.glassFrame, thick, ...corners, corners[0]);
+                const middleOf = ([x, y], [toX, toY]) => [(x + toX) / 2, (y + toY) / 2];
+                ctx.globalAlpha = 0.55;
+                p.line(COLOURS.glassFrame, thick * 0.7, middleOf(corners[0], corners[1]), middleOf(corners[2], corners[3]));
+                ctx.globalAlpha = 1;
+                drawHouseNumber(house, corners[2]);
+            }
+        }
+
+        /** Its number on a round plate, with a ring in the colour of its lamp, at a size that can be read. */
+        function drawHouseNumber(house, [x, y]) {
+            const size = Math.max(14, 9.5 / camera.scale);
+            p.blob(x, y - size * 0.6, size * 1.25, size * 1.25, COLOURS.visor);
+            p.blob(x, y - size * 0.6, size * 1.1, size * 1.1, lampColour(house));
+            p.blob(x, y - size * 0.6, size * 0.86, size * 0.86, COLOURS.android);
+            ctx.font = `800 ${size * 1.2}px Raleway, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = COLOURS.visor;
+            ctx.fillText(String(house.n + 1), x, y - size * 0.55);
+            ctx.textBaseline = 'alphabetic';
+        }
+
+        /** Where a new greenhouse would go, or the one that's being moved: its frame on the ground, green or red, and the house itself, see-through. */
+        function drawHouseGhost({ at, isOk }) {
+            const [col, row] = [at % STRIDE, Math.floor(at / STRIDE)];
+            const ghost = { col, row, see: 0.75, lit: false };
+            const corners = houseCorners(ghost, 0.985);
+            p.shape(isOk ? COLOURS.allowed : COLOURS.refused, ...corners);
+            if (!isDrone()) {
+                const each = (paint) => { for (let n = 0; n < SIZE * SIZE; n++) { const [c, r] = [n % SIZE, Math.floor(n / SIZE)]; paint(c, r, ...place(col + c, row + r)); } };
+                each((c, r, x, y) => drawHouseBack(ghost, c, r, x, y, 'ghost'));
+                each((c, r, x, y) => drawHouseFront(ghost, c, r, x, y, 'ghost'));
+            }
+            ctx.setLineDash(isOk ? [] : [12, 9]);
+            p.line(isOk ? COLOURS.outline : COLOURS.zone, Math.max(3, 2 / camera.scale), ...corners, corners[0]);
+            ctx.setLineDash([]);
+        }
+
+        let warmLight = null; // a greenhouse's light, as lampLight
+
+        /**
+         * The greenhouses with power glow in the dark: their light lies on the field around them, each side of the glass is warm, and the lamps
+         * are bright in it. One without has only the red lamp on its plate. Drawn over the night (drawNight()), so it's as bright as it gets.
+         */
+        function drawHouseLights(now) {
+            const how = darkness(now);
+            if (!how) return;
+            const half = SIZE / 2 - HOUSE.inside;
+            for (const house of housesHere) {
+                const [x, y] = place(house.col + (SIZE - 1) / 2, house.row + (SIZE - 1) / 2);
+                const at = (c, r, up) => { const [aside, down] = beside(c, r, up); return [x + aside, y + down]; };
+                if (!house.lit) {
+                    if (house.on && !isDrone()) p.blob(...at(0.13, half, 54 + 0.2), 2.9, 2.9, COLOURS.isOut);
+                    continue;
+                }
+                if (isPlain()) {
+                    ctx.globalAlpha = 0.22 * how;
+                    p.shape(COLOURS.golden, ...houseCorners(house));
+                    ctx.globalAlpha = 1;
+                    continue;
+                }
+                warmLight ??= makeLamp(COLOURS.warm);
+                ctx.globalCompositeOperation = 'screen'; // brighter, but never so bright that the crops can't be seen
+                ctx.globalAlpha = 0.2 * how;
+                ctx.drawImage(warmLight, x - 400, y - 250, 800, 480); // out on the field
+                if (!isDrone()) {
+                    const { wall, roof, foot } = HOUSE;
+                    const warm = (see, ...points) => { // brightest by the lamps at the ridge, and warmer down the wall
+                        const light = ctx.createLinearGradient(0, y - wall - roof - TILE_H, 0, y + TILE_H * half);
+                        light.addColorStop(0, `rgba(255, 184, 84, ${see * how})`);
+                        light.addColorStop(1, `rgba(255, 128, 34, ${see * how * 0.6})`);
+                        ctx.fillStyle = light;
+                        ctx.beginPath();
+                        points.forEach(([pointX, pointY], n) => (n ? ctx.lineTo(pointX, pointY) : ctx.moveTo(pointX, pointY)));
+                        ctx.fill();
+                    };
+                    const see = 0.35 + 0.65 * house.see;
+                    ctx.globalAlpha = see;
+                    warm(0.1, at(-half, -half, wall), at(0, -half, wall + roof), at(0, half, wall + roof), at(-half, half, wall));
+                    warm(0.17, at(half, -half, wall), at(0, -half, wall + roof), at(0, half, wall + roof), at(half, half, wall));
+                    warm(0.16, at(-half, half, foot), at(half, half, foot), at(half, half, wall), at(0, half, wall + roof), at(-half, half, wall));
+                    warm(0.1, at(half, -half, foot), at(half, half, foot), at(half, half, wall), at(half, -half, wall));
+                }
+                for (const row of [-1, 1]) {
+                    const [lampX, lampY] = isDrone() ? at(0, row, 0) : at(0, row, HOUSE.wall + 8);
+                    ctx.globalAlpha = 0.3 * how;
+                    ctx.drawImage(warmLight, lampX - 66, lampY - 54, 132, 116);
+                }
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = 1;
+            }
         }
 
         /** A post with a straw head and hat, and its arms out in a patched shirt. */
@@ -4140,6 +4773,9 @@
                 const isOnLab = isOnHouse || (Math.abs(aside - tower.at[0]) <= tower.wide + 3 && up >= top && up <= tower.high - tower.at[1] + tower.wide / 2);
                 if (isOnLab) return 'lab';
             }
+            const level = R.has(s, 'powerHouse');
+            const powerCol = POWER_HOUSE.at[0] + powerWide(level) - powerWide(1);
+            if (level && [0, 0.5, 0.9].some((part) => isOnBlock(point, around(powerCol, powerWide(level)), around(POWER_HOUSE.at[1], POWER_HOUSE.half[1] * (1 - part)), POWER_HOUSE.high + POWER_HOUSE.roof * part))) return 'powerHouse';
             const isOver = (id, across, along, high) => {
                 const [col, row] = MACHINES[id][0].at;
                 return R.has(s, id) > 0 && isOnBlock(point, around(col, across), around(row, along), high);
@@ -4236,6 +4872,10 @@
                     drawSprinkler(x, y, now, still);
                 } else if (tile.giantSprinkler) {
                     if (tile.giantSprinkler === 2) drawGiantSprinkler(x - TILE_W / 2, y, now, still); // as in draw(), without the water
+                } else if (tile.turbine) {
+                    if (tile.turbine === 2) drawTurbine(x - TILE_W / 2, y);
+                } else if (tile.panel) {
+                    drawPanel(x, y, now, true);
                 } else if (tile.scarecrow) {
                     drawScarecrow(x, y, now, still);
                 } else if (crop) {
@@ -4249,6 +4889,7 @@
                 if (id) faintly(!tile.planFed, () => drawSack(id, x, y));
                 if (tile.avoid.length < KINDS) drawZoneDots(tile.avoid, x, y);
             });
+            drawHousesAbove(true); // so it can be seen where what only grows in one can be planned
         }
 
         /** An arrow over the tile to tap next. */
@@ -4323,6 +4964,21 @@
                 const bright = isMaking(s, id) ? 0.85 : 0.4;
                 if (id === 'kitchen') for (const one of KITCHEN_WINDOWS) lamps.push([x + kitchenWindow(one)[0][0], y + kitchenWindow(one)[0][1] - 8, 62, bright]);
                 else lamps.push([x + 8, y - 26, id === 'mill' ? 95 : 90, bright]);
+            }
+            if (R.has(s, 'powerHouse')) {
+                const level = R.has(s, 'powerHouse');
+                const [x, y] = powerPlace(level);
+                const [doorX, doorY] = beside(powerWide(level) - 0.3, POWER_HOUSE.half[1], 22);
+                const [glassX, glassY] = beside(-powerWide(level) + 0.3, POWER_HOUSE.half[1], 24);
+                lamps.push([x + doorX, y + doorY, 90, 0.75], [x + glassX, y + glassY, 80, s.power.stored > 0 ? 0.75 : 0.35]);
+            }
+            for (const { col, row, lit } of housesHere) {
+                if (!lit) continue;
+                const middleAt = (c, r) => place(col + (SIZE - 1) / 2 + c, row + (SIZE - 1) / 2 + r);
+                for (const [c, r] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) {
+                    const [x, y] = middleAt(c * SIZE / 4, r * SIZE / 4);
+                    lamps.push([x, y - 22, 175, 0.8]);
+                }
             }
             for (const [x, y] of chargerPlaces(s)) lamps.push([x + 17, y - 20, 55, 0.6]);
             if (R.has(s, 'truck')) {
@@ -4460,7 +5116,7 @@
             }
         }
 
-        function draw(s, now, { hover = -1, area = [], square = -1, point = -1, tool = 'hand', still = false, bars = true, plan = null, covered = false } = {}) {
+        function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', still = false, bars = true, plan = null, covered = false } = {}) {
             const ratio = hbHubEffects.canvasRatio();
             const width = Math.round(view.width * ratio);
             const height = Math.round(view.height * ratio);
@@ -4469,7 +5125,9 @@
             measure(s);
             walk(now);
             glide(now, still);
-            isRaining = R.weatherOf(now) === 'rain';
+            const weather = R.weatherOf(now);
+            isRaining = weather === 'rain';
+            isSunny = weather === 'sun' || weather === 'drought';
             if (isRaining) rained += now - drawn;
             drawn = now;
             if (camera.scale !== zoomed.scale) zoomed = { scale: camera.scale, at: now };
@@ -4490,6 +5148,10 @@
             titans = new Set();
             drawSiloLevels(s);
             drawMachines(s, now, still);
+            drawCharge(s, now);
+            turnBlades(s, now, still);
+            lookAtHouses(s, hover, now, still);
+            glassAt = now;
             driveTrucks(s, now, still, covered);
             if (plan) { // without the drones and the android, as they'd be in the way
                 drawStation(s, now, still);
@@ -4531,6 +5193,13 @@
             const crow = watchCrows(s, now);
             const mole = watchMoles(s, now);
             glows = [];
+            const roofs = new Map(); // the tiles in a greenhouse that's drawn as one: [the house, column, row in it]
+            if (!isDrone()) {
+                for (const one of housesHere) {
+                    if (one.n === house?.moves) continue; // it's where it would go instead
+                    for (let n = 0; n < SIZE * SIZE; n++) roofs.set(one.at + Math.floor(n / SIZE) * STRIDE + n % SIZE, [one, n % SIZE, Math.floor(n / SIZE)]);
+                }
+            }
             const watering = []; // [RIG or SPRINKLER, x, y] of each sprinkler, for their water
             let androidDrawn = false;
             for (let depth = 0; depth <= cols + rows - 2; depth++) {
@@ -4544,12 +5213,15 @@
                     const tile = bare.tiles[i];
                     const vine = vines.get(i);
                     const isGiant = tile.giantSprinkler === 2;
+                    const isTurbine = tile.turbine === 2;
+                    const roof = roofs.get(i);
                     if (tile.dna?.titan && !vine) titans.add(i);
                     const heart = vine?.kind === 'heart' ? vine.root : heartFall ? heartFall.tile : -1;
                     const isHeart = heart !== -1 && i === heart + STRIDE + 1; // the last of its four tiles
-                    if (!isSeen(x, y) && !isGiant && !isHeart) continue; // the giant sprinkler's water can be in the picture when it isn't itself, and the heart is tall
+                    if (!isSeen(x, y) && !isGiant && !isHeart && !isTurbine) continue; // the giant sprinkler's water can be in the picture when it isn't itself, and the heart is tall
                     const at = whenOn(i, now);
                     const look = vine ? howUnder : how;
+                    if (roof) drawHouseBack(...roof, x, y);
                     if (fences.has(i)) drawStakes(fences.get(i), x, y, false);
                     if (vine && isDrone()) ; // all you see from up there is the vine
                     else if (tile.sprinkler) {
@@ -4561,6 +5233,8 @@
                         if (!isTangled) watering.push([RIG, x - TILE_W / 2, y]);
                     }
                     else if (tile.scarecrow) drawScarecrow(x, y, at, look.still);
+                    else if (tile.panel) drawPanel(x, y, at, look.still);
+                    else if (isTurbine) drawTurbine(x - TILE_W / 2, y);
                     else if (tile.sick) drawSick(bare, i, x, y, at, look);
                     else if (R.isDying(tile, at)) drawDying(bare, i, x, y, at, look);
                     else if (R.isDead(tile)) drawWilted(bare, i, x, y);
@@ -4584,11 +5258,16 @@
                     if (crow?.tile === i) drawSittingCrow(crow, now, still);
                     if (crowWaits?.tile === i && !isDrone()) drawCrow(...crowSpot(i), now, still);
                     drawMoles(mole, i, now, still);
+                    if (!roof) continue;
+                    drawHouseFront(...roof, x, y);
+                    if (roof[1] === SIZE - 1 && roof[2] === SIZE - 1) drawTrickles(roof[0], now, still);
                 }
             }
             for (const tiles of later.values()) for (const n of tiles) drawVine(s, n, ...placeOf(n), now, how); // its last tile is outside the picture
             drawTricks(s, now, still);
             if (!androidDrawn) drawAndroid(s, now, how);
+            if (isDrone()) drawHousesAbove(false);
+            if (house) drawHouseGhost(house);
             drawStation(s, now, still); // the road is in front of the patch
             for (const [rig, x, y] of watering) drawWater(rig, x, y, now, still);
             drawFlyingCrows(crow, now, still);
@@ -4596,6 +5275,7 @@
             drawStars();
             drawBits(now, still);
             drawNight(s, now, ratio);
+            drawHouseLights(now);
             drawEmbers(s, now, still);
             drawFireflies(s, now, still);
             drawRootFlies(s, now, still);

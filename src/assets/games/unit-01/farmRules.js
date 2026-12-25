@@ -13,7 +13,7 @@
 //   poor: {crop: how many of them are low quality} (see "Sickness")
 //   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, giantSprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, residue, dna, spreads, late}. crop is an id or null, left how many
+//   {tilled, sprinkler, giantSprinkler, scarecrow, panel, turbine, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, residue, dna, spreads, late}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
 //   replant the seed (a crop's or a strain's id) the player last planted there, which the drones plant again, or null, refeed the same for the
 //   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
@@ -21,7 +21,7 @@
 //   and when weeds come up around the crop (see "Weeds"), sick whether it's sick and dying until when Purge
 //   Powder is killing what's there, or 0, residue whether there's powder left in the soil for the next crop (see "Sickness"), and dna what the DNA
 //   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed, titan}, and regrown once Wild Roots has brought it back (see "The DNA Lab"). giantSprinkler is 0,
-//   or which of the giant sprinkler's four tiles it is (see under()). spreads: how many times the Vine Berry on it can still spread, and late how many turns it has waited ripe
+//   or which of the giant sprinkler's four tiles it is (see under()), and turbine the same for a wind turbine. spreads: how many times the Vine Berry on it can still spread, and late how many turns it has waited ripe
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. titans: how
 //   many giants of Giant Growth were harvested. sown: how
@@ -83,6 +83,13 @@
 // - outbreak: what one of the other farms needs help with now, {farm, jobs: [{id, count, pays, done}], bonus, until: the round of the market it's over at}, or null. outbreakAt: the
 //   round the next one comes at, or 0 before the first is on its way. outbreaks: {made, jobs, whole, got}: how many there have been, how many jobs were done, how many times all of
 //   them were, and the coins for it (see "Outbreaks")
+// - greenhouses: the ones the player has built, in the order they keep their light: {at, on, lit}. at: the top left one of the tiles
+//   it stands over, on: whether the player has it switched on, lit: whether it has power (see "Greenhouses")
+// - power: {stored, made, gives, at, next, resting, ranOut, panel, turbine} (see "Power"). stored: what's in the batteries and made: what
+//   has been made in all, both in kW times ms, as they were at the time at. gives: how many kW the panels and turbines have made since then.
+//   next: when something about it changes next, or 0 for not before the player does something. resting: whether the lamps are out as
+//   nobody has been there for a while. ranOut: when a greenhouse last went dark as there wasn't enough. panel and
+//   turbine: how many of each stand on the farm
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
@@ -155,6 +162,9 @@
     const SALT_OUTBREAK_WAIT = 56;
     const SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild (HBHUB_FARM_SURE_WEEDS)
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
+    const OPEN = 0; // what's over a tile (roofOf()): the sky, a greenhouse without power, or one with
+    const GLASS = 1;
+    const LAMPS = 2;
 
     globalThis.hbHubFarmRules = (CONFIG) => {
         const CROPS = CONFIG.crops;
@@ -186,14 +196,17 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, giantSprinkler: 0, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, residue: false, dna: null, spreads: 0, late: 0 });
+        const newTile = () => ({ tilled: false, sprinkler: false, giantSprinkler: 0, scarecrow: false, panel: false, turbine: 0, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, residue: false, dna: null, spreads: 0, late: 0 });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
+
+        /** Until when the rain that's falling now keeps a tile wet, or 0 without any (see "Weather"). */
+        const rainWet = (s) => (s.weatherAt > s.time && weatherOf(s.time) === 'rain' ? dryAt(weatherEnd(s.time), CONFIG.waterMs) : 0);
 
         /** Makes the tiles that are part of the patch now. In the rain they're as wet as the others (see "Weather"). */
         function openTiles(s) {
             const [cols, rows] = size(s);
-            const wet = s.weatherAt > s.time && weatherOf(s.time) === 'rain' ? dryAt(weatherEnd(s.time), CONFIG.waterMs) : 0;
+            const wet = rainWet(s);
             for (let row = 0; row < rows; row++) {
                 for (let col = 0; col < cols; col++) s.tiles[row * STRIDE + col] ??= { ...newTile(), wetUntil: wet };
             }
@@ -248,33 +261,35 @@
         /** What the fertiliser on that tile does of that kind (speed, wet, more...): 0 without one, or when it does something else. */
         const fed = (tile, does) => (tile.fed === null ? 0 : Number(FERTILISERS[tile.fed][does] ?? 0));
 
-        const isWet = (s, i, at) => s.tiles[i].wetUntil > at || fed(s.tiles[i], 'wet') > 0 || sprinkled(s, i);
+        const isWet = (s, i, at) => s.tiles[i].wetUntil > at || fed(s.tiles[i], 'wet') > 0 || roofOf(s, i) === LAMPS || sprinkled(s, i);
 
-        // What's bought in the shop and put down on a tile (CONFIG.placed): the sprinklers and the scarecrow. Each has its id
-        // on the tile it stands on, and nothing else can be done there until the shovel takes it back. A giant sprinkler stands
-        // on 2x2 tiles, which have a number each instead: 1 and 2, and 3 and 4 in the row under them. A vine is in the way too
+        // What's bought in the shop and put down on a tile (CONFIG.placed): the sprinklers, the scarecrow, the solar panels
+        // and the wind turbines. Each has its id on the tile it stands on, and nothing else can be done there until the shovel takes it back. The
+        // ones in CONFIG.wide, a giant sprinkler and a wind turbine, stand on 2x2 tiles, which have a number each instead: 1 and 2, and
+        // 3 and 4 in the row under them. A vine is in the way too
 
-        const isTaken = (tile) => tile.sprinkler || tile.scarecrow || tile.giantSprinkler > 0 || tile.vine !== undefined;
+        const isTaken = (tile) => tile.sprinkler || tile.scarecrow || tile.giantSprinkler > 0 || tile.panel || tile.turbine > 0 || tile.vine !== undefined;
 
-        /** How many sprinklers, giant ones or scarecrows (id) have been bought but not put down. The ones under the vines are. */
-        const spare = (s, id) => has(s, id) - s.tiles.filter((tile) => Number(tile?.[id]) === 1).length // true, or a giant one's first tile
+        /** How many of that thing to put down (id, one of CONFIG.placed) have been bought but not put down. The ones under the vines are. */
+        const spare = (s, id) => has(s, id) - s.tiles.filter((tile) => Number(tile?.[id]) === 1).length // true, or a wide one's first tile
             - s.vines.on.filter((i) => Number(s.tiles[i].vine.under[id]) === 1).length;
 
-        /** The tiles it stands on with tile i as its top left one: just that one, or a giant sprinkler's four. -1 for one outside the patch. */
-        const under = (s, i, id) => (id === 'giantSprinkler' ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0]]).map(([cols, rows]) => beside(s, i, cols, rows));
+        /** The tiles it stands on with tile i as its top left one: just that one, or the four of a wide one. -1 for one outside the patch. */
+        const under = (s, i, id) => (CONFIG.wide.includes(id) ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0]]).map(([cols, rows]) => beside(s, i, cols, rows));
 
         /** Whether there's nothing in the way for it there. */
         const hasRoom = (s, i, id) => under(s, i, id).every((n) => n !== -1 && !isTaken(s.tiles[n]) && s.tiles[n].crop === null);
 
-        /** The top left tile of the giant sprinkler on tile i, or tile i itself without one. */
+        /** The top left tile of the giant sprinkler or the wind turbine on tile i, or tile i itself without one. */
         function cornerOf(s, i) {
-            const part = Math.max(0, s.tiles[i].giantSprinkler - 1);
+            const part = Math.max(0, s.tiles[i].giantSprinkler - 1, s.tiles[i].turbine - 1);
             return i - part % 2 - Math.floor(part / 2) * STRIDE;
         }
 
         // ----- Growing. A crop grows by 1 each ms, by 1 more while it's wet, by GROWTH_EXTRA more during a growth boost, by
         // sunSpeed more in the sun (see "Weather") and by what a fertiliser for it gives, and is ripe at twice its growing time (so in that time when it's wet). With Purge Powder left in the soil it needs residueSlow thousandths more. A tile only keeps how far it was
-        // at one moment, and the rest is worked out from there, so anything that changes the speed settles it first.
+        // at one moment, and the rest is worked out from there, so anything that changes the speed settles it first. In a greenhouse
+        // with power it's always wet and always in the sun, and in one without the sun does nothing (see "Greenhouses").
 
         const GROWTH_EXTRA = (CONFIG.goldenGrowth - 1) * 2;
         const needs = (tile) => {
@@ -282,7 +297,7 @@
             const needed = Math.floor(2 * (crop.regrow && tile.left < crop.times ? crop.regrow : crop.grow) * (100 - gene(tile, 'speed')) / 100);
             return tile.residue ? Math.floor(needed * (1000 + CONFIG.residueSlow) / 1000) : needed;
         };
-        const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || fed(s.tiles[i], 'wet') || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil + gene(s.tiles[i], 'weather'));
+        const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || fed(s.tiles[i], 'wet') || roofOf(s, i) === LAMPS || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil + gene(s.tiles[i], 'weather'));
 
         // ----- The DNA Lab ('lab' in the shop; the numbers are explained at HBHUB_FARM_GENES in farm.php). There the player
         // makes strains of a crop (the move "lab"): s.strains, each {id, crop, genes, madeAt}, where genes is {gene: its level}. Each
@@ -307,7 +322,7 @@
         // A seed that doesn't fail can grow into a giant with Giant Growth, which is drawn when it's planted too: tile.dna.titan
         // ("giant" is the pumpkins' 3x3, see "Giant pumpkins", and has nothing to do with it). It stands on its one tile and
         // gives titanHarvest percent of a plain harvest, and Big Harvest's percent is added to that. In a giant pumpkin
-        // it gives that instead of what the others give extra, not both. It's too big for a crow (inGiant()), and one that
+        // it gives that instead of what the others give extra, not both. It's too big for a crow (isSafe()), and one that
         // grows back is only a giant the first time (setCrop()).
 
         /** What the genes of the crop on that tile give of that kind: its level times what each gives, 0 for a plain crop. */
@@ -466,30 +481,34 @@
         /** Whether a crop is asleep at that time. */
         const isAsleep = (crop, at) => Boolean(CROPS[crop].night) && isDay(at);
 
-        /** How far the crop on tile i is at that time, up to needs(). A sick or wilted one has stopped. */
+        /** How far the crop on tile i is at that time, up to needs(). A sick or wilted one has stopped, and so has one that stands still in the wrong light. */
         function grownAt(s, i, at) {
             const tile = s.tiles[i];
-            if (isDead(tile)) return tile.grown;
+            const roof = roofOf(s, i);
+            if (isDead(tile) || standsStill(tile.crop, roof)) return tile.grown;
             const during = CROPS[tile.crop].night ? (until) => nightMs(tile.at, Math.min(at, until), needs(tile))
                 : (until) => Math.max(0, Math.min(at, until) - tile.at); // how much of the time since tile.at was before until
             const long = CROPS[tile.crop].night ? during(at) : at - tile.at;
-            const grown = tile.grown + (1 + fed(tile, 'speed')) * long + during(wetGrowthEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil) + CONFIG.sunSpeed * during(s.sunUntil);
+            const grown = tile.grown + (1 + fed(tile, 'speed')) * long + during(wetGrowthEnd(s, i)) + GROWTH_EXTRA * during(s.growthUntil) + CONFIG.sunSpeed * during(sunFor(s, roof));
             return Math.min(needs(tile), grown);
         }
 
-        /** The first ms the crop on tile i is ripe, if nothing changes until then: never for a sick or wilted one. */
+        /** The first ms the crop on tile i is ripe, if nothing changes until then: never for a sick or wilted one, or one that stands still before it's ripe. */
         function ripeAt(s, i, known = null) { // known: wetGrowthEnd(), when it's worked out already
             const tile = s.tiles[i];
             if (tile.crop === null || isDead(tile)) return Infinity; // no crop: a giant's tile with a vine on it
             const wet = known ?? wetGrowthEnd(s, i);
+            const roof = roofOf(s, i);
+            const sun = sunFor(s, roof);
             let left = needs(tile) - tile.grown;
             let at = tile.at;
+            if (left > 0 && standsStill(tile.crop, roof)) return Infinity;
             const base = 1 + fed(tile, 'speed');
             const sleeps = Boolean(CROPS[tile.crop].night);
             while (left > 0) {
                 if (sleeps && isDay(at)) at = sunTurn(at); // nothing happens until the sun is down
-                const speed = base + (at < wet ? 1 : 0) + (at < s.growthUntil ? GROWTH_EXTRA : 0) + (at < s.sunUntil ? CONFIG.sunSpeed : 0);
-                const next = Math.min(at < wet ? wet : Infinity, at < s.growthUntil ? s.growthUntil : Infinity, at < s.sunUntil ? s.sunUntil : Infinity, sleeps ? sunTurn(at) : Infinity);
+                const speed = base + (at < wet ? 1 : 0) + (at < s.growthUntil ? GROWTH_EXTRA : 0) + (at < sun ? CONFIG.sunSpeed : 0);
+                const next = Math.min(at < wet ? wet : Infinity, at < s.growthUntil ? s.growthUntil : Infinity, at < sun ? sun : Infinity, sleeps ? sunTurn(at) : Infinity);
                 if (left <= speed * (next - at)) return at + Math.ceil(left / speed);
                 left -= speed * (next - at);
                 at = next;
@@ -1024,7 +1043,8 @@
         // and a tile is only in the first one it fits in, so a bigger field of them is cut into whole giants and the rest
         // grow on their own. Only what's planted counts, not how far it is, so a giant is the same from the 9th planted to
         // its harvest, and nothing about it is saved: it's worked out from the tiles each time. A vine on one of them
-        // doesn't split it up: it just isn't ripe before that's gone.
+        // doesn't split it up: it just isn't ripe before that's gone. But the wall of a greenhouse does: all nine have to be in the
+        // same one, or outside, and none can be put down where its wall would go through a giant (cantGlass()).
 
         /** The 9 tiles of the square with that tile in its top left corner, a row at a time. */
         const giantSquare = (corner) => [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => corner + row * STRIDE + col));
@@ -1037,7 +1057,7 @@
                 const crop = tile ? cropOn(corner) : null;
                 if (crop === null || !CROPS[crop].giant || corner % STRIDE > STRIDE - 3) return;
                 const square = giantSquare(corner);
-                if (square.every((n) => cropOn(n) === crop && of[n] === -1)) for (const n of square) of[n] = corner;
+                if (square.every((n) => cropOn(n) === crop && of[n] === -1) && (!s.greenhouses.length || square.every((n) => houseOf(s, n) === houseOf(s, corner)))) for (const n of square) of[n] = corner;
             });
             return of;
         }
@@ -1059,13 +1079,195 @@
             return giant ? giant.every((n) => isRipe(s, n, at)) : isRipe(s, i, at);
         }
 
+        // ----- Greenhouses (chapter 10; the numbers are explained at HBHUB_FARM_GREENHOUSE_SIZE in farm.php). One stands over
+        // greenhouseSize x greenhouseSize of the farm's tiles, which are used as before: nothing about it is on the tiles, only the top
+        // left one of them in s.greenhouses, as there are so few that looking through those is quick (houseOf()). It's built with the move "glass"
+        // and moved with "shift", for free, and what grows there stays where it is. What it does to the tiles in it (roofOf()):
+        // - With power (LAMPS) the soil stays wet, and it's always as light as in the sun.
+        // - Without (GLASS) it's only a shelter: crops grow as they do outside when it's cloudy, and have to be watered.
+        // - Rain, sun and drought don't reach the soil and the crops in it either way, and neither do crows and moles
+        //   (isSafe()). Sprinklers do, from both sides of the glass, and so do weeds, sickness and what's wrong with a strain.
+        // - A crop with `glass` can only be planted in one (needsGlass()), and only grows when it has power: without, or when the greenhouse has been moved
+        //   away, it stands still (standsStill()), but nothing happens to it. The drones don't plant it outside either (canReplant()).
+        // - A crop that sleeps by day (the Moonmelon) stands still under the lamps, as it never gets dark there.
+        // What's in CONFIG.outdoors, a giant sprinkler and what makes the power, is too tall for one or needs the sky, so they can't stand in one. The
+        // rest can, also a giant pumpkin, but not with the wall through it (see "Giant pumpkins").
+
+        /** The greenhouse over tile i, its place in s.greenhouses, or -1 for none. */
+        function houseOf(s, i) {
+            for (let n = 0; n < s.greenhouses.length; n++) {
+                const past = i - s.greenhouses[n].at;
+                if (past >= 0 && past < CONFIG.greenhouseSize * STRIDE && past % STRIDE < CONFIG.greenhouseSize) return n; // it never stands over the edge
+            }
+            return -1;
+        }
+
+        /** What's over tile i: OPEN, GLASS or LAMPS. */
+        function roofOf(s, i) {
+            const n = houseOf(s, i);
+            return n === -1 ? OPEN : s.greenhouses[n].lit ? LAMPS : GLASS;
+        }
+
+        /** The tiles a greenhouse with tile i as its top left one stands over, a row at a time. -1 for one outside the patch. */
+        const squareOf = (s, i) => Array.from({ length: CONFIG.greenhouseSize ** 2 }, (_, n) => beside(s, i, n % CONFIG.greenhouseSize, Math.floor(n / CONFIG.greenhouseSize)));
+
+        /** Whether that seed, a crop's or a strain's, only grows in a greenhouse. */
+        const needsGlass = (s, id) => Boolean(CROPS[seedOf(s, id)?.crop]?.glass);
+
+        /** Whether that good has something in it that only grows in a greenhouse. */
+        const usesGlass = (id) => Object.keys(GOODS[id].needs).some((need) => (isGood(need) ? usesGlass(need) : Boolean(CROPS[need].glass)));
+
+        /** Whether that crop stands still under that roof: it needs the lamps, or it needs the dark. */
+        const standsStill = (crop, roof) => (roof === LAMPS ? Boolean(CROPS[crop].night) : Boolean(CROPS[crop].glass));
+
+        /** Until when a crop under that roof grows as in the sun. */
+        const sunFor = (s, roof) => (roof === LAMPS ? Infinity : roof === GLASS ? 0 : s.sunUntil);
+
+        /** Why the crop on tile i stands still: 'noGlass' (it needs a greenhouse), 'noPower' or 'lamps' (it's too light for it), or null. Only here, for the page. */
+        function stillBy(s, i) {
+            const roof = roofOf(s, i);
+            return !standsStill(s.tiles[i].crop, roof) ? null : roof === LAMPS ? 'lamps' : roof === GLASS ? 'noPower' : 'noGlass';
+        }
+
+        /** Why no greenhouse can stand with tile i as its top left one, or null when it can. number: the one that's being moved, which isn't in its own way. */
+        function cantGlass(s, i, number = -1) {
+            const tiles = squareOf(s, i);
+            if (tiles.includes(-1)) return 'glassEdge';
+            if (tiles.some((n) => ![-1, number].includes(houseOf(s, n)))) return 'glassOver';
+            if (tiles.some((n) => s.tiles[n].vine)) return 'inVines';
+            if (tiles.some((n) => CONFIG.outdoors.some((id) => s.tiles[n][id]))) return 'glassTall';
+            const of = giants(s);
+            const isCut = (corner) => !giantSquare(corner).every((n) => tiles.includes(n));
+            return tiles.some((n) => of[n] !== -1 && isCut(of[n])) ? 'glassGiant' : null;
+        }
+
+        /** A crow or a mole on a tile that has a greenhouse over it now leaves. */
+        function shutOut(s) {
+            const pest = s.crow ?? s.mole;
+            if (pest && houseOf(s, pest.tile) !== -1) nextCrow(s, s.time);
+        }
+
+        // ----- Power (the numbers are explained at HBHUB_FARM_GREENHOUSE_USES in farm.php). Solar panels and wind turbines, which stand on
+        // the farm's tiles, give a number of kW that goes by the weather and whether the sun is up (givesAt()). Each greenhouse that
+        // has light uses greenhouseUses of them, what's left over goes into the batteries in the power house (batteryCap()) and what's missing comes out of
+        // them. It's counted in kW times ms, so in whole numbers: CONFIG.kwh of those is a kWh.
+        // When there isn't enough, the greenhouses go dark one at a time, the last one in s.greenhouses first (the player can move one up, the move "rank").
+        // Of the ones that are switched on, the one in place p (from 0) stays lit as long as what's made right now is enough for it and all the ones before it, or
+        // there's more than p times powerReserve in the batteries. So the later ones leave the last of it to the first. A dark one
+        // gets its light back when there's one powerReserve more than it went dark at, so it doesn't blink on and off, or enough is made for it.
+        // That makes the lit ones always the first ones in the list.
+        // Between two moments nothing about it changes, so powerTurn() is one event in advance(), however big the farm is: when the weather (or day and night) changes, when
+        // the batteries get down or up to where a greenhouse changes, and right after the player has built or switched something. Only then are the crops
+        // in the greenhouses that change settled, and the drones woken. That the batteries get full needs no event: chargeUp() counts no further than that.
+        // The lamps go out lampsAwayMs after the last move, when the drones stop too, and on again with the next one, so the batteries
+        // charge for when the player is back. It all stands still powerAwayMs after the last move, or once the batteries are full by
+        // then, so a year away costs no more to play again than a week.
+
+        /** How much the batteries hold, in kW times ms. */
+        const batteryCap = (s) => CONFIG.battery[has(s, 'powerHouse')] * CONFIG.kwh;
+
+        /** How many kW the panels and turbines make at that time. */
+        function givesAt(s, at) {
+            const { panel, turbine } = s.power;
+            if (panel + turbine === 0) return 0;
+            const kind = WEATHER[weatherOf(at)];
+            return isDay(at) ? panel * kind.panel + turbine * kind.turbine : turbine * (kind.turbine + CONFIG.nightWind);
+        }
+
+        /** How many kW the greenhouses with light use now. */
+        const usedNow = (s) => s.greenhouses.filter((house) => house.lit).length * CONFIG.greenhouseUses;
+
+        /**
+         * What's in the batteries at that time and what has been made in all by then, {stored, made}, if nothing changes until then. What's
+         * made when they're full and nobody uses it is lost, and doesn't count. Not after power.next: from there it has stood still.
+         */
+        function powerAt(s, at) {
+            const { stored, made, gives, at: from, next } = s.power;
+            const ms = Math.max(0, (next > 0 ? Math.min(at, next) : at) - from);
+            const all = stored + (gives - usedNow(s)) * ms;
+            const lost = Math.max(0, all - batteryCap(s));
+            return { stored: Math.max(0, all - lost), made: made + gives * ms - lost };
+        }
+
+        /** Writes down what's in the batteries now, before something about the power changes. */
+        function chargeUp(s) {
+            Object.assign(s.power, powerAt(s, s.time), { at: s.time });
+        }
+
+        /** The power's turn at s.time: which greenhouses have light now, and when that can change next. */
+        function powerTurn(s) {
+            const { power, greenhouses } = s;
+            chargeUp(s);
+            power.gives = givesAt(s, s.time);
+            power.resting = s.time >= s.lastAction + CONFIG.lampsAwayMs;
+            const reserve = CONFIG.powerReserve * CONFIG.kwh;
+            const on = greenhouses.filter((house) => house.on && !power.resting);
+            const isLit = greenhouses.map((house) => {
+                const place = on.indexOf(house);
+                return place !== -1 && ((place + 1) * CONFIG.greenhouseUses <= power.gives || power.stored >= (place + 1) * reserve || (house.lit && power.stored > place * reserve));
+            });
+            if (on.some((house) => house.lit && !isLit[greenhouses.indexOf(house)])) power.ranOut = s.time;
+            const changed = greenhouses.filter((house, n) => house.lit !== isLit[n]);
+            for (const house of changed) for (const i of squareOf(s, house.at)) settle(s, i); // before their light changes
+            greenhouses.forEach((house, n) => { house.lit = isLit[n]; });
+            if (changed.length > 0) s.drones.forEach((drone) => wake(drone, s.time + 1)); // crops can be ripe sooner now, or need water
+
+            const lit = on.filter((house) => house.lit).length;
+            const more = power.gives - lit * CONFIG.greenhouseUses;
+            const isIdle = on.length === 0 && power.stored === batteryCap(s); // then nothing happens before the player does something
+            power.next = isIdle || power.panel + power.turbine === 0 ? 0 : weatherEnd(s.time);
+            let at = 0;
+            if (more < 0) at = s.time + Math.ceil((power.stored - (lit - 1) * reserve) / -more); // the last one with light goes dark
+            else if (more > 0 && lit < on.length && (lit + 1) * reserve <= batteryCap(s)) at = s.time + Math.ceil(((lit + 1) * reserve - power.stored) / more); // or the first one without gets it back
+            if (at > 0) power.next = power.next === 0 ? at : Math.min(power.next, at);
+        }
+
+        /** When the power has its next turn, by that time: at power.next, or when nobody has been there for so long that the lamps go out. Infinity for not before that. */
+        function powerNext(s, to) {
+            const { next, resting } = s.power;
+            const rests = s.lastAction + CONFIG.lampsAwayMs;
+            const restAt = !resting && rests <= to && s.greenhouses.some((house) => house.on) ? rests : Infinity;
+            return next > 0 && next <= Math.min(to, s.lastAction + CONFIG.powerAwayMs) ? Math.min(next, restAt) : restAt;
+        }
+
+        /** How much has to be in the batteries before greenhouse n, which is on but dark, gets its light back, in kW times ms, or 0 when it's off or has light. Only here, for the page. */
+        function comesOnAt(s, n) {
+            const house = s.greenhouses[n];
+            return house.on && !house.lit ? (s.greenhouses.slice(0, n).filter((one) => one.on).length + 1) * CONFIG.powerReserve * CONFIG.kwh : 0;
+        }
+
+        /**
+         * What the power does from now on, if the player stays and changes nothing (only here: the page shows it): {fullAt, darkAt, lightAt}, when the
+         * batteries are full, when the first greenhouse goes dark and when one that's dark gets its light, or null for the ones that don't
+         * happen within that many ms. The weather to come is known, so this is what will happen.
+         */
+        function powerAhead(s, ms) {
+            const ahead = { ...s, tiles: [], drones: [], lastAction: s.time + ms, power: { ...s.power }, greenhouses: s.greenhouses.map((house) => ({ ...house })) };
+            const found = { fullAt: null, darkAt: null, lightAt: null };
+            const cap = batteryCap(s);
+            powerTurn(ahead);
+            for (let turns = 0; turns < 500 && ahead.power.next > 0 && ahead.time < s.time + ms; turns++) {
+                const more = ahead.power.gives - usedNow(ahead);
+                const full = more > 0 ? ahead.time + Math.ceil((cap - ahead.power.stored) / more) : Infinity;
+                if (cap > 0 && full <= ahead.power.next) found.fullAt ??= full;
+                const lit = ahead.greenhouses.filter((house) => house.lit).length;
+                ahead.time = ahead.power.next;
+                powerTurn(ahead);
+                const now = ahead.greenhouses.filter((house) => house.lit).length;
+                if (now < lit) found.darkAt ??= ahead.time;
+                if (now > lit) found.lightAt ??= ahead.time;
+            }
+            return found;
+        }
+
         // ----- Weather (the numbers are explained at HBHUB_FARM_WEATHER in farm.php). It's the same for everyone, like the hot
         // crop: the time is cut into weatherMs pieces, and each one has its weather by luck, or else the one before it, so it
         // comes in spells. So the page can show what's coming. Three kinds do something:
         // - Drought: watered soil dries droughtDry times as fast. That's worked out when it's watered (dryAt()), as the
         //   weather to come is known, so nothing has to happen when one starts.
         // - Rain: every tile is wet until the rain is over, and then dries as if it was watered right then. At the start of
-        //   each piece of rain (weatherTurn()) every tile gets that, and a tile that's new then gets it too (openTiles()).
+        //   each piece of rain (weatherTurn()) every tile gets that, and a tile that's new then gets it too (openTiles()). Not
+        //   the ones in a greenhouse, where drought and sun don't do anything either.
         // - Sun: crops grow sunSpeed more each ms. At the start of each sunny piece the crops are settled and sunUntil is
         //   set to its end, which grownAt() and ripeAt() count like the growth boost.
         // Rain and sun change how fast crops grow, so advance() takes each piece's start in turn with the drones and the
@@ -1135,7 +1337,7 @@
         /** Waters tile i now. Soil that's wetter already, from the rain, stays so. */
         function water(s, i) {
             settle(s, i);
-            s.tiles[i].wetUntil = Math.max(s.tiles[i].wetUntil, dryAt(s.time, CONFIG.waterMs));
+            s.tiles[i].wetUntil = Math.max(s.tiles[i].wetUntil, roofOf(s, i) === OPEN ? dryAt(s.time, CONFIG.waterMs) : s.time + CONFIG.waterMs);
         }
 
         /** The weather's turn at s.time: the start of a piece, or the first move after it stood still. */
@@ -1149,7 +1351,7 @@
                 s.sunUntil = end;
             } else {
                 const wet = dryAt(end, CONFIG.waterMs);
-                for (const tile of s.tiles) if (tile) tile.wetUntil = Math.max(tile.wetUntil, wet);
+                s.tiles.forEach((tile, i) => { if (tile && roofOf(s, i) === OPEN) tile.wetUntil = Math.max(tile.wetUntil, wet); });
             }
             s.drones.forEach((drone) => wake(drone, s.time + 1)); // crops can be ripe sooner
         }
@@ -1233,8 +1435,8 @@
         // advance() does at that time, as it changes the tile): it's gone as if it was harvested, but nothing goes in the
         // silo. If the crop has been harvested or dug up before that, the crow only flies off (hasCrow() is false then). The
         // next one is due crowWait after that, whichever way it left. A giant pumpkin is too big for a crow: none land on
-        // one, and one sitting on a pumpkin that has become part of a giant since only flies off too (inGiant()). A giant of
-        // Giant Growth is too big for them as well.
+        // one, and one sitting on a pumpkin that has become part of a giant since only flies off too (isSafe()). A giant of
+        // Giant Growth is too big for them as well, and neither crows nor moles get into a greenhouse.
         //
         // Three things keep crows away, and each time the next one is due crowWait later, as after any other:
         // - A scarecrow: of the crows that would land on a tile up to scarecrowRange tiles from one (isGuarded()),
@@ -1262,8 +1464,8 @@
             s.crowAt = from + least + roll(s.seed, s.crows + s.moles, SALT_CROW_WAIT, most - least + 1);
         }
 
-        /** Whether what's on tile i is too big for a crow or a mole: a giant of Giant Growth, or part of a giant pumpkin. look: {of}, giants() once it's needed, kept for the next tile. */
-        const inGiant = (s, i, look = {}) => Boolean(s.tiles[i].dna?.titan) || (Boolean(CROPS[s.tiles[i].crop].giant) && (look.of ??= giants(s))[i] !== -1);
+        /** Whether no crow or mole can get what's on tile i: it's in a greenhouse, or too big for them, as a giant of Giant Growth or part of a giant pumpkin. look: {of}, giants() once it's needed, kept for the next tile. */
+        const isSafe = (s, i, look = {}) => houseOf(s, i) !== -1 || Boolean(s.tiles[i].dna?.titan) || (Boolean(CROPS[s.tiles[i].crop].giant) && (look.of ??= giants(s))[i] !== -1);
 
         /**
          * Lands a crow on a ripe tile when one is due by that time. Nothing ripe then means the first one to get ripe. Gives
@@ -1274,7 +1476,7 @@
             const look = {};
             let at = Infinity;
             s.tiles.forEach((tile, i) => {
-                if (!tile || tile.crop === null || inGiant(s, i, look)) return;
+                if (!tile || tile.crop === null || isSafe(s, i, look)) return;
                 const since = Math.max(s.crowAt, ripeAt(s, i));
                 ripe.push([i, since]);
                 at = Math.min(at, since);
@@ -1296,8 +1498,8 @@
             return true;
         }
 
-        /** Whether what's on tile i is something a mole digs up: any crop that's alive and not too big for it. look: as in inGiant(). */
-        const isDiggable = (s, i, look = {}) => Boolean(s.tiles[i]) && s.tiles[i].crop !== null && !isDead(s.tiles[i]) && !inGiant(s, i, look);
+        /** Whether what's on tile i is something a mole digs up: any crop that's alive, not too big for it and not in a greenhouse. look: as in isSafe(). */
+        const isDiggable = (s, i, look = {}) => Boolean(s.tiles[i]) && s.tiles[i].crop !== null && !isDead(s.tiles[i]) && !isSafe(s, i, look);
 
         /** A mole comes up at a crop, when one is due by that time and there's a crop. Gives back whether it did. */
         function moleBy(s, to) {
@@ -1371,13 +1573,13 @@
         /** A drone flies from one spot to another now, which scares off a crow it comes close to. */
         function flew(s, from, to) {
             if (!s.crow || !passes(from, to, s.crow.tile)) return;
-            if (!isRipe(s, s.crow.tile, s.time) || inGiant(s, s.crow.tile)) return; // it's leaving already, see peck()
+            if (!isRipe(s, s.crow.tile, s.time) || isSafe(s, s.crow.tile)) return; // it's leaving already, see peck()
             s.scared++;
             nextCrow(s, s.time);
         }
 
         /** Whether a crow sits on tile i at that time, on a crop it can eat. */
-        const hasCrow = (s, i, at) => s.crow?.tile === i && s.crow.until > at && isRipe(s, i, at) && !inGiant(s, i);
+        const hasCrow = (s, i, at) => s.crow?.tile === i && s.crow.until > at && isRipe(s, i, at) && !isSafe(s, i);
 
         /** What shooing the crow off tile i pays: crowShare thousandths of what its crop sells for, and at least crowLeast. */
         function crowCoins(s, i) {
@@ -1389,7 +1591,7 @@
         function peck(s) {
             const i = s.crow.tile;
             nextCrow(s, s.time);
-            if (!isRipe(s, i, s.time) || inGiant(s, i)) return; // harvested, dug up or part of a giant already
+            if (!isRipe(s, i, s.time) || isSafe(s, i)) return; // harvested, dug up or part of a giant already
             s.pecked++;
             if (s.golden?.tile === i) nextGolden(s, s.time);
             harvested(s, i);
@@ -1482,6 +1684,10 @@
         /** The same for the page about the plant that got out, which is counted as the chapters' tasks are. */
         const vineCount = (s, id) => taskCount(s, CONFIG.vineStickers[id]);
         const hasVineSticker = (s, id) => vineCount(s, id) >= CONFIG.vineStickers[id].count;
+
+        /** And for the page about the greenhouses. */
+        const glassCount = (s, id) => taskCount(s, CONFIG.glassStickers[id]);
+        const hasGlassSticker = (s, id) => glassCount(s, id) >= CONFIG.glassStickers[id].count;
 
         /** What the player gets in thousandths of the market's price: 1000, or more when the crop is hot or boosted, or its row in the Collection Book is full. */
         const priceBonus = (s, crop, at) => 1000 + (hotCrop(at, s) === crop ? CONFIG.hotBonus : 0) + (s.priceUntil > at ? CONFIG.goldenPriceBonus : 0)
@@ -1618,6 +1824,7 @@
             roots: () => s.vines.pulled,
             heart: () => (s.vines.won > 0 ? 1 : 0),
             gene: () => researched(s, id),
+            power: () => Math.floor(powerAt(s, s.time).made / CONFIG.kwh),
         })[what]();
 
         /** Whether every task of the chapter the player is in is done. Never after the last chapter, where there are none. */
@@ -2025,12 +2232,13 @@
             s.reputation[n] = by > 0 ? [Math.min(1000, now + by), s.played + CONFIG.reputationWaitMs] : [Math.max(0, now + by), Math.max(at, s.played)];
         }
 
-        /** The crops a contract from factory n can ask for now, in the order it uses them: the ones the player can plant that aren't too slow. */
-        const contractCrops = (s, n) => CONFIG.factories[n].uses.filter((id) => isUnlocked(s, id) && CROPS[id].grow <= CONFIG.contractGrowMost);
+        /** The crops a contract from factory n can ask for now, in the order it uses them: the ones the player can plant that aren't too slow. The ones that only grow in a greenhouse take one. */
+        const contractCrops = (s, n) => CONFIG.factories[n].uses.filter((id) => isUnlocked(s, id) && CROPS[id].grow <= CONFIG.contractGrowMost && (!CROPS[id].glass || s.greenhouses.length > 0));
 
         /**
          * Draws a contract: from a factory that has crops to ask for (wheat is always open, so there is one), with 1 to
-         * contractKinds of them, as big, as long and as well paid as that factory's reputation makes it.
+         * contractKinds of them, as big, as long and as well paid as that factory's reputation makes it. How many it asks for of a crop that
+         * only grows in a greenhouse goes by the tiles in those, and of the others by the whole farm.
          */
         function newOffer(s) {
             const made = s.contracted.made++;
@@ -2047,7 +2255,8 @@
             for (let k = 0; k < kinds; k++) {
                 const luck = made * CONFIG.contractKinds + k;
                 const [id] = crops.splice(roll(s.seed, luck, SALT_CONTRACT_CROP, crops.length), 1);
-                const tiles = Math.max(1, Math.floor(cols * rows * (least + roll(s.seed, luck, SALT_CONTRACT_SIZE, most - least + 1)) * big / 1000000));
+                const field = CROPS[id].glass ? s.greenhouses.length * CONFIG.greenhouseSize ** 2 : cols * rows;
+                const tiles = Math.max(1, Math.floor(field * (least + roll(s.seed, luck, SALT_CONTRACT_SIZE, most - least + 1)) * big / 1000000));
                 const { count: [fewest, mostCount], sells } = CROPS[id];
                 wants[id] = tiles * Math.floor((fewest + mostCount) / 2);
                 worth += sells * wants[id];
@@ -2056,8 +2265,8 @@
             return { factory: n, wants, pays: Math.floor(worth * pay / 1000), rounds: Math.floor(CONFIG.contractRounds * big / 1000) };
         }
 
-        /** The goods a contract from factory n can ask for now: the ones it orders that the player can make. */
-        const contractGoods = (s, n) => CONFIG.factories[n].goods.filter((id) => canMake(s, id));
+        /** The goods a contract from factory n can ask for now: the ones it orders that the player can make. What's made from a greenhouse's crops takes one. */
+        const contractGoods = (s, n) => CONFIG.factories[n].goods.filter((id) => canMake(s, id) && (s.greenhouses.length > 0 || !usesGlass(id)));
 
         /**
          * Draws a contract for goods, from a factory in factories (the numbers of the ones with goods to ask for), as big, as
@@ -2245,10 +2454,12 @@
             s.loose.fibre += CROPS[id].fibre ?? 0;
             if (isTasty && !tile.residue) s.tasty[id] = tasty(s, id) + count;
             if (tile.residue && !isTasty) s.poor[id] = poor(s, id) + count; // both is an ordinary harvest
-            if (isTasty && !tile.residue) stick(s, id, 'tasty');
-            if (tile.dna) stick(s, id, 'strain');
-            if (isTitan) stick(s, id, 'titan');
-            if (CROPS[id].night && !isDay(s.time)) stick(s, 'night', id);
+            if (count > 0) { // the weeds can take all of it, and then there's nothing to put in the book
+                if (isTasty && !tile.residue) stick(s, id, 'tasty');
+                if (tile.dna) stick(s, id, 'strain');
+                if (isTitan) stick(s, id, 'titan');
+                if (CROPS[id].night && !isDay(s.time)) stick(s, 'night', id);
+            }
             if (contractNeeds(s, id) > 0) fillContract(s);
             harvested(s, i);
             return count;
@@ -2319,7 +2530,8 @@
         // before what the player last planted and put there by hand, and stay until the plan is changed: planting something
         // else, digging or a sprinkler doesn't touch them. A drone whose kind is in avoid never works on that tile, which is
         // a no-work zone for it, though a purge right outside the zone still reaches into it. Only the drones look at the
-        // plan: the player can do anything anywhere. None of them work on a sick tile (see "Sickness"), but to purge it. A
+        // plan: the player can do anything anywhere. A crop that only grows in a greenhouse can only be planned in one, and when that's been
+        // moved away since, the drones leave the tile alone until it's back. None of them work on a sick tile (see "Sickness"), but to purge it. A
         // wilted crop (see "The DNA Lab") is only work for the kinds with `clears`, the Tiller Drone: tilling there ("t")
         // takes the crop away as the shovel does, so the tile can be planted again. While Purge Powder is killing what's on
         // a tile none of them do anything there, and the ones with work there afterwards wait for it.
@@ -2333,18 +2545,22 @@
          */
         const canRefeed = (s, tile) => tile.tilled && tile.fed === null && fertiliserFor(tile) !== null && (s.fertilisers[fertiliserFor(tile)] ?? 0) > 0;
 
+        /** Whether the drones can plant their seed (cropFor()) on tile i, but for what's there already: the player has one of it, and it can grow there. */
+        const canReplant = (s, i) => cropFor(s.tiles[i]) !== null && hasSeed(s, cropFor(s.tiles[i])) && (houseOf(s, i) !== -1 || !needsGlass(s, cropFor(s.tiles[i])));
+
         /** Whether a drone of that kind can purge that tile: it's sick, or an open root or heart, and the player has powder for it. */
         const canPurge = (s, tile, kind) => (tile.sick || canBurn(s, tile)) && hasPurge(s) && CONFIG.drones[kind].jobs.includes('k') && !tile.avoid.includes(kind);
 
         /**
-         * Whether a drone that does only that job can pass that tile by without droneLook(): only when it would find
+         * Whether a drone that does only that job can pass tile i by without droneLook(): only when it would find
          * nothing there, now or later. It's the same, only much quicker on a big farm, where a Weeder or Fertiliser Drone
          * goes through thousands of tiles for each job.
          */
-        function droneSkips(s, tile, job, room) {
+        function droneSkips(s, i, job, room) {
+            const tile = s.tiles[i];
             if (job === 'h') return tile.crop === null || !canStore(s, tile.crop, room);
             if (job === 't') return tile.tilled && !isWilted(tile);
-            if (job === 'p') return tile.crop !== null || !tile.tilled || cropFor(tile) === null || !hasSeed(s, cropFor(tile));
+            if (job === 'p') return tile.crop !== null || !tile.tilled || !canReplant(s, i);
             if (job === 'x') return !weedsDue(tile) && !tile.vine; // the Weeder Drone cuts vines too
             if (job === 'f') return !canRefeed(s, tile) && (tile.vine?.kind ?? 'vine') === 'vine'; // and the one that purges waits for a root to open
             return tile.crop === null; // w
@@ -2380,7 +2596,7 @@
             if (isDead(tile)) return isWilted(tile) && clears ? 't' : Infinity;
             if (tile.crop === null) {
                 for (const job of jobs) {
-                    if (job === 't' ? !tile.tilled : job === 'p' ? tile.tilled && cropFor(tile) !== null && hasSeed(s, cropFor(tile)) : job === 'f' && canRefeed(s, tile)) return job;
+                    if (job === 't' ? !tile.tilled : job === 'p' ? tile.tilled && canReplant(s, i) : job === 'f' && canRefeed(s, tile)) return job;
                 }
                 return Infinity;
             }
@@ -2587,7 +2803,7 @@
                 const spot = (start + k) % open;
                 const i = Math.floor(spot / cols) * STRIDE + spot % cols;
                 if (aimed.has(i)) continue; // that drone wakes the others when it's done there
-                if (isUrgent ? !canPurge(s, s.tiles[i], drone.kind) : only !== null && droneSkips(s, s.tiles[i], only, room)) continue;
+                if (isUrgent ? !canPurge(s, s.tiles[i], drone.kind) : only !== null && droneSkips(s, i, only, room)) continue;
                 const job = droneLook(s, drone.kind, i, room, look);
                 if (typeof job === 'number') {
                     until = Math.min(until, job);
@@ -2697,12 +2913,13 @@
                 return { tiles };
             },
 
-            // ["p", tile, seed]: plant one of that crop's or strain's seeds
+            // ["p", tile, seed]: plant one of that crop's or strain's seeds. Some crops only grow in a greenhouse
             p(s, i, id) {
                 const tile = s.tiles[i];
                 if (!tile || !tile.tilled || tile.crop !== null || !seedOf(s, id)) return no('cantPlant');
                 if (tile.sick) return no('isSick');
                 if (isDying(tile, s.time)) return no('isDying');
+                if (needsGlass(s, id) && houseOf(s, i) === -1) return no('needsGlass');
                 if (!hasSeed(s, id)) return no('seeds');
                 sow(s, i, id);
                 tile.replant = id;
@@ -2745,7 +2962,7 @@
                 return { crop: id, count, percent, coins, golden, weedy, again: tile.crop !== null, tiles, giant: giant !== null, titans };
             },
 
-            // ["d", tile]: dig up the crop, or take the sprinkler or scarecrow back to put somewhere else (it goes in the barn, also a full
+            // ["d", tile]: dig up the crop, or take the sprinkler, scarecrow, solar panel or wind turbine back to put somewhere else (it goes in the barn, also a full
             // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it.
             // It's also what takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it. Digging up a
             // wilted crop is only clearing up, so there the drones do go on. One that's still dying has to wilt first
@@ -2757,6 +2974,10 @@
                     if (tiles.some((n) => s.tiles[n].vine)) return no('inVines');
                     settleAll(s);
                     for (const n of tiles) s.tiles[n][took] = newTile()[took];
+                    if (took === 'panel' || took === 'turbine') {
+                        s.power[took]--;
+                        powerTurn(s);
+                    }
                     return { took, tiles };
                 }
                 if (!tile || (tile.crop === null && !tile.sick)) return no('cantDig');
@@ -2819,6 +3040,38 @@
                 return { kind: vine.kind, root: vine.root };
             },
 
+            // ["glass", tile]: build a greenhouse with that tile as its top left one. It's paid for when it's built, and switched on
+            glass(s, i) {
+                const price = isOpen(s, 'greenhouse') ? cost(s, 'greenhouse') : null;
+                if (price === null) return no('soldOut');
+                const why = cantGlass(s, i);
+                if (why) return no(why);
+                if (s.coins < price) return no('coins');
+                s.coins -= price;
+                get(s, 'greenhouse');
+                const tiles = squareOf(s, i);
+                for (const n of tiles) settle(s, n);
+                s.greenhouses.push({ at: i, on: true, lit: false });
+                shutOut(s);
+                powerTurn(s);
+                return { tiles, coins: -price };
+            },
+
+            // ["shift", tile, number]: move that greenhouse (its place in s.greenhouses) to stand with that tile as its top left one, for free.
+            // What grows in it stays where it is
+            shift(s, i, number) {
+                const house = Number.isInteger(number) ? s.greenhouses[number] : undefined;
+                if (!house || house.at === i) return no('cantShift');
+                const why = cantGlass(s, i, number);
+                if (why) return no(why);
+                const [before, tiles] = [squareOf(s, house.at), squareOf(s, i)];
+                for (const n of [...before, ...tiles]) settle(s, n);
+                house.at = i;
+                for (const n of before) if (houseOf(s, n) === -1) s.tiles[n].wetUntil = Math.max(s.tiles[n].wetUntil, rainWet(s)); // it rains there again
+                shutOut(s);
+                return { tiles, before };
+            },
+
             // ["m", tile]: shoo the crow or the mole away from it, for a few coins (see "Crows")
             m(s, i) {
                 const mole = hasMole(s, i, s.time);
@@ -2839,24 +3092,29 @@
                 return {};
             },
 
-            // ["s", tile, "scarecrow" or "giantSprinkler"]: put one there, or a sprinkler without a name. A giant sprinkler gets
-            // that tile as its top left one. Fertiliser in the soil is lost
+            // ["s", tile, "scarecrow", "giantSprinkler", "panel" or "turbine"]: put one there, or a sprinkler without a name. One of 2x2 tiles
+            // gets that tile as its top left one. Fertiliser in the soil is lost
             s(s, i, id = null) {
                 const what = id ?? 'sprinkler';
                 if (!CONFIG.placed.includes(what) || spare(s, what) < 1) return no('cantPlace');
-                if (!hasRoom(s, i, what)) return no(what === 'giantSprinkler' ? 'noRoom' : 'cantPlace');
+                if (!hasRoom(s, i, what)) return no(CONFIG.wide.includes(what) ? 'noRoom' : 'cantPlace');
                 const tiles = under(s, i, what);
+                if (CONFIG.outdoors.includes(what) && tiles.some((n) => houseOf(s, n) !== -1)) return no('underGlass');
                 if (tiles.some((n) => s.tiles[n].sick)) return no('isSick');
                 if (tiles.some((n) => isDying(s.tiles[n], s.time))) return no('isDying');
                 settleAll(s);
                 tiles.forEach((n, part) => {
                     const tile = s.tiles[n];
-                    tile[what] = what === 'giantSprinkler' ? part + 1 : true;
+                    tile[what] = CONFIG.wide.includes(what) ? part + 1 : true;
                     tile.tilled = false;
                     tile.fed = null;
                     tile.replant = null;
                     tile.refeed = null;
                 });
+                if (what === 'panel' || what === 'turbine') {
+                    s.power[what]++;
+                    powerTurn(s);
+                }
                 return { tiles };
             },
 
@@ -2918,7 +3176,7 @@
                 return { coins: -price * count };
             },
 
-            // ["j", seed, fertiliser, "sprinkler", "giantSprinkler" or "scarecrow", how many]: throw that many of it out of the barn, to make
+            // ["j", seed, fertiliser or something to put down (CONFIG.placed), how many]: throw that many of it out of the barn, to make
             // room. Nothing comes back for it. Only sprinklers and scarecrows not put down can go, and they count as never
             // bought, so the next one costs what they did
             j(s, id, count) {
@@ -3055,7 +3313,7 @@
             },
 
             // ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan"). what: "planCrop" with a crop
-            // that's open or a strain, "planFed" with a fertiliser that's on sale (not Purge Powder), or "avoid" with a list of the kinds of drones that
+            // that's open or a strain (only in greenhouses for one that needs it), "planFed" with a fertiliser that's on sale (not Purge Powder), or "avoid" with a list of the kinds of drones that
             // don't work there. null, or [] for avoid, takes that part of the plan away
             l(s, tiles, what, value = null) {
                 if (!s.drones.length) return no('noDrones');
@@ -3063,6 +3321,7 @@
                 let plan = value;
                 if (what === 'planCrop') {
                     if (value !== null && !seedOf(s, value)) return no('cantPlan');
+                    if (value !== null && needsGlass(s, value) && tiles.some((i) => houseOf(s, i) === -1)) return no('needsGlass');
                 } else if (what === 'planFed') {
                     if (value !== null && !(isKey(FERTILISERS, value) && value !== CONFIG.purge && isOnSale(s, value))) return no('cantPlan');
                 } else if (what === 'avoid' && Array.isArray(value)) {
@@ -3117,6 +3376,29 @@
                 if (what !== null && what !== 'goods') return no('cantSellAt');
                 s[what === null ? 'sellAt' : 'sellGoodsAt'] = percent;
                 return {};
+            },
+
+            // ["lamps", number, true or false]: switch that greenhouse (its place in s.greenhouses) on or off
+            lamps(s, number, on) {
+                const house = Number.isInteger(number) ? s.greenhouses[number] : undefined;
+                if (!house || typeof on !== 'boolean' || house.on === on) return no('cantSwitch');
+                house.on = on;
+                powerTurn(s);
+                return {};
+            },
+
+            // ["rank", number]: that greenhouse goes one place up the list, before the one that kept its light longer than it
+            rank(s, number) {
+                if (!Number.isInteger(number) || number < 1 || !s.greenhouses[number]) return no('cantSwitch');
+                s.greenhouses.splice(number - 1, 2, s.greenhouses[number], s.greenhouses[number - 1]);
+                powerTurn(s);
+                return {};
+            },
+
+            // ["back"]: the player is back after so long that the lamps had gone out. Any move lights them again (see apply()), and this is one that
+            // does nothing else, for the page to send as soon as somebody is there
+            back(s) {
+                return s.power.resting && s.greenhouses.length > 0 ? {} : no('nothingNew');
             },
 
             // ["reserve", crop or good, how many]: keep that many of it back, so the Auto Trader (and the page's Sell all) leaves
@@ -3237,7 +3519,7 @@
             // ["b", id]: buy the next one of it in the shop: More Land, or something to put down, once that's unlocked. A
             // sprinkler or scarecrow goes in the barn until it's put down
             b(s, id) {
-                const price = isKey(CONFIG.shop, id) && isOpen(s, id) ? cost(s, id) : null;
+                const price = isKey(CONFIG.shop, id) && isOpen(s, id) && id !== 'greenhouse' ? cost(s, id) : null; // that's bought where it's built (the move "glass")
                 if (price === null) return no('soldOut');
                 if (s.coins < price) return no('coins');
                 if (CONFIG.placed.includes(id) && barnRoom(s) < 1) return no('barnFull');
@@ -3253,11 +3535,17 @@
                 const why = isKey(CONFIG.tree, id) ? cantUnlock(s, id) : 'soldOut';
                 if (why) return no(why);
                 const price = unlockCost(s, id);
+                const room = batteryCap(s);
+                chargeUp(s); // as far as the batteries there were could hold
                 s.coins -= price;
                 if (isUpgrade(id)) get(s, id);
                 else s.opened[id] = s.played;
                 if (id === 'truck') newOffers(s);
                 if (id === 'backpack') replug(s); // a new charger
+                if (id === 'powerHouse') {
+                    s.power.stored += batteryCap(s) - room; // new batteries come charged
+                    powerTurn(s);
+                }
                 return { coins: -price };
             },
 
@@ -3302,6 +3590,7 @@
                 machines: Object.fromEntries(CONFIG.machines.map((id) => [id, { queue: [], from: 0, doneAt: 0, waits: false }])), batches: 0, reserve: {}, sellGoodsAt: null,
                 vines: { plant: null, wave: 0, next: 0, on: [], back: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0 },
                 berryAt: 0, berries: 0,
+                greenhouses: [], power: { stored: 0, made: 0, gives: 0, at: now, next: 0, resting: false, ranOut: 0, panel: 0, turbine: 0 },
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 outbreak: null, outbreakAt: 0, outbreaks: { made: 0, jobs: 0, whole: 0, got: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
@@ -3325,10 +3614,10 @@
         /**
          * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the crows,
          * the drones, the market (with the Auto Trader after each round), the weather, a sickness that spreads, modified crops
-         * that fail, the vines, the Vine Berries and the machines (one time for each batch) do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
+         * that fail, the vines, the Vine Berries, the power and the machines (one time for each batch) do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
          * how fast the crops grow, so they all take turns in the order they happen. A crow lands (or a mole comes up) before anything else
          * happens (that only says where it is, or that it was kept away), and eats the crop at its time like the others. At the
-         * same moment the drones go first, then the crow, the market, the weather, the sickness, the failures, the vines, the Vine Berries and the machines.
+         * same moment the drones go first, then the crow, the market, the weather, the sickness, the failures, the vines, the Vine Berries, the power and the machines.
          */
         function advance(s, to) {
             for (;;) {
@@ -3342,7 +3631,8 @@
                 const madeAt = machine === null ? Infinity : s.machines[machine].doneAt;
                 const vinesAt = s.vines.next > 0 && s.vines.next <= Math.min(to, s.lastAction + (s.vines.on.length > 0 ? CONFIG.vineAwayMs : CONFIG.vineBackMs)) ? s.vines.next : Infinity;
                 const berryAt = s.berryAt > 0 && s.berryAt <= Math.min(to, s.lastAction + CONFIG.berryAwayMs) ? s.berryAt : Infinity;
-                const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt, vinesAt, berryAt, madeAt);
+                const powerTime = powerNext(s, to);
+                const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt, vinesAt, berryAt, powerTime, madeAt);
                 pestBy(s, next === Infinity ? to : next);
                 const pest = s.crow ?? s.mole;
                 const pestAt = pest && pest.until <= to ? pest.until : Infinity;
@@ -3370,6 +3660,8 @@
                     vineTurn(s);
                 } else if (berryAt === at) {
                     berryTurn(s);
+                } else if (powerTime === at) {
+                    powerTurn(s);
                 } else {
                     finishBatch(s, machine);
                 }
@@ -3381,7 +3673,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help', 'lamps', 'rank', 'back'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -3411,6 +3703,7 @@
             s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and a new shift starts
             unload(s); // a sale, a contract or a batch in the queue may have made room in the pantry
             s.lastAction = s.time;
+            if (s.power.resting || (s.power.next > 0 && s.power.next <= s.time)) powerTurn(s); // the lamps come on again, and the power goes on from here
             if (isTap) s.tapTime = tapTime;
             return result;
         }
@@ -3451,6 +3744,7 @@
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
             vinesMost, vineHeads, vineTrick, vineGene, vineSpeed, stemHits, isStem, isTangled, isArmoured, cantStrike, vineCount, hasVineSticker,
+            houseOf, roofOf, squareOf, cantGlass, needsGlass, stillBy, batteryCap, givesAt, powerAt, usedNow, comesOnAt, powerAhead, glassCount, hasGlassSticker,
         };
     };
 })();

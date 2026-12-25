@@ -8,13 +8,13 @@
 //
 // The farm fills the whole page, and everything else is on top of it (data-farm-hud): the coins and the weather at the
 // top with the goal under them, a button for the Shop, Progress and each place and popup down the sides (one strip that scrolls on small
-// screens), and the tools at the bottom, where the Omni-tool also opens the seeds and the fertiliser, and Build the sprinklers and the scarecrows. data-farm-clear is
+// screens), and the tools at the bottom, where the Omni-tool also opens the seeds and the fertiliser, and Build the sprinklers, the greenhouses and the rest of what goes on the farm. data-farm-clear is
 // the part in the middle with nothing over it, where farm.js puts the farm.
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
-// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, Silo, Barn, Goods,
+// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
 // Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
@@ -64,13 +64,17 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="progress" data-farm-hint="progress" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('progress') ?> Progress <span class="farm-tile-count" data-farm-progress-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-progress-fill></span></span></button>
                     <!-- Once the DNA Lab is unlocked under Progress (renderLab() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="lab" data-farm-hint="lab" data-farm-lab-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('lab') ?> DNA Lab</button>
+                    <!-- From the first sticker (renderBook() in farm.js), with how many of them they haven't looked at yet on its picture -->
+                    <button type="button" class="farm-tile" data-farm-open="book" data-farm-hint="book" data-farm-book-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('book') ?> Book <span class="farm-new" data-farm-book-new="all" hidden></span></button>
                 </div>
                 <div class="farm-menu" role="group" aria-label="Your farm">
                     <button type="button" class="farm-tile" data-farm-open="silo" data-farm-hint="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
-                    <!-- The seeds, the fertiliser and the sprinklers and scarecrows not put down, which buying stops at (see "The barn" in farmRules.js) -->
+                    <!-- The seeds, the fertiliser and what's not put down yet of what goes on the farm, which buying stops at (see "The barn" in farmRules.js) -->
                     <button type="button" class="farm-tile" data-farm-open="barn" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('redBarn') ?> Barn <span class="farm-tile-count" data-farm-barn-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-barn-fill></span></span></button>
                     <!-- Once there's a mill, a press or a kitchen (renderGoods() in farm.js). It shows how full the pantry is -->
                     <button type="button" class="farm-tile" data-farm-open="goods" data-farm-hint="goods" data-farm-goods-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('pantry') ?> Goods <span class="farm-tile-count" data-farm-goods-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-goods-fill></span></span></button>
+                    <!-- Once the greenhouse is unlocked under Progress (renderPower() in farm.js). It shows how full the batteries are, or how many greenhouses have no power -->
+                    <button type="button" class="farm-tile" data-farm-open="power" data-farm-hint="power" data-farm-power-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('power') ?> Power <span class="farm-tile-count" data-farm-power-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-power-fill></span></span></button>
                     <button type="button" class="farm-tile" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('market') ?> Market</button>
                     <!-- Once the Truck is unlocked under Progress (renderContracts() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts <span class="farm-tile-count farm-tile-urgent" data-farm-contracts-urgent hidden></span></button>
@@ -143,7 +147,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <ul class="farm-cards" aria-label="Seeds" data-farm-seeds></ul>
                         <ul class="farm-cards" aria-label="Fertiliser" data-farm-fertilisers></ul>
                     </div>
-                    <!-- The sprinklers and scarecrows not put down yet, in the same kind of row, for the Build tool -->
+                    <!-- What's bought and not put down yet, and what's paid for when it's built, in the same kind of row, for the Build tool -->
                     <div class="farm-belt" id="farm-build-row" data-farm-build-row hidden>
                         <h2 class="games-visually-hidden">Build</h2>
                         <p class="farm-belt-empty" data-farm-build-empty hidden>You have nothing to build. Buy a sprinkler or a scarecrow in the Shop.</p>
@@ -163,10 +167,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <!-- It also opens the row to choose what it plants or puts on, and says which that is now (renderHand() in farm.js) -->
                     <button type="button" class="farm-tool farm-held" aria-pressed="true" aria-expanded="false" aria-controls="farm-seed-row" aria-keyshortcuts="1" title="Till, plant and harvest (1), and choose what to plant or a fertiliser" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> <span>Omni-tool <span class="farm-held-now"><span class="farm-held-name" data-farm-held></span> <span data-farm-held-count></span></span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
-                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop, a sprinkler or a scarecrow (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop, or take up something you built (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
-                    <!-- What's put down on the farm: the sprinklers and the scarecrows. It shows the one in the hand, and opens the row to choose one (renderBuild() in farm.js) -->
-                    <button type="button" class="farm-tool farm-held" aria-expanded="false" aria-controls="farm-build-row" aria-keyshortcuts="5" title="Build a sprinkler or a scarecrow (5)" data-farm-build-open data-farm-hint="build"><?= hbHubFarmIcon('build') ?> <span><span class="games-visually-hidden">Choose what to build: </span><span data-farm-building>Build</span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+                    <!-- What's put down on the farm: the sprinklers, the scarecrows, the greenhouses... It shows the one in the hand, and opens the row to choose one (renderBuild() in farm.js) -->
+                    <button type="button" class="farm-tool farm-held" aria-expanded="false" aria-controls="farm-build-row" aria-keyshortcuts="5" title="Build a sprinkler, a scarecrow and more (5)" data-farm-build-open data-farm-hint="build"><?= hbHubFarmIcon('build') ?> <span><span class="games-visually-hidden">Choose what to build: </span><span data-farm-building>Build</span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                     <!-- Once there's a drone (renderPlan() in farm.js). It swaps the tools for the parts of the drone plan, which is drawn on the farm itself -->
                     <button type="button" class="farm-tool" aria-keyshortcuts="6" title="Plan what your drones do and where (6)" data-farm-plan-open data-farm-hint="plan" hidden><?= hbHubFarmIcon('tablet') ?> Drone controller</button>
                 </div>
@@ -444,6 +448,79 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
+        <!-- The Collection Book (see "The Collection Book" in farm.js, which puts the stickers in): an album with a denim cover, two paper pages beside each
+             other, and bookmarks for tabs. The crops go on for more than two pages, so there are buttons that turn them, on both sides of what's
+             said about the chosen sticker. The page about the vines is a surprise until chapter 9 -->
+        <dialog class="farm-window farm-book" data-farm-popup="book" aria-labelledby="farm-book-title">
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-book-title">Collection Book</h2>
+                    <p class="farm-book-count" data-farm-book-count></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-shop-tabs" role="tablist" aria-label="Collection Book" data-farm-book-tabs>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-crops" aria-controls="farm-book-crops" aria-selected="true" data-farm-book-tab="crops"><?= hbHubFarmIcon('wheat') ?> Crops <span class="farm-new" data-farm-book-new="crops" hidden></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-genes" aria-controls="farm-book-genes" aria-selected="false" tabindex="-1" data-farm-book-tab="genes"><?= hbHubFarmIcon('testTube') ?> Genes <span class="farm-new" data-farm-book-new="genes" hidden></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-night" aria-controls="farm-book-night" aria-selected="false" tabindex="-1" data-farm-book-tab="night"><?= hbHubFarmIcon('clearNight') ?> Night life <span class="farm-new" data-farm-book-new="night" hidden></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-vines" aria-controls="farm-book-vines" aria-selected="false" tabindex="-1" data-farm-book-tab="vines" hidden><?= hbHubFarmIcon('vines') ?> The vines <span class="farm-new" data-farm-book-new="vines" hidden></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-glass" aria-controls="farm-book-glass" aria-selected="false" tabindex="-1" data-farm-book-tab="glass" hidden><?= hbHubFarmIcon('greenhouse') ?> Under glass <span class="farm-new" data-farm-book-new="glass" hidden></span></button>
+                </div>
+                <div class="farm-window-scroll" data-farm-book-scroll>
+                    <section id="farm-book-crops" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-crops">
+                        <div class="farm-page">
+                            <h3>Crops</h3>
+                            <p>Fill a row, and you sell that crop for <?= intdiv(HBHUB_FARM_STICKER_BONUS, 10) ?>% more from then on.</p>
+                            <ul class="farm-sticker-rows"></ul>
+                        </div>
+                        <div class="farm-page"><ul class="farm-sticker-rows"></ul></div>
+                    </section>
+                    <section id="farm-book-genes" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-genes" hidden>
+                        <div class="farm-page">
+                            <h3>Genes</h3>
+                            <p>One for each gene you have researched to the top.</p>
+                            <ul class="farm-stickers"></ul>
+                        </div>
+                        <div class="farm-page"><ul class="farm-stickers"></ul></div>
+                    </section>
+                    <section id="farm-book-night" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-night" hidden>
+                        <div class="farm-page">
+                            <h3>Night life</h3>
+                            <p>What there is to see and do on the farm after dark.</p>
+                            <ul class="farm-stickers"></ul>
+                        </div>
+                        <div class="farm-page"><ul class="farm-stickers"></ul></div>
+                    </section>
+                    <section id="farm-book-vines" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-vines" hidden>
+                        <div class="farm-page">
+                            <h3>The vines</h3>
+                            <p>From when one of your plants got out.</p>
+                            <ul class="farm-stickers"></ul>
+                        </div>
+                        <div class="farm-page"><ul class="farm-stickers"></ul></div>
+                    </section>
+                    <section id="farm-book-glass" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-glass" hidden>
+                        <div class="farm-page">
+                            <h3>Under glass</h3>
+                            <p>The greenhouses, and what keeps them lit.</p>
+                            <ul class="farm-stickers"></ul>
+                        </div>
+                        <div class="farm-page"><ul class="farm-stickers"></ul></div>
+                    </section>
+                </div>
+                <div class="farm-window-foot">
+                    <button type="button" class="farm-turn" data-farm-book-back aria-label="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                    <div class="farm-book-about" aria-live="polite">
+                        <p class="farm-book-name" data-farm-book-name></p>
+                        <p class="farm-book-hint" data-farm-book-hint></p>
+                    </div>
+                    <p class="farm-book-has" data-farm-book-has></p>
+                    <button type="button" class="farm-turn" data-farm-book-on aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+                </div>
+            </div>
+        </dialog>
+
         <!-- What's in the silo, as layers in its window (data-farm-silo-layers) and a plate for each crop with a button that sells it. With
              the Shop's kind of look: see "The Silo" in farm.css -->
         <dialog class="farm-window farm-silo" data-farm-popup="silo" aria-labelledby="farm-silo-title">
@@ -523,7 +600,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </div>
                     <div data-farm-barn-empty>
                         <div class="farm-boards is-bare" aria-hidden="true"></div>
-                        <p class="farm-barn-empty">Empty. The seeds, fertiliser, sprinklers and scarecrows you buy are kept here.</p>
+                        <p class="farm-barn-empty">Empty. The seeds, the fertiliser and what you buy to put on the farm are kept here.</p>
                     </div>
                 </div>
                 <div class="farm-window-foot">
@@ -604,6 +681,114 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         </dialog>
 
         <!-- One drone at a time: how it's doing, its upgrades and skins, and selling it (see "One drone" in farmRules.js) -->
+        <!-- What the greenhouses run on (see "The greenhouses and their power" in farm.js): the inside of the Power House. The switchboard has what the sun and the
+             wind make, the batteries and what's used, and wires that show which way it goes, then come the next hours and a breaker for each greenhouse -->
+        <dialog class="farm-window farm-power" data-farm-popup="power" aria-labelledby="farm-power-title">
+            <div class="farm-rafters" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-power-title" data-farm-power-title>Power</h2>
+                    <p class="farm-coins"><span data-farm-power-coins>0</span> <span class="farm-coins-unit" data-farm-power-coins-unit>coins</span></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-window-scroll" data-farm-power-scroll>
+                    <section class="farm-board" aria-label="Right now" data-farm-power-board>
+                        <div class="farm-board-parts">
+                            <div class="farm-dials">
+                                <div class="farm-dial farm-dial-sun">
+                                    <h3>Sun</h3>
+                                    <svg viewBox="0 0 120 74" aria-hidden="true">
+                                        <path class="farm-dial-face" d="M6 70V62A54 54 0 0 1 114 62V70Z"/>
+                                        <path class="farm-dial-scale" d="M18 62A42 42 0 0 1 102 62"/>
+                                        <path class="farm-dial-level" pathLength="100" d="M18 62A42 42 0 0 1 102 62"/>
+                                        <path class="farm-dial-marks" d="M60 14V21M36 20.400L39.500 26.500M84 20.400L80.500 26.500M18.400 38L24.500 41.500M101.600 38L95.500 41.500"/>
+                                        <g data-farm-power-sun-needle><path class="farm-dial-needle" d="M58.500 62L60 24L61.500 62Z"/></g>
+                                        <circle class="farm-dial-pin" cx="60" cy="62" r="6"/>
+                                    </svg>
+                                    <p class="farm-dial-value" data-farm-power-sun></p>
+                                    <p class="farm-dial-text" data-farm-power-sun-text></p>
+                                </div>
+                                <div class="farm-dial farm-dial-wind">
+                                    <h3>Wind</h3>
+                                    <svg viewBox="0 0 120 74" aria-hidden="true">
+                                        <path class="farm-dial-face" d="M6 70V62A54 54 0 0 1 114 62V70Z"/>
+                                        <path class="farm-dial-scale" d="M18 62A42 42 0 0 1 102 62"/>
+                                        <path class="farm-dial-level" pathLength="100" d="M18 62A42 42 0 0 1 102 62"/>
+                                        <path class="farm-dial-marks" d="M60 14V21M36 20.400L39.500 26.500M84 20.400L80.500 26.500M18.400 38L24.500 41.500M101.600 38L95.500 41.500"/>
+                                        <g data-farm-power-wind-needle><path class="farm-dial-needle" d="M58.500 62L60 24L61.500 62Z"/></g>
+                                        <circle class="farm-dial-pin" cx="60" cy="62" r="6"/>
+                                    </svg>
+                                    <p class="farm-dial-value" data-farm-power-wind></p>
+                                    <p class="farm-dial-text" data-farm-power-wind-text></p>
+                                </div>
+                            </div>
+                            <div class="farm-wire farm-wire-in" aria-hidden="true"></div>
+                            <div class="farm-rack-power">
+                                <h3>Batteries</h3>
+                                <div class="farm-cells" aria-hidden="true" data-farm-power-cells></div>
+                                <p class="farm-dial-value" data-farm-power-stored></p>
+                                <button type="button" class="casino-btn" data-farm-power-more></button>
+                            </div>
+                            <div class="farm-wire farm-wire-out" aria-hidden="true"></div>
+                            <div class="farm-dial farm-dial-used">
+                                <h3>Used</h3>
+                                <svg viewBox="0 0 120 74" aria-hidden="true">
+                                    <path class="farm-dial-face" d="M6 70V62A54 54 0 0 1 114 62V70Z"/>
+                                    <path class="farm-dial-scale" d="M18 62A42 42 0 0 1 102 62"/>
+                                    <path class="farm-dial-level" pathLength="100" d="M18 62A42 42 0 0 1 102 62"/>
+                                    <path class="farm-dial-marks" d="M60 14V21M36 20.400L39.500 26.500M84 20.400L80.500 26.500M18.400 38L24.500 41.500M101.600 38L95.500 41.500"/>
+                                    <g data-farm-power-used-needle><path class="farm-dial-needle" d="M58.500 62L60 24L61.500 62Z"/></g>
+                                    <circle class="farm-dial-pin" cx="60" cy="62" r="6"/>
+                                </svg>
+                                <p class="farm-dial-value" data-farm-power-used></p>
+                                <p class="farm-dial-text" data-farm-power-used-text></p>
+                            </div>
+                        </div>
+                        <p class="farm-board-line" aria-live="polite" data-farm-power-line></p>
+                    </section>
+                    <section class="farm-hours" aria-labelledby="farm-hours-title">
+                        <h3 id="farm-hours-title">The next hours</h3>
+                        <ol data-farm-power-hours></ol>
+                        <p data-farm-power-turns></p>
+                    </section>
+                    <section class="farm-breakers" aria-labelledby="farm-breakers-title">
+                        <h3 id="farm-breakers-title">Greenhouses <span data-farm-power-houses-count></span></h3>
+                        <p data-farm-power-none>None yet. Build one over the crops you want to keep in the sun, also at night.</p>
+                        <p data-farm-power-order>When there isn't enough power for all of them, the last one goes dark first. Move the one that matters most to the top.</p>
+                        <ul data-farm-power-houses></ul>
+                    </section>
+                    <details class="farm-shop-more">
+                        <summary>How power works</summary>
+                        <p>
+                            A greenhouse uses <?= HBHUB_FARM_GREENHOUSE_USES ?> kW while its lamps are on. With them on, it's always sunny in there and the soil stays wet.
+                            Without power it only keeps the weather, the crows and the moles out: ordinary crops grow on as if it was cloudy and
+                            have to be watered, and strawberries and vanilla stand still. Nothing dies from it.
+                        </p>
+                        <p>
+                            A solar panel makes <?= HBHUB_FARM_WEATHER['sun']['panel'] ?> kW in the sun, <?= HBHUB_FARM_WEATHER['clear']['panel'] ?> when it's cloudy and <?= HBHUB_FARM_WEATHER['rain']['panel'] ?> in the rain, and nothing at night.
+                            A wind turbine makes <?= HBHUB_FARM_WEATHER['sun']['turbine'] ?> kW under a clear sky, <?= HBHUB_FARM_WEATHER['clear']['turbine'] ?> under clouds and <?= HBHUB_FARM_WEATHER['rain']['turbine'] ?> in the rain, and
+                            <?= HBHUB_FARM_NIGHT_WIND ?> more at night. 1 kW for an hour is 1 kWh, which is what the batteries count.
+                        </p>
+                        <p>
+                            So the greenhouses don't blink, each one after the first goes dark while there are still <?= HBHUB_FARM_POWER_RESERVE ?> kWh left for each one before it, and
+                            gets its light back when there are <?= HBHUB_FARM_POWER_RESERVE ?> more than that.
+                        </p>
+                        <p>
+                            The lamps go out <?= intdiv(HBHUB_FARM_LAMPS_AWAY_MS, 3600000) ?> hours after your last move, also with the game closed, and on again when you're back.
+                            The batteries go on charging until they're full, or for <?= intdiv(HBHUB_FARM_POWER_AWAY_MS, 86400000) ?> days. The drones' chargers have their own power, and use none of this.
+                        </p>
+                    </details>
+                </div>
+                <div class="farm-window-foot">
+                    <button type="button" class="casino-btn" data-farm-power-shop>Get panels and turbines</button>
+                    <button type="button" class="casino-btn" data-farm-power-unlock>Unlock solar panels</button>
+                    <button type="button" class="casino-btn casino-btn-primary" data-farm-power-build></button>
+                </div>
+            </div>
+        </dialog>
+
         <dialog class="games-dialog farm-popup" data-farm-popup="drones" aria-labelledby="farm-drones-title">
             <div class="farm-popup-body">
                 <div class="farm-popup-head">
