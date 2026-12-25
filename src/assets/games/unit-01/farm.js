@@ -4714,6 +4714,7 @@
         chosenThing = id;
         if (!progressPopup.open) progressPopup.showModal();
         tipDone('openProgress');
+        if (state.chapter === GUIDED && (hasTold('water') || (talk?.id === 'water' && talk.n === talk.lines.length - 1))) see(LOOKED); // he has just asked them to
         if (isPlaying) render();
     }
 
@@ -5335,7 +5336,7 @@
 
     // ----- Niels, who owns the farm (CONFIG.owner, and what he says in CONFIG.story). He comes walking to the android when there's something
     // to say in the chapter the player is in, says it a line at a time in the box over the tools, and goes home again. The game goes on meanwhile. Someone new
-    // has him by the field through the first lessons, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
+    // has him by the field through the first lessons and chapter 2, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
     // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. It's also what gives someone new their tools, and lets
     // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js), so with him turned off that happens without a word. Under Progress the player can ask him about
     // the task they're on, which has his answer (help). He also has a comment on everything they get there (says in the tree), and in the first chapters on a harvest with weeds
@@ -5359,6 +5360,14 @@
 
     const hasTold = (id) => state.told.includes(id);
 
+    // In chapter 2 he goes through the chapter's tasks with someone new, one at a time, once they've had a look at them under Progress. That they have is in settings.seen
+    const GUIDED = 2;
+    const LOOKED = `chapter${GUIDED}`;
+    const hasLooked = () => settings.seen.includes(LOOKED) || hasTold('carrots') || hasTold('carrotsKnown'); // or on another computer
+    /** The task about that thing in the chapter the player is in, when it isn't done yet. */
+    const taskLeft = (id) => CHAPTERS[state.chapter - 1]?.tasks.find((task) => task.id === id && R.taskCount(state, task) < task.count);
+    const isGrowing = (crop) => state.tiles.some((tile) => tile?.crop === crop && !R.isDead(tile));
+
     const STORY_COUNTS = { // what a talk can wait for besides what a chapter's task can (R.taskCount())
         tilled: () => Number(state.sown > 0 || state.tiles.some((tile) => tile?.tilled)),
         planted: () => state.sown,
@@ -5368,6 +5377,10 @@
         sold: () => Number(state.harvests > 0 && R.siloCount(state) === 0),
         opened: ({ id }) => Number(R.isReached(state, id)),
         done: () => Number(R.isChapterDone(state)),
+        told: ({ id }) => Number(hasTold(id)),
+        wants: ({ id }) => Number(hasLooked() && Boolean(taskLeft(id))), // they've seen the tasks, and that one is still to do
+        isOn: ({ id }) => Number(hasLooked() && (isGrowing(id) || !taskLeft(id))), // they're growing it for the task, or are done with it
+        finished: ({ id }) => Number(hasLooked() && !taskLeft(id)),
         weeds: () => Number(hasWeedy()),
         weedsGone: () => Number(isShown('shovel') && !hasWeedy()),
         day: () => Number(isPestTime(true) && state.tiles.some((tile, i) => tile && R.isRipe(state, i, clock()))), // there's something for a crow to land on
@@ -5377,22 +5390,26 @@
     const isPestTime = (isDay) => isShown('weeds') && R.isDay(clock()) === isDay; // the weeds come first, as one new thing at a time is enough
     const isReachedBy = (goal) => (STORY_COUNTS[goal.what] ? STORY_COUNTS[goal.what](goal) : R.taskCount(state, goal)) >= goal.count;
 
+    /** Whether it's time for that talk (not hello and late), and he hasn't said it yet. */
+    function isDue(id) {
+        const { chapter, when, unless, after, anytime } = STORY[id];
+        if ((anytime ? chapter > state.chapter : chapter !== state.chapter) || id === 'hello' || id === 'late' || hasTold(id)) return false;
+        if (after && !hasTold(after)) return false;
+        if (when?.what === 'heart' && settings.story && !settings.seen.includes(`vines${STORY_END}`)) return false; // the vines' own end comes first
+        return (!when || isReachedBy(when)) && !(unless && isReachedBy(unless));
+    }
+
     /** What there is to say now: its id in STORY, or null. The first time they meet it's hello, or late when they have played for a while. */
     function nextTalk() {
         const isOver = state.chapter > CHAPTERS.length;
         if (settings.story && !isOver && !hasTold('hello') && !hasTold('late')) return state.chapter === 1 && state.harvests === 0 ? 'hello' : 'late';
-        return Object.keys(STORY).find((id) => {
-            const { chapter, when, unless, anytime } = STORY[id];
-            if ((anytime ? chapter > state.chapter : chapter !== state.chapter) || id === 'hello' || id === 'late' || hasTold(id)) return false;
-            if (when?.what === 'heart' && settings.story && !settings.seen.includes(`vines${STORY_END}`)) return false; // the vines' own end comes first
-            return (!when || isReachedBy(when)) && !(unless && isReachedBy(unless));
-        }) ?? null;
+        return Object.keys(STORY).find(isDue) ?? null;
     }
 
-    /** Whether he stands by the field between two talks: in the first lessons, while there are tips to give. */
+    /** Whether he stands by the field between two talks: in the first lessons and all of chapter 2, while there are tips to give. */
     function isStaying() {
-        const last = STORY[state.told.at(-1)];
-        return Boolean(settings.story && settings.tips && last?.stays && last.chapter === state.chapter);
+        const last = state.told.filter((id) => STORY[id]?.chapter === state.chapter).at(-1); // the crow and the mole can come in between
+        return Boolean(settings.story && settings.tips && STORY[last]?.stays);
     }
 
     /** He comes over, and says those lines when he's there. */
@@ -5403,7 +5420,7 @@
 
     /** He has something to say about that thing in the tree, which the player just got. Not when the story has a talk about it, as that comes now anyway. */
     function remarkOn(id) {
-        const hasTalk = Object.keys(STORY).some((talkId) => STORY[talkId].when?.what === 'opened' && STORY[talkId].when.id === id && !hasTold(talkId));
+        const hasTalk = Object.keys(STORY).some((talkId) => STORY[talkId].when?.what === 'opened' && STORY[talkId].when.id === id && isDue(talkId));
         if (settings.story && !hasTalk) remarks.push(TREE[id].says);
     }
 
@@ -5523,7 +5540,7 @@
     hbHubFarmScene.ownerPicture(find('ask-face'));
 
     // ----- Tips, on the line over the tools when nothing else is said there. Someone new is taken through the game one step at
-    // a time until their first sprinkler is in the ground, with an arrow over the tile to tap or a ring around the button to
+    // a time until their first sprinkler is in the ground and chapter 2 is done, with an arrow over the tile to tap or a ring around the button to
     // press (data-farm-hint). After that, each tool and each upgrade has a tip the first time, which stays until
     // it has been used. They can be turned off under Settings, apart from what to do with the first sickness, a full silo, a
     // sprinkler and a scarecrow
@@ -5648,8 +5665,9 @@
         if (late !== -1) return { text: 'This one is getting restless. Harvest it, or it spreads to free tilled soil next to it.', tile: late };
         if (isNew && state.harvests === 0) return firstStep();
         if (!isNew && R.isChapterDone(state)) return chapterStep(); // someone new may have a sprinkler to put down first: newStep()
+        if (isNew && state.chapter === GUIDED && !hasLooked()) return { text: TIPS.progress[0], press: TIPS.progress[2] }; // he waits for it
         if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2] };
-        return isNew ? newStep() : { text: '' };
+        return isNew || state.chapter === GUIDED ? newStep() : { text: '' };
     }
 
     /** How the first root of the vines is pulled out. */
@@ -5692,9 +5710,10 @@
         return { text: 'Now they grow. They sparkle when they are ripe.' };
     }
 
-    /** The cheapest thing someone new could unlock, or buy for the chapter's tasks: a step for newStep(), with its price. */
+    /** The cheapest thing someone new could unlock, or buy for the chapter's tasks: a step for newStep(), with its price. In chapter 2 only what the tasks are about, as Niels does. */
     function nextWish() {
-        const unlocks = Object.keys(TREE).filter((id) => [null, 'coins'].includes(R.cantUnlock(state, id))).map((id) => {
+        const isWanted = (id) => state.chapter !== GUIDED || taskLeft(id);
+        const unlocks = Object.keys(TREE).filter((id) => isWanted(id) && [null, 'coins'].includes(R.cantUnlock(state, id))).map((id) => {
             const { name, text } = aboutThing(id);
             return { price: R.unlockCost(state, id), does: `unlock: ${name}`, text: `You can unlock ${name} under Progress. ${text}.`, press: 'progress', thing: id };
         });
@@ -5706,16 +5725,34 @@
         return [...unlocks, ...buys].sort((one, other) => one.price - other.price)[0] ?? { price: Infinity, does: '', text: '' };
     }
 
-    /** From the first harvest to the first sprinkler. */
+    /** Whether the carrots of chapter 2 are what to plant now. */
+    const areCarrotsNext = () => state.chapter === GUIDED && R.isUnlocked(state, 'carrot') && Boolean(taskLeft('carrot'));
+
+    /** Getting the carrots of chapter 2 in the ground, or null when some are growing already or there's something else to do first. */
+    function carrotStep(worth) {
+        if (!areCarrotsNext() || isGrowing('carrot')) return null;
+        if (!R.hasSeed(state, 'carrot')) {
+            const price = CROPS.carrot.seed * 3; // enough to be worth going to the Shop for
+            if (state.coins >= price) return { text: 'Buy carrot seeds in the Shop, and plant as many as you can.', press: 'shop', tab: 'seeds' };
+            return state.coins + worth >= price ? { text: 'Sell your crops, so you can buy carrot seeds.', press: 'sell' } : null;
+        }
+        if (seed !== 'carrot') return { text: 'You have carrot seeds. Choose them to plant them.', press: 'seed-carrot' };
+        const bare = closestTile((tile) => tile.tilled && tile.crop === null);
+        return bare === -1 ? null : withTool('hand', bare, 'Tap the tilled soil to plant your carrots.', 'Choose the Omni-tool to plant your carrots.');
+    }
+
+    /** From the first harvest to the first sprinkler, and to the end of chapter 2. */
     function newStep() {
         const now = clock();
         if (R.spare(state, 'sprinkler') > 0) return { text: 'You have a sprinkler. Choose it under Build to put it down.', press: 'build-sprinkler' };
         if (R.isChapterDone(state)) return chapterStep();
         if (!isShown('progress') && R.siloCount(state) > 0) return { text: 'Your crops are in the silo. Sell them, and you get coins for them.', press: 'sell' };
+        const worth = Object.keys(CROPS).reduce((total, id) => total + (R.forSale(state, id) ? R.saleValue(state, id, R.forSale(state, id), now) : 0), 0);
+        const carrots = carrotStep(worth);
+        if (carrots) return carrots;
         const next = isShown('progress') ? nextWish() : { price: Infinity };
         const missing = next.price - state.coins;
         if (missing <= 0) return next;
-        const worth = Object.keys(CROPS).reduce((total, id) => total + (R.forSale(state, id) ? R.saleValue(state, id, R.forSale(state, id), now) : 0), 0);
         if (worth >= missing) return { text: `Sell your crops, and you can ${next.does}.`, press: 'sell' };
         const radishCoins = CROPS.radish.seed * 3; // enough to be worth choosing it for
         const hasRadish = R.isUnlocked(state, 'radish');
@@ -5729,8 +5766,9 @@
             const dry = closestDry(now);
             if (dry !== -1 && isShown('can')) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: dry crops only grow at half speed.');
         }
-        if (seed === 'wheat' && hasRadish && R.hasSeed(state, 'radish')) return { text: 'You have radish seeds. Choose them to plant them.', press: 'seed-radish' };
-        if (seed === 'wheat' && hasRadish && state.coins >= radishCoins) {
+        const isRadishNext = seed === 'wheat' && hasRadish && !areCarrotsNext();
+        if (isRadishNext && R.hasSeed(state, 'radish')) return { text: 'You have radish seeds. Choose them to plant them.', press: 'seed-radish' };
+        if (isRadishNext && state.coins >= radishCoins) {
             return { text: `You can afford radish seeds now. Radishes usually sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}. Open the Shop.`, press: 'shop', tab: 'seeds' };
         }
         if (closestTile((tile) => tile.tilled && tile.crop === null) !== -1 && !R.hasSeed(state, seed)) {
