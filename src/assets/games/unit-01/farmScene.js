@@ -220,17 +220,18 @@
     const BARN_ROOF = { knee: 0.34, part: 0.66, out: 0.11 };
     // The DNA Lab: the column and row of its middle, half as wide and as high as its round house, and its glass tower with the DNA
     // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is
-    const LAB = { at: [-2.25, -2.25], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
-    // The player's own machines (HBHUB_FARM_MACHINES), behind the fence on the patch's left side, where they can stay when it grows: the column
-    // and row of the middle of each. In world pixels: half the width of the mill's tower at its foot and top, how high it is, and how high up
+    const LAB = { at: [-3.2, -3.7], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
+    // The player's own machines (HBHUB_FARM_MACHINES), out on the meadow past the fence on the patch's left side, where they can stay when it grows:
+    // the column and row of the middle of each. None of them, the lab, the power house and the barn cover each other, also on a 10x10 farm, the
+    // smallest one that can have them all, and there are only a few pixels to spare there, so look at that one after moving something. In world pixels: half the width of the mill's tower at its foot and top, how high it is, and how high up
     // and how long its sails are. How high the press' barrel, its plate (down and up) and its beam are. In tiles: half the kitchen's
     // size, and in pixels its walls and its roof over them
-    const MILL = { at: [-2.85, -0.1], wide: [29, 19], high: 86, hub: 84, sail: 50, turnMs: 1100 };
-    const PRESS = { at: [-2.45, 1.85], barrel: 24, plate: [25, 42], beam: 62, pressMs: 2600 };
-    const KITCHEN = { at: [-2.4, 3.8], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
+    const MILL = { at: [-6.4, 0.6], wide: [29, 19], high: 86, hub: 84, sail: 50, turnMs: 1100 };
+    const PRESS = { at: [-3.45, -0.6], barrel: 24, plate: [25, 42], beam: 62, pressMs: 2600 };
+    const KITCHEN = { at: [-3.5, 2.45], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
     // The power house of chapter 10, behind the fence between the lab and the silos: the column and row of its middle, half its size in tiles, which
     // grows along the fence with each level (more batteries), and in pixels its walls and its roof over them. cells: how many lamps show how full the batteries are
-    const POWER_HOUSE = { at: [1.35, -2.25], half: [0.56, 0.62], grows: 0.13, high: 46, roof: 26, cells: 5 };
+    const POWER_HOUSE = { at: [0.15, -3.1], half: [0.56, 0.62], grows: 0.13, high: 46, roof: 26, cells: 5 };
     // A wind turbine, on its 2x2: how high up its hub is, how long its blades are, and how many ms one that makes 1 kW takes to turn 1 radian
     const TURBINE = { hub: 136, blade: 52, turnMs: 5200 };
     const TURBINE_BOX = { left: -62, top: -166, width: 124, height: 204 }; // and what its tower's picture covers around the middle of its 2x2
@@ -2809,9 +2810,9 @@
             ground.lineCap = 'round';
             ground.lineJoin = 'round';
             if (!isPlain()) drawMeadow(cols, rows);
-            if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // where the mill's sails turn
-            drawTree(0.3, -3, 1.15);
-            if (!R.has(s, 'lab')) drawTree(-1.9, -1.8, 0.9); // the lab is built where it stood
+            if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // the press is built where it stood, after the mill
+            if (!R.has(s, 'powerHouse')) drawTree(0.3, -3, 1.15); // the same for the power house
+            if (!R.has(s, 'lab')) drawTree(-1.9, -1.8, 0.9); // it would stand in front of the lab
             drawLab(s);
             drawPowerHouse(s);
             drawMachineHouses(s);
