@@ -14,7 +14,7 @@
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
-// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, Silo, Barn, Goods,
+// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods,
 // Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
@@ -64,6 +64,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="progress" data-farm-hint="progress" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('progress') ?> Progress <span class="farm-tile-count" data-farm-progress-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-progress-fill></span></span></button>
                     <!-- Once the DNA Lab is unlocked under Progress (renderLab() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="lab" data-farm-hint="lab" data-farm-lab-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('lab') ?> DNA Lab</button>
+                    <!-- From the first sticker (renderBook() in farm.js), with how many of them they haven't looked at yet on its picture -->
+                    <button type="button" class="farm-tile" data-farm-open="book" data-farm-hint="book" data-farm-book-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('book') ?> Book <span class="farm-new" data-farm-book-new="all" hidden></span></button>
                 </div>
                 <div class="farm-menu" role="group" aria-label="Your farm">
                     <button type="button" class="farm-tile" data-farm-open="silo" data-farm-hint="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
@@ -435,6 +437,70 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <p class="farm-lab-trouble" id="farm-lab-trouble" aria-live="polite" data-farm-lab-trouble></p>
                     </div>
                     <button type="button" class="casino-btn casino-btn-primary" aria-describedby="farm-lab-trouble" data-farm-lab-make disabled>Make strain</button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- The Collection Book (see "The Collection Book" in farm.js, which puts the stickers in): an album with a denim cover, two paper pages beside each
+             other, and bookmarks for tabs. The crops go on for more than two pages, so there are buttons that turn them, on both sides of what's
+             said about the chosen sticker. The page about the vines is a surprise until chapter 9 -->
+        <dialog class="farm-window farm-book" data-farm-popup="book" aria-labelledby="farm-book-title">
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-book-title">Collection Book</h2>
+                    <p class="farm-book-count" data-farm-book-count></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-shop-tabs" role="tablist" aria-label="Collection Book" data-farm-book-tabs>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-crops" aria-controls="farm-book-crops" aria-selected="true" data-farm-book-tab="crops"><?= hbHubFarmIcon('wheat') ?> Crops <span class="farm-new" data-farm-book-new="crops" hidden></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-genes" aria-controls="farm-book-genes" aria-selected="false" tabindex="-1" data-farm-book-tab="genes"><?= hbHubFarmIcon('testTube') ?> Genes <span class="farm-new" data-farm-book-new="genes" hidden></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-night" aria-controls="farm-book-night" aria-selected="false" tabindex="-1" data-farm-book-tab="night"><?= hbHubFarmIcon('clearNight') ?> Night life <span class="farm-new" data-farm-book-new="night" hidden></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-vines" aria-controls="farm-book-vines" aria-selected="false" tabindex="-1" data-farm-book-tab="vines" hidden><?= hbHubFarmIcon('vines') ?> The vines <span class="farm-new" data-farm-book-new="vines" hidden></span></button>
+                </div>
+                <div class="farm-window-scroll" data-farm-book-scroll>
+                    <section id="farm-book-crops" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-crops">
+                        <div class="farm-page">
+                            <h3>Crops</h3>
+                            <p>Fill a row, and you sell that crop for <?= intdiv(HBHUB_FARM_STICKER_BONUS, 10) ?>% more from then on.</p>
+                            <ul class="farm-sticker-rows"></ul>
+                        </div>
+                        <div class="farm-page"><ul class="farm-sticker-rows"></ul></div>
+                    </section>
+                    <section id="farm-book-genes" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-genes" hidden>
+                        <div class="farm-page">
+                            <h3>Genes</h3>
+                            <p>One for each gene you have researched to the top.</p>
+                            <ul class="farm-stickers"></ul>
+                        </div>
+                        <div class="farm-page"><ul class="farm-stickers"></ul></div>
+                    </section>
+                    <section id="farm-book-night" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-night" hidden>
+                        <div class="farm-page">
+                            <h3>Night life</h3>
+                            <p>What there is to see and do on the farm after dark.</p>
+                            <ul class="farm-stickers"></ul>
+                        </div>
+                        <div class="farm-page"><ul class="farm-stickers"></ul></div>
+                    </section>
+                    <section id="farm-book-vines" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-vines" hidden>
+                        <div class="farm-page">
+                            <h3>The vines</h3>
+                            <p>From when one of your plants got out.</p>
+                            <ul class="farm-stickers"></ul>
+                        </div>
+                        <div class="farm-page"><ul class="farm-stickers"></ul></div>
+                    </section>
+                </div>
+                <div class="farm-window-foot">
+                    <button type="button" class="farm-turn" data-farm-book-back aria-label="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                    <div class="farm-book-about" aria-live="polite">
+                        <p class="farm-book-name" data-farm-book-name></p>
+                        <p class="farm-book-hint" data-farm-book-hint></p>
+                    </div>
+                    <p class="farm-book-has" data-farm-book-has></p>
+                    <button type="button" class="farm-turn" data-farm-book-on aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
                 </div>
             </div>
         </dialog>

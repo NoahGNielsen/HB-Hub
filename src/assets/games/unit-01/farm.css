@@ -324,7 +324,7 @@
 }
 
 /* Just under the coins when there's little height, or it reaches down over the one in the corner */
-@media (min-width: 861px) and (min-height: 521px) and (max-height: 600px) {
+@media (min-width: 861px) and (min-height: 521px) and (max-height: 680px) {
   .farm-menu:first-child {
     align-self: start;
   }
@@ -376,6 +376,33 @@
 .farm-tile .farm-bar {
   height: 4px;
   margin-top: 3px;
+}
+
+/* How many new stickers there are, on the corner of the book's picture, also when the name is under it. The book's bookmarks have it too */
+.farm-new {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-tile:has(.farm-new) .farm-icon {
+  grid-area: 1 / 1;
+}
+
+.farm-tile .farm-new {
+  margin: -3px -7px 0 0;
+  grid-area: 1 / 1;
+  place-self: start end;
+  z-index: 1;
 }
 
 /* The middle, with the stick in its corner, on touch screens only */
@@ -1143,7 +1170,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Silo, the Barn, the Market, Goods and Contracts have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods and Contracts have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -1656,16 +1683,16 @@
   min-height: var(--farm-window-most); /* the same in all tabs, and whichever strain is chosen */
 }
 
-.farm-lab [data-key="speed"] { --farm-gene: #8fce5a; }
-.farm-lab [data-key="yield"] { --farm-gene: #ffd23c; }
-.farm-lab [data-key="weather"] { --farm-gene: #4fb0f5; }
-.farm-lab [data-key="health"] { --farm-gene: #ff94bb; }
-.farm-lab [data-key="weeds"] { --farm-gene: #2fc4a0; }
-.farm-lab [data-key="crows"] { --farm-gene: #b48ae6; }
-.farm-lab [data-key="taste"] { --farm-gene: #ff5f57; }
-.farm-lab [data-key="titan"] { --farm-gene: #ff9a3d; }
-.farm-lab [data-key="wildRoots"] { --farm-gene: #4f8f5b; } /* the green of the vines it was found in */
-.farm-lab [data-key="stable"] { --farm-gene: #d8a56c; }
+:is(.farm-lab, .farm-book) [data-key="speed"] { --farm-gene: #8fce5a; }
+:is(.farm-lab, .farm-book) [data-key="yield"] { --farm-gene: #ffd23c; }
+:is(.farm-lab, .farm-book) [data-key="weather"] { --farm-gene: #4fb0f5; }
+:is(.farm-lab, .farm-book) [data-key="health"] { --farm-gene: #ff94bb; }
+:is(.farm-lab, .farm-book) [data-key="weeds"] { --farm-gene: #2fc4a0; }
+:is(.farm-lab, .farm-book) [data-key="crows"] { --farm-gene: #b48ae6; }
+:is(.farm-lab, .farm-book) [data-key="taste"] { --farm-gene: #ff5f57; }
+:is(.farm-lab, .farm-book) [data-key="titan"] { --farm-gene: #ff9a3d; }
+:is(.farm-lab, .farm-book) [data-key="wildRoots"] { --farm-gene: #4f8f5b; } /* the green of the vines it was found in */
+:is(.farm-lab, .farm-book) [data-key="stable"] { --farm-gene: #d8a56c; }
 
 /* The glass tube over the top of the panel, between two caps in the lab building's white and orange, which stick out as the awning does */
 .farm-tube {
@@ -2443,6 +2470,484 @@ button.farm-bay:hover {
 
 .farm-research .farm-item-buy {
   align-self: end;
+}
+
+/* The Collection Book: an album with a cover of denim, sewn along the edge, as a farmer's overalls. Inside are two paper pages beside
+   each other, with a shadow where they meet, and paper bookmarks that stick up from them for tabs. The stickers are cut out with a white edge, in a shape
+   and a colour for each kind (CUTS in farm.js), and lie a bit askew. One that's missing is only its outline and a dark shape on the page */
+.farm-book {
+  --farm-ink: #3b2c1a;
+  --farm-paper: #fbf4e2;
+  --farm-thread: rgba(255, 236, 196, 0.6);
+  min-height: var(--farm-window-most); /* so the pages are as big in every part */
+}
+
+.farm-book .farm-window-body {
+  padding: 0 18px;
+  position: relative;
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, transparent calc(50% - 26px), rgba(8, 18, 34, 0.35) calc(50% - 20px), rgba(255, 255, 255, 0.08) 50%, rgba(8, 18, 34, 0.35) calc(50% + 20px), transparent calc(50% + 26px)),
+    #2f5484;
+  color: #fff6e3;
+}
+
+/* The thread */
+.farm-book .farm-window-body::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 2px dashed var(--farm-thread);
+  border-radius: 9px;
+  pointer-events: none;
+}
+
+.farm-book .farm-window-head {
+  padding: 16px 0 8px 14px;
+  position: relative; /* over the thread */
+}
+
+.farm-window-head .farm-book-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-book .farm-window-close {
+  color: inherit;
+}
+
+/* The bookmarks. They go down behind the pages, and the open one is higher */
+.farm-book .farm-shop-tabs {
+  --mark: #63a34a;
+  padding: 0 26px;
+  align-items: end;
+  gap: 8px;
+}
+
+.farm-book .farm-shop-tabs .farm-tool {
+  min-height: 38px;
+  padding: 4px 10px;
+  position: relative;
+  border: none;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(transparent calc(100% - 8px), rgba(46, 30, 12, 0.3)), color-mix(in srgb, var(--mark) 72%, #fff);
+  color: var(--farm-ink);
+}
+
+.farm-book .farm-shop-tabs .farm-tool:nth-child(2) { --mark: #f0953a; }
+.farm-book .farm-shop-tabs .farm-tool:nth-child(3) { --mark: #7f9fd6; }
+.farm-book .farm-shop-tabs .farm-tool:nth-child(4) { --mark: #b48ae6; }
+
+.farm-book .farm-shop-tabs .farm-tool:hover {
+  background: linear-gradient(transparent calc(100% - 8px), rgba(46, 30, 12, 0.2)), color-mix(in srgb, var(--mark) 50%, #fff);
+}
+
+.farm-book .farm-shop-tabs .farm-tool[aria-selected="true"] {
+  min-height: 46px;
+  background: var(--farm-paper);
+  box-shadow: inset 0 5px var(--mark);
+}
+
+.farm-book .farm-shop-tabs .farm-new {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+/* The pages, with the edges of the ones under them at both sides */
+.farm-book .farm-window-scroll {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: none;
+  border-radius: 3px;
+  background: var(--farm-paper);
+  box-shadow: 2px 0 #e3d7ba, 4px 0 #f4ead0, 6px 0 #d8caa8, -2px 0 #e3d7ba, -4px 0 #f4ead0, -6px 0 #d8caa8, 0 4px 12px rgba(5, 14, 28, 0.45);
+  scrollbar-color: rgba(74, 52, 26, 0.35) transparent;
+}
+
+.farm-spread {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+}
+
+.farm-page {
+  padding: 16px 20px 28px;
+  box-sizing: border-box;
+  position: relative;
+  background: linear-gradient(270deg, rgba(74, 52, 26, 0.26), rgba(74, 52, 26, 0.06) 22px, transparent 54px) var(--farm-paper);
+  color: var(--farm-ink);
+}
+
+.farm-page + .farm-page {
+  background-image: linear-gradient(90deg, rgba(74, 52, 26, 0.26), rgba(74, 52, 26, 0.06) 22px, transparent 54px);
+}
+
+/* The page's number, in its outer corner */
+.farm-page::after {
+  content: attr(data-page);
+  position: absolute;
+  bottom: 7px;
+  left: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.farm-page + .farm-page::after {
+  right: 20px;
+  left: auto;
+}
+
+.farm-book .farm-page h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.farm-page > p {
+  margin-bottom: 14px;
+}
+
+.farm-page.is-later > :is(h3, p) {
+  display: none;
+}
+
+/* A row for each crop */
+.farm-sticker-rows,
+.farm-stickers,
+.farm-sticker-row ul {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  list-style: none;
+}
+
+.farm-sticker-rows {
+  gap: 22px;
+}
+
+.farm-sticker-row ul {
+  grid-template-columns: repeat(7, minmax(0, 1fr)); /* the most there are in a row */
+  gap: 5px;
+}
+
+.farm-page .farm-sticker-row-head {
+  min-height: 24px;
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgba(59, 44, 26, 0.2);
+}
+
+.farm-sticker-row-count {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The whole row is there: stamped on the page */
+.farm-stamp {
+  margin-left: auto;
+  padding: 0 8px;
+  border: 2px solid #b02a16;
+  border-radius: 5px;
+  color: #b02a16;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.35;
+  transform: rotate(-2deg);
+}
+
+/* The other pages have few enough for their name to be under them */
+.farm-stickers {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.farm-sticker {
+  width: 100%;
+  padding: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--farm-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  text-align: center;
+  cursor: var(--farm-point);
+}
+
+.farm-sticker-both {
+  width: 100%;
+  max-width: 104px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  transform: rotate(var(--askew, -3deg));
+  transition: transform 0.15s;
+}
+
+li:nth-child(3n + 2) > .farm-sticker { --askew: 4deg; }
+li:nth-child(4n + 3) > .farm-sticker { --askew: 1.5deg; }
+li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
+
+.farm-sticker-both > * {
+  grid-area: 1 / 1;
+}
+
+.farm-sticker-cut {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  filter: drop-shadow(0 1.5px 1.5px rgba(46, 30, 12, 0.45));
+}
+
+.farm-sticker-edge {
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+
+.farm-sticker-face {
+  fill: var(--face, #dcefc6);
+  stroke: var(--face, #dcefc6);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.farm-sticker-print {
+  stroke: var(--print, #fff);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.farm-sticker[data-kind="lots"] { --face: #e6bf85; --print: #c79a5c; }
+.farm-sticker[data-kind="tasty"] { --face: #ffc0cf; }
+.farm-sticker[data-kind="golden"] { --face: #ffd23c; --print: #fffbe0; }
+.farm-sticker[data-kind="strain"] { --face: #bfe0f7; }
+.farm-sticker[data-kind="titan"] { --face: #ffb27a; --print: #e58a47; }
+.farm-sticker[data-kind="patch"] { --face: #b98451; --print: #96653a; }
+.farm-sticker[data-kind="gene"] { --face: color-mix(in srgb, var(--farm-gene) 38%, #fff); }
+.farm-sticker[data-kind="night"] { --face: #23385f; --print: #f3e7b0; }
+.farm-sticker[data-kind="vine"] { --face: #d3e6a6; }
+
+/* What's on it, over the paper. The pictures are laid over each other, and the kinds place them */
+.farm-sticker-picture {
+  position: relative;
+  width: 62%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+.farm-sticker-picture > * {
+  width: 100%;
+  height: 100%;
+  grid-area: 1 / 1;
+}
+
+.farm-sticker[data-kind="lots"] .farm-sticker-picture > * { width: 62%; height: 62%; transform: translate(-34%, 28%); }
+.farm-sticker[data-kind="lots"] .farm-sticker-picture > :nth-child(2) { transform: translate(34%, 28%); }
+.farm-sticker[data-kind="lots"] .farm-sticker-picture > :nth-child(3) { transform: translate(0, -26%); }
+.farm-sticker[data-kind="tasty"] .farm-sticker-picture > :nth-child(2) { width: 44%; height: 44%; transform: translate(74%, 66%) rotate(10deg); }
+.farm-sticker[data-kind="titan"] .farm-sticker-picture > :first-child { transform: translateY(-9%) scale(1.4); }
+.farm-sticker[data-kind="titan"] .farm-sticker-picture > :nth-child(2) { width: 34%; height: 34%; transform: translate(105%, 78%); }
+.farm-sticker[data-kind="patch"] .farm-sticker-picture > * { transform: translateY(-4%) scale(1.15); }
+
+/* The empty place for one */
+.farm-sticker.is-missing :is(.farm-sticker-cut, .farm-sticker-face, .farm-sticker-print) {
+  filter: none;
+  stroke: none;
+  fill: none;
+}
+
+.farm-sticker.is-missing .farm-sticker-edge {
+  fill: rgba(74, 52, 26, 0.07);
+  stroke: rgba(74, 52, 26, 0.5);
+  stroke-width: 1.4;
+  stroke-dasharray: 3.5 3;
+}
+
+.farm-sticker.is-missing .farm-sticker-both {
+  transform: none;
+}
+
+.farm-sticker.is-missing .farm-sticker-picture {
+  filter: brightness(0);
+  opacity: 0.22;
+}
+
+.farm-sticker b {
+  font-weight: 700;
+}
+
+.farm-sticker:hover:not(.is-missing) .farm-sticker-both {
+  transform: rotate(0) scale(1.07);
+}
+
+.farm-sticker[aria-pressed="true"] {
+  background: rgba(240, 112, 31, 0.2);
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+/* A new one is put on the page, and keeps a light around it until the book is closed */
+.farm-sticker.is-new .farm-sticker-both {
+  animation: farm-stick 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) 0.4s backwards;
+}
+
+.farm-leaf-over .farm-sticker .farm-sticker-both {
+  animation: none; /* they're there already on a page that turns */
+}
+
+.farm-sticker.is-new .farm-sticker-cut {
+  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 5px #ffb14a);
+}
+
+@keyframes farm-stick {
+  from { opacity: 0; transform: translateY(-26px) rotate(-22deg) scale(1.7); }
+  55% { opacity: 1; }
+}
+
+/* The page that turns: the one that stays, and over it the leaf, with the page before on its front and the next on its back */
+.farm-leaf-over {
+  position: absolute;
+  inset: 0;
+  perspective: 4000px;
+}
+
+.farm-leaf-over > *,
+.farm-leaf > .farm-page {
+  width: 50%;
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+
+.farm-leaf-over.is-on > .farm-leaf,
+.farm-leaf-over.is-back > .farm-page {
+  left: 50%;
+}
+
+.farm-leaf {
+  transform-origin: left;
+  transform-style: preserve-3d;
+  animation: farm-turn-on 0.6s ease-in-out both;
+}
+
+.farm-leaf-over.is-back > .farm-leaf {
+  transform-origin: right;
+  animation-name: farm-turn-back;
+}
+
+.farm-leaf > .farm-page {
+  width: 100%;
+  backface-visibility: hidden;
+}
+
+.farm-leaf > .farm-page:last-child {
+  transform: rotateY(180deg);
+}
+
+@keyframes farm-turn-on {
+  to { transform: rotateY(-180deg); }
+}
+
+@keyframes farm-turn-back {
+  to { transform: rotateY(180deg); }
+}
+
+/* On the cover: what the chosen one is, between the buttons that turn the pages */
+.farm-book .farm-window-foot {
+  min-height: 92px; /* the same with two lines as with one */
+  padding: 12px 8px 14px;
+  box-sizing: border-box;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  position: relative;
+  border-top: none;
+}
+
+.farm-book-name:not(:empty) {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.farm-book-hint {
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.farm-book-has:not(:empty) {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #cdeab0;
+  color: #1e4214;
+}
+
+.farm-book-has.is-missing:not(:empty) {
+  background: var(--farm-paper);
+  color: var(--farm-ink);
+}
+
+.farm-turn {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--farm-paper);
+  color: var(--farm-ink);
+  cursor: var(--farm-point);
+}
+
+.farm-turn:hover:enabled {
+  background: #fff;
+}
+
+.farm-turn:disabled {
+  opacity: 0.4;
+  cursor: var(--farm-arrow);
+}
+
+.farm-turn svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.farm-window.farm-book button:focus-visible {
+  outline: 3px solid #fff6e3;
+  outline-offset: 2px;
+}
+
+.farm-window.farm-book .farm-sticker:focus-visible {
+  outline-color: #27466f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-sticker.is-new .farm-sticker-both {
+    animation: none;
+  }
+
+  .farm-sticker-both {
+    transition: none;
+  }
 }
 
 /* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn, the Market and Contracts have it */
@@ -5541,6 +6046,11 @@ button.farm-bay:hover {
     gap: 2px;
   }
 
+  .farm-tile .farm-new {
+    margin: -3px 0 0 26px;
+    justify-self: center;
+  }
+
   /* So the weather fits beside the coins */
   .farm-forecast li:nth-child(n + 3) {
     display: none;
@@ -5549,6 +6059,23 @@ button.farm-bay:hover {
 
 /* Too narrow for the tree's ten columns: the things in a chapter are just after each other, and what one needs is said at the bottom */
 @media (max-width: 860px) {
+  /* One page at a time, with the other one under it */
+  .farm-spread {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-page:nth-child(n) {
+    background-image: linear-gradient(90deg, rgba(74, 52, 26, 0.22), transparent 26px);
+  }
+
+  .farm-page + .farm-page {
+    padding-top: 0;
+  }
+
+  .farm-page::after {
+    content: none;
+  }
+
   /* The cabinet over the card */
   .farm-lab-room {
     grid-template-columns: minmax(0, 1fr);
@@ -5724,6 +6251,10 @@ button.farm-bay:hover {
 
   .farm-window-head {
     padding: 14px 16px 4px 24px;
+  }
+
+  .farm-book .farm-window-foot {
+    min-height: 0;
   }
 
   .farm-window-head h2 {
@@ -6092,6 +6623,38 @@ button.farm-bay:hover {
   .farm-market .farm-window-foot .casino-btn {
     padding-inline: 10px;
     flex: 1;
+  }
+
+  .farm-book .farm-window-body {
+    padding-inline: 8px;
+  }
+
+  .farm-book .farm-shop-tabs {
+    padding: 0 8px;
+  }
+
+  .farm-page {
+    padding: 14px 12px 26px;
+  }
+
+  .farm-page .farm-sticker-rows ul {
+    gap: 3px;
+  }
+
+  .farm-book .farm-window-foot {
+    min-height: 118px;
+    padding-inline: 2px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 8px;
+  }
+
+  .farm-book-has {
+    grid-area: 2 / 2;
+    justify-self: start;
+  }
+
+  .farm-turn {
+    grid-row: 1 / 3;
   }
 
   .farm-barn .farm-window-foot {

@@ -378,7 +378,7 @@ const HBHUB_FARM_ANDROID_SKINS = [
 ];
 
 // The Collection Book: a row of stickers for each crop, a page for the genes that are researched to the top, and one for the night
-// life. name and text: what the page shows, {n} being how many it takes and {crop} the crop.
+// life. name and text: what the page shows, {n} being how many it takes.
 // STICKERS: a crop's row. only: it's just for the crops that have that in HBHUB_FARM_CROPS, as a sticker nobody can get would be
 // in the way of a full row. harvested and lots are counted from `picked` in the save, and the rest are kept in `stickers` ("The
 // Collection Book" in farmRules.js says when each is given).
@@ -389,7 +389,7 @@ const HBHUB_FARM_ANDROID_SKINS = [
 const HBHUB_FARM_STICKERS = [
     'harvested' => ['name' => 'First harvest', 'text' => 'Harvest one'],
     'lots' => ['name' => 'A whole load', 'text' => 'Harvest {n} in all'],
-    'tasty' => ['name' => 'Tasty', 'text' => 'Harvest a tasty one, with Flavour Feed on it or Better Taste from the DNA Lab'],
+    'tasty' => ['name' => 'Tasty', 'text' => 'Harvest a tasty one, with Flavour Feed on it or Sweet Taste from the DNA Lab'],
     'golden' => ['name' => 'Golden', 'text' => 'Catch one while it is golden'],
     'strain' => ['name' => 'Home-made', 'text' => 'Harvest one grown from a strain you made in the DNA Lab'],
     'titan' => ['name' => 'Giant', 'text' => 'Harvest one that has grown into a giant, from a strain with Giant Growth'],
@@ -3907,17 +3907,19 @@ function hbHubFarmReap(array &$state, int $i, int $times = 1): int
     if ($hasResidue && !$isTasty) { // both is an ordinary harvest
         $state['poor'][$id] = hbHubFarmPoor($state, $id) + $count;
     }
-    if ($isTasty && !$hasResidue) {
-        hbHubFarmStick($state, $id, 'tasty');
-    }
-    if (isset($state['tiles'][$i]['dna'])) {
-        hbHubFarmStick($state, $id, 'strain');
-    }
-    if ($isTitan) {
-        hbHubFarmStick($state, $id, 'titan');
-    }
-    if (isset(HBHUB_FARM_CROPS[$id]['night']) && !hbHubFarmIsDay($state['time'])) {
-        hbHubFarmStick($state, 'night', $id);
+    if ($count > 0) { // the weeds can take all of it, and then there's nothing to put in the book
+        if ($isTasty && !$hasResidue) {
+            hbHubFarmStick($state, $id, 'tasty');
+        }
+        if (isset($state['tiles'][$i]['dna'])) {
+            hbHubFarmStick($state, $id, 'strain');
+        }
+        if ($isTitan) {
+            hbHubFarmStick($state, $id, 'titan');
+        }
+        if (isset(HBHUB_FARM_CROPS[$id]['night']) && !hbHubFarmIsDay($state['time'])) {
+            hbHubFarmStick($state, 'night', $id);
+        }
     }
     if (hbHubFarmContractNeeds($state, $id) > 0) {
         hbHubFarmFillContract($state);

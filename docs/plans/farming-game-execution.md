@@ -349,6 +349,13 @@ until the parity test passes and saves from the release before still load.
 - **The android's upgrades (24 Dec 2026)**, the owner's idea: Jump Boots (chapter 6; page only, like Long Arms), the Battery
   Backpack (chapter 7) and paint jobs (chapter 7). The backpack is a charger like the others with its own number for `plug`
   (99), so a station bought later doesn't move it. Prices, the 4 minutes and the 50% are untuned first picks.
+- **The Collection Book (25 Dec 2026)**, the owner's idea (what's in it is in [the feature list](../features/games.md)). What
+  can be counted from the rest of the save is (`picked`, the researched genes, `chased`, `dugUp`, chapter 9's tasks), so an
+  old save has those stickers at once. The rest are `stickers` in the save (`"<crop>.<sticker>": true`), given in `reap()`,
+  `gather()` and `catchGolden()`, and `nightCaught` counts the golden crops caught at night. There's no move for it, and
+  no migration is needed. A harvest that the weeds have eaten all of gives no sticker. The 5% goes on top of the hot crop's
+  bonus in `priceBonus()`. Which stickers are new is only known by the page (`settings.stickers` in `farm.js`). An old
+  save that's opened for the first time in a browser shows none of them as new.
 - A field sown by a tractor is saved as one batch, not as 100 tiles. That keeps the save small and the replay fast.
 - **Gate:** players keep hiring after they buy a tractor.
 

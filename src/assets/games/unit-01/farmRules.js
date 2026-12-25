@@ -2005,10 +2005,12 @@
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
             if (isTasty && !tile.residue) s.tasty[id] = tasty(s, id) + count;
             if (tile.residue && !isTasty) s.poor[id] = poor(s, id) + count; // both is an ordinary harvest
-            if (isTasty && !tile.residue) stick(s, id, 'tasty');
-            if (tile.dna) stick(s, id, 'strain');
-            if (isTitan) stick(s, id, 'titan');
-            if (CROPS[id].night && !isDay(s.time)) stick(s, 'night', id);
+            if (count > 0) { // the weeds can take all of it, and then there's nothing to put in the book
+                if (isTasty && !tile.residue) stick(s, id, 'tasty');
+                if (tile.dna) stick(s, id, 'strain');
+                if (isTitan) stick(s, id, 'titan');
+                if (CROPS[id].night && !isDay(s.time)) stick(s, 'night', id);
+            }
             if (contractNeeds(s, id) > 0) fillContract(s);
             harvested(s, i);
             return count;

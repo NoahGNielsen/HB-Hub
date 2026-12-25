@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser, and the popups: Progress, the Shop, the DNA Lab, the Market (with a graph of each crop's price), Your drones, Contracts, Goods (the mill, the press, the kitchen and the pantry), the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertiliser, and the popups: Progress, the Shop, the DNA Lab, the Collection Book, the Market (with a graph of each crop's price), Your drones, Contracts, Goods (the mill, the press, the kitchen and the pantry), the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -101,14 +101,15 @@
 
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
     // player's number in the key, so the next one on a school computer gets the tips too. seen: the tips that are done
-    // (see "Tips")
+    // (see "Tips"). stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
-    const settings = { tips: true, bars: true, seen: [] };
+    const settings = { tips: true, bars: true, seen: [], stickers: null };
     try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) ?? {};
         for (const key of ['tips', 'bars']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
         if (Array.isArray(saved.seen)) settings.seen = saved.seen;
+        if (Array.isArray(saved.stickers)) settings.stickers = saved.stickers;
     } catch {
         // no storage, or it's broken: as if it was the first time
     }
@@ -1299,13 +1300,14 @@
         };
         for (const tab of tabs) tab.addEventListener('click', () => show(nameOf(tab)));
         find(`${popup}-tabs`).addEventListener('keydown', (event) => {
-            const now = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
-            const last = tabs.length - 1;
+            const there = tabs.filter((tab) => !tab.hidden);
+            const now = there.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+            const last = there.length - 1;
             const next = { ArrowRight: now === last ? 0 : now + 1, ArrowLeft: now === 0 ? last : now - 1, Home: 0, End: last }[event.key];
             if (next === undefined) return;
             event.preventDefault();
-            show(nameOf(tabs[next]));
-            tabs[next].focus();
+            show(nameOf(there[next]));
+            there[next].focus();
         });
         return show;
     }
@@ -1929,6 +1931,313 @@
             say(`${seedName(labSeen)} is ready. Make its seeds in the DNA Lab.`);
         }
         labSeen = making;
+    }
+
+    // ----- The Collection Book (see "The Collection Book" in farmRules.js, and HBHUB_FARM_STICKERS in farm.php for the numbers): its button by the
+    // Shop shows from the first sticker. Its popup is an album (farm.css) with a bookmark for each part: a row of stickers for each crop, then
+    // the genes, the night life and the vines. The crops take more than the two pages there's room for, so the buttons at the bottom turn them,
+    // on through the other parts too. A sticker they don't have is only its shape, printed on the page, and the line at the bottom says how to get
+    // the chosen one. A sticker is called "corn.tasty", "gene.speed", "night.mole" or "vine.heart". Which ones they have looked at is in
+    // settings.stickers, and the rest are counted on the button and the bookmarks until their page has been open
+
+    const STICKERS = CONFIG.stickers;
+    const BOOK_ROWS = 4; // how many crops there's room for on a page, and one less on the first, which has the title
+    const BOOK_NAMES = 4; // a message about more new ones than this only says how many
+
+    /** An even shape with that many points, which are far from the middle, and with what's between them near it. */
+    const evenShape = (points, far, near) => `M${Array.from({ length: points * 2 }, (_, n) => {
+        const turn = Math.PI * n / points - Math.PI / 2;
+        const from = n % 2 ? near : far;
+        return `${(32 + from * Math.cos(turn)).toFixed(1)} ${(32 + from * Math.sin(turn)).toFixed(1)}`;
+    }).join('L')}Z`;
+
+    // What each kind is cut out like, 64 by 64, and what's printed on it behind the picture
+    const CUTS = {
+        harvested: ['M32 6A26 26 0 1 1 31.9 6Z'],
+        lots: ['M13 8H51Q56 8 56 13V51Q56 56 51 56H13Q8 56 8 51V13Q8 8 13 8Z', 'M8 24H56M8 40H56'],
+        tasty: ['M23.2 10.8A9.3 9.3 0 0 1 40.8 10.8A9.3 9.3 0 0 1 53.2 23.2A9.3 9.3 0 0 1 53.2 40.8A9.3 9.3 0 0 1 40.8 53.2A9.3 9.3 0 0 1 23.2 53.2A9.3 9.3 0 0 1 10.8 40.8A9.3 9.3 0 0 1 10.8 23.2A9.3 9.3 0 0 1 23.2 10.8Z'],
+        golden: [evenShape(14, 28, 23), 'M13 21v8M9 25h8M50 36v8M46 40h8M46 12v5M43.500 14.500h5'],
+        strain: [evenShape(3, 28, 28)],
+        titan: ['M10 8H54V36Q54 50 32 58Q10 50 10 36Z', 'M10 42H54'],
+        patch: ['M32 5L59 32L32 59L5 32Z', 'M23 14L50 41M14 23L41 50M41 14L14 41M50 23L23 50'],
+        gene: [evenShape(4, 28, 28)],
+        night: ['M9 57V31A23 23 0 0 1 55 31V57Z', 'M20 20v5M17.500 22.500h5M45 17v4M43 19h4M48 32v3M46.500 33.500h3'],
+        vine: ['M32 4Q42 14 51 24Q60 36 52 48Q44 59 32 59Q20 59 12 48Q4 36 13 24Q22 14 32 4Z'],
+    };
+
+    const bookPopup = find('book-count').closest('dialog');
+    let bookTab = 'crops';
+    let bookPart = 0; // which two pages of the crops
+    let chosenSticker = null;
+    let bookShown = null; // the spread the open book shows, as its place in bookSpreads(), or null while it's closed
+    let stickersHad = null; // the ones they had the last time it was looked at, to tell of new ones
+    const freshStickers = new Set(); // the ones that are new until the book is closed again
+
+    let opensAt = 0; // the bookPart that the next bookmark opens at
+    const showBookTab = makeTabs('book', (name) => {
+        bookTab = name;
+        bookPart = opensAt;
+        opensAt = 0;
+        chosenSticker = null;
+        if (isPlaying) renderBook();
+    });
+
+    /** Whether there's a page about the vines, which are a surprise until their chapter. */
+    const hasVinePage = () => state.chapter >= CONFIG.vineChapter || state.vines.won > 0;
+
+    /** The stickers there are, for each part of the book. The rare gene isn't there before the vines are either. */
+    const bookStickers = () => ({
+        crops: Object.keys(CROPS).flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)),
+        genes: Object.keys(GENES).filter((id) => !GENES[id].rare || hasVinePage()).map((id) => `gene.${id}`),
+        night: Object.keys(CONFIG.nightStickers).map((id) => `night.${id}`),
+        vines: hasVinePage() ? Object.keys(CONFIG.vineStickers).map((id) => `vine.${id}`) : [],
+    });
+
+    /** The crops on each page. */
+    function cropPages() {
+        const crops = Object.keys(CROPS);
+        const pages = [crops.splice(0, BOOK_ROWS - 1)];
+        while (crops.length) pages.push(crops.splice(0, BOOK_ROWS));
+        return pages;
+    }
+
+    /** What the book opens at, two pages at a time: [the part, which two of its pages]. */
+    const bookSpreads = () => [
+        ...Array.from({ length: Math.ceil(cropPages().length / 2) }, (_, n) => ['crops', n]), ['genes', 0], ['night', 0], ...(hasVinePage() ? [['vines', 0]] : []),
+    ];
+
+    /** Everything about a sticker: {kind: its shape, name, of: the crop's name or '', text: how to get it, got and needs: how far they are, has}. */
+    function aboutSticker(sticker) {
+        const [page, id] = sticker.split('.');
+        if (page === 'gene') {
+            const { name, most, rare } = GENES[id];
+            const got = R.researched(state, id);
+            const text = rare && state.vines.won === 0 ? 'Nobody has made this gene. Bring down the heart of the vines to find it, and then research it' : `Research ${most > 1 ? `all ${most} levels of it` : 'it'} in the DNA Lab`;
+            return { kind: 'gene', name, of: '', text, got, needs: most, has: got >= most };
+        }
+        if (page === 'night' || page === 'vine') {
+            const { name, text, count: needs = 1 } = CONFIG[page === 'night' ? 'nightStickers' : 'vineStickers'][id];
+            const [got, has] = page === 'night' ? [R.nightCount(state, id), R.hasNightSticker(state, id)] : [R.vineCount(state, id), R.hasVineSticker(state, id)];
+            return { kind: page, name, of: '', text: text.replace('{n}', number(needs)), got, needs, has };
+        }
+        const { name, text } = STICKERS[id];
+        const has = R.hasSticker(state, page, id);
+        const needs = id === 'lots' ? CONFIG.stickerLots[page] : 1;
+        return { kind: id, name, of: CROPS[page].name, text: text.replace('{n}', number(needs)), got: id === 'lots' ? state.picked[page] ?? 0 : Number(has), needs, has };
+    }
+
+    /** "Tasty (corn)", or "Peekaboo" */
+    const stickerCalled = ({ name, of }) => (of ? `${name} (${of.toLowerCase()})` : name);
+
+    /** The pictures on a sticker. The kinds of the crops' are different by them too, not only by their shape and colour. */
+    function stickerPictures(sticker, kind) {
+        const [page, id] = sticker.split('.');
+        if (kind === 'gene') {
+            const flask = makeFlask();
+            fillFlask(flask, 1);
+            return [flask];
+        }
+        if (kind === 'night' || kind === 'vine') return [icon(CONFIG[kind === 'night' ? 'nightStickers' : 'vineStickers'][id].icon)];
+        const picture = cropIcon(page);
+        if (kind === 'strain') picture.append(icon('dna').firstChild); // the DNA Lab's mark, as on a strain's seeds
+        if (kind === 'lots') return [cropIcon(page), cropIcon(page), picture]; // a pile
+        if (kind === 'titan') return [picture, cropIcon(page)]; // a big one, with an ordinary one in front of it
+        return kind === 'tasty' ? [picture, icon('flavourFeed')] : [picture];
+    }
+
+    /** A sticker, or the empty place for it. isBig: with its name under it. */
+    function makeSticker(sticker, isBig = false) {
+        const { kind, name } = aboutSticker(sticker);
+        const button = make('button', '', 'farm-sticker');
+        button.type = 'button';
+        button.dataset.kind = kind;
+        if (kind === 'gene') button.dataset.key = sticker.split('.')[1]; // its colour
+        const [cut, print = ''] = CUTS[kind];
+        const paper = shape('svg', { viewBox: '0 0 64 64', 'aria-hidden': 'true' }, 'farm-sticker-cut');
+        paper.append(shape('path', { d: cut }, 'farm-sticker-edge'), shape('path', { d: cut }, 'farm-sticker-face'), shape('path', { d: print }, 'farm-sticker-print'));
+        const picture = make('i', '', 'farm-sticker-picture');
+        picture.append(...stickerPictures(sticker, kind));
+        const both = make('i', '', 'farm-sticker-both');
+        both.append(paper, picture);
+        button.append(both);
+        if (isBig) button.append(make('b', name));
+        button.addEventListener('click', () => {
+            chosenSticker = sticker;
+            renderBook();
+        });
+        return button;
+    }
+
+    function writeSticker(button, sticker) {
+        const about = aboutSticker(sticker);
+        const isNew = freshStickers.has(sticker);
+        button.classList.toggle('is-missing', !about.has);
+        button.classList.toggle('is-new', isNew);
+        button.setAttribute('aria-pressed', String(sticker === chosenSticker));
+        const label = `${stickerCalled(about)}, ${about.has ? 'in your book' : 'missing'}${isNew ? ', new' : ''}`;
+        if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+    }
+
+    /** A crop's row: its name, how many of its stickers they have, or a stamp when that's all of them, and the stickers. */
+    function makeStickerRow(crop) {
+        const row = make('div', '', 'farm-sticker-row');
+        const head = make('p', '', 'farm-sticker-row-head');
+        head.append(make('b', CROPS[crop].name), make('span', '', 'farm-sticker-row-count'), make('span', '', 'farm-stamp'));
+        const list = make('ul', '');
+        list.setAttribute('aria-label', CROPS[crop].name);
+        row.append(head, list);
+        return row;
+    }
+
+    function writeStickerRow(row, crop) {
+        const ids = R.rowOf(crop);
+        const isFull = R.isRowFull(state, crop);
+        write(row.querySelector('.farm-sticker-row-head'), {
+            'farm-sticker-row-count': isFull ? '' : `${ids.filter((id) => R.hasSticker(state, crop, id)).length} of ${ids.length}`,
+            'farm-stamp': isFull ? `Sells for ${CONFIG.stickerBonus / 10}% more` : '',
+        });
+        fillList(row.querySelector('ul'), ids.map((id) => `${crop}.${id}`), (sticker) => makeSticker(sticker), writeSticker);
+    }
+
+    /** Which part of the book it's in. */
+    const partOf = (sticker) => ({ gene: 'genes', night: 'night', vine: 'vines' })[sticker.split('.')[0]] ?? 'crops';
+
+    /** The stickers they have. */
+    const ownStickers = () => Object.values(bookStickers()).flat().filter((sticker) => aboutSticker(sticker).has);
+
+    /** Tells of the ones they got since the last time, all of them in one message, once there's no other one being shown. */
+    function tellStickers(own) {
+        if (toasts.length || own.every((sticker) => stickersHad.has(sticker))) return;
+        const got = own.filter((sticker) => !stickersHad.has(sticker));
+        stickersHad = new Set([...stickersHad, ...own]);
+        const names = LIST.format(got.map((sticker) => stickerCalled(aboutSticker(sticker))));
+        const what = got.length === 1 ? `A new sticker for your Collection Book: ${names}!`
+            : `${number(got.length)} new stickers for your Collection Book${got.length > BOOK_NAMES ? '' : `: ${names}`}!`;
+        const full = Object.keys(CROPS).filter((crop) => got.some((sticker) => sticker.startsWith(`${crop}.`)) && R.isRowFull(state, crop));
+        const bonus = full.length ? ` You have the whole row for ${LIST.format(full.map((crop) => CROPS[crop].name.toLowerCase()))} now, and sell ${full.length === 1 ? 'it' : 'them'} for ${CONFIG.stickerBonus / 10}% more from now on.` : '';
+        toast(what + bonus);
+    }
+
+    /** Opens it where the first new sticker is, or else where it was. */
+    function openBook() {
+        const first = ownStickers().find((sticker) => !settings.stickers.includes(sticker));
+        if (first) {
+            const [crop] = first.split('.');
+            opensAt = Math.max(0, Math.floor(cropPages().findIndex((page) => page.includes(crop)) / 2));
+            showBookTab(partOf(first));
+        }
+        bookPopup.showModal();
+    }
+
+    bookPopup.addEventListener('close', () => {
+        freshStickers.clear();
+        bookShown = null;
+    });
+
+    /** Turns to the next two pages, or the ones before. */
+    function turnTo(by) {
+        const next = bookSpreads()[bookShown + by];
+        if (!next) return;
+        [, opensAt] = next;
+        showBookTab(next[0]);
+        const [back, on] = [find('book-back'), find('book-on')];
+        if (back.disabled) on.focus(); // so the focus isn't lost at the first page and the last
+        if (on.disabled) back.focus();
+    }
+
+    find('book-back').addEventListener('click', () => turnTo(-1));
+    find('book-on').addEventListener('click', () => turnTo(1));
+
+    const pagesOf = (tab) => [...document.getElementById(`farm-book-${tab}`).querySelectorAll(':scope > .farm-page')];
+
+    /** The page that turns, over the ones that are there already. from: copies of the two pages before. way: 1 for on, -1 for back. */
+    function turnLeaf(from, way) {
+        const to = pagesOf(bookTab);
+        if (hbHubEffects.reducedMotion.matches || to[0].offsetTop !== to[1].offsetTop) return; // under each other, there's no page to turn
+        const [stays, front, back] = way === 1 ? [from[0], from[1], to[0].cloneNode(true)] : [from[1], from[0], to[1].cloneNode(true)];
+        const turn = make('div', '', `farm-leaf-over ${way === 1 ? 'is-on' : 'is-back'}`);
+        turn.setAttribute('aria-hidden', 'true');
+        turn.inert = true;
+        const leaf = make('div', '', 'farm-leaf');
+        leaf.append(front, back);
+        turn.append(stays, leaf);
+        leaf.addEventListener('animationend', (event) => {
+            if (event.target === leaf) turn.remove();
+        });
+        for (const other of bookPopup.querySelectorAll('.farm-leaf-over')) other.remove(); // turned faster than it moves
+        to[0].parentElement.append(turn);
+    }
+
+    /** The count on the button and on each bookmark of the stickers they haven't looked at. */
+    function markNew(where, count) {
+        const mark = root.querySelector(`[data-farm-book-new="${where}"]`);
+        mark.hidden = count === 0;
+        if (mark.dataset.count === String(count)) return;
+        mark.dataset.count = count;
+        mark.replaceChildren(count > 99 ? '99+' : String(count), make('span', ' new', 'games-visually-hidden'));
+    }
+
+    function renderBook() {
+        if (bookTab === 'vines' && !hasVinePage()) { // the game was reset with the book open there
+            bookShown = null;
+            showBookTab('crops');
+        }
+        const all = bookStickers();
+        const own = ownStickers();
+        if (stickersHad) tellStickers(own);
+        find('book-open').hidden = own.length === 0;
+        if (bookPopup.open) {
+            const spreads = bookSpreads();
+            const at = spreads.findIndex(([tab, part]) => tab === bookTab && part === bookPart);
+            const before = bookShown !== null && bookShown !== at ? pagesOf(spreads[bookShown][0]).map((page) => page.cloneNode(true)) : null;
+            const way = Math.sign(at - bookShown);
+            bookShown = at;
+
+            const crops = cropPages().slice(bookPart * 2, bookPart * 2 + 2);
+            const half = Math.ceil(all[bookTab].length / 2);
+            const shown = bookTab === 'crops' ? crops.flat().flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)) : all[bookTab];
+            const unseen = shown.filter((sticker) => own.includes(sticker) && !settings.stickers.includes(sticker));
+            if (unseen.length) {
+                for (const sticker of unseen) freshStickers.add(sticker);
+                settings.stickers.push(...unseen);
+                saveSettings();
+            }
+            pagesOf(bookTab).forEach((page, n) => {
+                page.dataset.page = at * 2 + n + 1;
+                if (bookTab === 'crops') {
+                    page.classList.toggle('is-later', bookPart > 0); // the title is only on the first one
+                    fillList(page.querySelector('.farm-sticker-rows'), crops[n] ?? [], makeStickerRow, writeStickerRow);
+                } else fillList(page.querySelector('.farm-stickers'), n ? all[bookTab].slice(half) : all[bookTab].slice(0, half), (sticker) => makeSticker(sticker, true), writeSticker);
+            });
+            if (before) turnLeaf(before, way);
+
+            put('book-count', `${number(own.length)} of ${plural(Object.values(all).flat().length, 'sticker')}`);
+            find('book-back').disabled = at === 0;
+            find('book-on').disabled = at === spreads.length - 1;
+            writeAbout();
+        }
+        const unseen = own.filter((sticker) => !settings.stickers.includes(sticker));
+        markNew('all', unseen.length);
+        for (const tab of Object.keys(all)) markNew(tab, unseen.filter((sticker) => partOf(sticker) === tab).length);
+        root.querySelector('[data-farm-book-tab="vines"]').hidden = !hasVinePage();
+    }
+
+    /** The line at the bottom: what the chosen sticker is, how to get it and how far they are. */
+    function writeAbout() {
+        if (!chosenSticker) {
+            put('book-name', '');
+            put('book-hint', 'Choose a sticker to read about it, or an empty place to see how to fill it.');
+            put('book-has', '');
+            return;
+        }
+        const about = aboutSticker(chosenSticker);
+        const [crop] = chosenSticker.split('.');
+        const isLocked = about.of !== '' && !R.isUnlocked(state, crop);
+        put('book-name', about.of ? `${about.of}: ${lower(about.name)}` : about.name);
+        put('book-hint', `${about.text}.${isLocked ? ` ${about.of}: ${lower(howToOpen(crop))}.` : ''}`);
+        const missing = about.needs > 1 ? `${number(about.got)} / ${number(about.needs)}` : 'Not yet';
+        put('book-has', about.has ? 'In your book' : missing);
+        find('book-has').classList.toggle('is-missing', !about.has);
     }
 
     // A modified crop that fails says so, with bits flying from its tile
@@ -3542,6 +3851,7 @@
         const uses = CONFIG.factories.filter((factory, n) => state.factories[n].includes(id));
         if (uses.length) facts.push([uses[0].icon, `${LIST.format(uses.map(({ name }) => name))} ${uses.length === 1 ? 'is' : 'are'} making something with it, and ${uses.length === 1 ? 'uses' : 'use'} up the stock faster.`]);
         else facts.push(['bakery', 'No factory is making something with it now, so the stock lasts longer.']);
+        if (R.isRowFull(state, id)) facts.push(['book', `You sell it for ${CONFIG.stickerBonus / 10}% more, as its row in your Collection Book is full.`]);
         if (R.isUnlocked(state, id)) {
             const open = Object.keys(CROPS).filter((crop) => R.isUnlocked(state, crop));
             const pays = tilePays(id, now);
@@ -4285,6 +4595,7 @@
         backpack: ['Battery Backpack: a drone with a flat battery can charge at your back now. It finds you by itself, wherever you are.', 'h'],
         paintShop: ['Paint jobs: open Android by the Market to give your android new colours.', 'android', 'android'],
         lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
+        book: ['Collection Book: open Book by the Shop to see the stickers you have, and how to get the rest. A full row makes a crop sell for more.', 'book', 'book'],
         market: ['Prices move all the time. Open Market to see how, and when it is a good time to sell.', 'market', 'market'],
         trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertiliser it buys for you is on each of them in the Shop.', 'trader', 'silo'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
@@ -4510,6 +4821,7 @@
         renderBarnPopup();
         renderShop();
         renderLab();
+        renderBook();
         renderProgress();
         renderGoal();
         renderMarket();
@@ -4596,10 +4908,12 @@
             if (goodsTab === 'kitchen') tipDone('openKitchen');
         }
         if (name === 'progress') return openProgress(step.press === 'progress' ? step.thing : null);
+        if (name === 'book') openBook();
         if (name === 'lab' && R.sumOf(state.researched) === 0) showLabTab('research'); // there's nothing to make a strain with yet
         else if (name === 'lab' && labTab === 'strains' && state.strains.length === 0) showLabTab('new'); // and the cabinet is empty
-        root.querySelector(`[data-farm-popup="${name}"]`).showModal();
+        if (name !== 'book') root.querySelector(`[data-farm-popup="${name}"]`).showModal();
         if (name === 'market') tipDone('market');
+        if (name === 'book') tipDone('book');
         if (name === 'silo') tipDone('trader');
         if (name === 'lab') tipDone('openLab');
         if (name === 'drones') tipDone('drones');
@@ -4873,11 +5187,17 @@
         seed = [...Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)), ...strainIds()].find((id) => R.hasSeed(state, id)) ?? seed;
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
         scene.stand(state);
+        const had = ownStickers();
+        stickersHad = new Set(had);
+        // The first time with a book in this browser, only what comes from now on is new. Later, a game that was reset has lost some
+        settings.stickers = settings.stickers ? settings.stickers.filter((sticker) => had.includes(sticker)) : had;
+        saveSettings();
         welcomeBack();
         tellChapter();
         pestSeen = { pecked: state.pecked, dug: state.dugUp, tile: -1, crop: null }; // one that ate while the page was closed isn't news
         failsSeen = { count: R.sumOf(state.failures), at: state.time, text: '' }; // nor is a modified crop that failed: welcomeBack() counts them
         if (state.drones.length) openTip('plan');
+        if (R.has(state, 'sprinkler') && had.length) openTip('book');
         if (R.has(state, 'sprinkler')) openTip('market'); // before that, someone new has enough to look at
         render();
         sizePicture(); // after the first render(), as the buttons it shows take room from the farm
