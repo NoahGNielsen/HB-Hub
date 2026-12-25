@@ -1519,17 +1519,18 @@
         // - The crop itself, when it has the gene for it (see "The DNA Lab"): it turns back as many as a scarecrow, or all.
 
         //
-        // ----- Moles come instead of the crows while the sun is down (isDay()), so there's one pest at a time and both have the
-        // same waits: crowAt is when the next one is due, and what time of day it is then decides which it is (pestBy()). A mole
+        // ----- Moles come instead of the crows while the sun is down (isDay()), so there's one pest at a time: crowAt is
+        // when the next one of either is due, and what time of day it is then decides which it is (pestBy()). The wait is moleWait
+        // when the last one left at night, which is longer than crowWait, and crowWait when it left by day (nextCrow()). A mole
         // comes up at any crop that isn't dead or a giant, also one that isn't ripe, and digs it up at mole.until (digUp())
         // unless the player taps it before that (the move "m" too, for the same coins). Then the soil is as after the shovel, and
         // the drones plant there again. It doesn't care for scarecrows, drones or Bitter Leaves. When the crop goes away
         // under it, so does the mole (setCrop()). One that's there when the sun comes up or goes down finishes what it came for,
         // as a crow does, and one that's due but finds nothing before then is the other kind after it.
 
-        /** Sets when the next crow is due, or the next mole when that's at night, counted from that time. */
+        /** Sets when the next crow is due, or the next mole when that's at night, counted from that time. The wait is a mole's when the sun is down at that time. */
         function nextCrow(s, from) {
-            const [least, most] = CONFIG.crowWait;
+            const [least, most] = isDay(from) ? CONFIG.crowWait : CONFIG.moleWait;
             s.crow = null;
             s.mole = null;
             s.crowAt = from + least + roll(s.seed, s.crows + s.moles, SALT_CROW_WAIT, most - least + 1);

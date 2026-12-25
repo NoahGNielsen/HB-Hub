@@ -355,9 +355,11 @@ until the parity test passes and saves from the release before still load.
 - **Moles, fireflies and the Moonmelon (24 Dec 2026)**, the owner's ideas for the night. A mole takes the crow's turn when the
   sun is down (`pestBy()`: `crowAt` is when the next one of either is due), so nothing new happens at the same time as a crow.
   It digs up any living crop, as at night there may be nothing ripe, and it isn't kept away by anything: that's what the
-  player is there for, and they stop 10 minutes after the last move like the crows. The Moonmelon's growth is worked out from
-  the sun's times (`nightMs()`, `ripeAt()`), so it costs nothing while it's asleep and is the same after days away. Its weeds
-  come by the clock, also by day. It isn't asked for in contracts, as it takes longer than `HBHUB_FARM_CONTRACT_GROW_MOST`.
+  player is there for, and they stop 10 minutes after the last move like the crows. They came as often as the crows at first,
+  which the owner found a little too often, so they have a longer wait of their own now (`HBHUB_FARM_MOLE_WAIT`). The
+  Moonmelon's growth is worked out from the sun's times (`nightMs()`, `ripeAt()`), so it costs nothing while it's asleep and
+  is the same after days away. Its weeds come by the clock, also by day. It isn't asked for in contracts, as it takes longer
+  than `HBHUB_FARM_CONTRACT_GROW_MOST`.
 - **The android's upgrades (24 Dec 2026)**, the owner's idea: Jump Boots (chapter 6; page only, like Long Arms), the Battery
   Backpack (chapter 7) and paint jobs (chapter 7). The backpack is a charger like the others with its own number for `plug`
   (99), so a station bought later doesn't move it. Prices, the 4 minutes and the 50% are untuned first picks.

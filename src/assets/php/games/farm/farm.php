@@ -1270,10 +1270,13 @@ const HBHUB_FARM_CROW_SCARE = 1;
 const HBHUB_FARM_SCARECROW_RANGE = 5;
 const HBHUB_FARM_SCARECROW_STOPS = 50;
 
-// Moles (see "Moles" in farmRules.js) come instead of the crows while the sun is down, with the same waits, so there's only
-// ever one pest at a time. One comes up at any crop, ripe or not, and digs it up after MOLE_MS unless it's chased away, which
-// pays what shooing a crow does. Nothing keeps them away. The owner's idea; the ms are an untuned first pick, a bit more than
-// a crow's, as it's harder to see in the dark.
+// Moles (see "Moles" in farmRules.js) come instead of the crows while the sun is down, so there's only ever one pest at a time.
+// The next one is due MOLE_WAIT ms ([shortest, longest]) after the last one left, which is longer than a crow's, as nothing
+// keeps them away and the nights are long in winter (it was the same as a crow's at first, and the owner found that a little
+// too often). One comes up at any crop, ripe or not, and digs it up after MOLE_MS unless it's chased away, which pays what
+// shooing a crow does. The owner's idea; the ms are an untuned first pick, a bit more than a crow's, as it's harder to see in
+// the dark.
+const HBHUB_FARM_MOLE_WAIT = [180000, 360000];
 const HBHUB_FARM_MOLE_MS = 10000;
 
 // Sickness (see "Sickness" in farmRules.js): the chance in thousandths that a fertiliser put on a tile, by hand or by a
@@ -1666,6 +1669,7 @@ function hbHubFarmConfig(): array
         'goldenAwayMs' => HBHUB_FARM_GOLDEN_AWAY_MS,
         'crowWait' => HBHUB_FARM_CROW_WAIT,
         'crowMs' => HBHUB_FARM_CROW_MS,
+        'moleWait' => HBHUB_FARM_MOLE_WAIT,
         'moleMs' => HBHUB_FARM_MOLE_MS,
         'crowShare' => HBHUB_FARM_CROW_SHARE,
         'crowLeast' => HBHUB_FARM_CROW_LEAST,
@@ -3694,11 +3698,12 @@ function hbHubFarmCatchGolden(array &$state): void
 // ----- Crows (see "Crows" in farmRules.js and HBHUB_FARM_CROW_WAIT)
 
 /**
- * Sets when the next crow is due, or the next mole when that's at night, counted from that time.
+ * Sets when the next crow is due, or the next mole when that's at night, counted from that time. The wait is a mole's when the
+ * sun is down at that time.
  */
 function hbHubFarmNextCrow(array &$state, int $from): void
 {
-    [$least, $most] = HBHUB_FARM_CROW_WAIT;
+    [$least, $most] = hbHubFarmIsDay($from) ? HBHUB_FARM_CROW_WAIT : HBHUB_FARM_MOLE_WAIT;
     $state['crow'] = null;
     $state['mole'] = null;
     $state['crowAt'] = $from + $least + hbHubFarmRoll($state['seed'], $state['crows'] + $state['moles'], HBHUB_FARM_SALT_CROW_WAIT, $most - $least + 1);
