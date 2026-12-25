@@ -838,7 +838,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <h3 class="farm-popup-subtitle">Equipment</h3>
                 <ul class="farm-list" data-farm-android-wear></ul>
                 <h3 class="farm-popup-subtitle">Hats</h3>
-                <p>Only for the looks. A hat you have bought is yours, so you can change back to it for free.</p>
                 <ul class="farm-fertilisers farm-drone-skins farm-android-hats" data-farm-android-hats></ul>
                 <h3 class="farm-popup-subtitle">Paint jobs</h3>
                 <p>Only for the looks. A paint job you have bought is yours, so you can change back to it for free.</p>
