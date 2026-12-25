@@ -5,6 +5,7 @@
 // the functions at the bottom. The game is one plain object, s, made by newState():
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all. rest: hundredths of a coin the combo still owes
+// - income: {n, now, before}, what the farm earned lately, which golden crops pay by (see incomeNow())
 // - chapter: the number of the one the player is in, from 1. chapterSeen: the last one the player has been told about, which is one
 //   less when a new chapter was added after they had finished all the others (the move "seen"). opened: {id: the playing time it was unlocked at}, for what the
 //   tree has besides upgrades. picked: {crop: how many have been harvested} (see "Progress")
@@ -1429,7 +1430,7 @@
             return true;
         }
 
-        /** What a golden crop pays in coins: what the crops in the ground are worth in goldenWorthMs. */
+        /** What a golden crop pays in coins: what the player earns in goldenWorthMs, or what the crops in the ground are worth in that time when it's more. */
         function goldenCoins(s) {
             let coins = 0;
             for (const tile of s.tiles) {
@@ -1438,7 +1439,7 @@
                 const count = Math.floor((crop.count[0] + crop.count[1]) / 2);
                 coins += Math.floor(crop.sells * count * CONFIG.goldenWorthMs / (crop.regrow ?? crop.grow));
             }
-            return Math.max(CONFIG.goldenLeast, coins);
+            return Math.max(CONFIG.goldenLeast, coins, income(s, CONFIG.goldenWorthMs));
         }
 
         /** Gives the golden crop's reward: {kind, coins}. */
@@ -1450,7 +1451,7 @@
             stick(s, s.tiles[s.golden.tile].crop, 'golden');
             if (kind === 'coins') {
                 coins = goldenCoins(s);
-                earn(s, coins);
+                gain(s, coins);
             } else if (kind === 'growth') {
                 settleAll(s);
                 s.growthUntil = s.time + CONFIG.goldenGrowthMs;
@@ -1633,9 +1634,34 @@
 
         // ----- Coins, the silo and selling
 
-        function earn(s, coins) {
+        /** Gives the player coins that aren't part of what the farm earns: a golden crop's, or they would make the next one pay more, and a chapter's reward. */
+        function gain(s, coins) {
             s.coins += coins;
             s.earned += coins;
+        }
+
+        /** Gives the player coins the farm earned, which count for income(). */
+        function earn(s, coins) {
+            gain(s, coins);
+            s.income = incomeNow(s);
+            s.income.now += coins;
+        }
+
+        /**
+         * s.income as it is at this time: the time is cut into pieces of incomeMs, and it has the number of the one it is now
+         * (n), what has been earned in it (now), and what was in the one before.
+         */
+        function incomeNow(s) {
+            const n = Math.floor(s.time / CONFIG.incomeMs);
+            if (s.income.n === n) return { ...s.income };
+            return { n, now: 0, before: s.income.n === n - 1 ? s.income.now : 0 };
+        }
+
+        /** What the player earns in ms, going by the last incomeMs: all of the piece it is now, and as much of the one before as is needed to fill it up. */
+        function income(s, ms) {
+            const { now, before } = incomeNow(s);
+            const last = now + Math.floor(before * (CONFIG.incomeMs - s.time % CONFIG.incomeMs) / CONFIG.incomeMs);
+            return Math.floor(last * ms / CONFIG.incomeMs);
         }
 
         const sumOf = (list) => Object.values(list).reduce((sum, count) => sum + count, 0);
@@ -3737,7 +3763,7 @@
             chapter(s) {
                 if (!isChapterDone(s)) return no('chapterNotDone');
                 const { reward } = CONFIG.chapters[s.chapter - 1];
-                earn(s, reward);
+                gain(s, reward);
                 s.chapter++;
                 s.chapterSeen = Math.min(s.chapter, CONFIG.chapters.length);
                 s.milestones[`chapter${s.chapter}`] = s.played;
@@ -3753,7 +3779,7 @@
         function newState(seed, now) {
             const s = {
                 version: CONFIG.version, seed, time: now,
-                coins: 0, earned: 0, rest: 0,
+                coins: 0, earned: 0, rest: 0, income: { n: 0, now: 0, before: 0 },
                 chapter: 1, chapterSeen: 1, opened: {}, picked: {},
                 bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {}, poor: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
@@ -3928,7 +3954,7 @@
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchedLevels, researchCost, researchMs, inResearch, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
-            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, creepsTo, creepsAt, outbreakWorth, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, isTraded, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
+            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, creepsTo, creepsAt, outbreakWorth, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, isTraded, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins, income,
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
             vinesMost, vineHeads, vineTrick, vineGene, vineSpeed, stemHits, isStem, isTangled, isArmoured, cantStrike, vineCount, hasVineSticker,

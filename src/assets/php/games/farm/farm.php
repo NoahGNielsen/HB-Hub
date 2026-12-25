@@ -962,11 +962,14 @@ const HBHUB_FARM_HOT_SEED = 1;
 const HBHUB_FARM_HOT_BONUS = 1000; // thousandths on top of the price, so twice as much
 
 // Golden crops: GOLDEN_WAIT ms ([shortest, longest]) after the last one, a ripe tile turns golden for GOLDEN_MS. It pays
-// what the field's crops are worth in GOLDEN_WORTH_MS (and at least GOLDEN_LEAST), or makes everything grow 7 times as
-// fast for GROWTH_MS, or sell for twice as much for PRICE_MS. KINDS: how many in 100 are each.
+// what the player earns in GOLDEN_WORTH_MS, going by the last INCOME_MS (see hbHubFarmIncome()), or makes everything grow 7
+// times as fast for GROWTH_MS, or sell for twice as much for PRICE_MS. When the crops in the field are worth more than that in the same
+// time, it pays that instead, so one is worth catching before anything is sold too, and never less than GOLDEN_LEAST.
+// KINDS: how many in 100 are each.
 const HBHUB_FARM_GOLDEN_WAIT = [90000, 180000];
 const HBHUB_FARM_GOLDEN_MS = 10000;
 const HBHUB_FARM_GOLDEN_WORTH_MS = 45000;
+const HBHUB_FARM_INCOME_MS = 600000; // long enough that selling a full silo now and then counts as what it is an hour, not as a lot at once
 const HBHUB_FARM_GOLDEN_LEAST = 10;
 const HBHUB_FARM_GOLDEN_KINDS = ['coins' => 60, 'growth' => 20, 'price' => 20];
 const HBHUB_FARM_GOLDEN_GROWTH = 7; // times the speed of a wet crop
@@ -1380,6 +1383,7 @@ function hbHubFarmConfig(): array
         'goldenMs' => HBHUB_FARM_GOLDEN_MS,
         'goldenNightMs' => HBHUB_FARM_GOLDEN_NIGHT_MS,
         'goldenWorthMs' => HBHUB_FARM_GOLDEN_WORTH_MS,
+        'incomeMs' => HBHUB_FARM_INCOME_MS,
         'goldenLeast' => HBHUB_FARM_GOLDEN_LEAST,
         'goldenKinds' => HBHUB_FARM_GOLDEN_KINDS,
         'goldenGrowth' => HBHUB_FARM_GOLDEN_GROWTH,
@@ -3337,7 +3341,8 @@ function hbHubFarmGoldenBy(array &$state, int $time, array &$look): bool
 }
 
 /**
- * What a golden crop pays in coins: what the crops in the ground are worth in HBHUB_FARM_GOLDEN_WORTH_MS.
+ * What a golden crop pays in coins: what the player earns in HBHUB_FARM_GOLDEN_WORTH_MS, or what the crops in the ground are
+ * worth in that time when it's more.
  */
 function hbHubFarmGoldenCoins(array $state): int
 {
@@ -3350,7 +3355,7 @@ function hbHubFarmGoldenCoins(array $state): int
         $count = intdiv($crop['count'][0] + $crop['count'][1], 2);
         $coins += intdiv($crop['sells'] * $count * HBHUB_FARM_GOLDEN_WORTH_MS, $crop['regrow'] ?? $crop['grow']);
     }
-    return max(HBHUB_FARM_GOLDEN_LEAST, $coins);
+    return max(HBHUB_FARM_GOLDEN_LEAST, $coins, hbHubFarmIncome($state, HBHUB_FARM_GOLDEN_WORTH_MS));
 }
 
 /**
@@ -3362,7 +3367,7 @@ function hbHubFarmCatchGolden(array &$state): void
     $state['nightCaught'] += hbHubFarmIsDay($state['time']) ? 0 : 1;
     hbHubFarmStick($state, $state['tiles'][$state['golden']['tile']]['crop'], 'golden');
     if ($state['golden']['kind'] === 'coins') {
-        hbHubFarmEarn($state, hbHubFarmGoldenCoins($state));
+        hbHubFarmGain($state, hbHubFarmGoldenCoins($state));
     } elseif ($state['golden']['kind'] === 'growth') {
         hbHubFarmSettleAll($state);
         $state['growthUntil'] = $state['time'] + HBHUB_FARM_GOLDEN_GROWTH_MS;
@@ -3630,10 +3635,49 @@ function hbHubFarmPeck(array &$state): void
 
 // ----- Coins, the silo and selling
 
-function hbHubFarmEarn(array &$state, int $coins): void
+/**
+ * Gives the player coins that aren't part of what the farm earns: a golden crop's, or they would make the next one pay more,
+ * and a chapter's reward.
+ */
+function hbHubFarmGain(array &$state, int $coins): void
 {
     $state['coins'] += $coins;
     $state['earned'] += $coins;
+}
+
+/**
+ * Gives the player coins the farm earned, which count for hbHubFarmIncome().
+ */
+function hbHubFarmEarn(array &$state, int $coins): void
+{
+    hbHubFarmGain($state, $coins);
+    $state['income'] = hbHubFarmIncomeNow($state);
+    $state['income']['now'] += $coins;
+}
+
+/**
+ * The save's income as it is at this time: the time is cut into pieces of HBHUB_FARM_INCOME_MS, and it has the number of the
+ * one it is now, what has been earned in it, and what was in the one before.
+ */
+function hbHubFarmIncomeNow(array $state): array
+{
+    $income = $state['income'];
+    $n = intdiv($state['time'], HBHUB_FARM_INCOME_MS);
+    if ($income['n'] === $n) {
+        return $income;
+    }
+    return ['n' => $n, 'now' => 0, 'before' => $income['n'] === $n - 1 ? $income['now'] : 0];
+}
+
+/**
+ * What the player earns in $ms, going by the last HBHUB_FARM_INCOME_MS: all of the piece it is now, and as much of the one
+ * before as is needed to fill it up.
+ */
+function hbHubFarmIncome(array $state, int $ms): int
+{
+    ['now' => $now, 'before' => $before] = hbHubFarmIncomeNow($state);
+    $last = $now + intdiv($before * (HBHUB_FARM_INCOME_MS - $state['time'] % HBHUB_FARM_INCOME_MS), HBHUB_FARM_INCOME_MS);
+    return intdiv($last * $ms, HBHUB_FARM_INCOME_MS);
 }
 
 function hbHubFarmSiloCap(array $state): int
@@ -6631,7 +6675,7 @@ function hbHubFarmMoveChapter(array &$state): ?string
     if (!hbHubFarmIsChapterDone($state)) {
         return 'chapterNotDone';
     }
-    hbHubFarmEarn($state, HBHUB_FARM_CHAPTERS[$state['chapter'] - 1]['reward']);
+    hbHubFarmGain($state, HBHUB_FARM_CHAPTERS[$state['chapter'] - 1]['reward']);
     $state['chapter']++;
     $state['chapterSeen'] = min($state['chapter'], count(HBHUB_FARM_CHAPTERS));
     $state['milestones']['chapter' . $state['chapter']] = $state['played'];
@@ -6798,7 +6842,7 @@ function hbHubFarmNewState(int $seed, int $now): array
 {
     $state = [
         'version' => HBHUB_FARM_VERSION, 'seed' => $seed, 'time' => $now,
-        'coins' => 0, 'earned' => 0, 'rest' => 0,
+        'coins' => 0, 'earned' => 0, 'rest' => 0, 'income' => ['n' => 0, 'now' => 0, 'before' => 0],
         'chapter' => 1, 'chapterSeen' => 1, 'opened' => [], 'picked' => [],
         'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [], 'poor' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
