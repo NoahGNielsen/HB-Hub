@@ -722,10 +722,10 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 const HBHUB_FARM_OWNER = ['name' => 'Niels'];
 const HBHUB_FARM_STORY = [
     'hello' => ['chapter' => 1, 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['happy', 'There you are! Unit 01, right? It said so on the box you came in.'],
-        ['happy', 'I\'m Niels, and this is my farm. What\'s left of it, anyway: nine tiles and a barn.'],
-        ['sad', 'I ran it for 41 years. Then my back gave up, and I sold the land off, one field at a time.'],
-        ['happy', 'So here\'s the deal. You do the work, and I stand here and talk. I\'ve been looking forward to it.'],
+        ['happy', 'Oh, you\'re here! You must be Unit 01. I\'m Niels, and this is my farm.'],
+        ['sad', 'It used to be a lot bigger. But after 41 years my back can\'t take the work any more, so I had to sell most of the land.'],
+        ['happy', 'This little field and the barn are all that\'s left. That\'s why I bought you: I\'d like to see the farm grow again.'],
+        ['happy', 'You\'ll do the work, and I\'ll show you how. We\'ll take it one thing at a time.'],
         ['happy', 'See that thing in your hand? That\'s the Omni-tool. It tills, it plants and it harvests: one tool for nearly everything out here in the field.'],
         ['happy', 'We start with the soil. See the arrow? Tap the tile under it to till it.'],
     ]],
