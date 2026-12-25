@@ -4378,53 +4378,93 @@
             p.blob(x, y, 9, 6, colour);
         }
 
-        // ----- The fireflies. At night a few of them drift about around the android. When a crop turns golden they gather
-        // around it, and some of them keep flying from the android to it, which shows the player the way, also to one that's
-        // outside the picture. They're drawn over the dark, as they're light. The ones with nothing to show aren't there with
-        // reduced motion, with the plain meadow (maxPerformance) or in drone view, and without motion the others hang still in the air
+        // ----- The fireflies. At night they drift about all over the field, more of them the bigger it is. When a crop turns golden
+        // the ones nearest to it gather around it, and the ones nearest to the android keep flying from there to it, which shows
+        // the player the way, also to one that's outside the picture. The rest go dark meanwhile, so nothing hides those. When it's
+        // gone they all go back to their own places. They're drawn over the dark, as they're light. The ones with nothing to show
+        // aren't there with reduced motion or with the plain meadow (maxPerformance), and without motion the others hang still in the air
 
-        const FLIES = 18;
-        const FLY_GUIDES = 7; // how many of them fly from the android to a golden crop
+        const FLOCK = 18; // how many of them come to a golden crop, and how many there are at the least
+        const FLY_TILES = 6; // one more of them for each this many tiles
+        const FLY_GUIDES = 7; // how many of the flock fly from the android to a golden crop
         const FLY_TRIP_MS = 2600; // from the one to the other
         const FLY_NEAR = 150; // closer to it than this many world pixels the player needs no guides
-        let flies = null; // where each one is: [x, y]
+        const FLY_JOIN_MS = 900; // how long a guide takes to get to its place on the way
+        const FLY_FADE_MS = 600; // how fast the rest go dark, and light up again
+        const FLY_DUSK_MS = 60000; // they light up this long after sunset, and go dark as long before sunrise
+        let flies = null; // { at: where each one is, [x, y]; flock: Map of the ones at the golden crop and their number there; golden: its tile or -1; since: when it came; rest: how bright the others are, 0-1 }
         let fliesAt = 0; // when they were drawn last
+
+        /** The middle of where a firefly drifts about: spread evenly over the field and a tile past its edges, whatever its size. */
+        function flyHome(n, cols, rows) {
+            const [x, y] = place((0.5 + n * 0.7548776662) % 1 * (cols + 2) - 1.5, (0.5 + n * 0.569840291) % 1 * (rows + 2) - 1.5);
+            return [x, y - 26];
+        }
+
+        /** The fireflies that go to a golden crop: the guides from around the android first, then the ones around the crop. */
+        function flockTo(golden) {
+            const left = new Set(flies.at.keys());
+            const flock = new Map();
+            const add = ([x, y], count) => {
+                const far = (n) => Math.hypot(flies.at[n][0] - x, (flies.at[n][1] - y) * 2);
+                for (const n of [...left].sort((a, b) => far(a) - far(b)).slice(0, count)) {
+                    flock.set(n, flock.size);
+                    left.delete(n);
+                }
+            };
+            add([android.x, android.y], FLY_GUIDES);
+            add(placeOf(golden), FLOCK - FLY_GUIDES);
+            return flock;
+        }
 
         function drawFireflies(s, now, still) {
             const golden = s.golden && !R.isDay(now) ? s.golden.tile : -1;
-            if (R.isDay(now) || (golden === -1 && (still || isPlain() || isDrone()))) {
+            if (R.isDay(now) || (golden === -1 && (still || isPlain()))) {
                 flies = null;
                 return;
             }
             const passed = Math.min(100, Math.max(0, now - fliesAt));
             fliesAt = now;
+            const [cols, rows] = R.size(s);
+            flies ??= { at: [], flock: new Map(), golden: -1, since: 0, rest: 1 };
+            for (let n = flies.at.length; n < FLOCK + Math.floor(cols * rows / FLY_TILES); n++) flies.at.push(flyHome(n, cols, rows));
+            if (golden !== flies.golden) Object.assign(flies, { golden, since: now, flock: golden === -1 ? new Map() : flockTo(golden) });
+            const aim = golden === -1 ? 1 : 0;
+            flies.rest = still || isPlain() ? aim : flies.rest + Math.max(-passed / FLY_FADE_MS, Math.min(passed / FLY_FADE_MS, aim - flies.rest));
+            const rest = flies.rest * Math.min(1, Math.max(0, -sunUp(now) / FLY_DUSK_MS));
+
             const time = still ? 0 : now;
-            flies ??= Array.from({ length: FLIES }, (_, n) => [android.x + Math.sin(n * 2.4) * 280, android.y + Math.cos(n * 1.7) * 150]);
             const [goalX, goalY] = golden === -1 ? [0, 0] : placeOf(golden);
             const isFar = golden !== -1 && Math.hypot(goalX - android.x, (goalY - android.y) * 2) > FLY_NEAR;
             const size = isDrone() ? Math.max(1.4, 0.55 / camera.scale) : 1;
+            const near = (ms) => (still ? 1 : 1 - Math.exp(-passed / ms)); // how much of the way to its place it gets in this picture
             flyLight ??= makeLamp('242, 255, 176');
-            flies.forEach((fly, n) => {
+            flies.at.forEach((fly, n) => {
+                const k = flies.flock.get(n) ?? -1;
                 let bright = still ? 0.9 : 0.6 + 0.4 * Math.sin(now / 310 + n * 1.9);
-                if (isFar && n < FLY_GUIDES) {
-                    const part = (time / FLY_TRIP_MS + n / FLY_GUIDES) % 1;
-                    fly[0] = android.x + (goalX - android.x) * part + Math.sin(part * 14 + n) * 12;
-                    fly[1] = android.y - 34 + (goalY - 26 - android.y + 34) * part + Math.cos(part * 11 + n * 2) * 9;
-                    bright = Math.min(1, 4 * part, 4 * (1 - part) + 0.4); // lit as it leaves the android
+                let [toX, toY, part] = [0, 0, near(420)];
+                if (k === -1) {
+                    const [homeX, homeY] = flyHome(n, cols, rows);
+                    [toX, toY, part] = [homeX + Math.sin(time / 5300 + n * 2.4) * 60, homeY + Math.cos(time / 4300 + n * 1.7) * 30, near(1200)];
+                } else if (isFar && k < FLY_GUIDES) {
+                    const trip = (time / FLY_TRIP_MS + k / FLY_GUIDES) % 1;
+                    toX = android.x + (goalX - android.x) * trip + Math.sin(trip * 14 + k) * 12;
+                    toY = android.y - 34 + (goalY - 26 - android.y + 34) * trip + Math.cos(trip * 11 + k * 2) * 9;
+                    if (now - flies.since > FLY_JOIN_MS) part = 1;
+                    bright = Math.min(1, 4 * trip, 4 * (1 - trip) + 0.4); // lit as it leaves the android
                 } else {
-                    const way = n % 2 ? 1 : -1;
-                    const [toX, toY] = golden === -1
-                        ? [android.x + Math.sin(now / 5300 + n * 2.4) * 300, android.y - 30 + Math.cos(now / 4300 + n * 1.7) * 150]
-                        : [goalX + Math.cos(way * time / 800 + n * 2.4) * (30 + n), goalY - 24 + Math.sin(way * time / 800 + n * 2.4) * (12 + n * 0.8)];
-                    const near = still ? 1 : 1 - Math.exp(-passed / 420);
-                    fly[0] += (toX - fly[0]) * near;
-                    fly[1] += (toY - fly[1]) * near;
+                    const turn = (k % 2 ? 1 : -1) * time / 800 + k * 2.4;
+                    [toX, toY] = [goalX + Math.cos(turn) * (30 + k), goalY - 24 + Math.sin(turn) * (12 + k * 0.8)];
                 }
+                fly[0] += (toX - fly[0]) * part;
+                fly[1] += (toY - fly[1]) * part;
+                const lit = k === -1 ? rest : 1;
+                if (lit === 0 || !isSeen(...fly) || (k === -1 && n >= FLOCK && n % 2 && isDrone())) return; // half of them from up there, where a big farm would be covered in them
                 if (!isPlain()) {
-                    ctx.globalAlpha = 0.75 * bright;
+                    ctx.globalAlpha = 0.75 * bright * lit;
                     ctx.drawImage(flyLight, fly[0] - 15 * size, fly[1] - 15 * size, 30 * size, 30 * size);
                 }
-                ctx.globalAlpha = 0.35 + 0.65 * bright;
+                ctx.globalAlpha = (0.35 + 0.65 * bright) * lit;
                 p.blob(fly[0], fly[1], 2.3 * size, 2.3 * size, COLOURS.firefly);
             });
             ctx.globalAlpha = 1;
