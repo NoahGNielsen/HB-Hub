@@ -345,7 +345,7 @@
 }
 
 /* Just under the coins when there's little height, or it reaches down over the one in the corner */
-@media (min-width: 861px) and (min-height: 521px) and (max-height: 680px) {
+@media (min-width: 861px) and (min-height: 521px) and (max-height: 700px) {
   .farm-menu:first-child {
     align-self: start;
   }

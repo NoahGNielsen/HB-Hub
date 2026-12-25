@@ -408,7 +408,12 @@ if (($_GET['export'] ?? null) === '1') {
     $farmSave = static fn(string $table): ?array => adminExportRows($db, 'SELECT saveState, saveCoinsAllTime, saveHeirlooms,
             saveStartTimestamp, saveUpdatedTimestamp
         FROM `HBHub-' . $table . '` WHERE userId = ?', $one, ['saveState'])[0] ?? null;
-    $games['growthOutOfHand'] = ['save' => $farmSave('FarmSaves'), 'testSiteSave' => $farmSave('FarmDevSaves')];
+    $games['growthOutOfHand'] = [
+        'save' => $farmSave('FarmSaves'),
+        'testSiteSave' => $farmSave('FarmDevSaves'),
+        'chatMessages' => adminExportRows($db, 'SELECT chatText, chatTimestamp FROM `HBHub-FarmChat`
+            WHERE userId = ? ORDER BY chatMessageId DESC', $one),
+    ];
 
     $exportWithLog = ($_GET['adminLog'] ?? null) === '1';
     $exportLog = $exportWithLog ? ['adminLog' => adminExportLog($db, $targetId)] : [];

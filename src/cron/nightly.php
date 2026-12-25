@@ -6,6 +6,7 @@
 //   - casino tables and game rooms nobody has open anymore (a batch of each, like a lobby visit)
 //   - GIF searches cached longer than 15 minutes
 //   - the text of chat messages deleted more than 3 days ago, the rows stay (assets/php/chat.php)
+//   - messages in Growth out of hand's chat older than 30 days (assets/php/games/farm/chat.php)
 //   - admin log rows older than a year (assets/php/adminLog.php)
 //   - Ore Mining Inc. crash reports and browser crash notes older than 90 days (assets/php/games/spaceOreMiner/crashReports.php)
 //   - the Watchdog's 508 reports older than 30 days (assets/php/watchdog.php)
@@ -43,6 +44,7 @@ require_once __DIR__ . '/../assets/php/games/chess/room.php';
 require_once __DIR__ . '/../assets/php/games/matador/room.php';
 require_once __DIR__ . '/../assets/php/games/uno/room.php';
 require_once __DIR__ . '/../assets/php/games/doodle/room.php';
+require_once __DIR__ . '/../assets/php/games/farm/chat.php';
 require_once __DIR__ . '/../assets/php/adminLog.php';
 require_once __DIR__ . '/../assets/php/games/spaceOreMiner/crashReports.php';
 require_once __DIR__ . '/../assets/php/discord.php';
@@ -101,6 +103,10 @@ hbHubCronRun('GIF cache', static function () use ($db): string {
 
 hbHubCronRun('Deleted messages', static function () use ($db): string {
     return chatDeletedMessagesSweep($db) . ' emptied';
+});
+
+hbHubCronRun('Growth out of hand chat', static function () use ($db): string {
+    return hbHubFarmChatSweep($db) . ' old messages removed';
 });
 
 hbHubCronRun('Admin log',static function () use ($db): string {

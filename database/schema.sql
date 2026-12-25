@@ -570,6 +570,20 @@ CREATE TABLE `HBHub-DoodleSeats` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-FarmChat`
+--
+
+CREATE TABLE `HBHub-FarmChat` (
+  `chatMessageId` int UNSIGNED NOT NULL,
+  `userId` int UNSIGNED NOT NULL COMMENT 'Who wrote it',
+  `chatText` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `chatTimestamp` datetime NOT NULL COMMENT 'UTC',
+  `chatIsGhost` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 when they were ghost banned when they wrote it, so only they see it'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Growth out of hand''s chat, one for everyone who plays (src/assets/php/games/farm/chat.php). Deleted after 30 days';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-FarmSaves`
 --
 
@@ -1655,6 +1669,14 @@ ALTER TABLE `HBHub-DoodleSeats`
   ADD KEY `seatLastSeen` (`seatLastSeenTimestamp`);
 
 --
+-- Indexes for table `HBHub-FarmChat`
+--
+ALTER TABLE `HBHub-FarmChat`
+  ADD PRIMARY KEY (`chatMessageId`),
+  ADD KEY `userTime` (`userId`,`chatTimestamp`),
+  ADD KEY `chatTime` (`chatTimestamp`);
+
+--
 -- Indexes for table `HBHub-FarmSaves`
 --
 ALTER TABLE `HBHub-FarmSaves`
@@ -2135,6 +2157,12 @@ ALTER TABLE `HBHub-DoodleRooms`
   MODIFY `roomId` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `HBHub-FarmChat`
+--
+ALTER TABLE `HBHub-FarmChat`
+  MODIFY `chatMessageId` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `HBHub-Feedback`
 --
 ALTER TABLE `HBHub-Feedback`
@@ -2480,6 +2508,12 @@ ALTER TABLE `HBHub-DoodleRooms`
 ALTER TABLE `HBHub-DoodleSeats`
   ADD CONSTRAINT `fk_doodleseats_room` FOREIGN KEY (`roomId`) REFERENCES `HBHub-DoodleRooms` (`roomId`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_doodleseats_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-FarmChat`
+--
+ALTER TABLE `HBHub-FarmChat`
+  ADD CONSTRAINT `fk_farmchat_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-FarmSaves`

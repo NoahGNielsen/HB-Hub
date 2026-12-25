@@ -57,6 +57,7 @@ const ADMIN_LOG_ACTIONS = [
     'user.tickets' => 'Changed {user}\'s attachment tickets',
     'user.games' => 'Reset {user}\'s progress in games',
     'user.farmSkip' => 'Moved {user} forward in Growth out of hand',
+    'farm.chatDelete' => 'Deleted a message from {user} in Growth out of hand\'s chat',
     'user.delete' => 'Deleted {user}\'s account',
     'person.view' => 'Opened the person page of {user} (every account used in the same browsers)',
     'message.delete' => 'Deleted a message from {user} in {chat}',

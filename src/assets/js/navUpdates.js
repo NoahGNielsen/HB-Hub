@@ -7,8 +7,8 @@
 //   after=). While the page is
 //   hidden nothing is sent, unless a script sets inBackground to true - notifications.js does, as browser notifications
 //   are for when the user isn't looking at the site.
-// - nav:update, with the answer as detail: { unread, unreadChats, tasks?, wallet?, messages? }
-//   (notificationBell.js, chatUnread.js, tasks.js, casino.js, notifications.js)
+// - nav:update, with the answer as detail: { unread, unreadChats, tasks?, wallet?, messages?, farmChat? }
+//   (notificationBell.js, chatUnread.js, tasks.js, casino.js, notifications.js, and farmChat.js in Growth out of hand)
 //
 // Pages that ask their own server every few seconds anyway (the chat, the game tables and the lobbies) take this
 // request along with theirs, so there it doesn't cost a PHP request of its own. Before each of theirs they send

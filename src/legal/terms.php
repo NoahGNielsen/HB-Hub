@@ -323,6 +323,9 @@ function termsNumber(int $number): string
                                 Lamperne i dine drivhuse slukker af sig selv 2 timer efter din sidste handling, og dine solpaneler og
                                 vindmøller lader batterierne op, også når spillet er lukket, men højst 7 dage efter den. Drivhuse,
                                 solpaneler, vindmøller og batterier kan ikke sælges igen.
+                                Spillet har én fælles chat, som alle, der spiller, kan læse og skrive i. Reglerne for chatten gælder også dér,
+                                du kan højst sende 5 beskeder pr. 10 sekunder, og beskederne slettes efter 30 dage. Du kan slette dine egne
+                                beskeder, og side-admins kan slette alles.
                                 Serveren spiller dine handlinger igennem igen, og det, der ikke kunne være sket, tæller ikke. Fremskridt,
                                 der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet
                                 har ingen værdi uden for det og kan ikke veksles til chips. Priser og regler kan ændres, efterhånden som

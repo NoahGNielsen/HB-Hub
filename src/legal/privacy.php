@@ -47,6 +47,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubMinerRun:<tab id>' => 'Mens Ore Mining Inc. er åbent: dine handlinger, der endnu ikke er gemt, og en løbende nedbrudslog, opdateret hvert sekund. Lukker eller går spillet ned før en gemning, sendes handlingerne med den første gemning, næste gang du åbner det, og slettes derefter. Nedbrudsloggen bliver liggende, til du har svaret på, om en nedbrudsrapport må sendes, og sendes kun, hvis du siger ja.',
     'hbHubFarmRun:<dit bruger-id>:<tab id>' => 'Mens Growth out of hand er åbent: de handlinger i spillet, der endnu ikke er gemt, opdateret hvert sekund. Når de er gemt, slettes de. Lukker siden før en gemning, sendes de med den første gemning, næste gang du åbner spillet i samme browser, og slettes derefter.',
     'hbHubFarm:<dit bruger-id>' => 'Dine valg under Settings i Growth out of hand (om spillet viser tips, og om planterne har en bjælke), hvilke tips og dele af historien du har set, og hvilke klistermærker i spillets samlebog du har kigget på.',
+    'hbHubFarmChatSeen:<dit bruger-id>' => 'Nummeret på den nyeste besked, du har set i chatten i Growth out of hand, så knappen kan vise, hvor mange nye der er. Nummeret sendes med, når siden spørger efter nye beskeder, men gemmes ikke på serveren.',
     'hbHubMiner (IndexedDB)' => 'En nedbrudsrapport, som spillet skriver, hvis det fryser. Den sendes kun, hvis du siger ja, næste gang du åbner spillet, og slettes under alle omstændigheder. Spiller du uden en konto, sendes den aldrig.',
     '/idbfs, UnityCache (IndexedDB)' => 'Kun i Slope: spillets gemte data (/idbfs, bl.a. din bedste score og scoren i dit seneste spil) og en kopi af spillets filer, så det starter hurtigere næste gang (UnityCache). Begge skrives af spillet selv. Når et spil slutter, læser siden scoren i det spil fra /idbfs og sender den til HB Hub til ranglisten (se Casino og spil); resten forlader aldrig din browser.',
     'doom:defaults, doom:save:<plads>' => 'Kun i Doom: dine indstillinger i spillet (fx lydstyrke, musens følsomhed og skærmstørrelse) og dine gemte spil med de navne, du giver dem. Begge skrives af spillet selv, og intet af det sendes til HB Hub.',
@@ -283,6 +284,13 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 dit spil. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk) har du et spil for sig,
                                 som de deler, og som aldrig ændrer dit rigtige spil. Begge slettes sammen med din konto.
                             </li>
+                            <li>
+                                Chatten i Growth out of hand er fælles for alle, der spiller, også på vores testsider: dine beskeder, og
+                                hvornår du skrev dem. Alle med adgang til spillet kan læse dem og se dit navn, undtagen personer, der har
+                                blokeret dig. Skriver du, mens din konto er spøgelsesudelukket, gemmes det med beskeden, og kun du ser den i chatten. En
+                                besked slettes efter 30 dage, eller når du eller en side-admin sletter den, og så er den væk med det
+                                samme, også for side-admins. Sletter en side-admin din besked, noteres det i adminloggen uden beskedens tekst. Omtaler (@navn) lyser op i chatten, men giver ingen notifikation.
+                            </li>
                             <li><strong>Synligt for alle med en konto:</strong> det højeste niveau, du har gennemført, din bedste tid på det og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil, og fra niveau 2 viser din profil dit højeste Anomaly-niveau.</li>
                             <li><strong>Synligt for alle med en konto:</strong> de Starbound Parts, du bidrager med til Project Starbound: antal, kilde (malm, Strange Matter, et Shift eller en Anomaly og din tid), hvilket byggeri og trin, og hvornår. Dit navn og dine bidrag vises i listen over seneste bidrag, top 10, ranglistens Project Starbound-faner og, når Starforges Alloy Bins er bygget, i Hall of Engines (top 3 pr. færdigt byggeri). Bidrag kan give mærker på din profil. Byggeriernes låse tæller antallet af forskellige spillere uden at vise, hvem de er. Når et trin bliver færdigt, får alle, der har lavet et Warp Jump, en notifikation, der ikke nævner, hvem der hjalp.</li>
                             <li>
@@ -442,6 +450,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Din klasses gruppechat</strong> (alle, der startede på HTX samme år på samme studieretning) kan se, at du er medlem, og de beskeder, du sender dér. Du tilføjes automatisk ved oprettelse og klasseskift og fjernes fra din tidligere klasses chat. Chatten har ingen gruppeadmins, så kun side-admins kan fjerne medlemmer eller slette beskeder.</li>
                             <li><strong>Deltagere i en chat</strong> kan se chattens beskeder og reaktioner og åbne dens vedhæftede filer, bortset fra indhold fra spøgelsesudelukkede konti. Gruppeejere og -admins kan slette beskeder og fjerne medlemmer. Fjerner de en side-admin, kan side-adminen fortryde det via sin notifikation, hvorefter beskeden om det i chatten slettes.</li>
                             <li><strong>Medspillere</strong> kan se dine træk og spillets chat.</li>
+                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, i op til 30 dage.</li>
                             <li>
                                 <strong>Side-admins</strong> kan i adminpanelet se alle oplysninger om en konto, herunder beskeder i
                                 alle chats (også slettede beskeder i 3 dage), IP-adresser, logins, bandlyste billeder, feedback, nedbrudsrapporter,
@@ -523,6 +532,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Kendte browsere</strong> efter 180 dage uden login, og <strong>browserfingeraftryk</strong> 180 dage efter, de sidst blev set.</li>
                             <li><strong>Vedhæftede filer</strong> efter 90 dage (3 dage for filer over 25 MB), eller tidligere, hvis du sletter dem eller deres besked, en admin sletter beskeden, chatten slettes, eller din konto slettes. Derefter bevares kun en note om antal, størrelse, type og datoer, aldrig filerne eller deres navne.</li>
                             <li><strong>Teksten i slettede beskeder</strong> 3 dage efter, de blev slettet. Side-admins kan ikke se den derefter.</li>
+                            <li><strong>Beskeder i chatten i Growth out of hand</strong> efter 30 dage, eller straks når de eller din konto slettes.</li>
                             <li><strong>Nedbrudsrapporter og nedbrudsbeskeder</strong> fra Ore Mining Inc. efter 90 dage. Side-admins kan slette rapporter tidligere.</li>
                             <li><strong>Fejlrapporter fra browseren</strong> efter 30 dage. Rapporter sendt uden login er ikke knyttet til en konto og slettes kun på denne måde.</li>
                             <li><strong>Sidevisningstal</strong> (også dem pr. kilde) efter 90 dage. De er ikke knyttet til nogen og slettes derfor ikke sammen med din konto.</li>
@@ -532,7 +542,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
                             Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
-                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
+                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand, dine beskeder i chatten i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
                             Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
                             med "Deleted User". Udskifter eller fjerner du dit profilbillede, eller udskiftes eller fjernes en
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.
@@ -547,7 +557,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         </p>
                         <p>
                             Det, der er nødvendigt for, at andres chats og spil fortsat giver mening, bevares uden kobling til dit
-                            navn og vises som fra "Deleted User": dine beskeder og reaktioner, spilresultater, chiphistorik, dine
+                            navn og vises som fra "Deleted User": dine beskeder (undtagen i chatten i Growth out of hand) og reaktioner, spilresultater, chiphistorik, dine
                             bidrag til Project Starbound, din feedback (som gemmes, indtil en side-admin sletter den) og
                             adminloggens poster om dig.
                         </p>

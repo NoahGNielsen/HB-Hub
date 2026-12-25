@@ -69,7 +69,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </p>
                         <ul>
                             <li>Dit navn, billede, banner, din bio, status, årgang, klasse, dine indstillinger, logins og de filer, du har vedhæftet i chats, bliver slettet, og du bliver logget ud overalt.</li>
-                            <li>Beskeder, du har sendt, bliver i deres chats, fra "Deleted User".</li>
+                            <li>Beskeder, du har sendt, bliver i deres chats, fra "Deleted User". Kun dem i chatten i Growth out of hand bliver slettet.</li>
                             <li>Dine gemte spil i Ore Mining Inc. og Growth out of hand bliver også slettet, og ingen kan logge ind på kontoen eller finde den igen.</li>
                         </ul>
                         <p class="legal-note">

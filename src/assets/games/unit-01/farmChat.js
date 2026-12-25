@@ -1,0 +1,223 @@
+// Growth out of hand's chat: the Chat popup (data-farm-popup="chat" in games/growth-out-of-hand/index.php) and the number of
+// unread messages on its button. One chat for everyone who plays. farm.js opens and closes the popup like all the others, and
+// this does the rest, apart from the game: it doesn't need the farm to be loaded.
+//
+// Its JSON is games/growth-out-of-hand/chat.php, asked every 3 seconds while the popup is open and the page is in view. While
+// it's closed, only the number is asked for, along with the nav bar's request every 15 seconds (nav:poll and nav:update,
+// navUpdates.js): farmChat= is the newest message seen, and the answer's farmChat is how many there are after it.
+// Which message that is, is kept in this browser (localStorage, SEEN_KEY + the player's number).
+(() => {
+    const root = document.querySelector('[data-farm]');
+    const popup = root?.querySelector('[data-farm-popup="chat"]');
+    if (!popup) return;
+
+    const CHAT_URL = '/games/growth-out-of-hand/chat';
+    const POLL_MS = 3000;
+    const UNREAD_MAX = 50; // more than this is shown as 50+ (HBHUB_FARM_CHAT_SHOWN in assets/php/games/farm/chat.php)
+    const SEEN_KEY = 'hbHubFarmChatSeen:' + root.dataset.user;
+    const find = (name) => root.querySelector(`[data-farm-chat-${name}]`);
+    const list = find('list');
+    const empty = find('empty');
+    const message = find('message');
+    const form = find('form');
+    const text = find('text');
+    const unread = find('unread');
+
+    let version = ''; // the chat as it's shown, so the server only sends it when it's another one
+    let asked = 0; // requests sent, and the newest of them that was answered: an older answer is thrown away
+    let answered = 0;
+    let isAsking = false;
+    let isSending = false;
+
+    // ----- What's been read
+
+    let seenHere = 0; // for a browser without storage
+
+    function seen() {
+        try {
+            const id = Number(localStorage.getItem(SEEN_KEY));
+            return Number.isSafeInteger(id) && id > seenHere ? id : seenHere;
+        } catch {
+            return seenHere;
+        }
+    }
+
+    function setSeen(id) {
+        if (id <= seen()) return;
+        seenHere = id;
+        try {
+            localStorage.setItem(SEEN_KEY, String(id));
+        } catch { /* storage blocked: only until the page is closed */ }
+    }
+
+    function showUnread(count) {
+        unread.hidden = count === 0;
+        unread.replaceChildren();
+        if (count === 0) return;
+        const label = document.createElement('span');
+        label.className = 'games-visually-hidden';
+        label.textContent = ' unread';
+        unread.append(count > UNREAD_MAX ? UNREAD_MAX + '+' : String(count), label);
+    }
+
+    document.addEventListener('nav:poll', (event) => {
+        if (!popup.open) event.detail.params.set('farmChat', seen());
+    });
+    document.addEventListener('nav:update', (event) => {
+        // Not one that was asked for before the popup was opened
+        if (!popup.open && Number.isInteger(event.detail.farmChat)) showUnread(event.detail.farmChat);
+    });
+
+    // ----- Asking the server
+
+    /** Sends the request and shows the chat it answers with. Gives back the answer, or null when there was none. */
+    async function request(url, options = {}) {
+        const number = ++asked;
+        try {
+            const response = await fetch(url, { headers: { Accept: 'application/json' }, ...options });
+            if (response.status === 403) { // blocked, or the games were closed: the page says which
+                location.reload();
+                return null;
+            }
+            if (!response.ok) return null;
+            const data = await response.json();
+            if (data.nav) document.dispatchEvent(new CustomEvent('nav:update', { detail: data.nav }));
+            if (number > answered) {
+                answered = number;
+                if (!data.same) render(data);
+            }
+            return data;
+        } catch {
+            return null; // offline for a moment, or logged out in another tab (the login page isn't JSON)
+        }
+    }
+
+    let hasTrouble = false; // the message is about the loading, so it goes when that works again
+
+    async function poll() {
+        if (!popup.open || document.hidden || isAsking || isSending) return;
+        isAsking = true;
+        const params = new URLSearchParams({ v: version });
+        const ride = { params: null };
+        document.dispatchEvent(new CustomEvent('nav:ride', { detail: ride }));
+        if (ride.params !== null) params.set('nav', ride.params);
+
+        const data = await request(`${CHAT_URL}?${params}`);
+        isAsking = false;
+        if (data === null) {
+            hasTrouble = true;
+            message.textContent = 'Couldn\'t load the chat. Trying again…';
+        } else if (hasTrouble) {
+            hasTrouble = false;
+            message.textContent = '';
+        }
+    }
+
+    /** Does something in the chat. Gives back whether it was done, and says why when it wasn't. */
+    async function post(fields, failed) {
+        isSending = true;
+        hasTrouble = false;
+        message.textContent = '';
+        const data = await request(CHAT_URL, { method: 'POST', body: new URLSearchParams(fields) });
+        isSending = false;
+        message.textContent = data === null ? failed : data.error ?? '';
+        return data !== null && !data.error;
+    }
+
+    // ----- Showing it
+
+    const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+    const dayFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+    // Only takes out what's gone and puts what's new at the end, so the rest stays as it is while it's read, and a screen reader
+    // only reads out the new ones. It stays at the bottom when it was there already (or the newest is the player's own),
+    // otherwise where they scrolled to.
+    function render(chat) {
+        version = chat.v;
+        text.dataset.mentions = JSON.stringify(chat.mentions); // who the @ list offers (mentions.js)
+        empty.hidden = chat.messages.length > 0;
+
+        const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+        const ids = new Set(chat.messages.map((entry) => String(entry.id)));
+        for (const item of [...list.children]) {
+            if (!ids.has(item.dataset.message)) item.remove();
+        }
+        const last = Number(list.lastElementChild?.dataset.message ?? 0);
+        const added = chat.messages.filter((entry) => entry.id > last);
+        list.append(...added.map(chatItem));
+        if (added.length > 0 && (atBottom || last === 0 || added.at(-1).isYou)) list.scrollTop = list.scrollHeight;
+
+        if (popup.open && !document.hidden) setSeen(chat.messages.at(-1)?.id ?? 0);
+    }
+
+    // Built with textContent, as it's all typed in by users. The text comes cut up into its @mentions (parts), which get a
+    // span each, and someone else's message that mentions the player lights up.
+    function chatItem(entry) {
+        const item = document.createElement('li');
+        item.className = 'farm-chat-item' + (!entry.isYou && entry.parts.some((part) => part.isYou) ? ' is-mention' : '');
+        item.dataset.message = entry.id;
+
+        const head = document.createElement('div');
+        head.className = 'farm-chat-head';
+        const name = document.createElement('span');
+        name.className = 'farm-chat-name';
+        name.textContent = entry.name + (entry.isYou ? ' (you)' : '');
+        const at = new Date(entry.time);
+        const time = document.createElement('time');
+        time.className = 'farm-chat-time';
+        time.dateTime = entry.time;
+        time.textContent = (at.toDateString() === new Date().toDateString() ? timeFormat : dayFormat).format(at);
+        head.append(name, time);
+        if (entry.canDelete) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'farm-chat-delete';
+            button.textContent = 'Delete';
+            button.setAttribute('aria-label', `Delete the message from ${entry.isYou ? 'you' : entry.name}`);
+            button.addEventListener('click', () => remove(entry));
+            head.append(button);
+        }
+
+        const words = document.createElement('p');
+        words.className = 'farm-chat-text';
+        words.append(...entry.parts.map((part) => {
+            if (!part.mention) return part.text;
+            const mention = document.createElement('span');
+            mention.className = 'chat-mention' + (part.isYou ? ' is-you' : '');
+            mention.textContent = part.text;
+            return mention;
+        }));
+
+        item.append(head, words);
+        return item;
+    }
+
+    async function remove(entry) {
+        if (isSending || !confirm(entry.isYou ? 'Delete your message?' : `Delete the message from ${entry.name}?`)) return;
+        if (await post({ action: 'delete', message: entry.id }, 'Couldn\'t delete it. Please try again.')) text.focus(); // its button is gone
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const words = text.value.trim();
+        if (words === '' || isSending) return;
+        // What's typed while it's on its way stays
+        if (await post({ action: 'say', text: words }, 'Couldn\'t send it. Please try again.') && text.value.trim() === words) text.value = '';
+    });
+
+    // After farm.js's own listener on the button, which opened the popup
+    root.querySelector('[data-farm-open="chat"]').addEventListener('click', () => {
+        if (!popup.open) return;
+        showUnread(0);
+        list.scrollTop = list.scrollHeight;
+        text.focus();
+        poll();
+    });
+
+    setInterval(poll, POLL_MS);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden || !popup.open) return;
+        setSeen(Number(list.lastElementChild?.dataset.message ?? 0)); // what came just as the page was hidden
+        poll();
+    });
+})();

@@ -16,9 +16,13 @@
 // farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
 // the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
 // Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
+//
+// The Chat popup is a chat with everyone who plays, and farmChat.js does all of it but opening and closing it. Its JSON is
+// chat.php, next to this file.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/chat.php';
 hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 ?>
 <!DOCTYPE html>
@@ -28,6 +32,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <link rel="stylesheet" href="/assets/css/casino.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/casino.css') ?>">
     <link rel="stylesheet" href="/assets/css/games.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/games.css') ?>">
     <link rel="stylesheet" href="/assets/games/unit-01/farm.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.css') ?>">
+    <link rel="stylesheet" href="/assets/css/mentions.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/mentions.css') ?>">
+    <link rel="stylesheet" href="/assets/games/unit-01/farmChat.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmChat.css') ?>">
     <title>Growth out of hand - HB Hub</title>
     <meta name="robots" content="noindex">
     <meta name="description" content="Growth out of hand on the HB Hub">
@@ -86,6 +92,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="android" data-farm-hint="android" data-farm-android-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('android') ?> Android</button>
                 </div>
                 <div class="farm-menu farm-menu-game" role="group" aria-label="The game">
+                    <!-- With how many messages they haven't read yet on its picture (farmChat.js) -->
+                    <button type="button" class="farm-tile" data-farm-open="chat" aria-haspopup="dialog"><?= hbHubFarmIcon('chat') ?> Chat <span class="farm-new" data-farm-chat-unread hidden></span></button>
                     <button type="button" class="farm-tile" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('stats') ?> Stats</button>
                     <button type="button" class="farm-tile" data-farm-open="settings" aria-haspopup="dialog"><?= hbHubFarmIcon('settings') ?> Settings</button>
                     <button type="button" class="farm-tile" data-farm-open="help" aria-haspopup="dialog"><?= hbHubFarmIcon('help') ?> How to play</button>
@@ -1071,6 +1079,26 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
+        <!-- The chat with everyone who plays (farmChat.js) -->
+        <dialog class="games-dialog farm-popup" data-farm-popup="chat" aria-labelledby="farm-chat-title">
+            <div class="farm-popup-body">
+                <div class="farm-popup-head">
+                    <h2 id="farm-chat-title">Chat</h2>
+                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                </div>
+                <ol class="farm-chat" aria-label="Messages" aria-live="polite" tabindex="0" data-farm-chat-list></ol>
+                <p class="casino-hint" data-farm-chat-empty hidden>Nothing written yet. Say hi!</p>
+                <p class="casino-error farm-chat-message" role="alert" data-farm-chat-message></p>
+                <form class="farm-chat-form casino-inline" data-farm-chat-form>
+                    <label class="games-visually-hidden" for="farm-chat-text">Message</label>
+                    <input type="text" id="farm-chat-text" class="casino-input" maxlength="<?= HBHUB_FARM_CHAT_MAX ?>"
+                           placeholder="Write a message" autocomplete="off" required data-farm-chat-text data-mentions="[]">
+                    <button type="submit" class="casino-btn casino-btn-primary">Send</button>
+                </form>
+                <p class="casino-hint">Everyone who plays can read this. Messages are deleted after <?= HBHUB_FARM_CHAT_KEEP_DAYS ?> days.</p>
+            </div>
+        </dialog>
+
         <!-- Settings: kept in this browser only (localStorage, see "Settings" in farm.js) -->
         <dialog class="games-dialog farm-popup" data-farm-popup="settings" aria-labelledby="farm-settings-title">
             <div class="farm-popup-body">
@@ -1110,5 +1138,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <script src="/assets/games/unit-01/farmRules.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmRules.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmScene.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmScene.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farm.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.js') ?>" defer></script>
+    <script src="/assets/js/mentions.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/mentions.js') ?>" defer></script>
+    <script src="/assets/games/unit-01/farmChat.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmChat.js') ?>" defer></script>
 </body>
 </html>

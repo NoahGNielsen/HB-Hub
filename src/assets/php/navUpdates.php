@@ -26,10 +26,12 @@ const HBHUB_NAV_RIDE_MAX = 200; // characters in ?nav=, which only ever holds a 
  *   Left out while the user can't use the casino (blocked in settings, or not open to them).
  * - with messages=1 (when browser notifications or the message sound are on, notifications.js): messages, the new
  *   messages to notify about, after the message id in after= (see messageNotifications.php)
+ * - with farmChat=id (Growth out of hand's page, farmChat.js): farmChat, how many messages there are in its chat after
+ *   that one, the number on its Chat button (hbHubFarmChatUnread())
  *
  * @param array $user $hbHubUser from session.php
  * @param array $params the fields, like $_GET
- * @return array{unread: int, unreadChats: int, tasks?: array, wallet?: array, messages?: array}
+ * @return array{unread: int, unreadChats: int, tasks?: array, wallet?: array, messages?: array, farmChat?: int}
  */
 function hbHubNavUpdates(PDO $db, array $user, array $params): array
 {
@@ -51,6 +53,10 @@ function hbHubNavUpdates(PDO $db, array $user, array $params): array
     }
     if (($params['messages'] ?? null) === '1') {
         $response['messages'] = hbHubMessageNotifications($db, $userId, $userSettings, $params['after'] ?? null);
+    }
+    if (is_string($params['farmChat'] ?? null) && preg_match('/^\d{1,10}$/', $params['farmChat'])) {
+        require_once __DIR__ . '/games/farm/chat.php'; // only this one page needs it
+        $response['farmChat'] = hbHubFarmChatUnread($db, $user, (int) $params['farmChat']);
     }
     return $response;
 }

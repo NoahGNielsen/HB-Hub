@@ -1,0 +1,87 @@
+/* Growth out of hand's chat, in its popup (farmChat.js fills it in). The popup itself and its button are in farm.css, and an
+   @Name in a message is in mentions.css. Loaded after both. The same look as UNO's chat (uno.css), but higher, as it has the
+   popup to itself. */
+
+/* The newest last */
+.farm-chat {
+  height: min(420px, 50dvh);
+  margin: 0 0 10px;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.farm-chat:empty {
+  display: none;
+}
+
+.farm-chat-item {
+  flex: none;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--background);
+  overflow-wrap: anywhere;
+}
+
+/* Someone else's message that @mentions the player */
+.farm-chat-item.is-mention {
+  background: color-mix(in srgb, var(--accent) 12%, var(--background));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.farm-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+}
+
+.farm-chat-name {
+  font-weight: 700;
+}
+
+.farm-chat-time {
+  margin-left: auto;
+  flex: none;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-chat-delete {
+  flex: none;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  opacity: 0.6;
+  cursor: var(--farm-point);
+}
+
+.farm-chat-delete:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+.farm-chat-delete:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.farm-chat .farm-chat-text { /* over .games-dialog's own paragraphs */
+  margin: 2px 0 0;
+}
+
+.farm-chat-message:empty {
+  display: none;
+}
+
+.farm-chat-form {
+  margin: 10px 0;
+}
