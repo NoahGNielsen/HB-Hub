@@ -524,6 +524,22 @@ const HBHUB_FARM_REPUTATION_FALL_MS = 43200000;
 const HBHUB_FARM_REPUTATION_SIZE = 1000;
 const HBHUB_FARM_REPUTATION_PAY = 700;
 
+// Outbreaks (see "Outbreaks" in farmRules.js): from wave OUTBREAK_WAVE of the vines on, also after the heart has fallen, one of the other farms has vines too now and then,
+// and asks for help with a burst of OUTBREAK_JOBS ([fewest, most]) small contracts at once. They run out OUTBREAK_ROUNDS rounds of the market later, and
+// then it's quiet for OUTBREAK_WAIT ([fewest, most]) rounds: long, so it never becomes a stream of them. OUTBREAK_FIRST: how many rounds after that
+// wave the first one is. OUTBREAK_ASKS: what they can ask for, as far as the player can make it: id => [fewest, most, times what], so
+// [1, 3, 10] is 10, 20 or 30. OUTBREAK_PAY: what a job pays, in thousandths of what the things in it sell for, or a fence costs to build.
+// Contracts pay CONTRACT_PAY, and up to REPUTATION_PAY more. OUTBREAK_BONUS: what doing all of them pays on top, in thousandths of the jobs' pay
+// together. All of it is untuned first picks.
+const HBHUB_FARM_OUTBREAK_WAVE = 3;
+const HBHUB_FARM_OUTBREAK_FIRST = 3;
+const HBHUB_FARM_OUTBREAK_JOBS = [3, 5];
+const HBHUB_FARM_OUTBREAK_ROUNDS = 20;
+const HBHUB_FARM_OUTBREAK_WAIT = [45, 75];
+const HBHUB_FARM_OUTBREAK_ASKS = ['fibre' => [4, 8, 5], 'rope' => [1, 3, 10], 'weedkiller' => [1, 2, 10], 'fence' => [2, 5, 1]];
+const HBHUB_FARM_OUTBREAK_PAY = 3000;
+const HBHUB_FARM_OUTBREAK_BONUS = 500;
+
 // Progress (see "Progress" in farmRules.js, and the popup of that name). The game is in chapters, one after the other: a
 // chapter's tasks have to be done before the player can start the next one, and each chapter opens more of the tree below.
 // A save has the number of the chapter it's in, from 1, so a new one goes at the end: whoever had done all of them is in it
@@ -828,7 +844,7 @@ const HBHUB_FARM_FARMS = [
     ['name' => 'Clover Farm', 'icon' => 'cloverFarm'],
     ['name' => 'North Field', 'icon' => 'northField'],
     ['name' => 'Crow Creek', 'icon' => 'crowCreek'],
-    ['name' => 'Unit 02', 'icon' => 'unit02'],
+    ['name' => 'Unit 02', 'icon' => 'unit02', 'isCalm' => true], // no vines there, ever: it knows what it's doing
 ];
 const HBHUB_FARM_FARM_HARVEST = 3; // with 14 or 15 crops and the load below, about as much comes in of each as the factories use: lower it when there are more
 const HBHUB_FARM_FARM_LOAD = 545;
@@ -1066,6 +1082,11 @@ const HBHUB_FARM_SALT_VINE_HEART = 48;
 const HBHUB_FARM_SALT_WILD_ROOTS = 49;
 const HBHUB_FARM_SALT_VINE_FEEDER = 50;
 const HBHUB_FARM_SALT_BERRY = 51;
+const HBHUB_FARM_SALT_OUTBREAK = 52;
+const HBHUB_FARM_SALT_OUTBREAK_JOBS = 53;
+const HBHUB_FARM_SALT_OUTBREAK_ASK = 54;
+const HBHUB_FARM_SALT_OUTBREAK_SIZE = 55;
+const HBHUB_FARM_SALT_OUTBREAK_WAIT = 56;
 const HBHUB_FARM_NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll
 const HBHUB_FARM_SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild
 const HBHUB_FARM_MARKET_STRIDE = 128; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
@@ -1199,6 +1220,14 @@ function hbHubFarmConfig(): array
         'pricesKept' => HBHUB_FARM_PRICES_KEPT,
         'marketStride' => HBHUB_FARM_MARKET_STRIDE,
         'berryMs' => HBHUB_FARM_BERRY_MS,
+        'outbreakWave' => HBHUB_FARM_OUTBREAK_WAVE,
+        'outbreakFirst' => HBHUB_FARM_OUTBREAK_FIRST,
+        'outbreakJobs' => HBHUB_FARM_OUTBREAK_JOBS,
+        'outbreakRounds' => HBHUB_FARM_OUTBREAK_ROUNDS,
+        'outbreakWait' => HBHUB_FARM_OUTBREAK_WAIT,
+        'outbreakAsks' => HBHUB_FARM_OUTBREAK_ASKS,
+        'outbreakPay' => HBHUB_FARM_OUTBREAK_PAY,
+        'outbreakBonus' => HBHUB_FARM_OUTBREAK_BONUS,
         'berryLate' => HBHUB_FARM_BERRY_LATE,
         'berryAwayMs' => HBHUB_FARM_BERRY_AWAY_MS,
         'marketGrows' => HBHUB_FARM_MARKET_GROWS,
@@ -4137,6 +4166,86 @@ function hbHubFarmContractRound(array &$state): void
 }
 
 /**
+ * What an outbreak can ask for now, as far as the player can make it. Fibre comes from the vines, and from Vine Berries once they're gone.
+ */
+function hbHubFarmOutbreakAsks(array $state): array
+{
+    return array_values(array_filter(array_keys(HBHUB_FARM_OUTBREAK_ASKS), static fn (string $id): bool => match (true) {
+        isset(HBHUB_FARM_LOOSE[$id]) => true,
+        isset(HBHUB_FARM_GOODS[$id]) => hbHubFarmCanMake($state, $id),
+        default => hbHubFarmIsReached($state, $id),
+    }));
+}
+
+/**
+ * What one of the things an outbreak asks for is worth: what it sells for, or what a fence costs to build.
+ */
+function hbHubFarmOutbreakWorth(string $id): int
+{
+    return HBHUB_FARM_LOOSE[$id]['sells'] ?? HBHUB_FARM_GOODS[$id]['sells'] ?? HBHUB_FARM_VINE_FENCE_COST;
+}
+
+/**
+ * One of the other farms has an outbreak: one the player hasn't bought, unless they have them all. Each job is for something else until
+ * everything has been asked for.
+ */
+function hbHubFarmNewOutbreak(array &$state): void
+{
+    $made = $state['outbreaks']['made']++;
+    $all = array_keys(array_filter(HBHUB_FARM_FARMS, static fn (array $farm): bool => !isset($farm['isCalm'])));
+    $farms = array_values(array_filter($all, static fn (int $n): bool => !hbHubFarmIsFarmOwned($state, $n))) ?: $all;
+    [$fewest, $most] = HBHUB_FARM_OUTBREAK_JOBS;
+    $count = $fewest + hbHubFarmRoll($state['seed'], $made, HBHUB_FARM_SALT_OUTBREAK_JOBS, $most - $fewest + 1);
+    $jobs = [];
+    $left = [];
+    for ($k = 0; $k < $count; $k++) {
+        $luck = $made * $most + $k;
+        $left = $left ?: hbHubFarmOutbreakAsks($state);
+        [$id] = array_splice($left, hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_OUTBREAK_ASK, count($left)), 1);
+        [$small, $big, $times] = HBHUB_FARM_OUTBREAK_ASKS[$id];
+        $many = ($small + hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_OUTBREAK_SIZE, $big - $small + 1)) * $times;
+        $jobs[] = ['id' => $id, 'count' => $many, 'pays' => intdiv($many * hbHubFarmOutbreakWorth($id) * HBHUB_FARM_OUTBREAK_PAY, 1000), 'done' => false];
+    }
+    $state['outbreak'] = [
+        'farm' => $farms[hbHubFarmRoll($state['seed'], $made, HBHUB_FARM_SALT_OUTBREAK, count($farms))],
+        'jobs' => $jobs,
+        'bonus' => intdiv(array_sum(array_column($jobs, 'pays')) * HBHUB_FARM_OUTBREAK_BONUS, 1000),
+        'until' => $state['rounds'] + HBHUB_FARM_OUTBREAK_ROUNDS,
+    ];
+}
+
+/**
+ * The outbreak is over, with all of its jobs done or not: it's quiet for a good while from now.
+ */
+function hbHubFarmOutbreakOver(array &$state): void
+{
+    [$least, $most] = HBHUB_FARM_OUTBREAK_WAIT;
+    $state['outbreak'] = null;
+    $state['outbreakAt'] = $state['rounds'] + $least + hbHubFarmRoll($state['seed'], $state['outbreaks']['made'], HBHUB_FARM_SALT_OUTBREAK_WAIT, $most - $least + 1);
+}
+
+/**
+ * After a round of the market: an outbreak that ran out is over, which costs nothing, or the next one comes when it's time for it.
+ */
+function hbHubFarmOutbreakRound(array &$state): void
+{
+    if ($state['outbreak'] !== null) {
+        if ($state['outbreak']['until'] <= $state['rounds']) {
+            hbHubFarmOutbreakOver($state);
+        }
+        return;
+    }
+    if ($state['vines']['wave'] < HBHUB_FARM_OUTBREAK_WAVE || hbHubFarmHas($state, 'truck') === 0) {
+        return;
+    }
+    if ($state['outbreakAt'] === 0) {
+        $state['outbreakAt'] = $state['rounds'] + HBHUB_FARM_OUTBREAK_FIRST;
+    } elseif ($state['outbreakAt'] <= $state['rounds']) {
+        hbHubFarmNewOutbreak($state);
+    }
+}
+
+/**
  * How full factory $n's reputation is now, in thousandths of a full one: what it was from the playing time at on (when it
  * starts falling, or the last time it changed), less what it has fallen in the playing time since.
  */
@@ -5608,6 +5717,46 @@ function hbHubFarmMoveBreakContract(array &$state): ?string
 }
 
 /**
+ * ["help", n, "fibre"]: deliver job n of the outbreak, all of it at once. The fences are paid for with what they cost to build: coins, or fibre when
+ * the move says so. The last job also pays the bonus, and then it's over.
+ */
+function hbHubFarmMoveHelp(array &$state, mixed $n, mixed $pay): ?string
+{
+    if ($state['outbreak'] === null) {
+        return 'noOutbreak';
+    }
+    $job = is_int($n) ? $state['outbreak']['jobs'][$n] ?? null : null;
+    if ($job === null || !in_array($pay, [null, 'fibre'], true)) {
+        return 'unknown';
+    }
+    ['id' => $id, 'count' => $count, 'pays' => $pays] = $job;
+    if ($job['done']) {
+        return 'isDelivered';
+    }
+    if (isset(HBHUB_FARM_GOODS[$id]) || isset(HBHUB_FARM_LOOSE[$id])) {
+        if (($state[hbHubFarmKeptIn($id)][$id] ?? 0) < $count) {
+            return 'tooFew';
+        }
+        hbHubFarmTakeOut($state, $id, $count);
+    } else {
+        $why = hbHubFarmPayFence($state, $pay === 'fibre', $count);
+        if ($why !== null) {
+            return $why;
+        }
+    }
+    $state['outbreak']['jobs'][$n]['done'] = true;
+    $state['outbreaks']['jobs']++;
+    if (array_all($state['outbreak']['jobs'], static fn (array $job): bool => $job['done'])) {
+        $pays += $state['outbreak']['bonus'];
+        $state['outbreaks']['whole']++;
+        hbHubFarmOutbreakOver($state);
+    }
+    hbHubFarmEarn($state, $pays);
+    $state['outbreaks']['got'] += $pays;
+    return null;
+}
+
+/**
  * ["b", id]: buy the next one of it in the shop: More Land, or something to put down, once that's unlocked. A sprinkler or
  * scarecrow goes in the barn until it's put down.
  */
@@ -5893,6 +6042,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'vines' => ['plant' => null, 'wave' => 0, 'next' => 0, 'on' => [], 'back' => [], 'fences' => [], 'luck' => 0, 'cut' => 0, 'pulled' => 0, 'won' => 0],
         'berryAt' => 0, 'berries' => 0,
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'goods' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
+        'outbreak' => null, 'outbreakAt' => 0, 'outbreaks' => ['made' => 0, 'jobs' => 0, 'whole' => 0, 'got' => 0],
         'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]), 'owned' => [],
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
     ];
@@ -5954,6 +6104,7 @@ function hbHubFarmAdvance(array &$state, int $to): void
         } elseif ($roundAt === $at) {
             hbHubFarmMarketRound($state);
             hbHubFarmContractRound($state);
+            hbHubFarmOutbreakRound($state);
             hbHubFarmTrade($state);
         } elseif ($weatherAt === $at) {
             hbHubFarmWeatherTurn($state);
@@ -5979,10 +6130,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'cut', 'fence', 'spray'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'cut', 'fence', 'spray', 'help'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -6036,6 +6187,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'cut' => hbHubFarmMoveCut($state, $first),
         'fence' => hbHubFarmMoveFence($state, $first, $move[2] ?? null),
         'spray' => hbHubFarmMoveSpray($state, $first),
+        'help' => hbHubFarmMoveHelp($state, $first, $move[2] ?? null),
     };
     if ($why !== null) {
         $state['played'] = $before;

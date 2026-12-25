@@ -73,7 +73,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="goods" data-farm-hint="goods" data-farm-goods-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('pantry') ?> Goods <span class="farm-tile-count" data-farm-goods-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-goods-fill></span></span></button>
                     <button type="button" class="farm-tile" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('market') ?> Market</button>
                     <!-- Once the Truck is unlocked under Progress (renderContracts() in farm.js) -->
-                    <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts</button>
+                    <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts <span class="farm-tile-count farm-tile-urgent" data-farm-contracts-urgent hidden></span></button>
                     <!-- Once buying the other farms is unlocked under Progress (renderBuyout() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('greenAcres') ?> Farms</button>
                     <!-- Once there's a drone (renderDrones() in farm.js) -->
@@ -736,6 +736,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-shop-tabs" role="tablist" aria-label="Contracts" data-farm-contracts-tabs>
                     <button type="button" class="farm-tool" role="tab" id="farm-contracts-tab-orders" aria-controls="farm-contracts-orders" aria-selected="true" data-farm-contracts-tab="orders"><?= hbHubFarmIcon('truck') ?> <span data-farm-contracts-title></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-contracts-tab-help" aria-controls="farm-contracts-help" aria-selected="false" tabindex="-1" data-farm-contracts-tab="help" hidden><?= hbHubFarmIcon('vineRoot') ?> Emergency</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-contracts-tab-reputation" aria-controls="farm-contracts-reputation" aria-selected="false" tabindex="-1" data-farm-contracts-tab="reputation"><?= hbHubFarmIcon('soupFactory') ?> Reputation</button>
                 </div>
                 <div class="farm-window-scroll" data-farm-contracts-scroll>
@@ -778,6 +779,37 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             </p>
                             <p>
                                 Like the market, contracts stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last move.
+                            </p>
+                        </details>
+                    </section>
+                    <!-- Another farm that needs help with the vines (see "Outbreaks" in farmRules.js) -->
+                    <section id="farm-contracts-help" role="tabpanel" aria-labelledby="farm-contracts-tab-help" hidden>
+                        <div class="farm-order farm-order-taken farm-help" data-farm-contracts-help-head hidden>
+                            <div class="farm-order-head">
+                                <div data-farm-contracts-help-icon></div>
+                                <h3 tabindex="-1" data-farm-contracts-help-name></h3>
+                                <p data-farm-contracts-help-bonus></p>
+                            </div>
+                            <div class="farm-order-time">
+                                <p data-farm-contracts-help-left></p>
+                                <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-contracts-help-time></div></div>
+                            </div>
+                        </div>
+                        <ul class="farm-orders" data-farm-contracts-jobs></ul>
+                        <div class="farm-order farm-order-none" data-farm-contracts-help-none hidden>
+                            <h3 tabindex="-1" data-farm-contracts-help-none-title>All quiet out there</h3>
+                            <p>If the vines get to one of the other farms, it asks for help here.</p>
+                        </div>
+                        <details class="farm-shop-more">
+                            <summary>How emergencies work</summary>
+                            <p>
+                                Now and then another farm has an outbreak and needs a few small things at once. You have
+                                <?= HBHUB_FARM_OUTBREAK_ROUNDS ?> minutes, and each job pays <?= intdiv(HBHUB_FARM_OUTBREAK_PAY, 1000) ?> times what the things are
+                                worth. Doing all of them pays <?= intdiv(HBHUB_FARM_OUTBREAK_BONUS, 10) ?>% more on top.
+                            </p>
+                            <p>
+                                Nothing goes in by itself: you choose what to deliver. You pay for a fence with what it costs to build, so there's nothing to
+                                have ready. A job you don't do costs nothing, and none of it touches your contract or your reputation.
                             </p>
                         </details>
                     </section>

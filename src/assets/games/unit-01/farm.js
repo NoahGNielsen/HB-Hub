@@ -205,6 +205,9 @@
         noWeeds: 'There are no weeds here to pull.',
         noCrow: 'It has gone already.',
         noOffer: 'That contract is gone.',
+        noOutbreak: 'They have got help already.',
+        isDelivered: 'You have delivered that already.',
+        tooFew: 'You don\'t have enough of that any more.',
         noContract: 'That contract is gone. New ones come in a few minutes.',
         noDrone: 'That drone is gone.',
         cantBuyFarm: 'That farm is yours already.',
@@ -1326,10 +1329,10 @@
      * is opened. Gives back the function that opens one.
      */
     function makeTabs(popup, onShow) {
-        const tabs = [...root.querySelectorAll(`[data-farm-${popup}-tab]`)];
+        const every = [...root.querySelectorAll(`[data-farm-${popup}-tab]`)];
         const nameOf = (tab) => tab.getAttribute(`data-farm-${popup}-tab`);
         const show = (name) => {
-            for (const tab of tabs) {
+            for (const tab of every) {
                 const isOn = nameOf(tab) === name;
                 tab.setAttribute('aria-selected', String(isOn));
                 tab.tabIndex = isOn ? 0 : -1; // the arrow keys go to the others
@@ -1338,8 +1341,9 @@
             find(`${popup}-scroll`).scrollTop = 0;
             onShow(name);
         };
-        for (const tab of tabs) tab.addEventListener('click', () => show(nameOf(tab)));
+        for (const tab of every) tab.addEventListener('click', () => show(nameOf(tab)));
         find(`${popup}-tabs`).addEventListener('keydown', (event) => {
+            const tabs = every.filter((tab) => !tab.hidden);
             const now = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
             const last = tabs.length - 1;
             const next = { ArrowRight: now === last ? 0 : now + 1, ArrowLeft: now === 0 ? last : now - 1, Home: 0, End: last }[event.key];
@@ -2583,10 +2587,11 @@
     }
 
     // Contracts ('truck' in the shop, see "Contracts" in farmRules.js): its button by the Market shows once the truck is
-    // bought. Its popup is the loading station, with two tabs. In the first is a delivery note for each contract to choose from, with a
+    // bought. Its popup is the loading station, with three tabs. In the first is a delivery note for each contract to choose from, with a
     // Take button, or only the one the player took: how long it has left, Break, and the truck, with a part for each thing it asks
-    // for that fills as they come in, which they do by themselves. While there are neither, it says when the next ones come. In the other is
+    // for that fills as they come in, which they do by themselves. While there are neither, it says when the next ones come. In the last is
     // each factory with its reputation (see "Reputation" in farmRules.js): a bar, what it does to its contracts and when it falls.
+    // Between them is Emergency, from the first outbreak on (see "Outbreaks" in farmRules.js): the farm that needs help, with a note for each job to deliver.
     // Only the tab that's open is written, and only while the popup is
 
     const PILE = { all: 24, rows: 4 }; // how many of the crops' pictures there's room for across the whole bed, and on top of each other
@@ -2770,6 +2775,107 @@
         card.querySelector('.farm-bar-fill').style.width = `${known / 10}%`;
     }
 
+    // ----- Emergency: what the farm with the outbreak needs
+
+    let outbreakBefore = { made: 0, farm: null, whole: 0 }; // what render() last saw, to tell when one comes and when it's over
+    let lookedAt = 0; // the number of the last outbreak they've had the tab open for
+
+    const canPayFences = (count, pay) => (pay === 'fibre' ? state.loose.fibre >= CONFIG.vineFenceFibre * count : state.coins >= CONFIG.vineFenceCost * count);
+    const isFenceJob = ({ id }) => !R.isGood(id) && !R.isLoose(id);
+
+    function deliver(n, pay) {
+        const result = act('help', n, ...(pay === 'fibre' ? [pay] : []));
+        if (result) {
+            const { name } = CONFIG.farms[result.farm];
+            if (result.isWhole) toast(`That was all ${name} needed! You got ${plural(result.pays, 'coin')} with the bonus.`);
+            else say(`${name} got it, and paid ${plural(result.pays, 'coin')}.`);
+        }
+        render();
+        if (result && find('contracts').closest('dialog').open) find(state.outbreak ? 'contracts-help-name' : 'contracts-help-none-title').focus({ preventScroll: true });
+    }
+
+    /** A job: a delivery note with what it is, what there is of it, what it pays and Deliver, or two ways to pay for fences. key: "job", which outbreak it is, its number and what it asks for. */
+    function makeJob(key) {
+        const [, , n, id] = key.split(':');
+        const isFence = isFenceJob({ id });
+        const card = make('div', '', 'farm-order farm-job');
+        const head = make('div', '', 'farm-order-head');
+        head.append(icon(isFence ? 'vineFence' : id), make('h3', '', 'farm-job-name'), make('p', '', 'farm-job-have'));
+        const stub = make('div', '', 'farm-order-stub');
+        const buttons = make('div', '', 'farm-job-buttons');
+        for (const pay of isFence ? ['fibre', 'coins'] : ['']) {
+            const button = make('button', '', 'casino-btn');
+            button.type = 'button';
+            button.dataset.pay = pay;
+            button.addEventListener('click', () => deliver(Number(n), pay));
+            buttons.append(button);
+        }
+        stub.append(make('p', '', 'farm-order-pays'), make('p', '', 'farm-order-terms'), buttons);
+        card.append(head, stub);
+        return card;
+    }
+
+    function writeJob(card, job) {
+        const { id, count, pays, done } = job;
+        const isFence = isFenceJob(job);
+        const has = isFence ? 0 : inStore(id);
+        const what = isFence ? plural(count, 'fence') : `${number(count)} ${wareName(id).toLowerCase()}`;
+        putIn(card, 'farm-job-name', isFence ? `Build ${what}` : what);
+        putIn(card, 'farm-job-have', done ? 'Done, thank you!' : isFence ? 'You only pay for them' : `You have ${number(has)}`);
+        putIn(card, 'farm-order-pays', plural(pays, 'coin'));
+        putIn(card, 'farm-order-terms', done ? 'paid' : 'paid at once');
+        card.classList.toggle('is-done', done);
+        for (const button of card.querySelectorAll('button')) {
+            const { pay } = button.dataset;
+            const cost = pay === 'fibre' ? `${number(CONFIG.vineFenceFibre * count)} fibre` : plural(CONFIG.vineFenceCost * count, 'coin');
+            const words = isFence ? `For ${cost}` : 'Deliver';
+            if (button.textContent !== words) button.textContent = words;
+            const label = isFence ? `Build ${what} for ${cost}` : `Deliver ${what}`;
+            if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+            button.hidden = done;
+            button.disabled = isFence ? !canPayFences(count, pay) : has < count;
+            button.classList.toggle('casino-btn-primary', !button.disabled);
+        }
+    }
+
+    /** Tells when a farm needs help and when it's too late, and keeps the button by the Market and the tab up to date. */
+    function watchOutbreak(now) {
+        const { outbreak, outbreakAt, outbreaks: { made, whole } } = state;
+        const at = outbreak ? roundTime(outbreak.until, now) : null;
+        const left = at === null ? 'Waiting for you' : `${duration(Math.max(0, at - now))} left`;
+        if (outbreak && made !== outbreakBefore.made) toast(`${CONFIG.farms[outbreak.farm].name} has an outbreak! They need help in the next ${plural(outbreak.until - state.rounds, 'minute')}: look under Contracts.`);
+        if (!outbreak && outbreakBefore.farm !== null && whole === outbreakBefore.whole) say(`${CONFIG.farms[outbreakBefore.farm].name} got help from somebody else.`);
+        outbreakBefore = { made, farm: outbreak?.farm ?? null, whole };
+        const urgent = find('contracts-urgent');
+        urgent.hidden = !outbreak;
+        put('contracts-urgent', outbreak ? CONFIG.farms[outbreak.farm].name : '');
+        root.querySelector('[data-farm-contracts-tab="help"]').hidden = outbreakAt === 0 && !outbreak;
+        return left;
+    }
+
+    function writeOutbreak(left, now) {
+        const { outbreak, outbreaks: { made } } = state;
+        lookedAt = made;
+        find('contracts-help-head').hidden = !outbreak;
+        find('contracts-help-none').hidden = outbreak !== null;
+        find('contracts-jobs').hidden = !outbreak;
+        fillList(find('contracts-jobs'), (outbreak?.jobs ?? []).map(({ id }, n) => `job:${made}:${n}:${id}`), makeJob, (card, key) => writeJob(card, outbreak.jobs[Number(key.split(':')[2])]));
+        if (!outbreak) return;
+        const { name, icon: picture } = CONFIG.farms[outbreak.farm];
+        const box = find('contracts-help-icon');
+        if (box.dataset.shows !== picture) {
+            box.dataset.shows = picture;
+            box.replaceChildren(icon(picture));
+        }
+        put('contracts-help-name', `${name} has an outbreak!`);
+        const done = outbreak.jobs.filter((job) => job.done).length;
+        put('contracts-help-bonus', `${number(done)} of ${number(outbreak.jobs.length)} done. All of them pays ${plural(outbreak.bonus, 'coin')} more`);
+        put('contracts-help-left', left);
+        const at = roundTime(outbreak.until, now);
+        const rounds = at === null ? outbreak.until - state.rounds : (at - now) / CONFIG.marketMs;
+        find('contracts-help-time').style.width = `${Math.min(100, Math.max(0, rounds / CONFIG.outbreakRounds * 100))}%`;
+    }
+
     function renderContracts() {
         const hasTruck = R.has(state, 'truck') > 0;
         find('contracts-open').hidden = !hasTruck;
@@ -2778,6 +2884,7 @@
         if (contractedBefore && missed > contractedBefore.missed) toast(`Your contract ran out, and what you got upfront was paid back.${ranOut(lastContract?.factory)}`);
         contractedBefore = { done, missed };
         lastContract = state.contract ?? lastContract;
+        const helpLeft = hasTruck ? watchOutbreak(clock()) : '';
         if (!find('contracts').closest('dialog').open || !hasTruck) return;
         const now = clock();
         const { offers, contract } = state;
@@ -2787,6 +2894,12 @@
         put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}`);
         find('contracts-pantry-row').hidden = !R.hasMachine(state);
         put('contracts-pantry', `${number(R.goodsCount(state))} / ${number(R.pantryCap(state))}`);
+        if (contractsTab === 'help') {
+            const { outbreaks: { jobs, whole, got: paid } } = state;
+            put('contracts-done', `${plural(jobs, 'emergency job')} done for ${plural(paid, 'coin')}, and ${plural(whole, 'outbreak')} stopped`);
+            writeOutbreak(helpLeft, now);
+            return;
+        }
         if (contractsTab === 'reputation') {
             fillList(find('contracts-reputation'), CONFIG.factories.map((factory, n) => `reputation:${n}`), makeStanding,
                 (card, key) => writeStanding(card, Number(key.split(':')[1])));
@@ -4686,6 +4799,7 @@
         ] : [];
         const contracted = state.contracted;
         const contracts = R.has(state, 'truck') ? [
+            ...(state.outbreaks.made ? [['Emergency jobs done', `${number(state.outbreaks.jobs)} for ${plural(state.outbreaks.got, 'coin')}`], ['Outbreaks stopped', `${number(state.outbreaks.whole)} of ${number(state.outbreaks.made)}`]] : []),
             ['Contracts done', `${number(contracted.done)} for ${plural(contracted.got, 'coin')}`], ...(R.hasMachine(state) ? [['Of those for goods', number(contracted.goods)]] : []), ['Contracts missed', number(contracted.missed)], ['Contracts broken', `${number(contracted.broken)} for ${plural(contracted.fines, 'coin')} in fines`],
         ] : [];
         const owned = state.owned.length ? [
@@ -4709,6 +4823,7 @@
     /** Opens that popup. tab: which of the Shop's to show, or the one the tips sent them there for, or else the one it had open. */
     function openPopup(name, tab = step.press === 'shop' ? step.tab : undefined) {
         if (name === 'stats') renderStats();
+        if (name === 'contracts' && state.outbreak && lookedAt !== state.outbreaks.made) showContractsTab('help'); // the first time it's there
         if (name === 'shop' && tab) showShopTab(tab);
         if (name === 'goods') {
             showGoodsTab(tab ?? goodsTab);

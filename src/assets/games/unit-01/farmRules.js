@@ -80,6 +80,9 @@
 //   (its own for a root, the top left one for the heart's four), from: the tile it grows from, or -1, hits and needs: how many
 //   it has taken and how many a root or the heart takes, shut: until when that can't be hit, spray: how many more hits it opens again sooner after, again: whether that root came back, feeds: whether that vine is the thick stem that feeds an armoured root, at: when it came, under: the tile as it was
 // - berryAt: when the Vine Berries have their next turn, or 0 with none that can spread. berries: how many times they have spread (see "The Vine Berry")
+// - outbreak: what one of the other farms needs help with now, {farm, jobs: [{id, count, pays, done}], bonus, until: the round of the market it's over at}, or null. outbreakAt: the
+//   round the next one comes at, or 0 before the first is on its way. outbreaks: {made, jobs, whole, got}: how many there have been, how many jobs were done, how many times all of
+//   them were, and the coins for it (see "Outbreaks")
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
@@ -145,6 +148,11 @@
     const SALT_WILD_ROOTS = 49;
     const SALT_VINE_FEEDER = 50;
     const SALT_BERRY = 51;
+    const SALT_OUTBREAK = 52;
+    const SALT_OUTBREAK_JOBS = 53;
+    const SALT_OUTBREAK_ASK = 54;
+    const SALT_OUTBREAK_SIZE = 55;
+    const SALT_OUTBREAK_WAIT = 56;
     const SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild (HBHUB_FARM_SURE_WEEDS)
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
@@ -2126,6 +2134,62 @@
             }
         }
 
+        // ----- Outbreaks. The vines have got to the other farms too: from wave outbreakWave of the vines on, and also once the heart has fallen, one of them has an
+        // outbreak now and then and needs help at once. It's s.outbreak (what's in it is at the top of this file): a burst of small jobs for vine things, each delivered
+        // whole with a button (the move "help") and paid well right away, with a bonus when all of them are done. They run beside the normal contract
+        // and have nothing to do with it or its reputation. After outbreakRounds rounds of the market it's over, which costs nothing, and then it's quiet
+        // for outbreakWait rounds. As it's looked at after each round, its time stands still with the market.
+
+        /** What an outbreak can ask for now, as far as the player can make it. Fibre comes from the vines, and from Vine Berries once they're gone. */
+        const outbreakAsks = (s) => Object.keys(CONFIG.outbreakAsks).filter((id) => isLoose(id) || (isGood(id) ? canMake(s, id) : isReached(s, id)));
+
+        /** What one of the things an outbreak asks for is worth: what it sells for, or what a fence costs to build. */
+        const outbreakWorth = (id) => (isLoose(id) ? CONFIG.loose[id].sells : isGood(id) ? GOODS[id].sells : CONFIG.vineFenceCost);
+
+        /** One of the other farms has an outbreak: one the player hasn't bought, unless they have them all. Each job is for something else until everything has been asked for. */
+        function newOutbreak(s) {
+            const made = s.outbreaks.made++;
+            const all = CONFIG.farms.flatMap(({ isCalm }, n) => (isCalm ? [] : [n]));
+            const others = all.filter((n) => !isFarmOwned(s, n));
+            const farms = others.length ? others : all;
+            const [fewest, most] = CONFIG.outbreakJobs;
+            const count = fewest + roll(s.seed, made, SALT_OUTBREAK_JOBS, most - fewest + 1);
+            const jobs = [];
+            let left = [];
+            for (let k = 0; k < count; k++) {
+                const luck = made * most + k;
+                if (left.length === 0) left = outbreakAsks(s);
+                const [id] = left.splice(roll(s.seed, luck, SALT_OUTBREAK_ASK, left.length), 1);
+                const [small, big, times] = CONFIG.outbreakAsks[id];
+                const many = (small + roll(s.seed, luck, SALT_OUTBREAK_SIZE, big - small + 1)) * times;
+                jobs.push({ id, count: many, pays: Math.floor(many * outbreakWorth(id) * CONFIG.outbreakPay / 1000), done: false });
+            }
+            s.outbreak = {
+                farm: farms[roll(s.seed, made, SALT_OUTBREAK, farms.length)],
+                jobs,
+                bonus: Math.floor(jobs.reduce((sum, { pays }) => sum + pays, 0) * CONFIG.outbreakBonus / 1000),
+                until: s.rounds + CONFIG.outbreakRounds,
+            };
+        }
+
+        /** The outbreak is over, with all of its jobs done or not: it's quiet for a good while from now. */
+        function outbreakOver(s) {
+            const [least, most] = CONFIG.outbreakWait;
+            s.outbreak = null;
+            s.outbreakAt = s.rounds + least + roll(s.seed, s.outbreaks.made, SALT_OUTBREAK_WAIT, most - least + 1);
+        }
+
+        /** After a round of the market: an outbreak that ran out is over, which costs nothing, or the next one comes when it's time for it. */
+        function outbreakRound(s) {
+            if (s.outbreak) {
+                if (s.outbreak.until <= s.rounds) outbreakOver(s);
+                return;
+            }
+            if (s.vines.wave < CONFIG.outbreakWave || !has(s, 'truck')) return;
+            if (s.outbreakAt === 0) s.outbreakAt = s.rounds + CONFIG.outbreakFirst;
+            else if (s.outbreakAt <= s.rounds) newOutbreak(s);
+        }
+
         /** How many of the crop or good the contract still needs. */
         const contractNeeds = (s, crop) => (s.contract && isKey(s.contract.wants, crop) ? s.contract.wants[crop] - s.contract.got[crop] : 0);
 
@@ -3140,6 +3204,36 @@
                 return { coins: -fine };
             },
 
+            // ["help", n, "fibre"]: deliver job n of the outbreak, all of it at once. The fences are paid for with what they cost to build: coins, or fibre
+            // when the move says so. The last job also pays the bonus, and then it's over
+            help(s, n, pay = null) {
+                if (!s.outbreak) return no('noOutbreak');
+                const job = Number.isInteger(n) ? s.outbreak.jobs[n] : undefined;
+                if (!job || ![null, 'fibre'].includes(pay)) return no('unknown');
+                if (job.done) return no('isDelivered');
+                const { id, count } = job;
+                let paid = {};
+                if (isGood(id) || isLoose(id)) {
+                    if ((keptIn(s, id)[id] ?? 0) < count) return no('tooFew');
+                    takeOut(s, id, count);
+                } else {
+                    paid = payFence(s, pay === 'fibre', count);
+                    if (paid.no) return paid;
+                }
+                const { farm, jobs, bonus } = s.outbreak;
+                job.done = true;
+                s.outbreaks.jobs++;
+                const isWhole = jobs.every(({ done }) => done);
+                if (isWhole) {
+                    s.outbreaks.whole++;
+                    outbreakOver(s);
+                }
+                const pays = job.pays + (isWhole ? bonus : 0);
+                earn(s, pays);
+                s.outbreaks.got += pays;
+                return { farm, pays, isWhole, cost: -(paid.coins ?? 0) };
+            },
+
             // ["b", id]: buy the next one of it in the shop: More Land, or something to put down, once that's unlocked. A
             // sprinkler or scarecrow goes in the barn until it's put down
             b(s, id) {
@@ -3209,6 +3303,7 @@
                 vines: { plant: null, wave: 0, next: 0, on: [], back: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0 },
                 berryAt: 0, berries: 0,
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
+                outbreak: null, outbreakAt: 0, outbreaks: { made: 0, jobs: 0, whole: 0, got: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
             };
@@ -3263,6 +3358,7 @@
                 } else if (roundAt === at) {
                     marketRound(s);
                     contractRound(s);
+                    outbreakRound(s);
                     trade(s);
                 } else if (weatherAt === at) {
                     weatherTurn(s);
@@ -3285,7 +3381,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -3351,7 +3447,7 @@
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
-            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, creepsTo, creepsAt, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, isTraded, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
+            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, creepsTo, creepsAt, outbreakWorth, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, isTraded, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
             vinesMost, vineHeads, vineTrick, vineGene, vineSpeed, stemHits, isStem, isTangled, isArmoured, cantStrike, vineCount, hasVineSticker,

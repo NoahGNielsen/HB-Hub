@@ -5208,6 +5208,55 @@ button.farm-bay:hover {
   text-align: center;
 }
 
+/* An emergency on another farm: its head is a warning, and what's delivered is stamped */
+.farm-tile-urgent {
+  color: #ffb27d;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.farm-help {
+  margin-bottom: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 230px);
+  border-left: 8px solid var(--accent);
+}
+
+.farm-job .farm-order-head {
+  flex: 1;
+}
+
+.farm-job-buttons {
+  display: grid;
+  grid-area: 1 / 2 / 3 / 3;
+  gap: 6px;
+}
+
+.farm-order-stub .farm-job-buttons .casino-btn {
+  grid-area: auto;
+}
+
+.farm-job.is-done {
+  position: relative;
+}
+
+.farm-job.is-done :is(.farm-order-head, .farm-order-stub) {
+  opacity: 0.72;
+}
+
+.farm-job.is-done::after {
+  content: "Delivered";
+  padding: 2px 10px;
+  position: absolute;
+  right: 14px;
+  bottom: 18px;
+  border: 3px solid var(--farm-good);
+  border-radius: 6px;
+  color: var(--farm-good);
+  font-weight: 800;
+  text-transform: uppercase;
+  rotate: -7deg;
+}
+
 /* The truck: a wooden bed with a part for each thing on it, and the cab. It's right over the road, so what else there is goes over it */
 .farm-lorry {
   --cab: 150px;
