@@ -722,7 +722,7 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 const HBHUB_FARM_OWNER = ['name' => 'Niels'];
 const HBHUB_FARM_STORY = [
     'hello' => ['chapter' => 1, 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['happy', 'Oh, you\'re here! You must be Unit 01. I\'m Niels, and this is my farm.'],
+        ['happy', 'Oh, you\'re here! You must be the new farm android, the very first prototype. I\'m Niels, and this is my farm.'],
         ['sad', 'It used to be a lot bigger. But after 41 years my back can\'t take the work any more, so I had to sell most of the land.'],
         ['happy', 'This little field and the barn are all that\'s left. That\'s why I bought you: I\'d like to see the farm grow again.'],
         ['happy', 'You\'ll do the work, and I\'ll show you how. We\'ll take it one thing at a time.'],
