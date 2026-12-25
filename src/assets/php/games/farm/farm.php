@@ -596,7 +596,8 @@ const HBHUB_FARM_OUTBREAK_BONUS = 500;
 // chapter's tasks have to be done before the player can start the next one, and each chapter opens more of the tree below.
 // A save has the number of the chapter it's in, from 1, so a new one goes at the end: whoever had done all of them is in it
 // right away. name and text: what the page calls it and says about it, which is where a story can go later (text can be
-// as long as it needs to be). tasks: each has a text, how many it takes (count) and what's counted (what, see
+// as long as it needs to be). teaser: what the list of chapters says until the player is in it, for a text that would give away
+// how the chapter before it ends (without one, the list shows the text). tasks: each has a text, how many it takes (count) and what's counted (what, see
 // hbHubFarmTaskCount()): picked is how many of the crop id have been harvested, by hand or by drones, and bought how many
 // of id from the shop the player has. The rest is of everything: caught (golden crops), drones (bought), jobs (that drones have
 // done), contracts (done), traded (crops the Auto Trader sold), research (gene levels), strains (made), farms (bought), dishes (cooked) and
@@ -657,7 +658,7 @@ const HBHUB_FARM_CHAPTERS = [
         ['text' => 'Pull out roots', 'what' => 'roots', 'count' => 17],
         ['text' => 'Bring down the heart', 'what' => 'heart', 'count' => 1],
     ]],
-    ['name' => 'Under glass', 'plant' => 'strawberry', 'text' => 'Since the night the heart fell, there has been a light on at the farm next door. It comes from a house made of glass, and it is summer in there all night long. So that is what all the writing was for. You can build one too.', 'reward' => 1000000, 'tasks' => [
+    ['name' => 'Under glass', 'plant' => 'strawberry', 'text' => 'Since the night the heart fell, there has been a light on at the farm next door. It comes from a house made of glass, and it is summer in there all night long. So that is what all the writing was for. You can build one too.', 'teaser' => 'It is always summer in a house made of glass. Soon you can build one too.', 'reward' => 1000000, 'tasks' => [
         ['text' => 'Build a greenhouse', 'what' => 'bought', 'id' => 'greenhouse', 'count' => 1],
         ['text' => 'Harvest strawberries', 'what' => 'picked', 'id' => 'strawberry', 'count' => 400],
         ['text' => 'Make power (kWh)', 'what' => 'power', 'count' => 40],

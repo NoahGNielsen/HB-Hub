@@ -3196,7 +3196,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   padding: 0 24px 24px;
 }
 
-/* All the chapters, one layer under the other, with the living root as far down as the player is. The finished ones have their text too */
+/* All the chapters, one layer under the other, with the living root as far down as the player is */
 .farm-chapters {
   margin: 0;
   padding: 0;

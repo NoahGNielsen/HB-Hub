@@ -4652,7 +4652,7 @@
     // Its popup is the ground under the farm, with a layer of soil for each chapter, and turf on top where a plant for each chapter
     // grows (the crop it's about): the finished ones' are full-grown, and the one the player is in grows with its tasks. It has two tabs.
     // Chapter: the one the player is in on a wooden sign, with its text and the button that starts the next one, its tasks as seed packets
-    // under it, and then all the layers with what the chapters are called, where the texts of the finished ones can be read again.
+    // under it, and then all the layers with what the chapters are called and their texts.
     // Unlock: the tree, with a part for each chapter, which opens at the one that's chosen in it. Each thing is a button (data-thing)
     // that only chooses it: what it does, a small description, what it costs and the button that unlocks it are at the bottom all the time. What's locked is
     // stuck in a rock. The roots from each thing to the ones it opens are drawn behind them (drawRoots()), but not on a small screen, where the things in a chapter are
@@ -4987,10 +4987,11 @@
             row.append(root, knot, make('span', '', 'farm-chapter-title'), make('span', '', 'farm-tree-state'), make('span', '', 'farm-chapter-story'));
             return row;
         }, (row, key) => {
-            const { name, text } = CHAPTERS[key - 1];
+            const { name, text, teaser } = CHAPTERS[key - 1];
             markChapter(row, Number(key));
-            // The one they're in has its text over the list, and the rest is a surprise
-            write(row, { 'farm-chapter-title': `Chapter ${key}: ${name}`, 'farm-tree-state': stateOf(Number(key)), 'farm-chapter-story': key < state.chapter ? `${text}${Number(key) === CONFIG.vineChapter && state.vines.plant ? ` ${storyText(CONFIG.vineStory.at(-1))}` : ''}` : '' });
+            // One that's still to come has its teaser instead, when its text gives away how the one before it ends
+            const story = key > state.chapter ? teaser ?? text : text;
+            write(row, { 'farm-chapter-title': `Chapter ${key}: ${name}`, 'farm-tree-state': stateOf(Number(key)), 'farm-chapter-story': key < state.chapter && Number(key) === CONFIG.vineChapter && state.vines.plant ? `${story} ${storyText(CONFIG.vineStory.at(-1))}` : story });
         });
 
         if (!tree.clientWidth) return; // the other tab is open
