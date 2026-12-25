@@ -4754,8 +4754,10 @@
     }
 
     function unlock(id) {
+        const isNew = !R.isReached(state, id); // and not an upgrade's next level
         if (act('unlock', id)) {
             message.until = 0;
+            if (isNew) remarkOn(id);
             if (['paintShop', FENCE, SPRAY, HOUSE, 'panel', 'turbine'].includes(id) && openTip(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
@@ -5333,7 +5335,7 @@
     // has him by the field through the first lessons, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
     // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. It's also what gives someone new their tools, and lets
     // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js), so with him turned off that happens without a word. Under Progress the player can ask him about
-    // the task they're on, which has his answer (help). He can be turned off under Settings: what he would have said meanwhile isn't said later
+    // the task they're on, which has his answer (help). He also has a comment on everything they get there (says in the tree), which isn't in the save. He can be turned off under Settings: what he would have said meanwhile isn't said later
 
     const STORY = CONFIG.story;
     const talkBox = find('talk');
@@ -5344,7 +5346,8 @@
     const LOOKS_MS = 250; // how often there's a look at whether there's something to say
     const FACE_MS = 70; // and how often his face is drawn while he talks
 
-    let talk = null; // what he's saying or on his way to say: {id: in STORY, or null for an answer, lines: [[mood, text], ...], n: the line, from: when he set off or the line began, isTyped, faceAt}
+    let talk = null; // what he's saying or on his way to say: {id: in STORY, or null for an answer or a comment, lines: [[mood, text], ...], n: the line, from: when he set off or the line began, isTyped, faceAt}
+    let remarks = []; // his comments on what the player has just got under Progress, as lines, until the popup is closed and he can say them
     let quietAt = 0; // when the last one was over
     let lookedForTalk = 0;
 
@@ -5390,6 +5393,12 @@
     function startTalk(id, lines) {
         talk = { id, lines, n: -1, from: performance.now(), isTyped: false, faceAt: 0 };
         scene.ownerComes(id === 'hello' || id === 'late');
+    }
+
+    /** He has something to say about that thing in the tree, which the player just got. Not when the story has a talk about it, as that comes now anyway. */
+    function remarkOn(id) {
+        const hasTalk = Object.keys(STORY).some((talkId) => STORY[talkId].when?.what === 'opened' && STORY[talkId].when.id === id && !hasTold(talkId));
+        if (settings.story && !hasTalk) remarks.push(TREE[id].says);
     }
 
     const spoken = (text) => text.replaceAll('{strain}', state.strains.length ? seedName(state.strains.at(-1).id) : 'This one');
@@ -5469,6 +5478,7 @@
         const id = nextTalk();
         if (id && !settings.story) act('told', id);
         else if (id && !isBusy) startTalk(id, STORY[id].lines);
+        else if (remarks.length && !isBusy) startTalk(null, remarks.splice(0)); // all of them in one talk, when they got more than one thing
         else if (isStaying()) scene.ownerComes();
         else if (now - quietAt > GOES_MS) scene.ownerLeaves();
     }
@@ -5895,7 +5905,10 @@
             settings[name] = box.checked;
             if (name === 'tips' && box.checked) settings.seen = settings.seen.filter((what) => what.startsWith('vines')); // turned on again: all of them, from the start. The story isn't told twice
             saveSettings();
-            if (name === 'story' && !box.checked && talk) endTalk();
+            if (name === 'story' && !box.checked) {
+                remarks = [];
+                if (talk) endTalk();
+            }
             if (isPlaying) render();
         });
     }
