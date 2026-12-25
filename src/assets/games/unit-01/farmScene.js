@@ -50,7 +50,7 @@
 //
 // Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
 // or a drought's haze, on the screen and not in the world, so it's the same at every zoom (see "The weather"). While the sun
-// is down (R.sunTimes()) it's dark, with light around the android, the buildings and the drones (see "Day and night").
+// is down (R.sunTimes()) it's dark, with light around the android and the buildings, but not the drones (see "Day and night").
 //
 // The world is in its own pixels: a tile is a diamond TILE_W wide and TILE_H high, and tile 0 is at 0, 0 with the columns
 // going down to the right and the rows down to the left. The camera is the world point in the middle and how many CSS
@@ -5098,7 +5098,6 @@
                 const [x, y] = placeOf(r);
                 lamps.push([x, y + (isHeart ? -70 : -25), isHeart ? 260 : 95, 0.75]);
             }
-            for (const one of fleet.slice(0, s.drones.length)) if (!one.inside) lamps.push([one.x, one.y - (one.landed ? 12 : DRONE_LIFT / 2), 60, 0.55]);
             return lamps.filter(([x, y, far]) => x + far > sight[0] && x - far < sight[2] && y + far > sight[1] && y - far < sight[3]);
         }
 
