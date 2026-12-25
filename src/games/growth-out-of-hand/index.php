@@ -102,7 +102,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <section class="farm-vines" aria-label="The vines" data-farm-vines hidden>
                     <?= hbHubFarmIcon('vineRoot') ?>
                     <div class="farm-vines-main">
-                        <p class="farm-vines-name" data-farm-vines-name></p>
+                        <p class="farm-vines-name"><span data-farm-vines-name></span><span class="farm-vines-fibre" title="Vine fibre from what you cut. Sell it or make rope under Goods, or pay for fences with it" data-farm-vines-fibre hidden><?= hbHubFarmIcon('fibre') ?><span data-farm-vines-fibre-count></span><span class="games-visually-hidden"> vine fibre</span></span></p>
                         <p class="farm-vines-text" data-farm-vines-text></p>
                         <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-vines-fill></div></div>
                     </div>

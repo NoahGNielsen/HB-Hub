@@ -243,6 +243,9 @@
 }
 
 .farm-vines .farm-vines-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   font-weight: 800;
 }
 
@@ -250,6 +253,18 @@
   font-size: 0.75rem;
   font-weight: 600;
   opacity: 0.85;
+}
+
+.farm-vines-fibre:not([hidden]) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.farm-vines-fibre .farm-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .farm-vines .farm-bar {

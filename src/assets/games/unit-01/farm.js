@@ -53,6 +53,7 @@
     const MACHINES = CONFIG.machines; // the mill, the press and the kitchen, which are upgrades in the shop
     const PLACED = CONFIG.placed; // what's bought in the shop and put down on a tile with the Build tool, where the one chosen is the tool then
     const FENCE = 'fence'; // the vine fence of chapter 9, which is under Build too, but is paid for when it's put down (see "The vines")
+    const SPRAY = 'weedkiller'; // and what's sprayed on a root, which comes from the pantry
     const R = hbHubFarmRules(CONFIG);
     const find = (name) => root.querySelector(`[data-farm-${name}]`);
     const canvas = find('canvas');
@@ -145,7 +146,7 @@
 
     /** {crop, genes (null for a plain one), price} of that seed, or null when it's gone or not open. */
     const seedOf = (id) => R.seedOf(state, id);
-    const wareName = (id) => (CROPS[id] ?? GOODS[id]).name; // a crop's or a good's, as contracts can ask for both
+    const wareName = (id) => (CROPS[id] ?? GOODS[id] ?? CONFIG.loose[id]).name; // a crop's, a good's or the fibre's, as contracts and recipes can ask for all of them
 
     const strainIds = () => state.strains.map(({ id }) => id);
 
@@ -217,6 +218,10 @@
         inVines: 'Vines are holding on to it. Cut them first.',
         cantFence: 'There is a fence here already.',
         fencesFull: `You can have ${CONFIG.vineFences} fences at a time.`,
+        noFibre: 'You don\'t have enough vine fibre for that any more.',
+        noRoot: 'Weedkiller only works on a root or on the heart. Cut the vines instead.',
+        noWeedkiller: 'You have no Weedkiller left. Make more in the Kitchen.',
+        isSprayed: 'That one is soaked already. Hit it when it opens.',
         isRare: 'That gene is somewhere in the vines. Bring down their heart first.',
     };
 
@@ -350,6 +355,10 @@
 
     const vineOn = (tile) => state.tiles[tile].vine ?? null;
     const canFence = () => R.isReached(state, FENCE) && state.vines.plant !== null && state.vines.won === 0;
+    const canSpray = () => (state.goods[SPRAY] ?? 0) > 0 && state.vines.plant !== null && state.vines.won === 0;
+    /** What a fence is paid for with now: fibre when there's enough of it, as that's the cheap way, or coins. */
+    const payFor = () => (state.loose.fibre >= CONFIG.vineFenceFibre ? 'fibre' : 'coins');
+    const fenceCosts = () => (payFor() === 'fibre' ? `${number(CONFIG.vineFenceFibre)} vine fibre` : plural(CONFIG.vineFenceCost, 'coin'));
     const fenceOn = (tile) => state.vines.fences.find((one) => one.tile === tile) ?? null;
 
     /** Why the root or the heart on that tile can't be hit now, and what to do about it, or '' when it can. */
@@ -375,16 +384,28 @@
             return;
         }
         const { hits, needs } = vineOn(vine.root ?? tile) ?? vine;
+        const { fibre } = state.loose;
         const result = act('cut', tile);
         if (!result) return;
         message.until = 0; // it may still say why the last hit did nothing
         scene.work(isHead ? 'shovel' : R.has(state, 'shears') ? 'shears' : 'weeder');
         for (const n of new Set([...result.tiles, ...result.free])) scene.burst(n, 'vine', crop);
         if (isHead && !result.free.length) scene.float(tile, plural(needs - hits - 1, 'hit') + ' left');
-        else if (result.free.length > 1 && !isHead) scene.float(tile, `${result.free.length} tiles free`);
+        else if (state.loose.fibre > fibre) scene.float(tile, `+${number(state.loose.fibre - fibre)} fibre`);
         else if (!result.free.length && !isHead) scene.float(tile, 'A thick stem');
         if (result.free.length && vine.kind === 'root') say(`You pulled out the root, and everything that grew from it let go. ${rootsLeft() || 'That was the last one for now.'}`);
         if (result.free.length && vine.kind === 'heart') scene.lookAt(vine.root); // nobody should miss this
+    }
+
+    /** Sprays Weedkiller on the root or the heart on that tile. */
+    function spray(tile) {
+        const result = act('spray', tile);
+        if (!result) return;
+        scene.work('can');
+        for (const n of result.kind === 'heart' ? R.under(state, result.root, 'giantSprinkler') : [tile]) scene.burst(n, 'water');
+        const left = state.goods[SPRAY];
+        say(`Soaked! It opens again sooner after your next ${CONFIG.vineSpray} hits.${left ? '' : ' That was your last Weedkiller.'}`);
+        if (!left) tool = 'hand';
     }
 
     /** "2 roots left", or '' without any. */
@@ -402,8 +423,8 @@
             const left = R.isStem(state, tile) ? CONFIG.vineStem - hits : 1;
             return `A vine of the ${plantCalled()}.${left > 1 ? ` It's a thick stem: ${plural(left, 'more cut')}, and everything that grew from it withers.` : ' One cut takes it.'}${below}`;
         }
-        const { hits: done, needs } = vineOn(r);
-        return `${kind === 'heart' ? `The heart of the ${plantCalled()}` : `A root of the ${plantCalled()}`}: ${plural(needs - done, 'more hit')}. ${whyShut(tile) || 'It is open. Hit it!'}${below}`;
+        const { hits: done, needs, spray: soaked } = vineOn(r);
+        return `${kind === 'heart' ? `The heart of the ${plantCalled()}` : `A root of the ${plantCalled()}`}: ${plural(needs - done, 'more hit')}. ${whyShut(tile) || 'It is open. Hit it!'}${soaked ? ` The Weedkiller works for ${plural(soaked, 'more hit')}.` : ''}${below}`;
     }
 
     /** What the Omni-tool does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
@@ -531,13 +552,18 @@
         }
         if (TOO_FAR.includes(message.text)) message.until = 0;
         scene.face(tile);
-        if (isVine) {
+        if (isVine && withTool === SPRAY && vineOn(tile).kind !== 'vine') {
+            spray(tile);
+        } else if (isVine) {
             cut(tile);
+        } else if (withTool === SPRAY) {
+            say(REFUSED.noRoot);
         } else if (withTool === FENCE) {
-            if (act('fence', tile)) {
+            const pay = payFor();
+            if (act('fence', tile, ...(pay === 'fibre' ? [pay] : []))) {
                 scene.work('hoe');
                 scene.burst(tile, 'soil');
-                scene.float(tile, `−${number(CONFIG.vineFenceCost)}`);
+                scene.float(tile, pay === 'fibre' ? `−${number(CONFIG.vineFenceFibre)} fibre` : `−${number(CONFIG.vineFenceCost)}`);
             }
         } else if (isGolden && withTool !== 'shovel') {
             scene.work('hand');
@@ -836,7 +862,7 @@
         const isTaken = R.isTaken(state.tiles[tile]);
         if (hasPest(tile)) return true; // every tool shoos it, see use()
         if (vineOn(tile)) return vineOn(tile).kind === 'vine' || !whyShut(tile); // and cuts these
-        if (tool === FENCE) return false; // so a walk with Space held down doesn't cost a fence for each step
+        if (tool === FENCE || tool === SPRAY) return false; // so a walk with Space held down doesn't cost a fence for each step
         if (state.golden?.tile === tile && tool !== 'shovel') return true; // every other tool harvests it
         if (tool === 'can') return tilled;
         if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
@@ -1030,13 +1056,15 @@
     }
 
     // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as cards that choose
-    // which one to put down (5 on the keyboard goes through them). While there are vines it has the fence too, with what one costs
+    // which one to put down (5 on the keyboard goes through them). While there are vines it has the fence too, with what one costs,
+    // and the Weedkiller from the pantry, which goes on a root
 
-    const buildsLeft = () => [...PLACED.filter((id) => R.spare(state, id) > 0), ...(canFence() ? [FENCE] : [])];
-    const isBuild = (id) => id === FENCE || PLACED.includes(id);
+    const buildsLeft = () => [...PLACED.filter((id) => R.spare(state, id) > 0), ...(canFence() ? [FENCE] : []), ...(canSpray() ? [SPRAY] : [])];
+    const isBuild = (id) => id === FENCE || id === SPRAY || PLACED.includes(id);
+    const buildCount = (id) => (id === FENCE ? 0 : id === SPRAY ? state.goods[SPRAY] : R.spare(state, id));
 
     /** {name, text, icon} of something to build. */
-    const aboutBuild = (id) => (id === FENCE ? TREE[id] : { ...SHOP[id], icon: id });
+    const aboutBuild = (id) => (id === FENCE ? TREE[id] : id === SPRAY ? { name: GOODS[id].name, text: 'Tap a root or the heart with it, and it opens again sooner after a hit', icon: id } : { ...SHOP[id], icon: id });
 
     /** Takes the first one, or the one after when there's already one in the hand. With none, it says where to get them, as the row does. */
     function nextBuild() {
@@ -1051,11 +1079,11 @@
 
     /** Its button, with what's in the hand (only "Giant" for the giant sprinkler, so it fits) or how many there are to put down in all, and the cards in its row. */
     function renderBuild() {
-        if (tool === FENCE && !canFence()) tool = 'hand'; // the vines are gone
+        if ((tool === FENCE && !canFence()) || (tool === SPRAY && !canSpray())) tool = 'hand'; // the vines are gone
         const left = buildsLeft();
         const isBuilding = isBuild(tool);
         setPicture(buildButton, isBuilding ? aboutBuild(tool).icon : 'build');
-        const count = (isBuilding ? [tool] : left).reduce((sum, id) => sum + (id === FENCE ? 0 : R.spare(state, id)), 0);
+        const count = (isBuilding ? [tool] : left).reduce((sum, id) => sum + buildCount(id), 0);
         put('building', `${tool === 'giantSprinkler' ? 'Giant' : isBuilding ? aboutBuild(tool).name : 'Build'}${count ? ` (${number(count)})` : ''}`);
         buildButton.classList.toggle('is-used', isBuilding);
         find('build-empty').hidden = left.length > 0;
@@ -1065,7 +1093,7 @@
             const { name, text } = aboutBuild(id);
             button.title = `${text} (5)`;
             button.setAttribute('aria-pressed', String(tool === id));
-            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': id === FENCE ? plural(CONFIG.vineFenceCost, 'coin') : `${number(R.spare(state, id))} left` });
+            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': id === FENCE ? (payFor() === 'fibre' ? `${number(CONFIG.vineFenceFibre)} fibre` : plural(CONFIG.vineFenceCost, 'coin')) : `${number(buildCount(id))} left` });
         });
     }
 
@@ -2934,9 +2962,9 @@
 
     /** What a batch of the good's crops and goods would sell for now without making anything of them. */
     const rawWorth = (id, now) => Object.entries(GOODS[id].needs).reduce((sum, [need, count]) => sum
-        + (R.isGood(need) ? R.goodsValue(state, need, count) : R.saleValue(state, need, count, now)), 0);
+        + (R.isGood(need) ? R.goodsValue(state, need, count) : R.isLoose(need) ? CONFIG.loose[need].sells * count : R.saleValue(state, need, count, now)), 0);
 
-    const inStore = (id) => (R.isGood(id) ? state.goods : state.silo)[id] ?? 0;
+    const inStore = (id) => R.keptIn(state, id)[id] ?? 0;
 
     /** How many batches of it can go in the queue now: as many as there's room and ingredients for. */
     function mostBatches(id) {
@@ -3040,7 +3068,7 @@
             const text = `you have ${number(has)}`;
             if (item.lastElementChild.textContent !== text) item.lastElementChild.textContent = text;
         }
-        const crops = Object.keys(needs).filter((need) => !(R.isGood(need) ? R.canMake(state, need) : R.isUnlocked(state, need)));
+        const crops = Object.keys(needs).filter((need) => !R.isLoose(need) && !(R.isGood(need) ? R.canMake(state, need) : R.isUnlocked(state, need)));
         let why = '';
         if (TREE[id] && !R.isOpen(state, id)) why = howToOpen(id);
         else if (crops.length) why = `Unlock ${LIST.format(crops.map((need) => wareName(need).toLowerCase()))} under Progress first`;
@@ -3095,7 +3123,7 @@
         render();
     }
 
-    /** A good's place on the pantry's shelves: the same as a crop's plate in the Silo, with a button more. */
+    /** A good's place on the pantry's shelves: the same as a crop's plate in the Silo, with a button more. The fibre has one too, but nothing sells that by itself, so there's nothing to keep. */
     function makeShelf(id) {
         const shelf = make('div', '', 'farm-good');
         const about = make('div', '', 'farm-good-about');
@@ -3105,19 +3133,34 @@
             const button = make('button', '', 'casino-btn');
             button.type = 'button';
             button.dataset.kind = kind;
-            button.addEventListener('click', () => sellGoods(id, kind === 'some' ? SELL_SOME : R.forSale(state, id)));
+            button.addEventListener('click', () => sellGoods(id, kind === 'some' ? SELL_SOME : R.isLoose(id) ? state.loose[id] : R.forSale(state, id)));
             buttons.append(button);
         }
-        shelf.append(icon(id), about, makeReserve(id), buttons);
+        shelf.append(icon(id), about, ...(R.isLoose(id) ? [] : [makeReserve(id)]), buttons);
         return shelf;
+    }
+
+    /** The fibre's: it always pays the same, and takes up no room. */
+    function writeLoose(shelf, id) {
+        const { name, sells } = CONFIG.loose[id];
+        const count = state.loose[id];
+        write(shelf, { 'farm-good-name': `${number(count)} ${name}`, 'farm-good-price': `${number(sells)} coins each. Takes up no room here` });
+        const [some, all] = shelf.querySelectorAll('button');
+        some.hidden = count <= SELL_SOME;
+        for (const [button, n] of [[some, SELL_SOME], [all, count]]) {
+            const text = `Sell ${number(n)} for ${number(sells * n)}`;
+            if (button.textContent !== text) button.textContent = text;
+            button.setAttribute('aria-label', `Sell ${number(n)} ${name.toLowerCase()} for ${plural(sells * n, 'coin')}`);
+        }
     }
 
     function renderPantry() {
         const [count, cap] = [R.goodsCount(state), R.pantryCap(state)];
         find('goods-full-pantry').hidden = count < cap;
-        const has = WARES.filter((id) => state.goods[id] > 0);
+        const has = [...Object.keys(CONFIG.loose).filter((id) => state.loose[id] > 0), ...WARES.filter((id) => state.goods[id] > 0)];
         find('goods-empty').hidden = has.length > 0;
         fillList(find('goods-jars'), has, makeShelf, (shelf, id) => {
+            if (R.isLoose(id)) return writeLoose(shelf, id);
             const price = R.goodPrice(state, id);
             const toSell = R.forSale(state, id);
             const each = GOODS[id].sells * price / 1000;
@@ -3754,7 +3797,7 @@
     function unlock(id) {
         if (act('unlock', id)) {
             message.until = 0;
-            if (['paintShop', FENCE].includes(id) && openTip(id)) say(`Unlocked: ${aboutThing(id).name}.`);
+            if (['paintShop', FENCE, SPRAY].includes(id) && openTip(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
             if (['truck', 'lab', ...MACHINES].includes(id)) scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the lab and the machines behind it
@@ -4206,6 +4249,8 @@
             const { name, text, bar } = vineState();
             put('vines-name', name);
             put('vines-text', text);
+            put('vines-fibre-count', number(state.loose.fibre));
+            find('vines-fibre').hidden = state.loose.fibre === 0;
             find('vines-fill').style.width = `${Math.min(1, bar) * 100}%`;
             find('vines-find').hidden = on.length === 0;
             setPicture(find('vines'), wave === STORY_HEART ? 'vineHeart' : 'vineRoot');
@@ -4244,8 +4289,10 @@
             part === STORY_HEART
                 ? ['vineHeart', `The heart can't be hit while another root is up or while vines grow right out of it, and it shuts for ${duration(CONFIG.vineHeartShutMs)} after each hit. It calls new roots when it gets weak.`]
                 : ['vineRoot', `A root can't be hit while vines grow right out of it, and it shuts for ${duration(CONFIG.vineShutMs)} after each hit. When it's out, all of its vines let go.`],
+            ['fibre', `What you cut leaves fibre, and a thick stem leaves ${CONFIG.fibre[1]}. Pay for fences with it, press it into rope or sell it in your pantry under Goods.`],
             ['weedDrone', drones ? 'Your Weeder Drones cut vines by themselves, but leave the roots to you.' : 'A Weeder Drone would cut vines for you, but not the roots.'],
             ...(R.has(state, 'purgeTank') ? [['purge', 'With Purge Powder, your Fertiliser Drones hit the open roots and clear 3×3 tiles, with the crops there. The last hit is yours.']] : []),
+            ...(R.isReached(state, SPRAY) ? [[SPRAY, 'Weedkiller from the Kitchen makes a root open again sooner. It is under Build when you have some.']] : []),
             ['vineFence', `Fences and crops with ${GENES.weeds.name} hold them back.${['fence', 'shears'].every((id) => R.isReached(state, id)) ? '' : ' Fences and Shears are under Progress.'}`],
             ['scarecrow', `What's under the vines is safe, and only stands still. They never take more than a quarter of the farm, and rest ${duration(CONFIG.vineAwayMs)} after your last move.`],
         ];
@@ -4295,7 +4342,8 @@
         kitchen: ['Kitchen: open Goods by the Barn to bake bread from flour and cornmeal. Each recipe says what it earns.', 'openKitchen', 'goods'],
         pantry: ['Your pantry holds more now, so your machines can work longer before they have to wait.', 'make'],
         buyout: ['You can buy the other farms now. Open Farms by the Market to see what each one would pay you.', 'buyout', 'buyout'],
-        fence: [`Vine fence: choose it under Build and put it where the vines are about to go. Each costs ${plural(CONFIG.vineFenceCost, 'coin')} and stops them ${CONFIG.vineFenceHolds} times.`, 'fence', 'build'],
+        fence: [`Vine fence: choose it under Build and put it where the vines are about to go. Each costs ${plural(CONFIG.vineFenceCost, 'coin')} or ${CONFIG.vineFenceFibre} vine fibre and stops them ${CONFIG.vineFenceHolds} times.`, 'fence', 'build'],
+        weedkiller: ['Weedkiller: make it from chili and onion in the Kitchen under Goods. Then it is under Build, for the roots.', 'spray', 'goods'],
         shears: ['Shears: a cut now also takes the vines on the 8 tiles around it.', 'cut'],
         vineBlades: ['Vine Blades: your Weeder Drones cut thick stems at once now.', 'cut'],
     };
@@ -4336,7 +4384,8 @@
         }
         if (tool === 'giantSprinkler') return { text: 'Tap where to put the giant sprinkler. It takes up 2×2 tiles and keeps the ones up to 3 away wet, except in the corners.' };
         if (tool === 'scarecrow') return { text: `Tap the tile to put the scarecrow on. Half as many crows come to the tiles up to ${CONFIG.scarecrowRange} away from it.` };
-        if (tool === FENCE) return { text: `Tap a tile to put a fence around it for ${plural(CONFIG.vineFenceCost, 'coin')}. The vines have to break it down ${CONFIG.vineFenceHolds} times before they get in.` };
+        if (tool === FENCE) return { text: `Tap a tile to put a fence around it for ${fenceCosts()}. The vines have to break it down ${CONFIG.vineFenceHolds} times before they get in.` };
+        if (tool === SPRAY) return { text: `Tap a root or the heart to soak it in Weedkiller. After each of the next ${CONFIG.vineSpray} hits it opens again in half the time.` };
         if (state.sickAt > 0) { // the longer it's left, the more there is to dig up
             const sick = state.tiles.filter((tile) => tile?.sick).length;
             const isPurging = canPurge() && state.fertilisers[CONFIG.purge] > 0;

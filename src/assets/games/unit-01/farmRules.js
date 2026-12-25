@@ -68,6 +68,7 @@
 //   order of its needs. from and doneAt: when it started on the first one and when that's done, or 0 and 0. waits: whether
 //   that one is done but there's no room for it. batches: how many have been put in a queue, which the next one's number is
 //   made from (see "Goods"). reserve: {crop or good: how many the Auto Trader and Sell all leave}. sellGoodsAt: as sellAt, for the goods
+// - loose: {fibre}, what has a counter of its own and takes up no room (CONFIG.loose). fibre is what's left of the vines that were cut
 // - vines: the plant that got out in chapter 9 (see "The vines"): {plant, wave, next, on, fences, luck, cut, pulled, won}.
 //   plant: what it was: {id (the player's strain, or null for the fallback), crop, genes}, or null until it starts. wave: which
 //   wave of roots has come, one more than CONFIG.vineWaves has once the heart has. next: when something happens next, or 0
@@ -75,9 +76,9 @@
 //   the one it grows from. fences: [{tile, left}], how many times each still holds. luck: how many times luck
 //   has decided something. cut and pulled: how many vines and roots are gone. won: when the heart fell, or 0.
 //   A covered tile is another one than the tile under it: a new tile with the plan and `vine`, which no other tile has:
-//   {kind ("vine", "root" or "heart"), root, from, hits, needs, shut, at, under}. root: the tile of the root it belongs to
+//   {kind ("vine", "root" or "heart"), root, from, hits, needs, shut, spray, at, under}. root: the tile of the root it belongs to
 //   (its own for a root, the top left one for the heart's four), from: the tile it grows from, or -1, hits and needs: how many
-//   it has taken and how many a root or the heart takes, shut: until when that can't be hit, at: when it came, under: the tile as it was
+//   it has taken and how many a root or the heart takes, shut: until when that can't be hit, spray: how many more hits it opens again sooner after, at: when it came, under: the tile as it was
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
@@ -627,6 +628,9 @@
         // - A root takes many hits, and shuts for vineShutMs after each. It also can't be hit while a vine grows right out
         //   of it (cantStrike()), so its vines have to be cut there first,
         //   and each hit makes it send out vineLash new ones. When it's gone, all of its vines wither.
+        // - A Weedkiller (the move "spray") makes a root or the heart open again sooner, after its next vineSpray hits.
+        // - What's cut leaves fibre (s.loose), a stem more than a tip. What withers doesn't, so cutting near the root is quick, and the
+        //   tips are what pays. It's sold, put in a fence instead of coins, or made into rope.
         // - Weeder Drones cut vines ("v"), one hit each time, or a stem at once with Vine Blades. Never a root or the heart.
         // - A drone that can purge goes to a root or the heart when it's open, and the powder takes the vines on the 3x3 tiles too, so it doesn't matter
         //   whether they shield it. But the last hit is always the player's.
@@ -672,7 +676,7 @@
             settle(s, i);
             if (s.crow?.tile === i || s.mole?.tile === i) nextCrow(s, s.time);
             const { wetUntil, planCrop, planFed, avoid } = tile;
-            s.tiles[i] = { ...newTile(), wetUntil, planCrop, planFed, avoid, vine: { hits: 0, needs: 0, shut: 0, ...vine, at: s.time, under: tile } };
+            s.tiles[i] = { ...newTile(), wetUntil, planCrop, planFed, avoid, vine: { hits: 0, needs: 0, shut: 0, spray: 0, ...vine, at: s.time, under: tile } };
             s.vines.on.push(i);
             if (tile.sick && !s.tiles.some((one) => one?.sick)) s.sickAt = 0; // nothing spreads until it's back
         }
@@ -708,9 +712,10 @@
             return free;
         }
 
-        /** Hits the vines on those tiles, and gives back the tiles that are free after it: see strip(). */
+        /** Hits the vines on those tiles, and gives back the tiles that are free after it: see strip(). The ones that are cut leave their fibre. */
         function chop(s, tiles, hits) {
             const cut = tiles.filter((i) => s.tiles[i].vine.hits + hits >= (isStem(s, i) ? CONFIG.vineStem : 1));
+            for (const i of cut) s.loose.fibre += CONFIG.fibre[isStem(s, i) ? 1 : 0];
             for (const i of tiles) s.tiles[i].vine.hits += hits;
             return strip(s, cut);
         }
@@ -814,7 +819,9 @@
             const isHeart = head.kind === 'heart';
             head.hits++;
             if (head.hits < head.needs) {
-                head.shut = s.time + (isHeart ? CONFIG.vineHeartShutMs : CONFIG.vineShutMs);
+                const shut = isHeart ? CONFIG.vineHeartShutMs : CONFIG.vineShutMs;
+                head.shut = s.time + (head.spray > 0 ? Math.floor(shut * CONFIG.vineSprayShut / 1000) : shut);
+                head.spray = Math.max(0, head.spray - 1);
                 if (isHeart && CONFIG.vineCalls.includes(head.needs - head.hits)) putRoots(s, ...CONFIG.vineCalled);
                 sprawl(s, r, isHeart ? CONFIG.vineHeartLash : CONFIG.vineLash);
                 return [];
@@ -1676,13 +1683,14 @@
         // takes down and each round of the market brings up again.
 
         const isGood = (id) => isKey(GOODS, id);
-        /** The list in the game that a crop or a good is kept in. */
-        const keptIn = (s, id) => (isGood(id) ? s.goods : s.silo);
+        const isLoose = (id) => isKey(CONFIG.loose, id);
+        /** The list in the game that a crop, a good or something with a counter of its own (CONFIG.loose) is kept in. */
+        const keptIn = (s, id) => (isGood(id) ? s.goods : isLoose(id) ? s.loose : s.silo);
 
         /** Takes count of that crop or good out for something that doesn't care how good they are, and gives back [how many of them were low quality, how many were tasty]. */
         function takeOut(s, id, count) {
             keptIn(s, id)[id] -= count;
-            if (isGood(id)) return [0, 0];
+            if (!isKey(CROPS, id)) return [0, 0];
             const before = [poor(s, id), tasty(s, id)];
             takeWorst(s, id, count);
             return [before[0] - poor(s, id), before[1] - tasty(s, id)];
@@ -1694,9 +1702,9 @@
         /** Whether there's somewhere to put a batch of the good: room for the first of it in the pantry, or a contract that still needs it. */
         const canShelve = (s, id) => goodsCount(s) < pantryCap(s) || contractNeeds(s, id) > 0;
 
-        /** Whether the player can make that good: they have the machine and the recipe, and can grow or make all that goes in it. */
+        /** Whether the player can make that good: they have the machine and the recipe, and can grow, make or cut all that goes in it. */
         const canMake = (s, id) => has(s, GOODS[id].machine) > 0 && isOpen(s, id)
-            && Object.keys(GOODS[id].needs).every((need) => (isGood(need) ? canMake(s, need) : isUnlocked(s, need)));
+            && Object.keys(GOODS[id].needs).every((need) => (isGood(need) ? canMake(s, need) : isLoose(need) ? s.vines.plant !== null : isUnlocked(s, need)));
 
         /** Whether the player has any of the machines. */
         const hasMachine = (s) => CONFIG.machines.some((id) => has(s, id) > 0);
@@ -2428,6 +2436,20 @@
             return isRipe(s, i, s.time) ? 'isRipe' : null;
         }
 
+        /** Pays for that many fences, with fibre or with coins, or says what there's too little of. */
+        function payFence(s, withFibre, count) {
+            if (withFibre) {
+                const fibre = CONFIG.vineFenceFibre * count;
+                if (s.loose.fibre < fibre) return no('noFibre');
+                s.loose.fibre -= fibre;
+                return { fibre: -fibre };
+            }
+            const coins = CONFIG.vineFenceCost * count;
+            if (s.coins < coins) return no('coins');
+            s.coins -= coins;
+            return { coins: -coins };
+        }
+
         const MOVES = {
             // ["t", tile]: till it, and with the Better Hoe also the first one next to it that needs it
             t(s, i) {
@@ -2540,16 +2562,29 @@
                 return { kind, tiles: [root], free };
             },
 
-            // ["fence", tile]: put a fence around that tile, which holds the vines back a few times. It's paid for when it's put down
-            fence(s, i) {
+            // ["fence", tile, "fibre" or nothing]: put a fence around that tile, which holds the vines back a few times. It's paid for
+            // when it's put down, with coins or with fibre
+            fence(s, i, pay) {
                 const { vines } = s;
                 if (!isOpen(s, 'fence') || vines.plant === null || vines.won > 0) return no('noVines');
                 if (!s.tiles[i] || s.tiles[i].vine || vines.fences.some((one) => one.tile === i)) return no('cantFence');
                 if (vines.fences.length >= CONFIG.vineFences) return no('fencesFull');
-                if (s.coins < CONFIG.vineFenceCost) return no('coins');
-                s.coins -= CONFIG.vineFenceCost;
-                vines.fences.push({ tile: i, left: CONFIG.vineFenceHolds });
-                return { coins: -CONFIG.vineFenceCost };
+                const paid = payFence(s, pay === 'fibre', 1);
+                if (!paid.no) vines.fences.push({ tile: i, left: CONFIG.vineFenceHolds });
+                return paid;
+            },
+
+            // ["spray", tile]: a Weedkiller from the pantry on the root or the heart there, so it isn't shut for as long after the next
+            // hits. It can be shut already, or have vines in front of it
+            spray(s, i) {
+                const vine = s.tiles[i]?.vine;
+                if (!vine || vine.kind === 'vine') return no('noRoot');
+                if ((s.goods.weedkiller ?? 0) < 1) return no('noWeedkiller');
+                const head = s.tiles[vine.root].vine;
+                if (head.spray > 0) return no('isSprayed');
+                s.goods.weedkiller--;
+                head.spray = CONFIG.vineSpray;
+                return { kind: vine.kind, root: vine.root };
             },
 
             // ["m", tile]: shoo the crow or the mole away from it, for a few coins (see "Crows")
@@ -2609,6 +2644,13 @@
 
             // ["v", crop or good, how many]: sell them from the silo or the pantry
             v(s, id, count) {
+                if (isLoose(id)) {
+                    if (!Number.isInteger(count) || count < 1 || count > s.loose[id]) return no('cantSell');
+                    const coins = CONFIG.loose[id].sells * count;
+                    s.loose[id] -= count;
+                    earn(s, coins);
+                    return { coins };
+                }
                 if (isGood(id)) {
                     if (!Number.isInteger(count) || count < 1 || count > (s.goods[id] ?? 0)) return no('cantSell');
                     const [coins] = goodsSale(s, id, count);
@@ -2993,6 +3035,7 @@
                 farms: [], factories: [], stores: [], pricesBefore: {}, prices: {}, rounds: 0, roundAt: now + CONFIG.marketMs,
                 drones: [], dronesMade: 0, droneDone: { h: 0, t: 0, p: 0, x: 0, f: 0, w: 0, k: 0, v: 0 },
                 keep: {}, sellAt: null, traded: { sold: 0, goods: 0, got: 0, spent: 0 }, chargers: [],
+                loose: Object.fromEntries(Object.keys(CONFIG.loose).map((id) => [id, 0])),
                 goods: {}, made: {}, goodsWant: Object.fromEntries(GOOD_IDS.map((id) => [id, CONFIG.goodsStart])), goodsSold: { count: 0, got: 0 },
                 machines: Object.fromEntries(CONFIG.machines.map((id) => [id, { queue: [], from: 0, doneAt: 0, waits: false }])), batches: 0, reserve: {}, sellGoodsAt: null,
                 vines: { plant: null, wave: 0, next: 0, on: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0 },
@@ -3132,7 +3175,7 @@
             isFarmOwned, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
-            isGood, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
+            isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
             vinesMost, vineHeads, isStem, isTangled, cantStrike, vineCount, hasVineSticker,
         };

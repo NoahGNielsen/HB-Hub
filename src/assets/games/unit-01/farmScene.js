@@ -115,7 +115,7 @@
         mole: '#77646e', moleDark: '#4d3f48', moleLight: '#9a8690', moleSkin: '#f0a3ad', mound: '#7a5534', moundDark: '#543820',
         firefly: '#f2ffb0', moonFlower: '#eef4ff', moonFlowerDark: '#b9c8ea', melonUnripe: '#7f9fc0', melonUnripeDark: '#56749a', crater: '#86b2dc',
         vine: '#47683d', vineDark: '#1b2c24', vineLight: '#8fb163', vineTip: '#c3dc85', thorn: '#efe3b8', husk: '#2c4a37', huskLight: '#557b4c', // the vines of chapter 9, darker than any crop
-        vineTint: 'rgba(16, 34, 28, 0.42)', vineTile: '#16241f', dried: '#9a8260', driedDark: '#5f4c36', driedLight: '#bfa67c', driedTint: 'rgba(110, 84, 54, 0.8)',
+        spray: '#ffe9df', sprayDark: '#d9542b', vineTint: 'rgba(16, 34, 28, 0.42)', vineTile: '#16241f', dried: '#9a8260', driedDark: '#5f4c36', driedLight: '#bfa67c', driedTint: 'rgba(110, 84, 54, 0.8)',
     };
     const FLOWERS = ['#f4f1e6', '#f2c94c', '#d98bd0'];
     const FRUIT = { // each crop's ripe colour and its shaded side
@@ -125,7 +125,7 @@
         pumpkin: ['#f57c1f', '#c4520e'], moonmelon: ['#cfe6fb', '#4c74b4'],
         // And the goods, for the sacks, bottles and boxes of them in a truck
         flour: ['#f4efe2', '#c9bfa6'], cornmeal: ['#f3d774', '#c9a53c'], oil: ['#f0c53a', '#b98a1c'], juice: ['#ee4534', '#a5281d'], bread: ['#d99a52', '#9c6429'],
-        crisps: ['#f2c94c', '#d9542b'], soup: ['#e98a3a', '#8794a4'], pie: ['#e0a04c', '#a5652a'],
+        crisps: ['#f2c94c', '#d9542b'], soup: ['#e98a3a', '#8794a4'], pie: ['#e0a04c', '#a5652a'], rope: ['#e6c892', '#a3743a'], weedkiller: ['#e8efe6', '#d9542b'],
     };
     const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
         waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6', purge: '#e3d33b',
@@ -2861,6 +2861,19 @@
             }
         }
 
+        /** The Weedkiller on a root or the heart: drops that run down its bulb. wide and high: half the bulb's size, up: how high its middle is. */
+        function drawSoaked(x, y, [wide, high], up, now, still) {
+            for (const [aside, start] of [[-0.62, 0.1], [-0.3, 0.55], [0.05, 0.3], [0.38, 0.8], [0.66, 0.45]]) {
+                const part = still ? start : (now / 2600 + start) % 1;
+                const size = wide * 0.11;
+                const [dropX, dropY] = [x + aside * wide * (1 + 0.25 * part), y - up - high * 0.7 + part * high * 1.9];
+                ctx.globalAlpha = Math.min(1, (1 - part) * 3) * 0.95;
+                p.blob(dropX, dropY, size + 1.2, size * 1.5 + 1.2, COLOURS.sprayDark);
+                p.blob(dropX, dropY, size, size * 1.5, COLOURS.spray);
+            }
+            ctx.globalAlpha = 1;
+        }
+
         function drawRoot(s, i, x, y, now, still) {
             const { crop } = s.vines.plant;
             const { vine } = s.tiles[i];
@@ -2871,6 +2884,7 @@
             if (isOpen) fillDiamond(x, y, 0.95, FRUIT[crop][0], 0.22 + 0.3 * beating);
             drawHead(headPictures('root', ROOT_BOX, ROOT_PARTS, crop, isOpen), ROOT_BOX, ROOT.bulb, x + shakeOf(vine, CONFIG.vineShutMs, now, still), y, beating,
                 { high: rise, wide: 0.6 + 0.4 * rise, lean: still ? 0 : 0.03 * Math.sin(now / 900 + i) });
+            if (vine.spray > 0) drawSoaked(x, y, ROOT.half, -ROOT.bulb[1], now, still);
             if (isOpen) embers.push([x, y - 31, 7]);
             drawHeadBars(vine, CONFIG.vineShutMs, x, y + 17, now, FRUIT[crop][0], 46);
         }
@@ -2894,6 +2908,7 @@
             fillDiamond(x, y, 2.3, isOpen ? COLOURS.light : FRUIT[crop][0], (isOpen ? 0.2 : 0.08) + 0.22 * beating);
             drawHead(headPictures('heart', HEART_BOX, HEART_PARTS, crop, isOpen), HEART_BOX, HEART.bulb, x + shake, y, beating,
                 { high: Math.max(0.04, rise), wide: 0.5 + 0.5 * rise, lean: still ? 0 : 0.022 * Math.sin(now / 1300) });
+            if (vine.spray > 0) drawSoaked(x, y, HEART.half, -HEART.bulb[1], now, still);
             if (isOpen) embers.push([x, y - 112, 20]);
             drawHeadBars(vine, CONFIG.vineHeartShutMs, x, y + 44, now, FRUIT[crop][0], 110);
         }
