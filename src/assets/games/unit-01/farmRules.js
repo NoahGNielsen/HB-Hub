@@ -74,17 +74,17 @@
 //   that one is done but there's no room for it. batches: how many have been put in a queue, which the next one's number is
 //   made from (see "Goods"). reserve: {crop or good: how many the Auto Trader and Sell all leave}. sellGoodsAt: as sellAt, for the goods
 // - loose: {fibre}, what has a counter of its own and takes up no room (CONFIG.loose). fibre is what's left of the vines that were cut
-// - vines: the plant that got out in chapter 9 (see "The vines"): {plant, wave, next, on, back, fences, luck, cut, pulled, won, notes}.
+// - vines: the plant that got out in chapter 9 (see "The vines"): {plant, wave, next, on, back, luck, cut, pulled, won, notes}.
 //   plant: what it was: {id (the player's strain, or null for the fallback), crop, genes}, or null until it starts. wave: which
 //   wave of roots has come, one more than CONFIG.vineWaves has once the heart has. next: when something happens next, or 0
 //   before it starts and after it's won. on: the tiles that are covered, in the order they were, so a vine always comes after
-//   the one it grows from. back: [{tile, at}], the linked roots that were pulled out and when they come back. fences: [{tile, left}], how many times each still holds. luck: how many times luck
+//   the one it grows from. back: [{tile, at}], the linked roots that were pulled out and when they come back. luck: how many times luck
 //   has decided something. cut and pulled: how many vines and roots are gone. won: when the heart fell, or 0.
 //   notes: how many of CONFIG.vineNotes they have found, in that order: one under the last root of each wave, and one in the stump.
 //   A covered tile is another one than the tile under it: a new tile with the plan and `vine`, which no other tile has:
-//   {kind ("vine", "root" or "heart"), root, from, hits, needs, shut, spray, again, feeds, at, under}. root: the tile of the root it belongs to
+//   {kind ("vine", "root" or "heart"), root, from, hits, needs, shut, spray, fence, again, feeds, at, under}. root: the tile of the root it belongs to
 //   (its own for a root, the top left one for the heart's four), from: the tile it grows from, or -1, hits and needs: how many
-//   it has taken and how many a root or the heart takes, shut: until when that can't be hit, spray: how many more hits it opens again sooner after, again: whether that root came back, feeds: whether that vine is the thick stem that feeds an armoured root, at: when it came, under: the tile as it was
+//   it has taken and how many a root or the heart takes, shut: until when that can't be hit, spray: how many more hits it opens again sooner after, fence: how many more of its vines the fence around it holds back, or 0 without one, again: whether that root came back, feeds: whether that vine is the thick stem that feeds an armoured root, at: when it came, under: the tile as it was
 // - berryAt: when the Vine Berries have their next turn, or 0 with none that can spread. berries: how many times they have spread (see "The Vine Berry")
 // - outbreak: what one of the other farms needs help with now, {farm, jobs: [{id, count, pays, done}], bonus, until: the round of the market it's over at}, or null. outbreakAt: the
 //   round the next one comes at, or 0 before the first is on its way. outbreaks: {made, jobs, whole, got}: how many there have been, how many jobs were done, how many times all of
@@ -687,8 +687,9 @@
         // - Weeder Drones cut vines ("v"), one hit each time, or a stem at once with Vine Blades. Never a root or the heart.
         // - A drone that can purge goes to a root or the heart when it's open, and the powder takes the vines on the 3x3 tiles too, so it doesn't matter
         //   whether they shield it. But the last hit is always the player's.
-        // - A vine that would grow onto a crop with Weed Resistance only does it as often as weeds would, and one that would grow onto a
-        //   tile with a fence (the move "fence") doesn't, but that takes one off what the fence holds. Both cost the root its turn.
+        // - A fence around a root or the heart (the move "fence") holds back the next vineFenceHolds vines it sends out, wherever they
+        //   would have grown, and then it's broken. It goes with the root. New roots, and the stem that feeds one, come up anyway.
+        // - A vine that would grow onto a crop with Weed Resistance only does it as often as weeds would. That costs the root its turn too.
         // - The heart fights back: each hit makes it send out vineHeartLash vines at once, and at some of them (vineCalls) it calls
         //   new roots, and can't be hit until they're gone.
         // Tricks (CONFIG.vineTricks, one for each wave, but none for the first two and the heart's):
@@ -771,7 +772,7 @@
             settle(s, i);
             if (s.crow?.tile === i || s.mole?.tile === i) nextCrow(s, s.time);
             const { wetUntil, planCrop, planFed, avoid } = tile;
-            s.tiles[i] = { ...newTile(), wetUntil, planCrop, planFed, avoid, vine: { hits: 0, needs: 0, shut: 0, spray: 0, again: false, feeds: false, ...vine, at: s.time, under: tile } };
+            s.tiles[i] = { ...newTile(), wetUntil, planCrop, planFed, avoid, vine: { hits: 0, needs: 0, shut: 0, spray: 0, fence: 0, again: false, feeds: false, ...vine, at: s.time, under: tile } };
             s.vines.on.push(i);
             if (tile.sick && !s.tiles.some((one) => one?.sick)) s.sickAt = 0; // nothing spreads until it's back
         }
@@ -825,8 +826,9 @@
             return sells * (least + most);
         }
 
-        /** The root on tile r (or the heart) sends out that many vines, as long as there's room for them. */
+        /** The root on tile r (or the heart) sends out that many vines, as long as there's room for them. The fence around it holds the first ones back. */
         function sprawl(s, r, count) {
+            const head = s.tiles[r].vine;
             const golden = goldenTiles(s);
             const isGreedy = vineTrick(s) === 'greedy';
             const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -851,13 +853,12 @@
                 }
                 const spots = alone.length > 0 ? alone : all;
                 if (spots.length === 0) return;
-                const luck = s.vines.luck++;
-                const [from, i] = spots[roll(s.seed, luck, SALT_VINE_GROW, spots.length)];
-                const fence = s.vines.fences.findIndex((one) => one.tile === i);
-                if (fence !== -1) {
-                    if (--s.vines.fences[fence].left === 0) s.vines.fences.splice(fence, 1);
+                if (head.fence > 0) {
+                    head.fence--;
                     continue;
                 }
+                const luck = s.vines.luck++;
+                const [from, i] = spots[roll(s.seed, luck, SALT_VINE_GROW, spots.length)];
                 if (roll(s.seed, luck, SALT_VINE_RESIST, 100) < gene(s.tiles[i], 'weeds')) continue;
                 cover(s, i, { kind: 'vine', root: r, from });
             }
@@ -977,7 +978,7 @@
             }
             if (isHeart) {
                 const free = strip(s, vines.on.filter((i) => s.tiles[i].vine.kind !== 'vine'));
-                Object.assign(vines, { next: 0, fences: [], won: s.time, notes: CONFIG.vineNotes.length });
+                Object.assign(vines, { next: 0, won: s.time, notes: CONFIG.vineNotes.length });
                 stumpSeeds(s);
                 return free;
             }
@@ -3198,16 +3199,19 @@
                 return { kind, tiles: [root], free };
             },
 
-            // ["fence", tile, "fibre" or nothing]: put a fence around that tile, which holds the vines back a few times. It's paid for
-            // when it's put down, with coins or with fibre
+            // ["fence", tile, "fibre" or nothing]: put a fence around the root or the heart there, which holds back the next vines it sends
+            // out. It's paid for when it's put up, with coins or with fibre. It can be shut, or have vines in front of it
             fence(s, i, pay) {
                 const { vines } = s;
                 if (!isOpen(s, 'fence') || vines.plant === null || vines.won > 0) return no('noVines');
-                if (!s.tiles[i] || s.tiles[i].vine || vines.fences.some((one) => one.tile === i)) return no('cantFence');
-                if (vines.fences.length >= CONFIG.vineFences) return no('fencesFull');
+                const vine = s.tiles[i]?.vine;
+                if (!vine || vine.kind === 'vine') return no('fenceNoRoot');
+                const head = s.tiles[vine.root].vine;
+                if (head.fence > 0) return no('cantFence');
                 const paid = payFence(s, pay === 'fibre', 1);
-                if (!paid.no) vines.fences.push({ tile: i, left: CONFIG.vineFenceHolds - vineGene(s, 'fence') });
-                return paid;
+                if (paid.no) return paid;
+                head.fence = CONFIG.vineFenceHolds - vineGene(s, 'fence');
+                return { ...paid, kind: vine.kind, root: vine.root };
             },
 
             // ["spray", tile]: a Weedkiller from the pantry on the root or the heart there, so it isn't shut for as long after the next
@@ -3798,7 +3802,7 @@
                 loose: Object.fromEntries(Object.keys(CONFIG.loose).map((id) => [id, 0])),
                 goods: {}, made: {}, goodsWant: Object.fromEntries(GOOD_IDS.map((id) => [id, CONFIG.goodsStart])), goodsSold: { count: 0, got: 0 },
                 machines: Object.fromEntries(CONFIG.machines.map((id) => [id, { queue: [], from: 0, doneAt: 0, waits: false }])), batches: 0, reserve: {}, sellGoodsAt: null,
-                vines: { plant: null, wave: 0, next: 0, on: [], back: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0, notes: 0 },
+                vines: { plant: null, wave: 0, next: 0, on: [], back: [], luck: 0, cut: 0, pulled: 0, won: 0, notes: 0 },
                 berryAt: 0, berries: 0,
                 greenhouses: [], power: { stored: 0, made: 0, gives: 0, at: now, next: 0, resting: false, ranOut: 0, panel: 0, turbine: 0 },
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },

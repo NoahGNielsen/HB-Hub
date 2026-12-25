@@ -141,7 +141,7 @@ function hbHubFarmSkipVines(array &$state): void
 {
     $state['vines']['plant'] ??= hbHubFarmEscaped($state);
     hbHubFarmStrip($state, $state['vines']['on']);
-    $state['vines'] = ['wave' => count(HBHUB_FARM_VINE_WAVES) + 1, 'next' => 0, 'back' => [], 'fences' => [], 'won' => $state['time'],
+    $state['vines'] = ['wave' => count(HBHUB_FARM_VINE_WAVES) + 1, 'next' => 0, 'back' => [], 'won' => $state['time'],
         'notes' => count(HBHUB_FARM_VINE_NOTES)] + $state['vines'];
     hbHubFarmStumpSeeds($state);
 }

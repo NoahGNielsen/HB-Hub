@@ -52,7 +52,7 @@
     const GOODS = CONFIG.goods; // what the player's own machines make
     const MACHINES = CONFIG.machines; // the mill, the press and the kitchen, which are upgrades in the shop
     const PLACED = CONFIG.placed; // what's bought in the shop and put down on a tile with the Build tool, where the one chosen is the tool then
-    const FENCE = 'fence'; // the vine fence of chapter 9, which is under Build too, but is paid for when it's put down (see "The vines")
+    const FENCE = 'fence'; // the vine fence of chapter 9, which is under Build too, but goes around a root and is paid for when it's put up (see "The vines")
     const SPRAY = 'weedkiller'; // and what's sprayed on a root, which comes from the pantry
     const HOUSE = 'greenhouse'; // and so is a greenhouse of chapter 10. With this as the tool, moving says whether it's a new one (see "The greenhouses and their power")
     const HOUSE_SIZE = CONFIG.greenhouseSize;
@@ -230,8 +230,8 @@
         noBatch: 'That batch is done already.',
         noVines: 'There is no vine there any more.',
         inVines: 'Vines are holding on to it. Cut them first.',
-        cantFence: 'There is a fence here already.',
-        fencesFull: `You can have ${CONFIG.vineFences} fences at a time.`,
+        cantFence: 'That one has a fence already. You can put up a new one when it breaks.',
+        fenceNoRoot: 'A fence only goes around a root or the heart.',
         noFibre: 'You don\'t have enough vine fibre for that any more.',
         noRoot: 'Weedkiller only works on a root or on the heart. Cut the vines instead.',
         noWeedkiller: 'You have no Weedkiller left. Make more in the Kitchen.',
@@ -376,7 +376,6 @@
     /** What a fence is paid for with now: fibre when there's enough of it, as that's the cheap way, or coins. */
     const payFor = () => (state.loose.fibre >= CONFIG.vineFenceFibre ? 'fibre' : 'coins');
     const fenceCosts = () => (payFor() === 'fibre' ? `${number(CONFIG.vineFenceFibre)} vine fibre` : plural(CONFIG.vineFenceCost, 'coin'));
-    const fenceOn = (tile) => state.vines.fences.find((one) => one.tile === tile) ?? null;
 
     /** Why the root or the heart on that tile can't be hit now, and what to do about it, or '' when it can. */
     function whyShut(tile) {
@@ -428,6 +427,17 @@
         if (!left) tool = 'hand';
     }
 
+    /** Puts a fence around the root or the heart on that tile. */
+    function putFence(tile) {
+        const pay = payFor();
+        const result = act('fence', tile, ...(pay === 'fibre' ? [pay] : []));
+        if (!result) return;
+        scene.work('hoe');
+        for (const n of result.kind === 'heart' ? R.under(state, result.root, 'giantSprinkler') : [tile]) scene.burst(n, 'soil');
+        scene.float(tile, pay === 'fibre' ? `−${number(CONFIG.vineFenceFibre)} fibre` : `−${number(CONFIG.vineFenceCost)}`);
+        say(`Fenced in! It holds back the next ${plural(vineOn(result.root).fence, 'vine')} the ${result.kind} sends out.`);
+    }
+
     /** "2 roots left", or '' without any. */
     const rootsLeft = () => {
         const count = R.vineHeads(state).filter((r) => vineOn(r).kind === 'root').length;
@@ -444,8 +454,8 @@
             if (vineOn(tile).feeds) return `The thick stem that feeds one of the roots. ${plural(left, 'more cut')}, and the root's armour falls off.${below}`;
             return `A vine of the ${plantCalled()}.${left > 1 ? ` It's a thick stem: ${plural(left, 'more cut')}, and everything that grew from it withers.` : ' One cut takes it.'}${below}`;
         }
-        const { hits: done, needs, spray: soaked, again } = vineOn(r);
-        return `${kind === 'heart' ? `The heart of the ${plantCalled()}` : again ? `A root of the ${plantCalled()} that came back` : `A root of the ${plantCalled()}`}: ${plural(needs - done, 'more hit')}. ${whyShut(tile) || 'It is open. Hit it!'}${soaked ? ` The Weedkiller works for ${plural(soaked, 'more hit')}.` : ''}${below}`;
+        const { hits: done, needs, spray: soaked, fence, again } = vineOn(r);
+        return `${kind === 'heart' ? `The heart of the ${plantCalled()}` : again ? `A root of the ${plantCalled()} that came back` : `A root of the ${plantCalled()}`}: ${plural(needs - done, 'more hit')}. ${whyShut(tile) || 'It is open. Hit it!'}${soaked ? ` The Weedkiller works for ${plural(soaked, 'more hit')}.` : ''}${fence ? ` Its fence holds back ${plural(fence, 'more vine')}.` : ''}${below}`;
     }
 
     /** What the Omni-tool does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
@@ -470,8 +480,7 @@
     /** What's on a tile, for a tap the Omni-tool can't do anything with and for the arrow keys. */
     function describe(tile) {
         if (vineOn(tile)) return describeVine(tile);
-        const fence = fenceOn(tile);
-        return `${describeTile(tile)}${fence ? ` A fence keeps the vines off it ${plural(fence.left, 'more time')}.` : ''}`;
+        return describeTile(tile);
     }
 
     function describeTile(tile) {
@@ -603,17 +612,14 @@
         scene.face(tile);
         if (isVine && withTool === SPRAY && vineOn(tile).kind !== 'vine') {
             spray(tile);
+        } else if (isVine && withTool === FENCE && vineOn(tile).kind !== 'vine') {
+            putFence(tile);
         } else if (isVine) {
             cut(tile);
         } else if (withTool === SPRAY) {
             say(REFUSED.noRoot);
         } else if (withTool === FENCE) {
-            const pay = payFor();
-            if (act('fence', tile, ...(pay === 'fibre' ? [pay] : []))) {
-                scene.work('hoe');
-                scene.burst(tile, 'soil');
-                scene.float(tile, pay === 'fibre' ? `−${number(CONFIG.vineFenceFibre)} fibre` : `−${number(CONFIG.vineFenceCost)}`);
-            }
+            say(REFUSED.fenceNoRoot);
         } else if (withTool === HOUSE) {
             putHouse(tile);
         } else if (isGolden && withTool !== 'shovel') {
@@ -914,8 +920,9 @@
         const { crop, tilled, sick } = state.tiles[tile];
         const isTaken = R.isTaken(state.tiles[tile]);
         if (hasPest(tile)) return true; // every tool shoos it, see use()
-        if (vineOn(tile)) return vineOn(tile).kind === 'vine' || !whyShut(tile); // and cuts these
-        if (tool === FENCE || tool === SPRAY || tool === HOUSE) return false; // so a walk with Space held down doesn't cost a fence or a greenhouse for each step
+        if (vineOn(tile)?.kind === 'vine') return true; // and cuts these
+        if (tool === FENCE || tool === SPRAY || tool === HOUSE) return false; // so a walk with Space held down doesn't cost a fence, a Weedkiller or a greenhouse
+        if (vineOn(tile)) return !whyShut(tile);
         if (state.golden?.tile === tile && tool !== 'shovel') return true; // every other tool harvests it
         if (tool === 'can') return tilled;
         if (tool === 'weeder') return R.hasWeeds(state, tile, clock());
@@ -1112,7 +1119,7 @@
 
     // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as cards that choose
     // which one to put down (5 on the keyboard goes through them). While there are vines it has the fence too, with what one costs,
-    // and the Weedkiller from the pantry, which goes on a root. From chapter 10 it has the next greenhouse
+    // and the Weedkiller from the pantry, which both go on a root. From chapter 10 it has the next greenhouse
 
     const buildsLeft = () => [...PLACED.filter((id) => R.spare(state, id) > 0), ...(canFence() ? [FENCE] : []), ...(canSpray() ? [SPRAY] : []), ...(canBuildHouse() ? [HOUSE] : [])];
     const isBuild = (id) => id === FENCE || id === SPRAY || id === HOUSE || PLACED.includes(id);
@@ -5281,7 +5288,7 @@
             ['weedDrone', drones ? 'Your Weeder Drones cut vines by themselves, but leave the roots to you.' : 'A Weeder Drone would cut vines for you, but not the roots.'],
             ...(R.has(state, 'purgeTank') ? [['purge', 'With Purge Powder, your Fertiliser Drones hit the open roots and clear 3×3 tiles, with the crops there. The last hit is yours.']] : []),
             ...(R.isReached(state, SPRAY) ? [[SPRAY, 'Weedkiller from the Kitchen makes a root open again sooner. It is under Build when you have some.']] : []),
-            ['vineFence', `Fences and crops with ${GENES.weeds.name} hold them back.${['fence', 'shears'].every((id) => R.isReached(state, id)) ? '' : ' Fences and Shears are under Progress.'}`],
+            ['vineFence', `A fence around a root holds back the next ${CONFIG.vineFenceHolds - R.vineGene(state, 'fence')} vines it sends out. Crops with ${GENES.weeds.name} hold them back too.${['fence', 'shears'].every((id) => R.isReached(state, id)) ? '' : ' Fences and Shears are under Progress.'}`],
             ['drought', `In a drought the stems are brittle, and one cut takes any of them. Rain makes the vines spread ${CONFIG.vineRain + R.vineGene(state, 'rain')}% faster.`],
             ['scarecrow', `What's under the vines is safe, and only stands still. They never take more than a quarter of the farm, and rest ${duration(CONFIG.vineAwayMs)} after your last move.`],
         ];
@@ -5332,7 +5339,7 @@
         kitchen: ['Kitchen: open Goods by the Barn to bake bread from flour and cornmeal. Each recipe says what it earns.', 'openKitchen', 'goods'],
         pantry: ['Your pantry holds more now, so your machines can work longer before they have to wait.', 'make'],
         buyout: ['You can buy the other farms now. Open Farms by the Market to see what each one would pay you.', 'buyout', 'buyout'],
-        fence: [`Vine fence: choose it under Build and put it where the vines are about to go. Each costs ${plural(CONFIG.vineFenceCost, 'coin')} or ${CONFIG.vineFenceFibre} vine fibre and stops them ${CONFIG.vineFenceHolds} times.`, 'fence', 'build'],
+        fence: [`Vine fence: choose it under Build and tap a root. Each costs ${plural(CONFIG.vineFenceCost, 'coin')} or ${CONFIG.vineFenceFibre} vine fibre and holds back the next ${CONFIG.vineFenceHolds} vines the root sends out.`, 'fence', 'build'],
         weedkiller: ['Weedkiller: make it from chili and onion in the Kitchen under Goods. Then it is under Build, for the roots.', 'spray', 'goods'],
         shears: ['Shears: a cut now also takes the vines on the 8 tiles around it.', 'cut'],
         greenhouse: [`Greenhouse: choose it under Build and tap where it goes, over ${HOUSE_SIZE}×${HOUSE_SIZE} tiles. What grows there stays, and you can move it later.`, 'glass', 'build'],
@@ -5384,7 +5391,7 @@
             return { text: moving === -1 ? `Tap where to build the greenhouse, over ${HOUSE_SIZE}×${HOUSE_SIZE} tiles. It costs ${plural(R.cost(state, HOUSE), 'coin')}, and what grows there stays.`
                 : `Tap where to move greenhouse ${moving + 1}. The crops stay where they are, so what only grows under glass stands still until it's covered again.` };
         }
-        if (tool === FENCE) return { text: `Tap a tile to put a fence around it for ${fenceCosts()}. The vines have to break it down ${CONFIG.vineFenceHolds - R.vineGene(state, 'fence')} times before they get in.` };
+        if (tool === FENCE) return { text: `Tap a root or the heart to put a fence around it for ${fenceCosts()}. It holds back the next ${CONFIG.vineFenceHolds - R.vineGene(state, 'fence')} vines it sends out.` };
         if (tool === SPRAY) return { text: `Tap a root or the heart to soak it in Weedkiller. After each of the next ${CONFIG.vineSpray} hits it opens again in half the time.` };
         if (state.sickAt > 0 && isSicknessNew()) { // the longer it's left, the more there is to dig up
             const sick = state.tiles.filter((tile) => tile?.sick).length;

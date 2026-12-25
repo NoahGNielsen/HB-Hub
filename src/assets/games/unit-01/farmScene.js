@@ -896,10 +896,13 @@
         for (const [x, y, turn] of [[-36, 4, -0.8], [36, 4, 0.8]]) p.leaf(x, y, 12, 2.6, turn, COLOURS.label);
     }
 
-    /** A fence around a tile: pointed stakes along two of its edges, the back ones or the front ones. left: how many times it still holds, and as many of its stakes stand. */
-    function paintStakes(ctx, left, most, isFront) {
+    /**
+     * The fence around a root (wide: 1) or the heart (2 tiles): pointed stakes along two of its edges, the back ones or the front
+     * ones. left: how many vines it still holds back, and that many out of `most` of its stakes stand.
+     */
+    function paintStakes(ctx, left, most, isFront, wide) {
         const p = pen(ctx);
-        const [side, tip] = [TILE_W / 2 - 4, (isFront ? 1 : -1) * (TILE_H / 2 - 2)];
+        const [side, tip] = [wide * TILE_W / 2 - 4, (isFront ? 1 : -1) * (wide * TILE_H / 2 - 2)];
         for (const way of [-1, 1]) {
             const at = (part) => [way * side * (1 - part), tip * part];
             const stand = (n) => (n * 3 + (way > 0 ? 1 : 0) + (isFront ? 2 : 0)) % most < left;
@@ -907,8 +910,8 @@
                 p.line(COLOURS.woodDark, 3.4, [at(0)[0], at(0)[1] - up + 0.8], [at(1)[0], at(1)[1] - up + 0.8]);
                 p.line(COLOURS.woodLight, 1.8, [at(0)[0], at(0)[1] - up], [at(1)[0], at(1)[1] - up]);
             }
-            for (let n = 0; n < most; n++) {
-                const [x, y] = at((n + 0.5) / most);
+            for (let n = 0; n < most * wide; n++) {
+                const [x, y] = at((n + 0.5) / (most * wide));
                 const lean = stand(n) ? 0 : (n % 2 ? 7 : -7);
                 const high = stand(n) ? 19 : 8;
                 p.shape(COLOURS.woodDark, [x - 3.2, y + 2], [x - 3.2 + lean, y - high], [x + lean, y - high - (stand(n) ? 5 : 1)], [x + 3.2 + lean, y - high], [x + 3.2, y + 2]);
@@ -3473,10 +3476,12 @@
             const beating = beat(now + i * 137, still);
             const size = vine.again ? 0.72 : 1; // one that came back is a small one
             if (isOpen) fillDiamond(x, y, 0.95, FRUIT[crop][0], 0.22 + 0.3 * beating);
+            drawStakes(vine, 1, x, y, false);
             drawHead(headPictures('root', ROOT_BOX, ROOT_PARTS, crop, isOpen), ROOT_BOX, ROOT.bulb, x + shakeOf(vine, CONFIG.vineShutMs, now, still), y, beating,
                 { high: rise * size, wide: (0.6 + 0.4 * rise) * size, lean: still ? 0 : 0.03 * Math.sin(now / 900 + i) });
             if (up === 1 && R.isArmoured(s, i)) copyPicture(ctx, lens, pictureOf('root armour', ROOT_BOX, paintArmour), ROOT_BOX, x, y);
             if (vine.spray > 0) drawSoaked(x, y, ROOT.half, -ROOT.bulb[1], now, still);
+            drawStakes(vine, 1, x, y, true);
             if (isOpen) embers.push([x, y - 31, 7]);
             drawHeadBars(vine, CONFIG.vineShutMs, x, y + 17, now, FRUIT[crop][0], 46);
         }
@@ -3491,6 +3496,7 @@
                 p.blob(x, y, 66, 42, COLOURS.vineDark);
                 p.blob(x, y - 6, 50 + 7 * beating, 34 + 5 * beating, FRUIT[crop][1]);
                 p.blob(x, y - 9, 38 + 6 * beating, 25 + 4 * beating, isOpen ? COLOURS.golden : FRUIT[crop][0]);
+                drawFenceLine(vine, 2, x, y);
                 return;
             }
             const up = still ? 1 : Math.min(1, (now - vine.at) / HEART_UP_MS);
@@ -3498,9 +3504,11 @@
             const shake = up < 1 ? Math.sin(now / 28) * 3 * (1 - up) : shakeOf(vine, CONFIG.vineHeartShutMs, now, still) * 1.6;
             if (up < 1 && Math.random() < 0.2) burst(r, 'soil');
             fillDiamond(x, y, 2.3, isOpen ? COLOURS.light : FRUIT[crop][0], (isOpen ? 0.2 : 0.08) + 0.22 * beating);
+            drawStakes(vine, 2, x, y, false);
             drawHead(headPictures('heart', HEART_BOX, HEART_PARTS, crop, isOpen), HEART_BOX, HEART.bulb, x + shake, y, beating,
                 { high: Math.max(0.04, rise), wide: 0.5 + 0.5 * rise, lean: still ? 0 : 0.022 * Math.sin(now / 1300) });
             if (vine.spray > 0) drawSoaked(x, y, HEART.half, -HEART.bulb[1], now, still);
+            drawStakes(vine, 2, x, y, true);
             if (isOpen) embers.push([x, y - 112, 20]);
             drawHeadBars(vine, CONFIG.vineHeartShutMs, x, y + 44, now, FRUIT[crop][0], 110);
         }
@@ -3583,18 +3591,20 @@
             ground.restore();
         }
 
-        /** The stakes of a fence on tile i: the ones behind what's on the tile, and then the ones in front of it. */
-        function drawStakes(left, x, y, isFront) {
-            if (isDrone()) {
-                if (!isFront) return;
-                diamond(x, y, 0.86);
-                ctx.strokeStyle = COLOURS.woodLight;
-                ctx.lineWidth = 3 + left * 1.6;
-                ctx.stroke();
-                return;
-            }
-            const box = { left: -54, top: -54, width: 108, height: 84 };
-            copyPicture(ctx, lens, pictureOf(`stakes ${left} ${isFront}`, box, (brush) => paintStakes(brush, left, CONFIG.vineFenceHolds, isFront)), box, x, y);
+        /** The stakes of the fence around a root or the heart (wide: 1 or 2 tiles) with its middle at x, y: the ones behind it, or the ones in front of it. */
+        function drawStakes({ fence }, wide, x, y, isFront) {
+            if (fence === 0) return;
+            const box = { left: -wide * 48 - 6, top: -wide * 24 - 30, width: wide * 96 + 12, height: wide * 48 + 36 };
+            copyPicture(ctx, lens, pictureOf(`stakes ${fence} ${wide} ${isFront}`, box, (brush) => paintStakes(brush, fence, CONFIG.vineFenceHolds, isFront, wide)), box, x, y);
+        }
+
+        /** The same fence in drone view: a line around it, thicker the more it still holds back. */
+        function drawFenceLine({ fence }, wide, x, y) {
+            if (fence === 0) return;
+            diamond(x, y, wide - 0.14);
+            ctx.strokeStyle = COLOURS.woodLight;
+            ctx.lineWidth = 3 + fence * 1.6;
+            ctx.stroke();
         }
 
         /**
@@ -3705,6 +3715,7 @@
                     p.blob(x, y, 30 * size, 21 * size, COLOURS.vineDark);
                     p.blob(x, y, 24 * size, 16 * size, FRUIT[crop][1]);
                     p.blob(x, y, 16 * size, 10.5 * size, fed.includes(r) ? COLOURS.thorn : isOpenAt(s, r, now) ? COLOURS.golden : FRUIT[crop][0]);
+                    drawFenceLine(s.tiles[r].vine, 1, x, y);
                 }
             }
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -5455,7 +5466,6 @@
             // What stands on the soil, from the back to the front, with the android in between
             const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
             const howUnder = { ...how, still: true, bars: false }; // for what's under a vine
-            const fences = new Map(s.vines.fences.map(({ tile, left }) => [tile, left]));
             const later = new Map(); // the vines on a ripe giant pumpkin or behind a giant sprinkler, by the tile they're drawn after
             const crow = watchCrows(s, now);
             const mole = watchMoles(s, now);
@@ -5489,7 +5499,6 @@
                     const at = whenOn(i, now);
                     const look = vine ? howUnder : how;
                     if (roof) drawHouseBack(...roof, x, y);
-                    if (fences.has(i)) drawStakes(fences.get(i), x, y, false);
                     if (vine && isDrone()) ; // all you see from up there is the vine
                     else if (tile.sprinkler) {
                         drawSprinkler(x, y, at, look.still);
@@ -5516,7 +5525,6 @@
                     for (const n of later.get(i) ?? []) drawVine(s, n, ...placeOf(n), now, how);
                     later.delete(i);
                     if (withering.has(i)) drawWithering(i, x, y, now);
-                    if (fences.has(i)) drawStakes(fences.get(i), x, y, true);
                     if (isHeart) {
                         const spot = [x, y - TILE_H / 2]; // the middle of the four
                         if (vine) drawHeart(s, heart, ...spot, now, still);
