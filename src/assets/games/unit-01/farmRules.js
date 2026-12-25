@@ -2610,6 +2610,8 @@
         // do anything there, so it looks again when it's done: it does what the tile needs by then, or nothing.
         // One job goes before all others, wherever on the farm it is: a drone that can purge ("k", the Fertiliser Drone) goes
         // to the first sick tile while the player has Purge Powder (purge()), and only does the rest when nothing is sick.
+        // After that it goes to the first tile where something grows, also wherever it is, and to the first one with only
+        // tilled soil when no crop needs fertiliser.
         //
         // They run on electricity: each job uses one charge of a drone's battery, and a full one has droneCharge. After the
         // last one it goes to the charger that has it full again soonest (plugIn()): the barn's own plug, or a charging
@@ -2955,7 +2957,10 @@
             return job === 'k' || isFree || isGiant;
         }
 
-        /** Drone n looks for work, at its time (s.time), and sets off for the first tile that has some. look: lookOf(). */
+        /**
+         * Drone n looks for work, at its time (s.time), and sets off for the first tile that has some. Fertiliser goes to a
+         * crop before it goes to soil with nothing in it, however far away that crop is. look: lookOf().
+         */
         function droneSeek(s, n, look) {
             const drone = s.drones[n];
             const isBack = drone.plug !== -1;
@@ -2992,6 +2997,7 @@
                 till[i] = waters && look.ripe[i] > s.time ? Math.min(job, look.ripe[i]) : job;
                 return job;
             };
+            const isSpare = (i, job) => job === 'f' && s.tiles[i].crop === null; // nothing planted there yet, so it can wait for the crops
             let goal = -1;
             let least = Infinity;
             let end = Infinity;
@@ -2999,16 +3005,17 @@
             const isQuick = Boolean(idle) && idle.end > s.time // or else the first moment is on a tile this one leaves to another drone, and it has to look for the next one
                 && (idle.least === Infinity || ![...aimed].some((i) => none[i] === idle.least));
             if (isQuick) { // the last one of its kind found nothing, so only what changed since can have work: the first of those from here
-                let far = open;
+                let far = 2 * open;
                 for (const i of idle.changed) {
                     if (aimed.has(i)) continue;
-                    if (typeof lookAt(i) === 'number') {
+                    const job = lookAt(i);
+                    if (typeof job === 'number') {
                         idle.least = Math.min(idle.least, none[i]);
                         idle.end = Math.min(idle.end, till[i]);
                         idle.changed.delete(i);
                         continue;
                     }
-                    const past = (Math.floor(i / STRIDE) * cols + i % STRIDE - start + open) % open;
+                    const past = (Math.floor(i / STRIDE) * cols + i % STRIDE - start + open) % open + (isSpare(i, job) ? open : 0);
                     if (past < far) [far, goal] = [past, i];
                 }
                 least = idle.least;
@@ -3016,13 +3023,19 @@
             for (let k = 0; !isQuick && k < open; k++) {
                 const spot = start + k < open ? start + k : start + k - open;
                 const i = Math.floor(spot / cols) * STRIDE + spot % cols;
+                if (goal !== -1 && s.tiles[i].crop === null) continue; // it has soil to go to already, so only a crop is better: this is what keeps a big bare farm quick
                 if (aimed.has(i)) continue; // that drone wakes the others when it's done there
                 if (isUrgent) {
                     if (!canPurge(s, s.tiles[i], drone.kind)) continue;
                 }
-                if ((!isUrgent && till[i] > s.time) || typeof lookAt(i) === 'number') {
+                const job = !isUrgent && till[i] > s.time ? none[i] : lookAt(i);
+                if (typeof job === 'number') {
                     if (none[i] < least) least = none[i];
                     if (till[i] < end) end = till[i];
+                    continue;
+                }
+                if (isSpare(i, job)) {
+                    if (goal === -1) goal = i; // the first of them, if no crop further on needs it
                     continue;
                 }
                 goal = i;

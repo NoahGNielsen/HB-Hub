@@ -339,7 +339,7 @@ const HBHUB_FARM_DRONES = [
     'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, also where a crop has wilted, twice as fast as a Farm Drone', 'jobs' => ['t'], 'clears' => true, 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
     'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
     'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up, and cuts vines', 'jobs' => ['x', 'v'], 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
-    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'costs' => [5000, 7500, 11250, 17000, 25000]],
+    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself, and tiles with a crop go first. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'costs' => [5000, 7500, 11250, 17000, 25000]],
 ];
 // The drones' shift: how long they go on after the player's last move, also with the game closed. Then they wait until the
 // next move. Like the draft's 2-hour shifts: a night away isn't worth more than an evening of playing, and it's never more
@@ -5762,7 +5762,8 @@ function hbHubFarmDroneWork(array &$state, int $n, array &$look): bool
 }
 
 /**
- * Drone $n looks for work, at its time ($state['time']), and sets off for the first tile that has some. $look: hbHubFarmLookOf().
+ * Drone $n looks for work, at its time ($state['time']), and sets off for the first tile that has some. Fertiliser goes to a
+ * crop before it goes to soil with nothing in it, however far away that crop is. $look: hbHubFarmLookOf().
  */
 function hbHubFarmDroneSeek(array &$state, int $n, array &$look): void
 {
@@ -5816,7 +5817,7 @@ function hbHubFarmDroneSeek(array &$state, int $n, array &$look): void
     }
     $isQuick = $end > $now;
     if ($isQuick) { // the last one of its kind found nothing, so only what changed since can have work: the first of those from here
-        $far = $open;
+        $far = 2 * $open;
         foreach ($changed as $i => $_) {
             if (isset($aimed[$i])) {
                 continue;
@@ -5831,6 +5832,9 @@ function hbHubFarmDroneSeek(array &$state, int $n, array &$look): void
                 continue;
             }
             $past = (intdiv($i, HBHUB_FARM_STRIDE) * $cols + $i % HBHUB_FARM_STRIDE - $start + $open) % $open;
+            if ($job === 'f' && $state['tiles'][$i]['crop'] === null) {
+                $past += $open; // nothing planted there yet, so it can wait for the crops
+            }
             if ($past < $far) {
                 [$far, $goal] = [$past, $i];
             }
@@ -5843,6 +5847,9 @@ function hbHubFarmDroneSeek(array &$state, int $n, array &$look): void
     for ($k = 0; !$isQuick && $k < $open; $k++) {
         $spot = ($start + $k) % $open;
         $i = intdiv($spot, $cols) * HBHUB_FARM_STRIDE + $spot % $cols;
+        if ($goal !== -1 && $state['tiles'][$i]['crop'] === null) {
+            continue; // it has soil to go to already, so only a crop is better: this is what keeps a big bare farm quick
+        }
         if (isset($aimed[$i])) {
             continue; // that drone wakes the others when it's done there
         }
@@ -5883,6 +5890,12 @@ function hbHubFarmDroneSeek(array &$state, int $n, array &$look): void
             $till[$i] = $waters && ($look['ripe'][$i] ?? 0) > $now ? min($job, $look['ripe'][$i]) : $job;
             $least = min($least, $job);
             $end = min($end, $till[$i]);
+            continue;
+        }
+        if ($job === 'f' && $tile['crop'] === null) { // nothing planted there yet, so it can wait for the crops
+            if ($goal === -1) {
+                $goal = $i; // the first of them, if no crop further on needs it
+            }
             continue;
         }
         $goal = $i;
