@@ -708,7 +708,8 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 
 // The story: Niels, who owns the farm the android was bought to run. He comes walking to the android and tells the player something, a
 // line at a time in a box with his face (see "Niels" in farm.js), and teaches someone new how to play. He's old, dry and kind, and he can't
-// work any more because of his back. Each talk is id => chapter: the one it belongs to, as he only says what's about the chapter the player is in.
+// work any more because of his back. He says so when they meet (hello or late), and that's enough: no more reasons for it, and no new aches with every
+// tool (the backpack in chapter 7 is the one joke about it later on). Each talk is id => chapter: the one it belongs to, as he only says what's about the chapter the player is in.
 // when: he waits with it until that is reached, counted as a chapter's tasks are (hbHubFarmTaskCount()), or for the first chapters by STORY_COUNTS
 // in farm.js, which has a few more. A chapter's first talk has none and comes right away. unless: too late to say it by then, in the same way. stays: he
 // stands by the field after it, and doesn't go home. isLesson: from the first minutes of a new game. lines: [his face (FACES in farmScene.js), what he says],
@@ -744,7 +745,7 @@ const HBHUB_FARM_STORY = [
         ['surprised', 'It sparkles! That means it\'s ripe. Go on, tap it with the Omni-tool. The first one is yours.'],
     ]],
     'harvested' => ['chapter' => 1, 'when' => ['what' => 'harvested', 'count' => 1], 'unless' => ['what' => 'sold', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['proud', 'Your first harvest! I\'d clap, but my shoulder won\'t have it.'],
+        ['proud', 'Your first harvest! It\'s only a bit of wheat, I know. I\'m still proud.'],
         ['happy', 'It\'s in the silo now. Press Sell all at the top when you want coins for it.'],
     ]],
     'sold' => ['chapter' => 1, 'when' => ['what' => 'sold', 'count' => 1], 'opens' => ['progress'], 'stays' => true, 'isLesson' => true, 'lines' => [
@@ -761,7 +762,7 @@ const HBHUB_FARM_STORY = [
         ['happy', 'But they sell a Weeder in the Shop now, under Farm. Buy one, and you don\'t have to dig weeds up any more. It pulls them out, and the crop stays where it is.'],
     ]],
     'weederBought' => ['chapter' => 1, 'when' => ['what' => 'bought', 'id' => 'weeder', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['proud', 'That\'s the one. The next time weeds come up, choose the Weeder and tap them. My back would have loved it.'],
+        ['proud', 'That\'s the one. The next time weeds come up, choose the Weeder and tap them. The crop won\'t even notice.'],
     ]],
     // The pests: the one for the time of day it is once the player knows about weeds, and the other the first time they play in the other half of the day
     'crow' => ['chapter' => 1, 'anytime' => true, 'when' => ['what' => 'day', 'count' => 1], 'opens' => ['crow'], 'isLesson' => true, 'lines' => [
@@ -788,7 +789,7 @@ const HBHUB_FARM_STORY = [
 
     'water' => ['chapter' => 2, 'opens' => ['weather'], 'lines' => [
         ['happy', 'You\'re still here! The last machine I bought drove straight into the lake.'],
-        ['sad', 'I carried water across this farm for 41 years. That\'s where my back went.'],
+        ['happy', 'I used to carry all the water out here myself. Two buckets at a time, all summer.'],
         ['happy', 'Some days the rain does it for you, and in a drought the soil dries twice as fast. The weather is at the top, with what\'s on its way.'],
         ['happy', 'But you do it the clever way. Unlock the Sprinkler under Progress.'],
     ]],
@@ -798,7 +799,7 @@ const HBHUB_FARM_STORY = [
         ['happy', 'If it ends up in the wrong place, the shovel takes it up again.'],
     ]],
     'sprinkler' => ['chapter' => 2, 'when' => ['what' => 'bought', 'id' => 'sprinkler', 'count' => 1], 'lines' => [
-        ['happy', 'There it is. It keeps the eight tiles around it wet, all day and all night, and it never complains about its back.'],
+        ['happy', 'There it is. It keeps the eight tiles around it wet, all day and all night, and it never asks for a break.'],
     ]],
 
     'hands' => ['chapter' => 3, 'opens' => ['golden'], 'lines' => [
@@ -931,8 +932,8 @@ const HBHUB_FARM_TREE = [
     'lettuce' => ['chapter' => 2, 'needs' => ['carrot'], 'cost' => 100, 'place' => [1, 1], 'about' => 'One seed gives four harvests, as it grows back three times.', 'says' => ['happy', 'Lettuce. You cut it, and it grows back. My hair used to do that.']],
     'waterGel' => ['chapter' => 2, 'needs' => [], 'cost' => 80, 'place' => [3, 1], 'about' => 'Good where no sprinkler reaches. Not even a drought dries it out.', 'says' => ['surprised', 'Water that stays where you put it? I could have used that before I carried all those buckets.']],
     'gloves' => ['chapter' => 2, 'needs' => ['hoe'], 'place' => [4, 1], 'about' => 'Harvest one crop right after the other, and the bonus coins reach their top in half the time.', 'says' => ['happy', 'Good gloves. I had one pair for 20 years. By the end they were mostly holes.']],
-    'can' => ['chapter' => 2, 'needs' => ['hoe'], 'place' => [5, 1], 'about' => 'Soil dries out quickly, so this saves you a lot of watering.', 'says' => ['happy', 'Three tiles from one can! Remember to lift with your knees, Unit 01. I never did.']],
-    'sprinkler' => ['chapter' => 2, 'needs' => [], 'cost' => 100, 'place' => [6, 1], 'about' => 'Put it down in the middle of your crops and forget the watering can, also in a drought.', 'says' => ['happy', 'Water that comes by itself. Nobody has to carry it, and nobody has to lie down afterwards.']],
+    'can' => ['chapter' => 2, 'needs' => ['hoe'], 'place' => [5, 1], 'about' => 'Soil dries out quickly, so this saves you a lot of watering.', 'says' => ['happy', 'Three tiles from one can! Mine was empty after one, and the tap was always at the other end.']],
+    'sprinkler' => ['chapter' => 2, 'needs' => [], 'cost' => 100, 'place' => [6, 1], 'about' => 'Put it down in the middle of your crops and forget the watering can, also in a drought.', 'says' => ['happy', 'Water that comes by itself. Now we just need one for coffee.']],
 
     'potato' => ['chapter' => 3, 'needs' => ['lettuce'], 'cost' => 300, 'place' => [1, 1], 'about' => 'Each tile gives two to four of them, so keep an eye on the room in your silo.', 'says' => ['proud', 'Potatoes! Now we\'re talking. Boiled, with brown gravy. You don\'t know what you\'re missing.']],
     'squash' => ['chapter' => 3, 'needs' => ['lettuce'], 'cost' => 400, 'place' => [2, 1], 'about' => 'Plant it before you go to bed and harvest it in the morning. It never needs water.', 'says' => ['happy', 'You plant it, you go to bed, and it does the rest. The only crop that ever let me sleep in.']],
@@ -955,7 +956,7 @@ const HBHUB_FARM_TREE = [
     'tomato' => ['chapter' => 5, 'needs' => ['corn'], 'cost' => 3000, 'place' => [1, 1], 'about' => 'It grows back five times, so one seed lasts for a long while.', 'says' => ['happy', 'Tomatoes. You should eat one while it\'s still warm from the sun. I\'ll do it for you.']],
     'cabbage' => ['chapter' => 5, 'needs' => ['onion'], 'cost' => 2000, 'place' => [2, 1], 'about' => 'Slow but valuable: plant it when you are going to be away for a while.', 'says' => ['happy', 'Cabbage. It\'s slow, it\'s heavy, and it keeps well in the cold. We have a lot in common.']],
     'boneMeal' => ['chapter' => 5, 'needs' => ['flavourFeed'], 'cost' => 2000, 'place' => [3, 1], 'about' => 'Best on crops that only give one from each tile, as it doubles their harvest.', 'says' => ['worried', 'Bone meal. I don\'t ask whose, and I don\'t think you should either.']],
-    'tiller' => ['chapter' => 5, 'needs' => ['wheelbarrow'], 'place' => [4, 1], 'about' => 'Plant again right after you harvest, without getting the hoe out.', 'says' => ['surprised', 'So the soil is ready again as soon as you\'ve harvested? My back heard that, and it nearly cried.']],
+    'tiller' => ['chapter' => 5, 'needs' => ['wheelbarrow'], 'place' => [4, 1], 'about' => 'Plant again right after you harvest, without getting the hoe out.', 'says' => ['surprised', 'So the soil is ready again as soon as you\'ve harvested? That used to take me all of April.']],
     'trader' => ['chapter' => 5, 'needs' => ['truck'], 'place' => [7, 1], 'about' => 'You choose the lowest price to sell at and how many of each seed to keep, and it does the rest.', 'says' => ['happy', 'You\'re letting a machine handle the money? It can\'t do worse than me. I once swapped a cow for a boat with a hole in it.']],
     'harvestDrone' => ['chapter' => 5, 'needs' => ['drone'], 'cost' => 2000, 'place' => [8, 1], 'about' => 'It brings the ripe crops to your silo, and has to stop when that is full.', 'says' => ['happy', 'One that only harvests? But that\'s the fun part! I\'d have kept that one for myself.']],
     'plantDrone' => ['chapter' => 5, 'needs' => ['harvestDrone'], 'cost' => 2000, 'place' => [8, 2], 'about' => 'It plants what you planned or last planted there, with seeds from your barn, so keep some in stock.', 'says' => ['happy', 'One that plants! I hope it keeps its rows straight. I\'ll be checking from the window.']],
