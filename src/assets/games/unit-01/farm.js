@@ -97,6 +97,7 @@
     }
 
     let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine, fence, greenhouse or fertiliser
+    const isShown = (what) => R.isShown(state, what); // whether someone new has been told about that yet (see "What a new player is shown" in farmRules.js)
     let seed = 'wheat';
     let fertiliser = null; // the one the fertiliser tool puts on
     let mouse = null; // where the mouse is on the canvas, [x, y]
@@ -485,9 +486,11 @@
         return describeTile(tile);
     }
 
+    const WEED_HELP = [' Dig it all up with the shovel, or get a Weeder in the Shop.', ' Pull them with the Weeder.']; // without one, and with
+
     function describeTile(tile) {
         const { crop, sprinkler, giantSprinkler, scarecrow, panel, turbine, tilled, fed, sick, dying, residue, dna } = state.tiles[tile];
-        const off = R.weatherOf(clock()) === 'rain' ? ' It is off while it rains, as the rain waters every tile.' : ''; // farmScene.js draws it like that
+        const off = R.weatherFor(state, clock()) === 'rain' ? ' It is off while it rains, as the rain waters every tile.' : ''; // farmScene.js draws it like that
         if (sprinkler) return `A sprinkler: the 8 tiles around it stay wet.${off}`;
         if (giantSprinkler) return `A giant sprinkler: the tiles up to 3 away from it stay wet, except in the corners.${off}`;
         if (panel) return `A solar panel: it makes ${madeBy('panel')} kW now, ${R.isDay(clock()) ? `and nothing after the sun sets at ${CLOCK.format(R.sunTurn(clock()))}` : `and starts when the sun rises at ${CLOCK.format(R.sunTurn(clock()))}`}.`;
@@ -517,7 +520,7 @@
         if (R.hasCrow(state, tile, now)) return `${CROPS[crop].name}: a crow is about to eat it! Tap it to shoo it away.`;
         if (R.hasMole(state, tile, now)) return `${CROPS[crop].name}: a mole is digging it up! Tap it to chase it away.`;
         if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
-        const weeds = R.hasWeeds(state, tile, now) ? ' Weeds are growing around it: they drink its water and take half the harvest. Pull them with the Weeder.' : '';
+        const weeds = R.hasWeeds(state, tile, now) ? ` Weeds are growing around it: they drink its water and take half the harvest.${WEED_HELP[Number(R.has(state, 'weeder') > 0)]}` : '';
         const giant = R.giantOf(state, tile);
         if (giant) { // the nine of them are one, ripe once all of them are
             const name = `Giant ${CROPS[crop].name.toLowerCase()}`;
@@ -789,7 +792,7 @@
             renderNote();
             return;
         }
-        if (isMouse && event.button === 2 && tile !== -1) use(tile, 'can');
+        if (isMouse && event.button === 2 && tile !== -1 && isShown('can')) use(tile, 'can');
         if (isMouse && event.button !== 0) return;
         canvas.setPointerCapture(event.pointerId);
         const does = fingers.size === 0 ? dragMove(tile) : null;
@@ -1055,12 +1058,17 @@
         const isF = event.key.toLowerCase() === 'f';
         if (isPlaying && (event.key === '5' || isF)) setPlanning(false); // also when there's none to choose. setTool() does it for the others
         if (isPlaying && button && !button.hidden) setTool(button.dataset.farmTool);
-        if (isPlaying && event.key === '5') nextBuild();
+        if (isPlaying && event.key === '5' && !buildButton.hidden) nextBuild();
         if (isPlaying && event.key === '6' && state.drones.length) setPlanning(!isPlanning);
         if (isPlaying && isF) nextFertiliser();
     });
 
+    /** Someone new only has the Omni-tool, and gets the others from Niels one at a time. */
     function renderTools() {
+        const has = { can: isShown('can'), shovel: isShown('shovel'), weeder: R.has(state, 'weeder') > 0 };
+        for (const button of toolButtons) button.hidden = has[button.dataset.farmTool] === false;
+        buildButton.hidden = !isShown('build') && buildsLeft().length === 0;
+        if (has[tool] === false) tool = 'hand'; // the game was reset
         for (const button of toolButtons) button.setAttribute('aria-pressed', String(button.dataset.farmTool === tool));
         renderHand();
         renderBuild();
@@ -1552,7 +1560,7 @@
         farm() {
             // More Land's picture is a bit of the farm itself
             const isOpen = (id) => !TREE[id] || R.isReached(state, id);
-            fillList(find('shop-farm'), onShelf(['land', ...PLACED].filter((id) => R.cost(state, id) !== null), isOpen), (id) => makeShopItem(icon(id), id === 'land' ? null : 'plotGrass', () => buy(id)), (item, id) => {
+            fillList(find('shop-farm'), onShelf(['land', ...(R.isOpen(state, 'weeder') ? ['weeder'] : []), ...PLACED].filter((id) => R.cost(state, id) !== null), isOpen), (id) => makeShopItem(icon(id), id === 'land' ? null : 'plotGrass', () => buy(id)), (item, id) => {
                 const { name, text } = SHOP[id];
                 const owned = R.has(state, id);
                 const isPlaced = PLACED.includes(id); // it goes in the barn, and can be thrown out again
@@ -2346,8 +2354,8 @@
         }
         const all = bookStickers();
         const own = ownStickers();
-        if (stickersHad) tellStickers(own);
-        find('book-open').hidden = own.length === 0;
+        if (stickersHad && isShown('book')) tellStickers(own); // someone new hears about the first ones once Niels has told them what the book is
+        find('book-open').hidden = own.length === 0 || !isShown('book');
         if (bookPopup.open) {
             const spreads = bookSpreads();
             const at = spreads.findIndex(([tab, part]) => tab === bookTab && part === bookPart);
@@ -3896,7 +3904,7 @@
 
     /** How many kW one solar panel or wind turbine makes now. */
     function madeBy(id, at = clock()) {
-        const made = CONFIG.weather[R.weatherOf(at)][id];
+        const made = CONFIG.weather[R.weatherFor(state, at)][id];
         if (R.isDay(at)) return made;
         return id === 'panel' ? 0 : made + CONFIG.nightWind;
     }
@@ -3933,7 +3941,7 @@
     function powerHours(now) {
         const hours = [];
         for (let at = now; at < now + CONFIG.forecastMs; at = R.weatherEnd(at)) {
-            const [kind, gives, before] = [R.weatherOf(at), R.givesAt(state, at), hours.at(-1)];
+            const [kind, gives, before] = [R.weatherFor(state, at), R.givesAt(state, at), hours.at(-1)];
             const turn = at > now && R.isDay(at) !== R.isDay(at - 1) ? (R.isDay(at) ? 'rise' : 'set') : null;
             if (before?.kind !== kind || before.gives !== gives || turn) hours.push({ at, kind, gives, turn });
         }
@@ -4170,9 +4178,9 @@
     function forecast(now) {
         const spells = [];
         for (let at = now; at < now + CONFIG.forecastMs || spells.length === 0;) {
-            const kind = R.weatherOf(at);
+            const kind = R.weatherFor(state, at);
             let until = R.weatherEnd(at);
-            while (R.weatherOf(until) === kind && until < now + SPELL_MOST) until = R.weatherEnd(until);
+            while (R.weatherFor(state, until) === kind && until < now + SPELL_MOST) until = R.weatherEnd(until);
             spells.push({ kind, until });
             at = until;
         }
@@ -4186,7 +4194,7 @@
 
     function renderWeather() {
         const time = clock();
-        const [now, ...later] = forecast(time);
+        const [now, ...later] = isShown('weather') ? forecast(time) : [{ kind: R.weatherFor(state, time), until: R.sunTurn(time) }]; // it stays dull for someone new, until chapter 2
         const { name, text } = WEATHER[now.kind];
         const head = find('weather-now');
         const turn = R.sunTurn(time);
@@ -4657,7 +4665,8 @@
     function buy(id) {
         if (act('b', id)) {
             message.until = 0; // what it's for is more use than what was said before
-            if (!openTip(id) && !PLACED.includes(id)) say(`You got: ${SHOP[id].name}.`);
+            if (id === 'weeder') say('You got: Weeder. It is with your tools.'); // Niels says how it works, and there may be no weeds to try it on yet
+            else if (!openTip(id) && !PLACED.includes(id)) say(`You got: ${SHOP[id].name}.`);
             if (id === 'sprinkler') openTip('market');
             if (PLACED.includes(id)) setTool(id);
             if (id === 'land') scene.fit(state, true, isPlanning);
@@ -4697,6 +4706,7 @@
         showProgressTab(id ? 'unlock' : 'chapter');
         chosenThing = id;
         if (!progressPopup.open) progressPopup.showModal();
+        tipDone('openProgress');
         if (isPlaying) render();
     }
 
@@ -4947,6 +4957,7 @@
             }
         }
         const doneTasks = chapter ? finished.length : 1;
+        find('progress-open').hidden = !isShown('progress');
         put('progress-count', chapter ? `Chapter ${state.chapter}` : 'All chapters');
         find('progress-fill').style.width = `${doneTasks / (chapter?.tasks.length ?? 1) * 100}%`;
         if (!progressPopup.open) return;
@@ -5109,6 +5120,7 @@
     }
 
     function renderGoal() {
+        find('goal').hidden = !isShown('progress'); // what it says and opens is from there
         const { text, percent, button, isOff } = goal();
         put('goal-text', text);
         find('goal-fill').style.width = `${percent}%`;
@@ -5140,7 +5152,7 @@
     function vineNow() {
         const { back } = state.vines;
         const now = clock();
-        const weather = R.weatherOf(now);
+        const weather = R.weatherFor(state, now);
         const soonest = Math.min(...back.map(({ at }) => at));
         return [
             {
@@ -5315,7 +5327,8 @@
     // ----- Niels, who owns the farm (CONFIG.owner, and what he says in CONFIG.story). He comes walking to the android when there's something
     // to say in the chapter the player is in, says it a line at a time in the box over the tools, and goes home again. The game goes on meanwhile. Someone new
     // has him by the field through the first lessons, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
-    // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. Under Progress the player can ask him about
+    // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. It's also what gives someone new their tools, and lets
+    // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js), so with him turned off that happens without a word. Under Progress the player can ask him about
     // the task they're on, which has his answer (help). He can be turned off under Settings: what he would have said meanwhile isn't said later
 
     const STORY = CONFIG.story;
@@ -5342,7 +5355,13 @@
         sold: () => Number(state.harvests > 0 && R.siloCount(state) === 0),
         opened: ({ id }) => Number(R.isReached(state, id)),
         done: () => Number(R.isChapterDone(state)),
+        weeds: () => Number(hasWeedy()),
+        weedsGone: () => Number(isShown('shovel') && !hasWeedy()),
+        day: () => Number(isPestTime(true) && state.tiles.some((tile, i) => tile && R.isRipe(state, i, clock()))), // there's something for a crow to land on
+        night: () => Number(isPestTime(false) && state.tiles.some((tile) => tile && tile.crop !== null && !R.isDead(tile))), // or for a mole to dig up
     };
+    const hasWeedy = () => state.tiles.some((tile, i) => tile && R.hasWeeds(state, i, clock()));
+    const isPestTime = (isDay) => isShown('weeds') && R.isDay(clock()) === isDay; // the weeds come first, as one new thing at a time is enough
     const isReachedBy = (goal) => (STORY_COUNTS[goal.what] ? STORY_COUNTS[goal.what](goal) : R.taskCount(state, goal)) >= goal.count;
 
     /** What there is to say now: its id in STORY, or null. The first time they meet it's hello, or late when they have played for a while. */
@@ -5350,8 +5369,8 @@
         const isOver = state.chapter > CHAPTERS.length;
         if (settings.story && !isOver && !hasTold('hello') && !hasTold('late')) return state.chapter === 1 && state.harvests === 0 ? 'hello' : 'late';
         return Object.keys(STORY).find((id) => {
-            const { chapter, when, unless } = STORY[id];
-            if (chapter !== state.chapter || id === 'hello' || id === 'late' || hasTold(id)) return false;
+            const { chapter, when, unless, anytime } = STORY[id];
+            if ((anytime ? chapter > state.chapter : chapter !== state.chapter) || id === 'hello' || id === 'late' || hasTold(id)) return false;
             if (when?.what === 'heart' && settings.story && !settings.seen.includes(`vines${STORY_END}`)) return false; // the vines' own end comes first
             return (!when || isReachedBy(when)) && !(unless && isReachedBy(unless));
         }) ?? null;
@@ -5413,6 +5432,7 @@
         put('talk-said', '');
         if (hadFocus) keys.focus({ preventScroll: true });
         if (id && isPlaying) act('told', id);
+        for (const what of ['progress', 'book']) if (STORY[id]?.opens?.includes(what)) openTip(what); // where the new button is
         renderNote();
     }
 
@@ -5494,6 +5514,7 @@
         backpack: ['Battery Backpack: a drone with a flat battery can charge at your back now. It finds you by itself, wherever you are.', 'h'],
         paintShop: ['Paint jobs: open Android by the Market to give your android new colours and hats, or to take off what it has on.', 'android', 'android'],
         lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and when it is done, modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
+        progress: ['Open Progress by the Shop to see what to do in this chapter, and what you can unlock.', 'openProgress', 'progress'],
         book: ['Collection Book: open Book by the Shop to see the stickers you have, and how to get the rest. A full row makes a crop sell for more.', 'book', 'book'],
         market: ['Prices move all the time. Open Market to see how, and when it is a good time to sell.', 'market', 'market'],
         trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertiliser it buys for you is on each of them in the Shop.', 'trader', 'silo'],
@@ -5579,7 +5600,11 @@
         }
         if (state.golden && state.caught === 0) return { text: 'A golden crop! Tap it before it fades.', tile: state.golden.tile };
         if (state.vines.pulled === 0 && state.vines.on.length) return sproutStep();
-        const weedy = settings.seen.includes('weeder') ? -1 : closestTile((tile, i) => R.hasWeeds(state, i, clock()));
+        const weedy = settings.seen.includes('weeder') || !isShown('shovel') ? -1 : closestTile((tile, i) => R.hasWeeds(state, i, clock()));
+        if (weedy !== -1 && !R.has(state, 'weeder')) { // the first ones, or someone who never bought it
+            return isShown('weeds') && state.coins >= R.cost(state, 'weeder') ? { text: 'Weeds have come up. Get a Weeder in the Shop, and you can pull them without losing the crop.', press: 'shop', tab: 'farm' }
+                : withTool('shovel', weedy, 'Tap the weeds to dig them up, and the crop with them.', 'Choose the shovel to dig the weeds up.');
+        }
         if (weedy !== -1) {
             return withTool('weeder', weedy, 'Weeds! They drink the crop\'s water and take half its harvest. Tap them to pull them.',
                 'Weeds have come up. Choose the Weeder: they drink the crop\'s water and take half its harvest.');
@@ -5622,13 +5647,13 @@
             return withTool('hand', bare, 'Tap the tilled soil to plant wheat.', 'Choose the Omni-tool to plant.');
         }
         if (ripe !== -1) return withTool('hand', ripe, 'Ripe crops sparkle. Tap it to harvest it.', 'Ripe crops sparkle. Choose the Omni-tool to harvest.');
-        if (dry !== -1 && !settings.seen.includes('watered')) {
+        if (dry !== -1 && isShown('can') && !settings.seen.includes('watered')) {
             return withTool('can', dry, 'Tap your crop to water it.', 'Choose the watering can: dry crops only grow at half speed.');
         }
         if (bare !== -1 && !R.hasSeed(state, seed)) return { text: 'Get more wheat seeds in the Shop, so you can plant the rest.', press: 'shop', tab: 'seeds' };
         if (bare !== -1) return withTool('hand', bare, 'Plant this one too while you wait.', 'Choose the Omni-tool again to plant some more.');
         if (grass !== -1) return withTool('hand', grass, 'Till and plant the rest while you wait.', 'Choose the Omni-tool again to plant some more.');
-        if (dry !== -1) return withTool('can', dry, 'Water the rest too.', 'Choose the watering can again and water the rest.');
+        if (dry !== -1 && isShown('can')) return withTool('can', dry, 'Water the rest too.', 'Choose the watering can again and water the rest.');
         return { text: 'Now they grow. They sparkle when they are ripe.' };
     }
 
@@ -5640,6 +5665,9 @@
         });
         const buys = (CHAPTERS[state.chapter - 1]?.tasks ?? []).filter((task) => task.what === 'bought' && R.taskCount(state, task) < task.count && (!TREE[task.id] || R.isReached(state, task.id)))
             .map(({ id }) => ({ price: R.cost(state, id), does: `buy: ${SHOP[id].name}`, text: `You can buy ${SHOP[id].name} in the Shop. ${SHOP[id].text}.`, press: 'shop', tab: 'farm' }));
+        if (R.isOpen(state, 'weeder') && !R.has(state, 'weeder')) {
+            buys.push({ price: R.cost(state, 'weeder'), does: 'buy: Weeder', text: 'Buy the Weeder in the Shop, under Farm. Then you can pull weeds and keep the crop.', press: 'shop', tab: 'farm' });
+        }
         return [...unlocks, ...buys].sort((one, other) => one.price - other.price)[0] ?? { price: Infinity, does: '', text: '' };
     }
 
@@ -5648,7 +5676,8 @@
         const now = clock();
         if (R.spare(state, 'sprinkler') > 0) return { text: 'You have a sprinkler. Choose it under Build to put it down.', press: 'build-sprinkler' };
         if (R.isChapterDone(state)) return chapterStep();
-        const next = nextWish();
+        if (!isShown('progress') && R.siloCount(state) > 0) return { text: 'Your crops are in the silo. Sell them, and you get coins for them.', press: 'sell' };
+        const next = isShown('progress') ? nextWish() : { price: Infinity };
         const missing = next.price - state.coins;
         if (missing <= 0) return next;
         const worth = Object.keys(CROPS).reduce((total, id) => total + (R.forSale(state, id) ? R.saleValue(state, id, R.forSale(state, id), now) : 0), 0);
@@ -5663,7 +5692,7 @@
             if (state.harvests < 12) return { text: 'Harvest quickly one after another for a combo: it pays extra.' };
         } else if (state.harvests < 12) {
             const dry = closestDry(now);
-            if (dry !== -1) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: dry crops only grow at half speed.');
+            if (dry !== -1 && isShown('can')) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: dry crops only grow at half speed.');
         }
         if (seed === 'wheat' && hasRadish && R.hasSeed(state, 'radish')) return { text: 'You have radish seeds. Choose them to plant them.', press: 'seed-radish' };
         if (seed === 'wheat' && hasRadish && state.coins >= radishCoins) {
@@ -6125,6 +6154,10 @@
         for (const key of leftKeys) localStorage.removeItem(key); // only there when storage works
         isPlaying = true;
         seed = [...Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)), ...strainIds()].find((id) => R.hasSeed(state, id)) ?? seed;
+        if (!state.told.length && !state.sown) { // a new game, or one that was reset: the lessons start over, and so do the tips
+            settings.seen = [];
+            saveSettings();
+        }
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
         scene.stand(state);
         const had = ownStickers();

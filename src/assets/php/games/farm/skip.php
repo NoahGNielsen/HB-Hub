@@ -168,6 +168,9 @@ function hbHubFarmSkipTo(array &$state, int $chapter): void
             throw new LogicException('Growth out of hand: could not finish chapter ' . $state['chapter'] . ': ' . $why);
         }
     }
+    if ($state['chapter'] > $before && hbHubFarmHas($state, 'weeder') === 0) {
+        hbHubFarmGet($state, 'weeder'); // which chapter 1 teaches them to buy
+    }
     if ($state['chapter'] > $before && $state['chapter'] <= count(HBHUB_FARM_CHAPTERS)) {
         $state['chapterSeen'] = $state['chapter'] - 1; // tellChapter() in farm.js
     }

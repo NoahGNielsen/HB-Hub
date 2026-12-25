@@ -66,11 +66,11 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-menus">
                 <div class="farm-menu">
                     <button type="button" class="farm-tile" data-farm-open="shop" data-farm-hint="shop" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('shop') ?> Shop</button>
-                    <!-- The chapters and the tree with everything there is to unlock. The bar is how many of the chapter's tasks are done -->
-                    <button type="button" class="farm-tile" data-farm-open="progress" data-farm-hint="progress" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('progress') ?> Progress <span class="farm-tile-count" data-farm-progress-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-progress-fill></span></span></button>
+                    <!-- The chapters and the tree with everything there is to unlock, once Niels has told about it (renderProgress() in farm.js). The bar is how many of the chapter's tasks are done -->
+                    <button type="button" class="farm-tile" data-farm-open="progress" data-farm-hint="progress" data-farm-progress-open aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('progress') ?> Progress <span class="farm-tile-count" data-farm-progress-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-progress-fill></span></span></button>
                     <!-- Once the DNA Lab is unlocked under Progress (renderLab() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="lab" data-farm-hint="lab" data-farm-lab-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('lab') ?> DNA Lab</button>
-                    <!-- From the first sticker (renderBook() in farm.js), with how many of them they haven't looked at yet on its picture -->
+                    <!-- From the first sticker, once Niels has told about it (renderBook() in farm.js), with how many of them they haven't looked at yet on its picture -->
                     <button type="button" class="farm-tile" data-farm-open="book" data-farm-hint="book" data-farm-book-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('book') ?> Book <span class="farm-new" data-farm-book-new="all" hidden></span></button>
                 </div>
                 <div class="farm-menu" role="group" aria-label="Your farm">
@@ -103,7 +103,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <!-- Under the coins and the weather: the boosts on the left and the next goal at the right side, or the goal over the boosts when they don't fit side by side (farm.css) -->
             <div class="farm-picture-top" data-farm-waits inert>
                 <p class="farm-buffs" data-farm-buffs></p>
-                <div class="farm-goal">
+                <div class="farm-goal" data-farm-goal>
                     <div class="farm-goal-main">
                         <p class="farm-goal-text" id="farm-goal-text" data-farm-goal-text></p>
                         <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-goal-fill></div></div>
@@ -186,6 +186,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </p>
                 </div>
                 <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
+                    <!-- Someone new only has the first one, and gets the others from Niels one at a time (renderTools() in farm.js) -->
                     <!-- It also opens the row to choose what it plants or puts on, and says which that is now (renderHand() in farm.js) -->
                     <button type="button" class="farm-tool farm-held" aria-pressed="true" aria-expanded="false" aria-controls="farm-seed-row" aria-keyshortcuts="1" title="Till, plant and harvest (1), and choose what to plant or a fertiliser" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> <span>Omni-tool <span class="farm-held-now"><span class="farm-held-name" data-farm-held></span> <span data-farm-held-count></span></span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
@@ -243,7 +244,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </section>
                     <!-- The land, and what's put down on it. The tools and the other upgrades are under Progress -->
                     <section id="farm-shop-farm" role="tabpanel" aria-labelledby="farm-shop-tab-farm" hidden>
-                        <p>More land, and what you put down on it. Tools and other upgrades are under <strong>Progress</strong>.</p>
+                        <p>More land, and what you put down on it. The other tools and upgrades are under <strong>Progress</strong>.</p>
                         <ul class="farm-shelf" data-farm-shop-farm></ul>
                     </section>
                     <section id="farm-shop-drones" role="tabpanel" aria-labelledby="farm-shop-tab-drones" hidden>

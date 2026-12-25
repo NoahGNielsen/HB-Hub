@@ -52,7 +52,7 @@
 //   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, and ownerPicture(canvas, face) Niels' face, for his talks)
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop), vine (in the colours of that crop) or fertiliser (of that kind)
 //
-// Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
+// Over it all comes the weather at that time (R.weatherFor(), see "Weather" in farmRules.js): rain falling, the sun's glow
 // or a drought's haze, on the screen and not in the world, so it's the same at every zoom (see "The weather"). While the sun
 // is down (R.sunTimes()) it's dark, with light around the android (unless the player has turned it off) and the buildings, but not the drones (see "Day and night").
 //
@@ -4091,7 +4091,7 @@
             const { turbine } = s.power;
             if (turbine && !still) {
                 const isDay = R.isDay(now);
-                const each = CONFIG.weather[R.weatherOf(now)].turbine + (isDay ? 0 : CONFIG.nightWind);
+                const each = CONFIG.weather[R.weatherFor(s, now)].turbine + (isDay ? 0 : CONFIG.nightWind);
                 bladeTurn = (bladeTurn + Math.min(100, Math.max(0, now - glassAt)) * each / TURBINE.turnMs) % (Math.PI * 2);
             }
         }
@@ -5612,7 +5612,7 @@
                 ctx.fillRect(0, 0, width, height);
             } else {
                 // The low sun's light, most when it's on the edge of the sky. Clouds take half of it, and rain all of it
-                const low = Math.max(0, 1 - Math.abs(sunUp(now)) / DUSK[0]) * ({ rain: 0, clear: 0.5, cloudyNight: 0.5 }[R.weatherOf(now)] ?? 1);
+                const low = Math.max(0, 1 - Math.abs(sunUp(now)) / DUSK[0]) * ({ rain: 0, clear: 0.5, cloudyNight: 0.5 }[R.weatherFor(s, now)] ?? 1);
                 if (low) {
                     ctx.globalAlpha = low;
                     ctx.fillStyle = COLOURS.dusk;
@@ -5656,8 +5656,8 @@
         const RAIN_FALL = 0.9;
         const RAIN_LENGTH = 14;
 
-        function drawWeather(now, still, ratio) {
-            const kind = R.weatherOf(now);
+        function drawWeather(s, now, still, ratio) {
+            const kind = R.weatherFor(s, now);
             if (kind === 'clear' || kind === 'cloudyNight') return;
             const how = darkness(now);
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -5729,7 +5729,7 @@
             walk(now);
             moveOwner(s, now, still);
             glide(now, still);
-            const weather = R.weatherOf(now);
+            const weather = R.weatherFor(s, now);
             isRaining = weather === 'rain';
             isSunny = weather === 'sun' || weather === 'drought';
             if (isRaining) rained += now - drawn;
@@ -5889,7 +5889,7 @@
             if (point !== -1) drawArrow(s, point, now, still);
             if (talks && owner.is === 'here') drawBubble(now, still);
             drawFloats(now, still);
-            drawWeather(now, still, ratio);
+            drawWeather(s, now, still, ratio);
             if (isDrone()) drawFrame(ratio);
         }
 

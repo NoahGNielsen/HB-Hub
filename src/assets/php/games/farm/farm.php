@@ -139,6 +139,8 @@ const HBHUB_FARM_SHOP = [
         14153210, 16276192, 18717621, 21525264, 24754053, 28467161, 32737236, 37647821, 43294994, 49789243, 57257630,
         65846274, 75723215, 87081698, 100143952, 115165545, 132440377, 152306433, 175152398, 201425258, 231639047, 266384904,
     ]],
+    // Only once the owner has told about it (see "What a new player is shown"), so it isn't in the tree. Untuned: a few minutes' worth of wheat
+    'weeder' => ['name' => 'Weeder', 'text' => 'Pulls weeds out and leaves the crop standing', 'costs' => [10]],
     'can' => ['name' => 'Big Watering Can', 'text' => 'Waters three tiles in a row', 'costs' => [400]],
     'gloves' => ['name' => 'Gloves', 'text' => 'Your harvest combo grows twice as fast', 'costs' => [600]],
     // Only the page uses it (REACH in farmScene.js), as the server isn't told where the android stands
@@ -711,6 +713,8 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 // in farm.js, which has a few more. A chapter's first talk has none and comes right away. unless: too late to say it by then, in the same way. stays: he
 // stands by the field after it, and doesn't go home. isLesson: from the first minutes of a new game. lines: [his face (FACES in farmScene.js), what he says],
 // where {strain} is the player's newest strain. A finished talk is in the save (told), so a new talk can go anywhere in here, but an id is never used again.
+// opens: what the player gets, or what can happen, once he has said it (see "What a new player is shown"). Such a talk can't have an `unless`, or the player never
+// gets it. anytime: it isn't only for its own chapter, but also for the ones after it.
 // hello is for a new game, and late for someone who has played for a while without meeting him. The lab notes (HBHUB_FARM_VINE_NOTES) are written by him.
 const HBHUB_FARM_OWNER = ['name' => 'Niels'];
 const HBHUB_FARM_STORY = [
@@ -719,7 +723,8 @@ const HBHUB_FARM_STORY = [
         ['happy', 'I\'m Niels, and this is my farm. What\'s left of it, anyway: nine tiles and a barn.'],
         ['sad', 'I ran it for 41 years. Then my back gave up, and I sold the land off, one field at a time.'],
         ['happy', 'So here\'s the deal. You do the work, and I stand here and talk. I\'ve been looking forward to it.'],
-        ['happy', 'We start with the soil. See the arrow? Tap the tile under it to till it. You walk with W, A, S and D or the arrow keys.'],
+        ['happy', 'See that thing in your hand? That\'s the Omni-tool. It tills, it plants and it harvests: one tool for nearly everything out here in the field.'],
+        ['happy', 'We start with the soil. See the arrow? Tap the tile under it to till it.'],
     ]],
     'late' => ['chapter' => 1, 'lines' => [
         ['surprised', 'Unit 01! So that\'s what you look like up close.'],
@@ -731,8 +736,9 @@ const HBHUB_FARM_STORY = [
         ['proud', 'Look at that. Straighter than I ever made them.'],
         ['happy', 'Now it needs a seed. Get some wheat in the Shop: it\'s free. Don\'t ask me how they make money. Then tap the soil to plant it.'],
     ]],
-    'planted' => ['chapter' => 1, 'when' => ['what' => 'planted', 'count' => 1], 'unless' => ['what' => 'watered', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['worried', 'It\'s thirsty, the poor thing, and struggling to grow. Give it a drink: take the watering can, or use the right mouse button.'],
+    'planted' => ['chapter' => 1, 'when' => ['what' => 'planted', 'count' => 1], 'opens' => ['can'], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['worried', 'It\'s thirsty, the poor thing, and struggling to grow.'],
+        ['happy', 'Here, take my watering can. Choose it and tap the crop to give it a drink, or just use the right mouse button.'],
     ]],
     'ripe' => ['chapter' => 1, 'when' => ['what' => 'ripe', 'count' => 1], 'unless' => ['what' => 'harvested', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['surprised', 'It sparkles! That means it\'s ripe. Go on, tap it with the Omni-tool. The first one is yours.'],
@@ -741,13 +747,38 @@ const HBHUB_FARM_STORY = [
         ['proud', 'Your first harvest! I\'d clap, but my shoulder won\'t have it.'],
         ['happy', 'It\'s in the silo now. Press Sell all at the top when you want coins for it.'],
     ]],
-    'sold' => ['chapter' => 1, 'when' => ['what' => 'sold', 'count' => 1], 'unless' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+    'sold' => ['chapter' => 1, 'when' => ['what' => 'sold', 'count' => 1], 'opens' => ['progress'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'Money! It\'s been a while since any of that came in and not out.'],
-        ['happy', 'Everything new is under Progress. Save up for the radishes: they sell for a lot more than wheat.'],
+        ['happy', 'Then you need Progress. It\'s the new button by the Shop. It says what there is to do in each chapter, and everything new is unlocked there.'],
+        ['happy', 'Save up for the radishes. They sell for a lot more than wheat.'],
     ]],
-    'radish' => ['chapter' => 1, 'when' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'isLesson' => true, 'lines' => [
+    'weeds' => ['chapter' => 1, 'when' => ['what' => 'weeds', 'count' => 1], 'opens' => ['shovel'], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['worried', 'Stop! See what\'s coming up around that crop? Weeds. They drink its water and take half the harvest.'],
+        ['happy', 'Here\'s my shovel. Dig it all up, the weeds and the crop. That\'s how I did it for 41 years.'],
+    ]],
+    'weeder' => ['chapter' => 1, 'when' => ['what' => 'weedsGone', 'count' => 1], 'opens' => ['weeder'], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['happy', 'Gone! And so is the crop. That\'s the trouble with a shovel.'],
+        ['happy', 'But they sell a Weeder in the Shop now, under Farm. Buy one, and you don\'t have to dig weeds up any more. It pulls them out, and the crop stays where it is.'],
+    ]],
+    'weederBought' => ['chapter' => 1, 'when' => ['what' => 'bought', 'id' => 'weeder', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['proud', 'That\'s the one. The next time weeds come up, choose the Weeder and tap them. My back would have loved it.'],
+    ]],
+    // The pests: the one for the time of day it is once the player knows about weeds, and the other the first time they play in the other half of the day
+    'crow' => ['chapter' => 1, 'anytime' => true, 'when' => ['what' => 'day', 'count' => 1], 'opens' => ['crow'], 'isLesson' => true, 'lines' => [
+        ['worried', 'Look up. There\'s a crow, and it\'s looking at your ripe crops the way I look at cake.'],
+        ['happy', 'When it lands, tap it, and it flies off. You can do that from anywhere, with any tool in your hand. But be quick, or it eats the crop.'],
+    ]],
+    'mole' => ['chapter' => 1, 'anytime' => true, 'when' => ['what' => 'night', 'count' => 1], 'opens' => ['mole'], 'isLesson' => true, 'lines' => [
+        ['worried', 'Quiet. Did you hear that? A mole. They come when it\'s dark.'],
+        ['happy', 'They dig up anything that grows, ripe or not. Tap the mole before it\'s done, and it goes away. You can do that from anywhere, with any tool in your hand.'],
+    ]],
+    'radish' => ['chapter' => 1, 'when' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'Radishes. My grandmother ate them on rye bread, with far too much salt. The seeds are in the Shop now.'],
         ['happy', 'The goal at the top right says what comes next. Ten of each, and then a bit more land.'],
+    ]],
+    'book' => ['chapter' => 1, 'when' => ['what' => 'picked', 'id' => 'radish', 'count' => 1], 'opens' => ['book'], 'isLesson' => true, 'lines' => [
+        ['proud', 'Your first radish! That one goes in the book.'],
+        ['happy', 'The Collection Book, on the left. You get stickers in it for what you grow, and when a crop has its whole row, it sells for more.'],
         ['happy', 'I\'ll go in and sit down. If you get stuck, open Progress and press Ask Niels. I\'m not doing anything else.'],
     ]],
     'land' => ['chapter' => 1, 'when' => ['what' => 'bought', 'id' => 'land', 'count' => 1], 'lines' => [
@@ -755,16 +786,22 @@ const HBHUB_FARM_STORY = [
         ['proud', 'Hello again, corner.'],
     ]],
 
-    'water' => ['chapter' => 2, 'lines' => [
+    'water' => ['chapter' => 2, 'opens' => ['weather'], 'lines' => [
         ['happy', 'You\'re still here! The last machine I bought drove straight into the lake.'],
         ['sad', 'I carried water across this farm for 41 years. That\'s where my back went.'],
-        ['happy', 'So do it the clever way. Unlock the Sprinkler under Progress, buy one, and put it in the middle of your crops.'],
+        ['happy', 'Some days the rain does it for you, and in a drought the soil dries twice as fast. The weather is at the top, with what\'s on its way.'],
+        ['happy', 'But you do it the clever way. Unlock the Sprinkler under Progress.'],
+    ]],
+    'build' => ['chapter' => 2, 'when' => ['what' => 'opened', 'id' => 'sprinkler', 'count' => 1], 'opens' => ['build'], 'isLesson' => true, 'lines' => [
+        ['happy', 'There we go. Now the Shop has sprinklers, under Farm.'],
+        ['happy', 'And you have a new tool: Build. What you buy for the farm is in there. Choose the sprinkler, and tap a tile in the middle of your crops to put it down.'],
+        ['happy', 'If it ends up in the wrong place, the shovel takes it up again.'],
     ]],
     'sprinkler' => ['chapter' => 2, 'when' => ['what' => 'bought', 'id' => 'sprinkler', 'count' => 1], 'lines' => [
         ['happy', 'There it is. It keeps the eight tiles around it wet, all day and all night, and it never complains about its back.'],
     ]],
 
-    'hands' => ['chapter' => 3, 'lines' => [
+    'hands' => ['chapter' => 3, 'opens' => ['golden'], 'lines' => [
         ['happy', 'The neighbours asked who I\'ve hired. I said it was family.'],
         ['happy', 'There are better tools under Progress now, for planting and for reaching further. Take the ones you\'d use the most.'],
         ['worried', 'Keep an eye on the silo too. A full one stops everything. And if you see something shine out there, run.'],
@@ -1045,6 +1082,12 @@ const HBHUB_FARM_SUN_SPEED = 1;
 const HBHUB_FARM_WEEDS = [5, 49];
 const HBHUB_FARM_WEEDS_AFTER = 250;
 const HBHUB_FARM_WEEDY_HARVEST = 500;
+const HBHUB_FARM_WEEDS_FIRST = 3; // how many harvests someone new has before the first weeds come up (hbHubFarmWeedsRoll())
+
+// What isn't there in a new game, and comes one thing at a time as the owner tells about it (see "What a new player is shown" in farmRules.js): the
+// tools, what can go wrong, and some of the page's buttons. `opens` in HBHUB_FARM_STORY says which talk each comes with, but for weeds, which
+// come by themselves once the first ones have been pulled. A save from before there was such a thing has all of it (hbHubFarmNormalize())
+const HBHUB_FARM_SHOWN = ['can', 'progress', 'shovel', 'weeder', 'weeds', 'crow', 'mole', 'book', 'weather', 'build', 'golden'];
 const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000, 20000, 50000, 100000]; // crops it holds, before the bigger silo and after each one bought (the prices from the 3rd on are first picks, not tuned with the sim)
 // What the barn holds before and after the Bigger Barn: seeds, fertiliser and the sprinklers and scarecrows not put down, all
 // counted together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
@@ -1536,6 +1579,7 @@ function hbHubFarmConfig(): array
         'sunSpeed' => HBHUB_FARM_SUN_SPEED,
         'weeds' => HBHUB_FARM_WEEDS,
         'weedsAfter' => HBHUB_FARM_WEEDS_AFTER,
+        'firstWeeds' => HBHUB_FARM_WEEDS_FIRST,
         'weedyHarvest' => HBHUB_FARM_WEEDY_HARVEST,
         'silo' => HBHUB_FARM_SILO,
         'barn' => HBHUB_FARM_BARN,
@@ -1729,12 +1773,37 @@ function hbHubFarmWears(array $state, string $what): bool
     return !in_array($what, $state['off'], true) && ($what === 'light' || hbHubFarmHas($state, $what) > 0);
 }
 
+// ----- What a new player is shown (see that in farmRules.js, and HBHUB_FARM_SHOWN)
+
+function hbHubFarmIsShown(array $state, string $what): bool
+{
+    return in_array($what, $state['shown'], true);
+}
+
+/**
+ * From now on the player has that, and it can happen.
+ */
+function hbHubFarmShow(array &$state, string $what): void
+{
+    if (hbHubFarmIsShown($state, $what)) {
+        return;
+    }
+    $state['shown'][] = $what;
+    if (($what === 'crow' || $what === 'mole') && $state['crow'] === null && $state['mole'] === null) {
+        $state['crowAt'] = $state['time']; // the first one comes right away
+    } elseif ($what === 'golden') {
+        $state['goldenAt'] = max($state['goldenAt'], $state['time']);
+    } elseif ($what === 'weather') {
+        hbHubFarmWeatherTurn($state);
+    }
+}
+
 /**
  * Until when the rain that's falling now keeps a tile wet, or 0 without any (see "Weather" in farmRules.js).
  */
 function hbHubFarmRainWet(array $state): int
 {
-    $isRain = $state['weatherAt'] > $state['time'] && hbHubFarmWeatherOf($state['time']) === 'rain';
+    $isRain = hbHubFarmIsShown($state, 'weather') && $state['weatherAt'] > $state['time'] && hbHubFarmWeatherOf($state['time']) === 'rain';
     return $isRain ? hbHubFarmDryAt(hbHubFarmWeatherEnd($state['time']), HBHUB_FARM_WATER_MS) : 0;
 }
 
@@ -2179,6 +2248,20 @@ function hbHubFarmWeedsDue(array $tile): bool
 }
 
 /**
+ * The number that a crop that starts growing now gets for its weeds: by luck, or for someone new when it's time for the lesson.
+ */
+function hbHubFarmWeedsRoll(array $state): int
+{
+    if (hbHubFarmIsShown($state, 'weeds')) {
+        return hbHubFarmRoll($state['seed'], $state['sown'], HBHUB_FARM_SALT_WEEDS, 100);
+    }
+    $isLesson = hbHubFarmIsShown($state, 'progress') && $state['harvests'] >= HBHUB_FARM_WEEDS_FIRST
+        && (hbHubFarmHas($state, 'weeder') > 0 || !hbHubFarmIsShown($state, 'shovel'));
+    return $isLesson && !array_any($state['tiles'], static fn (?array $tile): bool => $tile !== null && hbHubFarmWeedsDue($tile))
+        ? HBHUB_FARM_SURE_WEEDS : HBHUB_FARM_NO_WEEDS; // on one crop at a time
+}
+
+/**
  * Whether there are weeds on tile $i at that time.
  */
 function hbHubFarmHasWeeds(array $state, int $i, int $at): bool
@@ -2329,7 +2412,7 @@ function hbHubFarmSetCrop(array &$state, int $i, ?string $crop, int $left): void
         $state['tiles'][$i]['dna'] = null;
         return;
     }
-    $state['tiles'][$i]['weeds'] = hbHubFarmRoll($state['seed'], $state['sown'], HBHUB_FARM_SALT_WEEDS, 100);
+    $state['tiles'][$i]['weeds'] = hbHubFarmWeedsRoll($state);
     $state['tiles'][$i]['weedsAt'] = $state['time'] + intdiv(intdiv(hbHubFarmNeeds($state['tiles'][$i]), 2) * HBHUB_FARM_WEEDS_AFTER, 1000);
     $state['sown']++;
 }
@@ -3458,7 +3541,7 @@ function hbHubFarmDryAt(int $from, int $ms): int
 function hbHubFarmWater(array &$state, int $i): void
 {
     hbHubFarmSettle($state, $i);
-    $state['tiles'][$i]['wetUntil'] = max($state['tiles'][$i]['wetUntil'], hbHubFarmRoofOf($state, $i) === HBHUB_FARM_OPEN ? hbHubFarmDryAt($state['time'], HBHUB_FARM_WATER_MS) : $state['time'] + HBHUB_FARM_WATER_MS);
+    $state['tiles'][$i]['wetUntil'] = max($state['tiles'][$i]['wetUntil'], hbHubFarmRoofOf($state, $i) === HBHUB_FARM_OPEN && hbHubFarmIsShown($state, 'weather') ? hbHubFarmDryAt($state['time'], HBHUB_FARM_WATER_MS) : $state['time'] + HBHUB_FARM_WATER_MS);
 }
 
 /**
@@ -3469,6 +3552,9 @@ function hbHubFarmWeatherTurn(array &$state): void
     $kind = hbHubFarmWeatherOf($state['time']);
     $end = hbHubFarmWeatherEnd($state['time']);
     $state['weatherAt'] = $end;
+    if (!hbHubFarmIsShown($state, 'weather')) {
+        return;
+    }
     if ($kind !== 'rain' && $kind !== 'sun') {
         return;
     }
@@ -3507,6 +3593,9 @@ function hbHubFarmNextGolden(array &$state, int $from): void
  */
 function hbHubFarmGoldenBy(array &$state, int $time, array &$look): bool
 {
+    if (!hbHubFarmIsShown($state, 'golden')) {
+        return false;
+    }
     $to = min($time, $state['lastAction'] + HBHUB_FARM_GOLDEN_AWAY_MS);
     if ($state['goldenAt'] > $to || ($look['first'] ?? 0) > $to) {
         return false;
@@ -3662,7 +3751,7 @@ function hbHubFarmMoleBy(array &$state, int $to): bool
 
 /**
  * The next crow or mole comes when it's due by that time: a crow by day and a mole at night. One that finds nothing before the
- * sun goes down or comes up is the other kind from then on.
+ * sun goes down or comes up is the other kind from then on, and so is one the player hasn't been told about yet.
  */
 function hbHubFarmPestBy(array &$state, int $time): void
 {
@@ -3670,7 +3759,8 @@ function hbHubFarmPestBy(array &$state, int $time): void
     while ($state['crow'] === null && $state['mole'] === null && $state['crowAt'] <= $to) { // again after one that was kept away
         $turn = hbHubFarmSunTurn($state['crowAt']);
         $by = min($to, $turn - 1);
-        if (hbHubFarmIsDay($state['crowAt']) ? hbHubFarmCrowBy($state, $by) : hbHubFarmMoleBy($state, $by)) {
+        $isCrow = hbHubFarmIsDay($state['crowAt']);
+        if (hbHubFarmIsShown($state, $isCrow ? 'crow' : 'mole') && ($isCrow ? hbHubFarmCrowBy($state, $by) : hbHubFarmMoleBy($state, $by))) {
             continue;
         }
         if ($turn > $to) {
@@ -5812,6 +5902,9 @@ function hbHubFarmMovePlant(array &$state, int $i, mixed $id): ?string
  */
 function hbHubFarmMoveWater(array &$state, int $i): ?string
 {
+    if (!hbHubFarmIsShown($state, 'can')) {
+        return 'noTool';
+    }
     if (!($state['tiles'][$i]['tilled'] ?? false)) {
         return 'cantWater';
     }
@@ -5865,6 +5958,9 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
  */
 function hbHubFarmMoveDig(array &$state, int $i): ?string
 {
+    if (!hbHubFarmIsShown($state, 'shovel')) {
+        return 'noTool';
+    }
     $tile = $state['tiles'][$i] ?? null;
     foreach (HBHUB_FARM_PLACED as $id) {
         if ($tile[$id] ?? false) {
@@ -6099,15 +6195,19 @@ function hbHubFarmMoveShoo(array &$state, int $i): ?string
 }
 
 /**
- * ["x", tile]: pull the weeds with the Weeder.
+ * ["x", tile]: pull the weeds with the Weeder, which has to be bought first. After the first ones they come by luck.
  */
 function hbHubFarmMovePullWeeds(array &$state, int $i): ?string
 {
+    if (hbHubFarmHas($state, 'weeder') === 0) {
+        return 'noTool';
+    }
     if (!isset($state['tiles'][$i]) || !hbHubFarmHasWeeds($state, $i, $state['time'])) {
         return 'noWeeds';
     }
     hbHubFarmSettle($state, $i);
     $state['tiles'][$i]['weeds'] = HBHUB_FARM_NO_WEEDS;
+    hbHubFarmShow($state, 'weeds');
     return null;
 }
 
@@ -6694,8 +6794,8 @@ function hbHubFarmMoveSeen(array &$state): ?string
 }
 
 /**
- * ["told", id]: the owner has said that talk (HBHUB_FARM_STORY) to the end, so he doesn't say it again. What it takes for him to come is only
- * checked in the browser, as it makes no difference to the game.
+ * ["told", id]: the owner has said that talk (HBHUB_FARM_STORY) to the end, so he doesn't say it again, and the player has what
+ * it opens. What it takes for him to come is only checked in the browser.
  */
 function hbHubFarmMoveTold(array &$state, mixed $id): ?string
 {
@@ -6707,6 +6807,9 @@ function hbHubFarmMoveTold(array &$state, mixed $id): ?string
         return 'nothingNew';
     }
     $state['told'][] = $id;
+    foreach ($talk['opens'] ?? [] as $what) {
+        hbHubFarmShow($state, $what);
+    }
     return null;
 }
 
@@ -6824,10 +6927,13 @@ function hbHubFarmGet(array &$state, string $id): void
 
 /**
  * Whether the player can have that thing in the shop, crop, fertiliser, kind of drone...: it has been unlocked, or it isn't
- * in the tree. Not for an upgrade, which isn't opened but bought (hbHubFarmHas()).
+ * in the tree. Not for an upgrade, which isn't opened but bought (hbHubFarmHas()). The Weeder comes when the player has been told about it.
  */
 function hbHubFarmIsOpen(array $state, string $id): bool
 {
+    if ($id === 'weeder') {
+        return hbHubFarmIsShown($state, 'weeder');
+    }
     return isset($state['opened'][$id]) || !isset(HBHUB_FARM_TREE[$id]);
 }
 
@@ -6900,6 +7006,14 @@ function hbHubFarmMoveChapter(array &$state): ?string
     $state['chapter']++;
     $state['chapterSeen'] = min($state['chapter'], count(HBHUB_FARM_CHAPTERS));
     $state['milestones']['chapter' . $state['chapter']] = $state['played'];
+    hbHubFarmShow($state, 'weeds');
+    foreach (HBHUB_FARM_STORY as $talk) { // all that the talks before it open, but for a pest they haven't met
+        if ($talk['chapter'] < $state['chapter'] && !isset($talk['anytime'])) {
+            foreach ($talk['opens'] ?? [] as $what) {
+                hbHubFarmShow($state, $what);
+            }
+        }
+    }
     return null;
 }
 
@@ -7064,7 +7178,7 @@ function hbHubFarmNewState(int $seed, int $now): array
     $state = [
         'version' => HBHUB_FARM_VERSION, 'seed' => $seed, 'time' => $now,
         'coins' => 0, 'earned' => 0, 'rest' => 0, 'income' => ['n' => 0, 'now' => 0, 'before' => 0],
-        'chapter' => 1, 'chapterSeen' => 1, 'told' => [], 'opened' => [], 'picked' => [],
+        'chapter' => 1, 'chapterSeen' => 1, 'told' => [], 'shown' => [], 'opened' => [], 'picked' => [],
         'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [], 'poor' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
@@ -7436,6 +7550,12 @@ function hbHubFarmNormalize(array $saved): array
     }
     if (!isset($saved['told'])) {
         $state['told'] = hbHubFarmOldTalks($state);
+    }
+    if (!isset($saved['shown']) && ($state['chapter'] > 1 || $state['sown'] > 0)) { // from before everything came one thing at a time: they have it all, and need no lessons
+        $state['shown'] = HBHUB_FARM_SHOWN;
+        $state['bought']['weeder'] = 1;
+        $lessons = array_keys(array_filter(HBHUB_FARM_STORY, static fn (array $talk): bool => isset($talk['isLesson'], $talk['when'])));
+        $state['told'] = array_values(array_unique([...$lessons, ...$state['told']]));
     }
     $state['goodsWant'] += $new['goodsWant']; // and goods and machines that are new
     $state['machines'] += $new['machines'];

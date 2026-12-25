@@ -7,7 +7,8 @@
 // - coins: to spend. earned: in all. rest: hundredths of a coin the combo still owes
 // - income: {n, now, before}, what the farm earned lately, which golden crops pay by (see incomeNow())
 // - chapter: the number of the one the player is in, from 1. chapterSeen: the last one the player has been told about, which is one
-//   less when a new chapter was added after they had finished all the others (the move "seen"). told: the ids of what the owner has said (CONFIG.story). opened: {id: the playing time it was unlocked at}, for what the
+//   less when a new chapter was added after they had finished all the others (the move "seen"). told: the ids of what the owner has said (CONFIG.story).
+//   shown: what a new player has been shown so far of the tools, the pests and the rest that isn't there from the start (see "What a new player is shown"). opened: {id: the playing time it was unlocked at}, for what the
 //   tree has besides upgrades. picked: {crop: how many have been harvested} (see "Progress")
 // - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop or strain: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
@@ -207,8 +208,27 @@
         const wears = (s, what) => !s.off.includes(what) && (what === 'light' || has(s, what) > 0); // whether the android has that on: one of CONFIG.androidWear
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
+        // ----- What a new player is shown. A new game starts with only the Omni-tool and nothing that goes wrong, and the rest comes one thing
+        // at a time as the owner tells about it (the talks in CONFIG.story with `opens`, the move "told"). s.shown has what has come:
+        // - can, shovel: those tools. Without them "w" and "d" do nothing. weeder: the Shop sells it, and "x" takes having bought it
+        // - weeds: they come up by luck. Before that they only come up as part of the lesson (weedsRoll())
+        // - crow, mole, golden, weather: none of those come before it. The weather is as when it's cloudy until then
+        // - progress, book, build: only the page asks for those, which hides their buttons
+        // Starting the next chapter shows all that the talks of the ones before it would have, so nobody misses anything by being quick.
+
+        const isShown = (s, what) => s.shown.includes(what);
+
+        /** From now on the player has that, and it can happen. */
+        function show(s, what) {
+            if (isShown(s, what)) return;
+            s.shown.push(what);
+            if ((what === 'crow' || what === 'mole') && !s.crow && !s.mole) s.crowAt = s.time; // the first one comes right away
+            if (what === 'golden') s.goldenAt = Math.max(s.goldenAt, s.time);
+            if (what === 'weather') weatherTurn(s);
+        }
+
         /** Until when the rain that's falling now keeps a tile wet, or 0 without any (see "Weather"). */
-        const rainWet = (s) => (s.weatherAt > s.time && weatherOf(s.time) === 'rain' ? dryAt(weatherEnd(s.time), CONFIG.waterMs) : 0);
+        const rainWet = (s) => (isShown(s, 'weather') && s.weatherAt > s.time && weatherOf(s.time) === 'rain' ? dryAt(weatherEnd(s.time), CONFIG.waterMs) : 0);
 
         /** Makes the tiles that are part of the patch now. In the rain they're as wet as the others (see "Weather"). */
         function openTiles(s) {
@@ -471,6 +491,17 @@
         // of what it would have, rounded up or down by luck. The Weeder pulls them (the move "x"), which sets weeds to
         // NO_WEEDS. Only a move or the crop getting sick (then they don't matter any more) changes whether they're due, and
         // both settle the crop first, so weedsAt works like the time the soil dries.
+        //
+        // Someone new learns about them first (see "What a new player is shown"). Once they have Progress and firstWeeds harvests, the next crop
+        // gets weeds for sure, and they dig those up with the shovel. No more come until they have bought the Weeder. Then the next
+        // crop gets some for sure again, and once they've pulled those it's all up to luck.
+
+        /** The number that a crop that starts growing now gets for its weeds. */
+        function weedsRoll(s) {
+            if (isShown(s, 'weeds')) return roll(s.seed, s.sown, SALT_WEEDS, 100);
+            const isLesson = isShown(s, 'progress') && s.harvests >= CONFIG.firstWeeds && (has(s, 'weeder') > 0 || !isShown(s, 'shovel'));
+            return isLesson && !s.tiles.some((tile) => tile && weedsDue(tile)) ? SURE_WEEDS : NO_WEEDS; // on one crop at a time
+        }
 
         /** Whether weeds come up around the crop on that tile, now or later. */
         const weedsDue = (tile) => tile.crop !== null && !isDead(tile) && tile.weeds < Math.floor(CONFIG.weeds[tile.fed === null ? 0 : 1] * (100 - gene(tile, 'weeds')) / 100);
@@ -556,7 +587,7 @@
             if (s.tiles[i].dna) Object.assign(s.tiles[i].dna, { fails: null, titan: false });
             if (crop === null) s.tiles[i].dna = null;
             if (crop === null) return;
-            s.tiles[i].weeds = roll(s.seed, s.sown, SALT_WEEDS, 100);
+            s.tiles[i].weeds = weedsRoll(s);
             s.tiles[i].weedsAt = s.time + Math.floor(needs(s.tiles[i]) / 2 * CONFIG.weedsAfter / 1000);
             s.sown++;
         }
@@ -1353,6 +1384,9 @@
             return isDay(at) ? kind : WEATHER[kind].atNight ?? kind;
         }
 
+        /** The weather as that player has it: as when it's cloudy, until they have been shown there's more than that. */
+        const weatherFor = (s, at) => (isShown(s, 'weather') ? weatherOf(at) : isDay(at) ? 'clear' : WEATHER.clear.atNight);
+
         /** When the piece of weather at that time is over: the start of the next one, or sunrise or sunset when that comes first. */
         const weatherEnd = (at) => Math.min((Math.floor(at / CONFIG.weatherMs) + 1) * CONFIG.weatherMs, sunTurn(at));
 
@@ -1372,7 +1406,7 @@
         /** Waters tile i now. Soil that's wetter already, from the rain, stays so. */
         function water(s, i) {
             settle(s, i);
-            s.tiles[i].wetUntil = Math.max(s.tiles[i].wetUntil, roofOf(s, i) === OPEN ? dryAt(s.time, CONFIG.waterMs) : s.time + CONFIG.waterMs);
+            s.tiles[i].wetUntil = Math.max(s.tiles[i].wetUntil, roofOf(s, i) === OPEN && isShown(s, 'weather') ? dryAt(s.time, CONFIG.waterMs) : s.time + CONFIG.waterMs);
         }
 
         /** The weather's turn at s.time: the start of a piece, or the first move after it stood still. */
@@ -1380,6 +1414,7 @@
             const kind = weatherOf(s.time);
             const end = weatherEnd(s.time);
             s.weatherAt = end;
+            if (!isShown(s, 'weather')) return;
             if (kind !== 'rain' && kind !== 'sun') return;
             settleAll(s);
             if (kind === 'sun') {
@@ -1406,6 +1441,7 @@
          * goldenAwayMs (apply() starts them again). look: lookOf().
          */
         function goldenBy(s, time, look) {
+            if (!isShown(s, 'golden')) return false;
             const to = Math.min(time, s.lastAction + CONFIG.goldenAwayMs);
             if (s.goldenAt > to || (look.first ?? 0) > to) return false;
             const ripe = [];
@@ -1550,14 +1586,15 @@
 
         /**
          * The next crow or mole comes when it's due by that time: a crow by day and a mole at night. One that finds nothing
-         * before the sun goes down or comes up is the other kind from then on.
+         * before the sun goes down or comes up is the other kind from then on, and so is one the player hasn't been told about yet.
          */
         function pestBy(s, time) {
             const to = Math.min(time, s.lastAction + CONFIG.crowAwayMs);
             while (!s.crow && !s.mole && s.crowAt <= to) { // again after one that was kept away
                 const turn = sunTurn(s.crowAt);
                 const by = Math.min(to, turn - 1);
-                if (isDay(s.crowAt) ? crowBy(s, by) : moleBy(s, by)) continue;
+                const isCrow = isDay(s.crowAt);
+                if (isShown(s, isCrow ? 'crow' : 'mole') && (isCrow ? crowBy(s, by) : moleBy(s, by))) continue;
                 if (turn > to) return;
                 s.crowAt = turn;
             }
@@ -1840,8 +1877,8 @@
         // of the game, so nothing about them is saved. After the last chapter, s.chapter is one more than there are, so
         // a player who has done everything goes on in the next one that's added.
 
-        /** Whether the player can have that thing in the shop, crop, fertiliser, kind of drone...: it has been unlocked, or it isn't in the tree. Not for an upgrade, which isn't opened but bought (has()). */
-        const isOpen = (s, id) => isKey(s.opened, id) || !isKey(CONFIG.tree, id);
+        /** Whether the player can have that thing in the shop, crop, fertiliser, kind of drone...: it has been unlocked, or it isn't in the tree. Not for an upgrade, which isn't opened but bought (has()). The Weeder comes when the player has been told about it. */
+        const isOpen = (s, id) => (id === 'weeder' ? isShown(s, 'weeder') : isKey(s.opened, id) || !isKey(CONFIG.tree, id));
 
         /** Whether that part of the tree is an upgrade, with a price for each level in the shop. */
         const isUpgrade = (id) => CONFIG.tree[id].cost === undefined;
@@ -3112,6 +3149,7 @@
 
             // ["w", tile]: water it, and with the big can also the ones left and right of it
             w(s, i) {
+                if (!isShown(s, 'can')) return no('noTool');
                 if (!s.tiles[i]?.tilled) return no('cantWater');
                 const tiles = [i];
                 if (has(s, 'can')) {
@@ -3151,6 +3189,7 @@
             // It's also what takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it. Digging up a
             // wilted crop is only clearing up, so there the drones do go on. One that's still dying has to wilt first
             d(s, i) {
+                if (!isShown(s, 'shovel')) return no('noTool');
                 const tile = s.tiles[i];
                 const took = CONFIG.placed.find((id) => tile?.[id]);
                 if (took) {
@@ -3271,11 +3310,13 @@
                 return { coins, mole };
             },
 
-            // ["x", tile]: pull the weeds with the Weeder
+            // ["x", tile]: pull the weeds with the Weeder, which has to be bought first. After the first ones they come by luck (see "Weeds")
             x(s, i) {
+                if (!has(s, 'weeder')) return no('noTool');
                 if (!s.tiles[i] || !hasWeeds(s, i, s.time)) return no('noWeeds');
                 settle(s, i);
                 s.tiles[i].weeds = NO_WEEDS;
+                show(s, 'weeds');
                 return {};
             },
 
@@ -3676,12 +3717,13 @@
                 return {};
             },
 
-            // ["told", id]: the owner has said that talk (CONFIG.story) to the end, so he doesn't say it again. What it takes for him
-            // to come is only checked by the page (see "Niels" in farm.js), as it makes no difference to the game
+            // ["told", id]: the owner has said that talk (CONFIG.story) to the end, so he doesn't say it again, and the player has what it opens (see
+            // "What a new player is shown"). What it takes for him to come is only checked by the page (see "Niels" in farm.js)
             told(s, id) {
                 if (typeof id !== 'string' || !isKey(CONFIG.story, id) || CONFIG.story[id].chapter > s.chapter) return no('noTalk');
                 if (s.told.includes(id)) return no('nothingNew');
                 s.told.push(id);
+                for (const what of CONFIG.story[id].opens ?? []) show(s, what);
                 return {};
             },
 
@@ -3739,7 +3781,7 @@
                 return { farm, pays, isWhole, cost: -(paid.coins ?? 0) };
             },
 
-            // ["b", id]: buy the next one of it in the shop: More Land, or something to put down, once that's unlocked. A
+            // ["b", id]: buy the next one of it in the shop: More Land, the Weeder, or something to put down, once that's unlocked. A
             // sprinkler or scarecrow goes in the barn until it's put down
             b(s, id) {
                 const price = isKey(CONFIG.shop, id) && isOpen(s, id) && id !== 'greenhouse' ? cost(s, id) : null; // that's bought where it's built (the move "glass")
@@ -3772,7 +3814,8 @@
                 return { coins: -price };
             },
 
-            // ["chapter"]: start the next chapter, once this one's tasks are done. It pays the finished one's reward
+            // ["chapter"]: start the next chapter, once this one's tasks are done. It pays the finished one's reward, and the player has all that the
+            // talks before it open, but for a pest they haven't met, which waits for its talk (anytime)
             chapter(s) {
                 if (!isChapterDone(s)) return no('chapterNotDone');
                 const { reward } = CONFIG.chapters[s.chapter - 1];
@@ -3780,6 +3823,10 @@
                 s.chapter++;
                 s.chapterSeen = Math.min(s.chapter, CONFIG.chapters.length);
                 s.milestones[`chapter${s.chapter}`] = s.played;
+                show(s, 'weeds');
+                for (const talk of Object.values(CONFIG.story)) {
+                    if (talk.chapter < s.chapter && !talk.anytime) for (const what of talk.opens ?? []) show(s, what);
+                }
                 return { coins: reward };
             },
         };
@@ -3793,7 +3840,7 @@
             const s = {
                 version: CONFIG.version, seed, time: now,
                 coins: 0, earned: 0, rest: 0, income: { n: 0, now: 0, before: 0 },
-                chapter: 1, chapterSeen: 1, told: [], opened: {}, picked: {},
+                chapter: 1, chapterSeen: 1, told: [], shown: [], opened: {}, picked: {},
                 bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {}, poor: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
@@ -3961,8 +4008,8 @@
 
         return {
             newState, advance, apply, pack, replay, random,
-            has, wears, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
-            needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherOf, weatherEnd, dryAt,
+            isShown, has, wears, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
+            needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherFor, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
