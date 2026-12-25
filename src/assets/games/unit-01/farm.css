@@ -361,7 +361,7 @@
   height: 28px;
 }
 
-/* The silo and the barn: how much is in them under the name, and a bar for how full that is */
+/* The silo, the barn and the like: how much is in them under the name, and a bar for how full that is */
 .farm-tile:has(.farm-bar) .farm-icon {
   grid-row: 1 / 4;
 }
@@ -376,6 +376,12 @@
 .farm-tile .farm-bar {
   height: 4px;
   margin-top: 3px;
+}
+
+/* A greenhouse has no power */
+.farm-tile.is-short .farm-tile-count {
+  color: #ff9a8a;
+  opacity: 1;
 }
 
 /* How many new stickers there are, on the corner of the book's picture, also when the name is under it. The book's bookmarks have it too */
@@ -1170,7 +1176,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods and Contracts have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power and Contracts have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -2742,6 +2748,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-sticker[data-kind="gene"] { --face: color-mix(in srgb, var(--farm-gene) 38%, #fff); }
 .farm-sticker[data-kind="night"] { --face: #23385f; --print: #f3e7b0; }
 .farm-sticker[data-kind="vine"] { --face: #d3e6a6; }
+.farm-sticker[data-kind="glass"] { --face: #cfe8ee; --print: #f4fafb; }
 
 /* What's on it, over the paper. The pictures are laid over each other, and the kinds place them */
 .farm-sticker-picture {
@@ -2950,7 +2957,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn, the Market and Contracts have it */
+/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn, the Market, Power and Contracts have it */
 .farm-window-foot {
   padding: 12px 24px;
   display: grid;
@@ -3834,6 +3841,9 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 :is(.farm-silo, .farm-market) [data-key="peanut"] { --crop: #d8a866; --crop-dark: #a3743a; }
 :is(.farm-silo, .farm-market) [data-key="chili"] { --crop: #ff5a2a; --crop-dark: #c23410; }
 :is(.farm-silo, .farm-market) [data-key="pumpkin"] { --crop: #f57c1f; --crop-dark: #c4520e; }
+:is(.farm-silo, .farm-market) [data-key="moonmelon"] { --crop: #cfe6fb; --crop-dark: #4c74b4; }
+:is(.farm-silo, .farm-market) [data-key="strawberry"] { --crop: #f0384a; --crop-dark: #b01c34; }
+:is(.farm-silo, .farm-market) [data-key="vanilla"] { --crop: #f3e4a4; --crop-dark: #6b4020; }
 
 .farm-window-scroll .farm-silo-full {
   margin: 0 0 10px;
@@ -4888,6 +4898,586 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-window.farm-goods :is(.farm-window-head, .farm-worktop, .farm-ticket, .farm-recipe, .farm-trader) :is(button, input):focus-visible {
   outline-color: var(--farm-ink);
+}
+
+/* Power: the inside of the Power House. Brick walls under the beam with its insulators, and on them a switchboard of dark slate: dials for the sun, the
+   wind and what's used, with the batteries between them and wires that light up the way the power goes. Then the next hours, on a strip of paper from
+   the meter, and a breaker for each greenhouse in a steel cabinet */
+.farm-power {
+  --farm-roof: var(--farm-awning-height, 40px);
+  --farm-slate: #232c36;
+  --farm-paper: #fbf3dc;
+  --farm-ink: #2b1d14;
+  --farm-steel: #d3dae1;
+  --farm-live: #ffd84a; /* what's on, as the lamps on the farm */
+  --farm-short: #b3261e;
+  --text: #fdf4e6;
+  --secondary: #7b3a29;
+  --background: rgba(20, 12, 8, 0.35);
+}
+
+/* The roof's edge, with the beam under it over the wall */
+.farm-rafters {
+  height: var(--farm-roof);
+  margin: 0 calc(-1 * var(--farm-awning-out));
+  position: relative;
+  z-index: 1;
+  flex: none;
+  border-radius: 4px 4px 0 0;
+  background:
+    linear-gradient(transparent calc(100% - 7px), #4a525e 0),
+    linear-gradient(rgba(255, 255, 255, 0.14), transparent 70%),
+    repeating-linear-gradient(90deg, #717b8a 0 15px, #5b6472 0 19px, #828d9c 0 22px);
+}
+
+.farm-rafters::after {
+  content: "";
+  height: 46px;
+  position: absolute;
+  inset: 100% var(--farm-awning-out) auto;
+  background: url("/assets/games/unit-01/powerRafters.svg") 50% 0 / 240px 46px repeat-x;
+  pointer-events: none;
+}
+
+/* Bricks, laid half over each other, and lit from the lamp in the middle */
+.farm-power .farm-window-body {
+  background:
+    radial-gradient(90% 340px at 50% 40px, rgba(255, 206, 120, 0.22), transparent),
+    linear-gradient(rgba(20, 10, 6, 0.5), transparent 70px),
+    linear-gradient(#5d281b 2px, transparent 0) 0 0 / 100% 18px,
+    linear-gradient(90deg, #5d281b 2px, transparent 0) 0 0 / 44px 36px,
+    linear-gradient(90deg, #5d281b 2px, transparent 0) 22px 18px / 44px 36px,
+    #8a4430;
+  background-clip: padding-box;
+}
+
+/* The upright joints of every other row are only in that row */
+@supports (mask-composite: intersect) {
+  .farm-power .farm-window-body {
+    background:
+      radial-gradient(90% 340px at 50% 40px, rgba(255, 206, 120, 0.22), transparent),
+      linear-gradient(rgba(20, 10, 6, 0.5), transparent 70px),
+      linear-gradient(#5d281b 2px, transparent 0) 0 0 / 100% 18px,
+      linear-gradient(#5d281b, #5d281b) 0 0 / 0 0 no-repeat,
+      conic-gradient(from 0deg at 2px 18px, transparent 270deg, #5d281b 0) 0 0 / 44px 36px,
+      conic-gradient(from 0deg at 2px 18px, transparent 270deg, #5d281b 0) 22px 18px / 44px 36px,
+      #8a4430;
+  }
+}
+
+.farm-power .farm-window-head {
+  padding-top: 48px;
+  padding-bottom: 8px;
+  text-shadow: 0 2px 0 rgba(43, 18, 10, 0.6);
+}
+
+.farm-power .farm-window-scroll {
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: none;
+}
+
+.farm-power .farm-window-scroll :is(h3, p) {
+  max-width: none;
+  margin: 0;
+}
+
+/* The switchboard: slate in a wooden frame, with a bolt in each corner */
+.farm-board {
+  padding: 16px 18px 14px;
+  flex: none;
+  border: 6px solid #70492a;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 9px 9px, #aab4bf 3px, #59636f 4px, transparent 5px) 0 0 / calc(100% - 18px) calc(100% - 18px),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.07), transparent 40%),
+    var(--farm-slate);
+  box-shadow: 0 8px 14px rgba(24, 10, 4, 0.45), inset 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.farm-board-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(20px, 0.35fr) minmax(0, 1.25fr) minmax(20px, 0.35fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+.farm-dials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.farm-dial,
+.farm-rack-power {
+  min-width: 0;
+  text-align: center;
+}
+
+.farm-power .farm-board h3 {
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.farm-dial {
+  --dial: #6fbf46;
+}
+
+.farm-dial-sun {
+  --dial: #f2a81d;
+}
+
+.farm-dial-wind {
+  --dial: #4d9fd6;
+}
+
+.farm-dial svg {
+  width: 100%;
+  max-width: 150px;
+  margin: 4px auto 0;
+  display: block;
+}
+
+.farm-dial-face {
+  fill: var(--farm-paper);
+  stroke: #9aa6b2;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.farm-dial-scale,
+.farm-dial-level {
+  fill: none;
+  stroke: #dccfae;
+  stroke-width: 8;
+}
+
+.farm-dial-level {
+  stroke: var(--dial);
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--part, 0));
+  transition: stroke-dashoffset 0.6s;
+}
+
+.farm-dial-marks {
+  fill: none;
+  stroke: var(--farm-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.farm-dial g {
+  transform-origin: 60px 62px;
+  transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+.farm-dial-needle {
+  fill: var(--farm-short);
+  stroke: var(--farm-short);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.farm-dial-pin {
+  fill: var(--farm-ink);
+}
+
+.farm-power .farm-dial-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-power .farm-dial-text {
+  font-size: 0.85rem;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+
+/* The wires, which light up and move while there's power in them */
+.farm-wire {
+  height: 10px;
+  margin: 0 -2px;
+  border-radius: 5px;
+  background: linear-gradient(#59636f, #39424d);
+}
+
+.farm-board:is(.has-sun, .has-wind) .farm-wire-in,
+.farm-board.has-used .farm-wire-out {
+  background: repeating-linear-gradient(90deg, var(--farm-live) 0 8px, #b98d1c 0 16px) 0 0 / 32px 100%;
+  box-shadow: 0 0 10px rgba(255, 216, 74, 0.45);
+  animation: farm-wire 0.9s linear infinite;
+}
+
+@keyframes farm-wire {
+  to { background-position: 32px 0; }
+}
+
+/* The batteries: ten glass jars in a wooden rack, that fill from the first */
+.farm-cells {
+  height: 74px;
+  margin: 6px 0 4px;
+  padding: 8px 8px 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  border-radius: 6px;
+  border-bottom: 8px solid #9b6a3e;
+  background: #141a21;
+}
+
+.farm-cells i {
+  position: relative;
+  border: 1.5px solid #8794a4;
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(var(--farm-live), #f0a01f) 0 100% / 100% var(--full, 0%) no-repeat, #2f3944;
+  transition: background-size 0.6s;
+}
+
+/* The pole on top of each */
+.farm-cells i::before {
+  content: "";
+  height: 4px;
+  position: absolute;
+  inset: -5px 30% auto;
+  border-radius: 2px 2px 0 0;
+  background: #aab4bf;
+}
+
+.farm-cells.is-low i {
+  background-image: linear-gradient(#ff8a5c, #e5484d);
+}
+
+.farm-cells.is-none {
+  opacity: 0.4;
+}
+
+.farm-rack-power .casino-btn {
+  min-height: 0;
+  margin: 6px 0 2px;
+  padding: 5px 12px;
+  background: #3a4653;
+  font-size: 0.85rem;
+}
+
+.farm-power .farm-board-line {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(253, 244, 230, 0.2);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The next hours: paper from the meter, torn off at the end */
+.farm-hours {
+  padding: 12px 18px;
+  flex: none;
+  background: var(--farm-paper);
+  color: var(--farm-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 10%, 100% 20%, calc(100% - 7px) 30%, 100% 40%, calc(100% - 7px) 50%, 100% 60%, calc(100% - 7px) 70%, 100% 80%, calc(100% - 7px) 90%, 100% 100%, 0 100%);
+}
+
+.farm-hours ol {
+  margin: 8px 0;
+  padding: 0 8px 4px 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.farm-hours li {
+  min-width: 58px;
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* How much is made, and the dashed line at what the greenhouses use */
+.farm-hour-bar {
+  width: 100%;
+  height: 52px;
+  margin: 3px 0 5px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  background: linear-gradient(rgba(43, 29, 20, 0.08), rgba(43, 29, 20, 0.08));
+}
+
+.farm-hour-bar i {
+  width: 100%;
+  background: #d98a3a;
+}
+
+.is-enough .farm-hour-bar i {
+  background: #6fae3f;
+}
+
+.farm-hour-bar::after {
+  content: "";
+  position: absolute;
+  inset: auto -3px var(--wanted, 0%);
+  border-top: 2px dashed var(--farm-short);
+}
+
+.farm-hours li .farm-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.farm-hour-time {
+  font-weight: 700;
+}
+
+.farm-hour-turn {
+  font-size: 0.75rem;
+}
+
+.farm-hours > p {
+  font-size: 0.9rem;
+}
+
+/* The breakers, in a steel cabinet */
+.farm-breakers {
+  padding: 12px 16px 16px;
+  flex: none;
+  border: 2px solid #8e9aa7;
+  border-radius: 10px;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.35), transparent 30%), var(--farm-steel);
+  color: #1b2530;
+  box-shadow: 0 6px 12px rgba(24, 10, 4, 0.4);
+}
+
+.farm-breakers h3 span {
+  margin-left: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.farm-breakers > p {
+  margin-top: 2px;
+  font-size: 0.9rem;
+}
+
+.farm-breakers ul {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  list-style: none;
+}
+
+.farm-breakers li {
+  margin-top: 10px;
+}
+
+.farm-breaker {
+  padding: 10px 14px 10px 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px 14px;
+  border-radius: 8px;
+  background: #f7f9fb;
+  box-shadow: 0 2px 0 #9aa6b2;
+}
+
+/* The plate, as on the greenhouse's front, with the lamp under the number */
+.farm-breaker-number {
+  width: 44px;
+  height: 44px;
+  position: relative;
+  display: grid;
+  place-items: start center;
+  border: 3px solid #1b2530;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.farm-breaker-number::after {
+  content: "";
+  width: 22px;
+  height: 6px;
+  position: absolute;
+  bottom: 4px;
+  border-radius: 3px;
+  background: #59636f;
+}
+
+.is-lit .farm-breaker-number::after {
+  background: #45b32a;
+  box-shadow: 0 0 8px rgba(110, 230, 70, 0.8);
+}
+
+.is-short .farm-breaker-number::after {
+  background: #e5372c;
+  box-shadow: 0 0 8px rgba(255, 90, 72, 0.8);
+}
+
+.farm-breaker-name {
+  display: block;
+  font-weight: 800;
+}
+
+.farm-power .farm-breaker p {
+  line-height: 1.35;
+}
+
+.farm-breaker-state {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.is-short .farm-breaker-state {
+  color: var(--farm-short);
+  font-weight: 600;
+}
+
+.farm-breaker-crops {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.farm-breaker-crops:not(:has(span)) {
+  font-weight: 400;
+}
+
+.farm-breaker-crops > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.farm-breaker-crops .farm-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.farm-breaker-does {
+  display: flex;
+  gap: 6px;
+}
+
+.farm-breaker-does .casino-btn {
+  min-height: 0;
+  padding: 7px 11px;
+  border: none;
+  background: #dfe5eb;
+  color: #1b2530;
+  font-size: 0.85rem;
+}
+
+.farm-breaker-does .casino-btn:hover:not(:disabled) {
+  background: #c8d1da;
+}
+
+/* A big switch: up is on, as on a real one */
+.farm-breaker-switch {
+  display: grid;
+}
+
+.farm-breaker-switch input {
+  width: 34px;
+  height: 52px;
+  margin: 0;
+  appearance: none;
+  border-radius: 7px;
+  border: 3px solid #1b2530;
+  background: linear-gradient(#1b2530, #1b2530) 50% 50% / 100% 2px no-repeat, linear-gradient(#59636f 50%, #aab4bf 50%);
+  cursor: var(--farm-point);
+}
+
+.farm-breaker-switch input:checked {
+  background: linear-gradient(#1b2530, #1b2530) 50% 50% / 100% 2px no-repeat, linear-gradient(#54c235 50%, #2b4a25 50%);
+}
+
+.farm-breaker-switch input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.farm-power .farm-shop-more {
+  padding: 8px 16px;
+  flex: none;
+  border-radius: 8px;
+  background: rgba(34, 14, 8, 0.72);
+}
+
+.farm-power .farm-shop-more p {
+  margin: 8px 0 6px;
+}
+
+.farm-power .farm-window-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  background: #4f2115;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-wire.farm-wire {
+    animation: none;
+  }
+
+  .farm-power :is(.farm-dial g, .farm-dial-level, .farm-cells i) {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  /* The dials beside each other, with the batteries under them and no wires */
+  .farm-board-parts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+  }
+
+  .farm-dials {
+    grid-column: span 2;
+    gap: 12px;
+  }
+
+  .farm-dial-used {
+    grid-area: 1 / 3;
+  }
+
+  .farm-rack-power {
+    grid-column: 1 / -1;
+  }
+
+  .farm-wire {
+    display: none;
+  }
+
+  .farm-breaker {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .farm-breaker-switch {
+    grid-area: 1 / 3;
+  }
+
+  .farm-breaker-crops {
+    grid-column: 1 / -1;
+  }
+
+  .farm-breaker-does {
+    grid-column: 1 / -1;
+  }
 }
 
 /* The Market: its price board, hanging in ropes from a beam. A dark green board in a wooden frame, with what's written on it in chalk, and the
