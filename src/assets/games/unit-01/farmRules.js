@@ -1051,23 +1051,36 @@
         // same one, or outside, and none can be put down where its wall would go through a giant (cantGlass()).
 
         /** The 9 tiles of the square with that tile in its top left corner, a row at a time. */
-        const giantSquare = (corner) => [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => corner + row * STRIDE + col));
+        const giantSquare = (corner) => GIANT.map((past) => corner + past);
+        const GIANT = [0, 1, 2, STRIDE, STRIDE + 1, STRIDE + 2, 2 * STRIDE, 2 * STRIDE + 1, 2 * STRIDE + 2];
 
         /** For each tile, the top left tile of the giant it's part of, or -1. */
         function giants(s) {
-            const of = s.tiles.map(() => -1);
-            const cropOn = (n) => (s.tiles[n]?.vine ? s.tiles[n].vine.under : s.tiles[n])?.crop;
-            s.tiles.forEach((tile, corner) => {
-                const crop = tile ? cropOn(corner) : null;
-                if (crop === null || !CROPS[crop].giant || corner % STRIDE > STRIDE - 3) return;
-                const square = giantSquare(corner);
-                if (square.every((n) => cropOn(n) === crop && of[n] === -1) && (!s.greenhouses.length || square.every((n) => houseOf(s, n) === houseOf(s, corner)))) for (const n of square) of[n] = corner;
-            });
+            const of = new Array(s.tiles.length).fill(-1);
+            const crops = []; // the crop on each tile that can be one, or null, up to the last of them
+            for (let i = 0; i < s.tiles.length; i++) {
+                const crop = (s.tiles[i]?.vine ? s.tiles[i].vine.under : s.tiles[i])?.crop ?? null;
+                if (crop === null || !CROPS[crop].giant) continue;
+                while (crops.length < i) crops.push(null);
+                crops.push(crop);
+            }
+            for (let corner = 0; corner < crops.length; corner++) {
+                const crop = crops[corner];
+                if (crop === null || of[corner] !== -1 || corner % STRIDE > STRIDE - 3) continue;
+                if (!GIANT.every((past) => crops[corner + past] === crop && of[corner + past] === -1)) continue;
+                if (s.greenhouses.length && !GIANT.every((past) => houseOf(s, corner + past) === houseOf(s, corner))) continue;
+                for (const past of GIANT) of[corner + past] = corner;
+            }
             return of;
         }
 
         /** The tiles of the giant that tile i is part of, or null. of: giants(), when it's known already. */
-        function giantOf(s, i, of = giants(s)) {
+        function giantOf(s, i, of = null) {
+            if (!of) {
+                const crop = (s.tiles[i].vine ? s.tiles[i].vine.under : s.tiles[i]).crop;
+                if (crop === null || !CROPS[crop].giant) return null; // most crops can't be one, so there's no need to look for them
+                of = giants(s);
+            }
             return of[i] === -1 ? null : giantSquare(of[i]);
         }
 
@@ -1372,19 +1385,19 @@
         /**
          * Turns a ripe tile golden when one is due by that time. Nothing ripe then means the first one to get ripe. A tile
          * of a giant pumpkin is ripe once the whole giant is (readyAt()). None come once the player has been away for
-         * goldenAwayMs (apply() starts them again).
+         * goldenAwayMs (apply() starts them again). look: lookOf().
          */
-        function goldenBy(s, time) {
+        function goldenBy(s, time, look) {
             const to = Math.min(time, s.lastAction + CONFIG.goldenAwayMs);
-            if (s.goldenAt > to) return false;
-            const of = giants(s);
-            const alone = s.tiles.map((tile, i) => (tile && tile.crop !== null ? ripeAt(s, i) : Infinity)); // each worked out once
+            if (s.goldenAt > to || (look.first ?? 0) > to) return false;
             const ripe = [];
             let at = Infinity;
+            look.first = Infinity;
             s.tiles.forEach((tile, i) => {
                 if (!tile || tile.crop === null) return;
-                const giant = giantOf(s, i, of);
-                const since = Math.max(s.goldenAt, giant ? Math.max(...giant.map((n) => alone[n])) : alone[i]);
+                const ready = readyBy(s, i, look);
+                look.first = Math.min(look.first, ready);
+                const since = Math.max(s.goldenAt, ready);
                 ripe.push([i, since]);
                 at = Math.min(at, since);
             });
@@ -2571,11 +2584,76 @@
         }
 
         /**
-         * What droneLook() works out once for all the tiles, until a drone's job changes one: of: giants(), and ready: when
-         * each giant can be harvested, by its top left tile. Both are filled in once a giant's crop is looked at, so a farm
-         * without them doesn't look for giants.
+         * What's known about the tiles, so it's only worked out once while advance() plays a long time: thousands of drone
+         * jobs that each look through the whole farm. of: giants(), ready: when each giant can be harvested, by its top left
+         * tile, soil: wetEnd() and ripe: ripeAt() by tile, and first: the first time any crop can be harvested. Each is filled
+         * in when it's asked for, so a farm without giants doesn't look for them. None of it goes by what time it is, only by
+         * what's on the farm: a drone's job on a tile forgets that tile (forget()), and everything else that happens, and a
+         * job that changes other tiles too, starts a new one.
+         * none: by kind of drone, the first moment each tile that has nothing for it could have something (what droneLook()
+         * gave), and till: until when that's so. That's the same moment, or sooner for a drone that waters: a crop that's ripe
+         * before it's dry doesn't need water any more. It passes them by until then. Both go by what the player has, so they're
+         * only for the same supplies (supplies()).
+         * idle: by kind of drone, once one has looked through all of the farm and found nothing: {least: the first moment there
+         * could be something on it, end: until when that's so, changed: the tiles to look at before that (the ones other
+         * drones were at, and what changed since)}.
          */
-        const lookOf = () => ({ of: null, ready: {} });
+        const lookOf = () => ({ of: null, ready: {}, soil: [], ripe: [], first: null, none: {}, till: {}, idle: {}, supplies: null });
+
+        /**
+         * What the drones' work goes by that isn't on the tiles, as one text: the seeds they can plant, the fertiliser they
+         * can use, whether there's room for a harvest (or else what the contract still needs) and the golden crop.
+         */
+        function supplies(s, room) {
+            let text = `${room ? 'room' : JSON.stringify(s.contract)},${s.golden?.tile},${s.golden?.until}`;
+            for (const id in s.seeds) if (s.seeds[id] > 0) text += `,${id}`;
+            for (const id in s.fertilisers) if (s.fertilisers[id] > 0) text += `,${id}`;
+            return text;
+        }
+
+        /**
+         * Something changed on tile i, or on the giant it's part of, and on no other one. isGiant: a crop that can be a giant
+         * came or went there, so other tiles can be giants now, and only the drones that harvest go by those.
+         */
+        function forget(look, i, isGiant) {
+            const corner = look.of?.[i] ?? -1;
+            for (const n of corner === -1 ? [i] : giantSquare(corner)) {
+                look.soil[n] = undefined;
+                look.ripe[n] = undefined;
+                for (const kind in look.till) {
+                    const idle = look.idle[kind];
+                    if (idle && idle.least !== Infinity && look.none[kind][n] === idle.least) delete look.idle[kind]; // the first moment was this tile's
+                    else idle?.changed.add(n);
+                    look.till[kind][n] = 0;
+                }
+            }
+            look.ready = {};
+            look.first = null;
+            if (!isGiant) return;
+            look.of = null;
+            for (const kind in look.till) {
+                if (!CONFIG.drones[kind].jobs.includes('h')) continue;
+                delete look.till[kind];
+                delete look.idle[kind];
+            }
+        }
+
+        /** ripeAt() for tile i, kept in look (lookOf()). */
+        function ripeBy(s, i, look) {
+            if (look.ripe[i] !== undefined) return look.ripe[i];
+            const tile = s.tiles[i];
+            if (tile.crop === null) return Infinity; // a giant's tile with a vine on it
+            const soil = look.soil[i] ??= wetEnd(s, i);
+            return look.ripe[i] = ripeAt(s, i, weedsDue(tile) ? Math.min(soil, tile.weedsAt) : soil);
+        }
+
+        /** The first ms the crop on tile i can be harvested, as readyAt(): a giant is ready when the last of its tiles is ripe. look: lookOf(). */
+        function readyBy(s, i, look) {
+            if (!CROPS[s.tiles[i].crop].giant) return ripeBy(s, i, look);
+            const corner = (look.of ??= giants(s))[i];
+            if (corner === -1) return ripeBy(s, i, look);
+            return look.ready[corner] ??= Math.max(...giantSquare(corner).map((n) => ripeBy(s, n, look)));
+        }
 
         /**
          * What tile i has for a drone of that kind now: the job it would do there ("h", "t", "p", "x", "f", "w", "k" or "v"), or
@@ -2612,13 +2690,12 @@
             let soil;
             let ripe;
             if (picks || feeds || waters) { // the rest only need to know about the weeds
-                soil = wetEnd(s, i); // worked out once, as it's the slow part
-                ripe = ripeAt(s, i, weeds ? Math.min(soil, tile.weedsAt) : soil); // ripe now when that's not later (the same as isRipe(), and quicker)
+                ripe = ripeBy(s, i, look); // ripe now when that's not later (the same as isRipe(), and quicker)
+                soil = look.soil[i];
                 if (picks) {
-                    const corner = CROPS[tile.crop].giant ? (look.of ??= giants(s))[i] : -1; // a giant is ready when the last of its tiles is ripe
-                    const ready = corner === -1 ? ripe : look.ready[corner] ??= Math.max(...giantSquare(corner).map((n) => ripeAt(s, n)));
+                    const ready = readyBy(s, i, look);
                     if (ready > s.time) next = ready;
-                    else if (s.golden && (s.golden.tile === i || (corner !== -1 && look.of[s.golden.tile] === corner))) next = s.golden.until;
+                    else if (s.golden && (s.golden.tile === i || (CROPS[tile.crop].giant && look.of[i] !== -1 && look.of[s.golden.tile] === look.of[i]))) next = s.golden.until;
                     else return 'h';
                 }
             }
@@ -2707,15 +2784,17 @@
             return tiles;
         }
 
-        /** Drone n's turn, at its time (s.time): it does the job it flew out for, if it has one, and looks for the next. */
-        function droneTurn(s, n) {
+        /**
+         * Drone n's turn, at its time (s.time): it does the job it flew out for, if it has one, and looks for the next.
+         * look: lookOf(), kept from the turn before when nothing else happened since.
+         */
+        function droneTurn(s, n, look) {
             const drone = s.drones[n];
             const i = drone.goal;
-            const isAll = i !== -1 && droneWork(s, n);
-            if (i === -1 || drone.plug === -1) droneSeek(s, n);
+            const isAll = i !== -1 && droneWork(s, n, look);
+            if (i === -1 || drone.plug === -1) droneSeek(s, n, look);
             if (i === -1 || (!isAll && drone.goal === i)) return; // nothing changed, or it stays there for the next job
             const room = siloCount(s) < siloCap(s);
-            const look = lookOf();
             const looks = {}; // the same for every drone of a kind, and Infinity once one was woken for it
             s.drones.forEach((other, m) => { // the first of each kind this tile has work for now, or sooner than it'd look: one tile is work for one drone
                 if (m === n || other.plug !== -1 || other.goal !== -1) return;
@@ -2732,13 +2811,14 @@
          * drone to a charger. When the tile needs nothing any more, as the player or a crow was there first, nothing happens
          * and no charge is used. Gives back whether other tiles can have work now too: after a giant's and a purge, which
          * change them, a cut vine, as what grew from it is gone too, and after nothing, as the others also stayed away from the tiles around it (aimedAt()).
+         * What it changed is forgotten in look (lookOf()).
          */
-        function droneWork(s, n) {
+        function droneWork(s, n, look) {
             const drone = s.drones[n];
             const i = drone.goal;
             const tile = s.tiles[i];
             Object.assign(drone, { tile: i, goal: -1, there: 0 });
-            const job = droneLook(s, drone.kind, i, siloCount(s) < siloCap(s), lookOf());
+            const job = droneLook(s, drone.kind, i, siloCount(s) < siloCap(s), look);
             if (typeof job === 'number') return true;
             let isFree = false; // whether a vine it cut freed any tiles
             // A giant pumpkin's crop planted, harvested or cleared can change which tiles are giants and when they're ready, also on other tiles
@@ -2774,11 +2854,14 @@
                 plugIn(s, n);
                 flew(s, spotOf(i), barnSpot(s));
             }
-            return job === 'k' || isFree || (crop !== null && Boolean(CROPS[crop].giant));
+            const isGiant = crop !== null && Boolean(CROPS[crop].giant);
+            if (job === 'k' || job === 'v') Object.assign(look, lookOf());
+            else forget(look, i, isGiant);
+            return job === 'k' || isFree || isGiant;
         }
 
-        /** Drone n looks for work, at its time (s.time), and sets off for the first tile that has some. */
-        function droneSeek(s, n) {
+        /** Drone n looks for work, at its time (s.time), and sets off for the first tile that has some. look: lookOf(). */
+        function droneSeek(s, n, look) {
             const drone = s.drones[n];
             const isBack = drone.plug !== -1;
             const from = isBack ? barnSpot(s) : spotOf(drone.tile);
@@ -2790,7 +2873,6 @@
                 return;
             }
             const room = siloCount(s) < siloCap(s);
-            const look = lookOf();
             // Through the patch a row at a time, from the drone's tile (or the first one after it), and round again from
             // the top: the tiles in the order of their numbers, but without going past the ones that aren't part of it
             const [cols, rows] = size(s);
@@ -2803,22 +2885,63 @@
             const aimed = aimedAt(s, n, room, look);
             const isUrgent = jobs.includes('k') && hasPurge(s) && (s.vines.on.some((i) => !aimed.has(i) && canPurge(s, s.tiles[i], drone.kind))
                 || (s.sickAt > 0 && s.tiles.some((tile, i) => tile && !aimed.has(i) && canPurge(s, tile, drone.kind)))); // then it passes all the others by
-            for (let k = 0; k < open; k++) {
-                const spot = (start + k) % open;
+            const stock = supplies(s, room);
+            if (look.supplies !== stock) Object.assign(look, { till: {}, idle: {}, supplies: stock });
+            const none = look.none[drone.kind] ??= new Array(s.tiles.length).fill(0);
+            const till = look.till[drone.kind] ??= new Array(s.tiles.length).fill(0);
+            const waters = jobs.includes('w');
+            const lookAt = (i) => { // droneLook(), or Infinity for what it can pass by, and written down when there's nothing
+                const job = !isUrgent && only !== null && droneSkips(s, i, only, room) ? Infinity : droneLook(s, drone.kind, i, room, look);
+                if (typeof job !== 'number') return job;
+                none[i] = job;
+                till[i] = waters && look.ripe[i] > s.time ? Math.min(job, look.ripe[i]) : job;
+                return job;
+            };
+            let goal = -1;
+            let least = Infinity;
+            let end = Infinity;
+            const idle = isUrgent ? null : look.idle[drone.kind];
+            const isQuick = Boolean(idle) && idle.end > s.time // or else the first moment is on a tile this one leaves to another drone, and it has to look for the next one
+                && (idle.least === Infinity || ![...aimed].some((i) => none[i] === idle.least));
+            if (isQuick) { // the last one of its kind found nothing, so only what changed since can have work: the first of those from here
+                let far = open;
+                for (const i of idle.changed) {
+                    if (aimed.has(i)) continue;
+                    if (typeof lookAt(i) === 'number') {
+                        idle.least = Math.min(idle.least, none[i]);
+                        idle.end = Math.min(idle.end, till[i]);
+                        idle.changed.delete(i);
+                        continue;
+                    }
+                    const past = (Math.floor(i / STRIDE) * cols + i % STRIDE - start + open) % open;
+                    if (past < far) [far, goal] = [past, i];
+                }
+                least = idle.least;
+            }
+            for (let k = 0; !isQuick && k < open; k++) {
+                const spot = start + k < open ? start + k : start + k - open;
                 const i = Math.floor(spot / cols) * STRIDE + spot % cols;
                 if (aimed.has(i)) continue; // that drone wakes the others when it's done there
-                if (isUrgent ? !canPurge(s, s.tiles[i], drone.kind) : only !== null && droneSkips(s, i, only, room)) continue;
-                const job = droneLook(s, drone.kind, i, room, look);
-                if (typeof job === 'number') {
-                    until = Math.min(until, job);
+                if (isUrgent) {
+                    if (!canPurge(s, s.tiles[i], drone.kind)) continue;
+                }
+                if ((!isUrgent && till[i] > s.time) || typeof lookAt(i) === 'number') {
+                    if (none[i] < least) least = none[i];
+                    if (till[i] < end) end = till[i];
                     continue;
                 }
-                flew(s, from, spotOf(i));
-                drone.goal = i;
-                drone.there = s.time + (isBack || drone.job === null || i !== drone.tile ? droneFlying(drone) : 0); // over it already (a new one comes from the barn): all of the time is work
+                goal = i;
+                break;
+            }
+            if (goal !== -1) {
+                flew(s, from, spotOf(goal));
+                drone.goal = goal;
+                drone.there = s.time + (isBack || drone.job === null || goal !== drone.tile ? droneFlying(drone) : 0); // over it already (a new one comes from the barn): all of the time is work
                 drone.next += every;
                 return;
             }
+            if (!isQuick && !isUrgent) look.idle[drone.kind] = { least, end, changed: new Set([...aimed].filter((i) => i !== -1)) };
+            until = Math.min(until, least);
             if (isBack) flew(s, from, spotOf(drone.tile)); // nothing to do, so it's back over its last tile
             drone.next += every * Math.max(1, Math.ceil((until - drone.next) / every));
         }
@@ -3609,8 +3732,8 @@
         }
 
         /** Golden crops come and fade up to that time. */
-        function goldensBy(s, to) {
-            while (s.golden ? s.golden.until <= to : goldenBy(s, to)) {
+        function goldensBy(s, to, look) {
+            while (s.golden ? s.golden.until <= to : goldenBy(s, to, look)) {
                 if (s.golden.until <= to) nextGolden(s, s.golden.until); // nobody caught it
             }
         }
@@ -3624,6 +3747,7 @@
          * same moment the drones go first, then the crow, the market, the weather, the sickness, the failures, the vines, the Vine Berries, the power and the machines.
          */
         function advance(s, to) {
+            let look = lookOf(); // kept from one drone's turn to the next
             for (;;) {
                 const n = nextDrone(s, to);
                 const droneAt = n === -1 ? Infinity : s.drones[n].next;
@@ -3641,12 +3765,15 @@
                 const pest = s.crow ?? s.mole;
                 const pestAt = pest && pest.until <= to ? pest.until : Infinity;
                 const at = Math.min(next, pestAt);
-                goldensBy(s, at === Infinity ? to : at);
+                goldensBy(s, at === Infinity ? to : at, look);
                 if (at === Infinity) break;
                 s.time = at;
                 if (droneAt === at) {
-                    droneTurn(s, n);
-                } else if (pestAt === at) {
+                    droneTurn(s, n, look);
+                    continue;
+                }
+                look = lookOf(); // anything else can change any tile, and how fast all of them grow
+                if (pestAt === at) {
                     if (s.crow) peck(s);
                     else digUp(s);
                 } else if (roundAt === at) {

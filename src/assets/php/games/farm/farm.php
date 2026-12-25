@@ -2820,17 +2820,21 @@ function hbHubFarmGiantSquare(int $corner): array
  */
 function hbHubFarmGiants(array $state): array
 {
-    $of = array_fill_keys(array_keys($state['tiles']), -1);
-    foreach ($state['vines']['on'] as $i) { // a vine on one of them doesn't split it up
-        $state['tiles'][$i]['crop'] = $state['tiles'][$i]['vine']['under']['crop'];
+    $of = array_fill(0, count($state['tiles']), -1);
+    $crops = []; // tile => its crop, only the ones that can be giants
+    foreach ($state['tiles'] as $i => $tile) {
+        $crop = isset($tile['vine']) ? $tile['vine']['under']['crop'] : $tile['crop'] ?? null; // a vine on one of them doesn't split it up
+        if ($crop !== null && isset(HBHUB_FARM_CROPS[$crop]['giant'])) {
+            $crops[$i] = $crop;
+        }
     }
-    foreach ($state['tiles'] as $corner => $tile) {
-        if ($tile === null || $tile['crop'] === null || !isset(HBHUB_FARM_CROPS[$tile['crop']]['giant']) || $corner % HBHUB_FARM_STRIDE > HBHUB_FARM_STRIDE - 3) {
+    foreach ($crops as $corner => $crop) {
+        if ($of[$corner] !== -1 || $corner % HBHUB_FARM_STRIDE > HBHUB_FARM_STRIDE - 3) {
             continue;
         }
         $square = hbHubFarmGiantSquare($corner);
         foreach ($square as $n) {
-            if (($state['tiles'][$n]['crop'] ?? null) !== $tile['crop'] || $of[$n] !== -1) {
+            if (($crops[$n] ?? null) !== $crop || $of[$n] !== -1) {
                 continue 2;
             }
         }
@@ -2849,7 +2853,13 @@ function hbHubFarmGiants(array $state): array
  */
 function hbHubFarmGiantOf(array $state, int $i, ?array $of = null): ?array
 {
-    $of ??= hbHubFarmGiants($state);
+    if ($of === null) {
+        $crop = $state['tiles'][$i]['vine']['under']['crop'] ?? $state['tiles'][$i]['crop'];
+        if ($crop === null || !isset(HBHUB_FARM_CROPS[$crop]['giant'])) {
+            return null; // most crops can't be one, so there's no need to look for them
+        }
+        $of = hbHubFarmGiants($state);
+    }
     return $of[$i] === -1 ? null : hbHubFarmGiantSquare($of[$i]);
 }
 
@@ -3227,25 +3237,22 @@ function hbHubFarmNextGolden(array &$state, int $from): void
 /**
  * Turns a ripe tile golden when one is due by that time. Nothing ripe then means the first one to get ripe. A tile of a
  * giant pumpkin is ripe once the whole giant is. None come once the player has been away for HBHUB_FARM_GOLDEN_AWAY_MS
- * (hbHubFarmApply() starts them again).
+ * (hbHubFarmApply() starts them again). $look: hbHubFarmLookOf().
  */
-function hbHubFarmGoldenBy(array &$state, int $time): bool
+function hbHubFarmGoldenBy(array &$state, int $time, array &$look): bool
 {
     $to = min($time, $state['lastAction'] + HBHUB_FARM_GOLDEN_AWAY_MS);
-    if ($state['goldenAt'] > $to) {
+    if ($state['goldenAt'] > $to || ($look['first'] ?? 0) > $to) {
         return false;
     }
-    $of = hbHubFarmGiants($state);
-    $alone = []; // tile => when it's ripe itself, each worked out once
+    $ripe = []; // tile => since when
+    $look['first'] = HBHUB_FARM_NEVER;
     foreach ($state['tiles'] as $i => $tile) {
         if ($tile !== null && $tile['crop'] !== null) {
-            $alone[$i] = hbHubFarmRipeAt($state, $i);
+            $at = hbHubFarmReadyBy($state, $i, $look);
+            $look['first'] = min($look['first'], $at);
+            $ripe[$i] = max($state['goldenAt'], $at);
         }
-    }
-    $ripe = []; // tile => since when
-    foreach ($alone as $i => $at) {
-        $giant = hbHubFarmGiantOf($state, $i, $of);
-        $ripe[$i] = max($state['goldenAt'], $giant === null ? $at : max(array_map(static fn (int $n): int => $alone[$n], $giant)));
     }
     if ($ripe === [] || min($ripe) > $to) {
         return false;
@@ -4799,13 +4806,116 @@ function hbHubFarmCanPurge(array $state, array $tile, string $kind): bool
 }
 
 /**
- * What hbHubFarmDroneLook() works out once for all the tiles, until a drone's job changes one: of: hbHubFarmGiants(), and
- * ready: when each giant can be harvested, by its top left tile. Both are filled in once a giant's crop is looked at, so
- * a farm without them doesn't look for giants.
+ * What's known about the tiles, so it's only worked out once while hbHubFarmAdvance() plays a long time: thousands of drone
+ * jobs that each look through the whole farm. of: hbHubFarmGiants(), ready: when each giant can be harvested, by its top left
+ * tile, soil: hbHubFarmWetEnd() and ripe: hbHubFarmRipeAt() by tile, and first: the first time any crop can be harvested.
+ * Each is filled in when it's asked for, so a farm without giants doesn't look for them. None of it goes by what time it is,
+ * only by what's on the farm: a drone's job on a tile forgets that tile (hbHubFarmForget()), and everything else that
+ * happens, and a job that changes other tiles too, starts a new one.
+ * none: by kind of drone, the first moment each tile that has nothing for it could have something (what hbHubFarmDroneLook()
+ * gave), and till: until when that's so. That's the same moment, or sooner for a drone that waters: a crop that's ripe
+ * before it's dry doesn't need water any more. It passes them by until then. Both go by what the player has, so they're only
+ * for the same supplies (hbHubFarmSupplies()).
+ * idle: by kind of drone, once one has looked through all of the farm and found nothing: [the first moment there could be
+ * something on it, until when that's so, the tiles to look at before that as its keys (the ones other drones were at, and
+ * what changed since)].
  */
 function hbHubFarmLookOf(): array
 {
-    return ['of' => null, 'ready' => []];
+    return ['of' => null, 'ready' => [], 'soil' => [], 'ripe' => [], 'first' => null, 'none' => [], 'till' => [], 'idle' => [], 'supplies' => null];
+}
+
+/**
+ * What the drones' work goes by that isn't on the tiles, as one text: the seeds they can plant, the fertiliser they can
+ * use, whether there's room for a harvest (or else what the contract still needs) and the golden crop.
+ */
+function hbHubFarmSupplies(array $state, bool $room): string
+{
+    $text = ($room ? 'room' : json_encode($state['contract'])) . ',' . ($state['golden']['tile'] ?? '') . ',' . ($state['golden']['until'] ?? '');
+    foreach ($state['seeds'] as $id => $count) {
+        if ($count > 0 && hbHubFarmHasSeed($state, (string) $id)) {
+            $text .= ',' . $id;
+        }
+    }
+    foreach ($state['fertilisers'] as $id => $count) {
+        if ($count > 0) {
+            $text .= ',' . $id;
+        }
+    }
+    return $text;
+}
+
+/**
+ * Something changed on tile $i, or on the giant it's part of, and on no other one. $isGiant: a crop that can be a giant came
+ * or went there, so other tiles can be giants now, and only the drones that harvest go by those.
+ */
+function hbHubFarmForget(array &$look, int $i, bool $isGiant): void
+{
+    $corner = $look['of'][$i] ?? -1;
+    foreach ($corner === -1 ? [$i] : hbHubFarmGiantSquare($corner) as $n) {
+        unset($look['soil'][$n], $look['ripe'][$n]);
+        foreach ($look['till'] as $kind => $_) {
+            if (isset($look['idle'][$kind])) {
+                $least = $look['idle'][$kind][0];
+                if ($least !== HBHUB_FARM_NEVER && ($look['none'][$kind][$n] ?? 0) === $least) {
+                    unset($look['idle'][$kind]); // the first moment was this tile's
+                } else {
+                    $look['idle'][$kind][2][$n] = true;
+                }
+            }
+            unset($look['till'][$kind][$n]);
+        }
+    }
+    $look['ready'] = [];
+    $look['first'] = null;
+    if (!$isGiant) {
+        return;
+    }
+    $look['of'] = null;
+    foreach ($look['till'] as $kind => $_) {
+        if (in_array('h', HBHUB_FARM_DRONES[$kind]['jobs'], true)) {
+            unset($look['till'][$kind], $look['idle'][$kind]);
+        }
+    }
+}
+
+/**
+ * hbHubFarmRipeAt() for tile $i, kept in $look (hbHubFarmLookOf()).
+ */
+function hbHubFarmRipeBy(array $state, int $i, array &$look): int
+{
+    if (isset($look['ripe'][$i])) {
+        return $look['ripe'][$i];
+    }
+    $tile = $state['tiles'][$i];
+    if ($tile['crop'] === null) {
+        return HBHUB_FARM_NEVER; // a giant's tile with a vine on it
+    }
+    $soil = $look['soil'][$i] ??= hbHubFarmWetEnd($state, $i);
+    return $look['ripe'][$i] = hbHubFarmRipeAt($state, $i, hbHubFarmWeedsDue($tile) ? min($soil, $tile['weedsAt']) : $soil);
+}
+
+/**
+ * The first ms the crop on tile $i can be harvested, if nothing changes until then: a giant is ready when the last of its
+ * tiles is ripe. $look: hbHubFarmLookOf().
+ */
+function hbHubFarmReadyBy(array $state, int $i, array &$look): int
+{
+    if (!isset(HBHUB_FARM_CROPS[$state['tiles'][$i]['crop']]['giant'])) {
+        return hbHubFarmRipeBy($state, $i, $look);
+    }
+    $corner = ($look['of'] ??= hbHubFarmGiants($state))[$i];
+    if ($corner === -1) {
+        return hbHubFarmRipeBy($state, $i, $look);
+    }
+    if (!isset($look['ready'][$corner])) {
+        $ready = 0;
+        foreach (hbHubFarmGiantSquare($corner) as $n) {
+            $ready = max($ready, hbHubFarmRipeBy($state, $n, $look));
+        }
+        $look['ready'][$corner] = $ready;
+    }
+    return $look['ready'][$corner];
 }
 
 /**
@@ -4870,15 +4980,14 @@ function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, arra
     $weeds = hbHubFarmWeedsDue($tile);
     $next = HBHUB_FARM_NEVER;
     if ($picks || $feeds || $waters) { // the rest only need to know about the weeds
-        $soil = hbHubFarmWetEnd($state, $i); // worked out once, as it's the slow part
-        $ripe = hbHubFarmRipeAt($state, $i, $weeds ? min($soil, $tile['weedsAt']) : $soil); // ripe now when that's not later (the same as hbHubFarmIsRipe(), and quicker)
+        $ripe = $look['ripe'][$i] ?? hbHubFarmRipeBy($state, $i, $look); // ripe now when that's not later (the same as hbHubFarmIsRipe(), and quicker)
+        $soil = $look['soil'][$i];
         if ($picks) {
-            $corner = isset(HBHUB_FARM_CROPS[$tile['crop']]['giant']) ? ($look['of'] ??= hbHubFarmGiants($state))[$i] : -1; // a giant is ready when the last of its tiles is ripe
-            $ready = $corner === -1 ? $ripe : $look['ready'][$corner] ??= max(array_map(static fn (int $n): int => hbHubFarmRipeAt($state, $n), hbHubFarmGiantSquare($corner)));
+            $ready = hbHubFarmReadyBy($state, $i, $look);
             $goldenTile = $state['golden']['tile'] ?? null;
             if ($ready > $state['time']) {
                 $next = $ready;
-            } elseif ($goldenTile !== null && ($goldenTile === $i || ($corner !== -1 && $look['of'][$goldenTile] === $corner))) {
+            } elseif ($goldenTile !== null && ($goldenTile === $i || (isset(HBHUB_FARM_CROPS[$tile['crop']]['giant']) && $look['of'][$i] !== -1 && $look['of'][$goldenTile] === $look['of'][$i]))) {
                 $next = $state['golden']['until'];
             } else {
                 return 'h';
@@ -5052,19 +5161,19 @@ function hbHubFarmAimedAt(array $state, int $n, bool $room, array &$look): array
 
 /**
  * Drone $n's turn, at its time ($state['time']): it does the job it flew out for, if it has one, and looks for the next.
+ * $look: hbHubFarmLookOf(), kept from the turn before when nothing else happened since.
  */
-function hbHubFarmDroneTurn(array &$state, int $n): void
+function hbHubFarmDroneTurn(array &$state, int $n, array &$look): void
 {
     $i = $state['drones'][$n]['goal'];
-    $isAll = $i !== -1 && hbHubFarmDroneWork($state, $n);
+    $isAll = $i !== -1 && hbHubFarmDroneWork($state, $n, $look);
     if ($i === -1 || $state['drones'][$n]['plug'] === -1) {
-        hbHubFarmDroneSeek($state, $n);
+        hbHubFarmDroneSeek($state, $n, $look);
     }
     if ($i === -1 || (!$isAll && $state['drones'][$n]['goal'] === $i)) {
         return; // nothing changed, or it stays there for the next job
     }
     $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
-    $look = hbHubFarmLookOf();
     $looks = []; // the same for every drone of a kind, and never once one was woken for it
     foreach ($state['drones'] as $m => $other) { // the first of each kind this tile has work for now, or sooner than it'd look: one tile is work for one drone
         if ($m === $n || $other['plug'] !== -1 || $other['goal'] !== -1) {
@@ -5086,12 +5195,12 @@ function hbHubFarmDroneTurn(array &$state, int $n): void
  * to a charger. When the tile needs nothing any more, as the player or a crow was there first, nothing happens and no
  * charge is used. Gives back whether other tiles can have work now too: after a giant's and a purge, which change them, a cut vine,
  * as what grew from it is gone too, and after nothing, as the others also stayed away from the tiles around it (hbHubFarmAimedAt()).
+ * What it changed is forgotten in $look (hbHubFarmLookOf()).
  */
-function hbHubFarmDroneWork(array &$state, int $n): bool
+function hbHubFarmDroneWork(array &$state, int $n, array &$look): bool
 {
     $i = $state['drones'][$n]['goal'];
     $state['drones'][$n] = ['tile' => $i, 'goal' => -1, 'there' => 0] + $state['drones'][$n];
-    $look = hbHubFarmLookOf();
     $job = hbHubFarmDroneLook($state, $state['drones'][$n]['kind'], $i, hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state), $look);
     if (is_int($job)) {
         return true;
@@ -5137,13 +5246,19 @@ function hbHubFarmDroneWork(array &$state, int $n): bool
         hbHubFarmPlugIn($state, $n);
         hbHubFarmFlew($state, hbHubFarmSpotOf($i), hbHubFarmBarnSpot($state));
     }
-    return $job === 'k' || $isFree || ($crop !== null && isset(HBHUB_FARM_CROPS[$crop]['giant']));
+    $isGiant = $crop !== null && isset(HBHUB_FARM_CROPS[$crop]['giant']);
+    if ($job === 'k' || $job === 'v') {
+        $look = hbHubFarmLookOf();
+    } else {
+        hbHubFarmForget($look, $i, $isGiant);
+    }
+    return $job === 'k' || $isFree || $isGiant;
 }
 
 /**
- * Drone $n looks for work, at its time ($state['time']), and sets off for the first tile that has some.
+ * Drone $n looks for work, at its time ($state['time']), and sets off for the first tile that has some. $look: hbHubFarmLookOf().
  */
-function hbHubFarmDroneSeek(array &$state, int $n): void
+function hbHubFarmDroneSeek(array &$state, int $n, array &$look): void
 {
     $isBack = $state['drones'][$n]['plug'] !== -1;
     if ($isBack) { // back from a charger: hbHubFarmWake() doesn't wake it before it's full
@@ -5158,7 +5273,6 @@ function hbHubFarmDroneSeek(array &$state, int $n): void
         return;
     }
     $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
-    $look = hbHubFarmLookOf();
     // Through the patch a row at a time, from the drone's tile (or the first one after it), and round again from the top:
     // the tiles in the order of their numbers, but without going past the ones that aren't part of it
     [$cols, $rows] = HBHUB_FARM_SIZES[hbHubFarmHas($state, 'land')];
@@ -5173,11 +5287,67 @@ function hbHubFarmDroneSeek(array &$state, int $n): void
         && (array_any($state['vines']['on'], static fn (int $i): bool => !isset($aimed[$i]) && hbHubFarmCanPurge($state, $state['tiles'][$i], $drone['kind']))
             || ($state['sickAt'] > 0 && array_any($state['tiles'], static fn (?array $tile, int $i): bool => $tile !== null && !isset($aimed[$i]) && hbHubFarmCanPurge($state, $tile, $drone['kind'])))); // then it passes all the others by
     $passes = $only === 'x' && $state['vines']['on'] !== [] ? 'v' : $only; // a Weeder Drone also stops at the vines
-    for ($k = 0; $k < $open; $k++) {
+    $supplies = hbHubFarmSupplies($state, $room);
+    if ($look['supplies'] !== $supplies) {
+        $look['till'] = [];
+        $look['idle'] = [];
+        $look['supplies'] = $supplies;
+    }
+    $none = $look['none'][$drone['kind']] ?? [];
+    $till = $look['till'][$drone['kind']] ?? [];
+    unset($look['none'][$drone['kind']], $look['till'][$drone['kind']]); // or PHP copies all of them the first time they change
+    $waters = in_array('w', $jobs, true);
+    $now = $state['time'];
+    $goal = -1;
+    [$least, $end, $changed] = $isUrgent ? [0, 0, []] : $look['idle'][$drone['kind']] ?? [0, 0, []];
+    if ($end > $now && $least !== HBHUB_FARM_NEVER) {
+        foreach ($aimed as $i => $_) {
+            if (($none[$i] ?? 0) === $least) {
+                $end = 0; // the first moment is on a tile this one leaves to another drone, so it has to look for the next one
+                break;
+            }
+        }
+    }
+    $isQuick = $end > $now;
+    if ($isQuick) { // the last one of its kind found nothing, so only what changed since can have work: the first of those from here
+        $far = $open;
+        foreach ($changed as $i => $_) {
+            if (isset($aimed[$i])) {
+                continue;
+            }
+            $job = $only !== null && hbHubFarmDroneSkips($state, $i, $only, $room) ? HBHUB_FARM_NEVER : hbHubFarmDroneLook($state, $drone['kind'], $i, $room, $look);
+            if (is_int($job)) {
+                $none[$i] = $job;
+                $till[$i] = $waters && ($look['ripe'][$i] ?? 0) > $now ? min($job, $look['ripe'][$i]) : $job;
+                $least = min($least, $job);
+                $end = min($end, $till[$i]);
+                unset($changed[$i]);
+                continue;
+            }
+            $past = (intdiv($i, HBHUB_FARM_STRIDE) * $cols + $i % HBHUB_FARM_STRIDE - $start + $open) % $open;
+            if ($past < $far) {
+                [$far, $goal] = [$past, $i];
+            }
+        }
+    } else {
+        $least = HBHUB_FARM_NEVER;
+        $end = HBHUB_FARM_NEVER;
+        $changed = array_diff_key($aimed, [-1 => true]);
+    }
+    for ($k = 0; !$isQuick && $k < $open; $k++) {
         $spot = ($start + $k) % $open;
         $i = intdiv($spot, $cols) * HBHUB_FARM_STRIDE + $spot % $cols;
         if (isset($aimed[$i])) {
             continue; // that drone wakes the others when it's done there
+        }
+        if (!$isUrgent && ($till[$i] ?? 0) > $now) {
+            if ($none[$i] < $least) {
+                $least = $none[$i];
+            }
+            if ($till[$i] < $end) {
+                $end = $till[$i];
+            }
+            continue;
         }
         $tile = $state['tiles'][$i];
         // Most of the tiles hbHubFarmDroneSkips() passes by, without calling it: this loop is most of the work of a long time away
@@ -5190,16 +5360,36 @@ function hbHubFarmDroneSeek(array &$state, int $n): void
             'f' => $tile['fed'] !== null,
             default => $tile['crop'] === null, // h and w
         }) {
+            $none[$i] = $till[$i] = HBHUB_FARM_NEVER;
             continue;
         }
-        if ($isUrgent ? !hbHubFarmCanPurge($state, $tile, $drone['kind']) : $only !== null && hbHubFarmDroneSkips($state, $i, $only, $room)) {
+        if ($isUrgent) {
+            if (!hbHubFarmCanPurge($state, $tile, $drone['kind'])) {
+                continue;
+            }
+        } elseif ($only !== null && hbHubFarmDroneSkips($state, $i, $only, $room)) {
+            $none[$i] = $till[$i] = HBHUB_FARM_NEVER;
             continue;
         }
         $job = hbHubFarmDroneLook($state, $drone['kind'], $i, $room, $look);
         if (is_int($job)) {
-            $until = min($until, $job);
+            $none[$i] = $job;
+            $till[$i] = $waters && ($look['ripe'][$i] ?? 0) > $now ? min($job, $look['ripe'][$i]) : $job;
+            $least = min($least, $job);
+            $end = min($end, $till[$i]);
             continue;
         }
+        $goal = $i;
+        break;
+    }
+    $until = min($until, $least);
+    $look['none'][$drone['kind']] = $none;
+    $look['till'][$drone['kind']] = $till;
+    if ($isQuick || ($goal === -1 && !$isUrgent)) {
+        $look['idle'][$drone['kind']] = [$least, $end, $changed];
+    }
+    if ($goal !== -1) {
+        $i = $goal;
         hbHubFarmFlew($state, $from, hbHubFarmSpotOf($i));
         $there = $state['time'] + ($isBack || $drone['job'] === null || $i !== $drone['tile'] ? hbHubFarmDroneFlying($drone) : 0); // over it already (a new one comes from the barn): all of the time is work
         $state['drones'][$n] = ['goal' => $i, 'there' => $there, 'next' => $drone['next'] + $every] + $drone;
@@ -6525,11 +6715,11 @@ function hbHubFarmNewState(int $seed, int $now): array
 }
 
 /**
- * Golden crops come and fade up to that time.
+ * Golden crops come and fade up to that time. $look: hbHubFarmLookOf().
  */
-function hbHubFarmGoldensBy(array &$state, int $to): void
+function hbHubFarmGoldensBy(array &$state, int $to, array &$look): void
 {
-    while ($state['golden'] !== null ? $state['golden']['until'] <= $to : hbHubFarmGoldenBy($state, $to)) {
+    while ($state['golden'] !== null ? $state['golden']['until'] <= $to : hbHubFarmGoldenBy($state, $to, $look)) {
         if ($state['golden']['until'] <= $to) {
             hbHubFarmNextGolden($state, $state['golden']['until']); // nobody caught it
         }
@@ -6546,6 +6736,7 @@ function hbHubFarmGoldensBy(array &$state, int $to): void
  */
 function hbHubFarmAdvance(array &$state, int $to): void
 {
+    $look = hbHubFarmLookOf(); // kept from one drone's turn to the next
     while (true) {
         $n = hbHubFarmNextDrone($state, $to);
         $droneAt = $n === -1 ? HBHUB_FARM_NEVER : $state['drones'][$n]['next'];
@@ -6563,14 +6754,17 @@ function hbHubFarmAdvance(array &$state, int $to): void
         $pest = $state['crow'] ?? $state['mole'];
         $pestAt = $pest !== null && $pest['until'] <= $to ? $pest['until'] : HBHUB_FARM_NEVER;
         $at = min($next, $pestAt);
-        hbHubFarmGoldensBy($state, $at === HBHUB_FARM_NEVER ? $to : $at);
+        hbHubFarmGoldensBy($state, $at === HBHUB_FARM_NEVER ? $to : $at, $look);
         if ($at === HBHUB_FARM_NEVER) {
             break;
         }
         $state['time'] = $at;
         if ($droneAt === $at) {
-            hbHubFarmDroneTurn($state, $n);
-        } elseif ($pestAt === $at) {
+            hbHubFarmDroneTurn($state, $n, $look);
+            continue;
+        }
+        $look = hbHubFarmLookOf(); // anything else can change any tile, and how fast all of them grow
+        if ($pestAt === $at) {
             $state['crow'] !== null ? hbHubFarmPeck($state) : hbHubFarmDigUp($state);
         } elseif ($roundAt === $at) {
             hbHubFarmMarketRound($state);

@@ -40,6 +40,8 @@
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden, coins)  a text flying up from a tile, with the coins it gave under it when there are any
+//   resume(s, now)                 nothing was drawn for a while, as the page was in the background: the next picture is the game
+//                                  as it is now, without the drones, the trucks and the rest hurrying there from where they were
 //   takeContract(contract)         the player just took that one: its trucks can then be filled even when the silo had all of it,
 //                                  so that it's over before it's drawn
 //   isFalling()                    whether the heart of the vines is still about falling
@@ -4531,7 +4533,7 @@
                     fleet[n] = { no, x, y, done: drone.done, low: 0, flight: null };
                 }
                 const one = fleet[n];
-                if (isBusy && one.flight?.next !== drone.next) one.flight = { next: drone.next, x: one.x, y: one.y, at: now }; // it sets off
+                if (isBusy && one.flight?.next !== drone.next) one.flight = { next: drone.next, x: one.x, y: one.y, at: isFirst ? drone.next - R.droneEvery(drone) : now }; // it sets off, or did before the first picture
                 if (isBusy && drone.there > one.flight.at) { // slowly at both ends, and there on time
                     const { x, y, at } = one.flight;
                     const flying = still || now >= drone.there ? 1 : (now - at) / (drone.there - at);
@@ -5394,7 +5396,20 @@
 
         const isFalling = () => heartFall !== null;
 
-        return { draw, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract };
+        /** Forgets what was moving in the last picture, as before the first one. A crow or a mole that's there now came a while ago. */
+        function resume(s, now) {
+            [fleet, bits, floats] = [null, [], []];
+            [trucks, bin, falling, poured, order, doneBefore] = [[], {}, [], 0, null, null];
+            [heartFall, hadWon] = [null, null];
+            withering.clear();
+            [crowWaits, crowsGone, molesGone] = [null, [], []];
+            const sits = s.crow && R.hasCrow(s, s.crow.tile, now);
+            crowShown = sits ? { crows: s.crows, tile: s.crow.tile, landed: 0, scared: s.scared } : { crows: -1, tile: -1, landed: 0, scared: 0 };
+            const digs = s.mole && R.hasMole(s, s.mole.tile, now);
+            moleShown = digs ? { moles: s.moles, tile: s.mole.tile, since: 0 } : { moles: -1, tile: -1, since: 0 };
+        }
+
+        return { draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract };
     };
     globalThis.hbHubFarmScene.androidPicture = androidPicture;
 })();

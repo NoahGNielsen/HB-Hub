@@ -248,8 +248,13 @@ most of all. No separate rules are needed for that yet.
   numbered 60 to a row now (`HBHUB_FARM_STRIDE`), and old saves are numbered again when they load. Drones only go through
   the open tiles, and one-job drones pass tiles they have nothing for without a closer look, but a full 60×60 farm is
   still heavy for the server: 3 hours away with every drone, upgrade and charger and the Auto Trader replays in about
-  17 s (1.3 s at 10×10), and the save is about 800 KB. Still to do: a quicker way for the drones to find work (or
-  fields as batches, see phase 3), and the real frame rate of a full 60×60 farm on a school PC.
+  17 s (1.3 s at 10×10), and the save is about 800 KB. Still to do: the real frame rate of a full 60×60 farm on a
+  school PC.
+- **Quicker drones (25 Dec 2026):** `advance()` keeps what the drones found out about the tiles (`lookOf()`) from one drone's
+  turn to the next, and a finished job only forgets its own tile (`forget()`). Everything else that happens on the farm
+  starts a new look, so **a new drone job that changes other tiles than its own has to start one too**, like `k` and `v`.
+  The results are the same as before, number for number. 3 hours away on a full 60×60 farm went from 11.1 s to 1.3 s on
+  the server. A page that comes back from the background carries on from its own game, and not from the last saved move.
 
 ### Part D: the rest of the site
 

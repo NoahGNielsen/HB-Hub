@@ -5736,8 +5736,11 @@
             }
 
             setClock(data.now, sentAt);
+            // Without any moves it's the game this page has already, only as it was at the last move: going back to that would
+            // mean playing everything since then once more, which took so long that the picture stood still
+            const isNew = claim || inflight.length > 0;
             inflight = [];
-            adopt(data.state);
+            if (isNew) adopt(data.state);
             saveFailures = 0;
             retryAt = 0;
             needsReload = false;
@@ -5771,6 +5774,7 @@
     setInterval(() => {
         if (!isPlaying) return;
         writeRun();
+        if (document.hidden) R.advance(state, clock()); // no frames in the background, so this is what keeps the game going, and there's nothing to catch up with after
         if (!document.hidden && (saveFailures || Date.now() - lastSentAt >= CONFIG.saveSeconds * 1000)) save();
     }, 1000);
     document.addEventListener('visibilitychange', () => save({ evenEmpty: !document.hidden }));
@@ -5778,6 +5782,8 @@
 
     // ----- Running
 
+    const BACK_MS = 1000; // no frame for longer than this: the page was in the background
+    let framed = 0;
     let rendered = 0;
     let painted = 0;
 
@@ -5803,6 +5809,11 @@
         if (!isPlaying) return;
         const now = clock();
         R.advance(state, now);
+        if (time - framed > BACK_MS) { // everything is shown as it is now, and doesn't move there from where it was
+            scene.resume(state, now);
+            Object.assign(counting, { coins: null, shown: null });
+        }
+        framed = time;
         watchPests();
         watchFailures();
         watchLab();
