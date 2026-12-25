@@ -31,6 +31,8 @@
 //   out from. shooed, scared and pecked: how many the player shooed away, how many a drone scared off and how many ate a
 //   crop (see "Crows")
 // - skin and skins: how the android is painted (an id in CONFIG.androidSkins, or null for its own colour), and the ones that have been bought
+// - off: what the android has taken off or turned off, of CONFIG.androidWear. hat and hats: the hat it has on (an id in CONFIG.androidHats,
+//   or null for its straw hat), and the ones that have been bought
 // - stickers: {"<crop>.<sticker>": true} for the ones in the Collection Book that can't be counted from the rest of the save, and
 //   "night.moonmelon". nightCaught: how many of the caught golden crops were at night (see "The Collection Book")
 // - mole: {tile, until} or null, as a crow, which it takes turns with: crowAt is also when the next mole is due. moles, chased
@@ -199,6 +201,7 @@
 
         const newTile = () => ({ tilled: false, sprinkler: false, giantSprinkler: 0, scarecrow: false, panel: false, turbine: 0, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, residue: false, dna: null, spreads: 0, late: 0 });
         const has = (s, id) => s.bought[id] ?? 0;
+        const wears = (s, what) => !s.off.includes(what) && (what === 'light' || has(s, what) > 0); // whether the android has that on: one of CONFIG.androidWear
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
         /** Until when the rain that's falling now keeps a tile wet, or 0 without any (see "Weather"). */
@@ -2744,7 +2747,7 @@
          */
         function plugIn(s, n) {
             let [best, from, done] = [-1, 0, Infinity];
-            const plugs = [...Array(s.chargers.length + 1).keys(), ...(has(s, 'backpack') ? [CONFIG.backpackPlug] : [])];
+            const plugs = [...Array(s.chargers.length + 1).keys(), ...(wears(s, 'backpack') ? [CONFIG.backpackPlug] : [])];
             for (const p of plugs) {
                 let free = s.time;
                 s.drones.forEach((other, m) => { if (m !== n && other.plug === p) free = Math.max(free, other.chargedAt); });
@@ -2755,7 +2758,21 @@
             wake(s.drones[n], done);
         }
 
-        /** After a new charger is bought or a drone is sold: the drones still in line for a charger choose again, in the order they'd have started. */
+        /**
+         * The Battery Backpack is taken off: the drone that charges there goes out again with what its battery has got so
+         * far, or in line for another charger when that's nothing yet, as the ones that waited for the backpack do.
+         */
+        function unplug(s) {
+            for (const drone of s.drones) {
+                if (drone.plug !== CONFIG.backpackPlug || drone.chargeFrom > s.time) continue;
+                const charged = Math.min(s.time, drone.chargedAt) - drone.chargeFrom;
+                const got = Math.floor(droneBattery(drone) * charged / (drone.chargedAt - drone.chargeFrom));
+                Object.assign(drone, got > 0 ? { plug: -1, charge: got } : { chargeFrom: s.time + 1 });
+            }
+            replug(s);
+        }
+
+        /** After there's a new charger or one less, or a drone is sold: the drones still in line for a charger choose again, in the order they'd have started. */
         function replug(s) {
             const waiting = s.drones.flatMap((drone, n) => (drone.plug !== -1 && drone.chargeFrom > s.time ? [n] : []))
                 .sort((a, b) => s.drones[a].chargeFrom - s.drones[b].chargeFrom || a - b);
@@ -3381,6 +3398,29 @@
                 return { coins: -price };
             },
 
+            // ["wear", what, true or false]: put that on the android, or take it off (CONFIG.androidWear). The Battery Backpack
+            // is only a charger while it's on
+            wear(s, what, on) {
+                if (!isPaintOpen(s) || !CONFIG.androidWear.includes(what) || typeof on !== 'boolean' || (what !== 'light' && !has(s, what)) || wears(s, what) === on) return no('cantWear');
+                s.off = on ? s.off.filter((one) => one !== what) : [...s.off, what];
+                if (what === 'backpack') {
+                    if (on) replug(s);
+                    else unplug(s);
+                }
+                return {};
+            },
+
+            // ["hat", hat]: give the android that hat, or its straw hat again with null. A hat costs something the first time only
+            hat(s, hat = null) {
+                if (!isPaintOpen(s) || (hat !== null && !isKey(CONFIG.androidHats, hat)) || hat === s.hat) return no('cantWear');
+                const price = hat === null || s.hats.includes(hat) ? 0 : CONFIG.androidHats[hat].cost;
+                if (s.coins < price) return no('coins');
+                s.coins -= price;
+                if (price > 0) s.hats.push(hat);
+                s.hat = hat;
+                return { coins: -price };
+            },
+
             // ["research", gene]: research the next level of that gene in the DNA Lab. It takes the coins, the crops out of the
             // silo (the low quality ones first and the tasty ones last) and the fertiliser out of the barn
             research(s, id) {
@@ -3705,7 +3745,7 @@
                 growthUntil: 0, priceUntil: 0, weatherAt: 0, sunUntil: 0,
                 crow: null, crowAt: 0, crows: 0, shooed: 0, scared: 0, pecked: 0,
                 mole: null, moles: 0, chased: 0, dugUp: 0,
-                skin: null, skins: [],
+                skin: null, skins: [], off: [], hat: null, hats: [],
                 stickers: {}, nightCaught: 0,
                 sickAt: 0, sickRolls: 0, sickened: 0,
                 researched: {}, strains: [], strainsMade: 0, failsAt: 0, failures: { wilted: 0, stunted: 0, wild: 0, sick: 0 },
@@ -3804,7 +3844,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help', 'lamps', 'rank', 'back'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help', 'lamps', 'rank', 'back'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -3865,7 +3905,7 @@
 
         return {
             newState, advance, apply, pack, replay, random,
-            has, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
+            has, wears, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
             needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherOf, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,

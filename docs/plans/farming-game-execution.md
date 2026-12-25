@@ -356,6 +356,11 @@ until the parity test passes and saves from the release before still load.
 - **The android's upgrades (24 Dec 2026)**, the owner's idea: Jump Boots (chapter 6; page only, like Long Arms), the Battery
   Backpack (chapter 7) and paint jobs (chapter 7). The backpack is a charger like the others with its own number for `plug`
   (99), so a station bought later doesn't move it. Prices, the 4 minutes and the 50% are untuned first picks.
+- **Equipment and hats in the Android popup (25 Dec 2026)**, the owner's idea: its light at night on or off, the Jump Boots and the
+  Battery Backpack on or off, and hats to buy. What's off is `off` in the save (not a setting in the browser), as the backpack is a
+  charger the server has to know about: it only counts in `plugIn()` while it's on (`wears()`), and `unplug()` sends the drone on it
+  out with what it has charged so far, so taking it off and on gains nothing. Which hats and what they cost are untuned first picks.
+  The popup still comes with Paint jobs in chapter 7.
 - **The Collection Book (25 Dec 2026)**, the owner's idea (what's in it is in [the feature list](../features/games.md)). What
   can be counted from the rest of the save is (`picked`, the researched genes, `chased`, `dugUp`, chapter 9's tasks), so an
   old save has those stickers at once. The rest are `stickers` in the save (`"<crop>.<sticker>": true`), given in `reap()`,

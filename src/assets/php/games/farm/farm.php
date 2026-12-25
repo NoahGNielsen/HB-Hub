@@ -406,6 +406,24 @@ const HBHUB_FARM_ANDROID_SKINS = [
     'gold' => ['name' => 'Solid Gold', 'cost' => 250000, 'body' => '#ffd84a', 'shade' => '#e0a81f', 'dark' => '#a87712', 'number' => '#7a1d12', 'band' => '#fffbe0', 'pattern' => 'spots', 'mark' => '#fffbe0'],
 ];
 
+// What the android can have on or off (the move "wear"), once the Android popup is there: its light in the dark, which everyone has, and the
+// two from the shop. `off` in the save has the ones that are off
+const HBHUB_FARM_ANDROID_WEAR = ['light', 'boots', 'backpack'];
+
+// The android's hats, sold in the same popup (the move "hat"). As with the paint, it's only how it looks, and one that's been bought is the
+// player's for good (`hats` in the save). null is the straw hat it comes with. How each is drawn is HATS in farmScene.js. cost: the first
+// time. body, shade and band: its colours, which drone view uses too. The prices are untuned first picks
+const HBHUB_FARM_ANDROID_HATS = [
+    'cap' => ['name' => 'Baseball Cap', 'cost' => 5000, 'body' => '#3d7fc4', 'shade' => '#2b5f98', 'band' => '#f1f4f8'],
+    'beanie' => ['name' => 'Bobble Hat', 'cost' => 5000, 'body' => '#8358bd', 'shade' => '#63409a', 'band' => '#f0c9e4'],
+    'cowboy' => ['name' => 'Cowboy Hat', 'cost' => 10000, 'body' => '#9b6a3e', 'shade' => '#70492a', 'band' => '#2b2a2e'],
+    'flowers' => ['name' => 'Flower Crown', 'cost' => 10000, 'body' => '#f58ac0', 'shade' => '#3f9138', 'band' => '#fbfaf6'],
+    'hardHat' => ['name' => 'Hard Hat', 'cost' => 20000, 'body' => '#ffc93c', 'shade' => '#dba11d', 'band' => '#fffbe0'],
+    'santa' => ['name' => 'Santa Hat', 'cost' => 20000, 'body' => '#d9342b', 'shade' => '#ab2620', 'band' => '#fbfaf6'],
+    'topHat' => ['name' => 'Top Hat', 'cost' => 50000, 'body' => '#3a4152', 'shade' => '#262b38', 'band' => '#d9342b'],
+    'crown' => ['name' => 'Crown', 'cost' => 250000, 'body' => '#ffd84a', 'shade' => '#e0a81f', 'band' => '#e0342b'],
+];
+
 // The Collection Book: a row of stickers for each crop, a page for the genes that are researched to the top, and one for the night
 // life. name and text: what the page shows, {n} being how many it takes.
 // STICKERS: a crop's row. only: it's just for the crops that have that in HBHUB_FARM_CROPS, as a sticker nobody can get would be
@@ -708,7 +726,7 @@ const HBHUB_FARM_TREE = [
     'moonmelon' => ['chapter' => 7, 'needs' => ['pumpkin'], 'cost' => 60000, 'place' => [1, 2], 'about' => 'It sleeps all day and grows in the dark, so plant it before you go to bed. It never needs water.'],
     'chili' => ['chapter' => 7, 'needs' => ['cabbage'], 'cost' => 12000, 'place' => [2, 1], 'about' => 'The seeds are expensive, but each one grows back ten times.'],
     'backpack' => ['chapter' => 7, 'needs' => ['boots'], 'place' => [4, 1], 'about' => 'One more plug for when your drones stand in line. They find you wherever you are, also when you are away.'],
-    'paintShop' => ['chapter' => 7, 'needs' => ['backpack'], 'cost' => 10000, 'place' => [5, 1], 'name' => 'Paint jobs', 'text' => 'Paint your android in new colours', 'icon' => 'paintShop', 'about' => 'Only for the looks. A colour you have bought is yours, so you can change back and forth.'],
+    'paintShop' => ['chapter' => 7, 'needs' => ['backpack'], 'cost' => 10000, 'place' => [5, 1], 'name' => 'Paint jobs', 'text' => 'Paint your android in new colours, and give it a new hat', 'icon' => 'paintShop', 'about' => 'Only for the looks. A colour or a hat you have bought is yours, so you can change back and forth.'],
     'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 50000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres', 'about' => 'They go on farming as before, and you get coins each time one of them sells a load.'],
 
     'mill' => ['chapter' => 8, 'needs' => [], 'place' => [1, 1], 'about' => 'Wheat and corn are worth more as flour and cornmeal, and the kitchen bakes with both.'],
@@ -1238,6 +1256,8 @@ function hbHubFarmConfig(): array
         'droneValueStepMs' => HBHUB_FARM_DRONE_VALUE_STEP_MS,
         'droneSkins' => HBHUB_FARM_DRONE_SKINS,
         'androidSkins' => HBHUB_FARM_ANDROID_SKINS,
+        'androidWear' => HBHUB_FARM_ANDROID_WEAR,
+        'androidHats' => HBHUB_FARM_ANDROID_HATS,
         'stickers' => HBHUB_FARM_STICKERS,
         'stickerLots' => HBHUB_FARM_STICKER_LOTS,
         'stickerBonus' => HBHUB_FARM_STICKER_BONUS,
@@ -1483,6 +1503,14 @@ function hbHubFarmNewTile(): array
 function hbHubFarmHas(array $state, string $id): int
 {
     return $state['bought'][$id] ?? 0;
+}
+
+/**
+ * Whether the android has that on: one of HBHUB_FARM_ANDROID_WEAR.
+ */
+function hbHubFarmWears(array $state, string $what): bool
+{
+    return !in_array($what, $state['off'], true) && ($what === 'light' || hbHubFarmHas($state, $what) > 0);
 }
 
 /**
@@ -5096,7 +5124,7 @@ function hbHubFarmChargeMs(array $state, int $p): int
 function hbHubFarmPlugIn(array &$state, int $n): void
 {
     [$best, $from, $done] = [-1, 0, HBHUB_FARM_NEVER];
-    $plugs = [...range(0, count($state['chargers'])), ...(hbHubFarmHas($state, 'backpack') > 0 ? [HBHUB_FARM_BACKPACK_PLUG] : [])];
+    $plugs = [...range(0, count($state['chargers'])), ...(hbHubFarmWears($state, 'backpack') ? [HBHUB_FARM_BACKPACK_PLUG] : [])];
     foreach ($plugs as $p) {
         $free = $state['time'];
         foreach ($state['drones'] as $m => $other) {
@@ -5114,7 +5142,24 @@ function hbHubFarmPlugIn(array &$state, int $n): void
 }
 
 /**
- * After a new charger is bought or a drone is sold: the drones still in line for a charger choose again, in the order
+ * The Battery Backpack is taken off: the drone that charges there goes out again with what its battery has got so far, or in
+ * line for another charger when that's nothing yet, as the ones that waited for the backpack do.
+ */
+function hbHubFarmUnplug(array &$state): void
+{
+    foreach ($state['drones'] as $n => $drone) {
+        if ($drone['plug'] !== HBHUB_FARM_BACKPACK_PLUG || $drone['chargeFrom'] > $state['time']) {
+            continue;
+        }
+        $charged = min($state['time'], $drone['chargedAt']) - $drone['chargeFrom'];
+        $got = intdiv(hbHubFarmDroneBattery($drone) * $charged, $drone['chargedAt'] - $drone['chargeFrom']);
+        $state['drones'][$n] = ($got > 0 ? ['plug' => -1, 'charge' => $got] : ['chargeFrom' => $state['time'] + 1]) + $drone;
+    }
+    hbHubFarmReplug($state);
+}
+
+/**
+ * After there's a new charger or one less, or a drone is sold: the drones still in line for a charger choose again, in the order
  * they'd have started.
  */
 function hbHubFarmReplug(array &$state): void
@@ -6116,6 +6161,43 @@ function hbHubFarmMovePaint(array &$state, mixed $skin): ?string
 }
 
 /**
+ * ["wear", what, true or false]: put that on the android, or take it off (HBHUB_FARM_ANDROID_WEAR). The Battery Backpack is only a
+ * charger while it's on.
+ */
+function hbHubFarmMoveWear(array &$state, mixed $what, mixed $isOn): ?string
+{
+    if (!hbHubFarmIsOpen($state, 'paintShop') || !in_array($what, HBHUB_FARM_ANDROID_WEAR, true) || !is_bool($isOn)
+        || ($what !== 'light' && hbHubFarmHas($state, $what) === 0) || hbHubFarmWears($state, $what) === $isOn) {
+        return 'cantWear';
+    }
+    $state['off'] = $isOn ? array_values(array_diff($state['off'], [$what])) : [...$state['off'], $what];
+    if ($what === 'backpack') {
+        $isOn ? hbHubFarmReplug($state) : hbHubFarmUnplug($state);
+    }
+    return null;
+}
+
+/**
+ * ["hat", hat]: give the android that hat, or its straw hat again with null. A hat costs something the first time only.
+ */
+function hbHubFarmMoveHat(array &$state, mixed $hat): ?string
+{
+    if (!hbHubFarmIsOpen($state, 'paintShop') || ($hat !== null && (!is_string($hat) || !isset(HBHUB_FARM_ANDROID_HATS[$hat]))) || $hat === $state['hat']) {
+        return 'cantWear';
+    }
+    if ($hat !== null && !in_array($hat, $state['hats'], true)) {
+        $price = HBHUB_FARM_ANDROID_HATS[$hat]['cost'];
+        if ($state['coins'] < $price) {
+            return 'coins';
+        }
+        $state['coins'] -= $price;
+        $state['hats'][] = $hat;
+    }
+    $state['hat'] = $hat;
+    return null;
+}
+
+/**
  * ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan" in farmRules.js). $what: 'planCrop' with
  * a crop that's open or a strain (only in greenhouses for one that needs it), 'planFed' with a fertiliser that's on sale (not Purge Powder), or 'avoid' with a list of the kinds of drones that don't
  * work there. null, or [] for avoid, takes that part of the plan away.
@@ -6688,7 +6770,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'growthUntil' => 0, 'priceUntil' => 0, 'weatherAt' => 0, 'sunUntil' => 0,
         'crow' => null, 'crowAt' => 0, 'crows' => 0, 'shooed' => 0, 'scared' => 0, 'pecked' => 0,
         'mole' => null, 'moles' => 0, 'chased' => 0, 'dugUp' => 0,
-        'skin' => null, 'skins' => [],
+        'skin' => null, 'skins' => [], 'off' => [], 'hat' => null, 'hats' => [],
         'stickers' => [], 'nightCaught' => 0,
         'sickAt' => 0, 'sickRolls' => 0, 'sickened' => 0,
         'researched' => [], 'strains' => [], 'strainsMade' => 0, 'failsAt' => 0, 'failures' => ['wilted' => 0, 'stunted' => 0, 'wild' => 0, 'sick' => 0],
@@ -6797,10 +6879,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'cut', 'fence', 'spray', 'help', 'glass', 'shift', 'lamps', 'rank', 'back'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'cut', 'fence', 'spray', 'help', 'glass', 'shift', 'lamps', 'rank', 'back'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help', 'lamps', 'rank', 'back'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help', 'lamps', 'rank', 'back'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -6842,6 +6924,8 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'l' => hbHubFarmMovePlan($state, $first, $move[2] ?? null, $move[3] ?? null),
         'q' => hbHubFarmMoveBuyFarm($state, $first),
         'paint' => hbHubFarmMovePaint($state, $first),
+        'wear' => hbHubFarmMoveWear($state, $first, $move[2] ?? null),
+        'hat' => hbHubFarmMoveHat($state, $first),
         'research' => hbHubFarmMoveResearch($state, $first),
         'lab' => hbHubFarmMoveSplice($state, $first, $move[2] ?? null),
         'bin' => hbHubFarmMoveBin($state, $first),

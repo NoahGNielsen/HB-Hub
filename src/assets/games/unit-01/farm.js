@@ -2826,13 +2826,49 @@
     }
 
     // The android: its button by the Market shows once its paint jobs are unlocked. Its popup has a picture of it from the front and
-    // from behind, as it looks now, and a card for each paint job (the move "paint"). Only written while it's open
+    // from behind, as it looks now, a row for each thing it can have on or off (the move "wear"), and a card for each hat (the move
+    // "hat") and paint job (the move "paint"). Only written while it's open
 
     const PAINTS = CONFIG.androidSkins;
-    let androidShown = ''; // what the pictures show now
+    const HATS = CONFIG.androidHats;
+    // What it can have on or off: the picture and texts of its row, the words on the button that puts it on and takes it off, what it's
+    // called when it's on and off, and what's said then
+    const WEAR = {
+        light: {
+            icon: 'nightLight', name: 'Light at night', text: 'Your android lights up the farm around it in the dark',
+            put: ['Turn on', 'Turn off'], is: ['On', 'Off'], said: ['Your android lights up in the dark again.', 'Your android doesn\'t light up in the dark any more.'],
+        },
+        boots: {
+            icon: 'boots', name: SHOP.boots.name, text: SHOP.boots.text,
+            put: ['Equip', 'Unequip'], is: ['Equipped', 'Not equipped'], said: ['Your Jump Boots are on. You walk 50% faster.', 'Your Jump Boots are off. You walk at the usual speed.'],
+        },
+        backpack: {
+            icon: 'backpack', name: SHOP.backpack.name, text: SHOP.backpack.text,
+            put: ['Equip', 'Unequip'], is: ['Equipped', 'Not equipped'], said: ['Your Battery Backpack is on. The drones can charge at your back.', 'Your Battery Backpack is off. The drones only charge at the other chargers now.'],
+        },
+    };
 
-    /** Draws the android in that paint (null for plain white) on a canvas, with what it has on. */
-    const drawAndroidOn = (canvas, skin, away) => hbHubFarmScene.androidPicture(canvas, { skin: PAINTS[skin], away, boots: R.has(state, 'boots') > 0, backpack: R.has(state, 'backpack') > 0 });
+    /** Draws the android on a canvas as it is now, or with more: another skin or hat, from behind (away), or only its head (isHead). Only when that has changed. */
+    function drawAndroidOn(canvas, more) {
+        const { skin, hat, ...how } = { skin: state.skin, hat: state.hat, ...more };
+        const [light, boots, backpack] = Object.keys(WEAR).map((what) => R.wears(state, what) && (what === 'light' || !how.isHead)); // the backpack sticks up behind its head
+        const shows = JSON.stringify([skin, hat, light, boots, backpack]);
+        if (canvas.dataset.shows === shows) return;
+        canvas.dataset.shows = shows;
+        hbHubFarmScene.androidPicture(canvas, { skin: PAINTS[skin], hat, hatLook: HATS[hat], light, boots, backpack, ...how });
+    }
+
+    function wear(what) {
+        const isOn = !R.wears(state, what);
+        if (act('wear', what, isOn)) say(WEAR[what].said[isOn ? 0 : 1]);
+        render();
+    }
+
+    /** hat: null for the straw hat. */
+    function putOnHat(hat) {
+        if (state.hat !== hat && act('hat', hat)) say(`Your android has a new look: ${HATS[hat]?.name ?? 'Straw Hat'}.`);
+        render();
+    }
 
     /** skin: null for plain white. */
     function paintAndroid(skin) {
@@ -2844,24 +2880,36 @@
         const isOpen = R.isPaintOpen(state);
         find('android-open').hidden = !isOpen;
         if (!isOpen || !find('android-skins').closest('dialog').open) return;
-        const shows = `${state.skin} ${R.has(state, 'boots')} ${R.has(state, 'backpack')}`;
-        if (shows !== androidShown) {
-            androidShown = shows;
-            drawAndroidOn(find('android-front'), state.skin, false);
-            drawAndroidOn(find('android-back'), state.skin, true);
-            find('android-skins').replaceChildren(); // the small ones have the same things on
-        }
-        fillList(find('android-skins'), ['', ...Object.keys(PAINTS)], (key) => {
+        drawAndroidOn(find('android-front'), {});
+        drawAndroidOn(find('android-back'), { away: true });
+        fillList(find('android-wear'), Object.keys(WEAR).filter((what) => what === 'light' || R.has(state, what)), (what) => makePackRow(icon(WEAR[what].icon), () => wear(what)), (row, what) => {
+            const { name, text, put: puts, is } = WEAR[what];
+            const n = R.wears(state, what) ? 1 : 0;
+            const button = row.querySelector('button');
+            write(row, { 'farm-item-name': name, 'farm-pack-own': is[1 - n], 'farm-item-text': text });
+            button.setAttribute('aria-label', `${puts[n]}: ${name}`);
+            if (button.textContent !== puts[n]) button.textContent = puts[n];
+        });
+        fillLooks('android-hats', HATS, 'Straw Hat', state.hat, state.hats, [120, 120], (hat) => ({ hat, isHead: true }), putOnHat);
+        fillLooks('android-skins', PAINTS, 'Plain white', state.skin, state.skins, [120, 180], (skin) => ({ skin }), paintAndroid);
+    }
+
+    /**
+     * The cards with the hats or the paint jobs: all is the list with their names and prices, own what the one it comes with is called, now the one
+     * that's on, and mine the ones that have been bought. Each has a picture that big of the android with it on (more(id): see drawAndroidOn()).
+     */
+    function fillLooks(name, all, own, now, mine, [width, height], more, onClick) {
+        fillList(find(name), ['', ...Object.keys(all)], (key) => {
             const canvas = make('canvas', '');
-            [canvas.width, canvas.height] = [120, 180];
-            drawAndroidOn(canvas, key || null, false);
-            return makeButton('farm-fertiliser', canvas, ['farm-fertiliser-name', 'farm-fertiliser-count'], () => paintAndroid(key || null));
+            Object.assign(canvas, { width, height });
+            return makeButton('farm-fertiliser', canvas, ['farm-fertiliser-name', 'farm-fertiliser-count'], () => onClick(key || null));
         }, (button, key) => {
-            const isOn = (state.skin ?? '') === key;
-            const isMine = key === '' || state.skins.includes(key);
-            button.disabled = !isMine && state.coins < PAINTS[key].cost;
+            const isOn = (now ?? '') === key;
+            const isMine = key === '' || mine.includes(key);
+            drawAndroidOn(button.querySelector('canvas'), more(key || null));
+            button.disabled = !isMine && state.coins < all[key].cost;
             button.setAttribute('aria-pressed', String(isOn));
-            write(button, { 'farm-fertiliser-name': PAINTS[key]?.name ?? 'Plain white', 'farm-fertiliser-count': isOn ? 'On now' : isMine ? 'Yours' : plural(PAINTS[key].cost, 'coin') });
+            write(button, { 'farm-fertiliser-name': all[key]?.name ?? own, 'farm-fertiliser-count': isOn ? 'On now' : isMine ? 'Yours' : plural(all[key].cost, 'coin') });
         });
     }
 
@@ -5237,7 +5285,7 @@
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         boots: ['Jump Boots: you walk 50% faster now. Try a lap around the farm.', 'h'],
         backpack: ['Battery Backpack: a drone with a flat battery can charge at your back now. It finds you by itself, wherever you are.', 'h'],
-        paintShop: ['Paint jobs: open Android by the Market to give your android new colours.', 'android', 'android'],
+        paintShop: ['Paint jobs: open Android by the Market to give your android new colours and hats, or to take off what it has on.', 'android', 'android'],
         lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
         book: ['Collection Book: open Book by the Shop to see the stickers you have, and how to get the rest. A full row makes a crop sell for more.', 'book', 'book'],
         market: ['Prices move all the time. Open Market to see how, and when it is a good time to sell.', 'market', 'market'],

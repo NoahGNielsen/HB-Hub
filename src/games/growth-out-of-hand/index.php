@@ -823,7 +823,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The android and its paint jobs (the move "paint" in farmRules.js). Its pictures are drawn by farmScene.js, the same as on the farm -->
+        <!-- The android: what it has on or off, its hats and its paint jobs (the moves "wear", "hat" and "paint" in farmRules.js). Its pictures are drawn by farmScene.js, the same as on the farm -->
         <dialog class="games-dialog farm-popup" data-farm-popup="android" aria-labelledby="farm-android-title">
             <div class="farm-popup-body">
                 <div class="farm-popup-head">
@@ -835,6 +835,11 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <canvas width="288" height="352" role="img" aria-label="Your android from the front" data-farm-android-front></canvas>
                     <canvas width="288" height="352" role="img" aria-label="Your android from behind, with 01 on its back" data-farm-android-back></canvas>
                 </div>
+                <h3 class="farm-popup-subtitle">Equipment</h3>
+                <ul class="farm-list" data-farm-android-wear></ul>
+                <h3 class="farm-popup-subtitle">Hats</h3>
+                <p>Only for the looks. A hat you have bought is yours, so you can change back to it for free.</p>
+                <ul class="farm-fertilisers farm-drone-skins farm-android-hats" data-farm-android-hats></ul>
                 <h3 class="farm-popup-subtitle">Paint jobs</h3>
                 <p>Only for the looks. A paint job you have bought is yours, so you can change back to it for free.</p>
                 <ul class="farm-fertilisers farm-drone-skins farm-android-skins" data-farm-android-skins></ul>

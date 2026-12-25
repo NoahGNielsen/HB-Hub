@@ -50,7 +50,7 @@
 //
 // Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
 // or a drought's haze, on the screen and not in the world, so it's the same at every zoom (see "The weather"). While the sun
-// is down (R.sunTimes()) it's dark, with light around the android and the buildings, but not the drones (see "Day and night").
+// is down (R.sunTimes()) it's dark, with light around the android (unless the player has turned it off) and the buildings, but not the drones (see "Day and night").
 //
 // The world is in its own pixels: a tile is a diamond TILE_W wide and TILE_H high, and tile 0 is at 0, 0 with the columns
 // going down to the right and the rows down to the left. The camera is the world point in the middle and how many CSS
@@ -1972,12 +1972,109 @@
         ctx.restore();
     }
 
+    // The android's hats (CONFIG.androidHats), on a head whose top is at -52 and that goes from -11 to 11. antenna: where it comes out from
+    // behind the hat, and where it ends. draw(pen, {body, shade, band}, isBack, the colour of its head)
+    const HATS = {
+        cap: { // its peak points the way it looks
+            antenna: [[-4, -60], [-7, -68]],
+            draw(p, { body, shade, band }, isBack, head) {
+                if (!isBack) p.blob(11, -51.6, 10, 2.8, shade);
+                p.box(body, -11, -62.5, 22, 12, [11, 11, 3, 3]);
+                p.box(shade, -11, -62.5, 7, 12, [11, 0, 0, 3]);
+                p.blob(0.5, -62.5, 2, 1.3, band);
+                if (isBack) { // the gap over its strap
+                    p.box(head, -5.5, -55.5, 10, 5, [5, 5, 0, 0]);
+                    p.box(shade, -6, -52.4, 11, 2.2, 1);
+                } else {
+                    p.blob(11, -52.4, 10, 2.3, body);
+                    p.blob(4, -57.2, 3.2, 3, band);
+                }
+            },
+        },
+        beanie: {
+            antenna: [[6, -61], [10, -69]],
+            draw(p, { body, shade, band }) {
+                p.box(body, -11.5, -64, 23.5, 14, [12, 12, 2, 2]);
+                for (const x of [-7, -2.4, 2.4, 7]) p.bend(shade, 1.3, [x * 0.35, -63], [x * 1.1, -61], [x * 1.15, -55]);
+                p.box(band, -12.5, -55.5, 25.5, 6, 3);
+                for (const x of [-8.5, -4.2, 0.2, 4.6, 9]) p.line(shade, 0.9, [x, -54.3], [x, -50.7]);
+                p.blob(0.2, -65.5, 4.4, 4.2, band);
+                p.blob(-0.9, -66.7, 1.8, 1.5, COLOURS.shine);
+            },
+        },
+        cowboy: {
+            antenna: [[6, -61], [9.4, -68.4]],
+            draw(p, { body, shade, band }) {
+                p.bend(shade, 5, [-19, -55.6], [0.5, -46], [20, -55.6]); // the brim, turned up at the sides
+                p.shape(body, [-9.5, -51.5], [-8.5, -63], [-5, -66], [0.5, -63.4], [6, -66], [9.5, -63], [10.5, -51.5]);
+                p.shape(shade, [-9.5, -51.5], [-8.5, -63], [-5, -66], [-4.4, -51.5]);
+                p.box(band, -9.6, -56.4, 20.1, 3, 0.8);
+                p.box(COLOURS.brass, 3.4, -57, 4, 4.2, 1);
+                p.bend(body, 3.4, [-19, -56.4], [0.5, -46.8], [20, -56.4]);
+            },
+        },
+        flowers: {
+            antenna: [[4, -51], [8, -66]],
+            draw(p, { body, shade, band }) {
+                p.bend(shade, 3.4, [-12, -51.5], [0.5, -47.5], [13, -51.5]);
+                for (const [x, y] of [[-8.6, -53.4], [4.6, -47.4], [9.6, -53.6], [-3, -47.6]]) p.leaf(x, y, 5, 2.4, x / 7, COLOURS.leaf);
+                [[-11.4, -52], [12.2, -52], [-6, -50.4], [6.8, -50.4], [0.4, -50]].forEach(([x, y], n) => {
+                    for (let petal = 0; petal < 5; petal++) p.blob(x + Math.sin(petal * 1.257) * 2.3, y - Math.cos(petal * 1.257) * 2.2, 1.75, 1.75, n % 2 ? band : body);
+                    p.blob(x, y, 1.5, 1.5, COLOURS.golden);
+                });
+            },
+        },
+        hardHat: {
+            antenna: [[6, -61], [10, -69]],
+            draw(p, { body, shade, band }, isBack) {
+                p.blob(isBack ? 0.5 : 2.5, -51.4, isBack ? 14 : 16, 3.2, shade);
+                p.box(body, -11.5, -63.5, 23.5, 12.5, [12, 12, 2, 2]);
+                p.box(shade, -11.5, -63.5, 6, 12.5, [12, 0, 0, 2]);
+                p.box(shade, -2.6, -65.4, 7, 13.4, 3);
+                p.box(band, -1.4, -65.4, 4.4, 13, 2);
+                p.blob(isBack ? 0.5 : 2.5, -52.2, isBack ? 14 : 16, 2.4, body);
+            },
+        },
+        santa: { // it falls over to the side, with its bobble
+            antenna: [[7, -58], [11, -69]],
+            draw(p, { body, shade, band }) {
+                p.shape(body, [-11.5, -52], [-8.5, -62], [-3.5, -67.4], [3, -67.6], [8, -62], [11.8, -52]);
+                p.shape(shade, [-3.5, -67.4], [-11, -67], [-16, -61], [-17.4, -54], [-13.6, -55], [-10.4, -60.4], [-4.6, -62], [1, -64.6], [3, -67.6]);
+                p.box(band, -13, -55.6, 26.5, 6.2, 3.1);
+                p.blob(-15.8, -52.8, 3.8, 3.8, band);
+            },
+        },
+        topHat: {
+            antenna: [[11, -53], [15, -66]],
+            draw(p, { body, shade, band }) {
+                p.blob(0.5, -51, 16.5, 4.2, shade);
+                p.blob(0.5, -52, 16.5, 3.8, body);
+                p.box(body, -9, -69.5, 19, 18, [1, 1, 3, 3]);
+                p.box(shade, -9, -69.5, 5.5, 18, [1, 0, 0, 3]);
+                p.box(band, -9, -57.4, 19, 4.2, 0.8);
+                p.blob(0.5, -69.5, 9.5, 2, shade);
+            },
+        },
+        crown: {
+            antenna: [[4, -58], [6.4, -68.4]],
+            draw(p, { body, shade, band }) {
+                p.shape(shade, [-9, -52], [-7, -62], [-1.5, -57], [3, -62], [8, -57], [10, -52]); // the points behind
+                p.shape(body, [-11.6, -50], [-13, -62.5], [-6.6, -56.4], [0.5, -65.5], [7.6, -56.4], [14, -62.5], [12.6, -50]);
+                p.box(shade, -11.8, -53.2, 24.6, 3.6, 1.2);
+                for (const [x, y] of [[-13, -63], [0.5, -66], [14, -63]]) p.blob(x, y, 1.9, 1.9, band);
+                for (const x of [-7, 0.5, 8]) p.blob(x, -51.4, 1.4, 1.2, x === 0.5 ? COLOURS.water : band);
+            },
+        },
+    };
+
     /**
      * Draws the android on that canvas, with its feet at 0, 0: draw(pose). It's used for the one on the farm and for the pictures in the
      * Android popup (see androidPicture()). pose:
      *   away, isLeft        its back is to the camera, and it's mirrored (the caller does that, but the 01 has to be turned back)
      *   skin                one of CONFIG.androidSkins, or undefined for plain white
      *   boots, backpack     whether it has Jump Boots and the Battery Backpack on
+     *   hat, hatLook        the hat's id and it in CONFIG.androidHats, or null for its straw hat
+     *   light               whether its light in the dark is on. Only the lamp on its antenna shows it here
      *   step, bob           how far the feet are apart and the body is up. held, swing: the tool in its hand and how far it's swung, 0 to 1
      *   lit                 whether its lamps are on. still, now
      */
@@ -1985,6 +2082,8 @@
         const p = pen(ctx);
         const PLAIN = { body: COLOURS.android, shade: COLOURS.androidShade, dark: COLOURS.androidDark, number: COLOURS.number, band: COLOURS.band };
         let look = PLAIN; // the colours it's drawn in now
+        let hat = null; // one of HATS, or null for the straw hat, and the colours it has
+        let hatLook = null;
         let isLeft = false;
 
         /** What it holds, with the hand at 0, 0 and the tool hanging or pointing down from there. */
@@ -2056,7 +2155,7 @@
         }
 
         /** The legs and the arm behind, then the body, the head and the arm in front with the tool. */
-        function drawFront({ still, now, step, bob, held, swing, lit, boots, backpack }) {
+        function drawFront({ still, now, step, bob, held, swing, lit, light, boots, backpack }) {
             drawLegs(step, bob);
             if (boots) {
                 drawBoot(-5 - step * 0.6, -Math.max(0, step), 1);
@@ -2081,7 +2180,7 @@
             p.box(COLOURS.visor, -4, -48, 14, 8.5, 4);
             const isBlinking = !still && now % 3700 < 130;
             for (const eye of [0, 6.4]) p.box(COLOURS.eye, eye - 1.4, isBlinking ? -44.4 : -46.4, 3, isBlinking ? 1 : 5, 1.4);
-            drawHat(lit);
+            drawHat(lit && light, false);
             drawToolArm(11.5, step, held, swing);
         }
 
@@ -2090,7 +2189,7 @@
          * left and a back right too: the back points away from where it's going, and on the other side of it are its side,
          * the edge of the visor and the arm with the tool.
          */
-        function drawBack({ step, bob, held, swing, lit, boots, backpack }) {
+        function drawBack({ step, bob, held, swing, lit, light, boots, backpack }) {
             drawLegs(step, bob);
             if (boots) {
                 drawBoot(-5 - step * 0.6, -Math.max(0, step), 0);
@@ -2108,7 +2207,7 @@
             drawHead(-11, 16);
             p.box(COLOURS.visor, 7, -48, 4, 8.5, [3, 1, 1, 3]);
             if (!look.pattern) for (const y of [-44.5, -41.5]) p.line(look.dark, 1.4, [-7.5, y], [-0.5, y]); // the vents
-            drawHat(lit);
+            drawHat(lit && light, true);
             drawToolArm(9.5, step, held, swing, look.body);
         }
 
@@ -2167,14 +2266,21 @@
             drawPattern(x, -52, width, 15.5);
         }
 
-        /** The straw hat, with the antenna through it. */
-        function drawHat(lit) {
+        /** Its hat, with the antenna behind it, or through the straw hat. isLit: whether the lamp on the antenna is on. */
+        function drawHat(isLit, isBack) {
+            if (hat) {
+                const [from, to] = hat.antenna;
+                p.line(look.dark, 1.8, from, to);
+                p.blob(to[0] + 0.4, to[1] - 1, 2.6, 2.6, isLit ? COLOURS.light : look.dark);
+                hat.draw(p, hatLook, isBack, look.body);
+                return;
+            }
             p.blob(0.5, -51.5, 18, 5.4, COLOURS.strawDark);
             p.blob(0.5, -52.5, 18, 5, COLOURS.straw);
             p.box(COLOURS.straw, -9, -62, 19, 10, [8, 8, 2, 2]);
             p.box(look.band, -9, -56, 19, 3.4, 1);
             p.line(look.dark, 1.8, [5, -61], [8, -68]);
-            p.blob(8.4, -69, 2.6, 2.6, lit ? COLOURS.light : look.band);
+            p.blob(8.4, -69, 2.6, 2.6, isLit ? COLOURS.light : look.band);
         }
 
         /** The arm with the tool, from a shoulder that far to the side. Lighter on the back, where it's in front of the shaded side. */
@@ -2208,6 +2314,8 @@
 
         return (pose) => {
             look = pose.skin ?? PLAIN;
+            hat = HATS[pose.hat] ?? null;
+            hatLook = pose.hatLook;
             isLeft = pose.isLeft;
             if (pose.away) drawBack(pose);
             else drawFront(pose);
@@ -2216,14 +2324,15 @@
 
     /**
      * A picture of the android for the Android popup, as big as the canvas is made (its width and height, with 80 world
-     * pixels from top to bottom): its front, or its back with away. pose is androidPainter()'s, with only skin, boots and backpack needed.
+     * pixels from top to bottom): its front, or its back with away. pose is androidPainter()'s, with only skin, hat, hatLook, light, boots and
+     * backpack needed. isHead: only its head with the hat on, 42 world pixels from top to bottom.
      */
     function androidPicture(canvas, pose) {
         const ctx = canvas.getContext('2d');
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const scale = canvas.height / 80;
-        ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height - 7 * scale);
+        const scale = canvas.height / (pose.isHead ? 42 : 80);
+        ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height + (pose.isHead ? 33.5 : -7) * scale);
         pen(ctx).blob(0, 2, 16, 6, COLOURS.shadow);
         androidPainter(ctx)({ now: 0, step: 0, bob: 0, held: null, swing: 0, lit: true, still: true, isLeft: false, away: false, ...pose });
     }
@@ -2279,7 +2388,7 @@
         function measure(s) {
             const [cols, rows] = patch = R.size(s);
             reach = REACH[R.has(s, 'arms')];
-            pace = R.has(s, 'boots') ? WALK * BOOTS_WALK : WALK;
+            pace = R.wears(s, 'boots') ? WALK * BOOTS_WALK : WALK;
             edge = [-rows * TILE_W / 2, -TILE_H / 2, cols * TILE_W / 2, (cols + rows - 1) * TILE_H / 2];
             whole = Math.min(open.width / (edge[2] - edge[0] + TILE_W / 2), open.height / (edge[3] - edge[1] + TILE_H * 2));
         }
@@ -4016,13 +4125,14 @@
             if (isDrone()) { // seen from above: the hat, at a size that can be found
                 const size = Math.max(1, 0.45 / camera.scale);
                 p.blob(x, y, 19 * size, 12 * size, COLOURS.shadow);
-                p.blob(x, y - 5, 16 * size, 10 * size, COLOURS.straw);
-                p.blob(x, y - 8, 8 * size, 5.5 * size, CONFIG.androidSkins[s.skin]?.band ?? COLOURS.band);
-                p.blob(x, y - 10, 7.4 * size, 5 * size, COLOURS.strawDark);
+                const hat = CONFIG.androidHats[s.hat];
+                p.blob(x, y - 5, 16 * size, 10 * size, hat?.shade ?? COLOURS.straw);
+                p.blob(x, y - 8, 8 * size, 5.5 * size, hat?.band ?? CONFIG.androidSkins[s.skin]?.band ?? COLOURS.band);
+                p.blob(x, y - 10, 7.4 * size, 5 * size, hat?.body ?? COLOURS.strawDark);
                 return;
             }
             const hasSteps = !still && isWalking();
-            const boots = R.has(s, 'boots') > 0;
+            const boots = R.wears(s, 'boots');
             const hop = hasSteps && boots ? Math.abs(Math.sin(now / 105)) : 0; // from 0 on the ground to 1 at the top
             const step = !hasSteps ? 0 : boots ? Math.sin(now / 105) * 5 : Math.sin(now / 60) * 5;
             const bob = hasSteps && boots ? 0 : hasSteps ? Math.abs(Math.sin(now / 60)) * 1.6 : still ? 0 : Math.sin(now / 700) * 0.8;
@@ -4036,7 +4146,7 @@
             if (android.left) ctx.scale(-1, 1);
             paintAndroid({
                 still, now, step, bob, held, swing, lit: still || now % 1600 < 1100, away: android.away, isLeft: android.left,
-                skin: CONFIG.androidSkins[s.skin], boots, backpack: R.has(s, 'backpack') > 0,
+                skin: CONFIG.androidSkins[s.skin], hat: s.hat, hatLook: CONFIG.androidHats[s.hat], light: R.wears(s, 'light'), boots, backpack: R.wears(s, 'backpack'),
             });
             ctx.restore();
         }
@@ -5104,7 +5214,7 @@
         /** What gives light in the dark: [x, y, how far it reaches, how bright from 0 to 1], in the world. */
         function lampsOf(s) {
             const [cols, rows] = R.size(s);
-            const lamps = [[android.x, android.y - 20, 170, 0.8]];
+            const lamps = R.wears(s, 'light') ? [[android.x, android.y - 20, 170, 0.8]] : [];
             if (moleShown.tile !== -1) lamps.push([...placeOf(moleShown.tile), 70, 0.7]);
             const { side, wide, long, high } = barnOf(s);
             const [doorX, doorY] = place(side - wide / 2, rows + BARN_ROW);
