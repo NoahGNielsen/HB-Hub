@@ -13,7 +13,8 @@
 // moves the picture) or a pinch (which zooms). With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
 // planted, fertilised or harvested does the same to every tile on the way. Sprinklers, scarecrows, solar panels, wind turbines and greenhouses are put down with the Build tool, where one of them is chosen first. In drone view the hands can't reach: only golden crops,
 // crows, sprinklers and scarecrows work there, and a tap on anything else goes down to it. A tap on a crow shoos it with any tool, from anywhere. With the keyboard, Enter or Space uses the tool on
-// the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on.
+// the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on. Space never presses a button on
+// the farm, also not the one that was clicked last: Enter does that.
 //
 // The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and in android view
 // only the tiles close to it can be worked on. In drone view the same keys move the camera instead. That's only checked here: the server isn't told where the android is.
@@ -899,7 +900,8 @@
 
     // ----- Walking: WASD and the arrow keys, the way they point on the screen, or the stick on a touch screen. Enter and Space
     // use the tool on the tile the android stands on (and on the next ones while Space is held, with the Steady Grip), + and - zoom. The keys work right away on the page, and from every
-    // button on the farm, so a tool can be chosen or a popup closed without finding the way back. For someone who can't see the farm, what's on the
+    // button on the farm, so a tool can be chosen or a popup closed without finding the way back. Only Enter presses the button that has the
+    // focus: Space is always the tool, except in a popup. For someone who can't see the farm, what's on the
     // tile is said when the android stops there. In drone view the keys and the stick move the camera instead (walk() in
     // farmScene.js), as a drag may be drawing the drone plan, and they work on the tile under the cross in the middle
 
@@ -961,16 +963,18 @@
         if (!isPlaying || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
         const isHere = event.target === keys;
         const isOnPage = event.target === document.body;
+        const isOnFarm = isHere || isOnPage || event.target.closest('[data-farm-hud]') !== null;
         if (event.key === ' ' && gripTile !== null) {
             event.preventDefault(); // still held: it doesn't scroll, or press a button that was clicked meanwhile
-        } else if (WALK_KEYS[event.code] && (isHere || isOnPage || event.target.closest('[data-farm-hud]'))) {
+        } else if (WALK_KEYS[event.code] && isOnFarm) {
             event.preventDefault(); // the page stays where it is
-            if (!isHere && !isOnPage) keys.focus({ preventScroll: true }); // so Space doesn't press that button again
+            if (!isHere && !isOnPage) keys.focus({ preventScroll: true }); // the button that was clicked is done with
             held.add(event.code);
             isByKeys = true;
             steer();
-        } else if ((isHere || (isOnPage && isByKeys)) && (event.key === 'Enter' || event.key === ' ')) {
+        } else if ((event.key === ' ' && isOnFarm) || (event.key === 'Enter' && (isHere || (isOnPage && isByKeys)))) {
             event.preventDefault();
+            if (!isHere) keys.focus({ preventScroll: true }); // before Space goes up again, which is what presses a button
             if (event.repeat) return;
             isByKeys = true;
             mouse = null; // until it moves again
