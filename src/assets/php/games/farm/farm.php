@@ -1076,6 +1076,19 @@ const HBHUB_FARM_VINE_STORY = [
     ['name' => 'Quiet again', 'text' => 'The heart has fallen, and every vine on the farm has let go. In the stump you find a gene that nobody made, Wild Roots, and a handful of seeds that are still warm. When you look up, an android stands at the fence of the farm next door. It has written down everything. The sign on its chest says Unit 02.'],
 ];
 
+// The lab notes: one for each of VINE_WAVES, found under the last root of that wave, and one in the heart's stump (see strike() in farmRules.js). They tell how the
+// player's strain got out, and go from dry to worried. {name} is as in VINE_STORY. The last one is in another handwriting (`by`): Unit 02's, which only the
+// end of the story introduces, so nothing before it may say who it is. They can be read again in the DNA Lab.
+const HBHUB_FARM_VINE_NOTES = [
+    ['title' => 'Lab note: routine check', 'text' => 'Sample: {name}. Growth as expected. Leaves as expected. Seeds counted twice, 40 both times. Stored in tray 3. Nothing to report.'],
+    ['title' => 'Lab note: small deviation', 'text' => 'Tray 3 counted again: 39 seeds. Most likely a counting error. The {name} in the test pot has turned away from the lamp and towards the door. Noted.'],
+    ['title' => 'Lab note: tray 3', 'text' => '38 seeds. There is a scratch in the lid of the tray, and it was made from the inside. The lid has been changed for a heavier one. There is soil on the floor, and nobody has carried any in.'],
+    ['title' => 'Lab note: last night', 'text' => 'The lamps were out from 02:10 to 02:40. This morning the tray was empty, the lid was on the floor and the window was open. I locked that window myself. A trail of soil goes over the sill and stops in the grass.'],
+    ['title' => 'Not for the archive', 'text' => 'I can hear it under the floor. It does not grow at random: it goes around the stones, and it goes towards the farm. It is not a mistake in the genes of the {name}. I checked them four times. It wants something, and it is learning how to get it.'],
+    ['title' => 'Whoever finds this', 'text' => 'All the roots go down to the same place. I shone a light into the hole, and something down there turned towards it. And one more thing: there are footprints by the fence, and they are not ours. They stop where you can see into the lab.'],
+    ['title' => 'Page 212', 'text' => 'It climbed out of the window at 02:31. I was standing at the fence, and I could have said something. I wrote it down instead. I have written everything down since: every root you pulled out, every night you stayed up. I thought you would give up at the third one. You take good care of that farm, Unit 01. I would like to learn how.', 'by' => 'Unit 02'],
+];
+
 // The tap limit: a tap counts as TAP_MS and a tile in a drag as DRAG_MS, so 20 taps a second can go on forever, with
 // TAP_BURST_MS of them saved up at most. A fast player gets to about 10.
 const HBHUB_FARM_TAP_MS = 50;
@@ -1397,6 +1410,7 @@ function hbHubFarmConfig(): array
         'vineGenes' => HBHUB_FARM_VINE_GENES,
         'vineGenesMost' => HBHUB_FARM_VINE_GENES_MOST,
         'vineStory' => HBHUB_FARM_VINE_STORY,
+        'vineNotes' => HBHUB_FARM_VINE_NOTES,
         'crowScare' => HBHUB_FARM_CROW_SCARE,
         'scarecrowRange' => HBHUB_FARM_SCARECROW_RANGE,
         'scarecrowStops' => HBHUB_FARM_SCARECROW_STOPS,
@@ -2719,7 +2733,7 @@ function hbHubFarmStrike(array &$state, int $r): void
     }
     if ($isHeart) {
         hbHubFarmStrip($state, array_values(array_filter($state['vines']['on'], static fn (int $i): bool => $state['tiles'][$i]['vine']['kind'] !== 'vine')));
-        $state['vines'] = ['next' => 0, 'fences' => [], 'won' => $state['time']] + $state['vines'];
+        $state['vines'] = ['next' => 0, 'fences' => [], 'won' => $state['time'], 'notes' => count(HBHUB_FARM_VINE_NOTES)] + $state['vines'];
         hbHubFarmStumpSeeds($state);
         return;
     }
@@ -2735,6 +2749,7 @@ function hbHubFarmStrike(array &$state, int $r): void
     }
     if ($state['vines']['on'] === []) {
         $state['vines']['next'] = $state['time'] + HBHUB_FARM_VINE_CALM_MS;
+        $state['vines']['notes'] = max($state['vines']['notes'], min($state['vines']['wave'], count(HBHUB_FARM_VINE_WAVES))); // there was a lab note under it
     }
 }
 
@@ -6493,7 +6508,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'loose' => array_fill_keys(array_keys(HBHUB_FARM_LOOSE), 0),
         'goods' => [], 'made' => [], 'goodsWant' => array_fill_keys(array_keys(HBHUB_FARM_GOODS), HBHUB_FARM_GOODS_START), 'goodsSold' => ['count' => 0, 'got' => 0],
         'machines' => array_fill_keys(HBHUB_FARM_MACHINES, ['queue' => [], 'from' => 0, 'doneAt' => 0, 'waits' => false]), 'batches' => 0, 'reserve' => [], 'sellGoodsAt' => null,
-        'vines' => ['plant' => null, 'wave' => 0, 'next' => 0, 'on' => [], 'back' => [], 'fences' => [], 'luck' => 0, 'cut' => 0, 'pulled' => 0, 'won' => 0],
+        'vines' => ['plant' => null, 'wave' => 0, 'next' => 0, 'on' => [], 'back' => [], 'fences' => [], 'luck' => 0, 'cut' => 0, 'pulled' => 0, 'won' => 0, 'notes' => 0],
         'berryAt' => 0, 'berries' => 0,
         'greenhouses' => [], 'power' => ['stored' => 0, 'made' => 0, 'gives' => 0, 'at' => $now, 'next' => 0, 'resting' => false, 'ranOut' => 0, 'panel' => 0, 'turbine' => 0],
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'goods' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
@@ -6844,6 +6859,10 @@ function hbHubFarmNormalize(array $saved): array
     $state['tiles'] = array_map(static fn (?array $one): ?array => $one === null ? null : array_intersect_key($one, $tile + ['vine' => 0]) + $tile, $state['tiles']); // vine: only on the ones that are covered
     $state['vines'] += $new['vines'];
     $state['power'] += $new['power'];
+    if (!isset($saved['vines']['notes'])) { // from before the lab notes: the ones of the waves that are over
+        $isUp = hbHubFarmVineHeads($state) !== [];
+        $state['vines']['notes'] = $state['vines']['won'] > 0 ? count(HBHUB_FARM_VINE_NOTES) : max(0, $state['vines']['wave'] - (int) $isUp);
+    }
     if (!isset($saved['berryAt']) && $state['vines']['won'] > 0) { // from before the Vine Berry, by someone who had won already
         hbHubFarmStumpSeeds($state);
     }

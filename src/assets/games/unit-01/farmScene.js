@@ -102,6 +102,7 @@
         trunk: '#6b4a2f', tree: '#3f7f3a', treeLight: '#58a04d', treeDark: '#2f662f', stone: '#8b929a',
         bar: 'rgba(0, 0, 0, 0.45)', barFill: '#c8f08f', outline: 'rgba(255, 255, 255, 0.9)', area: 'rgba(143, 211, 255, 0.35)',
         reach: 'rgba(255, 255, 255, 0.24)', tooFar: 'rgba(255, 255, 255, 0.5)',
+        watcher: '#111a24', watcherEdge: '#2b3b4c', paper: '#dfe6ee', footprint: 'rgba(52, 38, 20, 0.5)', // see "Someone at the fence"
         arrow: '#f0701f', arrowEdge: '#ffffff', shadow: 'rgba(0, 0, 0, 0.22)', frame: 'rgba(255, 255, 255, 0.55)',
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
         weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
@@ -163,6 +164,9 @@
     const VINE_BOX = { left: -50, top: -52, width: 100, height: 80 }; // what a vine's picture covers around its tile's middle,
     const ROOT_BOX = { left: -58, top: -104, width: 116, height: 134 }; // a root's,
     const HEART_BOX = { left: -116, top: -262, width: 232, height: 324 }; // and the heart's, around the middle of its 2x2
+    // Who watches from outside the fence during the vines (see "Someone at the fence"): how far out, which part of the night's pieces of `piece` ms, in percent,
+    // and for how long of one, how near the android can come before it's gone, in tiles, and how far away it has to be when it comes, and how fast it fades
+    const WATCHER = { out: -1.32, piece: 240000, often: 45, stays: 130000, shy: 4.2, far: 5.2, fadeMs: 1400, goneMs: 260 };
     const VINE_SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // the tiles a vine can go on to: [columns, rows]
     const VINE_CREEP_MS = 1500; // a new vine is this long about reaching its tile
     const VINE_GONE_MS = 1100; // and a cut one about drying up
@@ -4048,6 +4052,102 @@
             android.goY = y / long;
         }
 
+        // ----- Someone at the fence. While the vines are there (chapter 9), a figure stands outside the fence in some pieces of the night
+        // and is gone once the android comes closer. By day there are only footprints, from the meadow up to the fence and back, somewhere else each
+        // day. It's only a picture: the rules know nothing about it. Nothing here may say who it is, as the end of the story does
+
+        let watcher = { piece: -1, spot: null, came: 0, went: 0 }; // the piece of the night it was drawn in last, where it stands and since when, and when it left
+
+        /** Where one can stand along the two fences at the back: [column, row] of each place without a building on it. */
+        function fencePlaces(s) {
+            const [cols, rows] = R.size(s);
+            const silo = silosOf(s).at(-1); // the one furthest to the left
+            const right = Math.min(cols - 1.5, spotOf(silo)[0] - silo.room / 2 - 0.8);
+            const { out } = WATCHER;
+            const along = (to, at) => Array.from({ length: Math.max(0, Math.ceil((to - 0.8) * 2)) }, (_, n) => at(0.8 + n / 2));
+            const isFree = ([col, row]) => [[0, 0], [-0.45, 0.2], [0.2, -0.45]].every(([c, r]) => !buildingOver(s, place(col + c, row + r)));
+            return [...along(right, (n) => [n, out]), ...along(rows - 1.5, (n) => [out, n])].filter(isFree);
+        }
+
+        const isWatched = (s) => s.vines.wave > 0 && s.vines.won === 0;
+        const fromAndroid = ([col, row]) => { const at = spotOf(android); return Math.hypot(col - at[0], row - at[1]); };
+
+        /** How clearly it's seen now, 0 to 1. It comes to a place that's in the picture, or else nobody would ever see it. */
+        function seesWatcher(s, now, still) {
+            const piece = Math.floor(now / WATCHER.piece);
+            const isTime = isWatched(s) && !R.isDay(now) && now % WATCHER.piece < WATCHER.stays && R.random(s.seed, piece, 78) * 100 < WATCHER.often;
+            if (watcher.piece !== piece) watcher = { piece, spot: null, came: 0, went: 0 };
+            if (isTime && !watcher.spot && !watcher.went) {
+                const places = fencePlaces(s).filter((spot) => {
+                    const [x, y] = place(...spot);
+                    return fromAndroid(spot) >= WATCHER.far && x > sight[0] + 40 && x < sight[2] - 40 && y - 60 > sight[1] && y < sight[3] - 20;
+                });
+                if (places.length) Object.assign(watcher, { spot: places[Math.floor(R.random(s.seed, piece, 79) * places.length)], came: now });
+            }
+            if (!watcher.spot) return 0;
+            if (!watcher.went && (!isTime || fromAndroid(watcher.spot) < WATCHER.shy)) watcher.went = now;
+            if (watcher.went) return still ? 0 : Math.max(0, 1 - (now - watcher.went) / WATCHER.goneMs);
+            return still ? 1 : Math.min(1, (now - watcher.came) / WATCHER.fadeMs);
+        }
+
+        /** The figure: only a dark shape with something white in its hand that it looks down at now and then. Its eyes are drawn over the night, by drawWatcherEyes(). */
+        function drawWatcher(s, now, still) {
+            const see = seesWatcher(s, now, still);
+            if (!see) return;
+            const [x, y] = place(...watcher.spot);
+            const { watcher: dark, watcherEdge: edge, paper } = COLOURS;
+            const side = x < 0 ? 1 : -1; // it faces the farm
+            ctx.save();
+            ctx.globalAlpha = see;
+            p.blob(x, y + 1, 15, 6.5, COLOURS.shadow);
+            ctx.translate(x, y);
+            ctx.scale(side, 1);
+            for (const foot of [-5, 5]) p.line(dark, 5.4, [foot, -13], [foot, -1]);
+            p.line(dark, 4.6, [-11, -29], [-13, -17]);
+            p.box(edge, -12, -34, 24, 22, 7);
+            p.box(dark, -12.8, -33.4, 23.4, 22, 7);
+            p.line(dark, 4, [0, -33], [0, -37]);
+            p.box(edge, -11, -53, 22, 17.5, 7);
+            p.box(dark, -11.8, -52.4, 21.6, 17, 7);
+            p.line(dark, 1.8, [-5, -52], [-8, -61]);
+            p.blob(-8.4, -62, 2.4, 2.4, dark);
+            p.line(dark, 4.6, [10, -29], [14, -21], [7, -19]);
+            p.shape(paper, [4, -25], [12, -27], [14, -18], [6, -16]);
+            ctx.restore();
+        }
+
+        /** Its eyes, in the dark. They look down at the paper in between. */
+        function drawWatcherEyes(now, still) {
+            if (!watcher.spot || watcher.went) return;
+            const [x, y] = place(...watcher.spot);
+            const side = x < 0 ? 1 : -1;
+            const isWriting = !still && now % 5200 < 1700;
+            ctx.globalAlpha = 0.75 * (still ? 1 : Math.min(1, (now - watcher.came) / WATCHER.fadeMs));
+            for (const eye of [-1, 5.4]) p.box(COLOURS.coldFly, x + side * (eye + 1.2) - 1.3, y - (isWriting ? 43 : 46), 2.6, isWriting ? 1.2 : 3.6, 1.2);
+            ctx.globalAlpha = 1;
+        }
+
+        /** What it leaves for those who only play by day. */
+        function drawFootprints(s, now) {
+            if (!isWatched(s) || !R.isDay(now)) return;
+            const places = fencePlaces(s);
+            if (!places.length) return;
+            const day = Math.floor(now / 86400000);
+            for (let n = 0; n <= Math.floor(R.size(s)[0] / 20); n++) {
+                const [col, row] = places[Math.floor(R.random(s.seed, day, 80 + n) * places.length)];
+                const isTop = row === WATCHER.out;
+                const print = (out, aside) => {
+                    const [x, y] = isTop ? place(col + aside, row - out) : place(col - out, row + aside);
+                    if (!isSeen(x, y) || buildingOver(s, [x, y])) return;
+                    const turn = isTop ? Math.atan2(TILE_H, -TILE_W) : Math.atan2(TILE_H, TILE_W); // the way it walked: straight at the fence
+                    p.blob(x, y, 4.6, 2.3, COLOURS.footprint, turn);
+                    p.blob(x - Math.cos(turn) * 5.4, y - Math.sin(turn) * 5.4, 2.1, 1.7, COLOURS.footprint, turn);
+                };
+                for (const side of [-1, 1]) print(0, side * 0.1); // here it stood
+                for (let step = 0; step < 7; step++) print(0.3 + step * 0.25, (step % 2 ? 0.09 : -0.09) + step * step * 0.012);
+            }
+        }
+
         const isWalking = () => android.goX !== 0 || android.goY !== 0;
 
         /**
@@ -4747,8 +4847,10 @@
             return Math.max(0, left - col, back - row) <= Math.min(high / TILE_H, right - col, front - row);
         }
 
-        function buildingAt(s, x, y) {
-            const point = toWorld(x, y);
+        const buildingAt = (s, x, y) => buildingOver(s, toWorld(x, y));
+
+        /** The building that's drawn over that point in the world, or null. */
+        function buildingOver(s, point) {
             const [cols, rows] = R.size(s);
             const around = (middle, by) => [middle - by, middle + by];
             const road = cols + ROAD.aside;
@@ -5161,6 +5263,8 @@
                 return;
             }
             watchVines(s, now, still);
+            drawFootprints(s, now);
+            drawWatcher(s, now, still);
             embers = [];
             let bare = s; // the farm as it is under the vines
             if (vines.size > 0) {
@@ -5276,6 +5380,7 @@
             drawBits(now, still);
             drawNight(s, now, ratio);
             drawHouseLights(now);
+            drawWatcherEyes(now, still);
             drawEmbers(s, now, still);
             drawFireflies(s, now, still);
             drawRootFlies(s, now, still);

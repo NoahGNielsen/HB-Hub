@@ -3560,6 +3560,70 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   justify-self: end;
 }
 
+/* The pages found under the vines: typed on paper, a bit crooked, and the last one written by hand. Only fonts the computer has */
+.farm-notes {
+  margin: 0;
+  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  align-items: start;
+  gap: 18px;
+  list-style: none;
+}
+
+.farm-note-page {
+  padding: 16px 18px;
+  border-top: 14px solid #e4dcc4;
+  border-radius: 2px;
+  background: #fbf7ea;
+  box-shadow: 0 2px 7px rgba(16, 48, 66, 0.28);
+  color: #2b2620;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.farm-note-page:nth-child(odd) {
+  transform: rotate(-0.7deg);
+}
+
+.farm-note-page:nth-child(3n) {
+  transform: rotate(0.9deg);
+}
+
+.farm-lab .farm-note-page h3 {
+  margin: 0 0 8px;
+  color: inherit;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.farm-note-page p {
+  margin: 0;
+}
+
+.farm-note-page.is-missing {
+  border: 2px dashed var(--farm-glass-edge);
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-family: inherit;
+  text-align: center;
+}
+
+.farm-note-page.is-handwritten {
+  border-top-color: #cfe0ec;
+  background: repeating-linear-gradient(#f5f9fc 0 25px, #cfe0ec 25px 26px);
+  color: #17324a;
+  font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  line-height: 26px;
+}
+
+.farm-note-by {
+  margin-top: 8px;
+  text-align: right;
+}
+
 /* The story of the vines: the sign has a picture, and under it what can be done about them */
 .farm-done .farm-vine-sign {
   grid-template-columns: auto minmax(0, 1fr);

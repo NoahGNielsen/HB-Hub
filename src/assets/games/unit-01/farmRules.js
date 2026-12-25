@@ -69,12 +69,13 @@
 //   that one is done but there's no room for it. batches: how many have been put in a queue, which the next one's number is
 //   made from (see "Goods"). reserve: {crop or good: how many the Auto Trader and Sell all leave}. sellGoodsAt: as sellAt, for the goods
 // - loose: {fibre}, what has a counter of its own and takes up no room (CONFIG.loose). fibre is what's left of the vines that were cut
-// - vines: the plant that got out in chapter 9 (see "The vines"): {plant, wave, next, on, back, fences, luck, cut, pulled, won}.
+// - vines: the plant that got out in chapter 9 (see "The vines"): {plant, wave, next, on, back, fences, luck, cut, pulled, won, notes}.
 //   plant: what it was: {id (the player's strain, or null for the fallback), crop, genes}, or null until it starts. wave: which
 //   wave of roots has come, one more than CONFIG.vineWaves has once the heart has. next: when something happens next, or 0
 //   before it starts and after it's won. on: the tiles that are covered, in the order they were, so a vine always comes after
 //   the one it grows from. back: [{tile, at}], the linked roots that were pulled out and when they come back. fences: [{tile, left}], how many times each still holds. luck: how many times luck
 //   has decided something. cut and pulled: how many vines and roots are gone. won: when the heart fell, or 0.
+//   notes: how many of CONFIG.vineNotes they have found, in that order: one under the last root of each wave, and one in the stump.
 //   A covered tile is another one than the tile under it: a new tile with the plan and `vine`, which no other tile has:
 //   {kind ("vine", "root" or "heart"), root, from, hits, needs, shut, spray, again, feeds, at, under}. root: the tile of the root it belongs to
 //   (its own for a root, the top left one for the heart's four), from: the tile it grows from, or -1, hits and needs: how many
@@ -959,7 +960,7 @@
             }
             if (isHeart) {
                 const free = strip(s, vines.on.filter((i) => s.tiles[i].vine.kind !== 'vine'));
-                Object.assign(vines, { next: 0, fences: [], won: s.time });
+                Object.assign(vines, { next: 0, fences: [], won: s.time, notes: CONFIG.vineNotes.length });
                 stumpSeeds(s);
                 return free;
             }
@@ -969,7 +970,10 @@
                 if (vineHeads(s).every((i) => s.tiles[i].vine.again)) vines.back = [];
                 else if (vineTrick(s) === 'linked') vines.back.push({ tile: r, at: s.time + CONFIG.vineLinkMs });
             }
-            if (vines.on.length === 0) vines.next = s.time + CONFIG.vineCalmMs;
+            if (vines.on.length === 0) {
+                vines.next = s.time + CONFIG.vineCalmMs;
+                vines.notes = Math.max(vines.notes, Math.min(vines.wave, CONFIG.vineWaves.length)); // there was a lab note under it
+            }
             return free;
         }
 
@@ -3588,7 +3592,7 @@
                 loose: Object.fromEntries(Object.keys(CONFIG.loose).map((id) => [id, 0])),
                 goods: {}, made: {}, goodsWant: Object.fromEntries(GOOD_IDS.map((id) => [id, CONFIG.goodsStart])), goodsSold: { count: 0, got: 0 },
                 machines: Object.fromEntries(CONFIG.machines.map((id) => [id, { queue: [], from: 0, doneAt: 0, waits: false }])), batches: 0, reserve: {}, sellGoodsAt: null,
-                vines: { plant: null, wave: 0, next: 0, on: [], back: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0 },
+                vines: { plant: null, wave: 0, next: 0, on: [], back: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0, notes: 0 },
                 berryAt: 0, berries: 0,
                 greenhouses: [], power: { stored: 0, made: 0, gives: 0, at: now, next: 0, resting: false, ranOut: 0, panel: 0, turbine: 0 },
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },

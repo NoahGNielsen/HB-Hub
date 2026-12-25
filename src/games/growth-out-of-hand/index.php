@@ -393,6 +393,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-strains" aria-controls="farm-lab-strains" aria-selected="true" data-farm-lab-tab="strains"><?= hbHubFarmIcon('seedBag') ?> Strains</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-new" aria-controls="farm-lab-new" aria-selected="false" tabindex="-1" data-farm-lab-tab="new"><?= hbHubFarmIcon('testTube') ?> New strain</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-research" aria-controls="farm-lab-research" aria-selected="false" tabindex="-1" data-farm-lab-tab="research"><?= hbHubFarmIcon('lab') ?> Research</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-notes" aria-controls="farm-lab-notes" aria-selected="false" tabindex="-1" data-farm-lab-tab="notes" data-farm-lab-tab-notes hidden><?= hbHubFarmIcon('labNote') ?> Lab notes</button>
                 </div>
                 <div class="farm-window-scroll" data-farm-lab-scroll>
                     <section id="farm-lab-strains" role="tabpanel" aria-labelledby="farm-lab-tab-strains">
@@ -423,6 +424,11 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                                 <?= HBHUB_FARM_FAIL_KINDS['sick'] ?>% get sick, which spreads.
                             </p>
                         </details>
+                    </section>
+                    <!-- What was found under the vines, once there's one (renderNotes() in farm.js) -->
+                    <section id="farm-lab-notes" role="tabpanel" aria-labelledby="farm-lab-tab-notes" hidden>
+                        <p data-farm-lab-notes-found></p>
+                        <ol class="farm-notes" data-farm-lab-notes></ol>
                     </section>
                     <!-- What each level of a gene costs (HBHUB_FARM_GENES), before a strain can have it -->
                     <section id="farm-lab-research" role="tabpanel" aria-labelledby="farm-lab-tab-research" hidden>

@@ -1956,10 +1956,36 @@
     function renderLab() {
         const hasLab = R.has(state, 'lab') > 0;
         find('lab-open').hidden = !hasLab;
+        find('lab-tab-notes').hidden = state.vines.notes === 0;
         if (!find('lab-strains').closest('dialog').open || !hasLab) return;
         writeWindowHead('lab');
-        ({ strains: renderStrains, new: renderDraft, research: renderResearch })[labTab]();
+        ({ strains: renderStrains, new: renderDraft, research: renderResearch, notes: renderNotes })[labTab]();
         renderStrand();
+    }
+
+    /** The pages found under the vines (CONFIG.vineNotes), and how many are still down there. */
+    function renderNotes() {
+        const { notes } = state.vines;
+        if (!notes) return showLabTab('strains'); // the game was reset with them open
+        const all = CONFIG.vineNotes;
+        put('lab-notes-found', notes < all.length
+            ? `You have found ${notes} of ${all.length} pages. There is one under the last root of each wave, and one in the heart.`
+            : 'You have found all the pages. The last one is in another handwriting.');
+        fillRows('lab-notes', all.map(({ title, text, by }, n) => (n < notes ? [title, storyText({ text }), by ?? ''] : [n + 1])), ([title, text, by]) => {
+            const page = make('li', '', `farm-note-page${by ? ' is-handwritten' : ''}${text ? '' : ' is-missing'}`);
+            if (!text) page.append(make('p', `Page ${title} is still out there.`));
+            else page.append(make('h3', title), make('p', text), ...(by ? [make('p', by, 'farm-note-by')] : []));
+            return page;
+        });
+    }
+
+    /** Says that a page has been found. The one in the heart is in the popup of the end instead (see watchVines()), but those who had that popup before there were notes hear of all of them here. */
+    function watchNotes() {
+        const { notes, won } = state.vines;
+        if (!notes || settings.seen.includes(`noteSaid${notes}`) || (won && !settings.seen.includes(`vines${STORY_END}`))) return;
+        see(`noteSaid${notes}`);
+        if (won) return toast(`Someone left ${notes} pages about how your ${plantCalled()} got out. You can read them in the DNA Lab, under Lab notes.`);
+        toast(`There was a page under the last root: "${CONFIG.vineNotes[notes - 1].title}". You can read it in the DNA Lab.`);
     }
 
     function renderStrains() {
@@ -5041,6 +5067,7 @@
         const isFirst = !settings.seen.some((what) => what.startsWith('vines')); // also for someone on another computer: they need to know how it works
         for (let n = 1; n <= part; n++) see(`vines${n}`);
         if (part === STORY_END && state.chapter > CONFIG.vineChapter) return; // they've read that already
+        if (part === STORY_END) see(`noteSaid${CONFIG.vineNotes.length}`); // the popup tells about the last page
         if (isFirst || part === 1 || part >= STORY_HEART) {
             letGo();
             openPopup('vines');
@@ -5152,6 +5179,7 @@
             return [
                 ['wildRoots', `${GENES.wildRoots.name}: ${lower(geneDoes('wildRoots', 1))}. You can research it in the DNA Lab now, and use it in a strain.`],
                 [berry, `${name}: the stump had ${stump} seeds in it, and the Shop sells them now. It pays well and leaves fibre.`],
+                ['labNote', `The last page: "${CONFIG.vineNotes.at(-1).title}". It is in another handwriting. All ${CONFIG.vineNotes.length} pages are in the DNA Lab, under Lab notes.`],
                 ['vine', `Harvest ${name} soon after it's ripe. After ${duration(CONFIG.berryLate * CONFIG.berryMs)} or so it spreads to free tilled soil next to it, up to ${spreads} times from each one you plant. It never takes a tile with something on it, and stops while you are away.`],
             ];
         }
@@ -5778,6 +5806,7 @@
         watchMachines();
         watchPurges();
         watchVines();
+        watchNotes();
         watchPower();
         const still = hbHubEffects.reducedMotion.matches;
         countCoins(time, still);
