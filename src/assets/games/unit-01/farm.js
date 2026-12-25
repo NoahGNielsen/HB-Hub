@@ -565,7 +565,8 @@
         return `${where}, ${why}${crop === null || CROPS[crop].noWater ? '.' : ', so it has to be watered.'}`;
     }
 
-    const HOW_TO_WALK = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'the stick on the farm' : 'WASD or the arrow keys'; // as in farm.css
+    const IS_TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches; // as in farm.css
+    const HOW_TO_WALK = IS_TOUCH ? 'the stick on the farm' : 'WASD or the arrow keys';
 
     const TOO_FAR = [ // one of them at random, and they all have to say that you must get closer
         "That's too far away. Walk closer!",
@@ -5340,7 +5341,7 @@
     // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. It's also what gives someone new their tools, and lets
     // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js), so with him turned off that happens without a word. Under Progress the player can ask him about
     // the task they're on, which has his answer (help). He also has a comment on everything they get there (says in the tree), and in the first chapters on a harvest with weeds
-    // around it (CONFIG.weedyTalk), which aren't in the save. He can be turned off under Settings: what he would have said meanwhile isn't said later
+    // around it (CONFIG.weedyTalk), which aren't in the save. And he talks them into more than the chapters ask for: see "More than the list" below. He can be turned off under Settings: what he would have said meanwhile isn't said later
 
     const STORY = CONFIG.story;
     const talkBox = find('talk');
@@ -5350,6 +5351,8 @@
     const GOES_MS = 1200; // how long he stays after the last thing he said
     const LOOKS_MS = 250; // how often there's a look at whether there's something to say
     const FACE_MS = 70; // and how often his face is drawn while he talks
+    const TEMPT_MS = 180000; // how long he has been quiet before he comes by with something they could get
+    const TEMPT_TIMES = 2; // and how many times its price they have by then, so there's still something for seeds
 
     let talk = null; // what he's saying or on his way to say: {id: in STORY, or null for an answer or a comment, lines: [[mood, text], ...], n: the line, from: when he set off or the line began, isTyped, faceAt}
     let remarks = []; // his comments on what the player has just got under Progress, as lines, until the popup is closed and he can say them
@@ -5390,11 +5393,51 @@
     const isPestTime = (isDay) => isShown('weeds') && R.isDay(clock()) === isDay; // the weeds come first, as one new thing at a time is enough
     const isReachedBy = (goal) => (STORY_COUNTS[goal.what] ? STORY_COUNTS[goal.what](goal) : R.taskCount(state, goal)) >= goal.count;
 
+    // More than the list: most of the tree isn't needed for any task, so he tells the player what's in it for them (tempts in the tree). Once for each
+    // thing, when they can easily afford it (which ones is in settings.seen), at the end of a chapter (`more` in STORY) and when they ask him then
+
+    const TASK_NEEDS = { drones: 'drone', jobs: 'drone', contracts: 'truck', traded: 'trader', research: 'lab', strains: 'lab', farms: 'buyout', dishes: 'kitchen', power: 'panel' }; // what in the tree a task takes, when it isn't its id
+
+    /** What the chapter's tasks that aren't done yet take from the tree, with all that has to be unlocked before it. */
+    function neededNow() {
+        const needed = new Set();
+        const add = (id) => {
+            if (!TREE[id] || needed.has(id)) return;
+            needed.add(id);
+            TREE[id].needs.forEach(add);
+        };
+        for (const task of CHAPTERS[state.chapter - 1]?.tasks ?? []) if (R.taskCount(state, task) < task.count) add(task.id ?? TASK_NEEDS[task.what]);
+        return needed;
+    }
+
+    /** What the player could unlock now if they had the coins, and doesn't have to: ids, the cheapest first. */
+    function extras() {
+        const needed = neededNow();
+        const isUseful = (id) => (id !== 'grip' || !IS_TOUCH) && (TREE[id].chapter !== CONFIG.vineChapter || state.vines.on.length > 0); // it takes a keyboard, and those take vines
+        return Object.keys(TREE).filter((id) => TREE[id].tempts && !needed.has(id) && !R.isReached(state, id) && [null, 'coins'].includes(R.cantUnlock(state, id)) && isUseful(id))
+            .sort((one, other) => R.unlockCost(state, one) - R.unlockCost(state, other));
+    }
+
+    /** Their names in a sentence, the first three of them. */
+    function leftNames() {
+        const names = extras().map((id) => aboutThing(id).name);
+        const some = names.length > 3 ? [...names.slice(0, 3), `${number(names.length - 3)} more`] : names;
+        return LIST.format(some);
+    }
+
+    /** What he could talk them into now, or undefined. In the first two chapters not before his lessons are over, as they need their coins for those. */
+    function nextTempt() {
+        const isLearning = !isShown('book') || (state.chapter === GUIDED && Boolean(taskLeft('sprinkler') || taskLeft('carrot')));
+        if (!settings.story || !settings.tips || isLearning || performance.now() - quietAt < TEMPT_MS) return undefined;
+        return extras().find((id) => !settings.seen.includes(`tempt.${id}`) && state.coins >= R.unlockCost(state, id) * TEMPT_TIMES);
+    }
+
     /** Whether it's time for that talk (not hello and late), and he hasn't said it yet. */
     function isDue(id) {
-        const { chapter, when, unless, after, anytime } = STORY[id];
+        const { chapter, when, unless, after, anytime, more } = STORY[id];
         if ((anytime ? chapter > state.chapter : chapter !== state.chapter) || id === 'hello' || id === 'late' || hasTold(id)) return false;
         if (after && !hasTold(after)) return false;
+        if (more && !extras().length) return false;
         if (when?.what === 'heart' && settings.story && !settings.seen.includes(`vines${STORY_END}`)) return false; // the vines' own end comes first
         return (!when || isReachedBy(when)) && !(unless && isReachedBy(unless));
     }
@@ -5413,7 +5456,8 @@
     }
 
     /** He comes over, and says those lines when he's there. */
-    function startTalk(id, lines) {
+    function startTalk(id, texts) {
+        const lines = texts.map(([mood, text]) => [mood, text.replaceAll('{left}', leftNames).replaceAll('{bonus}', CONFIG.stickerBonus / 10)]); // now, as it can change while he talks
         talk = { id, lines, n: -1, from: performance.now(), isTyped: false, faceAt: 0 };
         scene.ownerComes(id === 'hello' || id === 'late');
     }
@@ -5513,15 +5557,19 @@
         if (now - lookedForTalk < LOOKS_MS) return;
         lookedForTalk = now;
         const id = nextTalk();
+        const tempt = nextTempt();
         if (id && !settings.story) act('told', id);
         else if (id && !isBusy) startTalk(id, STORY[id].lines);
         else if (remarks.length && !isBusy) startTalk(null, remarks.splice(0)); // all of them in one talk, when they got more than one thing
         else if (isWeedy && !isBusy && R.isOpen(state, 'weeder')) startWeedyTalk(); // the shop has it once he has told about it, which comes first
-        else if (isStaying()) scene.ownerComes();
+        else if (tempt && !isBusy) {
+            see(`tempt.${tempt}`);
+            startTalk(null, [TREE[tempt].tempts]);
+        } else if (isStaying()) scene.ownerComes();
         else if (now - quietAt > GOES_MS) scene.ownerLeaves();
     }
 
-    /** The player asks him what to do: he explains the first task that isn't done. */
+    /** The player asks him what to do: he explains the first task that isn't done, or what more they could get when they all are. */
     function askOwner() {
         progressPopup.close();
         if (talk) return; // he's on his way with something already
@@ -5530,7 +5578,9 @@
         const line = !chapter ? ['proud', 'You ask me? You own the place now. Buy more land, if you ask me. There can never be enough of it.']
             : task ? ['happy', task.help]
                 : ['proud', 'You\'ve done all of it! Press Go on at the top, and we\'ll see what comes next.'];
-        startTalk(null, [line]);
+        const [extra] = task ? [] : extras();
+        if (extra && chapter) line[1] = 'You\'ve done all of it! You can press Go on at the top. But there\'s something you could get first.';
+        startTalk(null, extra ? [line, TREE[extra].tempts] : [line]);
     }
 
     find('talk-next').addEventListener('click', nextLine);
