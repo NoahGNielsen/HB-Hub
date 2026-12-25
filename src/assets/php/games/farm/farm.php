@@ -749,7 +749,7 @@ const HBHUB_FARM_STORY = [
     ]],
     'sold' => ['chapter' => 1, 'when' => ['what' => 'sold', 'count' => 1], 'opens' => ['progress'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'Money! It\'s been a while since any of that came in and not out.'],
-        ['happy', 'Then you need Progress. It\'s the new button by the Shop. It says what there is to do in each chapter, and everything new is unlocked there.'],
+        ['happy', 'See the new button by the Shop? That\'s Progress. It shows you what to do next, and it\'s where you unlock new things.'],
         ['happy', 'Save up for the radishes. They sell for a lot more than wheat.'],
     ]],
     'weeds' => ['chapter' => 1, 'when' => ['what' => 'weeds', 'count' => 1], 'opens' => ['shovel'], 'stays' => true, 'isLesson' => true, 'lines' => [
