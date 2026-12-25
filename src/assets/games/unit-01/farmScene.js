@@ -2124,6 +2124,9 @@
             } else if (tool === 'hoe') {
                 p.line(COLOURS.woodLight, 3, [0, -10], [0, 20]);
                 p.shape(COLOURS.metal, [-1.5, 17], [10, 20], [10, 24], [-1.5, 22]);
+            } else if (tool === 'sickle') { // a short handle and a blade that hooks around the crop
+                p.shape(COLOURS.metal, [-1, 6], [6, 7.5], [10.5, 12], [11, 18], [7, 23.5], [0.5, 25.5], [-7, 23], [0, 22.5], [5, 20], [7, 16.5], [6, 13], [3, 10.5], [-1, 10]);
+                p.line(COLOURS.woodLight, 4, [0, -6], [0, 8]);
             } else if (tool === 'sprinkler') { // its pipe on its legs, with the arms on top
                 for (const side of [-1, 1]) p.line(COLOURS.woodLight, 2.6, [side * 1.5, 8], [side * 6, 18]);
                 p.line(COLOURS.wood, 1.6, [-4, 14], [4, 14]);

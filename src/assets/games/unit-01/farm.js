@@ -309,6 +309,7 @@
         const { fibre } = state.loose;
         const result = act('h', tile);
         if (!result) return;
+        scene.work('sickle');
         if (CROPS[result.crop]?.spreads) see('berry');
         if (result.golden) {
             const [short, long] = GOLDEN[result.golden.kind](result.golden.coins);
@@ -633,7 +634,6 @@
         } else if (withTool === HOUSE) {
             putHouse(tile);
         } else if (isGolden && withTool !== 'shovel') {
-            scene.work('hand');
             harvest(tile);
         } else if (withTool === 'can') {
             const result = act('w', tile);
@@ -684,7 +684,6 @@
             return;
         }
         if (move[0] === 'h') {
-            scene.work('hand');
             harvest(tile);
             return;
         }
