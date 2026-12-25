@@ -712,7 +712,7 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 // stands by the field after it, and doesn't go home. isLesson: from the first minutes of a new game. lines: [his face (FACES in farmScene.js), what he says],
 // where {strain} is the player's newest strain. A finished talk is in the save (told), so a new talk can go anywhere in here, but an id is never used again.
 // hello is for a new game, and late for someone who has played for a while without meeting him. The lab notes (HBHUB_FARM_VINE_NOTES) are written by him.
-const HBHUB_FARM_OWNER = ['name' => 'Henning', 'title' => 'Owns the farm'];
+const HBHUB_FARM_OWNER = ['name' => 'Henning'];
 const HBHUB_FARM_STORY = [
     'hello' => ['chapter' => 1, 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'There you are! Unit 01, right? It said so on the box you came in.'],

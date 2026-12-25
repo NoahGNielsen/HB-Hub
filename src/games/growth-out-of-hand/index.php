@@ -150,7 +150,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <section class="farm-talk" aria-label="<?= HBHUB_FARM_OWNER['name'] ?>" data-farm-talk hidden>
                         <canvas class="farm-talk-face" width="224" height="224" aria-hidden="true" data-farm-talk-face></canvas>
                         <div class="farm-talk-main">
-                            <h2 class="farm-talk-name"><?= HBHUB_FARM_OWNER['name'] ?> <span><?= HBHUB_FARM_OWNER['title'] ?></span></h2>
+                            <h2 class="farm-talk-name"><?= HBHUB_FARM_OWNER['name'] ?></h2>
                             <p class="farm-talk-text" aria-hidden="true" data-farm-talk-text><span data-farm-talk-typed></span><span class="farm-talk-rest" data-farm-talk-rest></span></p>
                             <div class="farm-talk-buttons">
                                 <span class="farm-talk-count" data-farm-talk-count></span>

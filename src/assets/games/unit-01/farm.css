@@ -739,12 +739,6 @@
   line-height: 1.3;
 }
 
-.farm-talk-name span {
-  margin-left: 4px;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
 .farm-talk-text {
   min-height: 2.8em; /* two lines, so the buttons stay where they are from line to line */
   margin: 2px 0 8px;
