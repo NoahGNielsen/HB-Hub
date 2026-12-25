@@ -5,8 +5,8 @@
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, covered}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
-//     (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to a golden
-//     crop (see "The fireflies"). The vines of chapter 9 creep over the tiles (see "The vines"), with an arrow at the edge of the
+//     (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to it and to a
+//     golden crop (see "The fireflies"). The vines of chapter 9 creep over the tiles (see "The vines"), with an arrow at the edge of the
 //     picture to each root that's outside it. Trucks come to the loading station by the silo for a contract, and are filled there with what's
 //     delivered (see "The trucks"). The greenhouses of chapter 10 stand over the tiles, and glow at night while they have power (see "The greenhouses")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
@@ -4380,20 +4380,20 @@
         }
 
         // ----- The fireflies. At night they drift about all over the field, more of them the bigger it is. When a crop turns golden
-        // the ones nearest to it gather around it, and the ones nearest to the android keep flying from there to it, which shows
-        // the player the way, also to one that's outside the picture. The rest go dark meanwhile, so nothing hides those. When it's
-        // gone they all go back to their own places. They're drawn over the dark, as they're light. The ones with nothing to show
+        // or a mole comes up, the ones nearest to it gather around it, and the ones nearest to the android keep flying from there to it,
+        // which shows the player the way, also to one that's outside the picture. With both at once each has a flock of its own. The
+        // rest go dark meanwhile, so nothing hides those. When it's gone they all go back to their own places. They're drawn over the dark, as they're light. The ones with nothing to show
         // aren't there with reduced motion or with the plain meadow (maxPerformance), and without motion the others hang still in the air
 
-        const FLOCK = 12; // how many of them come to a golden crop, and how many there are at the least
+        const FLOCK = 12; // how many of them come to a golden crop or a mole, and how many there are at the least
         const FLY_TILES = 9; // one more of them for each this many tiles
-        const FLY_GUIDES = 5; // how many of the flock fly from the android to a golden crop
+        const FLY_GUIDES = 5; // how many of the flock fly from the android to it
         const FLY_TRIP_MS = 2600; // from the one to the other
         const FLY_NEAR = 150; // closer to it than this many world pixels the player needs no guides
         const FLY_JOIN_MS = 900; // how long a guide takes to get to its place on the way
         const FLY_FADE_MS = 600; // how fast the rest go dark, and light up again
         const FLY_DUSK_MS = 60000; // they light up this long after sunset, and go dark as long before sunrise
-        let flies = null; // { at: where each one is, [x, y]; flock: Map of the ones at the golden crop and their number there; golden: its tile or -1; since: when it came; rest: how bright the others are, 0-1 }
+        let flies = null; // { at: each one's [x, y, how bright it is from 0 to 1]; goals: what they show, [{tile, since: when it came, flock: Map of the ones there and their number in it}] }
         let fliesAt = 0; // when they were drawn last
 
         /** The middle of where a firefly drifts about: spread evenly over the field and a tile past its edges, whatever its size. */
@@ -4402,46 +4402,56 @@
             return [x, y - 26];
         }
 
-        /** The fireflies that go to a golden crop: the guides from around the android first, then the ones around the crop. */
-        function flockTo(golden) {
+        /**
+         * The fireflies that go to that tile: the guides from around the android first, then the ones around the tile. None that are at
+         * another goal, and the ones past the first `lit`, which are dark on a small field, only when there aren't enough others.
+         */
+        function flockTo(tile, lit) {
             const left = new Set(flies.at.keys());
+            for (const goal of flies.goals) for (const n of goal.flock.keys()) left.delete(n);
             const flock = new Map();
             const add = ([x, y], count) => {
-                const far = (n) => Math.hypot(flies.at[n][0] - x, (flies.at[n][1] - y) * 2);
+                const far = (n) => Math.hypot(flies.at[n][0] - x, (flies.at[n][1] - y) * 2) + (n < lit ? 0 : 1e6);
                 for (const n of [...left].sort((a, b) => far(a) - far(b)).slice(0, count)) {
                     flock.set(n, flock.size);
                     left.delete(n);
                 }
             };
             add([android.x, android.y], FLY_GUIDES);
-            add(placeOf(golden), FLOCK - FLY_GUIDES);
+            add(placeOf(tile), FLOCK - FLY_GUIDES);
             return flock;
         }
 
-        function drawFireflies(s, now, still) {
-            const golden = s.golden && !R.isDay(now) ? s.golden.tile : -1;
-            if (R.isDay(now) || (golden === -1 && (still || isPlain()))) {
+        /** mole: the one that's digging now, or null, as watchMoles() gives it. */
+        function drawFireflies(s, mole, now, still) {
+            const isNight = !R.isDay(now);
+            const tiles = isNight ? [...new Set([s.golden, mole].filter(Boolean).map(({ tile }) => tile))] : []; // one goal when the mole is at the golden crop
+            if (!isNight || (!tiles.length && (still || isPlain()))) {
                 flies = null;
                 return;
             }
             const passed = Math.min(100, Math.max(0, now - fliesAt));
             fliesAt = now;
             const [cols, rows] = R.size(s);
-            flies ??= { at: [], flock: new Map(), golden: -1, since: 0, rest: 1 };
-            for (let n = flies.at.length; n < FLOCK + Math.floor(cols * rows / FLY_TILES); n++) flies.at.push(flyHome(n, cols, rows));
-            if (golden !== flies.golden) Object.assign(flies, { golden, since: now, flock: golden === -1 ? new Map() : flockTo(golden) });
-            const aim = golden === -1 ? 1 : 0;
-            flies.rest = still || isPlain() ? aim : flies.rest + Math.max(-passed / FLY_FADE_MS, Math.min(passed / FLY_FADE_MS, aim - flies.rest));
-            const rest = flies.rest * Math.min(1, Math.max(0, -sunUp(now) / FLY_DUSK_MS));
+            const lit = FLOCK + Math.floor(cols * rows / FLY_TILES); // how many drift about. The ones after them are only there so two goals can have a whole flock each
+            flies ??= { at: [], goals: [] };
+            for (let n = flies.at.length; n < Math.max(lit, 2 * FLOCK); n++) flies.at.push(flyHome(n, cols, rows));
+            flies.goals = flies.goals.filter(({ tile }) => tiles.includes(tile));
+            for (const tile of tiles) if (!flies.goals.some((goal) => goal.tile === tile)) flies.goals.push({ tile, since: now, flock: flockTo(tile, lit) });
+            const rest = tiles.length ? 0 : Math.min(1, Math.max(0, -sunUp(now) / FLY_DUSK_MS)); // how bright the ones with nothing to show are
 
             const time = still ? 0 : now;
-            const [goalX, goalY] = golden === -1 ? [0, 0] : placeOf(golden);
-            const isFar = golden !== -1 && Math.hypot(goalX - android.x, (goalY - android.y) * 2) > FLY_NEAR;
+            const jobs = new Map(); // what each one in a flock does: [k: its number there, the goal's x and y, whether it's far from the android, since]
+            for (const { tile, since, flock } of flies.goals) {
+                const [x, y] = placeOf(tile);
+                const isFar = Math.hypot(x - android.x, (y - android.y) * 2) > FLY_NEAR;
+                for (const [n, k] of flock) jobs.set(n, [k, x, y, isFar, since]);
+            }
             const size = isDrone() ? Math.max(1.4, 0.55 / camera.scale) : 1;
             const near = (ms) => (still ? 1 : 1 - Math.exp(-passed / ms)); // how much of the way to its place it gets in this picture
             flyLight ??= makeLamp('242, 255, 176');
             flies.at.forEach((fly, n) => {
-                const k = flies.flock.get(n) ?? -1;
+                const [k, goalX, goalY, isFar, since] = jobs.get(n) ?? [-1];
                 let bright = still ? 0.9 : 0.6 + 0.4 * Math.sin(now / 310 + n * 1.9);
                 let [toX, toY, part] = [0, 0, near(420)];
                 if (k === -1) {
@@ -4451,7 +4461,7 @@
                     const trip = (time / FLY_TRIP_MS + k / FLY_GUIDES) % 1;
                     toX = android.x + (goalX - android.x) * trip + Math.sin(trip * 14 + k) * 12;
                     toY = android.y - 34 + (goalY - 26 - android.y + 34) * trip + Math.cos(trip * 11 + k * 2) * 9;
-                    if (now - flies.since > FLY_JOIN_MS) part = 1;
+                    if (now - since > FLY_JOIN_MS) part = 1;
                     bright = Math.min(1, 4 * trip, 4 * (1 - trip) + 0.4); // lit as it leaves the android
                 } else {
                     const turn = (k % 2 ? 1 : -1) * time / 800 + k * 2.4;
@@ -4459,13 +4469,14 @@
                 }
                 fly[0] += (toX - fly[0]) * part;
                 fly[1] += (toY - fly[1]) * part;
-                const lit = k === -1 ? rest : 1;
-                if (lit === 0 || !isSeen(...fly) || (k === -1 && n >= FLOCK && n % 2 && isDrone())) return; // half of them from up there, where a big farm would be covered in them
+                const aim = k !== -1 ? 1 : n < lit ? rest : 0;
+                fly[2] = still || isPlain() ? aim : (fly[2] ?? aim) + Math.max(-passed / FLY_FADE_MS, Math.min(passed / FLY_FADE_MS, aim - (fly[2] ?? aim)));
+                if (fly[2] === 0 || !isSeen(fly[0], fly[1]) || (k === -1 && n >= FLOCK && n % 2 && isDrone())) return; // half of them from up there, where a big farm would be covered in them
                 if (!isPlain()) {
-                    ctx.globalAlpha = 0.75 * bright * lit;
+                    ctx.globalAlpha = 0.75 * bright * fly[2];
                     ctx.drawImage(flyLight, fly[0] - 15 * size, fly[1] - 15 * size, 30 * size, 30 * size);
                 }
-                ctx.globalAlpha = (0.35 + 0.65 * bright) * lit;
+                ctx.globalAlpha = (0.35 + 0.65 * bright) * fly[2];
                 p.blob(fly[0], fly[1], 2.3 * size, 2.3 * size, COLOURS.firefly);
             });
             ctx.globalAlpha = 1;
@@ -5424,7 +5435,7 @@
             drawHouseLights(now);
             drawWatcherEyes(now, still);
             drawEmbers(s, now, still);
-            drawFireflies(s, now, still);
+            drawFireflies(s, mole, now, still);
             drawRootFlies(s, now, still);
             drawHeads(s, now, still, ratio);
             if (mole && isDrone()) drawPestRing(mole.tile, COLOURS.moleLight, now, still); // over the dark, so it's seen
