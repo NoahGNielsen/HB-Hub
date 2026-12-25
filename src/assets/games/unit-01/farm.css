@@ -693,7 +693,7 @@
   display: none;
 }
 
-/* His face by a tip, while Henning teaches someone new */
+/* His face by a tip, while Niels teaches someone new */
 .farm-note-face {
   width: 28px;
   height: 28px;
@@ -702,7 +702,7 @@
   vertical-align: middle;
 }
 
-/* Henning's box: a note on the same paper as the seed packets under Progress, with his picture in a wooden frame */
+/* Niels' box: a note on the same paper as the seed packets under Progress, with his picture in a wooden frame */
 .farm-talk {
   --farm-wood: #d3a871;
   --farm-ink: #2e1b0e;
@@ -3201,7 +3201,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   display: none;
 }
 
-/* On the sign too: Henning explains the task they're on */
+/* On the sign too: Niels explains the task they're on */
 .farm-progress .farm-ask {
   grid-column: 1 / -1;
   justify-self: start;

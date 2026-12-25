@@ -704,28 +704,28 @@ const HBHUB_FARM_CHAPTERS = [
 ];
 const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn't say which one the player has been told about (chapterSeen)
 
-// The story: Henning, who owns the farm the android was bought to run. He comes walking to the android and tells the player something, a
-// line at a time in a box with his face (see "Henning" in farm.js), and teaches someone new how to play. He's old, dry and kind, and he can't
+// The story: Niels, who owns the farm the android was bought to run. He comes walking to the android and tells the player something, a
+// line at a time in a box with his face (see "Niels" in farm.js), and teaches someone new how to play. He's old, dry and kind, and he can't
 // work any more because of his back. Each talk is id => chapter: the one it belongs to, as he only says what's about the chapter the player is in.
 // when: he waits with it until that is reached, counted as a chapter's tasks are (hbHubFarmTaskCount()), or for the first chapters by STORY_COUNTS
 // in farm.js, which has a few more. A chapter's first talk has none and comes right away. unless: too late to say it by then, in the same way. stays: he
 // stands by the field after it, and doesn't go home. isLesson: from the first minutes of a new game. lines: [his face (FACES in farmScene.js), what he says],
 // where {strain} is the player's newest strain. A finished talk is in the save (told), so a new talk can go anywhere in here, but an id is never used again.
 // hello is for a new game, and late for someone who has played for a while without meeting him. The lab notes (HBHUB_FARM_VINE_NOTES) are written by him.
-const HBHUB_FARM_OWNER = ['name' => 'Henning'];
+const HBHUB_FARM_OWNER = ['name' => 'Niels'];
 const HBHUB_FARM_STORY = [
     'hello' => ['chapter' => 1, 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'There you are! Unit 01, right? It said so on the box you came in.'],
-        ['happy', 'I\'m Henning, and this is my farm. What\'s left of it, anyway: nine tiles and a barn.'],
+        ['happy', 'I\'m Niels, and this is my farm. What\'s left of it, anyway: nine tiles and a barn.'],
         ['sad', 'I ran it for 41 years. Then my back gave up, and I sold the land off, one field at a time.'],
         ['happy', 'So here\'s the deal. You do the work, and I stand here and talk. I\'ve been looking forward to it.'],
         ['happy', 'We start with the soil. See the arrow? Tap the tile under it to till it. You walk with W, A, S and D or the arrow keys.'],
     ]],
     'late' => ['chapter' => 1, 'lines' => [
         ['surprised', 'Unit 01! So that\'s what you look like up close.'],
-        ['happy', 'I\'m Henning. I own this farm. I\'ve been in bed with my back, and I\'ve watched you from the window the whole time.'],
+        ['happy', 'I\'m Niels. I own this farm. I\'ve been in bed with my back, and I\'ve watched you from the window the whole time.'],
         ['proud', 'You\'ve done more with it than I did in 41 years. I\'m trying not to take it personally.'],
-        ['happy', 'I\'m up again now, so I\'ll come by and tell you things. If you get stuck, open Progress and press Ask Henning.'],
+        ['happy', 'I\'m up again now, so I\'ll come by and tell you things. If you get stuck, open Progress and press Ask Niels.'],
     ]],
     'tilled' => ['chapter' => 1, 'when' => ['what' => 'tilled', 'count' => 1], 'unless' => ['what' => 'planted', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['proud', 'Look at that. Straighter than I ever made them.'],
@@ -748,7 +748,7 @@ const HBHUB_FARM_STORY = [
     'radish' => ['chapter' => 1, 'when' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'isLesson' => true, 'lines' => [
         ['happy', 'Radishes. My grandmother ate them on rye bread, with far too much salt. The seeds are in the Shop now.'],
         ['happy', 'The goal at the top right says what comes next. Ten of each, and then a bit more land.'],
-        ['happy', 'I\'ll go in and sit down. If you get stuck, open Progress and press Ask Henning. I\'m not doing anything else.'],
+        ['happy', 'I\'ll go in and sit down. If you get stuck, open Progress and press Ask Niels. I\'m not doing anything else.'],
     ]],
     'land' => ['chapter' => 1, 'when' => ['what' => 'bought', 'id' => 'land', 'count' => 1], 'lines' => [
         ['surprised', 'You bought some of it back? I sold that corner in 2009. To a man with a very small dog.'],
@@ -822,7 +822,7 @@ const HBHUB_FARM_STORY = [
     ]],
 
     'kitchen' => ['chapter' => 8, 'lines' => [
-        ['sad', 'There used to be a kitchen here. It was Inger\'s. My wife. People drove a long way for her pumpkin pie.'],
+        ['sad', 'There used to be a kitchen here. It was Ulla\'s. My wife. People drove a long way for her pumpkin pie.'],
         ['happy', 'I haven\'t baked since. But I still have the recipe, and now I have you.'],
         ['happy', 'Build the Mill first, as everything starts with flour. Then the Press, and then the Kitchen.'],
     ]],
@@ -860,7 +860,7 @@ const HBHUB_FARM_STORY = [
         ['happy', 'So build one too. It takes power, so get some solar panels or a wind turbine to go with it.'],
     ]],
     'strawberry' => ['chapter' => 10, 'when' => ['what' => 'picked', 'id' => 'strawberry', 'count' => 1], 'lines' => [
-        ['happy', 'Strawberries, whatever the weather. Inger always said they should last all year.'],
+        ['happy', 'Strawberries, whatever the weather. Ulla always said they should last all year.'],
         ['proud', 'I ate four on the way over here. Take it out of my pay.'],
     ]],
     'keys' => ['chapter' => 10, 'when' => ['what' => 'done', 'count' => 1], 'lines' => [

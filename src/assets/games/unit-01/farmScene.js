@@ -17,7 +17,7 @@
 //     bars: whether growing crops have their bar
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
-//     talks: Henning is saying something, so there's a small bubble over him
+//     talks: Niels is saying something, so there's a small bubble over him
 //     covered: a popup is over the farm, so the truck for a new contract waits with driving in until it can be seen
 //   resize(open)                   the canvas has another size on the page. open: {left, top, width, height}, the part of it (CSS
 //                                  pixels) with no buttons over it. The camera's middle is the middle of that, not of the canvas
@@ -46,10 +46,10 @@
 //   takeContract(contract)         the player just took that one: its trucks can then be filled even when the silo had all of it,
 //                                  so that it's over before it's drawn
 //   isFalling()                    whether the heart of the vines is still about falling
-//   ownerComes(), ownerLeaves()    Henning, who owns the farm, comes walking to the android from outside the picture, or goes home again (see "Henning").
+//   ownerComes(), ownerLeaves()    Niels, who owns the farm, comes walking to the android from outside the picture, or goes home again (see "Niels").
 //                                  While he's there he comes along when the android walks away from him
 //   isOwnerHere(), isOwnerAround() whether he stands by the android, and whether he's on the farm at all
-//   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, and ownerPicture(canvas, face) Henning's face, for his talks)
+//   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, and ownerPicture(canvas, face) Niels' face, for his talks)
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop), vine (in the colours of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
@@ -109,7 +109,7 @@
         bar: 'rgba(0, 0, 0, 0.45)', barFill: '#c8f08f', outline: 'rgba(255, 255, 255, 0.9)', area: 'rgba(143, 211, 255, 0.35)',
         reach: 'rgba(255, 255, 255, 0.24)', tooFar: 'rgba(255, 255, 255, 0.5)',
         watcher: '#111a24', watcherEdge: '#2b3b4c', paper: '#dfe6ee', footprint: 'rgba(52, 38, 20, 0.5)', // see "Someone at the fence"
-        skin: '#eab691', skinDark: '#cf9069', cheek: '#e2906f', hair: '#e9e5dc', hairDark: '#c3bdb0', mouth: '#6e2f2a', // Henning, and then his clothes
+        skin: '#eab691', skinDark: '#cf9069', cheek: '#e2906f', hair: '#e9e5dc', hairDark: '#c3bdb0', mouth: '#6e2f2a', // Niels, and then his clothes
         denim: '#3f6594', denimDark: '#2d4a70', denimLight: '#5b82b3', check: '#8f2f23', flatCap: '#77705a', flatCapDark: '#565040', welly: '#3c5a3f', wellyDark: '#2a412d',
         arrow: '#f0701f', arrowEdge: '#ffffff', shadow: 'rgba(0, 0, 0, 0.22)', frame: 'rgba(255, 255, 255, 0.55)',
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
@@ -175,7 +175,7 @@
     // Who watches from outside the fence during the vines (see "Someone at the fence"): how far out, which part of the night's pieces of `piece` ms, in percent,
     // and for how long of one, how near the android can come before it's gone, in tiles, and how far away it has to be when it comes, and how fast it fades
     const WATCHER = { out: -1.32, piece: 240000, often: 45, stays: 130000, shy: 4.2, far: 5.2, fadeMs: 1400, goneMs: 260 };
-    // Henning (see "Henning"): world pixels a ms when he walks and when he hurries after the android, how many tiles away it can go before he comes
+    // Niels (see "Niels"): world pixels a ms when he walks and when he hurries after the android, how many tiles away it can go before he comes
     // along, how close to the field's edge it has to be for him to stand beside the field and not in it, and how far he walks at most, in world pixels
     const OWNER = { walk: 0.15, hurry: 0.32, far: 4.4, beside: 3.4, away: 900, close: 210, behind: 300, fade: 90 };
     const VINE_SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // the tiles a vine can go on to: [columns, rows]
@@ -2349,7 +2349,7 @@
         androidPainter(ctx)({ now: 0, step: 0, bob: 0, held: null, swing: 0, lit: true, still: true, isLeft: false, away: false, ...pose });
     }
 
-    // ----- Henning, who owns the farm: an old man in a flat cap, a checked shirt, dungarees and wellingtons, with a stick for his back
+    // ----- Niels, who owns the farm: an old man in a flat cap, a checked shirt, dungarees and wellingtons, with a stick for his back
 
     /**
      * Draws him on that canvas, with his feet at 0, 0: draw({away, step, bob, blinks, lantern}). It looks to the right, and the caller mirrors it.
@@ -4389,7 +4389,7 @@
             android.goY = y / long;
         }
 
-        // ----- Henning, who owns the farm. He comes walking from outside the picture to where the android is, stands there while he talks (farm.js
+        // ----- Niels, who owns the farm. He comes walking from outside the picture to where the android is, stands there while he talks (farm.js
         // says when, and what), comes along when it walks away, and goes home again. When it's close to one of the two edges at the front he stands
         // beside the field, so he isn't in the way. It's only a picture: the rules know nothing about it
 
@@ -5801,7 +5801,7 @@
                 }
             }
             const watering = []; // [RIG or SPRINKLER, x, y] of each sprinkler, for their water
-            const walkers = [[android.y, () => drawAndroid(s, now, how)]]; // the android, and Henning when he's there, by how far down they stand
+            const walkers = [[android.y, () => drawAndroid(s, now, how)]]; // the android, and Niels when he's there, by how far down they stand
             const isPastRoad = spotOf(owner)[0] > cols + ROAD.aside; // in front of the trucks
             if (owner.is !== 'gone' && !isPastRoad) walkers.push([owner.y, () => drawOwner(now, still)]);
             walkers.sort(([one], [other]) => one - other);

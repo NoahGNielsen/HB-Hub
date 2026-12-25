@@ -3677,7 +3677,7 @@
             },
 
             // ["told", id]: the owner has said that talk (CONFIG.story) to the end, so he doesn't say it again. What it takes for him
-            // to come is only checked by the page (see "Henning" in farm.js), as it makes no difference to the game
+            // to come is only checked by the page (see "Niels" in farm.js), as it makes no difference to the game
             told(s, id) {
                 if (typeof id !== 'string' || !isKey(CONFIG.story, id) || CONFIG.story[id].chapter > s.chapter) return no('noTalk');
                 if (s.told.includes(id)) return no('nothingNew');

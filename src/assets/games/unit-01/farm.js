@@ -24,7 +24,7 @@
 // The farm fills the page and the buttons are on top of it (data-farm-hud), so the camera looks at the part they leave open
 // (sizePicture()).
 //
-// Henning, who owns the farm, comes by and talks in a box over the tools (data-farm-talk): the story, and how to play (see "Henning").
+// Niels, who owns the farm, comes by and talks in a box over the tools (data-farm-talk): the story, and how to play (see "Niels").
 //
 // What else the player is told goes in three places: the line over the tools (data-farm-note) says what just happened, what's on
 // a tile and what to do next (see "Tips"), the site's .toast at the top of the farm what's worth more than that (a golden crop, a
@@ -105,7 +105,7 @@
     let message = { text: '', until: 0 };
 
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
-    // player's number in the key, so the next one on a school computer gets the tips too. story: whether Henning comes by. seen: the tips that are done
+    // player's number in the key, so the next one on a school computer gets the tips too. story: whether Niels comes by. seen: the tips that are done
     // (see "Tips"). stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
@@ -886,7 +886,7 @@
         put('view', isPlanning ? 'Drone controller' : view);
     }
 
-    // While Henning talks, Enter is his Next button, unless another button has the focus. Before the keys below, where it uses the tool
+    // While Niels talks, Enter is his Next button, unless another button has the focus. Before the keys below, where it uses the tool
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' || !talk || talkBox.hidden || event.target.closest('button, a, input, select, textarea, summary') || document.querySelector('dialog[open]')) return;
         event.preventDefault();
@@ -5312,7 +5312,7 @@
         findRoot();
     });
 
-    // ----- Henning, who owns the farm (CONFIG.owner, and what he says in CONFIG.story). He comes walking to the android when there's something
+    // ----- Niels, who owns the farm (CONFIG.owner, and what he says in CONFIG.story). He comes walking to the android when there's something
     // to say in the chapter the player is in, says it a line at a time in the box over the tools, and goes home again. The game goes on meanwhile. Someone new
     // has him by the field through the first lessons, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
     // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. Under Progress the player can ask him about
