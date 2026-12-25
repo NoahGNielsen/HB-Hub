@@ -2102,9 +2102,12 @@
     /** And about the greenhouses, which is there from their chapter. */
     const hasGlassPage = () => state.chapter >= TREE[HOUSE].chapter;
 
+    /** The crops with a row in it. What grows in the vines is a surprise here too. */
+    const bookCrops = () => Object.keys(CROPS).filter((id) => R.isTraded(state, id) || hasVinePage());
+
     /** The stickers there are, for each part of the book. The rare gene isn't there before the vines are either. */
     const bookStickers = () => ({
-        crops: Object.keys(CROPS).flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)),
+        crops: bookCrops().flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)),
         genes: Object.keys(GENES).filter((id) => !GENES[id].rare || hasVinePage()).map((id) => `gene.${id}`),
         night: Object.keys(CONFIG.nightStickers).map((id) => `night.${id}`),
         vines: hasVinePage() ? Object.keys(CONFIG.vineStickers).map((id) => `vine.${id}`) : [],
@@ -2113,7 +2116,7 @@
 
     /** The crops on each page. */
     function cropPages() {
-        const crops = Object.keys(CROPS);
+        const crops = bookCrops();
         const pages = [crops.splice(0, BOOK_ROWS - 1)];
         while (crops.length) pages.push(crops.splice(0, BOOK_ROWS));
         return pages;

@@ -316,6 +316,8 @@ function termsNumber(int $number): string
                                 leveret til en kontrakt, der løber ud eller bliver brudt, får du ikke tilbage, og dit omdømme hos
                                 fabrikken falder. Dit omdømme hos en fabrik falder også af sig selv, når du har spillet et stykke tid
                                 uden at gennemføre en kontrakt for den. Tid væk fra spillet tæller ikke.
+                                Hasteopgaver fra spillets andre gårde leverer du selv, og det, du har leveret, får du ikke tilbage. De løber også
+                                ud, mens markedet bevæger sig, men det koster ikke noget at lade være med dem.
                                 Har du købt nogle af spillets andre gårde, får du en del af det, de sælger for, mens markedet bevæger sig,
                                 også når spillet er lukket, men højst 1 time efter din sidste handling. En købt gård kan ikke sælges igen.
                                 Lamperne i dine drivhuse slukker af sig selv 2 timer efter din sidste handling, og dine solpaneler og
