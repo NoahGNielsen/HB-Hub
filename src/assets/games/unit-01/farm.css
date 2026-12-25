@@ -255,6 +255,12 @@
   opacity: 0.85;
 }
 
+.farm-vines .farm-vines-now {
+  max-width: 230px;
+  color: var(--casino-gold);
+  opacity: 1;
+}
+
 .farm-vines-fibre:not([hidden]) {
   flex: none;
   display: inline-flex;

@@ -113,7 +113,7 @@
         cabDark: '#c4520e', // the truck's side, as light is its front
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
         mole: '#77646e', moleDark: '#4d3f48', moleLight: '#9a8690', moleSkin: '#f0a3ad', mound: '#7a5534', moundDark: '#543820',
-        firefly: '#f2ffb0', moonFlower: '#eef4ff', moonFlowerDark: '#b9c8ea', melonUnripe: '#7f9fc0', melonUnripeDark: '#56749a', crater: '#86b2dc',
+        firefly: '#f2ffb0', coldFly: '#c4ecff', moonFlower: '#eef4ff', moonFlowerDark: '#b9c8ea', melonUnripe: '#7f9fc0', melonUnripeDark: '#56749a', crater: '#86b2dc',
         vine: '#47683d', vineDark: '#1b2c24', vineLight: '#8fb163', vineTip: '#c3dc85', thorn: '#efe3b8', husk: '#2c4a37', huskLight: '#557b4c', // the vines of chapter 9, darker than any crop
         spray: '#ffe9df', sprayDark: '#d9542b', vineTint: 'rgba(16, 34, 28, 0.42)', vineTile: '#16241f', dried: '#9a8260', driedDark: '#5f4c36', driedLight: '#bfa67c', driedTint: 'rgba(110, 84, 54, 0.8)',
     };
@@ -708,6 +708,33 @@
             paintCrown(ctx, crop, 0, isOpen ? -50 : -52, 1.05);
         },
     };
+
+    /** The stem that feeds an armoured root, around 0, 0: as thick as a leg, up out of the soil and down again, with a thinner one through it. */
+    function paintFeeder(ctx, crop) {
+        const p = pen(ctx);
+        ctx.lineJoin = 'round';
+        p.blob(0, 7, 38, 15, COLOURS.shadow);
+        limb(p, 8, [-12, -9], [2, -58], [17, 13]);
+        limb(p, 15, [-27, 5], [-3, -74], [27, 3]);
+        for (const [x, y, turn] of [[-19, -18, -0.9], [-8, -31, -0.4], [9, -33, 0.4], [20, -17, 0.9]]) p.leaf(x, y, 11, 2.6, turn, COLOURS.thorn);
+        mounds(p, 11, [[-27, 6], [27, 5], [17, 14]]);
+        bud(p, -4, -37, 1.35, FRUIT[crop]);
+    }
+
+    /** The armour on a root that's fed: hard scales over its whole bulb, as on a pine cone. */
+    function paintArmour(ctx) {
+        const p = pen(ctx);
+        const [[x, y], [wide, high]] = [ROOT.bulb, ROOT.half];
+        p.blob(x, y, wide + 5, high + 5, COLOURS.vineDark);
+        for (const [up, count] of [[-0.8, 2], [-0.38, 3], [0.06, 4], [0.5, 3], [0.88, 2]]) { // from the top, each row over the one above it
+            for (let n = 0; n < count; n++) {
+                const [scaleX, scaleY] = [x + (n - (count - 1) / 2) * wide * 0.62, y + up * high];
+                p.blob(scaleX, scaleY, 9.4, 10.6, COLOURS.driedDark);
+                p.blob(scaleX, scaleY - 0.8, 7.6, 8.8, COLOURS.dried);
+                p.blob(scaleX - 1.6, scaleY - 3.4, 3.6, 3.2, COLOURS.driedLight);
+            }
+        }
+    }
 
     const HEART_PARTS = {
         back(ctx, crop, isOpen) {
@@ -2712,7 +2739,7 @@
             vines = new Map();
             for (const i of s.vines.on) {
                 const { kind, root, from, at } = s.tiles[i].vine;
-                const one = { kind, root, sides: [], isThick: false, at };
+                const one = { kind, root, sides: [], isThick: Boolean(s.tiles[i].vine.feeds), at };
                 covers.set(i, at);
                 vines.set(i, one);
                 const parent = vines.get(from); // always before it in the list
@@ -2804,10 +2831,18 @@
                 return;
             }
             copyPicture(ctx, lens, stems, VINE_BOX, x, y);
+            if (s.tiles[i].vine.feeds) {
+                fillDiamond(x, y, 0.95, COLOURS.thorn, still ? 0.3 : 0.2 + 0.16 * Math.sin(now / 260));
+                const high = part * (still ? 1 : 1 + 0.02 * Math.sin(now / 420));
+                stretchPicture(pictureOf(`feeder ${crop}`, ROOT_BOX, (brush) => paintFeeder(brush, crop)), ROOT_BOX, x, y, { wide: 0.5 + 0.5 * part, high });
+                embers.push([x - 4, y - 38, 4]);
+                if (hits > 0) drawBar(x, y + 17, 1 - hits / R.stemHits(s, i), COLOURS.vineTip);
+                return;
+            }
             if (still || isPlain()) copyPicture(ctx, lens, leaves, VINE_BOX, x, y);
             else stretchPicture(leaves, VINE_BOX, x, y, { lean: 0.09 * Math.sin(now / 780 + i * 1.3), high: 1 + 0.03 * Math.sin(now / 610 + i) });
             embers.push([x - (variant ? -1 : 1) * 7, y - 7.5, 2.4]);
-            if (hits > 0) drawBar(x, y + 13, 1 - hits / CONFIG.vineStem, COLOURS.vineTip);
+            if (hits > 0) drawBar(x, y + 13, 1 - hits / R.stemHits(s, i), COLOURS.vineTip);
         }
 
         /** The stems that go out from a root's or the heart's tile, under it. */
@@ -2881,9 +2916,11 @@
             const up = still ? 1 : Math.min(1, (now - vine.at) / ROOT_UP_MS);
             const rise = up < 1 ? Math.max(0.05, up * (1 + 0.35 * Math.sin(up * Math.PI))) : 1; // a bit too far, and back
             const beating = beat(now + i * 137, still);
+            const size = vine.again ? 0.72 : 1; // one that came back is a small one
             if (isOpen) fillDiamond(x, y, 0.95, FRUIT[crop][0], 0.22 + 0.3 * beating);
             drawHead(headPictures('root', ROOT_BOX, ROOT_PARTS, crop, isOpen), ROOT_BOX, ROOT.bulb, x + shakeOf(vine, CONFIG.vineShutMs, now, still), y, beating,
-                { high: rise, wide: 0.6 + 0.4 * rise, lean: still ? 0 : 0.03 * Math.sin(now / 900 + i) });
+                { high: rise * size, wide: (0.6 + 0.4 * rise) * size, lean: still ? 0 : 0.03 * Math.sin(now / 900 + i) });
+            if (up === 1 && R.isArmoured(s, i)) copyPicture(ctx, lens, pictureOf('root armour', ROOT_BOX, paintArmour), ROOT_BOX, x, y);
             if (vine.spray > 0) drawSoaked(x, y, ROOT.half, -ROOT.bulb[1], now, still);
             if (isOpen) embers.push([x, y - 31, 7]);
             drawHeadBars(vine, CONFIG.vineShutMs, x, y + 17, now, FRUIT[crop][0], 46);
@@ -3005,6 +3042,67 @@
             copyPicture(ctx, lens, pictureOf(`stakes ${left} ${isFront}`, box, (brush) => paintStakes(brush, left, CONFIG.vineFenceHolds, isFront)), box, x, y);
         }
 
+        /**
+         * Over the tiles: beads of light that run from the stem that feeds an armoured root to that root, so it can be found, and where
+         * a linked root that was pulled out is on its way back, with a bar that runs out until it's there.
+         */
+        function drawTricks(s, now, still) {
+            if (!s.vines.on.length) return;
+            const [fruit, fruitDark] = FRUIT[s.vines.plant.crop];
+            for (const i of s.vines.on) {
+                const { feeds, root } = s.tiles[i].vine;
+                if (!feeds) continue;
+                const [[fromX, fromY], [toX, toY]] = [placeOf(i), placeOf(root)];
+                const count = Math.max(3, Math.round(Math.hypot(toX - fromX, toY - fromY) / 34));
+                for (let n = 0; n < count; n++) {
+                    const part = ((still ? 0.5 : now / 2400) * (still ? 1 : 3 / count) + n / count) % 1;
+                    const [x, y] = [fromX + (toX - fromX) * part, fromY + (toY - fromY) * part - 5];
+                    const size = (isDrone() ? 1.7 : 1) * Math.min(1, 6 * part, 6 * (1 - part));
+                    p.blob(x, y, 7.6 * size, 6.2 * size, COLOURS.vineDark);
+                    p.blob(x, y, 5.6 * size, 4.5 * size, fruit);
+                    p.blob(x - 1.4 * size, y - 1.4 * size, 2 * size, 1.5 * size, COLOURS.sparkle);
+                    embers.push([x, y, 3 * size]);
+                }
+            }
+            for (const { tile, at } of s.vines.back) {
+                if (vines.has(tile)) continue;
+                const [x, y] = placeOf(tile);
+                p.blob(x, y + 3, 16, 7, COLOURS.dryRow);
+                p.blob(x - 1, y + 1.5, 13, 5, COLOURS.dry);
+                bud(p, x, y - 7 - (still ? 0 : 1.5 * Math.sin(now / 240)), 1.3, [fruit, fruitDark]);
+                drawBar(x, y + 13, Math.max(0, Math.min(1, (at - now) / CONFIG.vineLinkMs)), COLOURS.vineTip);
+            }
+        }
+
+        // The fireflies of the wave that's worst at night: cold blue ones that wind their way up over each root that's open, as smoke would.
+        // Nothing like the warm ones around a golden crop, and none of them fly from the android
+        const ROOT_FLIES = 9;
+        let coldLight = null; // their light
+
+        function drawRootFlies(s, now, still) {
+            if (R.vineTrick(s) !== 'night' || R.isDay(now)) return;
+            const size = isDrone() ? Math.max(1.6, 0.6 / camera.scale) : 1;
+            coldLight ??= makeLamp('120, 205, 255');
+            for (const r of R.vineHeads(s)) {
+                if (!isOpenAt(s, r, now)) continue;
+                const [x, y] = placeOf(r);
+                for (let n = 0; n < ROOT_FLIES; n++) {
+                    const part = ((still ? 0 : now / 3400) + n / ROOT_FLIES) % 1;
+                    const turn = part * 11 + n * 2.1;
+                    const wide = 30 - 16 * part;
+                    const [flyX, flyY] = [x + Math.cos(turn) * wide * size, y - (6 + part * 96) * size + Math.sin(turn) * wide * 0.4 * size];
+                    const bright = Math.min(1, 5 * part, 3 * (1 - part));
+                    if (!isPlain()) {
+                        ctx.globalAlpha = 0.8 * bright;
+                        ctx.drawImage(coldLight, flyX - 17 * size, flyY - 17 * size, 34 * size, 34 * size);
+                    }
+                    ctx.globalAlpha = 0.3 + 0.7 * bright;
+                    p.blob(flyX, flyY, 2.4 * size, 2.4 * size, COLOURS.coldFly);
+                }
+            }
+            ctx.globalAlpha = 1;
+        }
+
         /** What glows of the vines in the dark, over it: the buds, and the light of the roots. */
         function drawEmbers(s, now, still) {
             const how = darkness(now);
@@ -3039,7 +3137,8 @@
             const heads = R.vineHeads(s);
             if (!heads.length) return;
             const { crop } = s.vines.plant;
-            const spots = heads.map((r) => {
+            const fed = s.vines.on.filter((i) => s.tiles[i].vine.feeds); // each stands in for its armoured root, as that's where to go
+            const spots = [...fed, ...heads.filter((r) => isDrone() || !R.isArmoured(s, r))].map((r) => {
                 const isHeart = s.tiles[r].vine.kind === 'heart';
                 const [col, row] = [r % STRIDE, Math.floor(r / STRIDE)];
                 return { r, isHeart, at: isHeart ? place(col + 0.5, row + 0.5) : place(col, row) };
@@ -3050,7 +3149,7 @@
                     const size = Math.max(1, 0.32 / camera.scale) * (1 + 0.12 * beat(now + r * 137, still));
                     p.blob(x, y, 30 * size, 21 * size, COLOURS.vineDark);
                     p.blob(x, y, 24 * size, 16 * size, FRUIT[crop][1]);
-                    p.blob(x, y, 16 * size, 10.5 * size, isOpenAt(s, r, now) ? COLOURS.golden : FRUIT[crop][0]);
+                    p.blob(x, y, 16 * size, 10.5 * size, fed.includes(r) ? COLOURS.thorn : isOpenAt(s, r, now) ? COLOURS.golden : FRUIT[crop][0]);
                 }
             }
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -4429,6 +4528,7 @@
                 }
             }
             for (const tiles of later.values()) for (const n of tiles) drawVine(s, n, ...placeOf(n), now, how); // its last tile is outside the picture
+            drawTricks(s, now, still);
             if (!androidDrawn) drawAndroid(s, now, how);
             drawStation(s, now, still); // the road is in front of the patch
             for (const [rig, x, y] of watering) drawWater(rig, x, y, now, still);
@@ -4439,6 +4539,7 @@
             drawNight(s, now, ratio);
             drawEmbers(s, now, still);
             drawFireflies(s, now, still);
+            drawRootFlies(s, now, still);
             drawHeads(s, now, still, ratio);
             if (mole && isDrone()) drawPestRing(mole.tile, COLOURS.moleLight, now, still); // over the dark, so it's seen
             if (point !== -1) drawArrow(s, point, now, still);

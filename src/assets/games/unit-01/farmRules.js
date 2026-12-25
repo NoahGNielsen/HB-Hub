@@ -69,16 +69,16 @@
 //   that one is done but there's no room for it. batches: how many have been put in a queue, which the next one's number is
 //   made from (see "Goods"). reserve: {crop or good: how many the Auto Trader and Sell all leave}. sellGoodsAt: as sellAt, for the goods
 // - loose: {fibre}, what has a counter of its own and takes up no room (CONFIG.loose). fibre is what's left of the vines that were cut
-// - vines: the plant that got out in chapter 9 (see "The vines"): {plant, wave, next, on, fences, luck, cut, pulled, won}.
+// - vines: the plant that got out in chapter 9 (see "The vines"): {plant, wave, next, on, back, fences, luck, cut, pulled, won}.
 //   plant: what it was: {id (the player's strain, or null for the fallback), crop, genes}, or null until it starts. wave: which
 //   wave of roots has come, one more than CONFIG.vineWaves has once the heart has. next: when something happens next, or 0
 //   before it starts and after it's won. on: the tiles that are covered, in the order they were, so a vine always comes after
-//   the one it grows from. fences: [{tile, left}], how many times each still holds. luck: how many times luck
+//   the one it grows from. back: [{tile, at}], the linked roots that were pulled out and when they come back. fences: [{tile, left}], how many times each still holds. luck: how many times luck
 //   has decided something. cut and pulled: how many vines and roots are gone. won: when the heart fell, or 0.
 //   A covered tile is another one than the tile under it: a new tile with the plan and `vine`, which no other tile has:
-//   {kind ("vine", "root" or "heart"), root, from, hits, needs, shut, spray, at, under}. root: the tile of the root it belongs to
+//   {kind ("vine", "root" or "heart"), root, from, hits, needs, shut, spray, again, feeds, at, under}. root: the tile of the root it belongs to
 //   (its own for a root, the top left one for the heart's four), from: the tile it grows from, or -1, hits and needs: how many
-//   it has taken and how many a root or the heart takes, shut: until when that can't be hit, spray: how many more hits it opens again sooner after, at: when it came, under: the tile as it was
+//   it has taken and how many a root or the heart takes, shut: until when that can't be hit, spray: how many more hits it opens again sooner after, again: whether that root came back, feeds: whether that vine is the thick stem that feeds an armoured root, at: when it came, under: the tile as it was
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
@@ -142,6 +142,7 @@
     const SALT_VINE_ROOT = 47;
     const SALT_VINE_HEART = 48;
     const SALT_WILD_ROOTS = 49;
+    const SALT_VINE_FEEDER = 50;
     const SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild (HBHUB_FARM_SURE_WEEDS)
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
@@ -638,6 +639,16 @@
         //   tile with a fence (the move "fence") doesn't, but that takes one off what the fence holds. Both cost the root its turn.
         // - The heart fights back: each hit makes it send out vineHeartLash vines at once, and at some of them (vineCalls) it calls
         //   new roots, and can't be hit until they're gone.
+        // Tricks (CONFIG.vineTricks, one for each wave, but none for the first two and the heart's):
+        // - greedy: a new vine goes to the crop that's worth the most (lure()) of the tiles it could have gone to.
+        // - night: they spread vineNight percent faster while the sun is down.
+        // - linked: a root that's pulled out while others are up comes back after vineLinkMs, once, with vineAgain hits, unless
+        //   the others are gone by then (comeBack()). It has been counted already, so it isn't when it's pulled out again.
+        // - armoured: each root has a thick stem somewhere else on the farm that feeds it (putFeeder()), and can't be hit until that's
+        //   cut. It takes as many hits as other stems, has nothing it grows from, and the root's vines can grow from it too.
+        //
+        // The genes of what got out (CONFIG.vineGenes, vineGene()) and the weather change the fight a bit: in a drought a stem takes one hit, and rain
+        // makes them spread faster. All that makes them faster is added together (vineSpeed()).
         // They stand still vineAwayMs after the last move, and start again vineBackMs after the next one. A new wave only comes
         // when somebody is there to see it: up to vineBackMs after the last move.
 
@@ -650,8 +661,40 @@
         /** The tiles with a root on them, and the heart's first one. */
         const vineHeads = (s) => s.vines.on.filter((i) => s.tiles[i].vine.root === i);
 
-        /** Whether other vines grow from the one on tile i, which makes it a stem. */
-        const isStem = (s, i) => s.vines.on.some((n) => s.tiles[n].vine.from === i);
+        /** Whether other vines grow from the one on tile i, or it feeds an armoured root, which makes it a stem. */
+        const isStem = (s, i) => s.tiles[i].vine.feeds || s.vines.on.some((n) => s.tiles[n].vine.from === i);
+
+        /** The trick of the wave there is now (in CONFIG.vineTricks), or null when it has none. */
+        const vineTrick = (s) => CONFIG.vineTricks[s.vines.wave - 1] ?? null;
+
+        /** How much the genes of what got out give of that (`does` in CONFIG.vineGenes). */
+        function vineGene(s, does) {
+            const sums = { thick: 0, shut: 0, [does]: 0 };
+            for (const [id, one] of Object.entries(CONFIG.vineGenes)) {
+                const level = s.vines.plant?.genes?.[id] ?? 0;
+                if (level > 0 && one.does in sums) sums[one.does] += one.gives[Math.min(level, one.gives.length) - 1];
+            }
+            sums.thick = Math.min(sums.thick, CONFIG.vineGenesMost);
+            sums.shut = Math.min(sums.shut, CONFIG.vineGenesMost - sums.thick);
+            return sums[does];
+        }
+
+        /** Whether that's the weather now. None is while the player is away for so long that it stands still. */
+        const isWeather = (s, kind) => s.weatherAt > s.time && weatherOf(s.time) === kind;
+
+        /** How many percent faster the vines spread now. */
+        const vineSpeed = (s) => (vineTrick(s) === 'night' && !isDay(s.time) ? CONFIG.vineNight : 0)
+            + (isWeather(s, 'rain') ? CONFIG.vineRain + vineGene(s, 'rain') : 0) + vineGene(s, 'fast');
+
+        /** How many hits a thick stem on tile i takes now. Which ones are tougher goes by the tile, so it doesn't change. */
+        function stemHits(s, i) {
+            if (isWeather(s, 'drought')) return 1;
+            const [col, row] = spotOf(i);
+            return CONFIG.vineStem + ((col + 2 * row) % 4 < vineGene(s, 'stem') ? 1 : 0);
+        }
+
+        /** How many hits a root or the heart takes, when it takes that many from a plant with no genes. */
+        const rootHits = (s, needs) => needs + Math.floor(needs * vineGene(s, 'thick') / 100);
 
         /** What got out: {id, crop, genes} of the player's strain with the most points, or the crop they've harvested most of when they have none. */
         function escaped(s) {
@@ -676,7 +719,7 @@
             settle(s, i);
             if (s.crow?.tile === i || s.mole?.tile === i) nextCrow(s, s.time);
             const { wetUntil, planCrop, planFed, avoid } = tile;
-            s.tiles[i] = { ...newTile(), wetUntil, planCrop, planFed, avoid, vine: { hits: 0, needs: 0, shut: 0, spray: 0, ...vine, at: s.time, under: tile } };
+            s.tiles[i] = { ...newTile(), wetUntil, planCrop, planFed, avoid, vine: { hits: 0, needs: 0, shut: 0, spray: 0, again: false, feeds: false, ...vine, at: s.time, under: tile } };
             s.vines.on.push(i);
             if (tile.sick && !s.tiles.some((one) => one?.sick)) s.sickAt = 0; // nothing spreads until it's back
         }
@@ -714,8 +757,8 @@
 
         /** Hits the vines on those tiles, and gives back the tiles that are free after it: see strip(). The ones that are cut leave their fibre. */
         function chop(s, tiles, hits) {
-            const cut = tiles.filter((i) => s.tiles[i].vine.hits + hits >= (isStem(s, i) ? CONFIG.vineStem : 1));
-            for (const i of cut) s.loose.fibre += CONFIG.fibre[isStem(s, i) ? 1 : 0];
+            const cut = tiles.filter((i) => s.tiles[i].vine.hits + hits >= (isStem(s, i) ? stemHits(s, i) : 1));
+            for (const i of cut) s.loose.fibre += isStem(s, i) ? CONFIG.fibre[1] + vineGene(s, 'fibre') : CONFIG.fibre[0];
             for (const i of tiles) s.tiles[i].vine.hits += hits;
             return strip(s, cut);
         }
@@ -723,13 +766,21 @@
         /** The tiles nothing may cover now: the one with the golden crop, with the rest of its giant. */
         const goldenTiles = (s) => (s.golden ? giantOf(s, s.golden.tile) ?? [s.golden.tile] : []);
 
+        /** What the crop on that tile is worth to the vines of a greedy root: 0 for none, or a dead one. */
+        function lure(tile) {
+            if (tile.crop === null || isDead(tile)) return 0;
+            const { sells, count: [least, most] } = CROPS[tile.crop];
+            return sells * (least + most);
+        }
+
         /** The root on tile r (or the heart) sends out that many vines, as long as there's room for them. */
         function sprawl(s, r, count) {
             const golden = goldenTiles(s);
+            const isGreedy = vineTrick(s) === 'greedy';
             const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
             for (let n = 0; n < count && s.vines.on.length < vinesMost(s); n++) {
-                const all = [];
-                const alone = []; // where it would touch no other vine than the one it grows from
+                let all = [];
+                let alone = []; // where it would touch no other vine than the one it grows from
                 for (const from of s.vines.on) {
                     if (s.tiles[from].vine.root !== r) continue;
                     for (const [cols, rows] of sides) {
@@ -739,6 +790,12 @@
                         const touches = sides.filter(([x, y]) => { const other = beside(s, i, x, y); return other !== -1 && s.tiles[other].vine; });
                         if (touches.length === 1) alone.push([from, i]);
                     }
+                }
+                if (isGreedy && all.length > 0) {
+                    const best = Math.max(...all.map(([, i]) => lure(s.tiles[i])));
+                    const isBest = ([, i]) => lure(s.tiles[i]) === best;
+                    all = all.filter(isBest);
+                    alone = alone.filter(isBest);
                 }
                 const spots = alone.length > 0 ? alone : all;
                 if (spots.length === 0) return;
@@ -768,8 +825,40 @@
                 const spots = apart.length > 0 ? apart : free;
                 if (spots.length === 0) return;
                 const i = spots[roll(s.seed, s.vines.luck++, SALT_VINE_ROOT, spots.length)];
-                cover(s, i, { kind: 'root', root: i, from: -1, needs });
+                cover(s, i, { kind: 'root', root: i, from: -1, needs: rootHits(s, needs) });
             }
+        }
+
+        /** The thick stem that feeds the root on tile r comes up, as far from it as CONFIG.vineFeeder says when there's room for that. Without any room it has none, and no armour. */
+        function putFeeder(s, r) {
+            if (s.vines.on.length >= vinesMost(s)) return;
+            const [least, most] = CONFIG.vineFeeder;
+            const [col, row] = spotOf(r);
+            const golden = goldenTiles(s);
+            const free = [];
+            const good = [];
+            for (const [i, tile] of s.tiles.entries()) {
+                if (!tile || tile.vine || golden.includes(i)) continue;
+                const [x, y] = spotOf(i);
+                const far = Math.max(Math.abs(x - col), Math.abs(y - row));
+                if (far >= 2) free.push(i);
+                if (far >= least && far <= most) good.push(i);
+            }
+            const spots = good.length > 0 ? good : free;
+            if (spots.length === 0) return;
+            const i = spots[roll(s.seed, s.vines.luck++, SALT_VINE_FEEDER, spots.length)];
+            cover(s, i, { kind: 'vine', root: r, from: -1, feeds: true });
+        }
+
+        /** The linked roots that were pulled out while the others weren't come back, once their time is up and when there's room on their tile. */
+        function comeBack(s) {
+            const golden = goldenTiles(s);
+            s.vines.back = s.vines.back.filter(({ tile: i, at }) => {
+                if (at > s.time || s.tiles[i].vine || golden.includes(i) || s.vines.on.length >= vinesMost(s)) return true;
+                cover(s, i, { kind: 'root', root: i, from: -1, needs: CONFIG.vineAgain, again: true });
+                sprawl(s, i, CONFIG.vineLash);
+                return false;
+            });
         }
 
         /** The heart comes up, on four tiles somewhere on the farm. */
@@ -778,7 +867,7 @@
             const squareOf = (i) => under(s, i, 'giantSprinkler');
             const spots = [...s.tiles.keys()].filter((i) => s.tiles[i] && squareOf(i).every((n) => n !== -1 && !s.tiles[n].vine && !golden.includes(n)));
             const corner = spots[roll(s.seed, s.vines.luck++, SALT_VINE_HEART, spots.length)];
-            for (const n of squareOf(corner)) cover(s, n, { kind: 'heart', root: corner, from: -1, needs: CONFIG.vineHeartHits });
+            for (const n of squareOf(corner)) cover(s, n, { kind: 'heart', root: corner, from: -1, needs: rootHits(s, CONFIG.vineHeartHits) });
         }
 
         /** At s.vines.next: the next wave comes, or the roots there are send out new vines. */
@@ -795,19 +884,26 @@
                     putRoots(s, ...CONFIG.vineWaves[vines.wave - 1]);
                 }
                 const fresh = vineHeads(s);
+                if (vineTrick(s) === 'armoured') for (const r of fresh) putFeeder(s, r);
                 for (const r of fresh) sprawl(s, r, Math.floor(vinesMost(s) / (CONFIG.vineBurst * fresh.length))); // they break out with some vines already
             } else {
-                const each = Math.max(1, Math.floor(vinesMost(s) / (CONFIG.vinePace * heads.length)));
-                for (const r of heads) sprawl(s, r, each);
+                comeBack(s);
+                const now = vineHeads(s);
+                const each = Math.max(1, Math.floor(vinesMost(s) / (CONFIG.vinePace * now.length)));
+                for (const r of now) sprawl(s, r, each);
             }
-            vines.next = s.time + CONFIG.vineMs;
+            vines.next = s.time + Math.floor(CONFIG.vineMs * 100 / (100 + vineSpeed(s)));
             for (const drone of s.drones) if (CONFIG.drones[drone.kind].jobs.some((job) => job === 'v' || job === 'k')) wake(drone, s.time + 1); // it's work for them now
         }
+
+        /** Whether the thick stem that feeds the root on tile r is still there. */
+        const isArmoured = (s, r) => s.vines.on.some((i) => s.tiles[i].vine.feeds && s.tiles[i].vine.root === r);
 
         /** Why the root (or the heart) with its first tile at r can't be hit now, or null when it can. */
         function cantStrike(s, r) {
             const { kind, shut } = s.tiles[r].vine;
             if (kind === 'heart' && s.vines.on.some((i) => s.tiles[i].vine.kind === 'root')) return 'hasRoots';
+            if (isArmoured(s, r)) return 'isArmoured';
             if (shut > s.time) return 'isShut';
             return s.vines.on.some((i) => s.tiles[i].vine.root === r && s.tiles[i].vine.from !== -1 && s.tiles[s.tiles[i].vine.from].vine.kind !== 'vine') ? 'isShielded' : null;
         }
@@ -819,7 +915,8 @@
             const isHeart = head.kind === 'heart';
             head.hits++;
             if (head.hits < head.needs) {
-                const shut = isHeart ? CONFIG.vineHeartShutMs : CONFIG.vineShutMs;
+                let shut = isHeart ? CONFIG.vineHeartShutMs : CONFIG.vineShutMs;
+                shut += Math.floor(shut * vineGene(s, 'shut') / 100);
                 head.shut = s.time + (head.spray > 0 ? Math.floor(shut * CONFIG.vineSprayShut / 1000) : shut);
                 head.spray = Math.max(0, head.spray - 1);
                 if (isHeart && CONFIG.vineCalls.includes(head.needs - head.hits)) putRoots(s, ...CONFIG.vineCalled);
@@ -832,7 +929,11 @@
                 return free;
             }
             const free = strip(s, [r]);
-            vines.pulled++;
+            if (!head.again) { // one that came back was counted the first time
+                vines.pulled++;
+                if (vineHeads(s).every((i) => s.tiles[i].vine.again)) vines.back = [];
+                else if (vineTrick(s) === 'linked') vines.back.push({ tile: r, at: s.time + CONFIG.vineLinkMs });
+            }
             if (vines.on.length === 0) vines.next = s.time + CONFIG.vineCalmMs;
             return free;
         }
@@ -2310,7 +2411,7 @@
             } else if (job === 'k') {
                 purge(s, i);
             } else if (job === 'v') {
-                isFree = chop(s, [i], CONFIG.vineBlades[has(s, 'vineBlades')]).length > 0;
+                isFree = chop(s, [i], has(s, 'vineBlades') > 0 ? CONFIG.vineStem + 1 : 1).length > 0;
             } else {
                 water(s, i);
             }
@@ -2554,7 +2655,7 @@
                     const level = has(s, 'shears');
                     const tiles = level === 0 ? [i] : [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows)))
                         .filter((n) => n !== -1 && s.tiles[n].vine?.kind === 'vine');
-                    return { kind, tiles, free: chop(s, tiles, level > 1 ? CONFIG.vineStem : 1) };
+                    return { kind, tiles, free: chop(s, tiles, level > 1 ? CONFIG.vineStem + 1 : 1) };
                 }
                 const why = cantStrike(s, root);
                 if (why) return no(why);
@@ -2570,7 +2671,7 @@
                 if (!s.tiles[i] || s.tiles[i].vine || vines.fences.some((one) => one.tile === i)) return no('cantFence');
                 if (vines.fences.length >= CONFIG.vineFences) return no('fencesFull');
                 const paid = payFence(s, pay === 'fibre', 1);
-                if (!paid.no) vines.fences.push({ tile: i, left: CONFIG.vineFenceHolds });
+                if (!paid.no) vines.fences.push({ tile: i, left: CONFIG.vineFenceHolds - vineGene(s, 'fence') });
                 return paid;
             },
 
@@ -3038,7 +3139,7 @@
                 loose: Object.fromEntries(Object.keys(CONFIG.loose).map((id) => [id, 0])),
                 goods: {}, made: {}, goodsWant: Object.fromEntries(GOOD_IDS.map((id) => [id, CONFIG.goodsStart])), goodsSold: { count: 0, got: 0 },
                 machines: Object.fromEntries(CONFIG.machines.map((id) => [id, { queue: [], from: 0, doneAt: 0, waits: false }])), batches: 0, reserve: {}, sellGoodsAt: null,
-                vines: { plant: null, wave: 0, next: 0, on: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0 },
+                vines: { plant: null, wave: 0, next: 0, on: [], back: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0 },
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
@@ -3133,7 +3234,11 @@
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
             if (s.weatherAt <= s.time) weatherTurn(s); // and so did the weather
             if (s.sickAt > 0 && s.sickAt <= s.time) s.sickAt = s.time + CONFIG.sickSpreadMs; // and a sickness
-            if (s.vines.next > 0 && s.vines.next <= s.time) s.vines.next = s.time + CONFIG.vineBackMs; // and the vines
+            if (s.vines.next > 0 && s.vines.next <= s.time) { // and the vines, with the roots that come back
+                const later = s.time + CONFIG.vineBackMs - s.vines.next;
+                s.vines.next += later;
+                for (const one of s.vines.back) one.at += later;
+            }
             if (s.vines.plant === null && s.chapter >= CONFIG.vineChapter) startVines(s);
             s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and a new shift starts
             unload(s); // a sale, a contract or a batch in the queue may have made room in the pantry
@@ -3177,7 +3282,7 @@
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
-            vinesMost, vineHeads, isStem, isTangled, cantStrike, vineCount, hasVineSticker,
+            vinesMost, vineHeads, vineTrick, vineGene, vineSpeed, stemHits, isStem, isTangled, isArmoured, cantStrike, vineCount, hasVineSticker,
         };
     };
 })();
