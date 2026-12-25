@@ -2982,8 +2982,9 @@
             g.box(COLOURS.visor, x - across / 2, y - up, across, up - 4, 4);
         }
 
-        /** The pipe from the silos to the loading station's lift, in front of them both. */
+        /** The pipe from the silos to the loading station's lift, in front of them both, once the station is there. */
         function drawSiloPipes(s) {
+            if (!R.has(s, 'truck')) return;
             const [x, y] = place(R.size(s)[0] + ROAD.aside, SILO_ROW);
             ground.save();
             ground.translate(x, y);
@@ -3007,16 +3008,18 @@
 
         /**
          * The road: past the patch's right side and the silos, straight on out of the picture both ways, with ruts from the
-         * wheels, and the concrete the loading station and the first silo stand on. What's behind a truck in the station
-         * is in drawStationBack(), and the rest of it is over the truck (drawStation()).
+         * wheels. The loading station comes with the truck, and with it the concrete that it and the first silo stand on.
+         * What's behind a truck in the station is in drawStationBack(), and the rest of it is over the truck (drawStation()).
          */
-        function drawRoad(cols, rows) {
+        function drawRoad(s) {
+            const [cols, rows] = R.size(s);
             const middle = cols + ROAD.aside;
             const [far, near] = [-120, rows + 120]; // out of the picture at every zoom
             const strip = (colour, from, to) => g.shape(colour, corner(middle + from, far), corner(middle + to, far), corner(middle + to, near), corner(middle + from, near));
             strip(COLOURS.roadEdge, -ROAD.wide - 0.05, ROAD.wide + 0.05);
             strip(COLOURS.road, -ROAD.wide, ROAD.wide);
             for (const side of [-1, 1]) strip(COLOURS.roadRut, side * 0.29 - 0.09, side * 0.29 + 0.09);
+            if (!R.has(s, 'truck')) return;
             const slab = (colour, more, down) => {
                 const at = (col, row) => corner(middle + col, SILO_ROW + row, -down);
                 g.shape(colour, at(ROAD_TO_SILO, -0.36 - more), at(-0.74 - more, -0.36 - more), at(-0.74 - more, -0.66 - more), at(0.74 + more, -0.66 - more),
@@ -3032,8 +3035,9 @@
         }
 
         /** What's behind a truck in the loading station: its lift, beside the first silo, and its two back legs. */
-        function drawStationBack(cols) {
-            const middle = cols + ROAD.aside;
+        function drawStationBack(s) {
+            if (!R.has(s, 'truck')) return;
+            const middle = R.size(s)[0] + ROAD.aside;
             const [aside, along] = STATION.legs;
             ground.save();
             ground.translate(...place(middle, SILO_ROW));
@@ -3117,7 +3121,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !(tile.vine?.under ?? tile).tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -3145,9 +3149,9 @@
             drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
             drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawCharger(s.chargers[n], at));
-            drawRoad(cols, rows);
+            drawRoad(s);
             silosOf(s).reverse().forEach(drawSilo); // the newest is furthest back
-            drawStationBack(cols);
+            drawStationBack(s);
             drawSiloPipes(s);
             drawFence(cols, rows);
             drawSides(cols, rows);
@@ -5300,8 +5304,9 @@
             ctx.restore();
         }
 
-        /** The trucks, with dust behind them while they drive, and over them the front of the loading station, which is always there. */
+        /** The trucks, with dust behind them while they drive, and over them the front of the loading station. It's all there once the Truck is bought. */
         function drawStation(s, now, still) {
+            if (!R.has(s, 'truck')) return;
             const [stationX, stationY] = place(R.size(s)[0] + ROAD.aside, SILO_ROW);
             for (const truck of trucks.toReversed()) { // from the back to the front
                 const [x, y] = truckPlace(s, truck);
