@@ -7,7 +7,7 @@
 // - coins: to spend. earned: in all. rest: hundredths of a coin the combo still owes
 // - income: {n, now, before}, what the farm earned lately, which golden crops pay by (see incomeNow())
 // - chapter: the number of the one the player is in, from 1. chapterSeen: the last one the player has been told about, which is one
-//   less when a new chapter was added after they had finished all the others (the move "seen"). opened: {id: the playing time it was unlocked at}, for what the
+//   less when a new chapter was added after they had finished all the others (the move "seen"). told: the ids of what the owner has said (CONFIG.story). opened: {id: the playing time it was unlocked at}, for what the
 //   tree has besides upgrades. picked: {crop: how many have been harvested} (see "Progress")
 // - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop or strain: how many are left to plant}.
 //   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
@@ -3676,6 +3676,15 @@
                 return {};
             },
 
+            // ["told", id]: the owner has said that talk (CONFIG.story) to the end, so he doesn't say it again. What it takes for him
+            // to come is only checked by the page (see "Henning" in farm.js), as it makes no difference to the game
+            told(s, id) {
+                if (typeof id !== 'string' || !isKey(CONFIG.story, id) || CONFIG.story[id].chapter > s.chapter) return no('noTalk');
+                if (s.told.includes(id)) return no('nothingNew');
+                s.told.push(id);
+                return {};
+            },
+
             // ["a", number]: take that one of the offers. The upfront part is paid now, but only counts as earned once the
             // contract is done. What the silo has for it goes in right away, which can be all of it. The other offers are gone
             a(s, n) {
@@ -3784,7 +3793,7 @@
             const s = {
                 version: CONFIG.version, seed, time: now,
                 coins: 0, earned: 0, rest: 0, income: { n: 0, now: 0, before: 0 },
-                chapter: 1, chapterSeen: 1, opened: {}, picked: {},
+                chapter: 1, chapterSeen: 1, told: [], opened: {}, picked: {},
                 bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {}, poor: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
@@ -3891,7 +3900,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help', 'lamps', 'rank', 'back'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'back'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off

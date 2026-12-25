@@ -125,7 +125,7 @@
   pointer-events: none;
 }
 
-.farm-hud :is(button, .farm-goal, .farm-vines, .farm-belt, .farm-plan-hint, .farm-stick, .farm-zoom) {
+.farm-hud :is(button, .farm-goal, .farm-vines, .farm-talk, .farm-belt, .farm-plan-hint, .farm-stick, .farm-zoom) {
   pointer-events: auto;
 }
 
@@ -689,8 +689,125 @@
   text-wrap: balance;
 }
 
-.farm-note:empty {
+.farm-note:has([data-farm-note]:empty) {
   display: none;
+}
+
+/* His face by a tip, while Henning teaches someone new */
+.farm-note-face {
+  width: 28px;
+  height: 28px;
+  margin: -3px 8px -3px -6px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+/* Henning's box: a note on the same paper as the seed packets under Progress, with his picture in a wooden frame */
+.farm-talk {
+  --farm-wood: #d3a871;
+  --farm-ink: #2e1b0e;
+  width: min(680px, 100%);
+  padding: 14px 16px 14px 14px;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  border-radius: 12px;
+  background: #f8ecd2;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  color: var(--farm-ink);
+  animation: farm-talk-in 0.22s ease-out;
+}
+
+.farm-talk-face {
+  width: 112px;
+  height: 112px;
+  box-sizing: border-box;
+  border: 6px solid var(--farm-wood);
+  border-radius: 8px;
+}
+
+.farm-talk-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.farm-talk-name {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.farm-talk-name span {
+  margin-left: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.farm-talk-text {
+  min-height: 2.8em; /* two lines, so the buttons stay where they are from line to line */
+  margin: 2px 0 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.farm-talk-rest {
+  visibility: hidden;
+}
+
+.farm-talk-buttons {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.farm-talk-count {
+  margin-right: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-talk .casino-btn:not(.casino-btn-primary) {
+  background: transparent;
+  color: var(--farm-ink);
+}
+
+.farm-talk .casino-btn:not(.casino-btn-primary):hover {
+  background: rgba(46, 27, 14, 0.1);
+}
+
+.farm-talk .casino-btn:focus-visible {
+  outline: 2px solid var(--farm-ink);
+  outline-offset: 2px;
+}
+
+@keyframes farm-talk-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-talk {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .farm-talk {
+    padding: 10px;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .farm-talk-face {
+    width: 72px;
+    height: 72px;
+    border-width: 4px;
+  }
 }
 
 /* One row that scrolls when there's more than fits */
@@ -3088,6 +3205,28 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-chapter-go[hidden] {
   display: none;
+}
+
+/* On the sign too: Henning explains the task they're on */
+.farm-progress .farm-ask {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 4px 16px 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(46, 27, 14, 0.14);
+  color: var(--farm-ink);
+}
+
+.farm-progress .farm-ask:hover {
+  background: rgba(46, 27, 14, 0.24);
+}
+
+.farm-ask canvas {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
 }
 
 .farm-chapter-go p {

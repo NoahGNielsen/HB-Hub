@@ -14,7 +14,7 @@
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
-// the weather, the goal, the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
+// the weather, the goal, Henning's talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
 // Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 //
 // The Chat popup is a chat with everyone who plays, and farmChat.js does all of it but opening and closing it. Its JSON is
@@ -146,8 +146,22 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-dock">
                 <!-- These go up over the farm when they need more room than one line -->
                 <div class="farm-note-space">
-                    <!-- What just happened, what's on the tile, or what to do next -->
-                    <p class="farm-note" aria-live="polite" data-farm-note></p>
+                    <!-- Henning, who owns the farm, while he says something: his face, and one line at a time that's written letter by letter (see "Henning" in farm.js) -->
+                    <section class="farm-talk" aria-label="<?= HBHUB_FARM_OWNER['name'] ?>" data-farm-talk hidden>
+                        <canvas class="farm-talk-face" width="224" height="224" aria-hidden="true" data-farm-talk-face></canvas>
+                        <div class="farm-talk-main">
+                            <h2 class="farm-talk-name"><?= HBHUB_FARM_OWNER['name'] ?> <span><?= HBHUB_FARM_OWNER['title'] ?></span></h2>
+                            <p class="farm-talk-text" aria-hidden="true" data-farm-talk-text><span data-farm-talk-typed></span><span class="farm-talk-rest" data-farm-talk-rest></span></p>
+                            <div class="farm-talk-buttons">
+                                <span class="farm-talk-count" data-farm-talk-count></span>
+                                <button type="button" class="casino-btn" data-farm-talk-skip>Skip</button>
+                                <button type="button" class="casino-btn casino-btn-primary" aria-keyshortcuts="Enter" title="Go on (Enter)" data-farm-talk-next>Next</button>
+                            </div>
+                        </div>
+                    </section>
+                    <p class="games-visually-hidden" aria-live="polite" data-farm-talk-said></p>
+                    <!-- What just happened, what's on the tile, or what to do next, which has Henning's face while he teaches someone new -->
+                    <p class="farm-note"><canvas class="farm-note-face" width="64" height="64" aria-hidden="true" data-farm-note-face hidden></canvas><span aria-live="polite" data-farm-note></span></p>
                     <!-- The seeds and the fertiliser there are, in one row that scrolls. Only there while choosing (openSeeds() in farm.js) -->
                     <div class="farm-belt" id="farm-seed-row" data-farm-seed-row hidden>
                         <h2 class="games-visually-hidden">Seeds and fertiliser</h2>
@@ -289,6 +303,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                                 <button type="button" class="casino-btn casino-btn-primary" aria-describedby="farm-chapter-left" data-farm-chapter-next disabled>Start the next chapter</button>
                                 <p id="farm-chapter-left" data-farm-chapter-left></p>
                             </div>
+                            <!-- He comes and explains the first task that isn't done (askOwner() in farm.js) -->
+                            <button type="button" class="casino-btn farm-ask" data-farm-ask><canvas width="64" height="64" aria-hidden="true" data-farm-ask-face></canvas> Ask <?= HBHUB_FARM_OWNER['name'] ?></button>
                         </div>
                         <ul class="farm-tasks" aria-label="Tasks" data-farm-tasks></ul>
                         <h3 class="farm-chapters-title">All chapters</h3>
@@ -1106,6 +1122,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <h2 id="farm-settings-title">Settings</h2>
                     <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
                 </div>
+                <label class="farm-setting"><input type="checkbox" data-farm-setting="story"> <?= HBHUB_FARM_OWNER['name'] ?> comes by and tells you things</label>
                 <label class="farm-setting"><input type="checkbox" data-farm-setting="tips"> Show tips on what to do next</label>
                 <label class="farm-setting"><input type="checkbox" data-farm-setting="bars"> Show how far the crops are with a bar</label>
                 <p class="casino-hint">

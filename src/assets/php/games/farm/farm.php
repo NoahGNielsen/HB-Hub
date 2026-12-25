@@ -603,69 +603,274 @@ const HBHUB_FARM_OUTBREAK_BONUS = 500;
 // done), contracts (done), traded (crops the Auto Trader sold), research (gene levels), strains (made), farms (bought), dishes (cooked) and
 // goodsContracts (contracts for goods done), sprout (the first root), vines, roots and heart (what's gone of the plant in
 // chapter 9), gene (levels researched of the gene id), power (kWh made, what's lost when the batteries are full doesn't count). made is how many of the good id have been made.
+// help: what the farm's owner says about how to do it, when the player asks (HBHUB_FARM_OWNER below).
 // reward: the coins for finishing the chapter, which the player gets when they start the next one. It's about what the first
 // thing to unlock there costs, so there's something new to get right away.
 // A task that counts something new also needs a line in hbHubFarmSkipTask() (skip.php), which does it for a player an admin moves forward.
 // The chapters, tasks and prices are first picks: a sim that plays through it is in docs/plans/farming-game-execution.md.
 const HBHUB_FARM_CHAPTERS = [
     ['name' => 'A patch of dirt', 'text' => 'A small patch, a bag of wheat and your own two hands. See what grows here.', 'reward' => 100, 'tasks' => [
-        ['text' => 'Harvest wheat', 'what' => 'picked', 'id' => 'wheat', 'count' => 10],
-        ['text' => 'Harvest radishes', 'what' => 'picked', 'id' => 'radish', 'count' => 10],
-        ['text' => 'Buy More Land in the Shop', 'what' => 'bought', 'id' => 'land', 'count' => 1],
+        ['text' => 'Harvest wheat', 'what' => 'picked', 'id' => 'wheat', 'count' => 10,
+            'help' => 'Wheat is the easy one. Till a tile, plant the wheat, water it, and harvest it when it sparkles. The seeds are free in the Shop.'],
+        ['text' => 'Harvest radishes', 'what' => 'picked', 'id' => 'radish', 'count' => 10,
+            'help' => 'Unlock radishes under Progress, and then the Shop has the seeds. You plant and water them just like the wheat.'],
+        ['text' => 'Buy More Land in the Shop', 'what' => 'bought', 'id' => 'land', 'count' => 1,
+            'help' => 'It\'s in the Shop, under Farm, and the first piece costs 100 coins. Sell everything you have, and you\'re nearly there.'],
     ]],
     ['name' => 'Running water', 'text' => 'Dry soil slows everything down. It is time the water came by itself.', 'reward' => 300, 'tasks' => [
-        ['text' => 'Buy a Sprinkler', 'what' => 'bought', 'id' => 'sprinkler', 'count' => 1],
-        ['text' => 'Harvest carrots', 'what' => 'picked', 'id' => 'carrot', 'count' => 25],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 2],
+        ['text' => 'Buy a Sprinkler', 'what' => 'bought', 'id' => 'sprinkler', 'count' => 1,
+            'help' => 'Unlock the Sprinkler under Progress first. Then buy one in the Shop, and choose it under Build to put it down.'],
+        ['text' => 'Harvest carrots', 'what' => 'picked', 'id' => 'carrot', 'count' => 25,
+            'help' => 'Carrots come after radishes under Progress. They take a while, so plant a lot of them at once and keep the soil wet.'],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 2,
+            'help' => 'Another piece of land from the Shop. It costs more than the last one. It always does.'],
     ]],
     ['name' => 'Full hands', 'text' => 'The patch is a field now. Better tools let one android keep up with it.', 'reward' => 1000, 'tasks' => [
-        ['text' => 'Harvest potatoes', 'what' => 'picked', 'id' => 'potato', 'count' => 60],
-        ['text' => 'Catch golden crops', 'what' => 'caught', 'count' => 2],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 4],
+        ['text' => 'Harvest potatoes', 'what' => 'picked', 'id' => 'potato', 'count' => 60,
+            'help' => 'Unlock potatoes under Progress. Each tile gives a few of them, so sell now and then, or the silo is full before you know it.'],
+        ['text' => 'Catch golden crops', 'what' => 'caught', 'count' => 2,
+            'help' => 'You can\'t plant a golden one. Keep some ripe crops standing, and sooner or later one of them starts to shine. Then you run.'],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 4,
+            'help' => 'Four pieces in all. Potatoes pay for land better than carrots do, so plant those.'],
     ]],
     ['name' => 'Help from above', 'text' => 'Two hands are not enough any more. The first drones are ready to fly, and the factories have heard of you.', 'reward' => 3000, 'tasks' => [
-        ['text' => 'Buy a drone', 'what' => 'drones', 'count' => 1],
-        ['text' => 'Let your drones do jobs', 'what' => 'jobs', 'count' => 100],
-        ['text' => 'Harvest corn', 'what' => 'picked', 'id' => 'corn', 'count' => 50],
-        ['text' => 'Finish a contract', 'what' => 'contracts', 'count' => 1],
+        ['text' => 'Buy a drone', 'what' => 'drones', 'count' => 1,
+            'help' => 'Unlock the Farm Drone under Progress, and buy it in the Shop, under Drones. After that it finds its own work.'],
+        ['text' => 'Let your drones do jobs', 'what' => 'jobs', 'count' => 100,
+            'help' => 'Just keep them busy. A drone needs seeds in the barn and room in the silo, and then it goes on by itself.'],
+        ['text' => 'Harvest corn', 'what' => 'picked', 'id' => 'corn', 'count' => 50,
+            'help' => 'Unlock corn under Progress and fill the field with it. What the drone harvests counts too, so let it help.'],
+        ['text' => 'Finish a contract', 'what' => 'contracts', 'count' => 1,
+            'help' => 'You need the Truck from Progress. Then open Contracts, take an order for something you can grow, and deliver it in time.'],
     ]],
     ['name' => 'Machines', 'text' => 'A drone for every job, and someone to sell what they bring in.', 'reward' => 8000, 'tasks' => [
-        ['text' => 'Buy drones', 'what' => 'drones', 'count' => 4],
-        ['text' => 'Harvest tomatoes', 'what' => 'picked', 'id' => 'tomato', 'count' => 150],
-        ['text' => 'Let the Auto Trader sell crops', 'what' => 'traded', 'count' => 100],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 6],
+        ['text' => 'Buy drones', 'what' => 'drones', 'count' => 4,
+            'help' => 'Four of them in all, and any kind will do. The special ones are unlocked under Progress, one after the other.'],
+        ['text' => 'Harvest tomatoes', 'what' => 'picked', 'id' => 'tomato', 'count' => 150,
+            'help' => 'Tomatoes grow back five times from one seed. Plant them once, water them well, and keep picking.'],
+        ['text' => 'Let the Auto Trader sell crops', 'what' => 'traded', 'count' => 100,
+            'help' => 'Unlock the Auto Trader under Progress. Then open the Silo and choose how good a price has to be before it sells.'],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 6,
+            'help' => 'Six pieces in all. Let the drones work, and put the money in the ground. That\'s what my father did, and he was wrong about everything else.'],
     ]],
     ['name' => 'Better by design', 'text' => 'Why settle for the crops you have? In the DNA Lab you make your own, for better or worse.', 'reward' => 20000, 'tasks' => [
-        ['text' => 'Research gene levels', 'what' => 'research', 'count' => 3],
-        ['text' => 'Make a strain in the DNA Lab', 'what' => 'strains', 'count' => 1],
-        ['text' => 'Harvest peanuts', 'what' => 'picked', 'id' => 'peanut', 'count' => 300],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 10],
+        ['text' => 'Research gene levels', 'what' => 'research', 'count' => 3,
+            'help' => 'Open the DNA Lab and find Research. Each level costs coins and crops, and then it takes a few minutes. Start one before you go and water.'],
+        ['text' => 'Make a strain in the DNA Lab', 'what' => 'strains', 'count' => 1,
+            'help' => 'In the DNA Lab, choose a crop and give it a gene you\'ve researched. Start small: the more you give it, the more of the seeds fail.'],
+        ['text' => 'Harvest peanuts', 'what' => 'picked', 'id' => 'peanut', 'count' => 300,
+            'help' => 'Peanuts are a gamble. Some tiles give one, some give nine. Plant a whole field, and it evens out.'],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 10,
+            'help' => 'Ten pieces in all. The more you have, the more it earns, and the faster the next one comes.'],
     ]],
     ['name' => 'Out of hand', 'text' => 'The neighbours are looking over the fence. Soon it may be your fence.', 'reward' => 100000, 'tasks' => [
-        ['text' => 'Harvest pumpkins', 'what' => 'picked', 'id' => 'pumpkin', 'count' => 500],
-        ['text' => 'Buy one of the other farms', 'what' => 'farms', 'count' => 1],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 14],
+        ['text' => 'Harvest pumpkins', 'what' => 'picked', 'id' => 'pumpkin', 'count' => 500,
+            'help' => 'Plant pumpkins on nine tiles in a square, three by three. They grow together into one giant, and that gives twice as many.'],
+        ['text' => 'Buy one of the other farms', 'what' => 'farms', 'count' => 1,
+            'help' => 'Unlock Other farms under Progress, and save up. The first one is the cheapest. Good contracts bring in the money fastest.'],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 14,
+            'help' => 'Fourteen pieces in all. I never had that much myself, so you\'ll have to work out the rest.'],
     ]],
     ['name' => 'Something\'s cooking', 'plant' => 'onion', 'text' => 'All day the factories turn your crops into something better, and keep the difference. You have a mill to build, and a kitchen to try.', 'reward' => 250000, 'tasks' => [
-        ['text' => 'Make flour', 'what' => 'made', 'id' => 'flour', 'count' => 400],
-        ['text' => 'Cook dishes', 'what' => 'dishes', 'count' => 400],
-        ['text' => 'Finish a contract for goods', 'what' => 'goodsContracts', 'count' => 1],
-        ['text' => 'Bake pumpkin pies', 'what' => 'made', 'id' => 'pie', 'count' => 150],
+        ['text' => 'Make flour', 'what' => 'made', 'id' => 'flour', 'count' => 400,
+            'help' => 'Build the Mill, open Goods and put wheat in its queue. It grinds by itself, also while you\'re away.'],
+        ['text' => 'Cook dishes', 'what' => 'dishes', 'count' => 400,
+            'help' => 'You need the Kitchen for that. Bread is the easiest: flour from the Mill, and cornmeal. Keep the queue full.'],
+        ['text' => 'Finish a contract for goods', 'what' => 'goodsContracts', 'count' => 1,
+            'help' => 'Some of the contracts ask for goods and not crops. They pay well. Look for one with something you make already.'],
+        ['text' => 'Bake pumpkin pies', 'what' => 'made', 'id' => 'pie', 'count' => 150,
+            'help' => 'The recipe is under Progress, after the soup. It takes as many pumpkins as flour, so keep the Mill going.'],
     ]],
     ['name' => 'It got out', 'plant' => 'vine', 'text' => 'You made it, you named it, and now it is not where you left it. Something is growing at the edge of the farm.', 'reward' => 500000, 'tasks' => [
-        ['text' => 'Pull out the strange sprout', 'what' => 'sprout', 'count' => 1],
-        ['text' => 'Clear vines', 'what' => 'vines', 'count' => 400],
-        ['text' => 'Pull out roots', 'what' => 'roots', 'count' => 17],
-        ['text' => 'Bring down the heart', 'what' => 'heart', 'count' => 1],
+        ['text' => 'Pull out the strange sprout', 'what' => 'sprout', 'count' => 1,
+            'help' => 'Cut the vines that grow right out of it first. Then hit the sprout itself, whenever it opens.'],
+        ['text' => 'Clear vines', 'what' => 'vines', 'count' => 400,
+            'help' => 'Cut close to the root. When you get through a thick stem, everything that grew from it dries up. I\'ve stood and watched, it\'s lovely.'],
+        ['text' => 'Pull out roots', 'what' => 'roots', 'count' => 17,
+            'help' => 'They come in waves, so there\'s time to breathe in between. Cut the vines around a root, and hit it when it opens. The Show me button finds the next one.'],
+        ['text' => 'Bring down the heart', 'what' => 'heart', 'count' => 1,
+            'help' => 'It comes when the last root is out. Pull out the roots it calls for, and hit it when it opens. Weedkiller works on it too.'],
     ]],
     ['name' => 'Under glass', 'plant' => 'strawberry', 'text' => 'Since the night the heart fell, there has been a light on at the farm next door. It comes from a house made of glass, and it is summer in there all night long. So that is what all the writing was for. You can build one too.', 'teaser' => 'It is always summer in a house made of glass. Soon you can build one too.', 'reward' => 1000000, 'tasks' => [
-        ['text' => 'Build a greenhouse', 'what' => 'bought', 'id' => 'greenhouse', 'count' => 1],
-        ['text' => 'Harvest strawberries', 'what' => 'picked', 'id' => 'strawberry', 'count' => 400],
-        ['text' => 'Make power (kWh)', 'what' => 'power', 'count' => 40],
-        ['text' => 'Harvest vanilla', 'what' => 'picked', 'id' => 'vanilla', 'count' => 150],
+        ['text' => 'Build a greenhouse', 'what' => 'bought', 'id' => 'greenhouse', 'count' => 1,
+            'help' => 'Unlock the Greenhouse under Progress. It takes four by four tiles, and you choose it under Build. If it stands wrong, you can move it.'],
+        ['text' => 'Harvest strawberries', 'what' => 'picked', 'id' => 'strawberry', 'count' => 400,
+            'help' => 'They only grow under glass, and only with power. One seed gives seven harvests, so it\'s worth the wait.'],
+        ['text' => 'Make power (kWh)', 'what' => 'power', 'count' => 40,
+            'help' => 'Solar panels by day, a wind turbine day and night. Put them outside, and look under Power to see what they make.'],
+        ['text' => 'Harvest vanilla', 'what' => 'picked', 'id' => 'vanilla', 'count' => 150,
+            'help' => 'The slowest and the dearest there is. Plant it under glass, make sure the lamps have power all night, and don\'t stand and stare at it.'],
     ]],
 ];
 const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn't say which one the player has been told about (chapterSeen)
+
+// The story: Henning, who owns the farm the android was bought to run. He comes walking to the android and tells the player something, a
+// line at a time in a box with his face (see "Henning" in farm.js), and teaches someone new how to play. He's old, dry and kind, and he can't
+// work any more because of his back. Each talk is id => chapter: the one it belongs to, as he only says what's about the chapter the player is in.
+// when: he waits with it until that is reached, counted as a chapter's tasks are (hbHubFarmTaskCount()), or for the first chapters by STORY_COUNTS
+// in farm.js, which has a few more. A chapter's first talk has none and comes right away. unless: too late to say it by then, in the same way. stays: he
+// stands by the field after it, and doesn't go home. isLesson: from the first minutes of a new game. lines: [his face (FACES in farmScene.js), what he says],
+// where {strain} is the player's newest strain. A finished talk is in the save (told), so a new talk can go anywhere in here, but an id is never used again.
+// hello is for a new game, and late for someone who has played for a while without meeting him. The lab notes (HBHUB_FARM_VINE_NOTES) are written by him.
+const HBHUB_FARM_OWNER = ['name' => 'Henning', 'title' => 'Owns the farm'];
+const HBHUB_FARM_STORY = [
+    'hello' => ['chapter' => 1, 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['happy', 'There you are! Unit 01, right? It said so on the box you came in.'],
+        ['happy', 'I\'m Henning, and this is my farm. What\'s left of it, anyway: nine tiles and a barn.'],
+        ['sad', 'I ran it for 41 years. Then my back gave up, and I sold the land off, one field at a time.'],
+        ['happy', 'So here\'s the deal. You do the work, and I stand here and talk. I\'ve been looking forward to it.'],
+        ['happy', 'We start with the soil. See the arrow? Tap the tile under it to till it. You walk with W, A, S and D or the arrow keys.'],
+    ]],
+    'late' => ['chapter' => 1, 'lines' => [
+        ['surprised', 'Unit 01! So that\'s what you look like up close.'],
+        ['happy', 'I\'m Henning. I own this farm. I\'ve been in bed with my back, and I\'ve watched you from the window the whole time.'],
+        ['proud', 'You\'ve done more with it than I did in 41 years. I\'m trying not to take it personally.'],
+        ['happy', 'I\'m up again now, so I\'ll come by and tell you things. If you get stuck, open Progress and press Ask Henning.'],
+    ]],
+    'tilled' => ['chapter' => 1, 'when' => ['what' => 'tilled', 'count' => 1], 'unless' => ['what' => 'planted', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['proud', 'Look at that. Straighter than I ever made them.'],
+        ['happy', 'Now it needs a seed. Get some wheat in the Shop: it\'s free. Don\'t ask me how they make money. Then tap the soil to plant it.'],
+    ]],
+    'planted' => ['chapter' => 1, 'when' => ['what' => 'planted', 'count' => 1], 'unless' => ['what' => 'watered', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['happy', 'And then a drink. In wet soil it grows twice as fast. Take the watering can, or use the right mouse button.'],
+    ]],
+    'ripe' => ['chapter' => 1, 'when' => ['what' => 'ripe', 'count' => 1], 'unless' => ['what' => 'harvested', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['surprised', 'It sparkles! That means it\'s ripe. Go on, tap it with the Omni-tool. The first one is yours.'],
+    ]],
+    'harvested' => ['chapter' => 1, 'when' => ['what' => 'harvested', 'count' => 1], 'unless' => ['what' => 'sold', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['proud', 'Your first harvest! I\'d clap, but my shoulder won\'t have it.'],
+        ['happy', 'It\'s in the silo now. Press Sell all at the top when you want coins for it.'],
+    ]],
+    'sold' => ['chapter' => 1, 'when' => ['what' => 'sold', 'count' => 1], 'unless' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['happy', 'Money! It\'s been a while since any of that came in and not out.'],
+        ['happy', 'Everything new is under Progress. Save up for the radishes: they sell for a lot more than wheat.'],
+    ]],
+    'radish' => ['chapter' => 1, 'when' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'isLesson' => true, 'lines' => [
+        ['happy', 'Radishes. My grandmother ate them on rye bread, with far too much salt. The seeds are in the Shop now.'],
+        ['happy', 'The goal at the top right says what comes next. Ten of each, and then a bit more land.'],
+        ['happy', 'I\'ll go in and sit down. If you get stuck, open Progress and press Ask Henning. I\'m not doing anything else.'],
+    ]],
+    'land' => ['chapter' => 1, 'when' => ['what' => 'bought', 'id' => 'land', 'count' => 1], 'lines' => [
+        ['surprised', 'You bought some of it back? I sold that corner in 2009. To a man with a very small dog.'],
+        ['proud', 'Hello again, corner.'],
+    ]],
+
+    'water' => ['chapter' => 2, 'lines' => [
+        ['happy', 'You\'re still here! The last machine I bought drove straight into the lake.'],
+        ['sad', 'I carried water across this farm for 41 years. That\'s where my back went.'],
+        ['happy', 'So do it the clever way. Unlock the Sprinkler under Progress, buy one, and put it in the middle of your crops.'],
+    ]],
+    'sprinkler' => ['chapter' => 2, 'when' => ['what' => 'bought', 'id' => 'sprinkler', 'count' => 1], 'lines' => [
+        ['happy', 'There it is. It keeps the eight tiles around it wet, all day and all night, and it never complains about its back.'],
+    ]],
+
+    'hands' => ['chapter' => 3, 'lines' => [
+        ['happy', 'The neighbours asked who I\'ve hired. I said it was family.'],
+        ['happy', 'There are better tools under Progress now, for planting and for reaching further. Take the ones you\'d use the most.'],
+        ['worried', 'Keep an eye on the silo too. A full one stops everything. And if you see something shine out there, run.'],
+    ]],
+    'golden' => ['chapter' => 3, 'when' => ['what' => 'caught', 'count' => 1], 'lines' => [
+        ['surprised', 'You caught one! A golden crop!'],
+        ['happy', 'My grandmother told me about them. I was 62 before I believed her.'],
+        ['proud', 'It only stays for a moment. So when it\'s there, drop what you\'re holding.'],
+    ]],
+
+    'sky' => ['chapter' => 4, 'lines' => [
+        ['happy', 'There was a catalogue in the mail. Farm machines that fly. I laughed, and then I read it twice.'],
+        ['happy', 'Unlock the Farm Drone under Progress and buy one. It does whatever a tile needs, if there are seeds in the barn.'],
+        ['happy', 'And the factories have started to call. Get the Truck, and open Contracts. They pay part of it before you\'ve done anything.'],
+    ]],
+    'drone' => ['chapter' => 4, 'when' => ['what' => 'drones', 'count' => 1], 'lines' => [
+        ['surprised', 'It looked at me. Did you see that? It looked right at me.'],
+        ['happy', 'Don\'t give them names, Unit 01. You only get attached. That one is called Kirsten.'],
+    ]],
+    'contract' => ['chapter' => 4, 'when' => ['what' => 'contracts', 'count' => 1], 'lines' => [
+        ['proud', 'The man from the factory said thank you. On the phone. To me.'],
+        ['happy', 'In 41 years, nobody from a factory has ever said thank you.'],
+    ]],
+
+    'machines' => ['chapter' => 5, 'lines' => [
+        ['happy', 'There\'s a drone for everything now. One that plants, one that weeds, one that only waters. I used to be all of them.'],
+        ['happy', 'Get the kind you miss the most first. And look at the Auto Trader: it sells while you work.'],
+        ['worried', 'They all have to charge. If they stand in line by the barn, buy another station.'],
+    ]],
+    'traded' => ['chapter' => 5, 'when' => ['what' => 'traded', 'count' => 1], 'lines' => [
+        ['surprised', 'It sold something. All by itself, and for a better price than I ever got.'],
+        ['sad', 'I\'m a little hurt, to be honest.'],
+    ]],
+
+    'lab' => ['chapter' => 6, 'lines' => [
+        ['happy', 'I met a man who sells laboratories. Whole ones. I told him my android would call him back.'],
+        ['happy', 'It\'s under Progress. In there you research a gene first, and then you put it in a crop. You decide what it grows into.'],
+        ['worried', 'My father would have called it cheating. But he also said the tractor was a fad.'],
+        ['worried', 'Just take it slowly. The more you change a seed, the more can go wrong with it.'],
+    ]],
+    'strain' => ['chapter' => 6, 'when' => ['what' => 'strains', 'count' => 1], 'lines' => [
+        ['surprised', '{strain}. That has never been on this earth before, and now it lies in a tray behind my fence.'],
+        ['worried', 'I\'ll go in and count the seeds in the evenings. Just to be sure. It gives me something to do.'],
+    ]],
+
+    'fence' => ['chapter' => 7, 'lines' => [
+        ['sad', 'See the farms over there? Some of that land was mine. I sold it to people who said I\'d be glad to be rid of it.'],
+        ['happy', 'Now they stand at the fence and look at you. I pretend I don\'t see them. It\'s the best part of my day.'],
+        ['happy', 'Grow pumpkins, big ones. And when you can afford it, buy one of those farms. Just one.'],
+    ]],
+    'bought' => ['chapter' => 7, 'when' => ['what' => 'farms', 'count' => 1], 'lines' => [
+        ['sad', 'You really did it. Give me a moment.'],
+        ['sad', 'I signed the papers on a Tuesday. It rained, and nobody said anything on the way home.'],
+        ['proud', 'Thank you, Unit 01.'],
+    ]],
+
+    'kitchen' => ['chapter' => 8, 'lines' => [
+        ['sad', 'There used to be a kitchen here. It was Inger\'s. My wife. People drove a long way for her pumpkin pie.'],
+        ['happy', 'I haven\'t baked since. But I still have the recipe, and now I have you.'],
+        ['happy', 'Build the Mill first, as everything starts with flour. Then the Press, and then the Kitchen.'],
+    ]],
+    'pie' => ['chapter' => 8, 'when' => ['what' => 'made', 'id' => 'pie', 'count' => 1], 'lines' => [
+        ['surprised', 'Is that the pie? Let me taste it.'],
+        ['sad', '...'],
+        ['proud', 'It\'s hers. It\'s exactly hers. Make some more, Unit 01. Make a lot more.'],
+    ]],
+
+    'gone' => ['chapter' => 9, 'unless' => ['what' => 'sprout', 'count' => 1], 'lines' => [
+        ['worried', 'Unit 01, we have to talk. I count the seeds in the lab every evening. There were 40.'],
+        ['worried', 'Last night the tray was empty, and the window was open. I should have said something when there were 39.'],
+        ['worried', 'Something moved in the grass this morning. Stay close to the edge of the field, and keep your tools ready.'],
+    ]],
+    'notes' => ['chapter' => 9, 'when' => ['what' => 'sprout', 'count' => 1], 'lines' => [
+        ['worried', 'You found one of my lab notes. Yes, they\'re mine. I write everything down when I can\'t sleep.'],
+        ['sad', 'I didn\'t want to worry you. I was worried enough for both of us.'],
+        ['worried', 'There are more roots under there. If you find more of my notes, read them. They\'re in the DNA Lab.'],
+    ]],
+    'floor' => ['chapter' => 9, 'when' => ['what' => 'roots', 'count' => 9], 'lines' => [
+        ['worried', 'It\'s under my bedroom floor now. I\'ve moved the bed. Twice.'],
+        ['worried', 'And somebody has been at the fence again. No, not me. I don\'t have feet like that.'],
+        ['happy', 'But you\'re winning. I can tell, because I slept for two hours.'],
+    ]],
+    'fallen' => ['chapter' => 9, 'when' => ['what' => 'heart', 'count' => 1], 'lines' => [
+        ['surprised', 'Is it over? Is it really over?'],
+        ['happy', 'So it was Unit 02 at the fence. All those nights, out there with a notebook.'],
+        ['sad', '212 pages, and all of it about how you take care of this place. I\'ve never been able to say it that well myself.'],
+        ['proud', 'So I\'ll just say that I agree with it.'],
+    ]],
+
+    'light' => ['chapter' => 10, 'lines' => [
+        ['surprised', 'Have you seen it? Next door? There\'s a light on all night. It\'s summer in there!'],
+        ['happy', 'Your friend with the notebook has built a house of glass. I\'m too old to be jealous. You\'re not.'],
+        ['happy', 'So build one too. It takes power, so get some solar panels or a wind turbine to go with it.'],
+    ]],
+    'strawberry' => ['chapter' => 10, 'when' => ['what' => 'picked', 'id' => 'strawberry', 'count' => 1], 'lines' => [
+        ['happy', 'Strawberries, whatever the weather. Inger always said they should last all year.'],
+        ['proud', 'I ate four on the way over here. Take it out of my pay.'],
+    ]],
+    'keys' => ['chapter' => 10, 'when' => ['what' => 'done', 'count' => 1], 'lines' => [
+        ['happy', 'Stop for a moment, Unit 01. The vanilla can wait.'],
+        ['happy', 'When you came, there were nine tiles and a barn. Look at it now.'],
+        ['sad', 'I\'ve had the key to that barn in my pocket for 41 years. Here. It\'s yours.'],
+        ['proud', 'The rest of it too. I\'ve been to the lawyer, and where it says "owner", it says Unit 01.'],
+        ['happy', 'I\'ll still come by and talk, of course. Somebody has to.'],
+    ]],
+];
 
 // The tree under Progress: everything that's unlocked there, once the player is in its chapter and has what it needs.
 // id => chapter: its number in HBHUB_FARM_CHAPTERS, from 1. needs: the ids that have to be unlocked first. cost: what
@@ -1238,6 +1443,8 @@ function hbHubFarmConfig(): array
         'residueSlow' => HBHUB_FARM_RESIDUE_SLOW,
         'shop' => HBHUB_FARM_SHOP,
         'chapters' => HBHUB_FARM_CHAPTERS,
+        'owner' => HBHUB_FARM_OWNER,
+        'story' => HBHUB_FARM_STORY,
         'tree' => HBHUB_FARM_TREE,
         'drones' => HBHUB_FARM_DRONES,
         'genes' => HBHUB_FARM_GENES,
@@ -6487,6 +6694,23 @@ function hbHubFarmMoveSeen(array &$state): ?string
 }
 
 /**
+ * ["told", id]: the owner has said that talk (HBHUB_FARM_STORY) to the end, so he doesn't say it again. What it takes for him to come is only
+ * checked in the browser, as it makes no difference to the game.
+ */
+function hbHubFarmMoveTold(array &$state, mixed $id): ?string
+{
+    $talk = is_string($id) ? HBHUB_FARM_STORY[$id] ?? null : null;
+    if ($talk === null || $talk['chapter'] > $state['chapter']) {
+        return 'noTalk';
+    }
+    if (in_array($id, $state['told'], true)) {
+        return 'nothingNew';
+    }
+    $state['told'][] = $id;
+    return null;
+}
+
+/**
  * ["a", number]: take that one of the offers. The upfront part is paid now, but only counts as earned once the contract is
  * done. What the silo has for it goes in right away, which can be all of it. The other offers are gone.
  */
@@ -6840,7 +7064,7 @@ function hbHubFarmNewState(int $seed, int $now): array
     $state = [
         'version' => HBHUB_FARM_VERSION, 'seed' => $seed, 'time' => $now,
         'coins' => 0, 'earned' => 0, 'rest' => 0, 'income' => ['n' => 0, 'now' => 0, 'before' => 0],
-        'chapter' => 1, 'chapterSeen' => 1, 'opened' => [], 'picked' => [],
+        'chapter' => 1, 'chapterSeen' => 1, 'told' => [], 'opened' => [], 'picked' => [],
         'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [], 'poor' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
@@ -6957,10 +7181,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'cut', 'fence', 'spray', 'help', 'glass', 'shift', 'lamps', 'rank', 'back'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'cut', 'fence', 'spray', 'help', 'glass', 'shift', 'lamps', 'rank', 'back'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'help', 'lamps', 'rank', 'back'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'back'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -7013,6 +7237,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'cancel' => hbHubFarmMoveCancel($state, $first),
         'reserve' => hbHubFarmMoveReserve($state, $first, $move[2] ?? null),
         'seen' => hbHubFarmMoveSeen($state),
+        'told' => hbHubFarmMoveTold($state, $first),
         'cut' => hbHubFarmMoveCut($state, $first),
         'fence' => hbHubFarmMoveFence($state, $first, $move[2] ?? null),
         'spray' => hbHubFarmMoveSpray($state, $first),
@@ -7151,6 +7376,20 @@ function hbHubFarmOldProgress(array $state): array
 }
 
 /**
+ * For a save from before the owner was there: the talks in the chapter the player is in that are about something they've done already, so
+ * he only tells them what the chapter is about when they meet, and not everything at once. The chapter's end is still to be told.
+ */
+function hbHubFarmOldTalks(array $state): array
+{
+    return array_keys(array_filter(HBHUB_FARM_STORY, static function (array $talk) use ($state): bool {
+        if ($talk['chapter'] !== $state['chapter'] || !isset($talk['when']) || $talk['when']['what'] === 'done') {
+            return false;
+        }
+        return isset($talk['isLesson']) ? $state['harvests'] > 0 : hbHubFarmTaskCount($state, $talk['when']) >= $talk['when']['count'];
+    }));
+}
+
+/**
  * A game as it came out of the database, with what a save from before an update doesn't have yet.
  */
 function hbHubFarmNormalize(array $saved): array
@@ -7194,6 +7433,9 @@ function hbHubFarmNormalize(array $saved): array
     }
     if (!isset($saved['chapterSeen'])) { // from before chapter 8: whoever had finished the ones there were is in it now, and is told so
         $state['chapterSeen'] = min($state['chapter'], HBHUB_FARM_CHAPTERS_BEFORE);
+    }
+    if (!isset($saved['told'])) {
+        $state['told'] = hbHubFarmOldTalks($state);
     }
     $state['goodsWant'] += $new['goodsWant']; // and goods and machines that are new
     $state['machines'] += $new['machines'];

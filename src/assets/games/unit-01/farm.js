@@ -24,7 +24,9 @@
 // The farm fills the page and the buttons are on top of it (data-farm-hud), so the camera looks at the part they leave open
 // (sizePicture()).
 //
-// What the player is told goes in three places: the line over the tools (data-farm-note) says what just happened, what's on
+// Henning, who owns the farm, comes by and talks in a box over the tools (data-farm-talk): the story, and how to play (see "Henning").
+//
+// What else the player is told goes in three places: the line over the tools (data-farm-note) says what just happened, what's on
 // a tile and what to do next (see "Tips"), the site's .toast at the top of the farm what's worth more than that (a golden crop, a
 // new crop or drone, a finished task, welcome back and what the drones did meanwhile), and the line on the picture (data-farm-status) only that the loading or saving has trouble.
 (() => {
@@ -103,14 +105,14 @@
     let message = { text: '', until: 0 };
 
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
-    // player's number in the key, so the next one on a school computer gets the tips too. seen: the tips that are done
+    // player's number in the key, so the next one on a school computer gets the tips too. story: whether Henning comes by. seen: the tips that are done
     // (see "Tips"). stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
-    const settings = { tips: true, bars: true, seen: [], stickers: null };
+    const settings = { tips: true, bars: true, story: true, seen: [], stickers: null };
     try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) ?? {};
-        for (const key of ['tips', 'bars']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
+        for (const key of ['tips', 'bars', 'story']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
         if (Array.isArray(saved.seen)) settings.seen = saved.seen;
         if (Array.isArray(saved.stickers)) settings.stickers = saved.stickers;
     } catch {
@@ -883,6 +885,14 @@
         const view = scene.isDrone() ? 'Drone view' : 'Android view';
         put('view', isPlanning ? 'Drone controller' : view);
     }
+
+    // While Henning talks, Enter is his Next button, unless another button has the focus. Before the keys below, where it uses the tool
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || !talk || talkBox.hidden || event.target.closest('button, a, input, select, textarea, summary') || document.querySelector('dialog[open]')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) nextLine();
+    }, true);
 
     // ----- Walking: WASD and the arrow keys, the way they point on the screen, or the stick on a touch screen. Enter and Space
     // use the tool on the tile the android stands on (and on the next ones while Space is held, with the Steady Grip), + and - zoom. The keys work right away on the page, and from every
@@ -4975,6 +4985,7 @@
             row.querySelector('.farm-bar-fill').style.width = `${count / task.count * 100}%`;
         });
         const button = find('chapter-next');
+        find('ask').hidden = !settings.story;
         find('chapter-go').hidden = !chapter;
         button.disabled = !isDone;
         put('chapter-left', chapter ? `${doneTasks} of ${chapter.tasks.length} tasks done` : '');
@@ -5301,6 +5312,161 @@
         findRoot();
     });
 
+    // ----- Henning, who owns the farm (CONFIG.owner, and what he says in CONFIG.story). He comes walking to the android when there's something
+    // to say in the chapter the player is in, says it a line at a time in the box over the tools, and goes home again. The game goes on meanwhile. Someone new
+    // has him by the field through the first lessons, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
+    // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. Under Progress the player can ask him about
+    // the task they're on, which has his answer (help). He can be turned off under Settings: what he would have said meanwhile isn't said later
+
+    const STORY = CONFIG.story;
+    const talkBox = find('talk');
+    const talkFace = find('talk-face');
+    const TYPE_MS = 24; // a letter
+    const COMES_MS = 9000; // the most the box waits for him to get there
+    const GOES_MS = 1200; // how long he stays after the last thing he said
+    const LOOKS_MS = 250; // how often there's a look at whether there's something to say
+    const FACE_MS = 70; // and how often his face is drawn while he talks
+
+    let talk = null; // what he's saying or on his way to say: {id: in STORY, or null for an answer, lines: [[mood, text], ...], n: the line, from: when he set off or the line began, isTyped, faceAt}
+    let quietAt = 0; // when the last one was over
+    let lookedForTalk = 0;
+
+    const hasTold = (id) => state.told.includes(id);
+
+    const STORY_COUNTS = { // what a talk can wait for besides what a chapter's task can (R.taskCount())
+        tilled: () => Number(state.sown > 0 || state.tiles.some((tile) => tile?.tilled)),
+        planted: () => state.sown,
+        watered: () => Number(settings.seen.includes('watered')),
+        ripe: () => Number(state.tiles.some((tile, i) => tile && R.isReady(state, i, clock()))),
+        harvested: () => state.harvests,
+        sold: () => Number(state.harvests > 0 && R.siloCount(state) === 0),
+        opened: ({ id }) => Number(R.isReached(state, id)),
+        done: () => Number(R.isChapterDone(state)),
+    };
+    const isReachedBy = (goal) => (STORY_COUNTS[goal.what] ? STORY_COUNTS[goal.what](goal) : R.taskCount(state, goal)) >= goal.count;
+
+    /** What there is to say now: its id in STORY, or null. The first time they meet it's hello, or late when they have played for a while. */
+    function nextTalk() {
+        const isOver = state.chapter > CHAPTERS.length;
+        if (settings.story && !isOver && !hasTold('hello') && !hasTold('late')) return state.chapter === 1 && state.harvests === 0 ? 'hello' : 'late';
+        return Object.keys(STORY).find((id) => {
+            const { chapter, when, unless } = STORY[id];
+            if (chapter !== state.chapter || id === 'hello' || id === 'late' || hasTold(id)) return false;
+            if (when?.what === 'heart' && settings.story && !settings.seen.includes(`vines${STORY_END}`)) return false; // the vines' own end comes first
+            return (!when || isReachedBy(when)) && !(unless && isReachedBy(unless));
+        }) ?? null;
+    }
+
+    /** Whether he stands by the field between two talks: in the first lessons, while there are tips to give. */
+    function isStaying() {
+        const last = STORY[state.told.at(-1)];
+        return Boolean(settings.story && settings.tips && last?.stays && last.chapter === state.chapter);
+    }
+
+    /** He comes over, and says those lines when he's there. */
+    function startTalk(id, lines) {
+        talk = { id, lines, n: -1, from: performance.now(), isTyped: false, faceAt: 0 };
+        scene.ownerComes(id === 'hello' || id === 'late');
+    }
+
+    const spoken = (text) => text.replaceAll('{strain}', state.strains.length ? seedName(state.strains.at(-1).id) : 'This one');
+
+    /** The next line, or the rest of this one when it's still being written. After the last one the talk is over. */
+    function nextLine() {
+        if (talk.n >= 0 && !talk.isTyped) {
+            typeTo(Infinity);
+            return;
+        }
+        if (talk.n === talk.lines.length - 1) {
+            endTalk();
+            return;
+        }
+        talk.n++;
+        Object.assign(talk, { from: performance.now(), isTyped: false, faceAt: 0 });
+        const isLast = talk.n === talk.lines.length - 1;
+        talkBox.hidden = false;
+        put('talk-said', spoken(talk.lines[talk.n][1])); // all of it at once for a screen reader
+        put('talk-next', isLast ? 'Got it' : 'Next');
+        find('talk-skip').hidden = isLast;
+        find('talk-count').hidden = talk.lines.length === 1;
+        put('talk-count', `${talk.n + 1} / ${talk.lines.length}`);
+        typeTo(hbHubEffects.reducedMotion.matches ? Infinity : 0);
+        drawFace(0);
+        renderNote();
+    }
+
+    /** Shows that many letters of the line. The rest is there too but can't be seen, so the box has its size from the start and no word jumps to the next line. */
+    function typeTo(count) {
+        const text = spoken(talk.lines[talk.n][1]);
+        talk.isTyped = count >= text.length;
+        put('talk-typed', text.slice(0, count));
+        put('talk-rest', text.slice(count));
+    }
+
+    /** What he said is over, or the player skipped the rest. */
+    function endTalk() {
+        const { id } = talk;
+        const hadFocus = talkBox.contains(document.activeElement);
+        talk = null;
+        quietAt = performance.now();
+        talkBox.hidden = true;
+        put('talk-said', '');
+        if (hadFocus) keys.focus({ preventScroll: true });
+        if (id && isPlaying) act('told', id);
+        renderNote();
+    }
+
+    function drawFace(time) {
+        const now = performance.now();
+        if (talk.faceAt && now - talk.faceAt < FACE_MS) return;
+        talk.faceAt = now;
+        const letter = talk.isTyped ? '' : find('talk-rest').textContent[0] ?? '';
+        hbHubFarmScene.ownerPicture(talkFace, {
+            mood: talk.lines[talk.n][0], isNight: !R.isDay(clock()), blinks: time > 0 && now % 3900 < 150,
+            mouth: /[a-z0-9]/i.test(letter) ? 0.35 + 0.65 * Math.abs(Math.sin(now / 70)) : 0,
+        });
+    }
+
+    /** Every frame: he starts on what there is to say, goes on with it, and goes home. Nothing starts while a popup is open or the drones are planned. */
+    function watchTalk(time) {
+        const now = performance.now();
+        if (talk && talk.n >= 0) {
+            if (!talk.isTyped) typeTo(Math.floor((now - talk.from) / TYPE_MS));
+            if (!hbHubEffects.reducedMotion.matches) drawFace(time);
+            return;
+        }
+        const isBusy = isPlanning || document.querySelector('dialog[open]') !== null;
+        if (talk) {
+            if (!isBusy && (scene.isOwnerHere() || now - talk.from > COMES_MS)) nextLine();
+            return;
+        }
+        if (now - lookedForTalk < LOOKS_MS) return;
+        lookedForTalk = now;
+        const id = nextTalk();
+        if (id && !settings.story) act('told', id);
+        else if (id && !isBusy) startTalk(id, STORY[id].lines);
+        else if (isStaying()) scene.ownerComes();
+        else if (now - quietAt > GOES_MS) scene.ownerLeaves();
+    }
+
+    /** The player asks him what to do: he explains the first task that isn't done. */
+    function askOwner() {
+        progressPopup.close();
+        if (talk) return; // he's on his way with something already
+        const chapter = CHAPTERS[state.chapter - 1];
+        const task = chapter?.tasks.find((one) => R.taskCount(state, one) < one.count);
+        const line = !chapter ? ['proud', 'You ask me? You own the place now. Buy more land, if you ask me. There can never be enough of it.']
+            : task ? ['happy', task.help]
+                : ['proud', 'You\'ve done all of it! Press Go on at the top, and we\'ll see what comes next.'];
+        startTalk(null, [line]);
+    }
+
+    find('talk-next').addEventListener('click', nextLine);
+    find('talk-skip').addEventListener('click', endTalk);
+    find('talk-text').addEventListener('click', () => { if (!talk.isTyped) nextLine(); });
+    find('ask').addEventListener('click', askOwner);
+    hbHubFarmScene.ownerPicture(find('ask-face'));
+
     // ----- Tips, on the line over the tools when nothing else is said there. Someone new is taken through the game one step at
     // a time until their first sprinkler is in the ground, with an arrow over the tile to tap or a ring around the button to
     // press (data-farm-hint). After that, each tool and each upgrade has a tip the first time, which stays until
@@ -5529,7 +5695,13 @@
     function renderNote() {
         step = isPlanning ? { text: planHint() } : nextStep();
         if ((step.tile ?? -1) !== -1 && !step.anywhere && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
-        put('note', message.until > clock() ? message.text : step.text);
+        const isSaid = message.until > clock();
+        const isTalking = talk !== null && (!talkBox.hidden || Boolean(STORY[talk.id]?.isLesson)); // or he's on his way to say it
+        put('note', isSaid ? message.text : isTalking ? '' : step.text); // he says it himself
+        const isHis = !isSaid && !isTalking && step.text !== '' && isStaying() && scene.isOwnerHere();
+        const face = find('note-face');
+        if (isHis && face.hidden) hbHubFarmScene.ownerPicture(face);
+        face.hidden = !isHis;
         let { press } = step;
         if (seedRow.hidden && press?.startsWith('seed-')) press = 'hand'; // the row has to be opened first
         if (buildRow.hidden && press?.startsWith('build-')) press = 'build';
@@ -5690,6 +5862,7 @@
             settings[name] = box.checked;
             if (name === 'tips' && box.checked) settings.seen = settings.seen.filter((what) => what.startsWith('vines')); // turned on again: all of them, from the start. The story isn't told twice
             saveSettings();
+            if (name === 'story' && !box.checked && talk) endTalk();
             if (isPlaying) render();
         });
     }
@@ -5910,6 +6083,7 @@
         watchMachines();
         watchPurges();
         watchVines();
+        watchTalk(time);
         watchNotes();
         watchPower();
         const still = hbHubEffects.reducedMotion.matches;
@@ -5937,7 +6111,7 @@
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
             canvas.classList.toggle('is-on-building', Boolean(mouse) && hover === -1 && !isPlanning && scene.buildingAt(state, ...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
-            scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, covered: document.querySelector('dialog[open]') !== null });
+            scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, covered: document.querySelector('dialog[open]') !== null, talks: talk !== null && !talkBox.hidden });
         }
         if (time - rendered > RENDER_MS) {
             rendered = time;

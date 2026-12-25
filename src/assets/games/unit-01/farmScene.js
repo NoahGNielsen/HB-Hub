@@ -2,7 +2,7 @@
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
-//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, covered}
+//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, covered, talks}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
 //     (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to it and to a
@@ -17,6 +17,7 @@
 //     bars: whether growing crops have their bar
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
+//     talks: Henning is saying something, so there's a small bubble over him
 //     covered: a popup is over the farm, so the truck for a new contract waits with driving in until it can be seen
 //   resize(open)                   the canvas has another size on the page. open: {left, top, width, height}, the part of it (CSS
 //                                  pixels) with no buttons over it. The camera's middle is the middle of that, not of the canvas
@@ -45,7 +46,10 @@
 //   takeContract(contract)         the player just took that one: its trucks can then be filled even when the silo had all of it,
 //                                  so that it's over before it's drawn
 //   isFalling()                    whether the heart of the vines is still about falling
-//   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup)
+//   ownerComes(), ownerLeaves()    Henning, who owns the farm, comes walking to the android from outside the picture, or goes home again (see "Henning").
+//                                  While he's there he comes along when the android walks away from him
+//   isOwnerHere(), isOwnerAround() whether he stands by the android, and whether he's on the farm at all
+//   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, and ownerPicture(canvas, face) Henning's face, for his talks)
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop), vine (in the colours of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherOf(), see "Weather" in farmRules.js): rain falling, the sun's glow
@@ -105,6 +109,8 @@
         bar: 'rgba(0, 0, 0, 0.45)', barFill: '#c8f08f', outline: 'rgba(255, 255, 255, 0.9)', area: 'rgba(143, 211, 255, 0.35)',
         reach: 'rgba(255, 255, 255, 0.24)', tooFar: 'rgba(255, 255, 255, 0.5)',
         watcher: '#111a24', watcherEdge: '#2b3b4c', paper: '#dfe6ee', footprint: 'rgba(52, 38, 20, 0.5)', // see "Someone at the fence"
+        skin: '#eab691', skinDark: '#cf9069', cheek: '#e2906f', hair: '#e9e5dc', hairDark: '#c3bdb0', mouth: '#6e2f2a', // Henning, and then his clothes
+        denim: '#3f6594', denimDark: '#2d4a70', denimLight: '#5b82b3', check: '#8f2f23', flatCap: '#77705a', flatCapDark: '#565040', welly: '#3c5a3f', wellyDark: '#2a412d',
         arrow: '#f0701f', arrowEdge: '#ffffff', shadow: 'rgba(0, 0, 0, 0.22)', frame: 'rgba(255, 255, 255, 0.55)',
         text: '#ffffff', textEdge: 'rgba(0, 0, 0, 0.7)',
         weed: '#3d6b26', weedLight: '#5b8f2f', weedFlower: '#f2c94c',
@@ -169,6 +175,9 @@
     // Who watches from outside the fence during the vines (see "Someone at the fence"): how far out, which part of the night's pieces of `piece` ms, in percent,
     // and for how long of one, how near the android can come before it's gone, in tiles, and how far away it has to be when it comes, and how fast it fades
     const WATCHER = { out: -1.32, piece: 240000, often: 45, stays: 130000, shy: 4.2, far: 5.2, fadeMs: 1400, goneMs: 260 };
+    // Henning (see "Henning"): world pixels a ms when he walks and when he hurries after the android, how many tiles away it can go before he comes
+    // along, how close to the field's edge it has to be for him to stand beside the field and not in it, and how far he walks at most, in world pixels
+    const OWNER = { walk: 0.15, hurry: 0.32, far: 4.4, beside: 3.4, away: 900, close: 210, behind: 300, fade: 90 };
     const VINE_SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // the tiles a vine can go on to: [columns, rows]
     const VINE_CREEP_MS = 1500; // a new vine is this long about reaching its tile
     const VINE_GONE_MS = 1100; // and a cut one about drying up
@@ -2340,10 +2349,214 @@
         androidPainter(ctx)({ now: 0, step: 0, bob: 0, held: null, swing: 0, lit: true, still: true, isLeft: false, away: false, ...pose });
     }
 
+    // ----- Henning, who owns the farm: an old man in a flat cap, a checked shirt, dungarees and wellingtons, with a stick for his back
+
+    /**
+     * Draws him on that canvas, with his feet at 0, 0: draw({away, step, bob, blinks, lantern}). It looks to the right, and the caller mirrors it.
+     * away: his back is to the camera. step, bob: as the android's. blinks: his eyes are shut. lantern: he carries one, in the dark.
+     */
+    function ownerPainter(ctx) {
+        const p = pen(ctx);
+
+        function legs(step) {
+            for (const [x, way] of [[-5, -1], [5, 1]]) {
+                const [aside, up] = [x + way * step * 0.7, Math.max(0, -way * step)];
+                p.line(COLOURS.denimDark, 8.4, [x, -24], [aside, -12 - up]);
+                p.box(COLOURS.welly, aside - 4.6, -13 - up, 9.2, 13, 2.4);
+                p.box(COLOURS.wellyDark, aside - 4.6, -2.8 - up, 9.2, 2.8, 1.2);
+                p.box(COLOURS.wellyDark, aside - 4.9, -13.4 - up, 9.8, 2, 1);
+            }
+        }
+
+        /** A sleeve from the shoulder to the hand, and the hand. */
+        function arm([fromX, fromY], [byX, byY], [toX, toY], colour = COLOURS.barn) {
+            p.bend(colour, 6.4, [fromX, fromY], [byX, byY], [toX, toY]);
+            p.blob(toX, toY, 3.3, 3.3, COLOURS.skin);
+        }
+
+        /** His shirt with its checks, wider at the bottom, as he has a belly. */
+        function shirt() {
+            p.shape(COLOURS.barn, [-9.5, -47], [9.5, -47], [13, -39], [13.4, -28], [-12.4, -28], [-12, -39]);
+            for (const x of [-7.4, -1.6, 4.2, 10]) p.line(COLOURS.check, 1.1, [x, -46], [x * 1.12, -29]);
+            for (const y of [-43, -38]) p.line(COLOURS.check, 1.1, [-10.6, y], [11.6, y]);
+        }
+
+        function stick(x) {
+            p.line(COLOURS.woodDark, 2.6, [x, -25], [x + 1.6, 0]);
+            p.bend(COLOURS.woodDark, 2.6, [x, -25], [x - 0.6, -30.4], [x - 5, -28.4]);
+        }
+
+        function lamp(x, y) {
+            p.bend(COLOURS.metalDark, 1.2, [x - 3, y + 4], [x, y - 3], [x + 3, y + 4]);
+            p.box(COLOURS.metalDark, x - 4, y + 3.4, 8, 2.2, 1);
+            p.box(COLOURS.golden, x - 3.2, y + 5.6, 6.4, 7, 1);
+            p.box(COLOURS.sparkle, x - 1.4, y + 7, 2.8, 4.4, 1.4);
+            p.box(COLOURS.metalDark, x - 4, y + 12.4, 8, 2.2, 1);
+        }
+
+        function front({ step, blinks, lantern }) {
+            legs(step);
+            arm([-10, -43], [-15, -34], [-12.6 - step * 0.4, -26]);
+            shirt();
+            p.box(COLOURS.denim, -12.2, -33, 25.4, 13, [3, 3, 5, 5]);
+            p.box(COLOURS.denim, -5.6, -41, 14, 10, 2);
+            for (const [from, to] of [[-7.6, -4.4], [9, 7.2]]) p.line(COLOURS.denim, 2.8, [from, -46.6], [to, -39]);
+            for (const x of [-4.2, 7]) p.blob(x, -39.4, 1.2, 1.2, COLOURS.brass);
+            p.box(COLOURS.denimLight, -2, -38, 7, 5, 1);
+            p.line(COLOURS.denimDark, 1, [-11.6, -27.4], [12.6, -27.4]);
+            // The head: the ear behind, then the beard all the way round, the face and the cap
+            p.blob(-8.4, -56, 2.4, 3.2, COLOURS.skinDark);
+            p.blob(1.4, -56, 9.6, 10.4, COLOURS.skin);
+            p.shape(COLOURS.hair, [-8.4, -57], [-6.6, -53.4], [2, -52.6], [10.6, -54], [11, -49], [7.4, -43.6], [2, -42], [-4.4, -44], [-8, -49.4]);
+            p.blob(5.6, -52, 5.2, 2.2, COLOURS.hairDark);
+            p.blob(5.6, -52.8, 5.2, 2, COLOURS.hair);
+            p.blob(7.2, -55.4, 3, 2.5, COLOURS.skinDark);
+            p.blob(6.8, -55.8, 2.6, 2.1, COLOURS.cheek);
+            for (const x of [2, 9]) {
+                if (blinks) p.line(COLOURS.visor, 1.1, [x - 1.2, -58.4], [x + 1.2, -58.4]);
+                else p.blob(x, -58.6, 1.2, 1.5, COLOURS.visor);
+                p.line(COLOURS.hair, 1.8, [x - 2, -61.4], [x + 1.6, -61.6]);
+            }
+            p.shape(COLOURS.flatCap, [-9.4, -60.4], [-9.6, -65.4], [-4, -69.6], [5, -69.4], [11.4, -64.6], [11.4, -61.6]);
+            p.shape(COLOURS.flatCapDark, [1, -62.4], [11.4, -64], [17, -60.4], [10, -60.6]);
+            p.line(COLOURS.flatCapDark, 1.4, [-9.2, -61], [2, -61.8]);
+            const hand = [15.6 + step * 0.5, -29];
+            if (lantern) lamp(-12.6 - step * 0.4, -26);
+            stick(hand[0] + 0.6);
+            arm([10, -43], [16.6, -38], hand);
+        }
+
+        function back({ step, lantern }) {
+            legs(step);
+            arm([10, -43], [15, -34], [13 + step * 0.4, -26]);
+            shirt();
+            p.box(COLOURS.denim, -12.6, -33, 25.4, 13, [3, 3, 5, 5]);
+            for (const [from, to] of [[-7, 5], [8, -4]]) p.line(COLOURS.denim, 2.8, [from, -46.6], [to, -32]);
+            for (const x of [-9, 2]) p.box(COLOURS.denimDark, x, -29.4, 7, 6, 1);
+            p.blob(0, -56, 9.6, 10.4, COLOURS.hair);
+            p.box(COLOURS.skinDark, -5, -49.6, 10, 4.4, 2);
+            p.blob(9.4, -56, 2.2, 3, COLOURS.skin);
+            p.shape(COLOURS.flatCap, [-10, -59.4], [-10, -65.4], [-4.4, -69.6], [5, -69.4], [10.6, -65], [10.6, -59.8]);
+            p.line(COLOURS.flatCapDark, 1.6, [-9.6, -59.8], [10.2, -60.2]);
+            const hand = [-15 - step * 0.4, -29];
+            if (lantern) lamp(13 + step * 0.4, -26);
+            stick(hand[0] - 0.4);
+            arm([-10, -43], [-16.6, -38], hand);
+        }
+
+        return (pose) => {
+            ctx.save();
+            ctx.translate(0, -pose.bob);
+            if (pose.away) back(pose);
+            else front(pose);
+            ctx.restore();
+        };
+    }
+
+    // How his face looks in each mood: how far his brows go up in the middle and out at the sides, how open his eyes are, and how his mouth bends
+    const FACES = {
+        happy: { brows: [0, 1], eyes: 0.85, smile: 4 },
+        proud: { brows: [-2.4, -2.4], eyes: 0.7, smile: 5.4 },
+        sad: { brows: [-4, 2.4], eyes: 0.68, smile: -3 },
+        worried: { brows: [-4.6, 1], eyes: 1, smile: -2 },
+        surprised: { brows: [-6, -6], eyes: 1.3, smile: 0.6 },
+    };
+
+    /**
+     * His face and shoulders for the box he talks in, as big as the canvas is made: 100 of its own pixels from top to bottom. face: {mood: one of
+     * FACES, mouth: how open it is, 0 to 1, blinks: his eyes are shut, isNight}.
+     */
+    function ownerPicture(canvas, { mood = 'happy', mouth = 0, blinks = false, isNight = false } = {}) {
+        const ctx = canvas.getContext('2d');
+        const p = pen(ctx);
+        const { brows: [inner, outer], eyes, smile } = FACES[mood] ?? FACES.happy;
+        const scale = canvas.height / 100;
+        ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, 0);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        // His farm behind him: the sky and the meadow
+        p.box(isNight ? '#22335c' : '#a9d8ef', -60, 0, 120, 100, 0);
+        p.blob(-30, 84, 52, 26, isNight ? '#1d3b2c' : COLOURS.grassBlade);
+        p.blob(36, 88, 50, 26, isNight ? '#18332a' : COLOURS.grass);
+        // Shoulders, the shirt and the straps
+        p.box(COLOURS.barn, -38, 78, 76, 40, [20, 20, 0, 0]);
+        for (const x of [-30, -20, -10, 0, 10, 20, 30]) p.line(COLOURS.check, 1.8, [x, 80], [x, 100]);
+        for (const y of [86, 95]) p.line(COLOURS.check, 1.8, [-37, y], [37, y]);
+        for (const x of [-1, 1]) p.line(COLOURS.denim, 8, [x * 23, 80], [x * 18, 100]);
+        // The head
+        for (const x of [-1, 1]) {
+            p.blob(x * 26, 48, 5.4, 7.4, COLOURS.skinDark);
+            p.blob(x * 25, 48, 4, 5.6, COLOURS.skin);
+            p.blob(x * 23.4, 38, 4, 7, COLOURS.hairDark);
+        }
+        p.blob(0, 46, 25, 28, COLOURS.skin);
+        for (const x of [-1, 1]) {
+            p.blob(x * 15, 54, 6, 4.4, COLOURS.cheek);
+            for (const [y, long] of [[43, 3.4], [46, 2.6]]) p.line(COLOURS.skinDark, 1, [x * 20.4, y], [x * (20.4 + long), y - 1.4]);
+        }
+        // The beard, with the mouth in it
+        ctx.beginPath();
+        ctx.moveTo(-25.6, 48);
+        ctx.bezierCurveTo(-24, 60, -17, 59, -10, 57.4);
+        ctx.quadraticCurveTo(0, 55, 10, 57.4);
+        ctx.bezierCurveTo(17, 59, 24, 60, 25.6, 48);
+        ctx.bezierCurveTo(29, 72, 17, 90, 0, 91);
+        ctx.bezierCurveTo(-17, 90, -29, 72, -25.6, 48);
+        ctx.fillStyle = COLOURS.hair;
+        ctx.fill();
+        for (const [x, y, long] of [[-15, 72, 8], [-7, 79, 8], [0, 81, 8], [7, 79, 8], [15, 72, 8]]) p.bend(COLOURS.hairDark, 1.2, [x, y], [x * 0.9, y + long * 0.6], [x * 0.7, y + long]);
+        const open = 1 + mouth * 6;
+        ctx.beginPath();
+        ctx.moveTo(-8.4, 67.4 - smile * 0.3);
+        ctx.quadraticCurveTo(0, 67.4 + smile, 8.4, 67.4 - smile * 0.3);
+        ctx.quadraticCurveTo(0, 67.4 + smile + open * 1.7, -8.4, 67.4 - smile * 0.3);
+        ctx.fillStyle = ctx.strokeStyle = COLOURS.mouth;
+        ctx.lineWidth = 1.6;
+        ctx.fill();
+        ctx.stroke();
+        for (const x of [-1, 1]) { // the moustache
+            p.leaf(x * 0.6, 60.4, 17, 6.4, x * 1.98, COLOURS.hairDark);
+            p.leaf(x * 0.6, 59.4, 17, 6.2, x * 1.93, '#f6f3ec');
+        }
+        p.blob(0, 53, 6.4, 5.8, COLOURS.skinDark);
+        p.blob(-0.4, 52.2, 5.8, 5.2, COLOURS.cheek);
+        p.blob(-2, 50.6, 1.8, 1.4, COLOURS.shine);
+        // The eyes and the brows
+        for (const x of [-1, 1]) {
+            if (blinks) {
+                p.bend(COLOURS.skinDark, 1.8, [x * 11 - 4, 42.4], [x * 11, 44.6], [x * 11 + 4, 42.4]);
+            } else {
+                p.blob(x * 11, 42.4, 4.8, 4.2 * eyes, '#ffffff');
+                p.blob(x * 11 - x * 0.6, 42.6, 2.5, Math.min(2.7, 3.8 * eyes), '#4c6f86');
+                p.blob(x * 11 - x * 0.6, 42.6, 1.4, 1.5, COLOURS.visor);
+                p.blob(x * 11 + 0.4, 41.6, 0.7, 0.7, '#ffffff');
+                p.bend(COLOURS.skinDark, 1.4, [x * 11 - 5, 42.4 - 1.6 * eyes], [x * 11, 42.4 - 6 * eyes], [x * 11 + 5, 42.4 - 1.6 * eyes]);
+            }
+            p.bend(COLOURS.hair, 4, [x * 5.4, 35.4 + inner], [x * 11, 32 + (inner + outer) / 2], [x * 17.6, 36 + outer]);
+        }
+        // The cap
+        ctx.beginPath();
+        ctx.moveTo(-28, 32);
+        ctx.bezierCurveTo(-34, 12, -16, 5, 0, 5);
+        ctx.bezierCurveTo(16, 5, 34, 12, 28, 32);
+        ctx.quadraticCurveTo(0, 22, -28, 32);
+        ctx.fillStyle = COLOURS.flatCap;
+        ctx.fill();
+        for (const x of [-16, 0, 16]) p.bend(COLOURS.flatCapDark, 1, [x, 25.6], [x * 1.1, 14], [x * 0.3, 6]);
+        p.blob(0, 6, 3.4, 1.8, COLOURS.flatCapDark);
+        ctx.beginPath();
+        ctx.moveTo(-27, 32.6);
+        ctx.quadraticCurveTo(0, 18, 27, 32.6);
+        ctx.quadraticCurveTo(0, 25.4, -27, 32.6);
+        ctx.fillStyle = COLOURS.flatCapDark;
+        ctx.fill();
+    }
+
     globalThis.hbHubFarmScene = (canvas, R, CONFIG) => {
         const ctx = canvas.getContext('2d', { alpha: false });
         const p = pen(ctx);
         const paintAndroid = androidPainter(ctx);
+        const paintOwner = ownerPainter(ctx);
         const STRIDE = CONFIG.stride;
         const view = { width: 0, height: 0 }; // the canvas in CSS pixels, kept so it isn't asked for (and laid out) each frame
         let open = { left: 0, top: 0, width: 0, height: 0 }; // the part of it that no buttons are over, see resize()
@@ -4176,6 +4389,114 @@
             android.goY = y / long;
         }
 
+        // ----- Henning, who owns the farm. He comes walking from outside the picture to where the android is, stands there while he talks (farm.js
+        // says when, and what), comes along when it walks away, and goes home again. When it's close to one of the two edges at the front he stands
+        // beside the field, so he isn't in the way. It's only a picture: the rules know nothing about it
+
+        const owner = { is: 'gone', x: 0, y: 0, to: [0, 0], left: false, away: false, walks: false }; // is: gone, coming, here or leaving
+
+        const ownerWay = ([x, y]) => Math.hypot(x - owner.x, (y - owner.y) * 2); // how far he has to walk there, as the ground is seen at an angle
+
+        /** Where he stands to talk to the android. */
+        function ownerPlace(s) {
+            const [cols, rows] = patch;
+            const [col, row] = spotOf(android);
+            const inside = (at, most) => Math.min(most - 1, Math.max(0, at));
+            const right = cols - col; // to the edge on each side
+            const left = rows - row;
+            if (Math.min(right, left) <= OWNER.beside) {
+                return right <= left ? place(cols - 0.05, inside(row + 0.2, rows)) : place(inside(col + 0.2, cols), rows - 0.05);
+            }
+            const spots = [[col + 0.9, row - 0.7], [col - 0.7, row + 0.9], [col + 1.2, row + 0.2], [col + 0.2, row + 1.2]];
+            const isFree = ([c, r]) => c > -0.4 && r > -0.4 && R.houseOf(s, Math.round(r) * STRIDE + Math.round(c)) === -1;
+            return place(...spots.find(isFree) ?? spots[0]);
+        }
+
+        /** The way he comes from and goes home to: down to the right, just outside the picture. */
+        function outside([x, y]) {
+            const out = Math.min(OWNER.away, Math.max(200, sight[2] + 60 - x), Math.max(200, (sight[3] + 90 - y) * 2));
+            return [x + out, y + out / 2];
+        }
+
+        /** isClose: from close by and not from outside the picture, for those who meet him the first time. */
+        function ownerComes(isClose = false) {
+            if (owner.is === 'here' || owner.is === 'coming') return;
+            owner.isNew = owner.is === 'gone'; // or he turns around on his way home
+            owner.isClose = isClose;
+            owner.is = 'coming';
+        }
+
+        function ownerLeaves() {
+            if (owner.is === 'gone' || owner.is === 'leaving') return;
+            if (owner.is === 'coming' && owner.isNew) owner.is = 'gone'; // he never set off
+            else Object.assign(owner, { is: 'leaving', to: outside([owner.x, owner.y]) });
+        }
+
+        /** Walks on from the last frame. Without movement he's just there, or gone. */
+        function moveOwner(s, now, still) {
+            owner.walks = false;
+            if (owner.is === 'gone') return;
+            if (owner.isNew) {
+                owner.isNew = false;
+                owner.to = ownerPlace(s);
+                [owner.x, owner.y] = owner.isClose ? [owner.to[0] + OWNER.close, owner.to[1] + OWNER.close / 2] : outside(owner.to);
+            }
+            const isGoing = owner.is === 'leaving';
+            const tilesOff = ([x, y]) => { const [c, r] = spotOf({ x, y }); return fromAndroid([c, r]); };
+            if (!isGoing && !isDrone() && tilesOff(owner.to) > OWNER.far) owner.to = ownerPlace(s);
+            const long = ownerWay(owner.to);
+            const step = still ? long : Math.min(100, Math.max(0, now - drawn)) * (!isGoing && long > OWNER.behind ? OWNER.hurry : OWNER.walk);
+            if (long > step) {
+                const [goX, goY] = [owner.to[0] - owner.x, owner.to[1] - owner.y];
+                owner.x += goX * step / long;
+                owner.y += goY * step / long;
+                Object.assign(owner, { walks: true, left: goX < 0, away: goY < 0 && -goY * 2 > Math.abs(goX) * 0.5 });
+                return;
+            }
+            [owner.x, owner.y] = owner.to;
+            if (isGoing) {
+                owner.is = 'gone';
+                return;
+            }
+            Object.assign(owner, { left: android.x < owner.x, away: false });
+            if (owner.is === 'coming' && !isWalking()) Object.assign(android, { left: owner.x < android.x, away: false }); // it looks up at him
+            owner.is = 'here';
+        }
+
+        function drawOwner(now, still) {
+            const { x, y } = owner;
+            const isNight = !R.isDay(now);
+            const far = owner.is === 'leaving' ? ownerWay(owner.to) : Infinity;
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, far / OWNER.fade);
+            if (isDrone()) { // from above, as the android: his cap
+                const size = Math.max(1, 0.45 / camera.scale);
+                p.blob(x, y, 17 * size, 11 * size, COLOURS.shadow);
+                p.blob(x, y - 5, 14 * size, 9 * size, COLOURS.denim);
+                p.blob(x, y - 9, 9 * size, 6.4 * size, COLOURS.flatCap);
+                p.blob(x + 6 * size, y - 7.4, 5 * size, 2.8 * size, COLOURS.flatCapDark);
+            } else {
+                p.blob(x, y + 1, 17, 7, COLOURS.shadow);
+                ctx.translate(x, y);
+                if (owner.left) ctx.scale(-1, 1);
+                const step = owner.walks ? Math.sin(now / 95) * 4.6 : 0;
+                paintOwner({ away: owner.away, step, bob: owner.walks ? Math.abs(Math.sin(now / 95)) * 1.4 : still ? 0 : Math.sin(now / 900) * 0.6, blinks: !still && now % 4300 < 140, lantern: isNight });
+            }
+            ctx.restore();
+        }
+
+        /** The small bubble over his head while he says something. */
+        function drawBubble(now, still) {
+            const size = isDrone() ? Math.max(1, 0.6 / camera.scale) : 1;
+            const [x, y] = [owner.x, owner.y - (isDrone() ? 26 * size : 90)];
+            p.shape('#ffffff', [x - 4 * size, y + 6 * size], [x + 4 * size, y + 6 * size], [x, y + 13 * size]);
+            p.box('#ffffff', x - 15 * size, y - 9 * size, 30 * size, 17 * size, 8 * size);
+            for (const n of [0, 1, 2]) p.blob(x + (n - 1) * 8 * size, y - (still ? 0.5 : 0.5 + Math.max(0, Math.sin(now / 150 - n * 0.9)) * 2.6) * size, 2.2 * size, 2.2 * size, COLOURS.denimDark);
+        }
+
+        const isOwnerHere = () => owner.is === 'here';
+        const isOwnerAround = () => owner.is !== 'gone';
+
         // ----- Someone at the fence. While the vines are there (chapter 9), a figure stands outside the fence in some pieces of the night
         // and is gone once the android comes closer. By day there are only footprints, from the meadow up to the fence and back, somewhere else each
         // day. It's only a picture: the rules know nothing about it. Nothing here may say who it is, as the end of the story does
@@ -5226,6 +5547,7 @@
         function lampsOf(s) {
             const [cols, rows] = R.size(s);
             const lamps = R.wears(s, 'light') ? [[android.x, android.y - 20, 170, 0.8]] : [];
+            if (owner.is !== 'gone') lamps.push([owner.x, owner.y - 24, 150, 0.8]); // his lantern
             if (moleShown.tile !== -1) lamps.push([...placeOf(moleShown.tile), 70, 0.7]);
             const { side, wide, long, high } = barnOf(s);
             const [doorX, doorY] = place(side - wide / 2, rows + BARN_ROW);
@@ -5392,7 +5714,7 @@
             }
         }
 
-        function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', still = false, bars = true, plan = null, covered = false } = {}) {
+        function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', still = false, bars = true, plan = null, covered = false, talks = false } = {}) {
             const ratio = hbHubEffects.canvasRatio();
             const width = Math.round(view.width * ratio);
             const height = Math.round(view.height * ratio);
@@ -5400,6 +5722,7 @@
             if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
             measure(s);
             walk(now);
+            moveOwner(s, now, still);
             glide(now, still);
             const weather = R.weatherOf(now);
             isRaining = weather === 'rain';
@@ -5478,12 +5801,12 @@
                 }
             }
             const watering = []; // [RIG or SPRINKLER, x, y] of each sprinkler, for their water
-            let androidDrawn = false;
+            const walkers = [[android.y, () => drawAndroid(s, now, how)]]; // the android, and Henning when he's there, by how far down they stand
+            const isPastRoad = spotOf(owner)[0] > cols + ROAD.aside; // in front of the trucks
+            if (owner.is !== 'gone' && !isPastRoad) walkers.push([owner.y, () => drawOwner(now, still)]);
+            walkers.sort(([one], [other]) => one - other);
             for (let depth = 0; depth <= cols + rows - 2; depth++) {
-                if (!androidDrawn && android.y < depth * TILE_H / 2) {
-                    drawAndroid(s, now, how);
-                    androidDrawn = true;
-                }
+                while (walkers.length && walkers[0][0] < depth * TILE_H / 2) walkers.shift()[1]();
                 for (let col = Math.max(0, depth - rows + 1); col <= Math.min(cols - 1, depth); col++) {
                     const i = (depth - col) * STRIDE + col;
                     const [x, y] = place(col, depth - col);
@@ -5540,10 +5863,11 @@
             }
             for (const tiles of later.values()) for (const n of tiles) drawVine(s, n, ...placeOf(n), now, how); // its last tile is outside the picture
             drawTricks(s, now, still);
-            if (!androidDrawn) drawAndroid(s, now, how);
+            for (const [, drawWalker] of walkers) drawWalker();
             if (isDrone()) drawHousesAbove(false);
             if (house) drawHouseGhost(house);
             drawStation(s, now, still); // the road is in front of the patch
+            if (owner.is !== 'gone' && isPastRoad) drawOwner(now, still);
             for (const [rig, x, y] of watering) drawWater(rig, x, y, now, still);
             drawFlyingCrows(crow, now, still);
             drawDrones(s, now, still);
@@ -5558,6 +5882,7 @@
             drawHeads(s, now, still, ratio);
             if (mole && isDrone()) drawPestRing(mole.tile, COLOURS.moleLight, now, still); // over the dark, so it's seen
             if (point !== -1) drawArrow(s, point, now, still);
+            if (talks && owner.is === 'here') drawBubble(now, still);
             drawFloats(now, still);
             drawWeather(now, still, ratio);
             if (isDrone()) drawFrame(ratio);
@@ -5571,6 +5896,8 @@
             [trucks, bin, falling, poured, order, doneBefore] = [[], {}, [], 0, null, null];
             [heartFall, hadWon] = [null, null];
             withering.clear();
+            if (owner.is === 'leaving') owner.is = 'gone';
+            else if (owner.is === 'coming' && !owner.isNew) [owner.x, owner.y] = owner.to;
             [crowWaits, crowsGone, molesGone] = [null, [], []];
             const sits = s.crow && R.hasCrow(s, s.crow.tile, now);
             crowShown = sits ? { crows: s.crows, tile: s.crow.tile, landed: 0, scared: s.scared } : { crows: -1, tile: -1, landed: 0, scared: 0 };
@@ -5578,7 +5905,7 @@
             moleShown = digs ? { moles: s.moles, tile: s.mole.tile, since: 0 } : { moles: -1, tile: -1, since: 0 };
         }
 
-        return { draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract };
+        return { draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerLeaves, isOwnerHere, isOwnerAround };
     };
-    globalThis.hbHubFarmScene.androidPicture = androidPicture;
+    Object.assign(globalThis.hbHubFarmScene, { androidPicture, ownerPicture });
 })();
