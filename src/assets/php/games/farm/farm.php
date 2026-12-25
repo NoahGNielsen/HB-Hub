@@ -791,7 +791,7 @@ const HBHUB_FARM_STORY = [
     'water' => ['chapter' => 2, 'opens' => ['weather'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'You\'re still here! The last machine I bought drove straight into the lake.'],
         ['happy', 'I used to carry all the water out here myself. Two buckets at a time, all summer.'],
-        ['happy', 'Some days the rain does it for you, and in a drought the soil dries twice as fast. The weather is at the top, with what\'s on its way.'],
+        ['happy', 'Some days the rain does it for you, and in a drought the soil dries much faster. The weather is at the top, with what\'s on its way.'],
         ['happy', 'But first, let\'s see what this chapter wants from us. Open Progress, by the Shop, and have a look. I\'ll wait here.'],
     ]],
     // Then one thing on the chapter's list at a time, once the player has seen it (looked in farm.js). They may have unlocked the carrots in chapter 1
