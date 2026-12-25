@@ -42,8 +42,9 @@ const HBHUB_FARM_SIZES = [ // [columns, rows] after 0, 1, 2... expansions: one f
 // thousandths of a factory's storage one of them takes up in a new game, and fewer as the market grows (HBHUB_FARM_MARKET_GROWS). regrow and times: ripe again after that long, that many times.
 // noWater: always grows at full speed. night: it only grows while the sun is down (see "Growing" in farmRules.js), so grow is
 // ms of darkness. giant: nine of them in a 3x3 square grow into one giant, which is harvested all at
-// once and gives this many times as many on each tile (see "Giant pumpkins" in farmRules.js). The order is the one they're shown in, and the hot crop is picked from it, so a new
-// crop changes which one is hot. All but wheat are unlocked under Progress (HBHUB_FARM_TREE), and they're listed in the order
+// once and gives this many times as many on each tile (see "Giant pumpkins" in farmRules.js). stump: it isn't unlocked under Progress, but opens when the
+// heart of the vines has fallen, which leaves that many seeds of it. spreads: how many times one that's planted can spread, each new one once less than the one it came from (HBHUB_FARM_BERRY_MS). fibre: how much vine fibre a harvest gives too. The order is the one they're shown in, and the hot crop is picked from it, so a new
+// crop changes which one is hot. All but wheat and the one with `stump` are unlocked under Progress (HBHUB_FARM_TREE), and they're listed in the order
 // they usually are. The id is also the name of its icon in icons.svg.
 const HBHUB_FARM_CROPS = [
     'wheat' => ['name' => 'Wheat', 'seed' => 0, 'grow' => 15000, 'sells' => 2, 'count' => [1, 1], 'fills' => 5],
@@ -63,7 +64,16 @@ const HBHUB_FARM_CROPS = [
     // the dew, so it needs no water. The seed and the price are untuned first picks: it fills so much of a storage that a full one
     // of it is worth what one of winter squash is, and the more expensive crop doesn't make more of the market
     'moonmelon' => ['name' => 'Moonmelon', 'seed' => 400, 'grow' => 10800000, 'sells' => 1500, 'count' => [1, 1], 'fills' => 40, 'noWater' => true, 'night' => true],
+    // From the stump of the vines' heart (chapter 9). The numbers are untuned first picks: a tile of it earns about a third more than one of
+    // pumpkins, and the fibre comes on top, but it has to be harvested in time
+    'vineBerry' => ['name' => 'Vine Berry', 'seed' => 200, 'grow' => 480000, 'sells' => 480, 'count' => [1, 1], 'fills' => 20, 'stump' => 12, 'spreads' => 3, 'fibre' => 1],
 ];
+
+// The Vine Berry spreads (see "The Vine Berry" in farmRules.js): every BERRY_MS each one that's ripe has waited one turn more, and when it has
+// waited more than BERRY_LATE of them it goes on to a free tilled tile next to it. It stands still BERRY_AWAY_MS after the last move.
+const HBHUB_FARM_BERRY_MS = 60000;
+const HBHUB_FARM_BERRY_LATE = 2;
+const HBHUB_FARM_BERRY_AWAY_MS = 300000;
 
 // The fertiliser the Shop sells, once it's unlocked under Progress (HBHUB_FARM_TREE). id => price: what one costs. One goes on a tile, in tilled soil or on a crop that isn't ripe yet, and works until that tile's next
 // harvest, also for a crop that ripens again. Then there's room for a new one. The rest is what it does:
@@ -397,7 +407,7 @@ const HBHUB_FARM_STICKERS = [
 ];
 const HBHUB_FARM_STICKER_LOTS = [
     'wheat' => 1000, 'radish' => 750, 'carrot' => 750, 'lettuce' => 750, 'potato' => 750, 'squash' => 50, 'onion' => 400, 'corn' => 500,
-    'cabbage' => 100, 'tomato' => 500, 'peanut' => 1000, 'chili' => 750, 'pumpkin' => 1000, 'moonmelon' => 100,
+    'cabbage' => 100, 'tomato' => 500, 'peanut' => 1000, 'chili' => 750, 'pumpkin' => 1000, 'moonmelon' => 100, 'vineBerry' => 200,
 ];
 const HBHUB_FARM_STICKER_BONUS = 50;
 // what: the number in the save that it's counted from, or none for one that's kept in `stickers` as "night.<id>". icon: what's on it
@@ -782,17 +792,17 @@ const HBHUB_FARM_PRICE_MOST = 1800;
 // The factories. Each one always makes something with FACTORY_NEEDS of the crops it uses, and changes one of them about once
 // every FACTORY_ROUNDS rounds. FACTORY_USES: how many thousandths of what it has of a crop it uses up in a round, [of the
 // others, of those]. Every crop is in as many factories as the others (4), so none of them pays better in the long run:
-// keep it that way with a new crop, and keep FACTORY_NEEDS at about half of what a factory uses (they all use 7 since the
-// Moonmelon). There can be MARKET_STRIDE storages in all (crops times 4). Their number is what the save knows them by, so
+// keep it that way with a new crop, and keep FACTORY_NEEDS at about half of what a factory uses (they use 7 or 8 since the
+// Vine Berry). There can be MARKET_STRIDE storages in all (crops times 4). Their number is what the save knows them by, so
 // new ones go at the end. icon: its name in icons.svg, like the farms' below. goods: the player's goods it can order in a contract (HBHUB_FARM_GOODS).
 const HBHUB_FARM_FACTORIES = [
-    ['name' => 'Bakery', 'icon' => 'bakery', 'uses' => ['wheat', 'corn', 'carrot', 'squash', 'onion', 'peanut', 'pumpkin'], 'goods' => ['flour', 'cornmeal', 'pie']],
-    ['name' => 'Soup Factory', 'icon' => 'soupFactory', 'uses' => ['carrot', 'potato', 'tomato', 'squash', 'onion', 'cabbage', 'pumpkin'], 'goods' => ['juice', 'soup']],
+    ['name' => 'Bakery', 'icon' => 'bakery', 'uses' => ['wheat', 'corn', 'carrot', 'squash', 'onion', 'peanut', 'pumpkin', 'vineBerry'], 'goods' => ['flour', 'cornmeal', 'pie']],
+    ['name' => 'Soup Factory', 'icon' => 'soupFactory', 'uses' => ['carrot', 'potato', 'tomato', 'squash', 'onion', 'cabbage', 'pumpkin', 'vineBerry'], 'goods' => ['juice', 'soup']],
     ['name' => 'Pizza Factory', 'icon' => 'pizzaFactory', 'uses' => ['wheat', 'tomato', 'corn', 'potato', 'lettuce', 'chili', 'moonmelon'], 'goods' => ['flour', 'juice', 'oil']],
     ['name' => 'Crisp Factory', 'icon' => 'crispFactory', 'uses' => ['potato', 'radish', 'carrot', 'corn', 'peanut', 'chili', 'moonmelon'], 'goods' => ['oil', 'crisps']],
     ['name' => 'Salad Bar', 'icon' => 'saladBar', 'uses' => ['radish', 'tomato', 'carrot', 'lettuce', 'onion', 'cabbage', 'moonmelon'], 'goods' => ['oil', 'bread', 'juice']],
-    ['name' => 'Animal Feed', 'icon' => 'animalFeed', 'uses' => ['corn', 'potato', 'radish', 'squash', 'cabbage', 'peanut', 'pumpkin'], 'goods' => ['flour', 'cornmeal']],
-    ['name' => 'Ready Meals', 'icon' => 'readyMeals', 'uses' => ['wheat', 'squash', 'radish', 'lettuce', 'peanut', 'chili', 'pumpkin'], 'goods' => ['soup', 'bread', 'pie']],
+    ['name' => 'Animal Feed', 'icon' => 'animalFeed', 'uses' => ['corn', 'potato', 'radish', 'squash', 'cabbage', 'peanut', 'pumpkin', 'vineBerry'], 'goods' => ['flour', 'cornmeal']],
+    ['name' => 'Ready Meals', 'icon' => 'readyMeals', 'uses' => ['wheat', 'squash', 'radish', 'lettuce', 'peanut', 'chili', 'pumpkin', 'vineBerry'], 'goods' => ['soup', 'bread', 'pie']],
     ['name' => 'Kebab Shop', 'icon' => 'kebabShop', 'uses' => ['wheat', 'tomato', 'lettuce', 'onion', 'cabbage', 'chili', 'moonmelon'], 'goods' => ['bread', 'crisps', 'oil']],
 ];
 const HBHUB_FARM_FACTORY_NEEDS = 3;
@@ -820,7 +830,7 @@ const HBHUB_FARM_FARMS = [
     ['name' => 'Crow Creek', 'icon' => 'crowCreek'],
     ['name' => 'Unit 02', 'icon' => 'unit02'],
 ];
-const HBHUB_FARM_FARM_HARVEST = 3; // with 14 crops and the load below, about as much comes in of each as the factories use: lower it when there are more
+const HBHUB_FARM_FARM_HARVEST = 3; // with 14 or 15 crops and the load below, about as much comes in of each as the factories use: lower it when there are more
 const HBHUB_FARM_FARM_LOAD = 545;
 const HBHUB_FARM_FARM_ROUNDS = 5;
 const HBHUB_FARM_FARM_LEAST = 400;
@@ -981,7 +991,7 @@ const HBHUB_FARM_VINE_STORY = [
     ['name' => 'All at once', 'text' => 'Four roots this time. It is as if something down there is getting nervous.', 'trick' => 'The roots hold on to each other. Pull all four out within {link} of the first, or the ones that are out come back once, with only {again} hits in them.'],
     ['name' => 'Something big', 'text' => 'These four are the thickest yet, and they all point the same way: down. Pull them out, and there is only one thing left for them to have come from.', 'trick' => 'Each root is armoured, and gets its strength from a thick stem somewhere out on the farm. Cut that stem, and the armour falls off.'],
     ['name' => 'The heart', 'text' => 'The ground opens, and there it is: the first {name} that got away, as tall as your barn. It hits back when you hit it, and calls for new roots when it gets weak. Bring it down.'],
-    ['name' => 'Quiet again', 'text' => 'The heart has fallen, and every vine on the farm has let go. In the stump you find a gene that nobody made: Wild Roots. You can research it in the DNA Lab. When you look up, an android stands at the fence of the farm next door. It has written down everything. The sign on its chest says Unit 02.'],
+    ['name' => 'Quiet again', 'text' => 'The heart has fallen, and every vine on the farm has let go. In the stump you find a gene that nobody made, Wild Roots, and a handful of seeds that are still warm. When you look up, an android stands at the fence of the farm next door. It has written down everything. The sign on its chest says Unit 02.'],
 ];
 
 // The tap limit: a tap counts as TAP_MS and a tile in a drag as DRAG_MS, so 20 taps a second can go on forever, with
@@ -1055,9 +1065,10 @@ const HBHUB_FARM_SALT_VINE_ROOT = 47;
 const HBHUB_FARM_SALT_VINE_HEART = 48;
 const HBHUB_FARM_SALT_WILD_ROOTS = 49;
 const HBHUB_FARM_SALT_VINE_FEEDER = 50;
+const HBHUB_FARM_SALT_BERRY = 51;
 const HBHUB_FARM_NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll
 const HBHUB_FARM_SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild
-const HBHUB_FARM_MARKET_STRIDE = 64; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
+const HBHUB_FARM_MARKET_STRIDE = 128; // the luck of round r for factory, farm or storage n is number r * this + n, so there can be this many of each
 
 /**
  * Where the game's icons are (one <symbol> per icon, see the file), with a hash of the file on the end so a new icon isn't
@@ -1187,6 +1198,9 @@ function hbHubFarmConfig(): array
         'marketAwayMs' => HBHUB_FARM_MARKET_AWAY_MS,
         'pricesKept' => HBHUB_FARM_PRICES_KEPT,
         'marketStride' => HBHUB_FARM_MARKET_STRIDE,
+        'berryMs' => HBHUB_FARM_BERRY_MS,
+        'berryLate' => HBHUB_FARM_BERRY_LATE,
+        'berryAwayMs' => HBHUB_FARM_BERRY_AWAY_MS,
         'marketGrows' => HBHUB_FARM_MARKET_GROWS,
         'marketMost' => HBHUB_FARM_MARKET_MOST,
         'stockFull' => HBHUB_FARM_STOCK_FULL,
@@ -1337,7 +1351,7 @@ function hbHubFarmRoll(int $seed, int $counter, int $salt, int $below): int
 
 function hbHubFarmNewTile(): array
 {
-    return ['tilled' => false, 'sprinkler' => false, 'giantSprinkler' => 0, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'sick' => false, 'dying' => 0, 'residue' => false, 'dna' => null];
+    return ['tilled' => false, 'sprinkler' => false, 'giantSprinkler' => 0, 'scarecrow' => false, 'wetUntil' => 0, 'crop' => null, 'grown' => 0, 'at' => 0, 'left' => 0, 'fed' => null, 'replant' => null, 'refeed' => null, 'planCrop' => null, 'planFed' => null, 'avoid' => [], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'sick' => false, 'dying' => 0, 'residue' => false, 'dna' => null, 'spreads' => 0, 'late' => 0];
 }
 
 /**
@@ -1666,6 +1680,10 @@ function hbHubFarmSow(array &$state, int $i, string $id): void
     $state['seeds'][$id]--;
     $state['tiles'][$i]['dna'] = $genes === null ? null : ['genes' => $genes, 'fails' => null, 'failsAt' => 0, 'failed' => null, 'titan' => false];
     hbHubFarmSetCrop($state, $i, $crop, HBHUB_FARM_CROPS[$crop]['times'] ?? 0);
+    if (isset(HBHUB_FARM_CROPS[$crop]['spreads'])) {
+        $state['tiles'][$i]['spreads'] = HBHUB_FARM_CROPS[$crop]['spreads'];
+        $state['berryAt'] = $state['berryAt'] ?: $state['time'] + HBHUB_FARM_BERRY_MS;
+    }
     if ($genes === null) {
         return;
     }
@@ -1895,7 +1913,7 @@ function hbHubFarmSetCrop(array &$state, int $i, ?string $crop, int $left): void
     if (($state['mole']['tile'] ?? null) === $i) {
         hbHubFarmNextCrow($state, $state['time']);
     }
-    $state['tiles'][$i] = ['crop' => $crop, 'left' => $left, 'grown' => 0, 'at' => $state['time'], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'dying' => 0]
+    $state['tiles'][$i] = ['crop' => $crop, 'left' => $left, 'grown' => 0, 'at' => $state['time'], 'weeds' => HBHUB_FARM_NO_WEEDS, 'weedsAt' => 0, 'dying' => 0, 'spreads' => 0, 'late' => 0]
         + $state['tiles'][$i];
     if ($state['tiles'][$i]['dna'] !== null) {
         $state['tiles'][$i]['dna']['fails'] = null;
@@ -2468,6 +2486,69 @@ function hbHubFarmVineTurn(array &$state): void
 }
 
 /**
+ * At $state['berryAt']: the ripe Vine Berries have waited one turn more, and the ones that have waited too long spread to a free tile.
+ * With none left that can, it stops until the next one is planted.
+ */
+function hbHubFarmBerryTurn(array &$state): void
+{
+    $state['berryAt'] = 0;
+    foreach ($state['tiles'] as $i => $tile) { // as they were before this turn, so a new one waits for the next
+        if ($tile === null || $tile['spreads'] === 0) {
+            continue;
+        }
+        $state['berryAt'] = $state['time'] + HBHUB_FARM_BERRY_MS;
+        if ($tile['sick'] || $tile['dying'] > 0 || !hbHubFarmIsRipe($state, $i, $state['time'])) {
+            continue;
+        }
+        $state['tiles'][$i]['late']++;
+        if ($state['tiles'][$i]['late'] <= HBHUB_FARM_BERRY_LATE) {
+            continue;
+        }
+        $free = [];
+        foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as [$cols, $rows]) {
+            $n = hbHubFarmBeside($state, $i, $cols, $rows);
+            if ($n !== -1 && hbHubFarmCanCreep($state['tiles'][$n], $tile['crop'])) {
+                $free[] = $n;
+            }
+        }
+        if ($free === []) {
+            continue;
+        }
+        $n = $free[hbHubFarmRoll($state['seed'], $state['sown'], HBHUB_FARM_SALT_BERRY, count($free))];
+        $state['tiles'][$i]['spreads']--;
+        $state['tiles'][$i]['late'] = 0;
+        $state['tiles'][$n]['dna'] = null;
+        hbHubFarmSetCrop($state, $n, $tile['crop'], 0);
+        $state['tiles'][$n]['spreads'] = $tile['spreads'] - 1;
+        $state['berries']++;
+        foreach (array_keys($state['drones']) as $drone) {
+            hbHubFarmWake($state, $drone, $state['time'] + 1); // there's something new to water
+        }
+    }
+}
+
+/**
+ * Whether a Vine Berry can spread to that tile: tilled, with nothing in it or on it, and not planned for another crop.
+ */
+function hbHubFarmCanCreep(array $tile, string $crop): bool
+{
+    return $tile['tilled'] && $tile['crop'] === null && $tile['fed'] === null && !$tile['sick'] && !hbHubFarmIsTaken($tile)
+        && ($tile['planCrop'] === null || $tile['planCrop'] === $crop);
+}
+
+/**
+ * The stump of the heart: the first seeds of the crop that was in it, on top of what's in the barn.
+ */
+function hbHubFarmStumpSeeds(array &$state): void
+{
+    foreach (HBHUB_FARM_CROPS as $id => $crop) {
+        if (isset($crop['stump'])) {
+            $state['seeds'][$id] = ($state['seeds'][$id] ?? 0) + $crop['stump'];
+        }
+    }
+}
+
+/**
  * Whether the thick stem that feeds the root on tile $r is still there.
  */
 function hbHubFarmIsArmoured(array $state, int $r): bool
@@ -2516,6 +2597,7 @@ function hbHubFarmStrike(array &$state, int $r): void
     if ($isHeart) {
         hbHubFarmStrip($state, array_values(array_filter($state['vines']['on'], static fn (int $i): bool => $state['tiles'][$i]['vine']['kind'] !== 'vine')));
         $state['vines'] = ['next' => 0, 'fences' => [], 'won' => $state['time']] + $state['vines'];
+        hbHubFarmStumpSeeds($state);
         return;
     }
     hbHubFarmStrip($state, [$r]);
@@ -3154,7 +3236,7 @@ function hbHubFarmBarnRoom(array $state): int
 
 function hbHubFarmIsUnlocked(array $state, string $crop): bool
 {
-    return hbHubFarmIsOpen($state, $crop);
+    return hbHubFarmIsOpen($state, $crop) && (!isset(HBHUB_FARM_CROPS[$crop]['stump']) || $state['vines']['won'] > 0);
 }
 
 /**
@@ -3196,12 +3278,35 @@ function hbHubFarmTakeWorst(array &$state, string $crop, int $count): void
 }
 
 /**
- * The crop that sells for more that day, the same for everyone.
+ * Whether the market trades that crop: every one of them, but the one from the heart's stump only once the heart has fallen.
  */
-function hbHubFarmHotCrop(int $at): string
+function hbHubFarmIsTraded(array $state, string $crop): bool
 {
+    return !isset(HBHUB_FARM_CROPS[$crop]['stump']) || $state['vines']['won'] > 0;
+}
+
+/**
+ * The crops every market has from the start: all but the one from the stump.
+ */
+function hbHubFarmFirstCrops(): array
+{
+    return array_keys(array_filter(HBHUB_FARM_CROPS, static fn (array $crop): bool => !isset($crop['stump'])));
+}
+
+/**
+ * The crop that sells for more that day, the same for everyone. Only someone the market doesn't trade it with yet (hbHubFarmIsTraded())
+ * has another one instead, when their game $state is given.
+ */
+function hbHubFarmHotCrop(int $at, ?array $state = null): string
+{
+    $day = intdiv($at, HBHUB_FARM_DAY_MS);
     $ids = array_keys(HBHUB_FARM_CROPS);
-    return $ids[hbHubFarmRoll(HBHUB_FARM_HOT_SEED, intdiv($at, HBHUB_FARM_DAY_MS), HBHUB_FARM_SALT_HOT, count($ids))];
+    $crop = $ids[hbHubFarmRoll(HBHUB_FARM_HOT_SEED, $day, HBHUB_FARM_SALT_HOT, count($ids))];
+    if ($state === null || hbHubFarmIsTraded($state, $crop)) {
+        return $crop;
+    }
+    $ids = hbHubFarmFirstCrops();
+    return $ids[hbHubFarmRoll(HBHUB_FARM_HOT_SEED, $day, HBHUB_FARM_SALT_BERRY, count($ids))];
 }
 
 /**
@@ -3278,7 +3383,7 @@ function hbHubFarmIsRowFull(array $state, string $crop): bool
  */
 function hbHubFarmPriceBonus(array $state, string $crop, int $at): int
 {
-    return 1000 + (hbHubFarmHotCrop($at) === $crop ? HBHUB_FARM_HOT_BONUS : 0) + ($state['priceUntil'] > $at ? HBHUB_FARM_GOLDEN_PRICE_BONUS : 0)
+    return 1000 + (hbHubFarmHotCrop($at, $state) === $crop ? HBHUB_FARM_HOT_BONUS : 0) + ($state['priceUntil'] > $at ? HBHUB_FARM_GOLDEN_PRICE_BONUS : 0)
         + (hbHubFarmIsRowFull($state, $crop) ? HBHUB_FARM_STICKER_BONUS : 0);
 }
 
@@ -3415,17 +3520,19 @@ function hbHubFarmSellers(array $state, string $crop): int
 function hbHubFarmOpenMarket(array &$state): void
 {
     $ids = array_keys(HBHUB_FARM_CROPS);
-    $first = hbHubFarmRoll($state['seed'], 0, HBHUB_FARM_SALT_MARKET_START, count($ids));
+    $traded = hbHubFarmFirstCrops();
+    $first = hbHubFarmRoll($state['seed'], 0, HBHUB_FARM_SALT_MARKET_START, count($traded));
     foreach (HBHUB_FARM_FARMS as $n => $farm) {
-        $state['farms'][$n] = $ids[($first + $n) % count($ids)];
+        $state['farms'][$n] = $traded[($first + $n) % count($traded)];
     }
-    foreach (HBHUB_FARM_FACTORIES as $n => ['uses' => $uses]) {
+    foreach (HBHUB_FARM_FACTORIES as $n => ['uses' => $all]) {
+        $uses = array_values(array_intersect($all, $traded));
         $first = hbHubFarmRoll($state['seed'], $n + 1, HBHUB_FARM_SALT_MARKET_START, count($uses));
         $state['factories'][$n] = [];
         for ($need = 0; $need < HBHUB_FARM_FACTORY_NEEDS; $need++) {
             $state['factories'][$n][] = $uses[($first + $need) % count($uses)];
         }
-        $state['stores'][$n] = array_fill_keys($uses, [HBHUB_FARM_STOCK_START, 0, 0, 0, 0]);
+        $state['stores'][$n] = array_fill_keys($all, [HBHUB_FARM_STOCK_START, 0, 0, 0, 0]);
     }
     foreach ($ids as $id) {
         $state['pricesBefore'][$id] = hbHubFarmMarketPrice($state, $id);
@@ -3495,7 +3602,7 @@ function hbHubFarmMarketRound(array &$state): void
         if (count($state['prices'][$id]) > HBHUB_FARM_PRICES_KEPT) {
             array_shift($state['prices'][$id]);
         }
-        $chances[$id] = max(1, $price - HBHUB_FARM_FARM_LEAST) ** 2;
+        $chances[$id] = hbHubFarmIsTraded($state, $id) ? max(1, $price - HBHUB_FARM_FARM_LEAST) ** 2 : 0;
     }
 
     foreach (HBHUB_FARM_FACTORIES as $n => ['uses' => $uses]) {
@@ -3503,13 +3610,16 @@ function hbHubFarmMarketRound(array &$state): void
             continue;
         }
         $needs = $state['factories'][$n];
-        $others = array_values(array_diff($uses, $needs));
+        $others = array_values(array_filter(array_diff($uses, $needs), static fn (string $id): bool => hbHubFarmIsTraded($state, $id)));
         $new = $others[hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FACTORY_CROP, count($others))];
         $state['factories'][$n] = [...array_slice($needs, 1), $new]; // it has what it needed of the one it has needed the longest
     }
 
     foreach ($state['stores'] as $n => $store) {
         foreach ($store as $id => [$stock]) {
+            if (!hbHubFarmIsTraded($state, $id)) {
+                continue; // or its price would only go up until the market opens for it
+            }
             $uses = HBHUB_FARM_FACTORY_USES[in_array($id, $state['factories'][$n], true) ? 1 : 0];
             $state['stores'][$n][$id][0] = $stock - intdiv($stock * $uses, 1000);
         }
@@ -4119,6 +4229,7 @@ function hbHubFarmReap(array &$state, int $i, int $times = 1): int
     $state['titans'] += $isTitan ? 1 : 0;
     $state['picked'][$id] = ($state['picked'][$id] ?? 0) + $count;
     $state['silo'][$id] = ($state['silo'][$id] ?? 0) + $count; // the last harvest always fits, also when it's a bit more than there's room for
+    $state['loose']['fibre'] += HBHUB_FARM_CROPS[$id]['fibre'] ?? 0;
     $hasResidue = $state['tiles'][$i]['residue'];
     if ($isTasty && !$hasResidue) {
         $state['tasty'][$id] = hbHubFarmTasty($state, $id) + $count;
@@ -5780,6 +5891,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'goods' => [], 'made' => [], 'goodsWant' => array_fill_keys(array_keys(HBHUB_FARM_GOODS), HBHUB_FARM_GOODS_START), 'goodsSold' => ['count' => 0, 'got' => 0],
         'machines' => array_fill_keys(HBHUB_FARM_MACHINES, ['queue' => [], 'from' => 0, 'doneAt' => 0, 'waits' => false]), 'batches' => 0, 'reserve' => [], 'sellGoodsAt' => null,
         'vines' => ['plant' => null, 'wave' => 0, 'next' => 0, 'on' => [], 'back' => [], 'fences' => [], 'luck' => 0, 'cut' => 0, 'pulled' => 0, 'won' => 0],
+        'berryAt' => 0, 'berries' => 0,
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'goods' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
         'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]), 'owned' => [],
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
@@ -5824,7 +5936,8 @@ function hbHubFarmAdvance(array &$state, int $to): void
         $machine = hbHubFarmNextMachine($state, $to);
         $madeAt = $machine === null ? HBHUB_FARM_NEVER : $state['machines'][$machine]['doneAt'];
         $vinesAt = $state['vines']['next'] > 0 && $state['vines']['next'] <= min($to, $state['lastAction'] + ($state['vines']['on'] !== [] ? HBHUB_FARM_VINE_AWAY_MS : HBHUB_FARM_VINE_BACK_MS)) ? $state['vines']['next'] : HBHUB_FARM_NEVER;
-        $next = min($droneAt, $roundAt, $weatherAt, $sickAt, $failsAt, $vinesAt, $madeAt);
+        $berryAt = $state['berryAt'] > 0 && $state['berryAt'] <= min($to, $state['lastAction'] + HBHUB_FARM_BERRY_AWAY_MS) ? $state['berryAt'] : HBHUB_FARM_NEVER;
+        $next = min($droneAt, $roundAt, $weatherAt, $sickAt, $failsAt, $vinesAt, $berryAt, $madeAt);
         hbHubFarmPestBy($state, $next === HBHUB_FARM_NEVER ? $to : $next);
         $pest = $state['crow'] ?? $state['mole'];
         $pestAt = $pest !== null && $pest['until'] <= $to ? $pest['until'] : HBHUB_FARM_NEVER;
@@ -5850,6 +5963,8 @@ function hbHubFarmAdvance(array &$state, int $to): void
             hbHubFarmFailBy($state);
         } elseif ($vinesAt === $at) {
             hbHubFarmVineTurn($state);
+        } elseif ($berryAt === $at) {
+            hbHubFarmBerryTurn($state);
         } else {
             hbHubFarmFinishBatch($state, $machine);
         }
@@ -5940,6 +6055,9 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
     }
     if ($state['sickAt'] > 0 && $state['sickAt'] <= $state['time']) {
         $state['sickAt'] = $state['time'] + HBHUB_FARM_SICK_SPREAD_MS; // and a sickness
+    }
+    if ($state['berryAt'] > 0 && $state['berryAt'] <= $state['time']) {
+        $state['berryAt'] = $state['time'] + HBHUB_FARM_BERRY_MS; // and the Vine Berries
     }
     if ($state['vines']['next'] > 0 && $state['vines']['next'] <= $state['time']) {
         $later = $state['time'] + HBHUB_FARM_VINE_BACK_MS - $state['vines']['next'];
@@ -6107,6 +6225,9 @@ function hbHubFarmNormalize(array $saved): array
     $tile = hbHubFarmNewTile();
     $state['tiles'] = array_map(static fn (?array $one): ?array => $one === null ? null : array_intersect_key($one, $tile + ['vine' => 0]) + $tile, $state['tiles']); // vine: only on the ones that are covered
     $state['vines'] += $new['vines'];
+    if (!isset($saved['berryAt']) && $state['vines']['won'] > 0) { // from before the Vine Berry, by someone who had won already
+        hbHubFarmStumpSeeds($state);
+    }
     foreach ($state['vines']['on'] as $i) { // and what's new about each vine, and the tiles under them
         $state['tiles'][$i]['vine'] += ['spray' => 0, 'again' => false, 'feeds' => false];
         $state['tiles'][$i]['vine']['under'] = array_intersect_key($state['tiles'][$i]['vine']['under'], $tile) + $tile;

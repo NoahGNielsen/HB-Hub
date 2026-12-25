@@ -3350,6 +3350,8 @@ button.farm-bay:hover {
 :is(.farm-silo, .farm-market) [data-key="peanut"] { --crop: #d8a866; --crop-dark: #a3743a; }
 :is(.farm-silo, .farm-market) [data-key="chili"] { --crop: #ff5a2a; --crop-dark: #c23410; }
 :is(.farm-silo, .farm-market) [data-key="pumpkin"] { --crop: #f57c1f; --crop-dark: #c4520e; }
+:is(.farm-silo, .farm-market) [data-key="moonmelon"] { --crop: #cfe6fb; --crop-dark: #4c74b4; }
+:is(.farm-silo, .farm-market) [data-key="vineBerry"] { --crop: #b45ae6; --crop-dark: #6a2596; }
 
 .farm-window-scroll .farm-silo-full {
   margin: 0 0 10px;

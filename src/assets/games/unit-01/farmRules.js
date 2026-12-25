@@ -13,7 +13,7 @@
 //   poor: {crop: how many of them are low quality} (see "Sickness")
 //   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
-//   {tilled, sprinkler, giantSprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, residue, dna}. crop is an id or null, left how many
+//   {tilled, sprinkler, giantSprinkler, scarecrow, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, residue, dna, spreads, late}. crop is an id or null, left how many
 //   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
 //   replant the seed (a crop's or a strain's id) the player last planted there, which the drones plant again, or null, refeed the same for the
 //   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
@@ -21,7 +21,7 @@
 //   and when weeds come up around the crop (see "Weeds"), sick whether it's sick and dying until when Purge
 //   Powder is killing what's there, or 0, residue whether there's powder left in the soil for the next crop (see "Sickness"), and dna what the DNA
 //   Lab did to the crop on it, or null for a plain one: {genes, fails, failsAt, failed, titan}, and regrown once Wild Roots has brought it back (see "The DNA Lab"). giantSprinkler is 0,
-//   or which of the giant sprinkler's four tiles it is (see under())
+//   or which of the giant sprinkler's four tiles it is (see under()). spreads: how many times the Vine Berry on it can still spread, and late how many turns it has waited ripe
 // - combo: {count, until}. golden: {tile, kind, until} or null. goldenAt: when the next one is due. goldens and
 //   harvests: how many so far, which the luck is worked out from. caught: how many golden crops were caught. titans: how
 //   many giants of Giant Growth were harvested. sown: how
@@ -79,6 +79,7 @@
 //   {kind ("vine", "root" or "heart"), root, from, hits, needs, shut, spray, again, feeds, at, under}. root: the tile of the root it belongs to
 //   (its own for a root, the top left one for the heart's four), from: the tile it grows from, or -1, hits and needs: how many
 //   it has taken and how many a root or the heart takes, shut: until when that can't be hit, spray: how many more hits it opens again sooner after, again: whether that root came back, feeds: whether that vine is the thick stem that feeds an armoured root, at: when it came, under: the tile as it was
+// - berryAt: when the Vine Berries have their next turn, or 0 with none that can spread. berries: how many times they have spread (see "The Vine Berry")
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
@@ -143,12 +144,14 @@
     const SALT_VINE_HEART = 48;
     const SALT_WILD_ROOTS = 49;
     const SALT_VINE_FEEDER = 50;
+    const SALT_BERRY = 51;
     const SURE_WEEDS = -1; // and when they come up whatever the chance is, around a crop that has run wild (HBHUB_FARM_SURE_WEEDS)
     const NO_WEEDS = 100; // a tile's weeds when they're pulled or nothing grows there: more than any roll (HBHUB_FARM_NO_WEEDS)
 
     globalThis.hbHubFarmRules = (CONFIG) => {
         const CROPS = CONFIG.crops;
         const CROP_IDS = Object.keys(CROPS);
+        const FIRST_CROPS = CROP_IDS.filter((id) => !CROPS[id].stump); // the ones every market has from the start
         const FERTILISERS = CONFIG.fertilisers;
         const WEATHER = CONFIG.weather;
         const GENES = CONFIG.genes;
@@ -175,7 +178,7 @@
 
         // ----- The patch
 
-        const newTile = () => ({ tilled: false, sprinkler: false, giantSprinkler: 0, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, residue: false, dna: null });
+        const newTile = () => ({ tilled: false, sprinkler: false, giantSprinkler: 0, scarecrow: false, wetUntil: 0, crop: null, grown: 0, at: 0, left: 0, fed: null, replant: null, refeed: null, planCrop: null, planFed: null, avoid: [], weeds: NO_WEEDS, weedsAt: 0, sick: false, dying: 0, residue: false, dna: null, spreads: 0, late: 0 });
         const has = (s, id) => s.bought[id] ?? 0;
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
 
@@ -361,6 +364,10 @@
             s.seeds[id]--;
             tile.dna = genes ? { genes: { ...genes }, fails: null, failsAt: 0, failed: null, titan: false } : null;
             setCrop(s, i, crop, CROPS[crop].times ?? 0);
+            if (CROPS[crop].spreads) {
+                tile.spreads = CROPS[crop].spreads;
+                s.berryAt ||= s.time + CONFIG.berryMs;
+            }
             if (!genes) return;
             if (roll(s.seed, luck, SALT_FAILS, 100) >= strainRisk(genes)) {
                 tile.dna.titan = roll(s.seed, luck, SALT_TITAN, 100) < gene(tile, 'titan');
@@ -500,7 +507,7 @@
          */
         function setCrop(s, i, crop, left) {
             if (s.mole?.tile === i) nextCrow(s, s.time);
-            Object.assign(s.tiles[i], { crop, left, grown: 0, at: s.time, weeds: NO_WEEDS, weedsAt: 0, dying: 0 });
+            Object.assign(s.tiles[i], { crop, left, grown: 0, at: s.time, weeds: NO_WEEDS, weedsAt: 0, dying: 0, spreads: 0, late: 0 });
             if (s.tiles[i].dna) Object.assign(s.tiles[i].dna, { fails: null, titan: false });
             if (crop === null) s.tiles[i].dna = null;
             if (crop === null) return;
@@ -926,6 +933,7 @@
             if (isHeart) {
                 const free = strip(s, vines.on.filter((i) => s.tiles[i].vine.kind !== 'vine'));
                 Object.assign(vines, { next: 0, fences: [], won: s.time });
+                stumpSeeds(s);
                 return free;
             }
             const free = strip(s, [r]);
@@ -953,6 +961,52 @@
             const head = canBurn(s, s.tiles[i]) ? s.tiles[i].vine.root : -1;
             strip(s, area.filter((n) => s.tiles[n].vine.kind === 'vine'));
             if (head !== -1) strike(s, head);
+        }
+
+        // ----- The Vine Berry: the crop that opens when the heart has fallen (CROPS with `stump`), which leaves the first seeds of it in
+        // its stump (stumpSeeds()). It pays well and gives fibre, but one that isn't harvested in time spreads (berryTurn()): every
+        // berryMs a ripe one has waited a turn more, and after more than berryLate of them it goes on to a free tilled tile next to it, never one with something
+        // in it or on it (canCreep()). One that's planted can do that `spreads` times, and each new one once less than the one it came
+        // from, so a tile becomes 2 to the power of that at most. The ones that come back after a harvest don't spread. They stand still berryAwayMs after the last move.
+
+        /** At s.berryAt: the ripe ones have waited one turn more, and the ones that have waited too long spread. With none left that can, it stops until the next one is planted. */
+        function berryTurn(s) {
+            s.berryAt = 0;
+            const berries = s.tiles.flatMap((tile, i) => (tile?.spreads ? [i] : [])); // as they were before this turn, so a new one waits for the next
+            for (const i of berries) {
+                s.berryAt = s.time + CONFIG.berryMs;
+                const tile = s.tiles[i];
+                if (tile.sick || tile.dying > 0 || !isRipe(s, i, s.time)) continue;
+                tile.late++;
+                if (tile.late <= CONFIG.berryLate) continue;
+                const free = creepsTo(s, i);
+                if (free.length === 0) continue;
+                const n = free[roll(s.seed, s.sown, SALT_BERRY, free.length)];
+                tile.spreads--;
+                tile.late = 0;
+                s.tiles[n].dna = null;
+                setCrop(s, n, tile.crop, 0);
+                s.tiles[n].spreads = tile.spreads;
+                s.berries++;
+                for (const drone of s.drones) wake(drone, s.time + 1); // there's something new to water
+            }
+        }
+
+        /** Whether a Vine Berry can spread to that tile: tilled, with nothing in it or on it, and not planned for another crop. */
+        const canCreep = (tile, crop) => tile.tilled && tile.crop === null && tile.fed === null && !tile.sick && !isTaken(tile) && (tile.planCrop === null || tile.planCrop === crop);
+
+        /** The tiles next to it the Vine Berry on tile i can spread to now. */
+        const creepsTo = (s, i) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([cols, rows]) => beside(s, i, cols, rows)).filter((n) => n !== -1 && canCreep(s.tiles[n], s.tiles[i].crop));
+
+        /** When the ripe Vine Berry on tile i spreads, with somewhere to go, or 0 if it doesn't. Only the page asks. */
+        const creepsAt = (s, i, at) => {
+            const { spreads, late, sick, dying } = s.tiles[i];
+            return spreads > 0 && !sick && !dying && s.berryAt > 0 && isRipe(s, i, at) ? s.berryAt + Math.max(0, CONFIG.berryLate - late) * CONFIG.berryMs : 0;
+        };
+
+        /** The stump of the heart: the first seeds of the crop that was in it, on top of what's in the barn. */
+        function stumpSeeds(s) {
+            for (const id of CROP_IDS) if (CROPS[id].stump) s.seeds[id] = (s.seeds[id] ?? 0) + CROPS[id].stump;
         }
 
         // ----- Giant pumpkins. Nine tiles of a crop with `giant` (the pumpkin) in a 3x3 square grow into one giant: it can
@@ -1352,15 +1406,25 @@
         const barnCap = (s) => CONFIG.barn[has(s, 'barn')];
         const barnCount = (s) => sumOf(s.seeds) + sumOf(s.fertilisers) + CONFIG.placed.reduce((sum, id) => sum + spare(s, id), 0);
         const barnRoom = (s) => Math.max(0, barnCap(s) - barnCount(s));
-        const isUnlocked = (s, crop) => isOpen(s, crop);
+        const isUnlocked = (s, crop) => isOpen(s, crop) && (!CROPS[crop].stump || s.vines.won > 0); // that one opens when the heart has fallen
         const hasSeed = (s, crop) => (s.seeds[crop] ?? 0) > 0;
         /** Whether the Shop sells that fertiliser now: it has been unlocked, or the upgrade it needs has been bought. */
         const isOnSale = (s, fertiliser) => isOpen(s, fertiliser) && (!FERTILISERS[fertiliser].needs || has(s, FERTILISERS[fertiliser].needs) > 0);
         const tasty = (s, crop) => s.tasty[crop] ?? 0; // how many of them in the silo are (Flavour Feed)
         const poor = (s, crop) => s.poor[crop] ?? 0; // and how many are low quality (what's left of Purge Powder)
 
-        /** The crop that sells for more that day, the same for everyone. */
-        const hotCrop = (at) => CROP_IDS[roll(CONFIG.hotSeed, Math.floor(at / DAY_MS), SALT_HOT, CROP_IDS.length)];
+        /** Whether the market trades that crop: every one of them, but the one from the heart's stump only once the heart has fallen. */
+        const isTraded = (s, crop) => !CROPS[crop].stump || s.vines.won > 0;
+
+        /**
+         * The crop that sells for more that day, the same for everyone. Only someone the market doesn't trade it with yet (isTraded())
+         * has another one instead, when their game s is given.
+         */
+        function hotCrop(at, s = null) {
+            const day = Math.floor(at / DAY_MS);
+            const crop = CROP_IDS[roll(CONFIG.hotSeed, day, SALT_HOT, CROP_IDS.length)];
+            return s === null || isTraded(s, crop) ? crop : FIRST_CROPS[roll(CONFIG.hotSeed, day, SALT_BERRY, FIRST_CROPS.length)];
+        }
 
         /** What factory n pays for the crop, in thousandths of its usual price. */
         const factoryPrice = (s, n, crop) => Math.min(CONFIG.priceMost, ownPrice(s, n, crop) + s.stores[n][crop][2]);
@@ -1412,7 +1476,7 @@
         const hasVineSticker = (s, id) => vineCount(s, id) >= CONFIG.vineStickers[id].count;
 
         /** What the player gets in thousandths of the market's price: 1000, or more when the crop is hot or boosted, or its row in the Collection Book is full. */
-        const priceBonus = (s, crop, at) => 1000 + (hotCrop(at) === crop ? CONFIG.hotBonus : 0) + (s.priceUntil > at ? CONFIG.goldenPriceBonus : 0)
+        const priceBonus = (s, crop, at) => 1000 + (hotCrop(at, s) === crop ? CONFIG.hotBonus : 0) + (s.priceUntil > at ? CONFIG.goldenPriceBonus : 0)
             + (isRowFull(s, crop) ? CONFIG.stickerBonus : 0);
 
         /**
@@ -1597,9 +1661,10 @@
 
         /** The market of a new game: the farms spread evenly, and every storage as full as the others, so every price is the usual one. */
         function openMarket(s) {
-            const first = roll(s.seed, 0, SALT_MARKET_START, CROP_IDS.length);
-            s.farms = CONFIG.farms.map((farm, n) => CROP_IDS[(first + n) % CROP_IDS.length]);
-            s.factories = CONFIG.factories.map(({ uses }, n) => {
+            const first = roll(s.seed, 0, SALT_MARKET_START, FIRST_CROPS.length);
+            s.farms = CONFIG.farms.map((farm, n) => FIRST_CROPS[(first + n) % FIRST_CROPS.length]);
+            s.factories = CONFIG.factories.map(({ uses: all }, n) => {
+                const uses = all.filter((id) => FIRST_CROPS.includes(id));
                 const start = roll(s.seed, n + 1, SALT_MARKET_START, uses.length);
                 return Array.from({ length: CONFIG.factoryNeeds }, (_, need) => uses[(start + need) % uses.length]);
             });
@@ -1655,18 +1720,19 @@
                 s.prices[id].push(s.pricesBefore[id]);
                 if (s.prices[id].length > CONFIG.pricesKept) s.prices[id].shift();
             }
-            const chances = CROP_IDS.map((id) => Math.max(1, s.pricesBefore[id] - CONFIG.farmLeast) ** 2);
+            const chances = CROP_IDS.map((id) => (isTraded(s, id) ? Math.max(1, s.pricesBefore[id] - CONFIG.farmLeast) ** 2 : 0));
             const total = chances.reduce((sum, chance) => sum + chance, 0);
 
             CONFIG.factories.forEach(({ uses }, n) => {
                 if (roll(s.seed, counter + n, SALT_FACTORY, CONFIG.factoryRounds) !== 0) return;
                 const needs = s.factories[n];
-                const others = uses.filter((id) => !needs.includes(id));
+                const others = uses.filter((id) => !needs.includes(id) && isTraded(s, id));
                 const next = others[roll(s.seed, counter + n, SALT_FACTORY_CROP, others.length)];
                 s.factories[n] = [...needs.slice(1), next]; // it has what it needed of the one it has needed the longest
             });
             s.stores.forEach((list, n) => {
                 for (const [id, store] of Object.entries(list)) {
+                    if (!isTraded(s, id)) continue; // or its price would only go up until the market opens for it
                     store[0] -= Math.floor(store[0] * CONFIG.factoryUses[s.factories[n].includes(id) ? 1 : 0] / 1000);
                 }
             });
@@ -2112,6 +2178,7 @@
             s.titans += isTitan ? 1 : 0;
             s.picked[id] = (s.picked[id] ?? 0) + count;
             s.silo[id] = (s.silo[id] ?? 0) + count; // the last harvest always fits, also when it's a bit more than there's room for
+            s.loose.fibre += CROPS[id].fibre ?? 0;
             if (isTasty && !tile.residue) s.tasty[id] = tasty(s, id) + count;
             if (tile.residue && !isTasty) s.poor[id] = poor(s, id) + count; // both is an ordinary harvest
             if (isTasty && !tile.residue) stick(s, id, 'tasty');
@@ -3140,6 +3207,7 @@
                 goods: {}, made: {}, goodsWant: Object.fromEntries(GOOD_IDS.map((id) => [id, CONFIG.goodsStart])), goodsSold: { count: 0, got: 0 },
                 machines: Object.fromEntries(CONFIG.machines.map((id) => [id, { queue: [], from: 0, doneAt: 0, waits: false }])), batches: 0, reserve: {}, sellGoodsAt: null,
                 vines: { plant: null, wave: 0, next: 0, on: [], back: [], fences: [], luck: 0, cut: 0, pulled: 0, won: 0 },
+                berryAt: 0, berries: 0,
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {},
@@ -3162,10 +3230,10 @@
         /**
          * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the crows,
          * the drones, the market (with the Auto Trader after each round), the weather, a sickness that spreads, modified crops
-         * that fail, the vines and the machines (one time for each batch) do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
+         * that fail, the vines, the Vine Berries and the machines (one time for each batch) do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
          * how fast the crops grow, so they all take turns in the order they happen. A crow lands (or a mole comes up) before anything else
          * happens (that only says where it is, or that it was kept away), and eats the crop at its time like the others. At the
-         * same moment the drones go first, then the crow, the market, the weather, the sickness, the failures, the vines and the machines.
+         * same moment the drones go first, then the crow, the market, the weather, the sickness, the failures, the vines, the Vine Berries and the machines.
          */
         function advance(s, to) {
             for (;;) {
@@ -3178,7 +3246,8 @@
                 const machine = nextMachine(s, to);
                 const madeAt = machine === null ? Infinity : s.machines[machine].doneAt;
                 const vinesAt = s.vines.next > 0 && s.vines.next <= Math.min(to, s.lastAction + (s.vines.on.length > 0 ? CONFIG.vineAwayMs : CONFIG.vineBackMs)) ? s.vines.next : Infinity;
-                const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt, vinesAt, madeAt);
+                const berryAt = s.berryAt > 0 && s.berryAt <= Math.min(to, s.lastAction + CONFIG.berryAwayMs) ? s.berryAt : Infinity;
+                const next = Math.min(droneAt, roundAt, weatherAt, sickAt, failsAt, vinesAt, berryAt, madeAt);
                 pestBy(s, next === Infinity ? to : next);
                 const pest = s.crow ?? s.mole;
                 const pestAt = pest && pest.until <= to ? pest.until : Infinity;
@@ -3203,6 +3272,8 @@
                     failBy(s);
                 } else if (vinesAt === at) {
                     vineTurn(s);
+                } else if (berryAt === at) {
+                    berryTurn(s);
                 } else {
                     finishBatch(s, machine);
                 }
@@ -3234,6 +3305,7 @@
             if (s.roundAt <= s.time) s.roundAt = s.time + CONFIG.marketMs; // the market stood still, and goes on from here
             if (s.weatherAt <= s.time) weatherTurn(s); // and so did the weather
             if (s.sickAt > 0 && s.sickAt <= s.time) s.sickAt = s.time + CONFIG.sickSpreadMs; // and a sickness
+            if (s.berryAt > 0 && s.berryAt <= s.time) s.berryAt = s.time + CONFIG.berryMs; // and the Vine Berries
             if (s.vines.next > 0 && s.vines.next <= s.time) { // and the vines, with the roots that come back
                 const later = s.time + CONFIG.vineBackMs - s.vines.next;
                 s.vines.next += later;
@@ -3279,7 +3351,7 @@
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchCost, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
-            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
+            sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, creepsTo, creepsAt, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, isTraded, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins,
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
             vinesMost, vineHeads, vineTrick, vineGene, vineSpeed, stemHits, isStem, isTangled, isArmoured, cantStrike, vineCount, hasVineSticker,

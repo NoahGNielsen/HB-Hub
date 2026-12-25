@@ -122,7 +122,7 @@
         radish: ['#ee4f77', '#bb2f55'], wheat: ['#f0c552', '#c8962f'], carrot: ['#ff9436', '#d96f1c'], potato: ['#d9b27c', '#ab8250'],
         squash: ['#f0953a', '#c26a1d'], corn: ['#ffe066', '#dcae2c'], tomato: ['#ee4534', '#b92a20'],
         lettuce: ['#a6e06a', '#6fae3f'], onion: ['#f2e3c2', '#c9a56a'], cabbage: ['#9fd8c0', '#62a58a'], peanut: ['#d8a866', '#a3743a'], chili: ['#ff5a2a', '#c23410'],
-        pumpkin: ['#f57c1f', '#c4520e'], moonmelon: ['#cfe6fb', '#4c74b4'],
+        pumpkin: ['#f57c1f', '#c4520e'], moonmelon: ['#cfe6fb', '#4c74b4'], vineBerry: ['#b45ae6', '#6a2596'],
         // And the goods, for the sacks, bottles and boxes of them in a truck
         flour: ['#f4efe2', '#c9bfa6'], cornmeal: ['#f3d774', '#c9a53c'], oil: ['#f0c53a', '#b98a1c'], juice: ['#ee4534', '#a5281d'], bread: ['#d99a52', '#9c6429'],
         crisps: ['#f2c94c', '#d9542b'], soup: ['#e98a3a', '#8794a4'], pie: ['#e0a04c', '#a5652a'], rope: ['#e6c892', '#a3743a'], weedkiller: ['#e8efe6', '#d9542b'],
@@ -215,7 +215,7 @@
     const MILL = { at: [-2.85, -0.1], wide: [29, 19], high: 86, hub: 84, sail: 50, turnMs: 1100 };
     const PRESS = { at: [-2.45, 1.85], barrel: 24, plate: [25, 42], beam: 62, pressMs: 2600 };
     const KITCHEN = { at: [-2.4, 3.8], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
-    const ONE_PLANT = ['squash', 'pumpkin', 'moonmelon']; // the crops with one big plant on a tile, instead of four
+    const ONE_PLANT = ['squash', 'pumpkin', 'moonmelon', 'vineBerry']; // the crops with one big plant on a tile, instead of four
 
     /** The small shapes everything is made of, on that canvas. */
     function pen(ctx) {
@@ -453,6 +453,46 @@
             for (const [x, y, half] of [[6, -19, 3.2], [-3, -12, 2.6], [8, -8, 3.8], [1, -22, 1.6], [0.5, -4.5, 1.7]]) p.blob(x * size, y * size, half * size, half * 0.8 * size, crater);
             p.blob(-5 * size, -19.5 * size, 2.8 * size, 2 * size, COLOURS.shine, -0.6);
             p.bend(c.stem, 3.4 * size, [0, -26 * size], [0, -32 * size], [6 * size, -33 * size]);
+        },
+        vineBerry(p, stage, c) { // what's left of the vines, tamed: their dark canes in two arches, with thorns, and heavy purple berries hanging from them
+            if (stage === 0) {
+                p.bend(COLOURS.vine, 2.6, [0, 2], [-2, -9], [5, -12]);
+                p.leaf(0, -4, 9, 4, -1, c.leafDark);
+                p.leaf(4, -11, 9, 4, 0.7, c.leaf);
+                return;
+            }
+            const size = [0, 0.6, 0.95, 1][stage];
+            const cane = (width, ...points) => { p.bend(COLOURS.vineDark, width + 1.6, ...points); p.bend(COLOURS.vine, width, ...points); };
+            const leaf = (x, y, long, turn, colour) => {
+                p.leaf(x * size, y * size, long * size, 6 * size, turn, c.leafDark);
+                p.leaf(x * size, y * size - 1, long * size * 0.86, 4.6 * size, turn, colour);
+            };
+            const at = (x, y) => [x * size, y * size];
+            leaf(-22, -2, 14, -1.9, c.leaf);
+            leaf(22, -1, 14, 1.9, c.leaf);
+            cane(3.2, at(-3, 3), at(-20, -46), at(-27, 2));
+            cane(3.2, at(3, 3), at(19, -52), at(27, 1));
+            cane(3.4, at(0, 4), at(-4, -30), at(6, -35));
+            for (const [x, y, side] of [[-9, -17, 1], [-22, -17, -1], [9, -20, -1], [22, -18, 1], [-2, -19, -1]]) p.shape(COLOURS.thorn, at(x, y - 1.6), at(x + side * 4.6, y - 2.6), at(x, y + 1.6));
+            leaf(-16, -22, 13, -0.7, c.leafLight);
+            leaf(14, -25, 13, 0.75, c.leafLight);
+            leaf(5, -34, 13, 1.1, c.leaf);
+            leaf(2, -30, 12, -0.6, c.leafLight);
+            if (stage === 1) return;
+            for (const [x, y, big] of [[-15, -11, 0.95], [15, -13, 1], [0, -8, 1.2]]) {
+                if (stage === 2) { // still small and green, under what's left of a flower
+                    p.blob(x, y, 4, 4.4, c.leafDark);
+                    p.blob(x - 0.6, y - 0.7, 3, 3.3, c.leafLight);
+                    for (const turn of [-1, 0, 1]) p.leaf(x, y - 3, 4.6, 2, turn, COLOURS.petal);
+                    continue;
+                }
+                p.blob(x, y, 8.4 * big, 9.6 * big, c.fruitDark);
+                for (const [across, down] of [[-3.6, -4.2], [3.4, -4.4], [0, -1.6], [-4.4, 1.2], [4.2, 1], [-1.9, 4.8], [2.4, 4.6]]) {
+                    p.blob(x + across * big, y + down * big, 3.2 * big, 3.2 * big, c.fruit);
+                    p.blob(x + (across - 1) * big, y + (down - 1.1) * big, 1.05 * big, 0.85 * big, COLOURS.shine);
+                }
+                for (const turn of [-1.25, -0.4, 0.4, 1.25]) p.leaf(x, y - 7 * big, 6.6 * big, 2.6 * big, turn, turn < 0 ? c.leaf : c.leafLight);
+            }
         },
         corn(p, stage, c) {
             const ripe = stage === 3;
@@ -2645,6 +2685,7 @@
             }
             const golden = s.golden?.tile === i;
             const isTitan = Boolean(tile.dna?.titan);
+            if (tile.spreads) drawRunners(s, i, x, y, now, still);
             const grown = corner === -1 ? R.grownAt(s, i, now) / R.needs(tile) : giantParts[corner];
             const ripe = grown >= 1;
             const pulse = still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120);
@@ -2692,6 +2733,24 @@
                 stars.push([x + 25, y - 22, still ? 6 : 4.5 + 3 * Math.sin(now / 240 + i * 2)], [x - 23, y - 12, still ? 4 : 3 + 2 * Math.sin(now / 240 + i * 2 + 2)]);
             } else if (bars) {
                 drawBar(x, y + 15, grown, asleep ? COLOURS.moonFlowerDark : COLOURS.barFill);
+            }
+        }
+
+        /** What a ripe Vine Berry that has waited too long is up to: a runner over the ground to each tile it can spread to, longer the closer it is to doing it. */
+        function drawRunners(s, i, x, y, now, still) {
+            const at = R.creepsAt(s, i, now);
+            if (at === 0) return;
+            const part = 1 - Math.max(0, at - now) / ((CONFIG.berryLate + 1) * CONFIG.berryMs);
+            if (part < 0.15) return; // it was picked in good time
+            for (const n of R.creepsTo(s, i)) {
+                const side = VINE_SIDES.findIndex(([col, row]) => R.beside(s, i, col, row) === n);
+                const [toX, toY] = vineEdge(side).map((far) => far * 2 * Math.min(1, part));
+                const sway = still ? 0 : Math.sin(now / 500 + side + i) * 2;
+                const by = [x + toX * 0.5 + sway, y + toY * 0.5 - 7];
+                p.bend(COLOURS.vineDark, 5, [x, y], by, [x + toX, y + toY]);
+                p.bend(COLOURS.vineLight, 2.6, [x, y], by, [x + toX, y + toY]);
+                p.leaf(x + toX * 0.6, y + toY * 0.6 - 3, 9, 4, toX > 0 ? 0.6 : -0.6, COLOURS.vineLight);
+                p.blob(x + toX, y + toY, 3.4, 2.8, COLOURS.vineTip);
             }
         }
 

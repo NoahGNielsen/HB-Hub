@@ -288,8 +288,10 @@
 
     /** Harvests that tile, and shows what it gave. */
     function harvest(tile) {
+        const { fibre } = state.loose;
         const result = act('h', tile);
         if (!result) return;
+        if (CROPS[result.crop]?.spreads) see('berry');
         if (result.golden) {
             const [short, long] = GOLDEN[result.golden.kind](result.golden.coins);
             scene.float(tile, short, true);
@@ -302,7 +304,8 @@
             scene.float(tile, `Giant! +${result.count}`, true, result.coins);
             for (const kind of ['fruit', 'gold', 'fruit']) scene.burst(tile, kind, result.crop);
         } else {
-            scene.float(tile, `+${result.count}`, false, result.coins); // the coins are the combo's
+            const more = state.loose.fibre - fibre; // from a Vine Berry's canes
+            scene.float(tile, more > 0 ? `+${result.count}, ${more} fibre` : `+${result.count}`, false, result.coins); // the coins are the combo's
             scene.burst(tile, 'fruit', result.crop);
         }
         if (result.titans.length && !result.giant && !settings.seen.includes('titan')) {
@@ -492,7 +495,11 @@
             return `${name}: ripe in ${duration(R.readyAt(state, tile) - now)}, once all nine tiles are.${waits}${weeds}${added}`;
         }
         const alone = CROPS[crop].giant ? ` Plant nine of them in a 3×3 square and they grow into a giant one, with twice as many from each tile.` : '';
-        if (R.isRipe(state, tile, now)) return `${CROPS[crop].name}: ripe.${weeds}${modified}${left}${alone}`;
+        if (R.isRipe(state, tile, now)) {
+            const creeps = R.creepsAt(state, tile, now);
+            const soon = creeps === 0 || !R.creepsTo(state, tile).length ? '' : ` Harvest it, or it spreads to the free tilled soil next to it ${creeps > now ? `in ${duration(creeps - now)}` : 'soon'}.`;
+            return `${CROPS[crop].name}: ripe.${soon}${weeds}${modified}${left}${alone}`;
+        }
         const isThirsty = !CROPS[crop].noWater && !isWet && !weeds;
         if (CROPS[crop].night) { // its time counts the days it has to sleep through
             const ripeAt = R.ripeAt(state, tile);
@@ -1238,7 +1245,7 @@
     /** Everything about a crop in one line, for when its seed is chosen. */
     function seedText(id) {
         const { crop, genes, price } = seedOf(id);
-        const { times, regrow, noWater, night } = CROPS[crop];
+        const { times, regrow, noWater, night, fibre, spreads } = CROPS[crop];
         const grow = growTime(id);
         if (genes) {
             return `${seedName(id)}: ${plural(price, 'coin')} a seed, ${ripeText(id)}, and ${R.strainRisk(genes)}% of the seeds fail. Modified: ${genesText(genes)}.`;
@@ -1249,6 +1256,8 @@
             times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
             noWater ? 'needs no water' : '',
             night ? 'sleeps while the sun is up' : '',
+            fibre ? 'leaves some vine fibre' : '',
+            spreads ? 'spreads if you leave it ripe for too long' : '',
             grow >= LONG_MS ? 'good to plant before you leave' : '',
         ].filter(Boolean).join(', ') + '.';
     }
@@ -1257,7 +1266,7 @@
     function renderSeeds() {
         const open = Object.keys(CROPS).filter((id) => R.isUnlocked(state, id));
         const now = clock();
-        const hot = R.hotCrop(now);
+        const hot = R.hotCrop(now, state);
         const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells', 'farm-seed-price'];
         const inBag = [...open, ...strainIds()].filter((id) => R.hasSeed(state, id));
         find('seeds-empty').hidden = inBag.length > 0;
@@ -1436,6 +1445,7 @@
 
     /** What opens that thing in the shop, crop, fertiliser...: "Unlock it under Progress". */
     function howToOpen(id) {
+        if (CROPS[id]?.stump) return state.chapter < CONFIG.vineChapter ? `Opens in chapter ${CONFIG.vineChapter}, under Progress` : 'It is somewhere in the vines';
         const { needs } = FERTILISERS[id] ?? {}; // the upgrade it comes with, instead of being in the tree itself
         const { chapter } = TREE[needs ?? id];
         if (chapter > state.chapter) return `Opens in chapter ${chapter}, under Progress`;
@@ -1453,7 +1463,8 @@
     const SHELVES = { // writes what each tab of the Shop has on sale
         seeds(now) {
             const isOpen = (id) => R.isUnlocked(state, id);
-            fillList(find('shop-seeds'), onShelf(Object.keys(CROPS), isOpen), (id) => addKeep(makeShopItem(cropIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), id), (item, id) => {
+            const known = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || state.chapter >= CONFIG.vineChapter);
+            fillList(find('shop-seeds'), onShelf(known, isOpen), (id) => addKeep(makeShopItem(cropIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), id), (item, id) => {
                 writeKeep(item, id);
                 const { name, seed: price, grow } = CROPS[id];
                 writeShopItem(item, {
@@ -2914,7 +2925,7 @@
             layer.style.height = `${has / Math.max(cap, count) * 100}%`; // the last harvest can be a bit more than there's room for
             layer.classList.toggle('is-none', has === 0);
         }
-        const hot = R.hotCrop(now);
+        const hot = R.hotCrop(now, state);
         fillList(find('silo'), inSilo, makePlate, (plate, id) => {
             const { name } = CROPS[id];
             const price = priceText(id, now);
@@ -3452,7 +3463,7 @@
     function writeQuote(button, id, now) {
         const way = wayOf(id);
         const has = state.silo[id] ?? 0;
-        const isHot = R.hotCrop(now) === id;
+        const isHot = R.hotCrop(now, state) === id;
         const prices = pricesOf(id, QUOTE_ROUNDS);
         const key = [prices, way, has, isHot, quote === id, coinsForOne(id, now)].join();
         if (button.dataset.shows === key) return;
@@ -3579,6 +3590,7 @@
     /** What's about to move the price, and what the crop pays to plant: [[an icon, the text], ...] */
     function quoteFacts(id, now) {
         const facts = [];
+        if (!R.isTraded(state, id)) return [['progress', `Nobody buys or sells it yet, and you can't plant it. ${howToOpen(id)}.`]];
         const farms = state.farms.flatMap((crop, n) => (crop === id ? [n] : []));
         if (farms.length) {
             const names = LIST.format(farms.map((n) => CONFIG.farms[n].name + (R.isFarmOwned(state, n) ? ' (yours)' : '')));
@@ -3595,7 +3607,7 @@
             const place = open.filter((crop) => tilePays(crop, now) > pays).length + 1;
             const coins = plural(pays < 10 ? Math.round(pays * 10) / 10 : Math.round(pays), 'coin');
             facts.push(['seedBag', `Planting it earns about ${coins} a minute on each tile at this price${open.length > 1 ? `, which is no. ${place} of the ${open.length} crops you can plant` : ''}.`]);
-        } else facts.push(['progress', 'You can\'t plant it yet. It\'s unlocked under Progress.']);
+        } else facts.push(['progress', `You can't plant it yet. ${CROPS[id].stump ? `${howToOpen(id)}.` : 'It\'s unlocked under Progress.'}`]);
         return facts;
     }
 
@@ -3670,7 +3682,7 @@
     function renderMarket() {
         if (!marketPopup.open) return;
         const now = clock();
-        const ids = Object.keys(CROPS);
+        const ids = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || state.chapter >= CONFIG.vineChapter); // what grows in the vines is a surprise until then
         // The first time, it's the crop in the silo that's worth the most, or else the one that was planted last
         quote ??= ids.filter((id) => state.silo[id] > 0).map((id) => [id, R.saleValue(state, id, state.silo[id], now)]).sort(([, a], [, b]) => b - a)[0]?.[0] ?? seedOf(seed).crop;
         put('market-next', isMoving(now) ? `Prices move in ${duration(state.roundAt - now)}` : 'Prices move again after your next move');
@@ -4327,7 +4339,15 @@
 
     /** [icon, text] for each thing worth knowing in that part of the story. */
     function vineWays(part) {
-        if (part === STORY_END) return [['wildRoots', `${GENES.wildRoots.name}: ${lower(geneDoes('wildRoots', 1))}. You can research it in the DNA Lab now, and use it in a strain.`]];
+        if (part === STORY_END) {
+            const berry = Object.keys(CROPS).find((id) => CROPS[id].stump);
+            const { name, stump, spreads } = CROPS[berry];
+            return [
+                ['wildRoots', `${GENES.wildRoots.name}: ${lower(geneDoes('wildRoots', 1))}. You can research it in the DNA Lab now, and use it in a strain.`],
+                [berry, `${name}: the stump had ${stump} seeds in it, and the Shop sells them now. It pays well and leaves fibre.`],
+                ['vine', `Harvest ${name} soon after it's ripe. After ${duration(CONFIG.berryLate * CONFIG.berryMs)} or so it spreads to free tilled soil next to it, up to ${spreads} times from each one you plant. It never takes a tile with something on it, and stops while you are away.`],
+            ];
+        }
         const drones = state.drones.some(({ kind }) => DRONES[kind].jobs.includes('v'));
         const shut = (ms) => duration(ms * (100 + R.vineGene(state, 'shut')) / 100);
         const { trick } = CONFIG.vineStory[part - 1] ?? {};
@@ -4460,6 +4480,8 @@
             return withTool('weeder', weedy, 'Weeds! They drink the crop\'s water and take half its harvest. Tap them to pull them.',
                 'Weeds have come up. Choose the Weeder: they drink the crop\'s water and take half its harvest.');
         }
+        const late = settings.seen.includes('berry') || state.berryAt === 0 ? -1 : closestTile((tile, i) => tile.late > 0 && tile.spreads > 0 && R.isRipe(state, i, clock()));
+        if (late !== -1) return { text: 'This one is getting restless. Harvest it, or it spreads to free tilled soil next to it.', tile: late };
         if (isNew && state.harvests === 0) return firstStep();
         if (!isNew && R.isChapterDone(state)) return chapterStep(); // someone new may have a sprinkler to put down first: newStep()
         if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2] };
@@ -5030,7 +5052,7 @@
         if (wilted) waiting += ` ${plural(wilted, 'crop')} wilted: dig ${wilted === 1 ? 'it' : 'them'} up to use the soil again.`;
         if (sick) waiting += ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} sick: dig ${sick === 1 ? 'it' : 'them'} up before it spreads.`;
         if (state.vines.on.length) waiting += ` The vines stood still, and cover ${coveredNow()}% of your farm.`;
-        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${goods}${trader}${farms}${contracts}${failures} ${waiting} ${CROPS[R.hotCrop(now)].name} sells for twice as much today.`);
+        toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${goods}${trader}${farms}${contracts}${failures} ${waiting} ${CROPS[R.hotCrop(now, state)].name} sells for twice as much today.`);
     }
 
     const [leftKeys, left] = readRuns();
