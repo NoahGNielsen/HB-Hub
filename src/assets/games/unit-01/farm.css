@@ -329,6 +329,11 @@
   background: var(--farm-panel);
 }
 
+/* The same for the left side, which has the longest name, Collection Book */
+.farm-menu:first-child {
+  min-width: 168px;
+}
+
 /* Between the goal over it and the zoom buttons under it. The same room is kept at both ends, so it's still halfway down */
 .farm-menu + .farm-menu {
   --farm-ends: calc(2 * var(--farm-zoom-size) + var(--farm-gap));
