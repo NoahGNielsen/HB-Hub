@@ -709,7 +709,7 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 // The story: Niels, who owns the farm the android was bought to run. He comes walking to the android and tells the player something, a
 // line at a time in a box with his face (see "Niels" in farm.js), and teaches someone new how to play. He's old, dry and kind, and he can't
 // work any more because of his back. He says so when they meet (hello or late), and that's enough: no more reasons for it, and no new aches with every
-// tool (the backpack in chapter 7 is the one joke about it later on). Each talk is id => chapter: the one it belongs to, as he only says what's about the chapter the player is in.
+// tool (the jokes at the first harvest, the Weeder and the backpack in chapter 7 are the ones the owner kept). Each talk is id => chapter: the one it belongs to, as he only says what's about the chapter the player is in.
 // when: he waits with it until that is reached, counted as a chapter's tasks are (hbHubFarmTaskCount()), or for the first chapters by STORY_COUNTS
 // in farm.js, which has a few more. A chapter's first talk has none and comes right away. unless: too late to say it by then, in the same way. stays: he
 // stands by the field after it, and doesn't go home. isLesson: from the first minutes of a new game. lines: [his face (FACES in farmScene.js), what he says],
@@ -745,7 +745,7 @@ const HBHUB_FARM_STORY = [
         ['surprised', 'It sparkles! That means it\'s ripe. Go on, tap it with the Omni-tool. The first one is yours.'],
     ]],
     'harvested' => ['chapter' => 1, 'when' => ['what' => 'harvested', 'count' => 1], 'unless' => ['what' => 'sold', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['proud', 'Your first harvest! It\'s only a bit of wheat, I know. I\'m still proud.'],
+        ['proud', 'Your first harvest! I\'d clap, but my shoulder won\'t have it.'],
         ['happy', 'It\'s in the silo now. Press Sell all at the top when you want coins for it.'],
     ]],
     'sold' => ['chapter' => 1, 'when' => ['what' => 'sold', 'count' => 1], 'opens' => ['progress'], 'stays' => true, 'isLesson' => true, 'lines' => [
@@ -762,7 +762,7 @@ const HBHUB_FARM_STORY = [
         ['happy', 'But they sell a Weeder in the Shop now, under Farm. Buy one, and you don\'t have to dig weeds up any more. It pulls them out, and the crop stays where it is.'],
     ]],
     'weederBought' => ['chapter' => 1, 'when' => ['what' => 'bought', 'id' => 'weeder', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['proud', 'That\'s the one. The next time weeds come up, choose the Weeder and tap them. The crop won\'t even notice.'],
+        ['proud', 'That\'s the one. The next time weeds come up, choose the Weeder and tap them. My back would have loved it.'],
     ]],
     // The pests: the one for the time of day it is once the player knows about weeds, and the other the first time they play in the other half of the day
     'crow' => ['chapter' => 1, 'anytime' => true, 'when' => ['what' => 'day', 'count' => 1], 'opens' => ['crow'], 'isLesson' => true, 'lines' => [

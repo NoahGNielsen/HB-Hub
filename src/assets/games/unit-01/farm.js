@@ -5529,7 +5529,7 @@
         paintShop: ['Paint jobs: open Android by the Market to give your android new colours and hats, or to take off what it has on.', 'android', 'android'],
         lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and when it is done, modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
         progress: ['Open Progress by the Shop to see what to do in this chapter, and what you can unlock.', 'openProgress', 'progress'],
-        book: ['Collection Book: open Book by the Shop to see the stickers you have, and how to get the rest. A full row makes a crop sell for more.', 'book', 'book'],
+        book: ['Collection Book: open it by the Shop to see the stickers you have, and how to get the rest. A full row makes a crop sell for more.', 'book', 'book'],
         market: ['Prices move all the time. Open Market to see how, and when it is a good time to sell.', 'market', 'market'],
         trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertiliser it buys for you is on each of them in the Shop.', 'trader', 'silo'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],

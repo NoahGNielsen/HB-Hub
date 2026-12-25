@@ -71,7 +71,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <!-- Once the DNA Lab is unlocked under Progress (renderLab() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="lab" data-farm-hint="lab" data-farm-lab-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('lab') ?> DNA Lab</button>
                     <!-- From the first sticker, once Niels has told about it (renderBook() in farm.js), with how many of them they haven't looked at yet on its picture -->
-                    <button type="button" class="farm-tile" data-farm-open="book" data-farm-hint="book" data-farm-book-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('book') ?> Book <span class="farm-new" data-farm-book-new="all" hidden></span></button>
+                    <button type="button" class="farm-tile" data-farm-open="book" data-farm-hint="book" data-farm-book-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('book') ?> Collection Book <span class="farm-new" data-farm-book-new="all" hidden></span></button>
                 </div>
                 <div class="farm-menu" role="group" aria-label="Your farm">
                     <button type="button" class="farm-tile" data-farm-open="silo" data-farm-hint="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
