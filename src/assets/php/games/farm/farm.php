@@ -631,7 +631,7 @@ const HBHUB_FARM_CHAPTERS = [
         ['text' => 'Harvest potatoes', 'what' => 'picked', 'id' => 'potato', 'count' => 60,
             'help' => 'Unlock potatoes under Progress. Each tile gives a few of them, so sell now and then, or the silo is full before you know it.'],
         ['text' => 'Catch golden crops', 'what' => 'caught', 'count' => 2,
-            'help' => 'You can\'t plant a golden one. Keep some ripe crops standing, and sooner or later one of them starts to shine. Then you run.'],
+            'help' => 'You can\'t plant a golden one. Keep some ripe crops standing, and sooner or later one of them turns golden. Harvest it before it fades.'],
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 4,
             'help' => 'Four pieces in all. Potatoes pay for land better than carrots do, so plant those.'],
     ]],
@@ -715,7 +715,7 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 // stands by the field after it, and doesn't go home. isLesson: from the first minutes of a new game. lines: [his face (FACES in farmScene.js), what he says],
 // where {strain} is the player's newest strain. A finished talk is in the save (told), so a new talk can go anywhere in here, but an id is never used again.
 // opens: what the player gets, or what can happen, once he has said it (see "What a new player is shown"). Such a talk can't have an `unless`, or the player never
-// gets it. anytime: it isn't only for its own chapter, but also for the ones after it.
+// gets it, except for something that can't happen before it's opened (as with shine). anytime: it isn't only for its own chapter, but also for the ones after it.
 // hello is for a new game, and late for someone who has played for a while without meeting him. The lab notes (HBHUB_FARM_VINE_NOTES) are written by him.
 const HBHUB_FARM_OWNER = ['name' => 'Niels'];
 const HBHUB_FARM_STORY = [
@@ -802,15 +802,21 @@ const HBHUB_FARM_STORY = [
         ['happy', 'There it is. It keeps the eight tiles around it wet, all day and all night, and it never asks for a break.'],
     ]],
 
-    'hands' => ['chapter' => 3, 'opens' => ['golden'], 'lines' => [
+    'hands' => ['chapter' => 3, 'lines' => [
         ['happy', 'The neighbours asked who I\'ve hired. I said it was family.'],
         ['happy', 'There are better tools under Progress now, for planting and for reaching further. Take the ones you\'d use the most.'],
-        ['worried', 'Keep an eye on the silo too. A full one stops everything. And if you see something shine out there, run.'],
+        ['worried', 'Keep an eye on the silo too. A full one stops everything.'],
+    ]],
+    // The first golden crop, which comes as soon as he has said this, so there has to be something ripe
+    'shine' => ['chapter' => 3, 'when' => ['what' => 'ripe', 'id' => 'potato', 'count' => 1], 'unless' => ['what' => 'caught', 'count' => 1], 'opens' => ['golden'], 'isLesson' => true, 'lines' => [
+        ['surprised', 'Wait, look at your crops. One of them is starting to shine!'],
+        ['happy', 'That\'s a golden crop. A ripe one turns golden now and then, and nobody knows why.'],
+        ['happy', 'Harvest it while it\'s golden, and you get something extra: a pile of coins, or for a little while faster growth or better prices.'],
+        ['worried', 'But it fades again in seconds. So when you see one, drop everything and get over there. Go!'],
     ]],
     'golden' => ['chapter' => 3, 'when' => ['what' => 'caught', 'count' => 1], 'lines' => [
-        ['surprised', 'You caught one! A golden crop!'],
-        ['happy', 'My grandmother told me about them. I was 62 before I believed her.'],
-        ['proud', 'It only stays for a moment. So when it\'s there, drop what you\'re holding.'],
+        ['proud', 'You got it! In 41 years I never once made it in time.'],
+        ['happy', 'There will be more of them. Leave a few ripe crops standing, so there\'s always one that can turn golden.'],
     ]],
 
     'sky' => ['chapter' => 4, 'lines' => [
@@ -1795,7 +1801,7 @@ function hbHubFarmShow(array &$state, string $what): void
     if (($what === 'crow' || $what === 'mole') && $state['crow'] === null && $state['mole'] === null) {
         $state['crowAt'] = $state['time']; // the first one comes right away
     } elseif ($what === 'golden') {
-        $state['goldenAt'] = max($state['goldenAt'], $state['time']);
+        $state['goldenAt'] = $state['time']; // and so does the first golden crop, as he has just said it's there
     } elseif ($what === 'weather') {
         hbHubFarmWeatherTurn($state);
     }

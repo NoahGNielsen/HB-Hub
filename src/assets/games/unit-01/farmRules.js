@@ -223,7 +223,7 @@
             if (isShown(s, what)) return;
             s.shown.push(what);
             if ((what === 'crow' || what === 'mole') && !s.crow && !s.mole) s.crowAt = s.time; // the first one comes right away
-            if (what === 'golden') s.goldenAt = Math.max(s.goldenAt, s.time);
+            if (what === 'golden') s.goldenAt = s.time; // and so does the first golden crop, as he has just said it's there
             if (what === 'weather') weatherTurn(s);
         }
 

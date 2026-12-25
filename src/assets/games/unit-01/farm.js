@@ -5357,7 +5357,7 @@
         tilled: () => Number(state.sown > 0 || state.tiles.some((tile) => tile?.tilled)),
         planted: () => state.sown,
         watered: () => Number(settings.seen.includes('watered')),
-        ripe: () => Number(state.tiles.some((tile, i) => tile && R.isReady(state, i, clock()))),
+        ripe: ({ id }) => Number(state.tiles.some((tile, i) => tile && (!id || tile.crop === id) && R.isReady(state, i, clock()))), // id: only that crop
         harvested: () => state.harvests,
         sold: () => Number(state.harvests > 0 && R.siloCount(state) === 0),
         opened: ({ id }) => Number(R.isReached(state, id)),
