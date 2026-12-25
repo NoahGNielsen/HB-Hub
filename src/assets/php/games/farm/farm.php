@@ -768,11 +768,11 @@ const HBHUB_FARM_STORY = [
     // The pests: the one for the time of day it is once the player knows about weeds, and the other the first time they play in the other half of the day
     'crow' => ['chapter' => 1, 'anytime' => true, 'when' => ['what' => 'day', 'count' => 1], 'opens' => ['crow'], 'isLesson' => true, 'lines' => [
         ['worried', 'Look up. There\'s a crow, and it\'s looking at your ripe crops the way I look at cake.'],
-        ['happy', 'When it lands, tap it, and it flies off. You can do that from anywhere, with any tool in your hand. But be quick, or it eats the crop.'],
+        ['worried', 'When it lands, tap it, and it flies off. You can do that from anywhere, with any tool in your hand. But be quick, or it eats the crop.'],
     ]],
     'mole' => ['chapter' => 1, 'anytime' => true, 'when' => ['what' => 'night', 'count' => 1], 'opens' => ['mole'], 'isLesson' => true, 'lines' => [
         ['worried', 'Quiet. Did you hear that? A mole. They come when it\'s dark.'],
-        ['happy', 'They dig up anything that grows, ripe or not. Tap the mole before it\'s done, and it goes away. You can do that from anywhere, with any tool in your hand.'],
+        ['worried', 'They dig up anything that grows, ripe or not. Tap the mole before it\'s done, and it goes away. You can do that from anywhere, with any tool in your hand.'],
     ]],
     'radish' => ['chapter' => 1, 'when' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'Radishes. My grandmother ate them on rye bread, with far too much salt. The seeds are in the Shop now.'],
