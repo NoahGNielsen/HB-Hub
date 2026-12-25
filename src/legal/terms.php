@@ -327,7 +327,8 @@ function termsNumber(int $number): string
                                 der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet
                                 har ingen værdi uden for det og kan ikke veksles til chips. Priser og regler kan ændres, efterhånden som
                                 spillet balanceres, og fremskridt opnået ved snyd kan fjernes. På vores testsider har du et spil for sig,
-                                som ikke overføres til dit rigtige spil og kan blive nulstillet.
+                                som ikke overføres til dit rigtige spil og kan blive nulstillet. En admin kan rykke en spiller frem til et
+                                senere kapitel, fx hvis en gård er gået tabt.
                             </li>
                         </ul>
                         <h3>Gratis spil uden konto</h3>

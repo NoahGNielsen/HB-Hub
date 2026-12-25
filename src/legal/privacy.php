@@ -542,6 +542,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand, Pengeby og Matador og
                             dine spil i Wordle (undtagen dagens ord), Minesweeper, Sudoku, Color Connect, Snake, Tetris og Slope straks i
                             de spil, det gælder, og det kan ikke fortrydes. Dine bidrag til Project Starbound bevares.
+                            En side-admin kan også rykke dig frem til et senere kapitel i Growth out of hand, fx hvis din gård er gået
+                            tabt. Det ændrer kun dit gemte spil, og det noteres i adminloggen.
                         </p>
                         <p>
                             Det, der er nødvendigt for, at andres chats og spil fortsat giver mening, bevares uden kobling til dit

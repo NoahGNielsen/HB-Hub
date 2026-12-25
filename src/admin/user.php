@@ -14,7 +14,8 @@
 // block Gambling and Games with an admin block they can't lift themselves (or lift it, see block.php),
 // reset the password (they choose the new one on the login page, see passwordReset.php), remove two-factor login, log out every session, add or remove chips, delete messages, delete
 // attachments (one or all, which frees their tickets), add or take away attachment tickets, reset their progress in one
-// game or all of them (what each one deletes is in assets/php/games/progress.php) and delete the account.
+// game or all of them (what each one deletes is in assets/php/games/progress.php), move them forward to a later chapter of
+// Growth out of hand (assets/php/games/farm/skip.php) and delete the account.
 // Chips change through hbHubCasinoChange() like in the games, logged with the reason "admin" and the admin's userId,
 // so the chip history shows who did it. Attachments are only listed (name, size, chat, tickets), never opened here.
 // Before any form is sent, admin.js asks for a reason, which goes in the admin log with the action (adminLog.php).
@@ -26,7 +27,8 @@
 // (admin.php, adminPersonGroups()). Each card in the Danger zone has a switch, off to begin with, that does the same to
 // those other accounts too (the ones it changes anything for, and never a site admin's).
 // Opening the page, downloading the data and every change are logged in the admin log (assets/php/adminLog.php).
-// Site admins can't be changed here (yourself included), and a deleted account only has its messages left to delete.
+// Site admins can't be changed here (yourself included), and a deleted account only has its messages left to delete. The one
+// thing you can do to yourself is move forward in Growth out of hand on a test site, where it's only your test farm.
 // The side menu (adminPageMenuHtml()) links to the cards in the order they're on the page: Information, then Manage
 // (profile, block, login), Activity (sessions, messages, attachments, chats, casino, games) and the Danger zone (ghost ban, ban,
 // delete) last.
@@ -44,6 +46,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/notifications.php'; // tak
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/loginLimit.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/progress.php'; // what each game has saved, and resetting it
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/skip.php'; // moving them forward in Growth out of hand
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/urlBlacklist.php'; // IP loggers and other links that can't be in a bio
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/profile.php'; // their banner and status
 $siteConfig = require dirname($_SERVER['DOCUMENT_ROOT']) . '/hbHubSiteConfig.php';
@@ -87,6 +90,7 @@ $targetIsAdmin = (int) $target['userRole'] === ADMIN_ROLE_ADMIN;
 $targetIsSelf = $targetId === (int) $hbHubUser['userId'];
 $adminCanChange = !$targetIsDeleted && !$targetIsAdmin;
 $adminCanDeleteMessages = !$targetIsAdmin;
+$adminCanSkip = $adminCanChange || ($targetIsSelf && hbHubIsDevSite()); // move forward in Growth out of hand
 
 // The person's other accounts (used in the same browsers, adminPersonUserIds()) that can be changed, for the Danger
 // zone's "Also ... their other accounts" switches
@@ -465,7 +469,11 @@ $adminErrors = []; // card => message
 $adminAction = $_SERVER['REQUEST_METHOD'] === 'POST' && is_string($_POST['action'] ?? null) ? $_POST['action'] : null;
 // Deleting what they've sent works for a deleted account too, the rest only while it can be changed
 $adminIsMessageAction = in_array($adminAction, ['deleteMessage', 'deleteAllMessages', 'deleteAttachment', 'deleteAllAttachments'], true);
-if ($adminAction !== null && !($adminIsMessageAction ? $adminCanDeleteMessages : $adminCanChange)) {
+if ($adminAction !== null && !match (true) {
+    $adminIsMessageAction => $adminCanDeleteMessages,
+    $adminAction === 'farmSkip' => $adminCanSkip,
+    default => $adminCanChange,
+}) {
     adminRedirect($targetId, null, 'overview'); // the forms aren't on the page, so nothing to say
 }
 
@@ -756,6 +764,27 @@ switch ($adminAction) {
         $db->commit();
         adminRedirect($targetId, $resetGames !== [] ? 'adminGamesReset' : 'adminGamesNothing', 'games');
 
+    case 'farmSkip':
+        // Forward to the start of a chapter of Growth out of hand, or past the last one (one more than there are)
+        $skipTo = $_POST['chapter'] ?? null;
+        if (!is_string($skipTo) || !preg_match('/^\d{1,3}$/', $skipTo) || (int) $skipTo < 2 || (int) $skipTo > count(HBHUB_FARM_CHAPTERS) + 1) {
+            $adminErrors['farmSkip'] = 'Please choose one of the chapters.';
+            break;
+        }
+        $db->beginTransaction();
+        try {
+            $skippedFrom = hbHubFarmSkipSave($db, $targetId, (int) $skipTo);
+            if ($skippedFrom !== null) {
+                adminLog($db, $adminId, 'user.farmSkip', $targetId, null, ['from' => $skippedFrom, 'to' => (int) $skipTo] + (hbHubIsDevSite() ? ['testSite' => true] : []));
+            }
+            $db->commit();
+        } catch (DomainException $e) { // their farm is in the way, and nothing was saved
+            $db->rollBack();
+            $adminErrors['farmSkip'] = $e->getMessage();
+            break;
+        }
+        adminRedirect($targetId, $skippedFrom !== null ? 'adminFarmSkipped' : 'adminFarmSkipNothing', 'games');
+
     case 'deleteAccount':
         // The name is typed in to make sure it's the right account
         $confirmName = is_string($_POST['confirmName'] ?? null) ? trim($_POST['confirmName']) : '';
@@ -790,6 +819,7 @@ $adminChats = adminChats($db, $targetId);
 $adminWallet = adminWallet($db, $targetId);
 $adminTransactions = adminTransactions($db, $targetId, ADMIN_TRANSACTIONS_SHOWN);
 $adminGames = hbHubGameProgress($db, $targetId); // game => how much it has saved, 0 for nothing
+$adminFarmChapter = $adminCanSkip ? hbHubFarmSavedChapter($db, $targetId) : null; // in Growth out of hand, null for no game
 $adminAttachments = adminAttachments($db, $targetId);
 $adminTicketsUsed = array_sum(array_map(fn (array $attachment): int => (int) $attachment['attachmentTickets'], $adminAttachments));
 $adminTicketsExtra = (int) $target['userAttachmentTicketsExtra'];
@@ -1541,6 +1571,41 @@ $adminMessageCounts = $statement->fetch();
                                 <button type="submit" class="settings-btn settings-btn-danger">Reset all games</button>
                             </form>
                         </div>
+                    <?php endif; ?>
+
+                    <?php if ($adminCanSkip): ?>
+                        <hr class="settings-divider">
+                        <!-- Growth out of hand: forward to a later chapter (assets/php/games/farm/skip.php) -->
+                        <?php if (($adminFarmChapter ?? 1) > count(HBHUB_FARM_CHAPTERS)): ?>
+                            <p class="settings-hint">They've finished every chapter of Growth out of hand, so there's nowhere to move them forward to.</p>
+                        <?php else: ?>
+                            <form action="/admin/user?user=<?= $targetId ?>#games" method="post"
+                                  data-confirm="Move <?= htmlspecialchars($target['userName']) ?> forward in Growth out of hand? Only a reset can take them back.">
+                                <input type="hidden" name="action" value="farmSkip">
+                                <div class="settings-field">
+                                    <label class="settings-label" for="admin-farm-skip">Move forward in Growth out of hand</label>
+                                    <select id="admin-farm-skip" name="chapter" aria-describedby="admin-farm-skip-hint">
+                                        <?php for ($chapter = ($adminFarmChapter ?? 1) + 1; $chapter <= count(HBHUB_FARM_CHAPTERS); $chapter++): ?>
+                                            <option value="<?= $chapter ?>">Chapter <?= $chapter ?>: <?= htmlspecialchars(HBHUB_FARM_CHAPTERS[$chapter - 1]['name']) ?></option>
+                                        <?php endfor; ?>
+                                        <option value="<?= count(HBHUB_FARM_CHAPTERS) + 1 ?>">Every chapter finished</option>
+                                    </select>
+                                    <p class="settings-hint" id="admin-farm-skip-hint">
+                                        <?= $adminFarmChapter === null ? 'They haven\'t started the game, so they get a new farm first.'
+                                            : 'They\'re in chapter ' . $adminFarmChapter . ': ' . htmlspecialchars(HBHUB_FARM_CHAPTERS[$adminFarmChapter - 1]['name']) . '.' ?>
+                                        The chapters before the one you choose are finished for them: the tasks are done, everything in them is
+                                        unlocked and they get the rewards. They keep what they have, and can have the game open meanwhile.<?php if (hbHubIsDevSite()): ?>
+                                        <strong>This is a test site,</strong> so it's only their test farm.<?php endif; ?>
+                                    </p>
+                                    <?php if (isset($adminErrors['farmSkip'])): ?>
+                                        <p class="settings-error" role="alert"><?= htmlspecialchars($adminErrors['farmSkip']) ?></p>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="settings-actions">
+                                    <button type="submit" class="settings-btn settings-btn-primary">Move forward</button>
+                                </div>
+                            </form>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </section>
 

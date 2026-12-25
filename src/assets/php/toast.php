@@ -50,6 +50,8 @@ const HBHUB_TOASTS = [
     'adminTicketsRevoked' => 'The tickets have been taken away.',
     'adminGamesReset' => 'Their progress has been reset.',
     'adminGamesNothing' => 'Nothing was reset: there was nothing saved.',
+    'adminFarmSkipped' => 'They have been moved forward in Growth out of hand.',
+    'adminFarmSkipNothing' => 'Nothing was changed: they were already that far.',
     'adminAccountDeleted' => 'The account has been deleted.',
     // A person's accounts at once (admin/person.php, or a switch on admin/user.php)
     'adminBannedAll' => 'The accounts have been banned.',

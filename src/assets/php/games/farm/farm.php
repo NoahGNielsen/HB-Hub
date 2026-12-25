@@ -600,6 +600,7 @@ const HBHUB_FARM_OUTBREAK_BONUS = 500;
 // chapter 9), gene (levels researched of the gene id), power (kWh made, what's lost when the batteries are full doesn't count). made is how many of the good id have been made.
 // reward: the coins for finishing the chapter, which the player gets when they start the next one. It's about what the first
 // thing to unlock there costs, so there's something new to get right away.
+// A task that counts something new also needs a line in hbHubFarmSkipTask() (skip.php), which does it for a player an admin moves forward.
 // The chapters, tasks and prices are first picks: a sim that plays through it is in docs/plans/farming-game-execution.md.
 const HBHUB_FARM_CHAPTERS = [
     ['name' => 'A patch of dirt', 'text' => 'A small patch, a bag of wheat and your own two hands. See what grows here.', 'reward' => 100, 'tasks' => [
