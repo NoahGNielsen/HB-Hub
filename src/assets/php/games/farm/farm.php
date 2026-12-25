@@ -757,14 +757,14 @@ const HBHUB_FARM_STORY = [
     ]],
     'weeds' => ['chapter' => 1, 'when' => ['what' => 'weeds', 'count' => 1], 'opens' => ['shovel'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['worried', 'Stop! See what\'s coming up around that crop? Weeds. They drink its water and take half the harvest.'],
-        ['happy', 'Here\'s my shovel. Dig it all up, the weeds and the crop. That\'s how I did it for 41 years.'],
+        ['happy', 'Here\'s my shovel. Dig it all up, the weeds and the crop. Then plant the crop again.'],
     ]],
     'weeder' => ['chapter' => 1, 'when' => ['what' => 'weedsGone', 'count' => 1], 'opens' => ['weeder'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'Gone! And so is the crop. That\'s the trouble with a shovel.'],
-        ['happy', 'But they sell a Weeder in the Shop now, under Farm. Buy one, and you don\'t have to dig weeds up any more. It pulls them out, and the crop stays where it is.'],
+        ['happy', 'But they sell a Weeder in the Shop. Buy one, and you don\'t have to dig the whole tile up any more. It pulls the weeds out, and the crop stays where it is.'],
     ]],
     'weederBought' => ['chapter' => 1, 'when' => ['what' => 'bought', 'id' => 'weeder', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['proud', 'That\'s the one. The next time weeds come up, choose the Weeder and tap them. My back would have loved it.'],
+        ['proud', 'That\'s the one. The next time weeds come up, choose the Weeder and tap them. It\'s faster than the shovel, and it keeps the crop.'],
     ]],
     // The pests: the one for the time of day it is once the player knows about weeds, and the other the first time they play in the other half of the day
     'crow' => ['chapter' => 1, 'anytime' => true, 'when' => ['what' => 'day', 'count' => 1], 'opens' => ['crow'], 'isLesson' => true, 'lines' => [
