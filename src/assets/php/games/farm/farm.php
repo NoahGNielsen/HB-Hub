@@ -732,7 +732,7 @@ const HBHUB_FARM_STORY = [
         ['happy', 'Now it needs a seed. Get some wheat in the Shop: it\'s free. Don\'t ask me how they make money. Then tap the soil to plant it.'],
     ]],
     'planted' => ['chapter' => 1, 'when' => ['what' => 'planted', 'count' => 1], 'unless' => ['what' => 'watered', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['happy', 'And then a drink. In wet soil it grows twice as fast. Take the watering can, or use the right mouse button.'],
+        ['worried', 'It\'s thirsty, the poor thing, and struggling to grow. Give it a drink: take the watering can, or use the right mouse button.'],
     ]],
     'ripe' => ['chapter' => 1, 'when' => ['what' => 'ripe', 'count' => 1], 'unless' => ['what' => 'harvested', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['surprised', 'It sparkles! That means it\'s ripe. Go on, tap it with the Omni-tool. The first one is yours.'],
