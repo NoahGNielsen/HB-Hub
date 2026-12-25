@@ -652,7 +652,7 @@
                     tool = 'hand';
                     say(`That was your last ${FERTILISERS[fertiliser].name}. Buy more in the Shop.`);
                 }
-                if (result.sick) say(`That fertiliser was bad! It made ${state.tiles[tile].crop === null ? 'the soil' : `your ${CROPS[state.tiles[tile].crop].name.toLowerCase()}`} sick. Dig it up with the shovel before it spreads.`);
+                if (result.sick && isSicknessNew()) say(`That fertiliser was bad! It made ${state.tiles[tile].crop === null ? 'the soil' : `your ${CROPS[state.tiles[tile].crop].name.toLowerCase()}`} sick. Dig it up with the shovel before it spreads.`);
             }
         } else {
             useHand(tile);
@@ -2364,6 +2364,16 @@
         find('book-has').classList.toggle('is-missing', !about.has);
     }
 
+    // A sick tile is only warned about until the first sickness is gone: after that they know what the purple mould is, and what
+    // to do about it. A tile still says it's sick when it's pointed at or tapped
+
+    const isSicknessNew = () => !settings.seen.includes('sick');
+
+    /** Remembers that they've been through a sickness. It's worked out from the farm, so it's also right in another browser. */
+    function watchSickness() {
+        if (state.sickened > 0 && state.sickAt === 0) see('sick');
+    }
+
     // A modified crop that fails says so, with bits flying from its tile
 
     const FAILED = { // kind => [the bits, what happened]
@@ -2380,7 +2390,8 @@
         if (count > failsSeen.count) {
             const failed = state.tiles.flatMap((tile, i) => (tile?.dna?.failed && tile.dna.failsAt > failsSeen.at ? [i] : []));
             for (const i of failed) scene.burst(i, FAILED[state.tiles[i].dna.failed][0]);
-            if (failed.length && (message.until <= clock() || message.text === failsSeen.text)) {
+            const isKnown = failed.length === 1 && state.tiles[failed[0]].dna.failed === 'sick' && !isSicknessNew(); // see watchSickness()
+            if (failed.length && !isKnown && (message.until <= clock() || message.text === failsSeen.text)) {
                 const { crop, dna } = state.tiles[failed[0]];
                 failsSeen.text = failed.length === 1 ? `Your modified ${CROPS[crop].name.toLowerCase()} failed: ${FAILED[dna.failed][1]}` : `${number(failed.length)} of your modified crops failed.`;
                 say(failsSeen.text);
@@ -5263,8 +5274,8 @@
     // ----- Tips, on the line over the tools when nothing else is said there. Someone new is taken through the game one step at
     // a time until their first sprinkler is in the ground, with an arrow over the tile to tap or a ring around the button to
     // press (data-farm-hint). After that, each tool and each upgrade has a tip the first time, which stays until
-    // it has been used. They can be turned off under Settings, apart from what to do with a sickness, a full silo, a sprinkler
-    // and a scarecrow
+    // it has been used. They can be turned off under Settings, apart from what to do with the first sickness, a full silo, a
+    // sprinkler and a scarecrow
 
     const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it]
         can: ['Tap tilled soil to water it. It stays wet for a minute, and dry crops only grow at half speed.', 'w'],
@@ -5352,7 +5363,7 @@
         }
         if (tool === FENCE) return { text: `Tap a tile to put a fence around it for ${fenceCosts()}. The vines have to break it down ${CONFIG.vineFenceHolds - R.vineGene(state, 'fence')} times before they get in.` };
         if (tool === SPRAY) return { text: `Tap a root or the heart to soak it in Weedkiller. After each of the next ${CONFIG.vineSpray} hits it opens again in half the time.` };
-        if (state.sickAt > 0) { // the longer it's left, the more there is to dig up
+        if (state.sickAt > 0 && isSicknessNew()) { // the longer it's left, the more there is to dig up
             const sick = state.tiles.filter((tile) => tile?.sick).length;
             const isPurging = canPurge() && state.fertilisers[CONFIG.purge] > 0;
             const [them, it] = sick === 1 ? ['A tile is', 'it'] : [`${number(sick)} tiles are`, 'them'];
@@ -5863,6 +5874,7 @@
         }
         framed = time;
         watchPests();
+        watchSickness();
         watchFailures();
         watchLab();
         watchMachines();
@@ -5951,6 +5963,7 @@
         const ranOutBefore = state.power.ranOut;
         const { contract } = state;
         const paidBefore = state.owned.reduce((sum, one) => sum + one.got, 0);
+        watchSickness(); // before one that came while they were away
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
         const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered'], ['k', 'used Purge Powder'], ['v', 'cut vines']]
@@ -5977,7 +5990,7 @@
         else if (growing) waiting = `${plural(growing, 'crop')} ${growing === 1 ? 'is' : 'are'} still growing.`;
         const wilted = state.tiles.filter((tile) => tile && R.isDead(tile)).length - sick;
         if (wilted) waiting += ` ${plural(wilted, 'crop')} wilted: dig ${wilted === 1 ? 'it' : 'them'} up to use the soil again.`;
-        if (sick) waiting += ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} sick: dig ${sick === 1 ? 'it' : 'them'} up before it spreads.`;
+        if (sick && isSicknessNew()) waiting += ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} sick: dig ${sick === 1 ? 'it' : 'them'} up before it spreads.`;
         if (state.vines.on.length) waiting += ` The vines stood still, and cover ${coveredNow()}% of your farm.`;
         toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${goods}${trader}${farms}${contracts}${failures}${power} ${waiting} ${CROPS[R.hotCrop(now, state)].name} sells for twice as much today.`);
     }
