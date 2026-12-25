@@ -280,6 +280,10 @@ const HBHUB_FARM_GENES = [
         ['coins' => 150000, 'crops' => ['squash' => 20, 'pumpkin' => 200], 'fertilisers' => ['rootBooster' => 80]],
     ]],
 ];
+// How long each level takes to research, from the first: 2, 5, 10, 20 and 30 min (the owner's idea that it takes time). The DNA
+// Lab researches one level at a time, beside the strain it's making, also while the game is closed. There has to be one for
+// each level of the genes with the most. Untuned first picks
+const HBHUB_FARM_RESEARCH_MS = [120000, 300000, 600000, 1200000, 1800000];
 const HBHUB_FARM_GENE_POINTS = 10;
 const HBHUB_FARM_RISK_BASE = 2;
 const HBHUB_FARM_RISK_LEAST = 1;
@@ -718,7 +722,7 @@ const HBHUB_FARM_TREE = [
 
     'peanut' => ['chapter' => 6, 'needs' => ['tomato'], 'cost' => 6000, 'place' => [1, 1], 'about' => 'A bit of a gamble: a tile gives anything from one to nine.'],
     'rootBooster' => ['chapter' => 6, 'needs' => ['boneMeal'], 'cost' => 6000, 'place' => [3, 1], 'about' => 'You get one more harvest from the same seed, so use it where the seeds are expensive.'],
-    'lab' => ['chapter' => 6, 'needs' => [], 'place' => [5, 1], 'about' => 'Research takes coins and crops, and the stronger you make a strain, the more of its seeds fail.'],
+    'lab' => ['chapter' => 6, 'needs' => [], 'place' => [5, 1], 'about' => 'Research takes time, coins and crops, and the stronger you make a strain, the more of its seeds fail.'],
     'boots' => ['chapter' => 6, 'needs' => ['tiller'], 'place' => [4, 1], 'about' => 'A big farm is a long walk. With Steady Grip, a row is done before you know it.'],
     'giantSprinkler' => ['chapter' => 6, 'needs' => ['scarecrow'], 'cost' => 8000, 'place' => [6, 1], 'about' => 'It waters as many tiles as seven small ones, and takes up less of your land.'],
     'purgeTank' => ['chapter' => 6, 'needs' => ['feedDrone'], 'place' => [9, 1], 'about' => 'The powder also kills the healthy crops next to a sick tile, but that is better than losing the field.'],
@@ -1234,6 +1238,7 @@ function hbHubFarmConfig(): array
         'tree' => HBHUB_FARM_TREE,
         'drones' => HBHUB_FARM_DRONES,
         'genes' => HBHUB_FARM_GENES,
+        'researchMs' => HBHUB_FARM_RESEARCH_MS,
         'genePoints' => HBHUB_FARM_GENE_POINTS,
         'riskBase' => HBHUB_FARM_RISK_BASE,
         'riskLeast' => HBHUB_FARM_RISK_LEAST,
@@ -1725,11 +1730,28 @@ function hbHubFarmIsDying(array $tile, int $at): bool
 }
 
 /**
- * How many levels of that gene the player has researched, which is the highest a new strain can have.
+ * What the DNA Lab is researching now, ['gene', 'doneAt'], or null.
+ */
+function hbHubFarmInResearch(array $state): ?array
+{
+    return ($state['researching']['doneAt'] ?? 0) > $state['time'] ? $state['researching'] : null;
+}
+
+/**
+ * How many levels of that gene the player has researched, which is the highest a new strain can have. The one being
+ * researched is in the save's number, but doesn't count yet.
  */
 function hbHubFarmResearched(array $state, string $gene): int
 {
-    return $state['researched'][$gene] ?? 0;
+    return ($state['researched'][$gene] ?? 0) - ((hbHubFarmInResearch($state)['gene'] ?? null) === $gene ? 1 : 0);
+}
+
+/**
+ * How many levels the player has researched of all the genes.
+ */
+function hbHubFarmResearchedLevels(array $state): int
+{
+    return array_sum($state['researched']) - (hbHubFarmInResearch($state) === null ? 0 : 1);
 }
 
 /**
@@ -1739,6 +1761,14 @@ function hbHubFarmResearched(array $state, string $gene): int
 function hbHubFarmResearchCost(array $state, string $gene): ?array
 {
     return HBHUB_FARM_GENES[$gene]['research'][hbHubFarmResearched($state, $gene)] ?? null;
+}
+
+/**
+ * How long the next level of that gene takes to research, or the one being researched, in ms.
+ */
+function hbHubFarmResearchMs(array $state, string $gene): int
+{
+    return HBHUB_FARM_RESEARCH_MS[hbHubFarmResearched($state, $gene)];
 }
 
 /**
@@ -6568,7 +6598,7 @@ function hbHubFarmTaskCount(array $state, array $task): int
         'jobs' => array_sum($state['droneDone']),
         'contracts' => $state['contracted']['done'],
         'traded' => $state['traded']['sold'],
-        'research' => array_sum($state['researched']),
+        'research' => hbHubFarmResearchedLevels($state),
         'strains' => $state['strainsMade'],
         'farms' => count($state['owned']),
         'made' => $state['made'][$task['id']] ?? 0,
@@ -6648,8 +6678,9 @@ function hbHubFarmMoveUnlock(array &$state, mixed $id): ?string
 }
 
 /**
- * ["research", gene]: research the next level of that gene in the DNA Lab. It takes the coins, the crops out of the silo
- * (the low quality ones first and the tasty ones last) and the fertiliser out of the barn.
+ * ["research", gene]: start researching the next level of that gene in the DNA Lab. It takes the coins, the crops out of the
+ * silo (the low quality ones first and the tasty ones last) and the fertiliser out of the barn right away, and then a while,
+ * one level at a time.
  */
 function hbHubFarmMoveResearch(array &$state, mixed $gene): ?string
 {
@@ -6662,6 +6693,9 @@ function hbHubFarmMoveResearch(array &$state, mixed $gene): ?string
     }
     if (isset(HBHUB_FARM_GENES[$gene]['rare']) && $state['vines']['won'] === 0) {
         return 'isRare';
+    }
+    if (hbHubFarmInResearch($state) !== null) {
+        return 'researchBusy';
     }
     if ($state['coins'] < $cost['coins']) {
         return 'coins';
@@ -6679,7 +6713,9 @@ function hbHubFarmMoveResearch(array &$state, mixed $gene): ?string
     foreach ($fertilisers as $id => $count) {
         $state['fertilisers'][$id] -= $count;
     }
+    $doneAt = $state['time'] + hbHubFarmResearchMs($state, $gene);
     $state['researched'][$gene] = hbHubFarmResearched($state, $gene) + 1;
+    $state['researching'] = ['gene' => $gene, 'doneAt' => $doneAt];
     return null;
 }
 
@@ -6774,7 +6810,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'skin' => null, 'skins' => [], 'off' => [], 'hat' => null, 'hats' => [],
         'stickers' => [], 'nightCaught' => 0,
         'sickAt' => 0, 'sickRolls' => 0, 'sickened' => 0,
-        'researched' => [], 'strains' => [], 'strainsMade' => 0, 'failsAt' => 0, 'failures' => ['wilted' => 0, 'stunted' => 0, 'wild' => 0, 'sick' => 0],
+        'researched' => [], 'researching' => null, 'strains' => [], 'strainsMade' => 0, 'failsAt' => 0, 'failures' => ['wilted' => 0, 'stunted' => 0, 'wild' => 0, 'sick' => 0],
         'farms' => [], 'factories' => [], 'stores' => [], 'pricesBefore' => [], 'prices' => [], 'rounds' => 0, 'roundAt' => $now + HBHUB_FARM_MARKET_MS,
         'drones' => [], 'dronesMade' => 0, 'droneDone' => ['h' => 0, 't' => 0, 'p' => 0, 'x' => 0, 'f' => 0, 'w' => 0, 'k' => 0, 'v' => 0],
         'keep' => [], 'sellAt' => null, 'traded' => ['sold' => 0, 'goods' => 0, 'got' => 0, 'spent' => 0], 'chargers' => [],

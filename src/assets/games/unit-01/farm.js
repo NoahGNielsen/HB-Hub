@@ -201,6 +201,7 @@
         notMade: 'The DNA Lab is still making that strain.',
         noStrain: 'That strain is gone.',
         notResearched: 'You have to research that in the DNA Lab first.',
+        researchBusy: 'The DNA Lab can only research one gene at a time.',
         researchNeeds: 'You no longer have everything that research takes.',
         cantPlace: 'That needs a tile with nothing on it.',
         noRoom: 'That needs 2×2 tiles with nothing on them.',
@@ -1591,7 +1592,7 @@
     // long that takes instead). New strain: a crop in a petri dish, and a test tube for each gene, which can be filled up to what's
     // researched. What it uses, how risky it is, what a seed costs, and what making it costs and how long it takes is on the screen
     // at the bottom all the time, by the button that makes it. Research: a flask for each gene, with its next level, what that
-    // takes and how much of it there is, and the button that researches it. Only the tab that's open is written, and only
+    // takes and how much of it there is, and the button that researches it. The flask of the one being researched fills up until it's done. Only the tab that's open is written, and only
     // while the popup is. The strand in the tube on top of it is the strain they're looking at: see renderStrand()
 
     let labTab = 'strains';
@@ -1632,7 +1633,7 @@
         const genes = draftGenes();
         if (state.strains.length >= CONFIG.strainsMost) return `There's room for ${CONFIG.strainsMost} strains. Throw one out first.`;
         if (R.inLab(state)) return `The lab is busy making ${seedName(R.inLab(state).id)}.`; // not for how long: it's read aloud each time it changes
-        if (R.sumOf(state.researched) === 0) return 'Research a gene first.';
+        if (R.researchedLevels(state) === 0) return R.inResearch(state) ? 'Your first gene is still being researched.' : 'Research a gene first.';
         if (Object.keys(genes).length === 0) return 'Give it at least one gene.';
         const isSame = (one) => one.crop === draft.crop && Object.keys(GENES).every((id) => (one.genes[id] ?? 0) === (genes[id] ?? 0));
         if (state.strains.some(isSame)) return REFUSED.sameStrain;
@@ -1779,9 +1780,10 @@
 
     const rungs = makeStrand();
 
-    /** The strand in the tube is the chosen strain, the new one under New strain, and under Research the one the lab is making. That one turns. */
+    /** The strand in the tube is the chosen strain, the new one under New strain, and under Research the level being researched, or else the strain the lab is making. What the lab works on turns. */
     function renderStrand() {
-        const making = R.inLab(state);
+        const gene = labTab === 'research' ? R.inResearch(state)?.gene : undefined;
+        const making = gene ? { genes: { [gene]: R.researched(state, gene) + 1 } } : R.inLab(state);
         const strain = labTab === 'strains' ? state.strains.find((one) => one.id === chosenStrain) : making;
         const genes = (labTab === 'new' ? draft : strain)?.genes ?? {};
         const colours = Object.keys(GENES).flatMap((id) => Array((genes[id] ?? 0) * GENES[id].points * RUNGS_A_POINT).fill(id));
@@ -1861,8 +1863,9 @@
 
     function research(id) {
         const result = act('research', id);
-        if (result) say(`You researched ${GENES[id].name} level ${result.level}.`);
+        if (result) say(`The DNA Lab is researching ${GENES[id].name} level ${result.level}.`);
         render();
+        if (result) find('lab-researching').focus({ preventScroll: true }); // the button just pressed is gone
     }
 
     /** The flask of a gene, empty. fillFlask() fills it. */
@@ -1893,12 +1896,15 @@
     function makeResearchItem(id) {
         const item = make('div', '', 'farm-research');
         const about = make('div', '', 'farm-item-about');
-        about.append(...['farm-item-name', 'farm-item-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        about.append(...['farm-item-name', 'farm-item-own', 'farm-item-text', 'farm-research-time'].map((part) => make('span', '', part)));
         const needs = make('ul', '', 'farm-research-needs');
         needs.setAttribute('aria-label', 'What it takes');
         const buttons = make('div', '', 'farm-item-buy');
         buttons.append(makeBuy(1, () => research(id)));
-        item.append(makeFlask(), about, needs, make('p', '', 'farm-research-hint'), buttons);
+        const bar = make('div', '', 'farm-bar');
+        bar.setAttribute('aria-hidden', 'true');
+        bar.append(make('div', '', 'farm-bar-fill'));
+        item.append(makeFlask(), about, needs, make('p', '', 'farm-research-hint'), buttons, bar);
         return item;
     }
 
@@ -1914,15 +1920,22 @@
         const { name, most } = GENES[id];
         const level = R.researched(state, id);
         const isHidden = Boolean(GENES[id].rare) && state.vines.won === 0; // it has to be found first
-        const cost = isHidden ? null : R.researchCost(state, id);
+        const busy = R.inResearch(state);
+        const left = busy?.gene === id ? busy.doneAt - state.time : 0; // of the level being researched, which is paid for already
+        const next = isHidden ? null : R.researchCost(state, id);
+        const cost = left ? null : next;
+        const done = left ? Math.min(1, Math.max(0, 1 - left / R.researchMs(state, id))) : 0;
         item.classList.toggle('is-none', level === 0);
         const own = isHidden ? 'Not found yet' : level ? `Level ${level} of ${most} researched` : 'Not researched yet';
         write(item.querySelector('.farm-item-about'), {
             'farm-item-name': name,
-            'farm-item-own': cost || isHidden ? own : 'Fully researched',
-            'farm-item-text': isHidden ? 'Nobody has made this gene. It is in the heart of the vines, so you have to bring that down first' : cost ? `Level ${level + 1}: ${geneDoes(id, level + 1)}` : geneDoes(id, level),
+            'farm-item-own': next || isHidden ? own : 'Fully researched',
+            'farm-item-text': isHidden ? 'Nobody has made this gene. It is in the heart of the vines, so you have to bring that down first' : next ? `Level ${level + 1}: ${geneDoes(id, level + 1)}` : geneDoes(id, level),
+            'farm-research-time': left ? `Ready in ${duration(left)}` : cost ? `Takes ${duration(R.researchMs(state, id))}` : '',
         });
-        fillFlask(item.querySelector('.farm-flask'), level / most);
+        fillFlask(item.querySelector('.farm-flask'), (level + done) / most);
+        item.querySelector('.farm-bar').hidden = !left;
+        item.querySelector('.farm-bar-fill').style.width = `${done * 100}%`;
         const [needs, hint, buttons] = ['.farm-research-needs', '.farm-research-hint', '.farm-item-buy'].map((part) => item.querySelector(part));
         needs.hidden = buttons.hidden = !cost;
         const [crops, fertilisers] = [cost?.crops ?? {}, cost?.fertilisers ?? {}];
@@ -1942,12 +1955,14 @@
         if (!cost) return;
         const button = buttons.querySelector('.farm-buy');
         writeBuy(button, 'Research for', name, cost.coins);
-        button.setAttribute('aria-label', `Research ${name} level ${level + 1} for ${plural(cost.coins, 'coin')}`);
-        button.disabled = state.coins < cost.coins || Object.keys(all).some((one) => inStock(one) < all[one]);
+        button.setAttribute('aria-label', `Research ${name} level ${level + 1} for ${plural(cost.coins, 'coin')}, takes ${duration(R.researchMs(state, id))}`);
+        button.disabled = busy !== null || state.coins < cost.coins || Object.keys(all).some((one) => inStock(one) < all[one]);
     }
 
     function renderResearch() {
         find('lab-selling').hidden = !R.has(state, 'trader') || state.sellAt === null;
+        const gene = R.inResearch(state)?.gene;
+        put('lab-researching', gene ? `The lab is researching ${GENES[gene].name} level ${R.researched(state, gene) + 1}. You can start the next one when it's done.` : 'The lab is ready to research.');
         // The rare gene is a surprise until the chapter it's found in
         const known = Object.keys(GENES).filter((id) => !GENES[id].rare || state.vines.won > 0 || state.chapter >= CONFIG.vineChapter);
         fillList(find('lab-research'), known, makeResearchItem, writeResearchItem);
@@ -2035,9 +2050,16 @@
     }
 
     let labSeen = null; // the strain that was being made in the last frame
+    let researchSeen = null; // and the gene that was being researched
 
-    /** Tells when a strain is done. It waits for its turn when the line says something else. */
+    /** Tells when a strain or a level of a gene is done. It waits for its turn when the line says something else. */
     function watchLab() {
+        const gene = R.inResearch(state)?.gene ?? null;
+        if (researchSeen !== null && gene === null && R.researched(state, researchSeen)) { // not when the game was reset
+            if (message.until > clock()) return;
+            say(`${GENES[researchSeen].name} level ${R.researched(state, researchSeen)} is researched. You can use it in a strain now.`);
+        }
+        researchSeen = gene;
         const making = R.inLab(state)?.id ?? null;
         if (labSeen !== null && labSeen !== making && seedOf(labSeen)) { // not one that was thrown out
             if (message.until > clock()) return;
@@ -5297,7 +5319,7 @@
         boots: ['Jump Boots: you walk 50% faster now. Try a lap around the farm.', 'h'],
         backpack: ['Battery Backpack: a drone with a flat battery can charge at your back now. It finds you by itself, wherever you are.', 'h'],
         paintShop: ['Paint jobs: open Android by the Market to give your android new colours and hats, or to take off what it has on.', 'android', 'android'],
-        lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and then modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
+        lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and when it is done, modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
         book: ['Collection Book: open Book by the Shop to see the stickers you have, and how to get the rest. A full row makes a crop sell for more.', 'book', 'book'],
         market: ['Prices move all the time. Open Market to see how, and when it is a good time to sell.', 'market', 'market'],
         trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertiliser it buys for you is on each of them in the Shop.', 'trader', 'silo'],
@@ -5591,7 +5613,7 @@
         ] : [];
         const { wilted, stunted, wild, sick } = state.failures;
         const lab = R.has(state, 'lab') ? [
-            ['Gene levels researched', number(R.sumOf(state.researched))], ['Strains made', number(state.strainsMade)], ['Modified crops that wilted', number(wilted)], ['Modified crops stunted', number(stunted)],
+            ['Gene levels researched', number(R.researchedLevels(state))], ['Strains made', number(state.strainsMade)], ['Modified crops that wilted', number(wilted)], ['Modified crops stunted', number(stunted)],
             ['Modified crops that ran wild', number(wild)], ['Modified crops that got sick', number(sick)],
             ...(R.researched(state, 'titan') ? [['Giants harvested', number(state.titans)]] : []),
         ] : [];
@@ -5630,7 +5652,7 @@
         }
         if (name === 'progress') return openProgress(step.press === 'progress' ? step.thing : null);
         if (name === 'book') openBook();
-        if (name === 'lab' && R.sumOf(state.researched) === 0) showLabTab('research'); // there's nothing to make a strain with yet
+        if (name === 'lab' && R.researchedLevels(state) === 0) showLabTab('research'); // there's nothing to make a strain with yet
         else if (name === 'lab' && labTab === 'strains' && state.strains.length === 0) showLabTab('new'); // and the cabinet is empty
         if (name !== 'book') root.querySelector(`[data-farm-popup="${name}"]`).showModal();
         if (name === 'market') tipDone('market');

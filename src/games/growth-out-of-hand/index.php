@@ -432,7 +432,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </section>
                     <!-- What each level of a gene costs (HBHUB_FARM_GENES), before a strain can have it -->
                     <section id="farm-lab-research" role="tabpanel" aria-labelledby="farm-lab-tab-research" hidden>
-                        <p>Research a gene before you use it in a strain, one level at a time. It takes coins, crops from your silo and, for most genes, fertiliser from your barn.</p>
+                        <p>Research a gene before you use it in a strain, one level at a time. It takes coins, crops from your silo and, for most genes, fertiliser from your barn, and the higher the level, the longer it takes. The lab researches one level at a time, also while the game is closed.</p>
+                        <p tabindex="-1" data-farm-lab-researching></p>
                         <p data-farm-lab-selling hidden>Your Auto Trader is selling crops by itself, also the ones you save up for research. You can turn that off in the Silo.</p>
                         <ul class="farm-flasks" aria-label="Genes to research" data-farm-lab-research></ul>
                     </section>

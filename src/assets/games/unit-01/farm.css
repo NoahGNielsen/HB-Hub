@@ -2402,7 +2402,7 @@ button.farm-bay:hover {
   opacity: 1;
 }
 
-/* Research: a flask for each gene, as full as it's researched */
+/* Research: a flask for each gene, as full as it's researched. It fills up while the next level is */
 .farm-flasks {
   margin: 0;
   padding: 0;
@@ -2457,6 +2457,17 @@ button.farm-bay:hover {
 
 .farm-research .farm-item-about {
   align-self: start;
+}
+
+.farm-research .farm-research-time {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.farm-research > .farm-bar {
+  grid-column: 1 / -1;
+  align-self: end;
 }
 
 .farm-research.is-none .farm-item-own {
