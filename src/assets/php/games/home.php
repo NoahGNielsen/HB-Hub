@@ -43,7 +43,7 @@ const HBHUB_GAMES_HOME_GROUPS = [
 // words, under its name. beta: shows the Beta badge. foot: what the bottom of the tile says instead of "No best yet",
 // for a game that never has a best (Doom and Pengeby keep no scores), or '' for no bottom at all. cover: a picture
 // (under the web root) that fills the tile's cover instead of its drawing, for a game with real art of its own (Doom's
-// box, Pengeby's front page); the Continue row still uses the drawing.
+// box, Pengeby's front page, Growth out of hand's farm); the Continue row still uses the drawing.
 const HBHUB_GAMES_HOME_GAMES = [
     'matador' => [
         'name' => 'Matador', 'href' => '/games/matador/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 4 players',
@@ -112,9 +112,10 @@ const HBHUB_GAMES_HOME_GAMES = [
         'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Click the asteroid for ore and build a mining empire.',
     ],
-    'unit01' => [ // being built: a rough version, and a tile with only the name on it
+    'unit01' => [ // being built. Its cover is the game's own picture of a farm (farmScene.js), without the ripe crops' sparkles
         'name' => 'Growth out of hand', 'href' => '/games/growth-out-of-hand/', 'group' => HBHUB_GAMES_HOME_ARCADE,
-        'short' => '', 'foot' => '',
+        'short' => 'Grow a tiny field into a huge farm, with drones to do the work.',
+        'foot' => '', 'cover' => '/assets/images/games/growthOutOfHandCover.jpg',
     ],
 ];
 
@@ -324,7 +325,7 @@ const HBHUB_GAMES_HOME_ART = [
             <path class="games-art-metal" d="M-13 6Q0 -8 13 6L11 7Q0 -2 -11 7Z"/>
         </g>
         SVG,
-    'unit01' => '', // no drawing yet
+    'unit01' => '', // no drawing: its tile has a cover, and it's never in the Continue row
 ];
 
 /**
