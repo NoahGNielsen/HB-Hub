@@ -321,7 +321,9 @@
         const GROWTH_EXTRA = (CONFIG.goldenGrowth - 1) * 2;
         const needs = (tile) => {
             const crop = CROPS[tile.crop];
-            const needed = Math.floor(2 * (crop.regrow && tile.left < crop.times ? crop.regrow : crop.grow) * (100 - gene(tile, 'speed')) / 100);
+            let time = crop.regrow && tile.left < crop.times ? crop.regrow : crop.grow;
+            if (tile.dna?.regrown && !crop.regrow) time = Math.floor(time * CONFIG.wildRootsGrow / 1000); // Wild Roots brought it back
+            const needed = Math.floor(2 * time * (100 - gene(tile, 'speed')) / 100);
             return tile.residue ? Math.floor(needed * (1000 + CONFIG.residueSlow) / 1000) : needed;
         };
         const wetEnd = (s, i) => (CROPS[s.tiles[i].crop].noWater || fed(s.tiles[i], 'wet') || roofOf(s, i) === LAMPS || sprinkled(s, i) ? Infinity : s.tiles[i].wetUntil + gene(s.tiles[i], 'weather'));

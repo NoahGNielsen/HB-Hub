@@ -59,8 +59,8 @@ const HBHUB_FARM_CROPS = [
     'cabbage' => ['name' => 'Cabbage', 'seed' => 60, 'grow' => 2700000, 'sells' => 250, 'count' => [1, 1], 'fills' => 10],
     'tomato' => ['name' => 'Tomato', 'seed' => 40, 'grow' => 120000, 'sells' => 35, 'count' => [1, 1], 'fills' => 10, 'regrow' => 60000, 'times' => 5],
     'peanut' => ['name' => 'Peanut', 'seed' => 60, 'grow' => 180000, 'sells' => 25, 'count' => [1, 9], 'fills' => 5],
-    'chili' => ['name' => 'Chili', 'seed' => 120, 'grow' => 240000, 'sells' => 36, 'count' => [1, 1], 'fills' => 10, 'regrow' => 45000, 'times' => 10],
-    'pumpkin' => ['name' => 'Pumpkin', 'seed' => 150, 'grow' => 360000, 'sells' => 360, 'count' => [1, 1], 'fills' => 20, 'giant' => 2],
+    'chili' => ['name' => 'Chili', 'seed' => 120, 'grow' => 240000, 'sells' => 52, 'count' => [1, 1], 'fills' => 10, 'regrow' => 45000, 'times' => 10],
+    'pumpkin' => ['name' => 'Pumpkin', 'seed' => 150, 'grow' => 360000, 'sells' => 300, 'count' => [1, 1], 'fills' => 20, 'giant' => 2],
     // The owner's idea, that it takes about 3 hours of darkness too: the shortest night in Denmark is about 6 and a half. It lives on
     // the dew, so it needs no water. The seed and the price are untuned first picks: it fills so much of a storage that a full one
     // of it is worth what one of winter squash is, and the more expensive crop doesn't make more of the market
@@ -95,11 +95,11 @@ const HBHUB_FARM_BERRY_AWAY_MS = 300000;
 // other way round: it sells for POOR_LOSS less. That's the owner's idea too, how much slower is an untuned first pick.
 // The prices are fixed, so each one only pays on some crops: a fast, cheap crop isn't worth much of any of them.
 const HBHUB_FARM_FERTILISERS = [
-    'waterGel' => ['name' => 'Water Gel', 'text' => 'Keeps the tile wet until the harvest', 'price' => 6, 'wet' => true],
+    'waterGel' => ['name' => 'Water Gel', 'text' => 'Keeps the tile wet until the harvest', 'price' => 3, 'wet' => true],
     'quickGrow' => ['name' => 'Quick Grow', 'text' => 'The crop grows 50% faster', 'price' => 10, 'speed' => 1],
     'flavourFeed' => ['name' => 'Flavour Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'price' => 20, 'tasty' => true],
     'boneMeal' => ['name' => 'Bone Meal', 'text' => 'One more crop from the harvest', 'price' => 50, 'more' => 1],
-    'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'price' => 30, 'again' => true],
+    'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'price' => 20, 'again' => true],
     'purge' => ['name' => 'Purge Powder', 'text' => 'Fertiliser Drones put it on sick tiles. Everything there and on the 8 tiles around wilts, and a Tiller Drone can clear it. The next crop there grows 50% slower and is low quality: it sells for 50% less', 'price' => 40, 'needs' => 'purgeTank'],
 ];
 const HBHUB_FARM_PURGE = 'purge';
@@ -189,7 +189,7 @@ const HBHUB_FARM_SHOP = [
     'lab' => ['name' => 'DNA Lab', 'text' => 'Research genes and modify your crops with them, so they grow faster, give more or stay well, but can also fail', 'costs' => [20000]],
     // Against the vines (HBHUB_FARM_VINE_CHAPTER below)
     'shears' => ['name' => 'Shears', 'text' => 'Every cut also takes the vines on the 8 tiles around it. The next pair cuts thick stems at once', 'costs' => [100000, 250000]],
-    'vineBlades' => ['name' => 'Vine Blades', 'text' => 'Your Weeder Drones cut thick stems at once, not in three goes', 'costs' => [150000]],
+    'vineBlades' => ['name' => 'Vine Blades', 'text' => 'Your Weeder Drones cut thick stems at once, not in three goes', 'costs' => [75000]],
     // The greenhouses and their power (HBHUB_FARM_GREENHOUSE_SIZE below). A greenhouse is paid for when it's built (the move "glass"), not
     // bought first. The panels go up 10% each and the turbines 35%
     'greenhouse' => ['name' => 'Greenhouse', 'text' => 'Stands over 4×4 tiles. With power it is always sunny and wet in there', 'costs' => [250000, 500000, 900000, 1500000, 2500000]],
@@ -223,7 +223,7 @@ const HBHUB_FARM_SHOP = [
 // The owner's idea is that every gene costs, that the strong ones make the crop unstable, that health only costs, and that
 // there's a most for the points. All the numbers here are untuned first picks. The id is also what the page's texts go by.
 const HBHUB_FARM_GENES = [
-    'speed' => ['name' => 'Fast Growth', 'text' => 'Grows {n}% faster', 'most' => 5, 'points' => 1, 'risk' => 3, 'gives' => 10, 'research' => [
+    'speed' => ['name' => 'Fast Growth', 'text' => 'Grows {n}% faster', 'most' => 5, 'points' => 1, 'risk' => 2, 'gives' => 10, 'research' => [
         ['coins' => 3000, 'crops' => ['wheat' => 40, 'radish' => 20], 'fertilisers' => ['quickGrow' => 10]],
         ['coins' => 8000, 'crops' => ['radish' => 60, 'carrot' => 40], 'fertilisers' => ['quickGrow' => 20]],
         ['coins' => 20000, 'crops' => ['carrot' => 100, 'lettuce' => 100], 'fertilisers' => ['quickGrow' => 40]],
@@ -237,7 +237,7 @@ const HBHUB_FARM_GENES = [
         ['coins' => 100000, 'crops' => ['peanut' => 300], 'fertilisers' => ['boneMeal' => 70]],
         ['coins' => 250000, 'crops' => ['peanut' => 400, 'pumpkin' => 100], 'fertilisers' => ['boneMeal' => 100]],
     ]],
-    'weather' => ['name' => 'Weatherproof', 'text' => 'Grows on for {n} min after the soil has dried, also in a drought', 'most' => 3, 'points' => 1, 'risk' => 2, 'gives' => 60000, 'research' => [
+    'weather' => ['name' => 'Weatherproof', 'text' => 'Grows on for {n} min after the soil has dried, also in a drought', 'most' => 3, 'points' => 1, 'risk' => 1, 'gives' => 60000, 'research' => [
         ['coins' => 3000, 'crops' => ['onion' => 40], 'fertilisers' => ['waterGel' => 10]],
         ['coins' => 8000, 'crops' => ['onion' => 100], 'fertilisers' => ['waterGel' => 30]],
         ['coins' => 20000, 'crops' => ['onion' => 150, 'squash' => 10], 'fertilisers' => ['waterGel' => 60]],
@@ -248,12 +248,12 @@ const HBHUB_FARM_GENES = [
         ['coins' => 20000, 'crops' => ['tomato' => 100, 'cabbage' => 30], 'fertilisers' => ['purge' => 20]],
         ['coins' => 50000, 'crops' => ['chili' => 100, 'cabbage' => 60], 'fertilisers' => ['purge' => 40]],
     ]],
-    'weeds' => ['name' => 'Weed Resistance', 'text' => '{n}% less likely to get weeds', 'most' => 3, 'points' => 1, 'risk' => 1, 'gives' => 30, 'research' => [
+    'weeds' => ['name' => 'Weed Resistance', 'text' => '{n}% less likely to get weeds', 'most' => 3, 'points' => 1, 'risk' => 0, 'gives' => 30, 'research' => [
         ['coins' => 2000, 'crops' => ['lettuce' => 50]],
         ['coins' => 6000, 'crops' => ['lettuce' => 120]],
         ['coins' => 15000, 'crops' => ['lettuce' => 200, 'cabbage' => 40]],
     ]],
-    'crows' => ['name' => 'Bitter Leaves', 'text' => '{n}% of the crows leave it alone', 'most' => 2, 'points' => 1, 'risk' => 1, 'gives' => 50, 'research' => [
+    'crows' => ['name' => 'Bitter Leaves', 'text' => '{n}% of the crows leave it alone', 'most' => 2, 'points' => 1, 'risk' => 0, 'gives' => 50, 'research' => [
         ['coins' => 5000, 'crops' => ['radish' => 80]],
         ['coins' => 25000, 'crops' => ['radish' => 200, 'chili' => 50]],
     ]],
@@ -263,14 +263,14 @@ const HBHUB_FARM_GENES = [
         ['coins' => 25000, 'crops' => ['tomato' => 150], 'fertilisers' => ['flavourFeed' => 40]],
         ['coins' => 60000, 'crops' => ['tomato' => 250, 'pumpkin' => 50], 'fertilisers' => ['flavourFeed' => 80]],
     ]],
-    'titan' => ['name' => 'Giant Growth', 'text' => '{n}% of the seeds that do well grow into giants, with 5 times the harvest', 'most' => 3, 'points' => 2, 'risk' => 8, 'gives' => 5, 'research' => [
+    'titan' => ['name' => 'Giant Growth', 'text' => '{n}% of the seeds that do well grow into giants, with 5 times the harvest', 'most' => 3, 'points' => 2, 'risk' => 7, 'gives' => 7, 'research' => [
         ['coins' => 40000, 'crops' => ['pumpkin' => 50], 'fertilisers' => ['boneMeal' => 20]],
         ['coins' => 100000, 'crops' => ['pumpkin' => 125], 'fertilisers' => ['boneMeal' => 40]],
         ['coins' => 250000, 'crops' => ['pumpkin' => 250], 'fertilisers' => ['boneMeal' => 80]],
     ]],
     // The rare one: it can only be researched once the heart of the vines has fallen (see hbHubFarmMoveResearch()). A plant only
-    // grows back like this once (dna.regrown, see hbHubFarmHarvested()). For most crops it's worth a bit more than Big Harvest for the same points
-    'wildRoots' => ['name' => 'Wild Roots', 'rare' => true, 'text' => '{n}% chance that it grows back once more after its last harvest', 'most' => 3, 'points' => 2, 'risk' => 6, 'gives' => 25, 'research' => [
+    // grows back like this once (dna.regrown, see hbHubFarmHarvested()). It takes HBHUB_FARM_WILD_ROOTS_GROW of the time, and is best on crops with one harvest
+    'wildRoots' => ['name' => 'Wild Roots', 'rare' => true, 'text' => '{n}% chance that it grows back once more after its last harvest, in half the time', 'most' => 3, 'points' => 2, 'risk' => 3, 'gives' => 33, 'research' => [
         ['coins' => 150000, 'crops' => ['pumpkin' => 100], 'fertilisers' => ['rootBooster' => 20]],
         ['coins' => 300000, 'crops' => ['pumpkin' => 200, 'chili' => 100], 'fertilisers' => ['rootBooster' => 40]],
         ['coins' => 600000, 'crops' => ['pumpkin' => 300, 'chili' => 200], 'fertilisers' => ['rootBooster' => 80]],
@@ -288,7 +288,7 @@ const HBHUB_FARM_GENES = [
 // each level of the genes with the most. Untuned first picks
 const HBHUB_FARM_RESEARCH_MS = [120000, 300000, 600000, 1200000, 1800000];
 const HBHUB_FARM_GENE_POINTS = 10;
-const HBHUB_FARM_RISK_BASE = 2;
+const HBHUB_FARM_RISK_BASE = 1;
 const HBHUB_FARM_RISK_LEAST = 1;
 // What the points add to the price of a seed: with p of them it's [0] * p + [1] * p * p thousandths of what the plain crop
 // sells for in all its harvests, so each point costs more than the one before, and 10 of them 35%.
@@ -308,9 +308,10 @@ const HBHUB_FARM_STUNTED_HARVEST = 500;
 
 // The harvest of a giant of Giant Growth ("titan" in the code, as "giant" is the pumpkins' 3x3), in percent of a plain
 // one: 5 times as much. What that is over a plain one is added to Big Harvest's percent, not multiplied with it, so for the
-// same points it's worth the same on average as Big Harvest (5% x 400% = 20% a level), but takes more risk, and a strain with both
-// isn't worth more than one with only Big Harvest. A first pick, not tuned.
+// same points it's worth more on average than Big Harvest (7% x 400% = 28% a level against 20%), but takes more risk, and a failed plant
+// costs most on a crop with many harvests. Tuned with a sim of single things (26 Dec 2026).
 const HBHUB_FARM_TITAN_HARVEST = 500;
+const HBHUB_FARM_WILD_ROOTS_GROW = 500; // thousandths of the usual growing time that a plant Wild Roots has brought back takes. A crop that always grows back does it as fast as it always does
 const HBHUB_FARM_STRAINS_MOST = 8; // the most strains one player can have at a time
 
 // What the shop sells that's put down on a tile (the move "s"), and has its id on that tile. The ones not put down are in the barn. WIDE:
@@ -496,25 +497,26 @@ const HBHUB_FARM_RESERVE_MOST = 100000; // the most of one crop or good that can
 // makes: how many come out of it. ms: how long it takes on a machine's first level. sells: coins each at the usual price.
 // fills: how many thousandths of what the shops want of it one takes up. dish: it's cooked, for the tasks. The ones in
 // HBHUB_FARM_TREE have a recipe that's unlocked there, and the rest come with their machine. The order is the one they're shown and sold in.
-// A good is worth about 25-45% more than what goes in it, and a dish about 50-60% more than all the crops behind it, so
+// At the usual prices a good is worth about 75-100% more than what goes in it, and a dish a bit over twice all the crops behind it. That
+// sounds like a lot, but the market pays 25% over its usual prices on average and the shops less and less, so
 // it's the machines' time that decides how much there is to earn. Wheat is worth nothing by itself this late in the game, but
 // bread and pies can't be made without it. None of them are in HBHUB_FARM_CROPS, as the hot crop, the seeds, the other farms and
 // the factories' storages all come from that list. A new one goes at the end, as its luck goes by its place. The id is also
 // the name of its icon in icons.svg. First picks, tried with a sim (docs/plans/farming-game-execution.md).
 const HBHUB_FARM_GOODS = [
-    'flour' => ['name' => 'Flour', 'machine' => 'mill', 'needs' => ['wheat' => 80], 'makes' => 40, 'ms' => 60000, 'sells' => 5, 'fills' => 2],
-    'cornmeal' => ['name' => 'Cornmeal', 'machine' => 'mill', 'needs' => ['corn' => 20], 'makes' => 20, 'ms' => 90000, 'sells' => 76, 'fills' => 6],
-    'oil' => ['name' => 'Peanut Oil', 'machine' => 'press', 'needs' => ['peanut' => 40], 'makes' => 10, 'ms' => 90000, 'sells' => 130, 'fills' => 8],
-    'juice' => ['name' => 'Tomato Juice', 'machine' => 'press', 'needs' => ['tomato' => 40], 'makes' => 20, 'ms' => 90000, 'sells' => 100, 'fills' => 8],
-    'bread' => ['name' => 'Bread', 'machine' => 'kitchen', 'needs' => ['flour' => 40, 'cornmeal' => 20], 'makes' => 40, 'ms' => 120000, 'sells' => 55, 'fills' => 3, 'dish' => true],
-    'crisps' => ['name' => 'Crisps', 'machine' => 'kitchen', 'needs' => ['potato' => 120, 'oil' => 10], 'makes' => 40, 'ms' => 120000, 'sells' => 84, 'fills' => 3, 'dish' => true],
-    'soup' => ['name' => 'Vegetable Soup', 'machine' => 'kitchen', 'needs' => ['carrot' => 30, 'onion' => 30, 'tomato' => 30], 'makes' => 30, 'ms' => 180000, 'sells' => 158, 'fills' => 4, 'dish' => true],
-    'pie' => ['name' => 'Pumpkin Pie', 'machine' => 'kitchen', 'needs' => ['pumpkin' => 30, 'flour' => 30], 'makes' => 30, 'ms' => 240000, 'sells' => 580, 'fills' => 5, 'dish' => true],
-    'jam' => ['name' => 'Strawberry Jam', 'machine' => 'kitchen', 'needs' => ['strawberry' => 60], 'makes' => 20, 'ms' => 180000, 'sells' => 325, 'fills' => 6, 'dish' => true],
-    'cake' => ['name' => 'Strawberry Cake', 'machine' => 'kitchen', 'needs' => ['flour' => 20, 'strawberry' => 40, 'vanilla' => 4], 'makes' => 20, 'ms' => 240000, 'sells' => 950, 'fills' => 7, 'dish' => true],
+    'flour' => ['name' => 'Flour', 'machine' => 'mill', 'needs' => ['wheat' => 80], 'makes' => 40, 'ms' => 60000, 'sells' => 8, 'fills' => 2],
+    'cornmeal' => ['name' => 'Cornmeal', 'machine' => 'mill', 'needs' => ['corn' => 20], 'makes' => 20, 'ms' => 90000, 'sells' => 105, 'fills' => 6],
+    'oil' => ['name' => 'Peanut Oil', 'machine' => 'press', 'needs' => ['peanut' => 40], 'makes' => 10, 'ms' => 90000, 'sells' => 175, 'fills' => 8],
+    'juice' => ['name' => 'Tomato Juice', 'machine' => 'press', 'needs' => ['tomato' => 40], 'makes' => 20, 'ms' => 90000, 'sells' => 125, 'fills' => 8],
+    'bread' => ['name' => 'Bread', 'machine' => 'kitchen', 'needs' => ['flour' => 40, 'cornmeal' => 20], 'makes' => 40, 'ms' => 120000, 'sells' => 75, 'fills' => 3, 'dish' => true],
+    'crisps' => ['name' => 'Crisps', 'machine' => 'kitchen', 'needs' => ['potato' => 120, 'oil' => 10], 'makes' => 40, 'ms' => 120000, 'sells' => 115, 'fills' => 3, 'dish' => true],
+    'soup' => ['name' => 'Vegetable Soup', 'machine' => 'kitchen', 'needs' => ['carrot' => 30, 'onion' => 30, 'tomato' => 30], 'makes' => 30, 'ms' => 180000, 'sells' => 260, 'fills' => 4, 'dish' => true],
+    'pie' => ['name' => 'Pumpkin Pie', 'machine' => 'kitchen', 'needs' => ['pumpkin' => 30, 'flour' => 30], 'makes' => 30, 'ms' => 240000, 'sells' => 650, 'fills' => 5, 'dish' => true],
+    'jam' => ['name' => 'Strawberry Jam', 'machine' => 'kitchen', 'needs' => ['strawberry' => 60], 'makes' => 20, 'ms' => 180000, 'sells' => 450, 'fills' => 6, 'dish' => true],
+    'cake' => ['name' => 'Strawberry Cake', 'machine' => 'kitchen', 'needs' => ['flour' => 20, 'strawberry' => 40, 'vanilla' => 4], 'makes' => 20, 'ms' => 240000, 'sells' => 1300, 'fills' => 7, 'dish' => true],
     // Chapter 9: what the vines are good for, and what's good against them (HBHUB_FARM_VINE_SPRAY). No dish, as nobody should eat it
     'rope' => ['name' => 'Rope', 'machine' => 'press', 'needs' => ['fibre' => 20], 'makes' => 10, 'ms' => 120000, 'sells' => 550, 'fills' => 8],
-    'weedkiller' => ['name' => 'Weedkiller', 'machine' => 'kitchen', 'needs' => ['chili' => 40, 'onion' => 40], 'makes' => 10, 'ms' => 120000, 'sells' => 450, 'fills' => 10],
+    'weedkiller' => ['name' => 'Weedkiller', 'machine' => 'kitchen', 'needs' => ['chili' => 40, 'onion' => 40], 'makes' => 10, 'ms' => 120000, 'sells' => 750, 'fills' => 10],
 ];
 // What's neither in the silo nor in the pantry, but has a counter of its own, so it can't take up the machines' room. sells: coins each,
 // always the same. fibre is what's left of a vine that's cut (HBHUB_FARM_FIBRE)
@@ -552,7 +554,7 @@ const HBHUB_FARM_CONTRACT_OFFERS = 9;
 const HBHUB_FARM_CONTRACT_KINDS = 3;
 const HBHUB_FARM_CONTRACT_GROW_MOST = 1800000;
 const HBHUB_FARM_CONTRACT_TILES = [250, 750];
-const HBHUB_FARM_CONTRACT_PAY = 1800;
+const HBHUB_FARM_CONTRACT_PAY = 2200;
 const HBHUB_FARM_CONTRACT_UPFRONT = 150;
 const HBHUB_FARM_CONTRACT_FINE = 450;
 const HBHUB_FARM_CONTRACT_ROUNDS = 45;
@@ -1308,8 +1310,8 @@ const HBHUB_FARM_FARM_LEAST = 400;
 // many of the crop as FARM_LOAD fills (more as the market grows), at what that factory pays right before the load lowers its price. Like for the farms
 // themselves, only the market's price counts, not the hot crop or the golden crops. As it comes with the market's rounds,
 // it stands still with the market. In a new market, a load is worth about 4,000 coins at the usual prices (from 208 for wheat to 20,800 for
-// winter squash), and in 20 games of 10 hours a bought farm paid 17,800 an hour of play on average (10,300 to 27,500), so
-// the first one pays for itself in about 22 hours and the last ones never do. That was before the market grew: now it's up to MARKET_MOST as much. The 17.25% and that buying one is very
+// winter squash), and a bought farm pays about 90,000 an hour of play after 200 rounds of the market, 125,000 after 350 and
+// 175,000 once it's full grown (sim, 26 Dec 2026), so the first one pays for itself in about 3 hours, the 7th in about 32 and the last in over 800. The 17.25% and that buying one is very
 // expensive are the owner's. The first price is tuned with a sim of whole games (26 Dec 2026), so it's by far the most expensive thing in its chapter, but
 // a slow player usually goes at most 35-40 minutes there without buying anything (52 in the worst game). The rest are first picks.
 const HBHUB_FARM_BUYOUT_COSTS = [
@@ -1601,6 +1603,7 @@ function hbHubFarmConfig(): array
         'tastyBonus' => HBHUB_FARM_TASTY_BONUS,
         'poorLoss' => HBHUB_FARM_POOR_LOSS,
         'residueSlow' => HBHUB_FARM_RESIDUE_SLOW,
+        'wildRootsGrow' => HBHUB_FARM_WILD_ROOTS_GROW,
         'shop' => HBHUB_FARM_SHOP,
         'chapters' => HBHUB_FARM_CHAPTERS,
         'owner' => HBHUB_FARM_OWNER,
@@ -2079,7 +2082,9 @@ function hbHubFarmFed(array $tile, string $does): int
 function hbHubFarmNeeds(array $tile): int
 {
     $crop = HBHUB_FARM_CROPS[$tile['crop']];
-    $needed = intdiv(2 * (isset($crop['regrow']) && $tile['left'] < $crop['times'] ? $crop['regrow'] : $crop['grow']) * (100 - hbHubFarmGene($tile, 'speed')), 100);
+    $time = isset($crop['regrow']) && $tile['left'] < $crop['times'] ? $crop['regrow'] : $crop['grow'];
+    if (isset($tile['dna']['regrown']) && !isset($crop['regrow'])) $time = intdiv($time * HBHUB_FARM_WILD_ROOTS_GROW, 1000);
+    $needed = intdiv(2 * $time * (100 - hbHubFarmGene($tile, 'speed')), 100);
     return $tile['residue'] ? intdiv($needed * (1000 + HBHUB_FARM_RESIDUE_SLOW), 1000) : $needed;
 }
 
