@@ -11,7 +11,8 @@
 //     delivered (see "The trucks"). The greenhouses of chapter 10 stand over the tiles, and glow at night while they have power (see "The greenhouses")
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     square: the top left tile of the 2x2 of a giant sprinkler or a wind turbine, which then has the outline instead of hover, or -1
-//     house: where a greenhouse is about to be put down, {at: its top left tile, isOk: whether it can stand there, moves: the number of the one that's being moved, or -1}, or null
+//     house: where a greenhouse is about to be put down, {at: its first tile, shape: a custom one's (see "Greenhouses" in farmRules.js) or null, isOk: whether it can stand there,
+//       bad: the tiles with something in the way of a custom one, moves: the number of the one that's being moved, or -1}, or null
 //     point: a tile with an arrow over it
 //     tool: what the android holds (hand, can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine or fertiliser). still: nothing moves by itself
 //     bars: whether growing crops have their bar
@@ -2151,6 +2152,27 @@
         if (!isFar) b.line(COLOURS.barnTrim, wide * 0.62, [from[0] - wide * 0.14, from[1] - wide * 0.16], [to[0] - wide * 0.14, to[1] - wide * 0.16]);
     }
 
+    /** The sky in a pane of glass: a wide stripe and a thin one, across it all the way from its bottom to its top. at(along, up), both from 0 to 1. */
+    function paintShine(b, at) {
+        b.shape(COLOURS.glassShine, at(0.14, 0), at(0.32, 0), at(0.66, 1), at(0.48, 1));
+        b.shape(COLOURS.glassShine, at(0.42, 0), at(0.48, 0), at(0.82, 1), at(0.76, 1));
+    }
+
+    /** A greenhouse's brick foot under one tile's wall, from one point on the ground to another, with the sill the timber stands on. */
+    function paintBricks(b, [fromX, fromY], [toX, toY], colour) {
+        const { foot } = HOUSE;
+        const on = (along, up) => [fromX + (toX - fromX) * along, fromY + (toY - fromY) * along - up];
+        b.shape(colour, on(0, 0), on(1, 0), on(1, foot), on(0, foot));
+        const course = (foot - 2) / 2;
+        b.line(COLOURS.brickEdge, 0.9, on(0, course), on(1, course));
+        for (let n = 0; n < 4; n++) {
+            b.line(COLOURS.brickEdge, 0.9, on(n / 4 + 0.06, 0), on(n / 4 + 0.06, course));
+            b.line(COLOURS.brickEdge, 0.9, on(n / 4 + 0.185, course), on(n / 4 + 0.185, course * 2));
+        }
+        b.line(COLOURS.concreteEdge, 3.4, on(0, foot - 0.6), on(1, foot - 0.6)); // the sill the timber stands on
+        b.line(COLOURS.concrete, 2.2, on(0, foot), on(1, foot));
+    }
+
     /**
      * One part of a greenhouse, around the middle of the tile it's over: the barn's little sister in glass, with its bent roof and cream timber on a brick
      * foot. The house stands over size x size tiles, with its ridge along the rows, so its gables are to the back and to the front, where the door is.
@@ -2167,23 +2189,8 @@
         const half = size / 2 - inside;
         const upAt = (c) => roofUp(col - last / 2 + c, half);
         const pane = (colour) => (light === 'dark' ? COLOURS.glassDark : colour);
-        /** The sky in a pane: a wide stripe and a thin one, across it all the way from its bottom to its top. at(along, up), both from 0 to 1. */
-        const shine = (at) => {
-            b.shape(COLOURS.glassShine, at(0.14, 0), at(0.32, 0), at(0.66, 1), at(0.48, 1));
-            b.shape(COLOURS.glassShine, at(0.42, 0), at(0.48, 0), at(0.82, 1), at(0.76, 1));
-        };
-        const bricks = ([fromX, fromY], [toX, toY], colour) => {
-            const on = (along, up) => [fromX + (toX - fromX) * along, fromY + (toY - fromY) * along - up];
-            b.shape(colour, on(0, 0), on(1, 0), on(1, foot), on(0, foot));
-            const course = (foot - 2) / 2;
-            b.line(COLOURS.brickEdge, 0.9, on(0, course), on(1, course));
-            for (let n = 0; n < 4; n++) {
-                b.line(COLOURS.brickEdge, 0.9, on(n / 4 + 0.06, 0), on(n / 4 + 0.06, course));
-                b.line(COLOURS.brickEdge, 0.9, on(n / 4 + 0.185, course), on(n / 4 + 0.185, course * 2));
-            }
-            b.line(COLOURS.concreteEdge, 3.4, on(0, foot - 0.6), on(1, foot - 0.6)); // the sill the timber stands on
-            b.line(COLOURS.concrete, 2.2, on(0, foot), on(1, foot));
-        };
+        const shine = (at) => paintShine(b, at);
+        const bricks = (from, to, colour) => paintBricks(b, from, to, colour);
         if (part === 'footFront') return bricks(beside(left, front), beside(right, front), COLOURS.brick);
         if (part === 'footRight') return bricks(beside(right, back), beside(right, front), COLOURS.brickDark);
 
@@ -2249,6 +2256,257 @@
         paintBeam(b, isFar ? 3.4 : 4, at(back, wall), at(front, wall), isFar);
         if (row === last) paintBeam(b, 5, at(front, foot + 1), at(front, wall));
         if (isFar) bricks(at(back, 0), at(front, 0), COLOURS.brickDark);
+    }
+
+    // ----- A custom greenhouse, which has whatever shape the player drew. Its roof slopes up from every wall and bends a tile in, as a normal one's
+    // does, but from two tiles in it's flat. So any shape gets a roof that fits it: an L has its valley, and a circle gets a dome.
+    // Where there's only one tile between two walls, it has a little pyramid of glass over it instead
+
+    const looks = new WeakMap(); // a shape => lookOf() it
+    const BENDS = [0, HOUSE.part, 1]; // how much of the roof's height it has at a corner of a tile that's no, one, and two or more tiles from the outside
+    const levelUp = (level) => HOUSE.wall + HOUSE.roof * BENDS[level];
+    const PEAK = 16; // how many pixels high the little pyramids are
+    const LAMP_GAP = 3; // how many tiles its lamps are from each other
+    // A tile's sides, to the back, right, front and left: the way to the tile there, and the corners at its ends (corners: back left, back right, front right, front left)
+    const SIDES = [[0, -1, 0, 1], [1, 0, 1, 2], [0, 1, 3, 2], [-1, 0, 0, 3]];
+
+    /**
+     * Everything needed to draw a custom greenhouse with that shape (see "Greenhouses" in farmRules.js), found once for each shape. All columns and
+     * rows are from its first tile.
+     * tileAt(c, r): undefined outside it, or {c, r, corners: [level, col, row] of its four corners (level: see BENDS, col and row: from the tile's middle),
+     *   walls: for each of SIDES null, or whether the wall there turns at its first and its second end, edges: what the roof has along its back and
+     *   its left side (see edgeOf()), door: 'left' or 'middle' when that's where the door is, lamp: how high up the roof is over the lamp there, or 0,
+     *   vent: whether there's a window in its roof, name: the same for all tiles that look the same}
+     * inOrder: all of them from the back to the front. lamps: where they hang, [column, row]. door: where the middle of it is. front: its corner that's furthest down.
+     * ground, outline: Path2Ds from the middle of the first tile, of what it covers and its edge. glass(): the same of its [roof, walls in front], over
+     *   the ground. They take a while for a big one, so they're only made when they're needed. fields: the lamps whose light is drawn on the field around it
+     */
+    function lookOf(shape) {
+        if (looks.has(shape)) return looks.get(shape);
+        const keyOf = (c, r) => (r + 4) * 1000 + c + 500;
+        const tiles = new Map();
+        shape.forEach((pieces, r) => pieces.forEach(([from, count]) => { for (let c = from; c < from + count; c++) tiles.set(keyOf(c, r), { c, r }); }));
+        const tileAt = (c, r) => tiles.get(keyOf(c, r));
+        const has = (c, r) => tiles.has(keyOf(c, r));
+
+        const levels = new Map();
+        /** How many tiles the back left corner of that tile is from the outside, up to 2. */
+        function levelAt(c, r) {
+            const key = keyOf(c, r);
+            if (!levels.has(key)) {
+                const isFull = (far) => { for (let y = r - far; y < r + far; y++) for (let x = c - far; x < c + far; x++) if (!has(x, y)) return false; return true; };
+                levels.set(key, !isFull(1) ? 0 : !isFull(2) ? 1 : 2);
+            }
+            return levels.get(key);
+        }
+        const levelsOf = (c, r) => [levelAt(c, r), levelAt(c + 1, r), levelAt(c + 1, r + 1), levelAt(c, r + 1)];
+
+        /** What's on the roof between two tiles, from one corner to another: 'slope' up it, 'bend', 'top' where it's highest, or 'flat'. */
+        function edgeOf([level, other], one, two) {
+            if (level !== other) return 'slope';
+            const beside = [...levelsOf(...one), ...levelsOf(...two)];
+            if (level === 0 || Math.max(...beside) > level) return 'bend';
+            return Math.min(...beside) === level ? 'flat' : 'top';
+        }
+
+        /** Where a corner of a tile is. right, down: -1 or 1. The walls are a bit inside the tiles, also around a corner that goes in. */
+        function cornerAt(c, r, right, down) {
+            const [aside, ahead, across] = [has(c + right, r), has(c, r + down), has(c + right, r + down)];
+            const col = !aside ? 1 : ahead ? (across ? 0 : 1) : across ? -1 : 0;
+            const row = !ahead ? 1 : aside ? (across ? 0 : 1) : across ? -1 : 0;
+            return [levelAt(c + (right + 1) / 2, r + (down + 1) / 2), right * (0.5 - HOUSE.inside * col), down * (0.5 - HOUSE.inside * row)];
+        }
+
+        // The door is in the middle of a long piece of the front, as far to the front as there is one
+        let [long, door] = [0, null];
+        shape.forEach((pieces, r) => pieces.forEach(([from, count]) => {
+            let run = 0;
+            for (let c = from; c <= from + count; c++) {
+                if (c < from + count && !has(c, r + 1)) {
+                    run++;
+                    continue;
+                }
+                if (run > 0 && run >= Math.min(long, 4)) [long, door] = [run, [c - run / 2 - 0.5, r]];
+                run = 0;
+            }
+        }));
+
+        for (const tile of tiles.values()) {
+            const { c, r } = tile;
+            tile.corners = [cornerAt(c, r, -1, -1), cornerAt(c, r, 1, -1), cornerAt(c, r, 1, 1), cornerAt(c, r, -1, 1)];
+            tile.walls = SIDES.map(([right, down]) => {
+                if (has(c + right, r + down)) return null;
+                const goesOn = (way) => { const [aside, ahead] = [Math.abs(down) * way, Math.abs(right) * way]; return has(c + aside, r + ahead) && !has(c + aside + right, r + ahead + down); };
+                return [!goesOn(-1), !goesOn(1)];
+            });
+            tile.edges = [[0, 1], [0, 3]].map((ends, n) => (tile.walls[n * 3] ? '' : edgeOf(ends.map((end) => tile.corners[end][0]), [c, r], n ? [c - 1, r] : [c, r - 1])));
+            tile.door = !door || r !== door[1] || Math.ceil(door[0]) !== c ? '' : c === door[0] ? 'middle' : 'left';
+            tile.lamp = 0;
+            tile.vent = tile.corners.every(([level]) => level === 2) && c % 3 === 0 && r % 4 === 2;
+        }
+        // A lamp wherever there's none near yet, and the ones under the highest part of the roof first
+        const lamps = [];
+        const highest = ({ corners }) => corners.reduce((sum, [level]) => sum + level, 0);
+        const near = new Set();
+        const byHeight = [[], [], [], [], [], [], [], [], []];
+        for (const tile of tiles.values()) byHeight[highest(tile)].push(tile);
+        for (const tile of byHeight.reverse().flat()) {
+            if (near.has(keyOf(tile.c, tile.r))) continue;
+            lamps.push([tile.c, tile.r]);
+            tile.lamp = highest(tile) === 0 ? HOUSE.wall + PEAK : tile.corners.reduce((sum, [level]) => sum + levelUp(level), 0) / 4;
+            for (let y = 1 - LAMP_GAP; y < LAMP_GAP; y++) for (let x = 1 - LAMP_GAP; x < LAMP_GAP; x++) near.add(keyOf(tile.c + x, tile.r + y));
+        }
+        for (const tile of tiles.values()) {
+            const { c, r, corners, walls, edges, door: isDoor, vent } = tile;
+            tile.name = [corners.flat().map((one) => Math.round(one * 100)), walls.map((wall) => (wall ? wall.map(Number).join('') : '-')), edges, isDoor, vent, (c + r) & 1].join(' ');
+        }
+
+        const [ground, outline] = [new Path2D(), new Path2D()];
+        /** Adds that to a path, always the same way around, so what's over something else in it isn't cut out of it. */
+        const add = (path, ...points) => {
+            const turn = points.reduce((sum, [x, y], n) => { const [nextX, nextY] = points[(n + 1) % points.length]; return sum + x * nextY - nextX * y; }, 0);
+            (turn < 0 ? points.reverse() : points).forEach((point, n) => (n ? path.lineTo(...point) : path.moveTo(...point)));
+            path.closePath();
+        };
+        shape.forEach((pieces, r) => pieces.forEach(([from, count]) => add(ground, ...[[from, r], [from + count, r], [from + count, r + 1], [from, r + 1]].map(([c, y]) => beside(c - 0.5, y - 0.5)))));
+        let front = [-Infinity, 0];
+        const inOrder = [...tiles.values()].sort((one, other) => one.c + one.r - other.c - other.r || one.c - other.c);
+        for (const { c, r, walls: sides } of inOrder) {
+            sides.forEach((side, n) => {
+                if (!side) return;
+                const [right, down] = SIDES[n];
+                const [aside, ahead] = [Math.abs(down) / 2, Math.abs(right) / 2];
+                outline.moveTo(...beside(c + right / 2 - aside, r + down / 2 - ahead));
+                outline.lineTo(...beside(c + right / 2 + aside, r + down / 2 + ahead));
+            });
+            if (c + r + 1 > front[0] + front[1]) front = [c + 0.5, r + 0.5];
+        }
+        let made = null;
+        const glass = () => {
+            if (made) return made;
+            made = [new Path2D(), new Path2D()];
+            for (const { c, r, corners, walls } of inOrder) {
+                const at = ([level, col, row], up = levelUp(level)) => beside(c + col, r + row, up);
+                for (const part of roofParts(corners)) add(made[0], ...part.map((corner) => at(corner)));
+                for (const n of [1, 2]) {
+                    if (!walls[n]) continue;
+                    const [from, to] = SIDES[n].slice(2).map((end) => corners[end]);
+                    add(made[1], at(from, HOUSE.foot), at(to, HOUSE.foot), at(to), at(from));
+                }
+            }
+            return made;
+        };
+        const fields = lamps.reduce((all, lamp) => (all.some((one) => Math.max(Math.abs(one[0] - lamp[0]), Math.abs(one[1] - lamp[1])) < 2 * LAMP_GAP) ? all : [...all, lamp]), []);
+        const look = { tileAt, inOrder, lamps, fields, door, front, ground, outline, glass };
+        looks.set(shape, look);
+        return look;
+    }
+
+    /** The two triangles the roof over a tile is folded into, by its corners: along the line where it's a ridge or a valley. */
+    function roofParts([one, two, three, four]) {
+        return two[0] === four[0] ? [[one, two, three], [one, three, four]] : [[two, three, four], [two, four, one]];
+    }
+
+    /**
+     * One part of a custom greenhouse, around the middle of the tile it's over, in the same glass, timber and brick as a normal one (paintGlass()).
+     * part: 'back' for the walls behind the tile, 'foot' for the bricks in front of it, and 'over' for its roof and the walls in front. tile: from lookOf(). light: as in paintGlass().
+     */
+    function paintShape(ctx, part, { c, r, corners, walls, edges, door, vent }, light) {
+        const b = pen(ctx);
+        ctx.lineJoin = 'round';
+        const { foot, wall } = HOUSE;
+        const pane = (colour) => (light === 'dark' ? COLOURS.glassDark : colour);
+        const at = ([level, col, row], up = levelUp(level)) => beside(col, row, up);
+        const between = (one, other, along) => one.map((n, k) => n + (other[k] - n) * along);
+
+        if (part === 'foot') {
+            if (walls[2]) paintBricks(b, at(corners[3], 0), at(corners[2], 0), COLOURS.brick);
+            if (walls[1]) paintBricks(b, at(corners[1], 0), at(corners[2], 0), COLOURS.brickDark);
+            return;
+        }
+
+        /** The wall along one of SIDES, with a post for each tile and a thick one where it turns. */
+        const paintWall = (side) => {
+            const [, , from, to] = SIDES[side];
+            const isFar = side === 0 || side === 3;
+            const on = (along, up) => { const [, col, row] = between(corners[from], corners[to], along); return beside(col, row, up); };
+            b.shape(pane(side === 2 ? COLOURS.glassTop : COLOURS.glass), on(0, foot), on(1, foot), on(1, wall), on(0, wall));
+            if (!isFar && !door && (c + r) & 1) paintShine(b, side === 2 ? (along, up) => on(along, foot + (wall - foot) * up) : (along, up) => on(1 - along, foot + (wall - foot) * up));
+            if (!isFar && !(side === 2 && door === 'middle')) b.line(COLOURS.glassBar, 1.6, on(0.5, foot + 1), on(0.5, wall));
+            const [turnsFrom, turnsTo] = walls[side];
+            if (turnsFrom) paintBeam(b, isFar ? 3.4 : 5, on(0, foot + 1), on(0, wall), isFar);
+            else if (!(side === 2 && door === 'left')) paintBeam(b, isFar ? 2.4 : 3.4, on(0, foot + 1), on(0, wall), isFar);
+            if (turnsTo) paintBeam(b, isFar ? 3.4 : 5, on(1, foot + 1), on(1, wall), isFar);
+            paintBeam(b, isFar ? 3.4 : 4, on(0, wall), on(1, wall), isFar);
+            if (isFar) paintBricks(b, on(0, 0), on(1, 0), COLOURS.brickDark);
+        };
+        if (part === 'back') {
+            for (const side of [0, 3]) if (walls[side]) paintWall(side);
+            return;
+        }
+
+        // The roof: flat, or a slope to one side, or folded along a line from corner to corner. What slopes to the front and to the right has the most light on it
+        const [one, two, three, four] = corners;
+        const isFlat = corners.every(([level]) => level === one[0]);
+        const isEven = one[0] + three[0] === two[0] + four[0];
+        const colourOf = (toRight, toFront) => pane(toRight + toFront >= 0 ? COLOURS.glassTop : COLOURS.glass); // how much it falls each way
+        if (isFlat && one[0] === 0) {
+            const top = beside(0, 0, wall + PEAK);
+            corners.forEach((corner, n) => b.shape(pane(n === 1 || n === 2 ? COLOURS.glassTop : COLOURS.glass), at(corner), at(corners[(n + 1) % 4]), top));
+            for (const corner of corners) paintBeam(b, 2.2, at(corner), top);
+            b.blob(top[0], top[1] - 1, 2.6, 2.6, COLOURS.barn);
+        } else if (isEven) {
+            if (!vent) {
+                b.shape(colourOf(one[0] - two[0], one[0] - four[0]), ...corners.map((corner) => at(corner)));
+                const isAcross = one[0] !== four[0]; // it slopes to the back or the front
+                if ((c + r) & 1) paintShine(b, (along, up) => spotOn(corners, along, 1 - up));
+                const ends = isAcross || isFlat ? [[0.5, 0], [0.5, 1]] : [[0, 0.5], [1, 0.5]];
+                b.line(COLOURS.glassBar, 1.4, ...ends.map(([along, down]) => spotOn(corners, along, down)));
+            }
+        } else {
+            for (const [first, second, third] of roofParts(corners)) {
+                // which way that half falls, from the two of its sides that follow the grid
+                const fall = [0, 0];
+                for (const [from, to] of [[first, second], [second, third], [third, first]]) {
+                    if (Math.abs(to[1] - from[1]) > 0.5 && Math.abs(to[2] - from[2]) < 0.5) fall[0] = (from[0] - to[0]) * Math.sign(to[1] - from[1]);
+                    if (Math.abs(to[2] - from[2]) > 0.5 && Math.abs(to[1] - from[1]) < 0.5) fall[1] = (from[0] - to[0]) * Math.sign(to[2] - from[2]);
+                }
+                b.shape(colourOf(...fall), at(first), at(second), at(third));
+            }
+            const [from, to] = two[0] === four[0] ? [one, three] : [two, four];
+            paintBeam(b, 3, at(from), at(to));
+        }
+        if (vent) { // a window that's open a little, hinged at the back
+            const flap = (along, down) => { const [x, y] = spotOn(corners, along, down); return [x, y - 1 - down * 8]; };
+            const [far, near] = [0.05, 0.95];
+            for (const along of [0.2, 0.8]) b.line(COLOURS.metalDark, 1.6, spotOn(corners, along, 0.97), flap(along, 0.97));
+            b.shape(pane(COLOURS.glassTop), flap(far, 0.03), flap(near, 0.03), flap(near, 0.97), flap(far, 0.97));
+            paintShine(b, (along, up) => flap(far + along * (near - far), 0.97 - up * 0.94));
+            b.line(COLOURS.glassBar, 1.4, flap(0.5, 0.03), flap(0.5, 0.97));
+            for (const [from, to] of [[flap(far, 0.03), flap(far, 0.97)], [flap(near, 0.03), flap(near, 0.97)], [flap(far, 0.97), flap(near, 0.97)]]) paintBeam(b, 2.4, from, to);
+        }
+        // The timber between the tiles, and the barn's red where the roof is highest
+        edges.forEach((edge, n) => {
+            if (!edge) return;
+            const [from, to] = [at(one), at(n ? four : two)];
+            if (edge !== 'top') {
+                paintBeam(b, { slope: 2.6, bend: 3, flat: 2 }[edge], from, to);
+                return;
+            }
+            const over = ([x, y], up) => [x, y - up];
+            b.line(COLOURS.barnLine, 6, over(from, -0.5), over(to, -0.5));
+            b.line(COLOURS.barn, 4.2, over(from, 1), over(to, 1));
+            b.line(COLOURS.barnLight, 1.4, over(from, 2.2), over(to, 2.2));
+        });
+        for (const side of [0, 3]) if (walls[side]) paintBeam(b, 3.6, at(corners[SIDES[side][2]]), at(corners[SIDES[side][3]]), true);
+        for (const side of [1, 2]) if (walls[side]) paintWall(side);
+    }
+
+    /** The point on a flat or evenly sloping roof over a tile, by its corners: along from its left to its right side, down from its back to its front. */
+    function spotOn([one, two, three, four], along, down) {
+        const [back, front] = [[one, two], [four, three]].map(([left, right]) => [levelUp(left[0]), left[1], left[2]].map((n, k) => n + ([levelUp(right[0]), right[1], right[2]][k] - n) * along));
+        const [up, col, row] = back.map((n, k) => n + (front[k] - n) * down);
+        return beside(col, row, up);
     }
 
     const HOUSE_PLATE = 58; // how high up the middle of the plate with its number is
@@ -4778,22 +5036,30 @@
         const glassSee = new Map(); // the top left tile of each => how much of its glass is seen now, from GLASS_LEAST to 1
         const GLASS_LEAST = 0.28;
         const GLASS_MS = 130; // two thirds of the way there after this long
-        let housesHere = []; // in this frame: {n, at, col, row, lit, on, see}
+        let housesHere = []; // in this frame: {n, at, col, row, lit, on, see, look: null for a normal one, or lookOf() a custom one's shape}
         let isInHouse = () => false; // whether that tile is in one of them
+
+        /** Whether that spot, from the first tile of a custom one, is in it or beside it. It hides more of what's behind it than of what's in front. */
+        function isBeside({ tileAt }, col, row) {
+            for (let r = Math.round(row) - 1; r <= Math.round(row) + 2; r++) for (let c = Math.round(col) - 1; c <= Math.round(col) + 1; c++) if (tileAt(c, r)) return true;
+            return false;
+        }
 
         /** Finds the greenhouses in the picture, and how clear each one's glass is now. */
         function lookAtHouses(s, hover, now, still) {
             const [androidCol, androidRow] = spotOf(android);
             const part = still ? 1 : 1 - Math.exp(-Math.min(100, Math.max(0, now - glassAt)) / GLASS_MS);
             const over = hover === -1 ? -1 : R.houseOf(s, hover);
-            housesHere = s.greenhouses.map(({ at, lit, on }, n) => {
+            housesHere = s.greenhouses.map(({ at, lit, on, shape }, n) => {
                 const [col, row] = [at % STRIDE, Math.floor(at / STRIDE)];
+                const look = shape && lookOf(shape);
                 const near = 1.1;
-                const isBy = !isDrone() && androidCol > col - near && androidCol < col + SIZE - 1 + near && androidRow > row - near - 1 && androidRow < row + SIZE - 1 + near;
+                const isBy = !isDrone() && (look ? isBeside(look, androidCol - col, androidRow - row)
+                    : androidCol > col - near && androidCol < col + SIZE - 1 + near && androidRow > row - near - 1 && androidRow < row + SIZE - 1 + near);
                 const before = glassSee.get(at) ?? 1;
                 const see = before + ((isBy || over === n ? GLASS_LEAST : 1) - before) * part;
                 glassSee.set(at, see);
-                return { n, at, col, row, lit, on, see };
+                return { n, at, col, row, lit, on, see, look };
             });
             isInHouse = housesHere.length ? (i) => R.houseOf(s, i) !== -1 : () => false;
         }
@@ -4806,14 +5072,42 @@
             copyPicture(ctx, lens, picture, HOUSE_BOX, x, y);
         }
 
+        /** One part of a custom greenhouse, over that tile of it (see lookOf() and paintShape()). */
+        function drawShape(part, tile, x, y, light) {
+            copyPicture(ctx, lens, pictureOf(`shape ${part} ${tile.name} ${light}`, HOUSE_BOX, (brush) => paintShape(brush, part, tile, light)), HOUSE_BOX, x, y);
+        }
+
+        /** The door of a greenhouse with its number, in the middle of its front wall, which is on the left edge of the tile at x, y. */
+        function drawHouseDoor(house, x, y) {
+            const lamp = lampColour(house);
+            ctx.globalAlpha = Math.min(1, house.see + 0.35); // its number can always be read
+            copyPicture(ctx, lens, pictureOf(`door ${house.n} ${lamp}`, DOOR_BOX, (brush) => paintDoor(brush, house.n + 1, lamp)), DOOR_BOX, x, y);
+            ctx.globalAlpha = 1;
+        }
+
         /** What of a greenhouse is behind the tile in that column and row of it. */
         function drawHouseBack(house, col, row, x, y, light = house.lit ? 'lit' : 'dark') {
+            if (house.look) {
+                const tile = house.look.tileAt(col, row);
+                if (tile.walls[0] || tile.walls[3]) drawShape('back', tile, x, y, light);
+                return;
+            }
             if (row === 0) drawGlass('back', col, 0, x, y, light);
             if (col === 0) drawGlass('left', 0, row, x, y, light);
         }
 
         /** And what's over it and in front of it. The lamps hang under the ridge. */
         function drawHouseFront(house, col, row, x, y, light = house.lit ? 'lit' : 'dark') {
+            if (house.look) {
+                const tile = house.look.tileAt(col, row);
+                if (tile.lamp) drawHouseLamp(house, x, y, tile.lamp);
+                if (tile.walls[1] || tile.walls[2]) drawShape('foot', tile, x, y, light);
+                ctx.globalAlpha = house.see;
+                drawShape('over', tile, x, y, light);
+                ctx.globalAlpha = 1;
+                if (tile.door && light !== 'ghost') drawHouseDoor(house, ...(tile.door === 'left' ? [x, y] : [x + TILE_W / 4, y + TILE_H / 4]));
+                return;
+            }
             if (col === SIZE / 2 && row % 2 === 1) drawHouseLamp(house, x - TILE_W / 4, y - TILE_H / 4 - TILE_H / 4);
             if (row === SIZE - 1) drawGlass('footFront', col, row, x, y, light); // the bricks never fade: they're too low to hide anything
             if (col === SIZE - 1) drawGlass('footRight', col, row, x, y, light);
@@ -4823,17 +5117,14 @@
             if (col === SIZE - 1) drawGlass('right', SIZE - 1, row, x, y, light);
             ctx.globalAlpha = 1;
             if (light === 'ghost' || row !== SIZE - 1 || col !== SIZE / 2) return;
-            const lamp = lampColour(house);
-            ctx.globalAlpha = Math.min(1, house.see + 0.35); // its number can always be read
-            copyPicture(ctx, lens, pictureOf(`door ${house.n} ${lamp}`, DOOR_BOX, (brush) => paintDoor(brush, house.n + 1, lamp)), DOOR_BOX, x, y);
-            ctx.globalAlpha = 1;
+            drawHouseDoor(house, x, y);
         }
 
-        /** A lamp on its wire under the ridge, over that point of the ground. */
-        function drawHouseLamp({ lit, see }, x, y) {
-            const up = HOUSE.wall + 12;
+        /** A lamp on its wire under the ridge, over that point of the ground. top: how high up the roof is there. */
+        function drawHouseLamp({ lit, see }, x, y, top = HOUSE.wall + HOUSE.roof) {
+            const up = Math.min(HOUSE.wall + 12, top - 10);
             ctx.globalAlpha = Math.min(1, see + 0.3);
-            p.line(COLOURS.visor, 1.2, [x, y - HOUSE.wall - HOUSE.roof + 2], [x, y - up]);
+            p.line(COLOURS.visor, 1.2, [x, y - top + 2], [x, y - up]);
             p.shape(COLOURS.doorGreen, [x - 3, y - up - 3], [x + 3, y - up - 3], [x + 11, y - up + 4], [x - 11, y - up + 4]);
             p.blob(x, y - up + 4, 11, 3.6, COLOURS.visor);
             p.blob(x, y - up + 4, 9, 2.7, lit ? COLOURS.sparkle : COLOURS.metalDark);
@@ -4865,15 +5156,65 @@
             ctx.globalAlpha = 1;
         }
 
+        /** The rain on a custom one: down the edge of the roof over that tile and on down the wall under it, where there is one. */
+        function drawShapeTrickles(house, tile, x, y, now, still) {
+            if (!isRaining || isDrone() || isPlain()) return;
+            const { corners, walls } = tile;
+            ctx.strokeStyle = COLOURS.trickle;
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = Math.min(1, house.see + 0.1);
+            ctx.beginPath();
+            for (const [wall, from, to, overFrom, overTo] of [[2, 3, 2, 0, 1], [1, 1, 2, 0, 3]]) {
+                if (!walls[wall]) continue;
+                const on = (down, along) => { // 0 to 1 is the roof, and 1 to 2 the wall
+                    const between = (one, other) => [0, 1, 2].map((n) => { const [a, b] = [corners[one], corners[other]].map(([level, c, r]) => [c, r, levelUp(level)][n]); return a + (b - a) * along; });
+                    const [low, high] = [between(from, to), between(overFrom, overTo)];
+                    if (down > 1) return beside(low[0], low[1], low[2] - (HOUSE.wall - HOUSE.foot) * (down - 1));
+                    return beside(...low.map((one, n) => high[n] + (one - high[n]) * down));
+                };
+                for (let n = 0; n < 5; n++) {
+                    const luck = ((n + house.at + tile.c * 7 + tile.r * 3) * 0.618) % 1;
+                    const down = (still ? luck : (now / (1300 + 1100 * luck) + luck) % 1) * 1.98;
+                    ctx.moveTo(...((point) => [x + point[0], y + point[1]])(on(Math.max(0, down - 0.24), (n + luck) / 5)));
+                    ctx.lineTo(...((point) => [x + point[0], y + point[1]])(on(down, (n + luck) / 5)));
+                }
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+
+        /** Does that with the pen moved to the middle of a custom greenhouse's first tile, where everything in its look is measured from. */
+        function fromHouse({ col, row }, paint) {
+            const [x, y] = place(col, row);
+            ctx.save();
+            ctx.translate(x, y);
+            paint();
+            ctx.restore();
+        }
+
         /** The corners of what the greenhouse with that middle stands over, as wide as that part of it. */
         const houseCorners = ({ col, row }, part = 1) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([c, r]) => corner(col + (SIZE - 1) / 2 + c * SIZE / 2 * part, row + (SIZE - 1) / 2 + r * SIZE / 2 * part));
 
         /** The greenhouses from drone view and in the drone plan: a cream frame with the ridge, and the number in the front corner. */
         function drawHousesAbove(isDark) {
             for (const house of housesHere) {
-                const corners = houseCorners(house, 0.985);
                 const thick = Math.max(4, 1.8 / camera.scale);
-                p.shape(isDark ? 'rgba(222, 241, 244, 0.06)' : house.lit ? 'rgba(255, 214, 120, 0.16)' : 'rgba(150, 190, 214, 0.24)', ...corners);
+                const floor = isDark ? 'rgba(222, 241, 244, 0.06)' : house.lit ? 'rgba(255, 214, 120, 0.16)' : 'rgba(150, 190, 214, 0.24)';
+                if (house.look) {
+                    const { ground, outline, front } = house.look;
+                    fromHouse(house, () => {
+                        ctx.fillStyle = floor;
+                        ctx.fill(ground);
+                        for (const [colour, wide] of [[COLOURS.visor, thick * 1.7], [COLOURS.barnTrim, thick]]) {
+                            Object.assign(ctx, { strokeStyle: colour, lineWidth: wide });
+                            ctx.stroke(outline);
+                        }
+                    });
+                    drawHouseNumber(house, place(house.col + front[0], house.row + front[1]));
+                    continue;
+                }
+                const corners = houseCorners(house, 0.985);
+                p.shape(floor, ...corners);
                 p.line(COLOURS.visor, thick * 1.7, ...corners, corners[0]);
                 p.line(COLOURS.barnTrim, thick, ...corners, corners[0]);
                 const middleOf = ([x, y], [toX, toY]) => [(x + toX) / 2, (y + toY) / 2];
@@ -4898,9 +5239,32 @@
             ctx.textBaseline = 'alphabetic';
         }
 
-        /** Where a new greenhouse would go, or the one that's being moved: its frame on the ground, green or red, and the house itself, see-through. */
-        function drawHouseGhost({ at, isOk }) {
+        /**
+         * Where a new greenhouse would go, or the one that's being moved: its frame on the ground, green or red, and the house itself, see-through.
+         * bad: the tiles of a custom one with something in its way, so it can be seen what to draw around.
+         */
+        function drawHouseGhost({ at, shape = null, isOk, bad = [] }) {
             const [col, row] = [at % STRIDE, Math.floor(at / STRIDE)];
+            if (shape) {
+                const look = lookOf(shape);
+                const ghost = { col, row, look, see: 0.75, lit: false };
+                fromHouse(ghost, () => {
+                    ctx.fillStyle = isOk || bad.length > 0 ? COLOURS.allowed : COLOURS.refused;
+                    ctx.fill(look.ground);
+                });
+                for (const i of bad) fillDiamond(...placeOf(i), 0.97, COLOURS.zone);
+                if (!isDrone()) {
+                    const seen = look.inOrder.map(({ c, r }) => [c, r, ...place(col + c, row + r)]).filter(([, , x, y]) => isSeen(x, y));
+                    for (const tile of seen) drawHouseBack(ghost, ...tile, 'ghost');
+                    for (const tile of seen) drawHouseFront(ghost, ...tile, 'ghost');
+                }
+                fromHouse(ghost, () => {
+                    Object.assign(ctx, { strokeStyle: isOk ? COLOURS.outline : COLOURS.zone, lineWidth: Math.max(3, 2 / camera.scale) });
+                    ctx.setLineDash(isOk ? [] : [12, 9]);
+                    ctx.stroke(look.outline);
+                });
+                return;
+            }
             const ghost = { col, row, see: 0.75, lit: false };
             const corners = houseCorners(ghost, 0.985);
             p.shape(isOk ? COLOURS.allowed : COLOURS.refused, ...corners);
@@ -4925,6 +5289,10 @@
             if (!how) return;
             const half = SIZE / 2 - HOUSE.inside;
             for (const house of housesHere) {
+                if (house.look) {
+                    drawShapeLights(house, how);
+                    continue;
+                }
                 const [x, y] = place(house.col + (SIZE - 1) / 2, house.row + (SIZE - 1) / 2);
                 const at = (c, r, up) => { const [aside, down] = beside(c, r, up); return [x + aside, y + down]; };
                 if (!house.lit) {
@@ -4968,6 +5336,45 @@
                 ctx.globalCompositeOperation = 'source-over';
                 ctx.globalAlpha = 1;
             }
+        }
+
+        /** The same for a custom one, with the light of each of its lamps. */
+        function drawShapeLights(house, how) {
+            const { door, ground, glass, lamps, fields } = house.look;
+            if (!house.lit) {
+                const [x, y] = place(house.col + door[0], house.row + door[1]);
+                const [aside, down] = beside(0.13, 0.5 - HOUSE.inside, HOUSE_PLATE + 0.2);
+                if (house.on && !isDrone()) p.blob(x + aside, y + down, 2.9, 2.9, COLOURS.isOut);
+                return;
+            }
+            if (isPlain()) {
+                fromHouse(house, () => {
+                    ctx.globalAlpha = 0.22 * how;
+                    ctx.fillStyle = COLOURS.golden;
+                    ctx.fill(ground);
+                });
+                return;
+            }
+            warmLight ??= makeLamp(COLOURS.warm);
+            const placesOf = (all, wide, high) => all.map(([c, r]) => place(house.col + c, house.row + r)).filter(([x, y]) => x > sight[0] - wide && x < sight[2] + wide && y > sight[1] - high && y < sight[3] + high);
+            ctx.globalCompositeOperation = 'screen'; // as for a normal one
+            ctx.globalAlpha = (fields.length > 1 ? 0.13 : 0.18) * how; // the light of the ones beside each other adds up
+            for (const [x, y] of placesOf(fields, 400, 250)) ctx.drawImage(warmLight, x - 400, y - 250, 800, 480); // out on the field
+            if (!isDrone()) {
+                const [roof, walls] = glass();
+                fromHouse(house, () => {
+                    ctx.globalAlpha = (0.35 + 0.65 * house.see) * how;
+                    ctx.fillStyle = 'rgba(255, 158, 58, 0.12)';
+                    ctx.fill(roof);
+                    ctx.fillStyle = 'rgba(255, 146, 48, 0.15)';
+                    ctx.fill(walls);
+                });
+            }
+            ctx.globalAlpha = 0.3 * how;
+            const up = isDrone() ? 0 : HOUSE.wall + 8;
+            for (const [x, y] of placesOf(lamps, 66, 180)) ctx.drawImage(warmLight, x - 66, y - up - 54, 132, 116);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
         }
 
         /** A post with a straw head and hat, and its arms out in a patched shirt. */
@@ -6381,8 +6788,15 @@
                 const [glassX, glassY] = beside(-powerWide(level) + 0.3, POWER_HOUSE.half[1], 24);
                 lamps.push([x + doorX, y + doorY, 90, 0.75], [x + glassX, y + glassY, 80, s.power.stored > 0 ? 0.75 : 0.35]);
             }
-            for (const { col, row, lit } of housesHere) {
+            for (const { col, row, lit, look } of housesHere) {
                 if (!lit) continue;
+                if (look) {
+                    for (const [c, r] of look.lamps) {
+                        const [x, y] = place(col + c, row + r);
+                        lamps.push([x, y - 22, 215, 0.8]);
+                    }
+                    continue;
+                }
                 const middleAt = (c, r) => place(col + (SIZE - 1) / 2 + c, row + (SIZE - 1) / 2 + r);
                 for (const [c, r] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) {
                     const [x, y] = middleAt(c * SIZE / 4, r * SIZE / 4);
@@ -6524,7 +6938,7 @@
             }
         }
 
-        function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', still = false, bars = true, plan = null, covered = false, talks = false } = {}) {
+        function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', still = false, bars = true, plan = null, draft = false, covered = false, talks = false } = {}) {
             const ratio = hbHubEffects.canvasRatio();
             const width = Math.round(view.width * ratio);
             const height = Math.round(view.height * ratio);
@@ -6582,13 +6996,13 @@
             // Purge Powder left in the soil: a few yellow grains, until the next harvest. drawDying() has its own while it works
             if (!isDrone()) bare.tiles.forEach((tile, i) => { if (tile?.residue && !R.isTaken(tile) && !R.isDying(tile, whenOn(i, now)) && isSeen(...placeOf(i))) drawFertiliser(CONFIG.purge, ...placeOf(i), true); });
             if (!isDrone()) bare.tiles.forEach((tile, i) => { if (tile?.fed && isSeen(...placeOf(i))) drawFertiliser(tile.fed, ...placeOf(i)); });
-            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
+            if (!isDrone()) s.tiles.forEach((tile, i) => { if (tile && !draft && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
             if (hover !== -1) {
                 if (area.includes(hover)) fillDiamond(...placeOf(hover), 0.94, COLOURS.area);
                 if (square === -1) diamond(...placeOf(hover), 0.96);
                 else diamond(...place(square % STRIDE + 0.5, Math.floor(square / STRIDE) + 0.5), 1.96);
-                const isNear = canReach(hover);
+                const isNear = draft || canReach(hover);
                 ctx.strokeStyle = isNear ? COLOURS.outline : COLOURS.tooFar;
                 ctx.lineWidth = Math.max(isNear ? 3 : 2, 2 / camera.scale);
                 if (!isNear) ctx.setLineDash([7, 7]);
@@ -6608,6 +7022,10 @@
             if (!isDrone()) {
                 for (const one of housesHere) {
                     if (one.n === house?.moves) continue; // it's where it would go instead
+                    if (one.look) {
+                        for (const { c, r } of one.look.inOrder) roofs.set(one.at + r * STRIDE + c, [one, c, r]);
+                        continue;
+                    }
                     for (let n = 0; n < SIZE * SIZE; n++) roofs.set(one.at + Math.floor(n / SIZE) * STRIDE + n % SIZE, [one, n % SIZE, Math.floor(n / SIZE)]);
                 }
             }
@@ -6669,12 +7087,14 @@
                     drawMoles(mole, i, now, still);
                     if (!roof) continue;
                     drawHouseFront(...roof, x, y);
-                    if (roof[1] === SIZE - 1 && roof[2] === SIZE - 1) drawTrickles(roof[0], now, still);
+                    if (roof[0].look) drawShapeTrickles(roof[0], roof[0].look.tileAt(roof[1], roof[2]), x, y, now, still);
+                    else if (roof[1] === SIZE - 1 && roof[2] === SIZE - 1) drawTrickles(roof[0], now, still);
                 }
             }
             for (const tiles of later.values()) for (const n of tiles) drawVine(s, n, ...placeOf(n), now, how); // its last tile is outside the picture
             drawTricks(s, now, still);
             for (const [, drawWalker] of walkers) drawWalker();
+            if (draft) p.shape(COLOURS.plan, corner(-0.5, -0.5), corner(cols - 0.5, -0.5), corner(cols - 0.5, rows - 0.5), corner(-0.5, rows - 0.5)); // so the drawing stands out from the crops
             if (isDrone()) drawHousesAbove(false);
             if (house) drawHouseGhost(house);
             drawStation(s, now, still); // the road is in front of the patch

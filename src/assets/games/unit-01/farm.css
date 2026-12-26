@@ -7204,6 +7204,11 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 @media (max-width: 600px) {
+  /* The brushes for a custom greenhouse, and its buttons under them */
+  .farm-draft-tools {
+    flex-wrap: wrap;
+  }
+
   .casino.farm {
     --farm-gap: 8px;
     height: calc(100dvh - var(--nav-top-h, 0px) - 68px); /* above the bottom bar */

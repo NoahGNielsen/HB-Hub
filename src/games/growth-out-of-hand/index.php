@@ -204,6 +204,15 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="avoid"><?= hbHubFarmIcon('noWork') ?> No-work zones</button>
                     <button type="button" class="casino-btn casino-btn-primary" data-farm-plan-done>Done</button>
                 </div>
+                <!-- What a custom greenhouse is drawn with, instead of the tools while drawing one (see "Drawing a greenhouse" in farm.js) -->
+                <div class="farm-tools farm-draft-tools" role="group" aria-label="Draw a greenhouse" data-farm-draft-tools hidden>
+                    <button type="button" class="farm-tool" aria-pressed="true" data-farm-draft-brush="box"><?= hbHubFarmIcon('drawBox') ?> Rectangle</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" data-farm-draft-brush="round"><?= hbHubFarmIcon('drawRound') ?> Circle</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" title="Take tiles out of the drawing (or drag with the right mouse button)" data-farm-draft-brush="erase"><?= hbHubFarmIcon('eraser') ?> Eraser</button>
+                    <button type="button" class="casino-btn" data-farm-draft-clear>Start over</button>
+                    <button type="button" class="casino-btn" data-farm-draft-close>Close</button>
+                    <button type="button" class="casino-btn casino-btn-primary" data-farm-draft-build>Build</button>
+                </div>
             </div>
         </div>
 
@@ -794,7 +803,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <details class="farm-shop-more">
                         <summary>How power works</summary>
                         <p>
-                            A greenhouse uses <?= HBHUB_FARM_GREENHOUSE_USES ?> kW while its lamps are on. With them on, it's always sunny in there and the soil stays wet.
+                            A greenhouse uses <?= HBHUB_FARM_GREENHOUSE_USES ?> kW while its lamps are on, and a custom one that's bigger 1 kW more for every <?= HBHUB_FARM_CUSTOM_GLASS['perKw'] ?> tiles. With them on, it's always sunny in there and the soil stays wet.
                             Without power it only keeps the weather, the crows and the moles out: ordinary crops grow on as if it was cloudy and
                             have to be watered, and strawberries and vanilla stand still. Nothing dies from it.
                         </p>
@@ -805,7 +814,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         </p>
                         <p>
                             So the greenhouses don't blink, each one after the first goes dark while there are still <?= HBHUB_FARM_POWER_RESERVE ?> kWh left for each one before it, and
-                            gets its light back when there are <?= HBHUB_FARM_POWER_RESERVE ?> more than that.
+                            gets its light back when there are <?= HBHUB_FARM_POWER_RESERVE ?> more than that. A bigger one counts for as much more as it uses.
                         </p>
                         <p>
                             The lamps go out <?= intdiv(HBHUB_FARM_LAMPS_AWAY_MS, 3600000) ?> hours after your last move, also with the game closed, and on again when you're back.
@@ -816,6 +825,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-window-foot">
                     <button type="button" class="casino-btn" data-farm-power-shop>Get panels and turbines</button>
                     <button type="button" class="casino-btn" data-farm-power-unlock>Unlock solar panels</button>
+                    <button type="button" class="casino-btn" data-farm-power-draw>Draw a custom greenhouse</button>
                     <button type="button" class="casino-btn casino-btn-primary" data-farm-power-build></button>
                 </div>
             </div>

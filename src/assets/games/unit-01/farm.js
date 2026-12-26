@@ -20,7 +20,7 @@
 // only the tiles close to it can be worked on. In drone view the same keys move the camera instead. That's only checked here: the server isn't told where the android is.
 //
 // With a drone, the Drone controller swaps the tools for the plan's brushes, and a drag on the canvas then marks
-// an area of tiles for the drones instead of working on them (see "The drone plan").
+// an area of tiles for the drones instead of working on them (see "The drone plan"). A custom greenhouse is drawn in the same way (see "Drawing a greenhouse").
 //
 // The farm fills the page and the buttons are on top of it (data-farm-hud), so the camera looks at the part they leave open
 // (sizePicture()).
@@ -59,6 +59,7 @@
     const SPRAY = 'weedkiller'; // and what's sprayed on a root, which comes from the pantry
     const HOUSE = 'greenhouse'; // and so is a greenhouse of chapter 10. With this as the tool, moving says whether it's a new one (see "The greenhouses and their power")
     const HOUSE_SIZE = CONFIG.greenhouseSize;
+    const CUSTOM = 'customGreenhouse'; // one the player draws. Never the tool: choosing it opens the drawing instead (see "Drawing a greenhouse")
     const R = hbHubFarmRules(CONFIG);
     const find = (name) => root.querySelector(`[data-farm-${name}]`);
     const canvas = find('canvas');
@@ -210,7 +211,8 @@
         cantPlace: 'That needs a tile with nothing on it.',
         noRoom: 'That needs 2×2 tiles with nothing on them.',
         needsGlass: 'That only grows in a greenhouse.',
-        glassEdge: `A greenhouse needs ${CONFIG.greenhouseSize}×${CONFIG.greenhouseSize} tiles of your farm.`,
+        glassEdge: 'All of a greenhouse has to be on your farm.',
+        glassApart: 'It has to be one piece: every part of it needs a side that touches the rest.',
         glassOver: 'There is another greenhouse in the way.',
         glassTall: 'A giant sprinkler, a solar panel or a wind turbine is in the way. Take it up with the shovel first.',
         glassGiant: 'A giant crop is in the way: all of it has to be inside, or none of it.',
@@ -596,6 +598,10 @@
             planTiles([tile], false);
             return;
         }
+        if (isDrafting) { // from the keyboard: a tile that's drawn already is taken out again
+            draftTiles([tile], brush === 'erase' || drawing.has(tile));
+            return;
+        }
         // A crow or a mole is shooed with whatever is in the hand, from anywhere and in drone view too: a shout carries further than the arms
         if (hasPest(tile)) {
             scene.face(tile);
@@ -716,7 +722,7 @@
 
     /** The top left tile of the giant sprinkler, the wind turbine or the heart of the vines under the mouse, or of where the one in the hand would go. -1 when it's neither. */
     function squareAt(tile) {
-        if (tile === -1 || isPlanning) return -1;
+        if (tile === -1 || isMarking()) return -1;
         if (vineOn(tile)) return vineOn(tile).kind === 'heart' ? vineOn(tile).root : -1;
         if (state.tiles[tile].giantSprinkler || state.tiles[tile].turbine) return R.cornerOf(state, tile);
         return CONFIG.wide.includes(tool) && !R.isTaken(state.tiles[tile]) ? wideSpot(tile, tool) : -1;
@@ -724,7 +730,7 @@
 
     /** The tiles the tool would work on from that one: all around a sprinkler, a scarecrow's range, or the big can's three in a row. */
     function areaOf(tile) {
-        if (tile === -1 || isPlanning || !scene.canReach(tile)) return [];
+        if (tile === -1 || isMarking() || !scene.canReach(tile)) return [];
         const around = (range) => Array.from({ length: (2 * range + 1) ** 2 }, (_, n) => [n % (2 * range + 1) - range, Math.floor(n / (2 * range + 1)) - range]);
         if (vineOn(tile)) { // the Shears take the ones around it too
             const isWide = vineOn(tile).kind === 'vine' && R.has(state, 'shears') && !scene.isDrone();
@@ -785,7 +791,7 @@
         isByKeys = false;
         isDirty = true;
         const isMouse = event.pointerType === 'mouse';
-        if (isPlanning) {
+        if (isMarking()) {
             if (isMouse && event.button !== 0 && event.button !== 2) return;
             canvas.setPointerCapture(event.pointerId);
             // A second finger is there to zoom, and a drag from outside the farm moves the picture
@@ -840,12 +846,13 @@
     canvas.addEventListener('pointerup', (event) => {
         const finger = fingers.get(event.pointerId);
         fingers.delete(event.pointerId);
-        if (isPlanning) {
+        if (isMarking()) {
             if (planDrag?.id !== event.pointerId) return;
             const { isErasing } = planDrag;
-            const tiles = planArea();
+            const tiles = isDrafting ? draftArea() : planArea();
             planDrag = null;
-            planTiles(tiles, isErasing);
+            if (isDrafting) draftTiles(tiles, isErasing || brush === 'erase');
+            else planTiles(tiles, isErasing);
             return;
         }
         if (!finger || finger.moved || finger.isDone) return;
@@ -889,7 +896,7 @@
     function renderView() {
         isDirty = true;
         const view = scene.isDrone() ? 'Drone view' : 'Android view';
-        put('view', isPlanning ? 'Drone controller' : view);
+        put('view', isPlanning ? 'Drone controller' : isDrafting ? 'Drawing a greenhouse' : view);
     }
 
     // While Niels talks, Enter is his Next button, unless another button has the focus. Before the keys below, where it uses the tool
@@ -983,7 +990,7 @@
             const tile = keyTile();
             const before = tool;
             use(tile);
-            if (event.key === ' ' && !isPlanning && R.has(state, 'grip') && tool === before) gripTile = tile; // goes on in gripStep()
+            if (event.key === ' ' && !isMarking() && R.has(state, 'grip') && tool === before) gripTile = tile; // goes on in gripStep()
         } else if (isHere && (event.key === '+' || event.key === '-')) {
             find(event.key === '+' ? 'zoom-in' : 'zoom-out').click();
         }
@@ -998,7 +1005,7 @@
         if (!isPlaying || held.size || mouse || document.activeElement !== keys) return;
         const tile = keyTile();
         R.advance(state, clock());
-        const there = isPlanning ? describePlan(tile) || 'Nothing is planned here.' : describe(tile);
+        const there = isPlanning ? describePlan(tile) || 'Nothing is planned here.' : `${drawing.has(tile) && isDrafting ? 'In your drawing. ' : ''}${describe(tile)}`;
         say(`Row ${Math.floor(tile / CONFIG.stride) + 1}, column ${tile % CONFIG.stride + 1}. ${there}`);
         render();
     });
@@ -1045,7 +1052,12 @@
     const toolButtons = [...root.querySelectorAll('[data-farm-tool]')];
 
     function setTool(name) {
+        if (name === CUSTOM) { // it's drawn first
+            setDrafting(true);
+            return;
+        }
         setPlanning(false); // it's there to be used
+        setDrafting(false);
         closeRows();
         tool = name;
         moving = aim = -1;
@@ -1063,6 +1075,7 @@
         const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's, 6 the Drone controller's and F the fertiliser's
         const isF = event.key.toLowerCase() === 'f';
         if (isPlaying && (event.key === '5' || isF)) setPlanning(false); // also when there's none to choose. setTool() does it for the others
+        if (isPlaying && isF) setDrafting(false);
         if (isPlaying && button && !button.hidden) setTool(button.dataset.farmTool);
         if (isPlaying && event.key === '5' && !buildButton.hidden) nextBuild();
         if (isPlaying && event.key === '6' && state.drones.length) setPlanning(!isPlanning);
@@ -1143,21 +1156,22 @@
 
     // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as cards that choose
     // which one to put down (5 on the keyboard goes through them). While there are vines it has the fence too, with what one costs,
-    // and the Weedkiller from the pantry, which both go on a root. From chapter 10 it has the next greenhouse
+    // and the Weedkiller from the pantry, which both go on a root. From chapter 10 it has the next greenhouse, and one to draw
 
-    const buildsLeft = () => [...PLACED.filter((id) => R.spare(state, id) > 0), ...(canFence() ? [FENCE] : []), ...(canSpray() ? [SPRAY] : []), ...(canBuildHouse() ? [HOUSE] : [])];
+    const buildsLeft = () => [...PLACED.filter((id) => R.spare(state, id) > 0), ...(canFence() ? [FENCE] : []), ...(canSpray() ? [SPRAY] : []), ...(canBuildHouse() ? [HOUSE] : []), ...(canDraft() ? [CUSTOM] : [])];
+    const isPaidFor = (id) => id === FENCE || id === HOUSE || id === CUSTOM; // when it's put down, so there are none left to count
     const isBuild = (id) => id === FENCE || id === SPRAY || id === HOUSE || PLACED.includes(id);
-    const buildCount = (id) => (id === FENCE || id === HOUSE ? 0 : id === SPRAY ? state.goods[SPRAY] : R.spare(state, id));
+    const buildCount = (id) => (isPaidFor(id) ? 0 : id === SPRAY ? state.goods[SPRAY] : R.spare(state, id));
     const BUILD_LABELS = { giantSprinkler: 'Giant', panel: 'Panel', turbine: 'Turbine' }; // on the button, when the whole name is too long for it
 
     /** {name, text, icon} of something to build. */
-    const aboutBuild = (id) => (id === FENCE ? TREE[id] : id === SPRAY ? { name: GOODS[id].name, text: 'Tap a root or the heart with it, and it opens again sooner after a hit', icon: id } : { ...SHOP[id], icon: id });
+    const aboutBuild = (id) => (id === FENCE || id === CUSTOM ? TREE[id] : id === SPRAY ? { name: GOODS[id].name, text: 'Tap a root or the heart with it, and it opens again sooner after a hit', icon: id } : { ...SHOP[id], icon: id });
 
     /** Takes the first one, or the one after when there's already one in the hand. With none, it says where to get them, as the row does. */
     function nextBuild() {
         const left = buildsLeft();
         if (left.length) {
-            setTool(left[(left.indexOf(tool) + 1) % left.length]);
+            setTool(left[(left.indexOf(isDrafting ? CUSTOM : tool) + 1) % left.length]);
         } else {
             say(find('build-empty').textContent);
             render();
@@ -1176,12 +1190,17 @@
         buildButton.classList.toggle('is-used', isBuilding);
         find('build-empty').hidden = left.length > 0;
         find('builds').hidden = left.length === 0;
+        const buildPrice = (id) => {
+            if (id === FENCE) return payFor() === 'fibre' ? `${number(CONFIG.vineFenceFibre)} fibre` : plural(CONFIG.vineFenceCost, 'coin');
+            if (id === HOUSE) return plural(R.cost(state, HOUSE), 'coin');
+            return id === CUSTOM ? `From ${plural(R.customCost([[[0, 1]]]), 'coin')}` : `${number(buildCount(id))} left`;
+        };
         fillList(find('builds'), left, (id) => makeButton('farm-fertiliser', icon(aboutBuild(id).icon), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => setTool(id)), (button, id) => {
             button.dataset.farmHint = `build-${id}`;
             const { name, text } = aboutBuild(id);
             button.title = `${text} (5)`;
             button.setAttribute('aria-pressed', String(tool === id));
-            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': id === FENCE ? (payFor() === 'fibre' ? `${number(CONFIG.vineFenceFibre)} fibre` : plural(CONFIG.vineFenceCost, 'coin')) : id === HOUSE ? plural(R.cost(state, HOUSE), 'coin') : `${number(buildCount(id))} left` });
+            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': buildPrice(id) });
         });
     }
 
@@ -2557,7 +2576,7 @@
 
     const ALL_DRONES = Object.keys(DRONES);
     let isPlanning = false;
-    let planDrag = null; // the drag that marks tiles now: {id: its pointerId, from, to: the tiles in two of its corners, isErasing}
+    let planDrag = null; // the drag that marks tiles now, for the plan or for the drawing of a greenhouse: {id: its pointerId, from, to: the tiles in two of its corners, isErasing}
     let layer = 'planCrop'; // the part of the plan being drawn: planCrop, planFed or avoid, as on the tiles
     // The brush in each of them: an id, or null to clear. For avoid, the kinds of drones to keep out
     const brushes = { planCrop: 'wheat', planFed: Object.keys(FERTILISERS)[0], avoid: ALL_DRONES };
@@ -2704,25 +2723,33 @@
 
     function setPlanning(isOn) {
         if (isOn === isPlanning) return;
-        const hadFocus = (isOn ? ['tools'] : ['plan-tools', 'plan']).some((name) => find(name).contains(document.activeElement));
+        if (isOn) setDrafting(false);
         isPlanning = isOn;
-        planDrag = null;
-        gripTile = null; // the grip is for the tools
-        message.until = 0;
-        root.classList.toggle('is-planning', isOn);
-        closeRows();
-        find('tools').hidden = isOn;
-        for (const name of ['plan-tools', 'plan']) find(name).hidden = !isOn;
         if (isOn) {
             tipDone('plan');
             if (seedOf(seed)) brushes.planCrop = seed; // what's in the hand is most likely what's planned first
             if (fertiliser) brushes.planFed = fertiliser;
         }
+        swapTools(['plan-tools', 'plan'], isOn, () => (isOn ? layerButtons.find((button) => button.dataset.farmPlanLayer === layer) : find('plan-open')));
+    }
+
+    /**
+     * Shows those parts of the page (by their data-farm- name) instead of the tools, or the tools again, with the whole farm in the picture while they
+     * aren't there. For the drone plan and the drawing of a greenhouse, where a drag marks tiles. newFocus(): what gets the focus when the button that had it is gone.
+     */
+    function swapTools(parts, isOn, newFocus) {
+        closeRows(); // which gives the focus back to the button that opened one
+        const hadFocus = (isOn ? ['tools'] : parts).some((name) => find(name).contains(document.activeElement));
+        planDrag = null;
+        gripTile = null; // the grip is for the tools
+        message.until = 0;
+        root.classList.toggle('is-planning', isOn);
+        find('tools').hidden = isOn;
+        for (const name of parts) find(name).hidden = !isOn;
         render();
-        sizePicture(); // the brushes take more room than the tools
+        sizePicture(); // they don't take the same room as the tools
         scene.fit(state, true, isOn);
-        // The button that was pressed is gone now
-        if (hadFocus) (isOn ? layerButtons.find((button) => button.dataset.farmPlanLayer === layer) : find('plan-open')).focus({ preventScroll: true });
+        if (hadFocus) newFocus().focus({ preventScroll: true });
     }
 
     const layerButtons = [...root.querySelectorAll('[data-farm-plan-layer]')];
@@ -2740,15 +2767,184 @@
         setPlanning(true);
     });
     document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || !isPlanning || document.querySelector('dialog[open]')) return;
+        if (event.key !== 'Escape' || !isMarking() || document.querySelector('dialog[open]')) return;
         if (!planDrag) {
             setPlanning(false);
+            setDrafting(false);
             return;
         }
-        planDrag = null; // nothing is planned when it's let go now
-        renderNote();
+        planDrag = null; // nothing is planned or drawn when it's let go now
+        render();
         isDirty = true;
     });
+
+    // ----- Drawing a greenhouse: a custom one (see "Greenhouses" in farmRules.js) is drawn on the farm before it's built, in the same way as the drone
+    // plan. The brushes draw a rectangle or a circle from corner to corner, one drag after the other, so an L is two rectangles, and the eraser and the
+    // right mouse button take tiles out again. Nothing is paid for before Build is pressed. The picture shows it as it would stand there, with what's in the way
+    // in red, and the line what it costs and uses. A drawing that isn't built is kept while the page is open
+
+    let isDrafting = false;
+    let brush = 'box'; // or 'round' or 'erase'
+    const drawing = new Set(); // the tiles that are drawn
+    let drawn = null; // what lookAtDraft() found the last time
+    const isMarking = () => isPlanning || isDrafting; // a drag on the farm marks tiles now
+
+    const canDraft = () => R.isOpen(state, CUSTOM) && R.customCount(state) < CONFIG.customGlass.most;
+
+    /** The tiles in the drag now. A circle has the ones with their middle inside it, so it goes up in steps. */
+    function draftArea() {
+        const tiles = planArea();
+        if (brush !== 'round' || !planDrag) return tiles;
+        const [wide, high, left, top] = dragSize();
+        const isIn = (n, long) => (((n + 0.5) * 2 - long) / long) ** 2;
+        return tiles.filter((tile) => isIn(tile % CONFIG.stride - left, wide) + isIn(Math.floor(tile / CONFIG.stride) - top, high) <= 1);
+    }
+
+    /** How many tiles the drag is across and down, and the column and row it starts at. */
+    function dragSize() {
+        const [cols, rows] = [(tile) => tile % CONFIG.stride, (tile) => Math.floor(tile / CONFIG.stride)].map((of) => [of(planDrag.from), of(planDrag.to)]);
+        return [cols, rows].map(([one, other]) => Math.abs(one - other) + 1).concat(Math.min(...cols), Math.min(...rows));
+    }
+
+    /** Those tiles as a greenhouse: its first tile and its shape, as the rules have them. */
+    function shapeOf(tiles) {
+        const rows = [];
+        const sorted = [...tiles].sort((one, other) => one - other);
+        const [at] = sorted;
+        const [firstCol, firstRow] = [at % CONFIG.stride, Math.floor(at / CONFIG.stride)];
+        for (const tile of sorted) {
+            const [col, row] = [tile % CONFIG.stride - firstCol, Math.floor(tile / CONFIG.stride) - firstRow];
+            while (rows.length <= row) rows.push([]);
+            const last = rows[row].at(-1);
+            if (last && last[0] + last[1] === col) last[1]++;
+            else rows[row].push([col, 1]);
+        }
+        return { at, shape: rows };
+    }
+
+    /** The tiles with something in the way of a greenhouse there. number: the one that's being moved, or -1. */
+    function inTheWay(at, number, shape) {
+        const tiles = R.glassTiles(state, at, shape).filter((tile) => tile !== -1);
+        const inside = new Set(tiles);
+        const giants = R.giants(state);
+        const isCut = (corner) => [0, 1, 2].some((rows) => [0, 1, 2].some((cols) => !inside.has(R.beside(state, corner, cols, rows))));
+        return tiles.filter((tile) => {
+            const { vine } = state.tiles[tile];
+            return vine || ![-1, number].includes(R.houseOf(state, tile)) || CONFIG.outdoors.some((id) => state.tiles[tile][id]) || (giants[tile] !== -1 && isCut(giants[tile]));
+        });
+    }
+
+    /**
+     * Looks at the drawing as it is now, with the drag that's going on: null when there's nothing, or {at, shape, count: its tiles, cost, uses: kW,
+     * why: what's wrong with it, or null, bad: the tiles in the way}. The shape is the same one until it changes, as the picture works out how to draw it only once.
+     */
+    function lookAtDraft() {
+        const tiles = new Set(drawing);
+        const isErasing = planDrag?.isErasing || brush === 'erase';
+        for (const tile of draftArea()) {
+            if (isErasing) tiles.delete(tile);
+            else tiles.add(tile);
+        }
+        if (!tiles.size) {
+            drawn = null;
+            return;
+        }
+        const { at, shape } = shapeOf(tiles);
+        const same = JSON.stringify(shape) === JSON.stringify(drawn?.shape) ? drawn.shape : shape;
+        const isApart = same.some((pieces) => !pieces.length); // a whole row with nothing in it, which the rules don't take as a shape at all
+        const why = isApart ? R.cantGlass(state, at, -1, same) ?? 'glassApart' : R.cantDraw(state, at, same);
+        drawn = { at, shape: same, count: tiles.size, cost: R.customCost(same), uses: R.usesOf({ shape: same }), why, bad: why ? inTheWay(at, -1, same) : [] };
+    }
+
+    function draftTiles(tiles, isErasing) {
+        isDirty = true;
+        for (const tile of tiles) {
+            if (isErasing) drawing.delete(tile);
+            else drawing.add(tile);
+        }
+        message.until = 0; // the line says what it is now
+        render();
+    }
+
+    /** The line while drawing: what letting go does, what's drawn and what's wrong with it, or how the brush works. */
+    function draftHint() {
+        lookAtDraft();
+        const all = drawn ? `${plural(drawn.count, 'tile')}, ${plural(drawn.cost, 'coin')} and ${number(drawn.uses)} kW` : 'nothing';
+        if (planDrag) {
+            const [wide, high] = dragSize();
+            const isErasing = planDrag.isErasing || brush === 'erase';
+            return `Let go to ${isErasing ? 'erase' : 'draw'} ${wide}×${high}${brush === 'round' ? ' in a circle' : ''}. That makes it ${all}.`;
+        }
+        if (!drawn) {
+            if (brush === 'erase') return 'There is nothing to erase yet. Choose Rectangle or Circle and draw your greenhouse first.';
+            return `Drag on the farm to draw ${brush === 'round' ? 'a circle' : 'a rectangle'}. Draw more over it or beside it for other shapes, and what grows there stays.`;
+        }
+        if (drawn.why) return REFUSED[drawn.why];
+        const missing = drawn.cost - state.coins;
+        return `Your greenhouse: ${all}.${missing > 0 ? ` You need ${plural(missing, 'more coin')}.` : ''}`;
+    }
+
+    const draftBrushes = [...root.querySelectorAll('[data-farm-draft-brush]')];
+
+    function renderDraft() {
+        if (!isDrafting) return;
+        if (!canDraft()) { // the game was reset
+            setDrafting(false);
+            return;
+        }
+        for (const tile of drawing) if (!state.tiles[tile]) drawing.delete(tile);
+        lookAtDraft();
+        for (const button of draftBrushes) button.setAttribute('aria-pressed', String(button.dataset.farmDraftBrush === brush));
+        find('draft-clear').disabled = drawing.size === 0;
+        find('draft-build').disabled = !drawn || drawn.why !== null || state.coins < drawn.cost;
+    }
+
+    function setDrafting(isOn) {
+        if (isOn === isDrafting) return;
+        if (isOn) setPlanning(false);
+        isDrafting = isOn;
+        if (isOn) {
+            tool = 'hand';
+            moving = aim = -1;
+            brush = 'box';
+        }
+        swapTools(['draft-tools'], isOn, () => (isOn ? draftBrushes[0] : buildButton));
+    }
+
+    /** Builds what's drawn. */
+    function buildDraft() {
+        lookAtDraft();
+        const result = drawn && act('glass', drawn.at, drawn.shape);
+        if (!result) {
+            render();
+            return;
+        }
+        drawing.clear();
+        setDrafting(false);
+        scene.work('hoe');
+        const step = Math.ceil(result.tiles.length / 60); // a big one would be a storm of soil
+        result.tiles.forEach((tile, n) => { if (n % step === 0) scene.burst(tile, 'soil'); });
+        const house = state.greenhouses.at(-1);
+        scene.float(middleTile(house), `−${number(-result.coins)}`);
+        sayStands(state.greenhouses.length - 1, true);
+        render();
+    }
+
+    for (const button of draftBrushes) {
+        button.addEventListener('click', () => {
+            brush = button.dataset.farmDraftBrush;
+            message.until = 0;
+            render();
+        });
+    }
+    find('draft-clear').addEventListener('click', () => {
+        drawing.clear();
+        message.until = 0;
+        render();
+        draftBrushes[0].focus({ preventScroll: true }); // this one can't be pressed now
+    });
+    find('draft-build').addEventListener('click', buildDraft);
+    find('draft-close').addEventListener('click', () => setDrafting(false));
 
     // Your drones: its button by the Market shows while there's a drone. Its popup has a card for each drone, and how the
     // chosen one is doing, with its upgrades, its skins and selling it (the moves "u", "i" and "z", see "One drone" in
@@ -3876,24 +4072,49 @@
 
     const canBuildHouse = () => R.isReached(state, HOUSE) && R.cost(state, HOUSE) !== null;
 
-    /** The top left tile of the greenhouse that goes over that one: a bit up and left of it, and always on the farm. */
+    /** The shape of the greenhouse in the hand: null for a normal one. */
+    const shapeInHand = () => state.greenhouses[moving]?.shape ?? null;
+
+    /** The first tile of the greenhouse that goes over that one, with its middle there: always on the farm. */
     function houseSpot(tile) {
         const [cols, rows] = R.size(state);
-        const fit = (n, most) => Math.min(Math.max(n - Math.floor((HOUSE_SIZE - 1) / 2), 0), most - HOUSE_SIZE);
-        return fit(Math.floor(tile / CONFIG.stride), rows) * CONFIG.stride + fit(tile % CONFIG.stride, cols);
+        const shape = shapeInHand();
+        const left = shape ? Math.min(...shape.map(([[from]]) => from)) : 0; // a custom one can go further left than its first tile
+        const wide = shape ? Math.max(...shape.map((pieces) => pieces.at(-1)[0] + pieces.at(-1)[1])) - left : HOUSE_SIZE;
+        const high = shape ? shape.length : HOUSE_SIZE;
+        const fit = (n, long, most) => Math.min(Math.max(n - Math.floor((long - 1) / 2), 0), most - long);
+        return fit(Math.floor(tile / CONFIG.stride), high, rows) * CONFIG.stride + fit(tile % CONFIG.stride, wide, cols) - left;
+    }
+
+    /** The tile of a greenhouse that's closest to the middle of it. */
+    function middleTile({ at, shape }) {
+        const tiles = R.glassTiles(state, at, shape);
+        const [col, row] = [(tile) => tile % CONFIG.stride, (tile) => Math.floor(tile / CONFIG.stride)].map((of) => tiles.reduce((sum, tile) => sum + of(tile), 0) / tiles.length);
+        const far = (tile) => (tile % CONFIG.stride - col) ** 2 + (Math.floor(tile / CONFIG.stride) - row) ** 2;
+        return tiles.reduce((best, tile) => (far(tile) < far(best) ? tile : best));
+    }
+
+    /** Says that a greenhouse stands now, and what's up with its power. number: counted from 0. */
+    function sayStands(number, isNew) {
+        if (state.greenhouses[number].lit) say(isNew ? 'It has power: it is always sunny and wet in there.' : `Greenhouse ${number + 1} stands here now.`);
+        else say(`${isNew ? 'Your greenhouse is up, but it' : `Greenhouse ${number + 1} stands here now. It`} has no power. ${makers() ? 'Open Power to see why.' : 'It needs solar panels or a wind turbine.'}`);
     }
 
     /** Where the picture shows it before it's put down, for scene.draw(), or null. */
     function ghostAt(tile) {
+        if (isDrafting) return drawn && { ...drawn, isOk: drawn.why === null, moves: -1 };
         if (tool !== HOUSE || isPlanning) return null;
         const at = tile === -1 ? aim : houseSpot(tile);
-        return at === -1 ? null : { at, isOk: !R.cantGlass(state, at, moving) && (tile === -1 || scene.canReach(tile)), moves: moving };
+        if (at === -1) return null;
+        const shape = shapeInHand();
+        const why = R.cantGlass(state, at, moving, shape);
+        return { at, shape, isOk: !why && (tile === -1 || scene.canReach(tile)), bad: why && shape ? inTheWay(at, moving, shape) : [], moves: moving };
     }
 
     /** Builds a greenhouse over that tile, or moves the one that's being moved there. */
     function putHouse(tile) {
         const at = houseSpot(tile);
-        if (!mouse && !isByKeys && aim !== at && !R.cantGlass(state, at, moving)) {
+        if (!mouse && !isByKeys && aim !== at && !R.cantGlass(state, at, moving, shapeInHand())) {
             aim = at;
             say(`Tap there again to ${moving === -1 ? 'build' : 'move'} it there.`);
             return;
@@ -3902,11 +4123,9 @@
         const result = isNew ? act('glass', at) : act('shift', at, moving);
         if (!result) return;
         scene.work('hoe');
-        for (const n of result.tiles) scene.burst(n, 'soil');
+        for (const n of result.tiles.slice(0, 60)) scene.burst(n, 'soil');
         if (isNew) scene.float(tile, `−${number(-result.coins)}`);
-        const { lit } = state.greenhouses[isNew ? state.greenhouses.length - 1 : moving];
-        if (lit) say(isNew ? 'It has power: it is always sunny and wet in there.' : `Greenhouse ${moving + 1} stands here now.`);
-        else say(`${isNew ? 'Your greenhouse is up, but it' : `Greenhouse ${moving + 1} stands here now. It`} has no power. ${makers() ? 'Open Power to see why.' : 'It needs solar panels or a wind turbine.'}`);
+        sayStands(isNew ? state.greenhouses.length - 1 : moving, isNew);
         tool = 'hand';
         moving = aim = -1;
     }
@@ -3990,31 +4209,33 @@
         return isAny ? `There is enough power for the next ${duration(AHEAD_MS)}, also at night.` : 'Every greenhouse is switched off, so nothing uses the power.';
     }
 
-    /** Why that greenhouse is lit or dark, for its row. number: counted from 0. */
-    function houseState(number, ahead) {
-        const house = state.greenhouses[number];
-        if (house.lit) return `Has power, and uses ${CONFIG.greenhouseUses} kW`;
+    /** How many kW those greenhouses use when the ones that are switched on are all lit. */
+    const wantedBy = (houses) => houses.reduce((sum, house) => sum + (house.on ? R.usesOf(house) : 0), 0);
+
+    /** Why that greenhouse is lit or dark, for its row. place: counted from 0. */
+    function houseState(place, ahead) {
+        const house = state.greenhouses[place];
+        if (house.lit) return `Has power, and uses ${number(R.usesOf(house))} kW`;
         if (!house.on) return 'Switched off';
         if (state.power.resting) return 'The lamps rest while you are away';
-        const before = state.greenhouses.slice(0, number).filter(({ on }) => on).length;
-        const makes = `you make ${(before + 1) * CONFIG.greenhouseUses} kW`;
-        const needs = R.comesOnAt(state, number);
-        const isNext = !state.greenhouses.slice(0, number).some(isShort) && ahead.lightAt;
+        const makes = `you make ${number(wantedBy(state.greenhouses.slice(0, place + 1)))} kW`;
+        const needs = R.comesOnAt(state, place);
+        const isNext = !state.greenhouses.slice(0, place).some(isShort) && ahead.lightAt;
         const when = isNext ? ` (at about ${CLOCK.format(ahead.lightAt)})` : '';
         return `Not enough power. It gets light when ${R.batteryCap(state) < needs ? makes : `there are ${inKwh(needs)} kWh in the batteries or ${makes}`}${when}`;
     }
 
     /** What grows in it, the most of it first: [[crop, how many tiles]]. */
-    function growsIn({ at }) {
+    function growsIn({ at, shape }) {
         const counts = {};
-        for (const i of R.squareOf(state, at)) {
+        for (const i of R.glassTiles(state, at, shape)) {
             const { crop } = state.tiles[i];
             if (crop !== null) counts[crop] = (counts[crop] ?? 0) + 1;
         }
         return Object.entries(counts).sort(([, one], [, other]) => other - one);
     }
 
-    /** One greenhouse on the switchboard. key: its top left tile, as its number changes when it's moved up. */
+    /** One greenhouse on the switchboard. key: its first tile, as its number changes when it's moved up. */
     function makeBreaker(key) {
         const row = make('div', '', 'farm-breaker');
         const plate = make('b', '', 'farm-breaker-number');
@@ -4038,13 +4259,13 @@
         up.classList.add('farm-breaker-up');
         does.append(up, press('Show', () => {
             powerPopup.close();
-            scene.lookAt(R.squareOf(state, at)[HOUSE_SIZE + 1]);
+            scene.lookAt(middleTile(state.greenhouses[placeOf()]));
             render();
         }), press('Move', (n) => {
             powerPopup.close();
             setTool(HOUSE);
             moving = n;
-            scene.lookAt(R.squareOf(state, at)[HOUSE_SIZE + 1]);
+            scene.lookAt(middleTile(state.greenhouses[n]));
             render();
         }));
         const label = make('label', '', 'farm-breaker-switch');
@@ -4066,7 +4287,7 @@
         row.classList.toggle('is-short', isShort(house));
         const plate = row.querySelector('.farm-breaker-number');
         if (plate.textContent !== String(n + 1)) plate.textContent = n + 1;
-        write(row.querySelector('.farm-breaker-text'), { 'farm-breaker-name': `Greenhouse ${n + 1}`, 'farm-breaker-state': houseState(n, ahead) });
+        write(row.querySelector('.farm-breaker-text'), { 'farm-breaker-name': `Greenhouse ${n + 1}${house.shape ? `, ${plural(R.glassSize(house), 'tile')}` : ''}`, 'farm-breaker-state': houseState(n, ahead) });
         const crops = growsIn(house);
         const list = row.querySelector('.farm-breaker-crops');
         const shows = JSON.stringify(crops);
@@ -4117,10 +4338,11 @@
         const { panel, turbine } = state.power;
         const [sun, wind] = [panel * madeBy('panel', now), turbine * madeBy('turbine', now)];
         const mostWind = Math.max(...Object.values(CONFIG.weather).map((kind) => kind.turbine)) + CONFIG.nightWind;
-        const ons = state.greenhouses.filter(({ on }) => on).length;
+        const wanted = wantedBy(state.greenhouses);
+        const custom = R.customCount(state);
         writeDial('sun', panel ? sun / (panel * CONFIG.weather.sun.panel) : 0, `${number(sun)} kW`, panel ? plural(panel, 'solar panel') : 'No solar panels');
         writeDial('wind', turbine ? wind / (turbine * mostWind) : 0, `${number(wind)} kW`, turbine ? plural(turbine, 'wind turbine') : 'No wind turbines');
-        writeDial('used', ons ? uses / (ons * CONFIG.greenhouseUses) : 0, `${number(uses)} kW`, state.greenhouses.length ? `${number(uses / CONFIG.greenhouseUses)} of ${plural(state.greenhouses.length, 'greenhouse')} lit` : 'No greenhouses');
+        writeDial('used', wanted ? uses / wanted : 0, `${number(uses)} kW`, state.greenhouses.length ? `${number(state.greenhouses.filter(({ lit }) => lit).length)} of ${plural(state.greenhouses.length, 'greenhouse')} lit` : 'No greenhouses');
         const board = find('power-board');
         for (const [name, isLive] of [['sun', sun > 0], ['wind', wind > 0], ['used', uses > 0]]) board.classList.toggle(`has-${name}`, isLive);
         board.classList.toggle('is-charging', gives > uses && stored < cap);
@@ -4138,7 +4360,6 @@
         const ahead = R.powerAhead(state, AHEAD_MS);
         put('power-line', powerLine(now, ahead));
         const hours = powerHours(now);
-        const wanted = ons * CONFIG.greenhouseUses;
         const most = Math.max(1, wanted, ...hours.map((one) => one.gives));
         const plot = find('power-hours');
         plot.style.setProperty('--wanted', `${wanted / most * 100}%`);
@@ -4165,7 +4386,8 @@
         build.hidden = cost === null;
         build.disabled = cost !== null && state.coins < cost;
         if (cost !== null) put('power-build', `Build a greenhouse for ${plural(cost, 'coin')}`);
-        put('power-houses-count', `${number(state.greenhouses.length)} of ${number(SHOP[HOUSE].costs.length)} built`);
+        put('power-houses-count', `${number(state.greenhouses.length - custom)} of ${number(SHOP[HOUSE].costs.length)} built${R.isOpen(state, CUSTOM) ? `, and ${number(custom)} of ${number(CONFIG.customGlass.most)} custom ones` : ''}`);
+        find('power-draw').hidden = !canDraft();
         find('power-shop').hidden = !['panel', 'turbine'].some((id) => R.isReached(state, id));
         find('power-unlock').hidden = !find('power-shop').hidden;
     }
@@ -4173,6 +4395,10 @@
     find('power-build').addEventListener('click', () => {
         powerPopup.close();
         setTool(HOUSE);
+    });
+    find('power-draw').addEventListener('click', () => {
+        powerPopup.close();
+        setDrafting(true);
     });
     find('power-shop').addEventListener('click', () => {
         powerPopup.close();
@@ -4690,7 +4916,7 @@
             else if (!openTip(id) && !PLACED.includes(id)) say(`You got: ${SHOP[id].name}.`);
             if (id === 'sprinkler') openTip('market');
             if (PLACED.includes(id)) setTool(id);
-            if (id === 'land') scene.fit(state, true, isPlanning);
+            if (id === 'land') scene.fit(state, true, isMarking());
         }
         render();
     }
@@ -4752,6 +4978,10 @@
             progressPopup.close();
             if (canBuildHouse()) setTool(HOUSE);
         }];
+        if (id === CUSTOM) return [canDraft() ? 'Unlocked. Choose it under Build and draw it.' : 'You have built as many as there can be.', canDraft() ? 'Draw one' : 'Back to the farm', () => {
+            progressPopup.close();
+            if (canDraft()) setDrafting(true);
+        }];
         if (id === 'paintShop') return ['Unlocked. Buy them under Android.', 'Open Android', () => openInstead('android')];
         const tab = Object.entries({ seeds: CROPS, fertiliser: FERTILISERS, farm: SHOP }).find(([, list]) => list[id])?.[0] ?? 'drones';
         return [isCrop(id) ? 'Unlocked. Buy its seeds in the Shop.' : 'Unlocked. Buy it in the Shop.', 'Open the Shop', () => openInstead('shop', tab)];
@@ -4777,10 +5007,10 @@
         if (act('unlock', id)) {
             message.until = 0;
             if (isNew) remarkOn(id);
-            if (['paintShop', FENCE, SPRAY, HOUSE, 'panel', 'turbine'].includes(id) && openTip(id)) say(`Unlocked: ${aboutThing(id).name}.`);
+            if (['paintShop', FENCE, SPRAY, HOUSE, CUSTOM, 'panel', 'turbine'].includes(id) && openTip(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
-            if (['truck', 'lab', 'powerHouse', ...MACHINES].includes(id)) scene.fit(state, true, isPlanning); // the loading station is beside the farm, and the others behind it
+            if (['truck', 'lab', 'powerHouse', ...MACHINES].includes(id)) scene.fit(state, true, isMarking()); // the loading station is beside the farm, and the others behind it
             const thing = things.get(id);
             thing.classList.remove('is-new');
             void thing.offsetWidth; // so it jumps again for the next level
@@ -5578,7 +5808,7 @@
             if (!hbHubEffects.reducedMotion.matches) drawFace(time);
             return;
         }
-        const isBusy = isPlanning || document.querySelector('dialog[open]') !== null;
+        const isBusy = isMarking() || document.querySelector('dialog[open]') !== null;
         if (talk) {
             if (!isBusy && (scene.isOwnerHere() || now - talk.from > COMES_MS)) nextLine();
             return;
@@ -5661,6 +5891,7 @@
         weedkiller: ['Weedkiller: make it from chili and onion in the Kitchen under Goods. Then it is under Build, for the roots.', 'spray', 'goods'],
         shears: ['Shears: a cut now also takes the vines on the 8 tiles around it.', 'cut'],
         greenhouse: [`Greenhouse: choose it under Build and tap where it goes, over ${HOUSE_SIZE}×${HOUSE_SIZE} tiles. What grows there stays, and you can move it later.`, 'glass', 'build'],
+        customGreenhouse: ['Custom Greenhouse: choose it under Build and draw it on the farm, in any shape and size. What grows there stays.', 'glass', 'build'],
         panel: ['Solar panels: buy some in the Shop, under Farm, and put them on tiles outside. Each makes power while the sun is up.', 's', 'shop'],
         turbine: ['Wind turbine: buy one in the Shop, under Farm. It takes up 2×2 tiles outside and makes power day and night.', 's', 'shop'],
         powerHouse: ['Power House: its batteries keep what you make for the night. Open Power by the Barn to see how much there is.', 'openPower', 'power'],
@@ -5881,7 +6112,7 @@
     let pressed = null; // the button it had the ring around then
 
     function renderNote() {
-        step = isPlanning ? { text: planHint() } : nextStep();
+        step = isPlanning ? { text: planHint() } : isDrafting ? { text: draftHint() } : nextStep();
         if ((step.tile ?? -1) !== -1 && !step.anywhere && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
         const isSaid = message.until > clock();
         const isTalking = talk !== null && (!talkBox.hidden || Boolean(STORY[talk.id]?.isLesson)); // or he's on his way to say it
@@ -5938,6 +6169,7 @@
         renderContracts();
         renderBuyout();
         renderPlan();
+        renderDraft();
         renderVines();
         renderView();
         renderNote();
@@ -6301,9 +6533,9 @@
             const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
             canvas.classList.toggle('is-on-tile', hover !== -1); // the pointing hand, only while the mouse marks a tile (farm.css)
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
-            canvas.classList.toggle('is-on-building', Boolean(mouse) && hover === -1 && !isPlanning && scene.buildingAt(state, ...mouse) !== null);
+            canvas.classList.toggle('is-on-building', Boolean(mouse) && hover === -1 && !isMarking() && scene.buildingAt(state, ...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
-            scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, covered: document.querySelector('dialog[open]') !== null, talks: talk !== null && !talkBox.hidden });
+            scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, draft: isDrafting, covered: document.querySelector('dialog[open]') !== null, talks: talk !== null && !talkBox.hidden });
         }
         if (time - rendered > RENDER_MS) {
             rendered = time;
@@ -6344,7 +6576,7 @@
             sizePicture();
             if (canvas.clientWidth === fitted) return;
             fitted = canvas.clientWidth;
-            scene.fit(state, false, isPlanning);
+            scene.fit(state, false, isMarking());
             renderView();
         });
         for (const part of [canvas, find('clear')]) resized.observe(part);

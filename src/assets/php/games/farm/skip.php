@@ -66,9 +66,14 @@ function hbHubFarmSkipTask(array &$state, array $task): void
     switch ($task['what']) {
         case 'bought':
             for (; $left > 0; $left--) {
-                $task['id'] === 'greenhouse' ? hbHubFarmSkipGreenhouse($state) : hbHubFarmGet($state, $task['id']); // a sprinkler goes in the barn, also when that's full
+                hbHubFarmGet($state, $task['id']); // a sprinkler goes in the barn, also when that's full
             }
             hbHubFarmOpenTiles($state); // for More Land
+            return;
+        case 'greenhouses':
+            for (; $left > 0; $left--) {
+                hbHubFarmSkipGreenhouse($state);
+            }
             return;
         case 'drones': // one of each kind before a second one of any
             for (; $left > 0; $left--) {

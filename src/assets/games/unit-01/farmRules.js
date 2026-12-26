@@ -90,8 +90,9 @@
 // - outbreak: what one of the other farms needs help with now, {farm, jobs: [{id, count, pays, done}], bonus, until: the round of the market it's over at}, or null. outbreakAt: the
 //   round the next one comes at, or 0 before the first is on its way. outbreaks: {made, jobs, whole, got}: how many there have been, how many jobs were done, how many times all of
 //   them were, and the coins for it (see "Outbreaks")
-// - greenhouses: the ones the player has built, in the order they keep their light: {at, on, lit}. at: the top left one of the tiles
-//   it stands over, on: whether the player has it switched on, lit: whether it has power (see "Greenhouses")
+// - greenhouses: the ones the player has built, in the order they keep their light: {at, on, lit, shape}. at: the first of the tiles
+//   it stands over (the leftmost one of its top row), on: whether the player has it switched on, lit: whether it has power, shape: null for a
+//   normal one, or else what the player drew (see "Greenhouses")
 // - power: {stored, made, gives, at, next, resting, ranOut, panel, turbine} (see "Power"). stored: what's in the batteries and made: what
 //   has been made in all, both in kW times ms, as they were at the time at. gives: how many kW the panels and turbines have made since then.
 //   next: when something about it changes next, or 0 for not before the player does something. resting: whether the lamps are out as
@@ -1160,11 +1161,26 @@
         // - A crop that sleeps by day (the Moonmelon) stands still under the lamps, as it never gets dark there.
         // What's in CONFIG.outdoors, a giant sprinkler and what makes the power, is too tall for one or needs the sky, so they can't stand in one. The
         // rest can, also a giant pumpkin, but not with the wall through it (see "Giant pumpkins").
+        //
+        // A custom one has a shape of the player's own instead, any number of tiles that are all joined side by side: an L, a ring, a circle. It's a list
+        // of its rows from the top, each a list of the pieces of glass in it from the left, [how many columns to the right of the tile at it starts, how many
+        // tiles long it is], as [[[0, 4]], [[0, 4]]] for 4x2. The first piece starts at 0, so at is always one of its own tiles and no two have
+        // the same. It's paid for by the tile (customCost()), uses more power the bigger it is (usesOf()), and is the same as a normal one in everything else.
+
+        /** How many tiles that greenhouse, or anything else with a shape, stands over. */
+        const glassSize = ({ shape }) => (shape ? shape.reduce((sum, row) => row.reduce((all, [, count]) => all + count, sum), 0) : CONFIG.greenhouseSize ** 2);
 
         /** The greenhouse over tile i, its place in s.greenhouses, or -1 for none. */
         function houseOf(s, i) {
             for (let n = 0; n < s.greenhouses.length; n++) {
-                const past = i - s.greenhouses[n].at;
+                const { at, shape } = s.greenhouses[n];
+                if (shape) {
+                    const col = i % STRIDE - at % STRIDE;
+                    const row = shape[Math.floor(i / STRIDE) - Math.floor(at / STRIDE)];
+                    if (row?.some(([from, count]) => col >= from && col < from + count)) return n;
+                    continue;
+                }
+                const past = i - at;
                 if (past >= 0 && past < CONFIG.greenhouseSize * STRIDE && past % STRIDE < CONFIG.greenhouseSize) return n; // it never stands over the edge
             }
             return -1;
@@ -1176,8 +1192,51 @@
             return n === -1 ? OPEN : s.greenhouses[n].lit ? LAMPS : GLASS;
         }
 
-        /** The tiles a greenhouse with tile i as its top left one stands over, a row at a time. -1 for one outside the patch. */
-        const squareOf = (s, i) => Array.from({ length: CONFIG.greenhouseSize ** 2 }, (_, n) => beside(s, i, n % CONFIG.greenhouseSize, Math.floor(n / CONFIG.greenhouseSize)));
+        /** The tiles a greenhouse with tile i as its first one stands over, a row at a time. -1 for one outside the patch. shape: null for a normal one. */
+        function glassTiles(s, i, shape = null) {
+            if (!shape) return Array.from({ length: CONFIG.greenhouseSize ** 2 }, (_, n) => beside(s, i, n % CONFIG.greenhouseSize, Math.floor(n / CONFIG.greenhouseSize)));
+            return shape.flatMap((pieces, row) => pieces.flatMap(([from, count]) => Array.from({ length: count }, (_, n) => beside(s, i, from + n, row))));
+        }
+
+        /** Whether that's a shape, written the one way it can be: whole numbers, with the pieces of a row from the left and a gap between them, and the first of all at 0. */
+        function isShape(shape) {
+            if (!Array.isArray(shape) || shape.length < 1 || shape.length > STRIDE) return false;
+            return shape.every((pieces, row) => {
+                if (!Array.isArray(pieces) || pieces.length < 1) return false;
+                let past = -STRIDE; // the first column a piece can start in
+                return pieces.every((piece, n) => {
+                    if (!Array.isArray(piece) || piece.length !== 2 || !piece.every(Number.isInteger)) return false;
+                    const [from, count] = piece;
+                    if (from < past || count < 1 || from + count > STRIDE || (row === 0 && n === 0 && from !== 0)) return false;
+                    past = from + count + 1;
+                    return true;
+                });
+            });
+        }
+
+        /** Whether those tiles, all of them on the farm, are joined side by side to one piece. */
+        function isJoined(s, tiles) {
+            const left = new Set(tiles);
+            const found = tiles.slice(0, 1);
+            left.delete(tiles[0]);
+            while (found.length > 0) {
+                const i = found.pop();
+                for (const [cols, rows] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                    const n = beside(s, i, cols, rows);
+                    if (left.delete(n)) found.push(n);
+                }
+            }
+            return left.size === 0;
+        }
+
+        /** What a custom greenhouse with that shape costs: always more than the dearest normal one, and more for each tile. */
+        const customCost = (shape) => CONFIG.customGlass.cost + CONFIG.customGlass.tile * glassSize({ shape });
+
+        /** How many custom greenhouses the player has. */
+        const customCount = (s) => s.greenhouses.filter((house) => house.shape).length;
+
+        /** How many kW a greenhouse uses while its lamps are on. A custom one that's bigger than a normal one uses 1 more for each customGlass.perKw tiles, or part of that. */
+        const usesOf = (house) => CONFIG.greenhouseUses + Math.ceil(Math.max(0, glassSize(house) - CONFIG.greenhouseSize ** 2) / CONFIG.customGlass.perKw);
 
         /** Whether that seed, a crop's or a strain's, only grows in a greenhouse. */
         const needsGlass = (s, id) => Boolean(CROPS[seedOf(s, id)?.crop]?.glass);
@@ -1197,16 +1256,23 @@
             return !standsStill(s.tiles[i].crop, roof) ? null : roof === LAMPS ? 'lamps' : roof === GLASS ? 'noPower' : 'noGlass';
         }
 
-        /** Why no greenhouse can stand with tile i as its top left one, or null when it can. number: the one that's being moved, which isn't in its own way. */
-        function cantGlass(s, i, number = -1) {
-            const tiles = squareOf(s, i);
+        /** Why no greenhouse with that shape (null for a normal one) can stand with tile i as its first one, or null when it can. number: the one that's being moved, which isn't in its own way. */
+        function cantGlass(s, i, number = -1, shape = null) {
+            const tiles = glassTiles(s, i, shape);
             if (tiles.includes(-1)) return 'glassEdge';
             if (tiles.some((n) => ![-1, number].includes(houseOf(s, n)))) return 'glassOver';
             if (tiles.some((n) => s.tiles[n].vine)) return 'inVines';
             if (tiles.some((n) => CONFIG.outdoors.some((id) => s.tiles[n][id]))) return 'glassTall';
             const of = giants(s);
-            const isCut = (corner) => !giantSquare(corner).every((n) => tiles.includes(n));
+            const inside = new Set(tiles);
+            const isCut = (corner) => !giantSquare(corner).every((n) => inside.has(n));
             return tiles.some((n) => of[n] !== -1 && isCut(of[n])) ? 'glassGiant' : null;
+        }
+
+        /** The same for a new custom one, before it's paid for: also when there can't be more of them, or it's in more than one piece. */
+        function cantDraw(s, i, shape) {
+            if (!isOpen(s, 'customGreenhouse') || customCount(s) >= CONFIG.customGlass.most || !isShape(shape)) return 'soldOut';
+            return cantGlass(s, i, -1, shape) ?? (isJoined(s, glassTiles(s, i, shape)) ? null : 'glassApart');
         }
 
         /** A crow or a mole on a tile that has a greenhouse over it now leaves. */
@@ -1217,12 +1283,13 @@
 
         // ----- Power (the numbers are explained at HBHUB_FARM_GREENHOUSE_USES in farm.php). Solar panels and wind turbines, which stand on
         // the farm's tiles, give a number of kW that goes by the weather and whether the sun is up (givesAt()). Each greenhouse that
-        // has light uses greenhouseUses of them, what's left over goes into the batteries in the power house (batteryCap()) and what's missing comes out of
+        // has light uses some of them (usesOf()), what's left over goes into the batteries in the power house (batteryCap()) and what's missing comes out of
         // them. It's counted in kW times ms, so in whole numbers: CONFIG.kwh of those is a kWh.
         // When there isn't enough, the greenhouses go dark one at a time, the last one in s.greenhouses first (the player can move one up, the move "rank").
-        // Of the ones that are switched on, the one in place p (from 0) stays lit as long as what's made right now is enough for it and all the ones before it, or
-        // there's more than p times powerReserve in the batteries. So the later ones leave the last of it to the first. A dark one
-        // gets its light back when there's one powerReserve more than it went dark at, so it doesn't blink on and off, or enough is made for it.
+        // Each has a reserve, what its lamps use in the same time as powerReserve is for a normal one (reserveOf()).
+        // Of the ones that are switched on, one stays lit as long as what's made right now is enough for it and all the ones before it, or
+        // there's more than the reserves of the ones before it in the batteries. So the later ones leave the last of it to the first. A dark one
+        // gets its light back when there's its own reserve more than it went dark at, so it doesn't blink on and off, or enough is made for it.
         // That makes the lit ones always the first ones in the list.
         // Between two moments nothing about it changes, so powerTurn() is one event in advance(), however big the farm is: when the weather (or day and night) changes, when
         // the batteries get down or up to where a greenhouse changes, and right after the player has built or switched something. Only then are the crops
@@ -1243,7 +1310,10 @@
         }
 
         /** How many kW the greenhouses with light use now. */
-        const usedNow = (s) => s.greenhouses.filter((house) => house.lit).length * CONFIG.greenhouseUses;
+        const usedNow = (s) => s.greenhouses.reduce((sum, house) => sum + (house.lit ? usesOf(house) : 0), 0);
+
+        /** What a greenhouse's lamps use in the time a normal one uses powerReserve in, in kW times ms. */
+        const reserveOf = (house) => usesOf(house) * CONFIG.powerReserve * CONFIG.kwh / CONFIG.greenhouseUses;
 
         /**
          * What's in the batteries at that time and what has been made in all by then, {stored, made}, if nothing changes until then. What's
@@ -1268,25 +1338,30 @@
             chargeUp(s);
             power.gives = givesAt(s, s.time);
             power.resting = s.time >= s.lastAction + CONFIG.lampsAwayMs;
-            const reserve = CONFIG.powerReserve * CONFIG.kwh;
-            const on = greenhouses.filter((house) => house.on && !power.resting);
+            let [uses, before] = [0, 0]; // what the ones that are switched on so far use, and their reserves
+            let [used, lastBefore, darkAt] = [0, 0, 0]; // what the lit ones use, what's before the last of them, and what the first dark one gets its light back at
             const isLit = greenhouses.map((house) => {
-                const place = on.indexOf(house);
-                return place !== -1 && ((place + 1) * CONFIG.greenhouseUses <= power.gives || power.stored >= (place + 1) * reserve || (house.lit && power.stored > place * reserve));
+                if (!house.on || power.resting) return false;
+                const reserve = reserveOf(house);
+                uses += usesOf(house);
+                const lit = uses <= power.gives || power.stored >= before + reserve || (house.lit && power.stored > before);
+                if (lit) [used, lastBefore] = [used + usesOf(house), before];
+                else if (darkAt === 0) darkAt = before + reserve;
+                before += reserve;
+                return lit;
             });
-            if (on.some((house) => house.lit && !isLit[greenhouses.indexOf(house)])) power.ranOut = s.time;
+            if (greenhouses.some((house, n) => house.on && !power.resting && house.lit && !isLit[n])) power.ranOut = s.time;
             const changed = greenhouses.filter((house, n) => house.lit !== isLit[n]);
-            for (const house of changed) for (const i of squareOf(s, house.at)) settle(s, i); // before their light changes
+            for (const house of changed) for (const i of glassTiles(s, house.at, house.shape)) settle(s, i); // before their light changes
             greenhouses.forEach((house, n) => { house.lit = isLit[n]; });
             if (changed.length > 0) s.drones.forEach((drone) => wake(drone, s.time + 1)); // crops can be ripe sooner now, or need water
 
-            const lit = on.filter((house) => house.lit).length;
-            const more = power.gives - lit * CONFIG.greenhouseUses;
-            const isIdle = on.length === 0 && power.stored === batteryCap(s); // then nothing happens before the player does something
+            const more = power.gives - used;
+            const isIdle = uses === 0 && power.stored === batteryCap(s); // then nothing happens before the player does something
             power.next = isIdle || power.panel + power.turbine === 0 ? 0 : weatherEnd(s.time);
             let at = 0;
-            if (more < 0) at = s.time + Math.ceil((power.stored - (lit - 1) * reserve) / -more); // the last one with light goes dark
-            else if (more > 0 && lit < on.length && (lit + 1) * reserve <= batteryCap(s)) at = s.time + Math.ceil(((lit + 1) * reserve - power.stored) / more); // or the first one without gets it back
+            if (more < 0) at = s.time + Math.ceil((power.stored - lastBefore) / -more); // the last one with light goes dark
+            else if (more > 0 && darkAt > 0 && darkAt <= batteryCap(s)) at = s.time + Math.ceil((darkAt - power.stored) / more); // or the first one without gets it back
             if (at > 0) power.next = power.next === 0 ? at : Math.min(power.next, at);
         }
 
@@ -1301,7 +1376,7 @@
         /** How much has to be in the batteries before greenhouse n, which is on but dark, gets its light back, in kW times ms, or 0 when it's off or has light. Only here, for the page. */
         function comesOnAt(s, n) {
             const house = s.greenhouses[n];
-            return house.on && !house.lit ? (s.greenhouses.slice(0, n).filter((one) => one.on).length + 1) * CONFIG.powerReserve * CONFIG.kwh : 0;
+            return house.on && !house.lit ? s.greenhouses.slice(0, n + 1).reduce((sum, one) => sum + (one.on ? reserveOf(one) : 0), 0) : 0;
         }
 
         /**
@@ -1924,6 +1999,7 @@
             roots: () => s.vines.pulled,
             heart: () => (s.vines.won > 0 ? 1 : 0),
             gene: () => researched(s, id),
+            greenhouses: () => s.greenhouses.length,
             power: () => Math.floor(powerAt(s, s.time).made / CONFIG.kwh),
         })[what]();
 
@@ -2355,7 +2431,7 @@
             for (let k = 0; k < kinds; k++) {
                 const luck = made * CONFIG.contractKinds + k;
                 const [id] = crops.splice(roll(s.seed, luck, SALT_CONTRACT_CROP, crops.length), 1);
-                const field = CROPS[id].glass ? s.greenhouses.length * CONFIG.greenhouseSize ** 2 : cols * rows;
+                const field = CROPS[id].glass ? s.greenhouses.reduce((sum, house) => sum + glassSize(house), 0) : cols * rows;
                 const tiles = Math.max(1, Math.floor(field * (least + roll(s.seed, luck, SALT_CONTRACT_SIZE, most - least + 1)) * big / 1000000));
                 const { count: [fewest, mostCount], sells } = CROPS[id];
                 wants[id] = tiles * Math.floor((fewest + mostCount) / 2);
@@ -3282,31 +3358,34 @@
                 return { kind: vine.kind, root: vine.root };
             },
 
-            // ["glass", tile]: build a greenhouse with that tile as its top left one. It's paid for when it's built, and switched on
-            glass(s, i) {
-                const price = isOpen(s, 'greenhouse') ? cost(s, 'greenhouse') : null;
-                if (price === null) return no('soldOut');
-                const why = cantGlass(s, i);
+            // ["glass", tile]: build a greenhouse with that tile as its top left one, or ["glass", tile, shape] a custom one with that tile as its first
+            // (see "Greenhouses"). It's paid for when it's built, and switched on
+            glass(s, i, shape = null) {
+                const isCustom = shape !== null;
+                const price = isCustom || !isOpen(s, 'greenhouse') ? null : cost(s, 'greenhouse');
+                if (!isCustom && price === null) return no('soldOut');
+                const why = isCustom ? cantDraw(s, i, shape) : cantGlass(s, i);
                 if (why) return no(why);
-                if (s.coins < price) return no('coins');
-                s.coins -= price;
-                get(s, 'greenhouse');
-                const tiles = squareOf(s, i);
+                const pays = isCustom ? customCost(shape) : price;
+                if (s.coins < pays) return no('coins');
+                s.coins -= pays;
+                if (!isCustom) get(s, 'greenhouse');
+                const tiles = glassTiles(s, i, shape);
                 for (const n of tiles) settle(s, n);
-                s.greenhouses.push({ at: i, on: true, lit: false });
+                s.greenhouses.push({ at: i, on: true, lit: false, shape: isCustom ? structuredClone(shape) : null });
                 shutOut(s);
                 powerTurn(s);
-                return { tiles, coins: -price };
+                return { tiles, coins: -pays };
             },
 
-            // ["shift", tile, number]: move that greenhouse (its place in s.greenhouses) to stand with that tile as its top left one, for free.
+            // ["shift", tile, number]: move that greenhouse (its place in s.greenhouses) to stand with that tile as its first one, for free.
             // What grows in it stays where it is
             shift(s, i, number) {
                 const house = Number.isInteger(number) ? s.greenhouses[number] : undefined;
                 if (!house || house.at === i) return no('cantShift');
-                const why = cantGlass(s, i, number);
+                const why = cantGlass(s, i, number, house.shape);
                 if (why) return no(why);
-                const [before, tiles] = [squareOf(s, house.at), squareOf(s, i)];
+                const [before, tiles] = [glassTiles(s, house.at, house.shape), glassTiles(s, i, house.shape)];
                 for (const n of [...before, ...tiles]) settle(s, n);
                 house.at = i;
                 for (const n of before) if (houseOf(s, n) === -1) s.tiles[n].wetUntil = Math.max(s.tiles[n].wetUntil, rainWet(s)); // it rains there again
@@ -4034,7 +4113,7 @@
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
             vinesMost, vineHeads, vineTrick, vineGene, vineSpeed, stemHits, isStem, isTangled, isArmoured, cantStrike, vineCount, hasVineSticker,
-            houseOf, roofOf, squareOf, cantGlass, needsGlass, stillBy, batteryCap, givesAt, powerAt, usedNow, comesOnAt, powerAhead, glassCount, hasGlassSticker,
+            houseOf, roofOf, glassSize, glassTiles, cantGlass, isJoined, cantDraw, customCost, customCount, usesOf, needsGlass, stillBy, batteryCap, givesAt, powerAt, usedNow, comesOnAt, powerAhead, glassCount, hasGlassSticker,
         };
     };
 })();

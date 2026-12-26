@@ -475,8 +475,8 @@ const HBHUB_FARM_VINE_STICKERS = [
 
 // And for the page about the greenhouses of chapter 10
 const HBHUB_FARM_GLASS_STICKERS = [
-    'greenhouse' => ['name' => 'People in glass houses', 'text' => 'Build a greenhouse', 'what' => 'bought', 'id' => 'greenhouse', 'count' => 1, 'icon' => 'greenhouse'],
-    'greenhouses' => ['name' => 'Crystal palace', 'text' => 'Have {n} greenhouses', 'what' => 'bought', 'id' => 'greenhouse', 'count' => 5, 'icon' => 'greenhouses'],
+    'greenhouse' => ['name' => 'People in glass houses', 'text' => 'Build a greenhouse', 'what' => 'greenhouses', 'id' => 'greenhouse', 'count' => 1, 'icon' => 'greenhouse'],
+    'greenhouses' => ['name' => 'Crystal palace', 'text' => 'Have {n} greenhouses', 'what' => 'greenhouses', 'id' => 'greenhouse', 'count' => 5, 'icon' => 'greenhouses'],
     'power' => ['name' => 'Live wire', 'text' => 'Make {n} kWh of power', 'what' => 'power', 'count' => 1000, 'icon' => 'power'],
     'turbine' => ['name' => 'Second wind', 'text' => 'Have {n} wind turbines', 'what' => 'bought', 'id' => 'turbine', 'count' => 4, 'icon' => 'turbine'],
     'cake' => ['name' => 'Piece of cake', 'text' => 'Bake {n} strawberry cakes', 'what' => 'made', 'id' => 'cake', 'count' => 200, 'icon' => 'cake'],
@@ -697,7 +697,7 @@ const HBHUB_FARM_CHAPTERS = [
             'help' => 'It comes when the last root is out. Pull out the roots it calls for, and hit it when it opens. Weedkiller works on it too.'],
     ]],
     ['name' => 'Under glass', 'plant' => 'strawberry', 'text' => 'Since the night the heart fell, there has been a light on at the farm next door. It comes from a house made of glass, and it is summer in there all night long. So that is what all the writing was for. You can build one too.', 'teaser' => 'It is always summer in a house made of glass. Soon you can build one too.', 'reward' => 1000000, 'tasks' => [
-        ['text' => 'Build a greenhouse', 'what' => 'bought', 'id' => 'greenhouse', 'count' => 1,
+        ['text' => 'Build a greenhouse', 'what' => 'greenhouses', 'id' => 'greenhouse', 'count' => 1,
             'help' => 'Unlock the Greenhouse under Progress. It takes four by four tiles, and you choose it under Build. If it ends up in the wrong place, you can move it.'],
         ['text' => 'Harvest strawberries', 'what' => 'picked', 'id' => 'strawberry', 'count' => 1000,
             'help' => 'They only grow under glass, and only with power. One seed gives seven harvests, so it\'s worth the wait.'],
@@ -1113,6 +1113,7 @@ const HBHUB_FARM_TREE = [
     'jam' => ['chapter' => 10, 'needs' => ['strawberry'], 'cost' => 350000, 'place' => [7, 1], 'text' => 'A recipe for the kitchen: strawberries, and nothing else', 'about' => 'A good home for all the berries when the factories have had enough of them.', 'says' => ['happy', 'Jam! One jar for the factory, and one for me. That\'s a good system. Let\'s not change it.'], 'tempts' => ['happy', 'You can sell the strawberries as they are. But three of them make a jar of jam, and that usually sells for about 50% more than the berries do.']],
     'vanilla' => ['chapter' => 10, 'needs' => ['strawberry'], 'cost' => 600000, 'place' => [5, 2], 'about' => 'The most valuable crop there is, and one of the slowest. It only grows in a greenhouse with power.', 'says' => ['worried', 'One pod of that costs more than my first tractor did. Whatever you do, don\'t sneeze.']],
     'cake' => ['chapter' => 10, 'needs' => ['vanilla', 'jam'], 'cost' => 650000, 'place' => [7, 2], 'text' => 'A recipe for the kitchen: flour, strawberries and a little vanilla', 'about' => 'The finest thing your kitchen can make. A few pods of vanilla go a long way.', 'says' => ['proud', 'A cake with everything in it! It isn\'t my birthday. But it could be, if anybody asks.'], 'tempts' => ['happy', 'You don\'t have to bake a cake. Nobody has to bake a cake. But it sells for more than anything else from your kitchen, and I\'m right here.']],
+    'customGreenhouse' => ['chapter' => 10, 'needs' => ['panel'], 'cost' => 1000000, 'place' => [3, 3], 'name' => 'Custom Greenhouse', 'text' => 'Draw a greenhouse of your own on the farm, in any shape and size', 'icon' => 'customGreenhouse', 'about' => 'Make it an L, a circle or as big as the farm. It costs more than a normal one, and a big one takes a lot of power.', 'says' => ['proud', 'So now you draw the houses yourself? Make one that\'s round. I\'ve always wanted to see somebody try to put a cupboard in one.'], 'tempts' => ['happy', 'The normal greenhouses are fine. But if you want one that\'s long, round or as big as the whole field, you can draw it yourself. It isn\'t cheap.']],
 ];
 
 // Until 24 Dec 2026 these opened by themselves once that many coins had been earned in all. Only for the saves from then:
@@ -1164,13 +1165,19 @@ const HBHUB_FARM_DROUGHT_DRY = 2;
 // makes about this much in a day, with the weather there usually is: a panel 18 kWh in December and 44 in June, a turbine 235 and 195.
 // BATTERY: how many kWh the batteries hold, without the power house and with each of its levels. Power is counted in kW times ms, so in
 // whole numbers, and KWH of those is a kWh. A greenhouse that isn't first in line goes dark while there's POWER_RESERVE kWh left for each one before it, and
-// gets its light back with one more than that: 15 minutes of its lamps.
+// gets its light back with one more than that: 15 minutes of its lamps (also for a custom one, which uses more: hbHubFarmReserveOf()).
 // The lamps go out LAMPS_AWAY_MS after the last move, the same as the drones (HBHUB_FARM_DRONE_SHIFT_MS): otherwise the
 // batteries would always be empty when someone who only plays in the evening comes back. They go on charging until they're
 // full, or for POWER_AWAY_MS after the last move, so the server doesn't play a year of weather when someone comes back after one.
 // The owner's ideas are the greenhouses, the panels, the wind and the batteries; the numbers are picked with a sim (docs/plans/farming-game-execution.md).
 const HBHUB_FARM_GREENHOUSE_SIZE = 4;
 const HBHUB_FARM_GREENHOUSE_USES = 12;
+// The custom greenhouses, which the player draws ('customGreenhouse' in HBHUB_FARM_TREE; the owner's idea, also that they have to be more expensive than a
+// normal one). most: how many of them one player can have. One costs `cost` coins, as much as the dearest normal greenhouse, and `tile` more for each tile, so any
+// of them is more expensive than any normal one. 30x30 is 38.5 million, a circle that's 12 across 7 million. perKw: for that many tiles more than a normal one
+// it uses 1 kW more. With 12 kW for each 16 tiles, as a normal one, a 30x30 would use 675 kW, and all the panels and turbines there are only make 110 to 140 on
+// average. With this it's 86, so it can be lit, but takes nearly all of them. A first pick: not tried with a sim.
+const HBHUB_FARM_CUSTOM_GLASS = ['most' => 5, 'cost' => 2500000, 'tile' => 40000, 'perKw' => 12];
 const HBHUB_FARM_NIGHT_WIND = 4;
 const HBHUB_FARM_BATTERY = [0, 60, 150, 400, 1000];
 const HBHUB_FARM_KWH = 3600000;
@@ -1689,6 +1696,7 @@ function hbHubFarmConfig(): array
         'droughtDry' => HBHUB_FARM_DROUGHT_DRY,
         'greenhouseSize' => HBHUB_FARM_GREENHOUSE_SIZE,
         'greenhouseUses' => HBHUB_FARM_GREENHOUSE_USES,
+        'customGlass' => HBHUB_FARM_CUSTOM_GLASS,
         'nightWind' => HBHUB_FARM_NIGHT_WIND,
         'battery' => HBHUB_FARM_BATTERY,
         'kwh' => HBHUB_FARM_KWH,
@@ -3352,11 +3360,37 @@ function hbHubFarmIsReady(array $state, int $i, int $at): bool
 // ----- Greenhouses (see "Greenhouses" in farmRules.js and HBHUB_FARM_GREENHOUSE_SIZE)
 
 /**
+ * How many tiles that greenhouse, or anything else with a shape, stands over.
+ */
+function hbHubFarmGlassSize(array $house): int
+{
+    if ($house['shape'] === null) {
+        return HBHUB_FARM_GREENHOUSE_SIZE ** 2;
+    }
+    $size = 0;
+    foreach ($house['shape'] as $pieces) {
+        foreach ($pieces as [, $count]) {
+            $size += $count;
+        }
+    }
+    return $size;
+}
+
+/**
  * The greenhouse over tile $i, its place in $state['greenhouses'], or -1 for none.
  */
 function hbHubFarmHouseOf(array $state, int $i): int
 {
     foreach ($state['greenhouses'] as $n => $house) {
+        if ($house['shape'] !== null) {
+            $col = $i % HBHUB_FARM_STRIDE - $house['at'] % HBHUB_FARM_STRIDE;
+            foreach ($house['shape'][intdiv($i, HBHUB_FARM_STRIDE) - intdiv($house['at'], HBHUB_FARM_STRIDE)] ?? [] as [$from, $count]) {
+                if ($col >= $from && $col < $from + $count) {
+                    return $n;
+                }
+            }
+            continue;
+        }
         $past = $i - $house['at'];
         if ($past >= 0 && $past < HBHUB_FARM_GREENHOUSE_SIZE * HBHUB_FARM_STRIDE && $past % HBHUB_FARM_STRIDE < HBHUB_FARM_GREENHOUSE_SIZE) { // it never stands over the edge
             return $n;
@@ -3378,11 +3412,98 @@ function hbHubFarmRoofOf(array $state, int $i): int
 }
 
 /**
- * The tiles a greenhouse with tile $i as its top left one stands over, a row at a time. -1 for one outside the patch.
+ * The tiles a greenhouse with tile $i as its first one stands over, a row at a time. -1 for one outside the patch. $shape: null for a
+ * normal one.
  */
-function hbHubFarmSquareOf(array $state, int $i): array
+function hbHubFarmGlassTiles(array $state, int $i, ?array $shape = null): array
 {
-    return array_map(static fn (int $n): int => hbHubFarmBeside($state, $i, $n % HBHUB_FARM_GREENHOUSE_SIZE, intdiv($n, HBHUB_FARM_GREENHOUSE_SIZE)), range(0, HBHUB_FARM_GREENHOUSE_SIZE ** 2 - 1));
+    if ($shape === null) {
+        return array_map(static fn (int $n): int => hbHubFarmBeside($state, $i, $n % HBHUB_FARM_GREENHOUSE_SIZE, intdiv($n, HBHUB_FARM_GREENHOUSE_SIZE)), range(0, HBHUB_FARM_GREENHOUSE_SIZE ** 2 - 1));
+    }
+    $tiles = [];
+    foreach ($shape as $row => $pieces) {
+        foreach ($pieces as [$from, $count]) {
+            for ($n = 0; $n < $count; $n++) {
+                $tiles[] = hbHubFarmBeside($state, $i, $from + $n, $row);
+            }
+        }
+    }
+    return $tiles;
+}
+
+/**
+ * Whether that's a shape, written the one way it can be: whole numbers, with the pieces of a row from the left and a gap between
+ * them, and the first of all at 0.
+ */
+function hbHubFarmIsShape(mixed $shape): bool
+{
+    if (!is_array($shape) || !array_is_list($shape) || count($shape) < 1 || count($shape) > HBHUB_FARM_STRIDE) {
+        return false;
+    }
+    foreach ($shape as $row => $pieces) {
+        if (!is_array($pieces) || !array_is_list($pieces) || $pieces === []) {
+            return false;
+        }
+        $past = -HBHUB_FARM_STRIDE; // the first column a piece can start in
+        foreach ($pieces as $n => $piece) {
+            if (!is_array($piece) || !array_is_list($piece) || count($piece) !== 2 || !is_int($piece[0]) || !is_int($piece[1])) {
+                return false;
+            }
+            [$from, $count] = $piece;
+            if ($from < $past || $count < 1 || $from > HBHUB_FARM_STRIDE - $count || ($row === 0 && $n === 0 && $from !== 0)) {
+                return false;
+            }
+            $past = $from + $count + 1;
+        }
+    }
+    return true;
+}
+
+/**
+ * Whether those tiles, all of them on the farm, are joined side by side to one piece.
+ */
+function hbHubFarmIsJoined(array $state, array $tiles): bool
+{
+    $left = array_fill_keys($tiles, true);
+    $found = [$tiles[0]];
+    unset($left[$tiles[0]]);
+    while ($found !== []) {
+        $i = array_pop($found);
+        foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as [$cols, $rows]) {
+            $n = hbHubFarmBeside($state, $i, $cols, $rows);
+            if (isset($left[$n])) {
+                unset($left[$n]);
+                $found[] = $n;
+            }
+        }
+    }
+    return $left === [];
+}
+
+/**
+ * What a custom greenhouse with that shape costs: always more than the dearest normal one, and more for each tile.
+ */
+function hbHubFarmCustomCost(array $shape): int
+{
+    return HBHUB_FARM_CUSTOM_GLASS['cost'] + HBHUB_FARM_CUSTOM_GLASS['tile'] * hbHubFarmGlassSize(['shape' => $shape]);
+}
+
+/**
+ * How many custom greenhouses the player has.
+ */
+function hbHubFarmCustomCount(array $state): int
+{
+    return count(array_filter($state['greenhouses'], static fn (array $house): bool => $house['shape'] !== null));
+}
+
+/**
+ * How many kW a greenhouse uses while its lamps are on. A custom one that's bigger than a normal one uses 1 more for each `perKw` tiles in
+ * HBHUB_FARM_CUSTOM_GLASS, or part of that.
+ */
+function hbHubFarmUsesOf(array $house): int
+{
+    ['perKw' => $per] = HBHUB_FARM_CUSTOM_GLASS;
+    return HBHUB_FARM_GREENHOUSE_USES + intdiv(max(0, hbHubFarmGlassSize($house) - HBHUB_FARM_GREENHOUSE_SIZE ** 2) + $per - 1, $per);
 }
 
 /**
@@ -3419,12 +3540,12 @@ function hbHubFarmSunFor(array $state, int $roof): int
 }
 
 /**
- * Why no greenhouse can stand with tile $i as its top left one, or null when it can. $number: the one that's being moved, which
- * isn't in its own way.
+ * Why no greenhouse with that shape (null for a normal one) can stand with tile $i as its first one, or null when it can. $number: the
+ * one that's being moved, which isn't in its own way.
  */
-function hbHubFarmCantGlass(array $state, int $i, int $number = -1): ?string
+function hbHubFarmCantGlass(array $state, int $i, int $number = -1, ?array $shape = null): ?string
 {
-    $tiles = hbHubFarmSquareOf($state, $i);
+    $tiles = hbHubFarmGlassTiles($state, $i, $shape);
     if (in_array(-1, $tiles, true)) {
         return 'glassEdge';
     }
@@ -3442,8 +3563,20 @@ function hbHubFarmCantGlass(array $state, int $i, int $number = -1): ?string
         }
     }
     $of = hbHubFarmGiants($state);
-    $isCut = static fn (int $corner): bool => array_diff(hbHubFarmGiantSquare($corner), $tiles) !== [];
+    $inside = array_fill_keys($tiles, true);
+    $isCut = static fn (int $corner): bool => !array_all(hbHubFarmGiantSquare($corner), static fn (int $n): bool => isset($inside[$n]));
     return array_any($tiles, static fn (int $n): bool => $of[$n] !== -1 && $isCut($of[$n])) ? 'glassGiant' : null;
+}
+
+/**
+ * The same for a new custom one, before it's paid for: also when there can't be more of them, or it's in more than one piece.
+ */
+function hbHubFarmCantDraw(array $state, int $i, mixed $shape): ?string
+{
+    if (!hbHubFarmIsOpen($state, 'customGreenhouse') || hbHubFarmCustomCount($state) >= HBHUB_FARM_CUSTOM_GLASS['most'] || !hbHubFarmIsShape($shape)) {
+        return 'soldOut';
+    }
+    return hbHubFarmCantGlass($state, $i, -1, $shape) ?? (hbHubFarmIsJoined($state, hbHubFarmGlassTiles($state, $i, $shape)) ? null : 'glassApart');
 }
 
 /**
@@ -3485,7 +3618,19 @@ function hbHubFarmGivesAt(array $state, int $at): int
  */
 function hbHubFarmUsedNow(array $state): int
 {
-    return count(array_filter($state['greenhouses'], static fn (array $house): bool => $house['lit'])) * HBHUB_FARM_GREENHOUSE_USES;
+    $uses = 0;
+    foreach ($state['greenhouses'] as $house) {
+        $uses += $house['lit'] ? hbHubFarmUsesOf($house) : 0;
+    }
+    return $uses;
+}
+
+/**
+ * What a greenhouse's lamps use in the time a normal one uses HBHUB_FARM_POWER_RESERVE in, in kW times ms.
+ */
+function hbHubFarmReserveOf(array $house): int
+{
+    return intdiv(hbHubFarmUsesOf($house) * HBHUB_FARM_POWER_RESERVE * HBHUB_FARM_KWH, HBHUB_FARM_GREENHOUSE_USES);
 }
 
 /**
@@ -3518,16 +3663,21 @@ function hbHubFarmPowerTurn(array &$state): void
     $state['power']['gives'] = hbHubFarmGivesAt($state, $state['time']);
     $state['power']['resting'] = $state['time'] >= $state['lastAction'] + HBHUB_FARM_LAMPS_AWAY_MS;
     ['stored' => $stored, 'gives' => $gives, 'resting' => $isResting] = $state['power'];
-    $reserve = HBHUB_FARM_POWER_RESERVE * HBHUB_FARM_KWH;
-    $on = 0; // how many are switched on, and how many of those have light now
-    $lit = 0;
+    [$uses, $before] = [0, 0]; // what the ones that are switched on so far use, and their reserves
+    [$used, $lastBefore, $darkAt] = [0, 0, 0]; // what the lit ones use, what's before the last of them, and what the first dark one gets its light back at
     $changed = [];
     foreach ($state['greenhouses'] as $n => $house) {
         $isLit = false;
         if ($house['on'] && !$isResting) {
-            $isLit = ($on + 1) * HBHUB_FARM_GREENHOUSE_USES <= $gives || $stored >= ($on + 1) * $reserve || ($house['lit'] && $stored > $on * $reserve);
-            $on++;
-            $lit += $isLit ? 1 : 0;
+            $reserve = hbHubFarmReserveOf($house);
+            $uses += hbHubFarmUsesOf($house);
+            $isLit = $uses <= $gives || $stored >= $before + $reserve || ($house['lit'] && $stored > $before);
+            if ($isLit) {
+                [$used, $lastBefore] = [$used + hbHubFarmUsesOf($house), $before];
+            } elseif ($darkAt === 0) {
+                $darkAt = $before + $reserve;
+            }
+            $before += $reserve;
             if ($house['lit'] && !$isLit) {
                 $state['power']['ranOut'] = $state['time'];
             }
@@ -3537,7 +3687,7 @@ function hbHubFarmPowerTurn(array &$state): void
         }
     }
     foreach (array_keys($changed) as $n) {
-        foreach (hbHubFarmSquareOf($state, $state['greenhouses'][$n]['at']) as $i) {
+        foreach (hbHubFarmGlassTiles($state, $state['greenhouses'][$n]['at'], $state['greenhouses'][$n]['shape']) as $i) {
             hbHubFarmSettle($state, $i); // before their light changes
         }
     }
@@ -3550,15 +3700,15 @@ function hbHubFarmPowerTurn(array &$state): void
         }
     }
 
-    $more = $gives - $lit * HBHUB_FARM_GREENHOUSE_USES;
+    $more = $gives - $used;
     $cap = hbHubFarmBatteryCap($state);
-    $isIdle = $on === 0 && $stored === $cap; // then nothing happens before the player does something
+    $isIdle = $uses === 0 && $stored === $cap; // then nothing happens before the player does something
     $next = $isIdle || $state['power']['panel'] + $state['power']['turbine'] === 0 ? 0 : hbHubFarmWeatherEnd($state['time']);
     $at = 0;
     if ($more < 0) {
-        $at = $state['time'] + intdiv($stored - ($lit - 1) * $reserve - $more - 1, -$more); // the last one with light goes dark
-    } elseif ($more > 0 && $lit < $on && ($lit + 1) * $reserve <= $cap) {
-        $at = $state['time'] + intdiv(($lit + 1) * $reserve - $stored + $more - 1, $more); // or the first one without gets it back
+        $at = $state['time'] + intdiv($stored - $lastBefore - $more - 1, -$more); // the last one with light goes dark
+    } elseif ($more > 0 && $darkAt > 0 && $darkAt <= $cap) {
+        $at = $state['time'] + intdiv($darkAt - $stored + $more - 1, $more); // or the first one without gets it back
     }
     $state['power']['next'] = $at === 0 ? $next : ($next === 0 ? $at : min($next, $at));
 }
@@ -4919,7 +5069,7 @@ function hbHubFarmNewOffer(array &$state): array
     for ($k = 0; $k < $kinds; $k++) {
         $luck = $made * HBHUB_FARM_CONTRACT_KINDS + $k;
         $id = array_splice($crops, hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_CONTRACT_CROP, count($crops)), 1)[0];
-        $field = isset(HBHUB_FARM_CROPS[$id]['glass']) ? count($state['greenhouses']) * HBHUB_FARM_GREENHOUSE_SIZE ** 2 : $cols * $rows;
+        $field = isset(HBHUB_FARM_CROPS[$id]['glass']) ? array_sum(array_map(hbHubFarmGlassSize(...), $state['greenhouses'])) : $cols * $rows;
         $tiles = max(1, intdiv($field * ($least + hbHubFarmRoll($state['seed'], $luck, HBHUB_FARM_SALT_CONTRACT_SIZE, $most - $least + 1)) * $big, 1000000));
         ['count' => [$fewest, $mostCount], 'sells' => $sells] = HBHUB_FARM_CROPS[$id];
         $wants[$id] = $tiles * intdiv($fewest + $mostCount, 2);
@@ -6227,16 +6377,18 @@ function hbHubFarmMoveSpray(array &$state, int $i): ?string
 }
 
 /**
- * ["glass", tile]: build a greenhouse with that tile as its top left one (see "Greenhouses" in farmRules.js). It's paid for when it's
- * built, and switched on.
+ * ["glass", tile]: build a greenhouse with that tile as its top left one, or ["glass", tile, shape] a custom one with that tile as its first
+ * (see "Greenhouses" in farmRules.js). It's paid for when it's built, and switched on.
  */
-function hbHubFarmMoveGlass(array &$state, int $i): ?string
+function hbHubFarmMoveGlass(array &$state, int $i, mixed $shape = null): ?string
 {
-    $price = hbHubFarmIsOpen($state, 'greenhouse') ? hbHubFarmCost($state, 'greenhouse') : null;
-    if ($price === null) {
-        return 'soldOut';
+    if ($shape === null) {
+        $price = hbHubFarmIsOpen($state, 'greenhouse') ? hbHubFarmCost($state, 'greenhouse') : null;
+        $why = $price === null ? 'soldOut' : hbHubFarmCantGlass($state, $i);
+    } else {
+        $why = hbHubFarmCantDraw($state, $i, $shape);
+        $price = $why === null ? hbHubFarmCustomCost($shape) : 0;
     }
-    $why = hbHubFarmCantGlass($state, $i);
     if ($why !== null) {
         return $why;
     }
@@ -6244,18 +6396,20 @@ function hbHubFarmMoveGlass(array &$state, int $i): ?string
         return 'coins';
     }
     $state['coins'] -= $price;
-    hbHubFarmGet($state, 'greenhouse');
-    foreach (hbHubFarmSquareOf($state, $i) as $n) {
+    if ($shape === null) {
+        hbHubFarmGet($state, 'greenhouse');
+    }
+    foreach (hbHubFarmGlassTiles($state, $i, $shape) as $n) {
         hbHubFarmSettle($state, $n);
     }
-    $state['greenhouses'][] = ['at' => $i, 'on' => true, 'lit' => false];
+    $state['greenhouses'][] = ['at' => $i, 'on' => true, 'lit' => false, 'shape' => $shape];
     hbHubFarmShutOut($state);
     hbHubFarmPowerTurn($state);
     return null;
 }
 
 /**
- * ["shift", tile, number]: move that greenhouse (its place in $state['greenhouses']) to stand with that tile as its top left one, for free.
+ * ["shift", tile, number]: move that greenhouse (its place in $state['greenhouses']) to stand with that tile as its first one, for free.
  * What grows in it stays where it is.
  */
 function hbHubFarmMoveShift(array &$state, int $i, mixed $number): ?string
@@ -6264,12 +6418,12 @@ function hbHubFarmMoveShift(array &$state, int $i, mixed $number): ?string
     if ($house === null || $house['at'] === $i) {
         return 'cantShift';
     }
-    $why = hbHubFarmCantGlass($state, $i, $number);
+    $why = hbHubFarmCantGlass($state, $i, $number, $house['shape']);
     if ($why !== null) {
         return $why;
     }
-    $before = hbHubFarmSquareOf($state, $house['at']);
-    foreach ([...$before, ...hbHubFarmSquareOf($state, $i)] as $n) {
+    $before = hbHubFarmGlassTiles($state, $house['at'], $house['shape']);
+    foreach ([...$before, ...hbHubFarmGlassTiles($state, $i, $house['shape'])] as $n) {
         hbHubFarmSettle($state, $n);
     }
     $state['greenhouses'][$number]['at'] = $i;
@@ -7118,6 +7272,7 @@ function hbHubFarmTaskCount(array $state, array $task): int
         'roots' => $state['vines']['pulled'],
         'heart' => $state['vines']['won'] > 0 ? 1 : 0,
         'gene' => hbHubFarmResearched($state, $task['id']),
+        'greenhouses' => count($state['greenhouses']),
         'power' => intdiv(hbHubFarmPowerAt($state, $state['time'])['made'], HBHUB_FARM_KWH),
     };
 }
@@ -7494,7 +7649,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'fence' => hbHubFarmMoveFence($state, $first, $move[2] ?? null),
         'spray' => hbHubFarmMoveSpray($state, $first),
         'help' => hbHubFarmMoveHelp($state, $first, $move[2] ?? null),
-        'glass' => hbHubFarmMoveGlass($state, $first),
+        'glass' => hbHubFarmMoveGlass($state, $first, $move[2] ?? null),
         'shift' => hbHubFarmMoveShift($state, $first, $move[2] ?? null),
         'lamps' => hbHubFarmMoveLamps($state, $first, $move[2] ?? null),
         'rank' => hbHubFarmMoveRank($state, $first),
@@ -7719,6 +7874,7 @@ function hbHubFarmNormalize(array $saved): array
         unset($state['vines']['fences']);
     }
     $state['power'] += $new['power'];
+    $state['greenhouses'] = array_map(static fn (array $house): array => $house + ['shape' => null], $state['greenhouses']); // from before there were custom ones
     if (!isset($saved['vines']['notes'])) { // from before the lab notes: the ones of the waves that are over
         $isUp = hbHubFarmVineHeads($state) !== [];
         $state['vines']['notes'] = $state['vines']['won'] > 0 ? count(HBHUB_FARM_VINE_NOTES) : max(0, $state['vines']['wave'] - (int) $isUp);
