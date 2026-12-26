@@ -247,10 +247,10 @@
     const KITCHEN = { at: [-3.5, 2.45], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
     // Niels' house, on the other side of the road: the middle of its floor, in columns from the middle of the road and in rows, half its size in tiles, and in
     // pixels its walls and its roof over them, and how high up its chimney's top is. out: how far the roof goes out over the walls, chimney: the column it's in,
-    // door: from and to a column, gate: where the path from the door comes to the road, tiles: how many there are along the roof and up it, and stages: how many
+    // door: from and to a column, gate: where the path from the door comes to the road, turn: how far from the door's column and the gate's row it starts to turn, tiles: how many there are along the roof and up it, and stages: how many
     // chapters he's about fixing it. It's as close to the road as it can be without covering the trucks, and far enough down it not to cover the loading station
-    const HOME = { at: [3.05, 1.2], half: [1, 0.66], high: 38, roof: 36, top: 90, out: 0.1, chimney: -0.5, door: [-0.15, 0.15], gate: [-2.2, 1.15], tiles: [18, 6], stages: 6 };
-    const HOME_BOX = { left: -184, top: -114, width: 284, height: 198 }; // what its picture covers around that, with the garden
+    const HOME = { at: [3.05, 1.2], half: [1, 0.66], high: 38, roof: 36, top: 90, out: 0.1, chimney: -0.5, door: [-0.15, 0.15], gate: [-2.2, 1.15], turn: 0.45, tiles: [18, 6], stages: 6 };
+    const HOME_BOX = { left: -204, top: -114, width: 304, height: 198 }; // what its picture covers around that, with the garden
     // The power house of chapter 10, behind the fence between the lab and the silos: the column and row of its middle, half its size in tiles, which
     // grows along the fence with each level (more batteries), and in pixels its walls and its roof over them. cells: how many lamps show how full the batteries are
     const POWER_HOUSE = { at: [0.15, -3.1], half: [0.56, 0.62], grows: 0.13, high: 46, roof: 26, cells: 5 };
@@ -1596,6 +1596,65 @@
     const homeStage = (s) => Math.min(s.chapter, HOME.stages) - 1;
 
     /**
+     * The path from Niels' door to the road, with the middle of his floor at 0, 0: straight out from the door, round one corner and along the front to the
+     * road, where it gets wider and goes over into it. Trodden earth with a stripe worn down the middle, grown over at first, and flat stones in the end.
+     */
+    function paintHomePath(b, stage) {
+        const { half: [, long], gate: [gateCol, lane], turn } = HOME;
+        const isDone = stage >= HOME.stages - 1;
+        const roadside = ROAD.wide - HOME.at[0]; // the column the road's near side is in
+        const start = long + 0.04; // under the step
+        const round = lane - start + turn; // how far it is round the corner, about
+        const luck = (n, salt) => (n * 37 + salt * 61) % 100 / 100 - 0.5;
+        /** The point that many tiles along it from the door, and that far to its left (or right, below 0) as you walk to the road. */
+        const along = (far, aside = 0) => {
+            const part = Math.min(1, far / round);
+            const [col, row] = [-turn * part ** 2 - Math.max(0, far - round), lane - (lane - start) * (1 - part) ** 2];
+            const [goCol, goRow] = [-turn * part, (lane - start) * (1 - part)];
+            const size = Math.hypot(goCol, goRow);
+            return beside(col - goRow / size * -aside, row + goCol / size * -aside);
+        };
+        const farTo = (col) => round - turn - col; // how far along it that column is, on the straight part
+        /** A strip of it to there, as wide to each side as half() says for how far along it is. */
+        const strip = (colour, from, to, half) => {
+            const fars = Array.from({ length: 81 }, (_, n) => from + (to - from) * n / 80);
+            b.shape(colour, ...fars.map((far) => along(far, half(far, 1))), ...fars.reverse().map((far) => along(far, -half(far, -1))));
+        };
+        const mouth = (far) => 0.24 * Math.max(0, 1 - (farTo(roadside) - far) / 0.65) ** 2.5; // wider at the road
+        const uneven = (far, side) => (isDone ? 0 : 0.014 * Math.sin(far * 6 + side) + 0.006 * Math.sin(far * 13 + side * 2));
+        const half = (far, side) => 0.17 + mouth(far) + uneven(far, side);
+        strip(COLOURS.roadEdge, 0, farTo(roadside + 0.05), (far, side) => half(far, side) + 0.045);
+        strip(COLOURS.road, 0, farTo(roadside - 0.01), half); // over the road's own edge, so they're one
+
+        if (isDone) {
+            const [first, last] = [0.14, farTo(gateCol + 0.02)];
+            const count = Math.round((last - first) / 0.23);
+            const step = (last - first) / count;
+            for (let n = 0; n < count; n++) {
+                const [from, to] = [first + n * step, first + (n + 1) * step - 0.035];
+                const [left, right] = [0.125 + luck(n, 1) * 0.03, 0.125 + luck(n, 2) * 0.03];
+                const cut = 0.035; // its corners are off
+                const stone = [along(from + cut, left), along(to - cut, left), along(to, left - cut), along(to, cut - right), along(to - cut, -right), along(from + cut, -right), along(from, cut - right), along(from, left - cut)];
+                b.shape(COLOURS.concreteEdge, ...stone.map(([x, y]) => [x, y + 1.4]));
+                b.shape(COLOURS.concrete, ...stone);
+            }
+            return;
+        }
+        const end = farTo(roadside) - 0.3;
+        strip(COLOURS.roadRut, 0.1, end, (far, side) => (0.065 + uneven(far, side)) * Math.min(1, (end - far) / 0.35));
+        for (const [far, aside] of [[0.62, 0.12], [1.2, -0.13], [1.75, 0.11], [2.35, -0.14]]) { // small stones
+            const [x, y] = along(far, aside);
+            b.blob(x, y + 0.8, 2.6, 1.5, COLOURS.roadEdge);
+            b.blob(x, y, 2.4, 1.4, COLOURS.stone);
+        }
+        const tufts = [[0.95, 0.2], [1.5, -0.2], [2.15, 0.2], [1.3, 0.03], [1.95, -0.05], [2.5, 0.06]]; // grass along it, and in the ruin's also in the middle, as nobody has walked there
+        for (const [far, aside] of tufts.slice(0, stage === 0 ? 6 : 3)) {
+            const [x, y] = along(far, aside);
+            for (const side of [-1, 0, 1]) b.line(COLOURS.blade, 1.6, [x + side * 2, y], [x + side * 4.5, y - 7 + Math.abs(side) * 2]);
+        }
+    }
+
+    /**
      * The house at that stage, with the middle of its floor at 0, 0. 0: holes in the roof, half a chimney and boards for windows. 1: the door hangs straight and
      * there's a tarpaulin over the biggest hole. 2: a new roof and chimney. 3: glass in the windows and the holes in the walls filled. 4: the front is
      * painted, and the gable is next. 5: all of it is, and there's a garden.
@@ -1609,21 +1668,7 @@
         const side = (colour, [from, to], [low, up]) => b.shape(colour, at(wide, from, low), at(wide, to, low), at(wide, to, up), at(wide, from, up));
         const luck = (n, salt) => (n * 37 + salt * 61) % 100; // the same every time it's drawn
 
-        // The path from the door to the road: trodden mud, and flat stones in the end
-        const bend = (part) => { // from the door (0) to the road (1)
-            const [from, by, to] = [(1 - part) ** 2, 2 * part * (1 - part), part ** 2];
-            return at(-0.25 * by + (gate[0] - 0.2) * to, (long + 0.1) * from + gate[1] * (by + to));
-        };
-        const steps = Array.from({ length: 13 }, (_, n) => bend(n / 12));
-        b.line(COLOURS.roadEdge, 15, ...steps);
-        b.line(COLOURS.road, 12, ...steps);
-        if (isDone) {
-            for (let n = 0; n < 12; n++) {
-                const [x, y] = bend((n + 0.5) / 12);
-                b.blob(x, y + 1, 6.6, 3.6, COLOURS.concreteEdge);
-                b.blob(x, y, 6.2, 3.2, COLOURS.concrete);
-            }
-        }
+        paintHomePath(b, stage);
 
         // The walls. The old paint has gone grey, and the new is on the front first
         b.shape(COLOURS.shadow, at(-wide, -long, -3), at(wide + 0.18, -long, -3), at(wide + 0.18, long + 0.18, -3), at(-wide, long + 0.18, -3));
@@ -1791,8 +1836,8 @@
             for (const [col, row] of [[1.08, 0.3], [1.1, -0.35], [-1.5, 0.3]]) weed(col, row);
             ladder([0.5, long + 0.5, [0.17, 0]], [0.5, over, eave + 9]);
             planks(0.7, 1.25, 4);
-            stack(-0.72, 1.02, 5, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
-            stack(-1, 1.02, 3, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
+            stack(-0.62, 0.84, 5, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
+            stack(-0.9, 0.84, 3, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
         } else if (stage === 2) {
             stack(1.36, 0.4, 3, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]); // the old tiles
             stack(1.36, 0.05, 5, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]);
@@ -4893,22 +4938,27 @@
             return place(...spots.find(isFree) ?? spots[0]);
         }
 
-        const homeGate = () => homePlace(patch[0], ...HOME.gate);
-        const isInGarden = (x) => x > homeGate()[0] + 1; // the house is to the right of its gate, and everywhere he talks is to the left
+        /** The path through his garden, as the points he walks by: the gate by the road, round the corner and his door. Each is further right than the one before. */
+        const homePath = () => {
+            const [door, lane] = [HOME.half[1] + 0.12, HOME.gate[1]];
+            return [HOME.gate, [-HOME.turn, lane], [-HOME.turn / 4, lane - (lane - door) / 4], [0, door]].map((at) => homePlace(patch[0], ...at));
+        };
+        const isInGarden = (x) => x > homePath()[0][0] + 1; // the house is to the right of its gate, and everywhere he talks is to the left
 
         /**
          * The way home from there, as the points on it: through the gate by the road and in at his door, or only to just outside the picture when that's
          * closer. isClose: no further than that either.
          */
         function wayHome([x, y], isClose = false) {
-            const [gate, door] = [homeGate(), homePlace(patch[0], 0, HOME.half[1] + 0.12)];
-            if (isInGarden(x)) return [door];
+            const path = homePath();
+            const gate = path[0];
+            if (isInGarden(x)) return path.filter((at, n) => at[0] > x + 1 || n === path.length - 1);
             const long = Math.hypot(gate[0] - x, (gate[1] - y) * 2);
             const [right, down] = [(gate[0] - x) / long, (gate[1] - y) / long];
             const until = (way, at, least, most) => (way > 0 ? (most - at) / way : way < 0 ? (least - at) / way : Infinity);
             const out = Math.max(OWNER.least, Math.min(until(right, x, sight[0] - 60, sight[2] + 60), until(down, y, sight[1] - 30, sight[3] + 90)));
             const most = Math.min(OWNER.away, isClose ? OWNER.close : out);
-            return most < long ? [[x + right * most, y + down * most]] : [gate, door];
+            return most < long ? [[x + right * most, y + down * most]] : path;
         }
 
         /** isClose: from close by, for those who meet him the first time. */
@@ -4941,7 +4991,7 @@
                 [owner.x, owner.y] = owner.from;
             }
             if (owner.turns) {
-                Object.assign(owner, { turns: false, to: ownerPlace(s), by: isInGarden(owner.x) ? [homeGate()] : [] });
+                Object.assign(owner, { turns: false, to: ownerPlace(s), by: homePath().filter(([x]) => x < owner.x - 1 && isInGarden(owner.x)).reverse() });
             }
             const isGoing = owner.is === 'leaving';
             const tilesOff = ([x, y]) => { const [c, r] = spotOf({ x, y }); return fromAndroid([c, r]); };
