@@ -4439,8 +4439,13 @@
     /** The time left, in whole minutes as it's on the picture all the time: "25 min", "1 h 5 min". */
     const minutesLeft = (ms) => duration(Math.max(60000, Math.ceil(ms / 60000) * 60000));
 
+    /** Says on the page whether the sun is up, as the chat has a look for the day and one for the night (farmChat.css). */
+    const renderSun = () => root.classList.toggle('is-day', R.isDay(clock()));
+    renderSun(); // the chat can be opened before the farm is there
+
     function renderWeather() {
         const time = clock();
+        renderSun();
         const [now, ...later] = isShown('weather') ? forecast(time) : [{ kind: R.weatherFor(state, time), until: R.sunTurn(time) }]; // it stays dull for someone new, until chapter 2
         const { name, text } = WEATHER[now.kind];
         const head = find('weather-now');

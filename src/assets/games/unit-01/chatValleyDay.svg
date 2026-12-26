@@ -1,0 +1,14 @@
+<!-- The same valley as chatValley.svg, behind the messages in the Chat popup in Growth out of hand, while the sun is up. It's stretched to the popup's width -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="230" viewBox="0 0 1000 230" preserveAspectRatio="none">
+<path d="M0 84Q170 22 340 70T660 50T1000 78V230H0Z" fill="#b5dcc0"/>
+<path d="M216 50V36H236V50ZM238 50V42H254V50ZM744 53V39H766V53ZM724 53V45H742V53Z" fill="#c4574a"/>
+<path d="M733 44V30Q738 25 742 30V44Z" fill="#9fb0c0"/>
+<path d="M213 37L226 27 239 37ZM238 43V40H255V43ZM741 40L755 29 769 40ZM723 46V43H743V46Z" fill="#5d6b7d"/>
+<path d="M222 38H230V44H222ZM751 41H759V47H751Z" fill="#fff6e3"/>
+<path d="M0 132Q200 76 420 122T800 106T1000 128V230H0Z" fill="#a2d49a"/>
+<path d="M99 113V94H127V113ZM130 113V102H156V113ZM563 124V104H591V124ZM534 124V113H560V124ZM887 112V96H911V112Z" fill="#c4574a"/>
+<path d="M94 96L113 81 132 96ZM129 103V99H157V103ZM558 106L577 91 596 106ZM533 114V110H561V114ZM882 98L899 85 916 98Z" fill="#5d6b7d"/>
+<path d="M103 98H110V105H103ZM116 98H123V105H116ZM567 108H574V115H567ZM580 108H587V115H580ZM895 99H903V106H895Z" fill="#fff6e3"/>
+<g fill="#5f9f63"><ellipse cx="172" cy="100" rx="11" ry="14"/><ellipse cx="514" cy="114" rx="12" ry="15"/><ellipse cx="614" cy="112" rx="13" ry="17"/><ellipse cx="866" cy="102" rx="10" ry="13"/></g>
+<path d="M0 176Q260 136 520 170T1000 160V230H0Z" fill="#8fcb86"/>
+</svg>

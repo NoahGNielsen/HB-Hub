@@ -1106,8 +1106,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The chat with everyone who plays (farmChat.js): an evening in the valley, with a string of lights instead of the awning, and the
-             messages as speech bubbles. The look is in farmChat.css. Trade doesn't do anything yet -->
+        <!-- The chat with everyone who plays (farmChat.js): the valley by day or in the evening, as it is in the game, with bunting or a string of
+             lights instead of the awning, and the messages as speech bubbles. The look is in farmChat.css. Trade doesn't do anything yet -->
         <dialog class="farm-window farm-chat-window" data-farm-popup="chat" aria-labelledby="farm-chat-title">
             <div class="farm-chat-lights" aria-hidden="true"></div>
             <div class="farm-window-body">

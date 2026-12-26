@@ -2,7 +2,8 @@
    (.farm-window in farm.css), and this is its own look. Loaded after farm.css and mentions.css, whose @Name and list of names have
    their own colours here.
 
-   An evening in the valley: a dark blue sky under a string of lights between two posts, and light in the windows of the other farms. The
+   The valley with the other farms, under a line between two posts. While the sun is down in the game it's evening: a dark blue sky, a string of
+   lights, and light in the farms' windows. While it's up (.is-day, which farm.js puts on the page) it's a blue sky, with bunting on the line. The
    messages are speech bubbles, the newest last. The player's own are to the right and as yellow as the lights, everyone else has
    their picture and a name in their own colour, and what someone writes in one go is kept together under it */
 .farm-chat-window {
@@ -12,7 +13,29 @@
   --farm-lamp: #ffd97a;
   --text: #f2f5ff;
   --farm-dim: #b6c3e3; /* the quiet text on the sky */
+  --farm-line-up: url("/assets/games/unit-01/chatLights.svg"); /* what hangs on the line */
+  --farm-valley: url("/assets/games/unit-01/chatValley.svg");
+  --farm-sky: linear-gradient(#121b36, #2f4a7a 85%);
+  --farm-post: linear-gradient(90deg, #6f5a55, #4b3b3d 60%, #352a30);
+  --farm-ground: #0f1a33; /* the message box is on it */
+  --farm-over: rgba(18, 27, 54, 0.7); /* under Delete, with the mouse on it */
+  --farm-on-who: var(--farm-ink); /* the letter of someone without a picture */
+  --farm-focus: var(--farm-lamp);
   min-height: var(--farm-window-most); /* so the message box stays where it is, however many messages there are */
+}
+
+.farm.is-day .farm-chat-window {
+  --farm-bubble: #fff;
+  --text: var(--farm-ink);
+  --farm-dim: #2f4259;
+  --farm-line-up: url("/assets/games/unit-01/chatBunting.svg");
+  --farm-valley: url("/assets/games/unit-01/chatValleyDay.svg");
+  --farm-sky: linear-gradient(#7cc0e8, #cdeaf5 85%);
+  --farm-post: linear-gradient(90deg, #b98a5e, #99693f 60%, #74502f);
+  --farm-ground: #2c6236;
+  --farm-over: rgba(255, 255, 255, 0.7);
+  --farm-on-who: #fff;
+  --farm-focus: var(--farm-ink);
 }
 
 /* The posts */
@@ -24,7 +47,7 @@
   top: 0;
   bottom: 0;
   border-radius: 4px 4px 0 0;
-  background: linear-gradient(90deg, #6f5a55, #4b3b3d 60%, #352a30);
+  background: var(--farm-post);
 }
 
 .farm-chat-window::before {
@@ -42,14 +65,14 @@
   position: relative;
   z-index: 1;
   flex: none;
-  background: url("/assets/games/unit-01/chatLights.svg") 0 0 / auto 100% round no-repeat;
+  background: var(--farm-line-up) 0 0 / auto 100% round no-repeat;
   pointer-events: none;
 }
 
 .farm-chat-window .farm-window-body {
   padding-top: calc(var(--farm-lights) - 14px);
   border-radius: 0;
-  background: linear-gradient(#121b36, #2f4a7a 85%);
+  background: var(--farm-sky);
 }
 
 .farm-chat-window .farm-window-head {
@@ -60,7 +83,7 @@
   min-height: 0;
   display: flex;
   flex: 1;
-  background: url("/assets/games/unit-01/chatValley.svg") 50% 100% / 100% 230px no-repeat;
+  background: var(--farm-valley) 50% 100% / 100% 230px no-repeat;
 }
 
 .farm-chat {
@@ -72,6 +95,10 @@
   border-top: none;
   list-style: none;
   mask: linear-gradient(transparent, #000 20px); /* what scrolls up fades into the sky */
+}
+
+.farm-chat:empty { /* so what it says instead is in the middle */
+  display: none;
 }
 
 .farm-chat::before { /* a few messages are at the bottom, by the message box */
@@ -97,13 +124,21 @@
 .farm-chat-item[data-colour="4"] { --who: #ffc76e; }
 .farm-chat-item[data-colour="5"] { --who: #ffa9d3; }
 
+/* Dark ones on the light sky */
+.farm.is-day .farm-chat-item { --who: #97201a; }
+.farm.is-day .farm-chat-item[data-colour="1"] { --who: #0d4a80; }
+.farm.is-day .farm-chat-item[data-colour="2"] { --who: #19561f; }
+.farm.is-day .farm-chat-item[data-colour="3"] { --who: #592a94; }
+.farm.is-day .farm-chat-item[data-colour="4"] { --who: #6f3d00; }
+.farm.is-day .farm-chat-item[data-colour="5"] { --who: #8a1552; }
+
 .farm-chat .casino-avatar {
   width: 36px;
   height: 36px;
   grid-area: 1 / 1 / 3 / 2;
   align-self: start;
   background: var(--who);
-  color: var(--farm-ink);
+  color: var(--farm-on-who);
   font-size: 1rem;
   font-weight: 800;
 }
@@ -182,8 +217,12 @@
   border-radius: 16px;
 }
 
+.farm.is-day .farm-chat-text { /* white on the light sky needs an edge */
+  box-shadow: 0 1px 3px rgba(23, 33, 61, 0.35);
+}
+
 /* Someone else's message that @mentions the player */
-.farm-chat-item.is-mention .farm-chat-text {
+.farm .farm-chat-item.is-mention .farm-chat-text {
   box-shadow: 0 0 0 3px var(--accent);
 }
 
@@ -216,7 +255,7 @@
 }
 
 .farm-chat-delete:hover {
-  background: rgba(18, 27, 54, 0.7);
+  background: var(--farm-over);
   color: var(--text);
 }
 
@@ -256,7 +295,13 @@
 .farm-chat-window .farm-window-foot {
   gap: 8px;
   border-top: none;
-  background: #0f1a33;
+  background: var(--farm-ground);
+}
+
+.farm.is-day .farm-chat-window .farm-window-foot { /* the ground is dark by day too */
+  --text: #fff;
+  --farm-dim: #e0f0de;
+  --farm-focus: var(--farm-lamp);
 }
 
 .farm-chat-message {
@@ -309,6 +354,11 @@
   cursor: not-allowed;
 }
 
+.farm.is-day .farm-trade .casino-btn {
+  background: #1f4a28;
+  color: #a5c9a6;
+}
+
 .farm-trade-soon {
   padding: 6px 12px;
   position: absolute;
@@ -353,10 +403,10 @@
 }
 
 .farm-window.farm-chat-window button:focus-visible {
-  outline-color: var(--farm-lamp);
+  outline-color: var(--farm-focus);
 }
 
 .farm-chat:focus-visible {
-  outline: 2px solid var(--farm-lamp);
+  outline: 2px solid var(--farm-focus);
   outline-offset: -2px;
 }
