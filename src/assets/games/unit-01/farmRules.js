@@ -93,6 +93,7 @@
 // - greenhouses: the ones the player has built, in the order they keep their light: {at, on, lit, shape}. at: the first of the tiles
 //   it stands over (the leftmost one of its top row), on: whether the player has it switched on, lit: whether it has power, shape: null for a
 //   normal one, or else what the player drew (see "Greenhouses")
+// - housesMost: the most of them the player had when one was taken down, for the tasks and the stickers (see taskCount())
 // - power: {stored, made, gives, at, next, resting, ranOut, panel, turbine} (see "Power"). stored: what's in the batteries and made: what
 //   has been made in all, both in kW times ms, as they were at the time at. gives: how many kW the panels and turbines have made since then.
 //   next: when something about it changes next, or 0 for not before the player does something. resting: whether the lamps are out as
@@ -1166,6 +1167,8 @@
         // of its rows from the top, each a list of the pieces of glass in it from the left, [how many columns to the right of the tile at it starts, how many
         // tiles long it is], as [[[0, 4]], [[0, 4]]] for 4x2. The first piece starts at 0, so at is always one of its own tiles and no two have
         // the same. It's paid for by the tile (customCost()), uses more power the bigger it is (usesOf()), and is the same as a normal one in everything else.
+        // It can also be changed to any other shape afterwards, with the move "redraw": the new tiles are paid for, and part of what the ones that are gone cost comes
+        // back (redrawCost()). Any greenhouse can be taken down with "raze", which gives the same part of its price back (houseValue()).
 
         /** How many tiles that greenhouse, or anything else with a shape, stands over. */
         const glassSize = ({ shape }) => (shape ? shape.reduce((sum, row) => row.reduce((all, [, count]) => all + count, sum), 0) : CONFIG.greenhouseSize ** 2);
@@ -1232,6 +1235,15 @@
         /** What a custom greenhouse with that shape costs: always more than the dearest normal one, and more for each tile. */
         const customCost = (shape) => CONFIG.customGlass.cost + CONFIG.customGlass.tile * glassSize({ shape });
 
+        /** What the player gets for taking that greenhouse down. The normal ones are the same, so it's always the last one they bought that goes. */
+        const houseValue = (s, { shape }) => Math.floor((shape ? customCost(shape) : CONFIG.shop.greenhouse.costs[has(s, 'greenhouse') - 1] ?? 0) * CONFIG.greenhouseBack / 100);
+
+        /** What it costs to change a custom greenhouse to that shape: less than 0 when the player gets coins back. */
+        function redrawCost(house, shape) {
+            const more = customCost(shape) - customCost(house.shape);
+            return more > 0 ? more : 0 - Math.floor(-more * CONFIG.greenhouseBack / 100);
+        }
+
         /** How many custom greenhouses the player has. */
         const customCount = (s) => s.greenhouses.filter((house) => house.shape).length;
 
@@ -1269,10 +1281,15 @@
             return tiles.some((n) => of[n] !== -1 && isCut(of[n])) ? 'glassGiant' : null;
         }
 
-        /** The same for a new custom one, before it's paid for: also when there can't be more of them, or it's in more than one piece. */
-        function cantDraw(s, i, shape) {
-            if (!isOpen(s, 'customGreenhouse') || customCount(s) >= CONFIG.customGlass.most || !isShape(shape)) return 'soldOut';
-            return cantGlass(s, i, -1, shape) ?? (isJoined(s, glassTiles(s, i, shape)) ? null : 'glassApart');
+        /** The same for a new custom one, before it's paid for: also when there can't be more of them, or it's in more than one piece. number: the one that's being changed to that shape, or -1. */
+        function cantDraw(s, i, shape, number = -1) {
+            if (!isOpen(s, 'customGreenhouse') || (number === -1 && customCount(s) >= CONFIG.customGlass.most) || !isShape(shape)) return 'soldOut';
+            return cantGlass(s, i, number, shape) ?? (isJoined(s, glassTiles(s, i, shape)) ? null : 'glassApart');
+        }
+
+        /** Those tiles had a greenhouse over them: where there's none now, it rains again. */
+        function rainOn(s, tiles) {
+            for (const n of tiles) if (houseOf(s, n) === -1) s.tiles[n].wetUntil = Math.max(s.tiles[n].wetUntil, rainWet(s));
         }
 
         /** A crow or a mole on a tile that has a greenhouse over it now leaves. */
@@ -1999,7 +2016,7 @@
             roots: () => s.vines.pulled,
             heart: () => (s.vines.won > 0 ? 1 : 0),
             gene: () => researched(s, id),
-            greenhouses: () => s.greenhouses.length,
+            greenhouses: () => Math.max(s.greenhouses.length, s.housesMost), // one that's taken down still counts
             power: () => Math.floor(powerAt(s, s.time).made / CONFIG.kwh),
         })[what]();
 
@@ -3388,9 +3405,47 @@
                 const [before, tiles] = [glassTiles(s, house.at, house.shape), glassTiles(s, i, house.shape)];
                 for (const n of [...before, ...tiles]) settle(s, n);
                 house.at = i;
-                for (const n of before) if (houseOf(s, n) === -1) s.tiles[n].wetUntil = Math.max(s.tiles[n].wetUntil, rainWet(s)); // it rains there again
+                rainOn(s, before);
                 shutOut(s);
                 return { tiles, before };
+            },
+
+            // ["redraw", tile, number, shape]: change that custom greenhouse to that shape, with that tile as its first one. What grows there stays, and so do its
+            // place in s.greenhouses and its switch. New tiles are paid for, and for the ones that are gone some of the coins come back
+            redraw(s, i, number, shape) {
+                const house = Number.isInteger(number) ? s.greenhouses[number] : undefined;
+                if (!house?.shape) return no('noHouse');
+                const why = cantDraw(s, i, shape, number);
+                if (why) return no(why);
+                if (house.at === i && JSON.stringify(house.shape) === JSON.stringify(shape)) return no('cantRedraw');
+                const pays = redrawCost(house, shape);
+                if (s.coins < pays) return no('coins');
+                s.coins -= pays;
+                const [before, tiles] = [glassTiles(s, house.at, house.shape), glassTiles(s, i, shape)];
+                for (const n of [...before, ...tiles]) settle(s, n);
+                chargeUp(s); // it has used what the old shape uses until now
+                Object.assign(house, { at: i, shape: structuredClone(shape) });
+                rainOn(s, before);
+                shutOut(s);
+                powerTurn(s);
+                return { tiles, before, coins: 0 - pays };
+            },
+
+            // ["raze", number]: take that greenhouse down, for some of the coins it cost. What grows there stays
+            raze(s, number) {
+                const house = Number.isInteger(number) ? s.greenhouses[number] : undefined;
+                if (!house) return no('noHouse');
+                const coins = houseValue(s, house);
+                const before = glassTiles(s, house.at, house.shape);
+                for (const n of before) settle(s, n);
+                chargeUp(s); // as in "redraw"
+                s.housesMost = Math.max(s.housesMost, s.greenhouses.length);
+                s.greenhouses.splice(number, 1);
+                if (!house.shape) s.bought.greenhouse = Math.max(0, has(s, 'greenhouse') - 1); // so the next one costs what this one did
+                s.coins += coins;
+                rainOn(s, before);
+                powerTurn(s);
+                return { before, coins };
             },
 
             // ["m", tile]: shoo the crow or the mole away from it, for a few coins (see "Crows")
@@ -3955,7 +4010,7 @@
                 machines: Object.fromEntries(CONFIG.machines.map((id) => [id, { queue: [], from: 0, doneAt: 0, waits: false }])), batches: 0, reserve: {}, sellGoodsAt: null,
                 vines: { plant: null, wave: 0, next: 0, on: [], back: [], luck: 0, cut: 0, pulled: 0, won: 0, notes: 0 },
                 berryAt: 0, berries: 0,
-                greenhouses: [], power: { stored: 0, made: 0, gives: 0, at: now, next: 0, resting: false, ranOut: 0, panel: 0, turbine: 0 },
+                greenhouses: [], housesMost: 0, power: { stored: 0, made: 0, gives: 0, at: now, next: 0, resting: false, ranOut: 0, panel: 0, turbine: 0 },
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 outbreak: null, outbreakAt: 0, outbreaks: { made: 0, jobs: 0, whole: 0, got: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
@@ -4042,7 +4097,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'back'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -4113,7 +4168,7 @@
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
             vinesMost, vineHeads, vineTrick, vineGene, vineSpeed, stemHits, isStem, isTangled, isArmoured, cantStrike, vineCount, hasVineSticker,
-            houseOf, roofOf, glassSize, glassTiles, cantGlass, isJoined, cantDraw, customCost, customCount, usesOf, needsGlass, stillBy, batteryCap, givesAt, powerAt, usedNow, comesOnAt, powerAhead, glassCount, hasGlassSticker,
+            houseOf, roofOf, glassSize, glassTiles, cantGlass, isJoined, cantDraw, customCost, customCount, houseValue, redrawCost, usesOf, needsGlass, stillBy, batteryCap, givesAt, powerAt, usedNow, comesOnAt, powerAhead, glassCount, hasGlassSticker,
         };
     };
 })();

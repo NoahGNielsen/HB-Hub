@@ -204,7 +204,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="avoid"><?= hbHubFarmIcon('noWork') ?> No-work zones</button>
                     <button type="button" class="casino-btn casino-btn-primary" data-farm-plan-done>Done</button>
                 </div>
-                <!-- What a custom greenhouse is drawn with, instead of the tools while drawing one (see "Drawing a greenhouse" in farm.js) -->
+                <!-- What a custom greenhouse is drawn with, instead of the tools while drawing or editing one (see "Drawing a greenhouse" in farm.js) -->
                 <div class="farm-tools farm-draft-tools" role="group" aria-label="Draw a greenhouse" data-farm-draft-tools hidden>
                     <button type="button" class="farm-tool" aria-pressed="true" data-farm-draft-brush="box"><?= hbHubFarmIcon('drawBox') ?> Rectangle</button>
                     <button type="button" class="farm-tool" aria-pressed="false" data-farm-draft-brush="round"><?= hbHubFarmIcon('drawRound') ?> Circle</button>

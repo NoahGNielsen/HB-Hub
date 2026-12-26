@@ -12,7 +12,7 @@
 //     hover, area: a tile with an outline (dashed when it's too far away), and the tiles the tool would also work on.
 //     square: the top left tile of the 2x2 of a giant sprinkler or a wind turbine, which then has the outline instead of hover, or -1
 //     house: where a greenhouse is about to be put down, {at: its first tile, shape: a custom one's (see "Greenhouses" in farmRules.js) or null, isOk: whether it can stand there,
-//       bad: the tiles with something in the way of a custom one, moves: the number of the one that's being moved, or -1}, or null
+//       bad: the tiles with something in the way of a custom one, moves: the number of the one that's being moved or changed, or -1}, or null. at is -1 when nothing is left of the one that's being changed
 //     point: a tile with an arrow over it
 //     tool: what the android holds (hand, can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine or fertiliser). still: nothing moves by itself
 //     bars: whether growing crops have their bar
@@ -5045,8 +5045,8 @@
             return false;
         }
 
-        /** Finds the greenhouses in the picture, and how clear each one's glass is now. */
-        function lookAtHouses(s, hover, now, still) {
+        /** Finds the greenhouses in the picture, and how clear each one's glass is now. moves: the number of the one that's being moved or changed, which isn't drawn where it was. */
+        function lookAtHouses(s, hover, now, still, moves) {
             const [androidCol, androidRow] = spotOf(android);
             const part = still ? 1 : 1 - Math.exp(-Math.min(100, Math.max(0, now - glassAt)) / GLASS_MS);
             const over = hover === -1 ? -1 : R.houseOf(s, hover);
@@ -5060,8 +5060,8 @@
                 const see = before + ((isBy || over === n ? GLASS_LEAST : 1) - before) * part;
                 glassSee.set(at, see);
                 return { n, at, col, row, lit, on, see, look };
-            });
-            isInHouse = housesHere.length ? (i) => R.houseOf(s, i) !== -1 : () => false;
+            }).filter(({ n }) => n !== moves);
+            isInHouse = s.greenhouses.length ? (i) => R.houseOf(s, i) !== -1 : () => false;
         }
 
         const lampColour = ({ lit, on }) => (lit ? COLOURS.isOn : on ? COLOURS.isOut : COLOURS.isOff);
@@ -6980,7 +6980,7 @@
             drawMachines(s, now, still);
             drawCharge(s, now);
             turnBlades(s, now, still);
-            lookAtHouses(s, hover, now, still);
+            lookAtHouses(s, hover, now, still, house?.moves);
             glassAt = now;
             driveTrucks(s, now, still, covered);
             if (plan) { // without the drones and the android, as they'd be in the way
@@ -7028,7 +7028,6 @@
             const roofs = new Map(); // the tiles in a greenhouse that's drawn as one: [the house, column, row in it]
             if (!isDrone()) {
                 for (const one of housesHere) {
-                    if (one.n === house?.moves) continue; // it's where it would go instead
                     if (one.look) {
                         for (const { c, r } of one.look.inOrder) roofs.set(one.at + r * STRIDE + c, [one, c, r]);
                         continue;
@@ -7103,7 +7102,7 @@
             for (const [, drawWalker] of walkers) drawWalker();
             if (draft) p.shape(COLOURS.plan, corner(-0.5, -0.5), corner(cols - 0.5, -0.5), corner(cols - 0.5, rows - 0.5), corner(-0.5, rows - 0.5)); // so the drawing stands out from the crops
             if (isDrone()) drawHousesAbove(false);
-            if (house) drawHouseGhost(house);
+            if (house && house.at !== -1) drawHouseGhost(house);
             drawStation(s, now, still); // the road is in front of the patch
             drawHomeLife(s, now, still); // and Niels' house in front of that
             if (owner.is !== 'gone' && isPastRoad) drawOwner(now, still);

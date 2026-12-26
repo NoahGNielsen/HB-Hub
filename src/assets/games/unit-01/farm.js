@@ -218,6 +218,8 @@
         glassGiant: 'A giant crop is in the way: all of it has to be inside, or none of it.',
         underGlass: 'That can\'t stand in a greenhouse. Put it outside.',
         cantShift: 'It stands there already.',
+        cantRedraw: 'It looks like that already.',
+        noHouse: 'That greenhouse is gone.',
         cantDig: 'There is nothing to dig up here.',
         noWeeds: 'There are no weeds here to pull.',
         noCrow: 'It has gone already.',
@@ -896,7 +898,7 @@
     function renderView() {
         isDirty = true;
         const view = scene.isDrone() ? 'Drone view' : 'Android view';
-        put('view', isPlanning ? 'Drone controller' : isDrafting ? 'Drawing a greenhouse' : view);
+        put('view', isPlanning ? 'Drone controller' : isDrafting ? (editing === -1 ? 'Drawing a greenhouse' : `Editing greenhouse ${editedPlace() + 1}`) : view);
     }
 
     // While Niels talks, Enter is his Next button, unless another button has the focus. Before the keys below, where it uses the tool
@@ -2781,12 +2783,16 @@
     // ----- Drawing a greenhouse: a custom one (see "Greenhouses" in farmRules.js) is drawn on the farm before it's built, in the same way as the drone
     // plan. The brushes draw a rectangle or a circle from corner to corner, one drag after the other, so an L is two rectangles, and the eraser and the
     // right mouse button take tiles out again. Nothing is paid for before Build is pressed. The picture shows it as it would stand there, with what's in the way
-    // in red, and the line what it costs and uses. A drawing that isn't built is kept while the page is open
+    // in red, and the line what it costs and uses. A drawing that isn't built is kept while the page is open.
+    // One that stands already is changed in the same way (Edit under Power): it's in the drawing from the start, and Build is Rebuild
 
     let isDrafting = false;
     let brush = 'box'; // or 'round' or 'erase'
     const drawing = new Set(); // the tiles that are drawn
     let drawn = null; // what lookAtDraft() found the last time
+    let editing = -1; // the first tile of the greenhouse that's being changed, or -1 for a new one. Not its number, as that changes when one is moved up or taken down
+    let kept = []; // the drawing of a new one, while another is being changed
+    const editedPlace = () => (editing === -1 ? -1 : state.greenhouses.findIndex((house) => house.at === editing));
     const isMarking = () => isPlanning || isDrafting; // a drag on the farm marks tiles now
 
     const canDraft = () => R.isOpen(state, CUSTOM) && R.customCount(state) < CONFIG.customGlass.most;
@@ -2836,7 +2842,8 @@
 
     /**
      * Looks at the drawing as it is now, with the drag that's going on: null when there's nothing, or {at, shape, count: its tiles, cost, uses: kW,
-     * why: what's wrong with it, or null, bad: the tiles in the way}. The shape is the same one until it changes, as the picture works out how to draw it only once.
+     * why: what's wrong with it, or null, bad: the tiles in the way, isSame: whether the one that's being changed looks like that now}. cost is less
+     * than 0 when that one gives coins back. The shape is the same one until it changes, as the picture works out how to draw it only once.
      */
     function lookAtDraft() {
         const tiles = new Set(drawing);
@@ -2852,8 +2859,12 @@
         const { at, shape } = shapeOf(tiles);
         const same = JSON.stringify(shape) === JSON.stringify(drawn?.shape) ? drawn.shape : shape;
         const isApart = same.some((pieces) => !pieces.length); // a whole row with nothing in it, which the rules don't take as a shape at all
-        const why = isApart ? R.cantGlass(state, at, -1, same) ?? 'glassApart' : R.cantDraw(state, at, same);
-        drawn = { at, shape: same, count: tiles.size, cost: R.customCost(same), uses: R.usesOf({ shape: same }), why, bad: why ? inTheWay(at, -1, same) : [] };
+        const place = editedPlace();
+        const house = state.greenhouses[place];
+        const why = isApart ? R.cantGlass(state, at, place, same) ?? 'glassApart' : R.cantDraw(state, at, same, place);
+        const cost = house ? R.redrawCost(house, same) : R.customCost(same);
+        const isSame = house?.at === at && JSON.stringify(house.shape) === JSON.stringify(same);
+        drawn = { at, shape: same, count: tiles.size, cost, uses: R.usesOf({ shape: same }), why, bad: why ? inTheWay(at, place, same) : [], isSame };
     }
 
     function draftTiles(tiles, isErasing) {
@@ -2869,39 +2880,66 @@
     /** The line while drawing: what letting go does, what's drawn and what's wrong with it, or how the brush works. */
     function draftHint() {
         lookAtDraft();
-        const all = drawn ? `${plural(drawn.count, 'tile')}, ${plural(drawn.cost, 'coin')} and ${number(drawn.uses)} kW` : 'nothing';
+        const isNew = editing === -1;
+        const name = `greenhouse ${editedPlace() + 1}`;
+        const size = drawn && `${plural(drawn.count, 'tile')} and ${number(drawn.uses)} kW`;
+        const all = !drawn ? 'nothing' : isNew ? `${plural(drawn.count, 'tile')}, ${plural(drawn.cost, 'coin')} and ${number(drawn.uses)} kW`
+            : `${size}, ${drawn.cost > 0 ? `for ${plural(drawn.cost, 'coin')}` : drawn.cost < 0 ? `and you get ${plural(-drawn.cost, 'coin')} back` : 'for free'}`;
         if (planDrag) {
             const [wide, high] = dragSize();
             const isErasing = planDrag.isErasing || brush === 'erase';
             return `Let go to ${isErasing ? 'erase' : 'draw'} ${wide}×${high}${brush === 'round' ? ' in a circle' : ''}. That makes it ${all}.`;
         }
+        if (!drawn && !isNew) return `Nothing is left of ${name}. Draw it again, or press Start over to get it back as it was.`;
         if (!drawn) {
             if (brush === 'erase') return 'There is nothing to erase yet. Choose Rectangle or Circle and draw your greenhouse first.';
             return `Drag on the farm to draw ${brush === 'round' ? 'a circle' : 'a rectangle'}. Draw more over it or beside it for other shapes, and what grows there stays.`;
         }
         if (drawn.why) return REFUSED[drawn.why];
+        if (drawn.isSame) return `This is ${name} now: ${size}. Draw more onto it, or take tiles out with the Eraser. What grows there stays.`;
         const missing = drawn.cost - state.coins;
-        return `Your greenhouse: ${all}.${missing > 0 ? ` You need ${plural(missing, 'more coin')}.` : ''}`;
+        return `${isNew ? 'Your' : 'The new'} greenhouse: ${all}.${missing > 0 ? ` You need ${plural(missing, 'more coin')}.` : ''}`;
     }
 
     const draftBrushes = [...root.querySelectorAll('[data-farm-draft-brush]')];
 
-    function renderDraft() {
+    function renderDrawing() {
         if (!isDrafting) return;
-        if (!canDraft()) { // the game was reset
+        if (editing === -1 ? !canDraft() : editedPlace() === -1) { // the game was reset, or that greenhouse was taken down
             setDrafting(false);
             return;
         }
         for (const tile of drawing) if (!state.tiles[tile]) drawing.delete(tile);
         lookAtDraft();
         for (const button of draftBrushes) button.setAttribute('aria-pressed', String(button.dataset.farmDraftBrush === brush));
-        find('draft-clear').disabled = drawing.size === 0;
-        find('draft-build').disabled = !drawn || drawn.why !== null || state.coins < drawn.cost;
+        find('draft-clear').disabled = editing === -1 ? drawing.size === 0 : Boolean(drawn?.isSame);
+        find('draft-build').disabled = !drawn || drawn.why !== null || drawn.isSame || state.coins < drawn.cost;
+        put('draft-build', editing === -1 ? 'Build' : 'Rebuild');
+        find('draft-tools').setAttribute('aria-label', editing === -1 ? 'Draw a greenhouse' : `Edit greenhouse ${editedPlace() + 1}`);
     }
 
-    function setDrafting(isOn) {
-        if (isOn === isDrafting) return;
+    /** Puts those tiles in the drawing instead of what's there. */
+    function redraw(tiles) {
+        drawing.clear();
+        for (const tile of tiles) drawing.add(tile);
+    }
+
+    /** The tiles of the greenhouse that's being changed, as it stands. */
+    function editedTiles() {
+        const { at, shape } = state.greenhouses[editedPlace()];
+        return R.glassTiles(state, at, shape);
+    }
+
+    /** at: the first tile of the custom greenhouse to change, or -1 to draw a new one. */
+    function setDrafting(isOn, at = -1) {
+        if (isOn === isDrafting && (!isOn || at === editing)) return;
         if (isOn) setPlanning(false);
+        if (editing !== -1) redraw(kept);
+        editing = isOn ? at : -1;
+        if (editing !== -1) {
+            kept = [...drawing];
+            redraw(editedTiles());
+        }
         isDrafting = isOn;
         if (isOn) {
             tool = 'hand';
@@ -2911,22 +2949,24 @@
         swapTools(['draft-tools'], isOn, () => (isOn ? draftBrushes[0] : buildButton));
     }
 
-    /** Builds what's drawn. */
+    /** Builds what's drawn, or changes the greenhouse that's being changed to it. */
     function buildDraft() {
         lookAtDraft();
-        const result = drawn && act('glass', drawn.at, drawn.shape);
+        const place = editedPlace();
+        const isNew = editing === -1;
+        const result = drawn && (isNew ? act('glass', drawn.at, drawn.shape) : act('redraw', drawn.at, place, drawn.shape));
         if (!result) {
             render();
             return;
         }
-        drawing.clear();
+        if (isNew) drawing.clear();
         setDrafting(false);
         scene.work('hoe');
         const step = Math.ceil(result.tiles.length / 60); // a big one would be a storm of soil
         result.tiles.forEach((tile, n) => { if (n % step === 0) scene.burst(tile, 'soil'); });
-        const house = state.greenhouses.at(-1);
-        scene.float(middleTile(house), `−${number(-result.coins)}`);
-        sayStands(state.greenhouses.length - 1, true);
+        const n = isNew ? state.greenhouses.length - 1 : place;
+        if (result.coins) scene.float(middleTile(state.greenhouses[n]), `${result.coins > 0 ? '+' : '−'}${number(Math.abs(result.coins))}`);
+        sayStands(n, isNew, 'has its new shape');
         render();
     }
 
@@ -2938,7 +2978,7 @@
         });
     }
     find('draft-clear').addEventListener('click', () => {
-        drawing.clear();
+        redraw(editing === -1 ? [] : editedTiles()); // or as it stands
         message.until = 0;
         render();
         draftBrushes[0].focus({ preventScroll: true }); // this one can't be pressed now
@@ -4094,15 +4134,15 @@
         return tiles.reduce((best, tile) => (far(tile) < far(best) ? tile : best));
     }
 
-    /** Says that a greenhouse stands now, and what's up with its power. number: counted from 0. */
-    function sayStands(number, isNew) {
-        if (state.greenhouses[number].lit) say(isNew ? 'It has power: it is always sunny and wet in there.' : `Greenhouse ${number + 1} stands here now.`);
-        else say(`${isNew ? 'Your greenhouse is up, but it' : `Greenhouse ${number + 1} stands here now. It`} has no power. ${makers() ? 'Open Power to see why.' : 'It needs solar panels or a wind turbine.'}`);
+    /** Says that a greenhouse stands now, and what's up with its power. number: counted from 0. what: what happened to one that isn't new. */
+    function sayStands(number, isNew, what = 'stands here now') {
+        if (state.greenhouses[number].lit) say(isNew ? 'It has power: it is always sunny and wet in there.' : `Greenhouse ${number + 1} ${what}.`);
+        else say(`${isNew ? 'Your greenhouse is up, but it' : `Greenhouse ${number + 1} ${what}. It`} has no power. ${makers() ? 'Open Power to see why.' : 'It needs solar panels or a wind turbine.'}`);
     }
 
     /** Where the picture shows it before it's put down, for scene.draw(), or null. */
     function ghostAt(tile) {
-        if (isDrafting) return drawn && { ...drawn, isOk: drawn.why === null, moves: -1 };
+        if (isDrafting) return drawn ? { ...drawn, isOk: drawn.why === null, moves: editedPlace() } : editing === -1 ? null : { at: -1, moves: editedPlace() };
         if (tool !== HOUSE || isPlanning) return null;
         const at = tile === -1 ? aim : houseSpot(tile);
         if (at === -1) return null;
@@ -4128,6 +4168,24 @@
         sayStands(isNew ? state.greenhouses.length - 1 : moving, isNew);
         tool = 'hand';
         moving = aim = -1;
+    }
+
+    /** Takes down greenhouse n (from 0), for some of the coins it cost, when the player is sure. */
+    function takeDown(n) {
+        const house = state.greenhouses[n];
+        const isGlass = growsIn(house).some(([crop]) => CROPS[crop].glass);
+        const stays = `What grows there stays${isGlass ? ', but strawberries and vanilla stand still until they are under glass again' : ''}.`;
+        if (!confirm(`Take down greenhouse ${n + 1}? You get ${plural(R.houseValue(state, house), 'coin')} back. ${stays}`)) return;
+        const result = act('raze', n);
+        if (result) {
+            if (moving !== -1) { // the numbers are others now
+                tool = 'hand';
+                moving = aim = -1;
+            }
+            say(`Greenhouse ${n + 1} is gone, and you got ${plural(result.coins, 'coin')} back.`);
+        }
+        render();
+        if (result) (find('power-houses').children[Math.min(n, state.greenhouses.length - 1)]?.querySelector('[data-farm-show]') ?? find('power-title').closest('dialog').querySelector('[data-farm-close]')).focus(); // the button that was pressed is gone
     }
 
     /** The lamps rest while the player is away for long: they go on again when they're back, before anything else is done. */
@@ -4256,18 +4314,22 @@
             render();
             if (up.disabled) row.querySelector('input').focus();
         });
-        up.classList.add('farm-breaker-up');
-        does.append(up, press('Show', () => {
+        const show = press('Show', (n) => {
             powerPopup.close();
-            scene.lookAt(middleTile(state.greenhouses[placeOf()]));
+            scene.lookAt(middleTile(state.greenhouses[n]));
             render();
-        }), press('Move', (n) => {
+        });
+        show.dataset.farmShow = '';
+        does.append(up, show, press('Move', (n) => {
             powerPopup.close();
             setTool(HOUSE);
             moving = n;
             scene.lookAt(middleTile(state.greenhouses[n]));
             render();
-        }));
+        }), press('Edit', () => { // only a custom one
+            powerPopup.close();
+            setDrafting(true, at);
+        }), press('Take down', takeDown));
         const label = make('label', '', 'farm-breaker-switch');
         const box = document.createElement('input');
         box.type = 'checkbox';
@@ -4303,11 +4365,14 @@
         const box = row.querySelector('input');
         box.checked = house.on;
         box.previousElementSibling.textContent = `The lamps in greenhouse ${n + 1}`;
-        const [up, show, move] = row.querySelectorAll('button');
+        const [up, show, move, edit, down] = row.querySelectorAll('button');
         up.disabled = n === 0;
         up.setAttribute('aria-label', `Move greenhouse ${n + 1} up, so it keeps its light longer`);
         show.setAttribute('aria-label', `Show greenhouse ${n + 1} on the farm`);
         move.setAttribute('aria-label', `Move greenhouse ${n + 1} to another place`);
+        edit.hidden = !house.shape;
+        edit.setAttribute('aria-label', `Edit the shape of greenhouse ${n + 1}`);
+        down.setAttribute('aria-label', `Take down greenhouse ${n + 1}`);
     }
 
     /** A gauge's needle and its number. part: from 0 to 1. */
@@ -6172,7 +6237,7 @@
         renderContracts();
         renderBuyout();
         renderPlan();
-        renderDraft();
+        renderDrawing();
         renderVines();
         renderView();
         renderNote();
