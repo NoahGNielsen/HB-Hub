@@ -758,7 +758,7 @@
     // tile it's dragged over ("h", "p" or "f"), or null. isDone: it already counted when it went down, so it doesn't pan
     const fingers = new Map();
 
-    const POPUP_OF = { barn: ['barn'], lab: ['lab'], station: ['contracts'], powerHouse: ['power'], ...Object.fromEntries(MACHINES.map((id) => [id, ['goods', id]])) }; // what a click on each building opens, the same as its button, and the tab in it
+    const POPUP_OF = { barn: ['barn'], silo: ['silo'], lab: ['lab'], station: ['contracts'], powerHouse: ['power'], ...Object.fromEntries(MACHINES.map((id) => [id, ['goods', id]])) }; // what a click on each building opens, the same as its button, and the tab in it
     let tapped = null; // the building the last tap was on
 
     const spot = (event) => {

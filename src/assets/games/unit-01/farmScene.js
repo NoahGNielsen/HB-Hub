@@ -25,7 +25,7 @@
 //                                  pixels) with no buttons over it. The camera's middle is the middle of that, not of the canvas
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
-//   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'powerHouse' (the same too), 'station' (the
+//   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'silo' (any of them), 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'powerHouse' (the same too), 'station' (the
 //                                  loading station or its truck, once the truck is bought) or null
 //   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station and Niels' house beside it once the truck
 //                                  is bought, and the DNA Lab behind it (not on a small canvas). The mill, the press and the kitchen are beside the patch, where there's room for them already. glide: moves there instead of
@@ -6563,6 +6563,13 @@
                 if (isOnStation) return 'station';
                 if (trucks.some((truck) => isOnBlock(point, around(road, 0.33), around(truck.at, 1), 42))) return 'station';
             }
+            const isOnSilo = silosOf(s).some(({ x, y, wide, high }) => {
+                const [aside, up] = [(point[0] - x) / wide, y - point[1]];
+                const size = wide / SILOS[0].wide;
+                const round = Math.sqrt(1 - aside * aside); // NaN beside it, which is never on it. Its foot and its roof are round, as drawSilo() draws them
+                return up >= -11 * size * round && up <= high + 17 * size * round;
+            });
+            if (isOnSilo) return 'silo';
             const { side, wide, long, high, roof, wing } = barnOf(s);
             const end = rows + BARN_ROW;
             // The roof gets narrower on its way up, in steps: a little up to the knee, and then the rest
