@@ -106,7 +106,7 @@
   cursor: var(--farm-point);
 }
 
-/* Or on a building that opens its popup (buildingAt() in farmScene.js) */
+/* Or on a building that opens its popup, or Niels' house while he's in it (clickableAt() in farm.js) */
 .farm-canvas.is-on-building {
   cursor: var(--farm-point);
 }

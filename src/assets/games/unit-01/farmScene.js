@@ -26,7 +26,7 @@
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
 //   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'silo' (any of them), 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'powerHouse' (the same too), 'station' (the
-//                                  loading station or its truck, once the truck is bought) or null
+//                                  loading station or its truck, once the truck is bought), 'home' (Niels' house, while he's in it) or null
 //   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station and Niels' house beside it once the truck
 //                                  is bought, and the DNA Lab behind it (not on a small canvas). The mill, the press and the kitchen are beside the patch, where there's room for them already. glide: moves there instead of
 //                                  jumping. isWhole: all of a big patch, however small that makes it
@@ -50,7 +50,8 @@
 //   isFalling()                    whether the heart of the vines is still about falling
 //   ownerComes(), ownerLeaves()    Niels, who owns the farm, comes walking to the android from his house (or from outside the picture, when that's closer), or goes home again (see "Niels").
 //                                  While he's there he comes along when the android walks away from him
-//   isOwnerHere(), isOwnerAround() whether he stands by the android, and whether he's on the farm at all
+//   ownerOpens()                   he comes out of his house and stops on the path in front of it, when he was in it. ownerComes() and ownerLeaves() go on from there
+//   isOwnerHere(), isOwnerAround() whether he stands by the android (or outside his house after ownerOpens()), and whether he's on the farm at all
 //   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, and ownerPicture(canvas, face) Niels' face, for his talks)
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop), vine (in the colours of that crop) or fertiliser (of that kind)
 //
@@ -249,9 +250,9 @@
     const KITCHEN = { at: [-3.5, 2.45], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
     // Niels' house, on the other side of the road: the middle of its floor, in columns from the middle of the road and in rows, half its size in tiles, and in
     // pixels its walls and its roof over them, and how high up its chimney's top is. out: how far the roof goes out over the walls, chimney: the column it's in,
-    // door: from and to a column, gate: where the path from the door comes to the road, turn: how far from the door's column and the gate's row it starts to turn, tiles: how many there are along the roof and up it, and stages: how many
+    // door: from and to a column, gate: where the path from the door comes to the road, turn: how far from the door's column and the gate's row it starts to turn, waits: the column on that path where he stops when the player taps the house, tiles: how many there are along the roof and up it, and stages: how many
     // chapters he's about fixing it. It's as close to the road as it can be without covering the trucks, and far enough down it not to cover the loading station
-    const HOME = { at: [3.05, 1.2], half: [1, 0.66], high: 38, roof: 36, top: 90, out: 0.1, chimney: -0.5, door: [-0.15, 0.15], gate: [-2.2, 1.15], turn: 0.45, tiles: [18, 6], stages: 6 };
+    const HOME = { at: [3.05, 1.2], half: [1, 0.66], high: 38, roof: 36, top: 90, out: 0.1, chimney: -0.5, door: [-0.15, 0.15], gate: [-2.2, 1.15], turn: 0.45, waits: -1.3, tiles: [18, 6], stages: 6 };
     const HOME_BOX = { left: -204, top: -114, width: 304, height: 198 }; // what its picture covers around that, with the garden
     // The power house of chapter 10, behind the fence between the lab and the silos: the column and row of its middle, half its size in tiles, which
     // grows along the fence with each level (more batteries), and in pixels its walls and its roof over them. cells: how many lamps show how full the batteries are
@@ -5457,9 +5458,9 @@
 
         // ----- Niels, who owns the farm. He comes out of his house and walks to where the android is, stands there while he talks (farm.js
         // says when, and what), comes along when it walks away, and goes home again. When it's close to one of the two edges at the front he stands
-        // beside the field, so he isn't in the way. It's only a picture: the rules know nothing about it
+        // beside the field, so he isn't in the way. When the player taps his house he only comes out in front of it (isAtHome). It's only a picture: the rules know nothing about it
 
-        const owner = { is: 'gone', x: 0, y: 0, by: [], to: [0, 0], from: null, left: false, away: false, walks: false }; // is: gone, coming, here or leaving. by: the points he walks past on the way to `to`, from: where he came from
+        const owner = { is: 'gone', x: 0, y: 0, by: [], to: [0, 0], from: null, left: false, away: false, walks: false, isAtHome: false }; // is: gone, coming, here or leaving. by: the points he walks past on the way to `to`, from: where he came from
 
         const ownerWay = ([x, y]) => Math.hypot(x - owner.x, (y - owner.y) * 2); // how far he has to walk there, as the ground is seen at an angle
 
@@ -5503,11 +5504,24 @@
 
         /** isClose: from close by, for those who meet him the first time. */
         function ownerComes(isClose = false) {
-            if (owner.is === 'here' || owner.is === 'coming') return;
-            owner.isNew = owner.is === 'gone';
-            owner.turns = !owner.isNew; // on his way home
+            const isOut = owner.is === 'here' || owner.is === 'coming';
+            if (isOut && !owner.isAtHome) return;
+            owner.isNew = owner.is === 'gone' || (isOut && owner.isNew);
+            owner.turns = !owner.isNew; // on his way home, or in front of his house
             owner.isClose = isClose;
+            owner.isAtHome = false;
             owner.is = 'coming';
+        }
+
+        /** Where he stops in front of his house. */
+        const doorstep = () => homePlace(patch[0], HOME.waits, HOME.gate[1]);
+
+        /** The camera moves down to him when he's in the lower half of the picture, where the box with what he says would cover him. */
+        function ownerOpens() {
+            if (owner.is !== 'gone') return;
+            Object.assign(owner, { is: 'coming', isNew: true, turns: false, isClose: false, isAtHome: true });
+            const from = target ?? camera;
+            goTo(keepInside({ x: from.x, y: Math.max(from.y, doorstep()[1]), scale: from.scale }), true);
         }
 
         function ownerLeaves() {
@@ -5525,8 +5539,8 @@
             if (owner.is === 'gone') return;
             if (owner.isNew) {
                 owner.isNew = false;
-                owner.to = ownerPlace(s);
-                owner.by = wayHome(owner.to, owner.isClose).reverse();
+                owner.to = owner.isAtHome ? doorstep() : ownerPlace(s);
+                owner.by = owner.isAtHome ? homePath().slice(1).reverse() : wayHome(owner.to, owner.isClose).reverse(); // not past the gate
                 owner.from = owner.by.shift();
                 [owner.x, owner.y] = owner.from;
             }
@@ -5535,7 +5549,7 @@
             }
             const isGoing = owner.is === 'leaving';
             const tilesOff = ([x, y]) => { const [c, r] = spotOf({ x, y }); return fromAndroid([c, r]); };
-            if (!isGoing && !isDrone() && tilesOff(owner.to) > OWNER.far) owner.to = ownerPlace(s);
+            if (!isGoing && !owner.isAtHome && !isDrone() && tilesOff(owner.to) > OWNER.far) owner.to = ownerPlace(s);
             if (still) owner.by = [];
             const next = owner.by[0] ?? owner.to;
             const long = ownerWay(next);
@@ -6548,7 +6562,14 @@
             return Math.max(0, left - col, back - row) <= Math.min(high / TILE_H, right - col, front - row);
         }
 
-        const buildingAt = (s, x, y) => buildingOver(s, toWorld(x, y));
+        const buildingAt = (s, x, y) => buildingOver(s, toWorld(x, y)) ?? (owner.is === 'gone' && isOnHome(s, toWorld(x, y)) ? 'home' : null);
+
+        /** Whether Niels' house is drawn over that point in the world: its walls, and its roof that gets narrower on its way up. */
+        function isOnHome(s, point) {
+            const [col, row] = [R.size(s)[0] + ROAD.aside + HOME.at[0], HOME.at[1]];
+            const [wide, long] = HOME.half;
+            return [0, 0.33, 0.67, 1].some((part) => isOnBlock(point, [col - wide, col + wide], [row - long * (1 - part), row + long * (1 - part)], HOME.high + HOME.roof * part));
+        }
 
         /** The building that's drawn over that point in the world, or null. */
         function buildingOver(s, point) {
@@ -7143,7 +7164,7 @@
             moleShown = digs ? { moles: s.moles, tile: s.mole.tile, since: 0 } : { moles: -1, tile: -1, since: 0 };
         }
 
-        return { draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerLeaves, isOwnerHere, isOwnerAround };
+        return { draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
     };
     Object.assign(globalThis.hbHubFarmScene, { androidPicture, ownerPicture });
 })();

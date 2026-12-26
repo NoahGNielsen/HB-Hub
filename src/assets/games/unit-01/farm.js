@@ -763,6 +763,12 @@
     const POPUP_OF = { barn: ['barn'], silo: ['silo'], lab: ['lab'], station: ['contracts'], powerHouse: ['power'], ...Object.fromEntries(MACHINES.map((id) => [id, ['goods', id]])) }; // what a click on each building opens, the same as its button, and the tab in it
     let tapped = null; // the building the last tap was on
 
+    /** The building at that point on the canvas that a click does something on, or null. */
+    function clickableAt(x, y) {
+        const building = scene.buildingAt(state, x, y);
+        return building === 'home' && !canCallOwner() ? null : building;
+    }
+
     const spot = (event) => {
         const box = canvas.getBoundingClientRect();
         return [event.clientX - box.left, event.clientY - box.top];
@@ -860,11 +866,12 @@
         if (!finger || finger.moved || finger.isDone) return;
         const tile = scene.tileAt(state, finger.x, finger.y);
         if (tile !== -1) use(tile);
-        else tapped = scene.buildingAt(state, finger.x, finger.y);
+        else tapped = clickableAt(finger.x, finger.y);
     });
     // Not already on pointerup: the click that comes after it on a touch screen would land beside the popup and close it again
     canvas.addEventListener('click', () => {
-        if (tapped && isPlaying) openPopup(...POPUP_OF[tapped]);
+        if (tapped === 'home' && isPlaying) callOwner();
+        else if (tapped && isPlaying) openPopup(...POPUP_OF[tapped]);
         tapped = null;
     });
     canvas.addEventListener('pointercancel', (event) => {
@@ -5652,7 +5659,7 @@
     // has him by the field through the first lessons and chapter 2, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
     // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. It's also what gives someone new their tools, and lets
     // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js), so with him turned off that happens without a word. Under Progress the player can ask him about
-    // the task they're on, which has his answer (help). He also has a comment on everything they get there (says in the tree), and in the first chapters on a harvest with weeds
+    // the task they're on, which has his answer (help), and a tap on his house has him come out and say so. He also has a comment on everything they get there (says in the tree), and in the first chapters on a harvest with weeds
     // around it (CONFIG.weedyTalk), which aren't in the save. And he talks them into more than the chapters ask for: see "More than the list" below. He can be turned off under Settings: what he would have said meanwhile isn't said later
 
     const STORY = CONFIG.story;
@@ -5666,7 +5673,7 @@
     const TEMPT_MS = 180000; // how long he has been quiet before he comes by with something they could get
     const TEMPT_TIMES = 2; // and how many times its price they have by then, so there's still something for seeds
 
-    let talk = null; // what he's saying or on his way to say: {id: in STORY, or null for an answer or a comment, lines: [[mood, text], ...], n: the line, from: when he set off or the line began, isTyped, faceAt}
+    let talk = null; // what he's saying or on his way to say: {id: in STORY, or null for an answer or a comment, lines: [[mood, text], ...], n: the line, from: when he set off or the line began, isTyped, faceAt, isAtHome: he says it in front of his house}
     let remarks = []; // his comments on what the player has just got under Progress, as lines, until the popup is closed and he can say them
     let isWeedy = false; // the player harvested a crop with weeds around it, and he hasn't said anything about it yet
     let weedyTalks = 0; // how many times he has, so it isn't the same words each time
@@ -5782,11 +5789,12 @@
         return Boolean(settings.story && settings.tips && STORY[last]?.stays);
     }
 
-    /** He comes over, and says those lines when he's there. */
-    function startTalk(id, texts) {
+    /** He comes over, and says those lines when he's there. isAtHome: he only comes out in front of his house. */
+    function startTalk(id, texts, isAtHome = false) {
         const lines = texts.map(([mood, text]) => [mood, text.replaceAll('{left}', leftNames).replaceAll('{bonus}', CONFIG.stickerBonus / 10)]); // now, as it can change while he talks
-        talk = { id, lines, n: -1, from: performance.now(), isTyped: false, faceAt: 0 };
-        scene.ownerComes(id === 'hello' || id === 'late');
+        talk = { id, lines, n: -1, from: performance.now(), isTyped: false, faceAt: 0, isAtHome };
+        if (isAtHome) scene.ownerOpens();
+        else scene.ownerComes(id === 'hello' || id === 'late');
     }
 
     /** He has something to say about that thing in the tree, which the player just got. Not when the story has a talk about it, as that comes now anyway. */
@@ -5899,6 +5907,7 @@
     /** The player asks him what to do: he explains the first task that isn't done, or what more they could get when they all are. */
     function askOwner() {
         progressPopup.close();
+        if (talk?.isAtHome) endTalk(); // they did what he's saying, so he comes over
         if (talk) return; // he's on his way with something already
         const chapter = CHAPTERS[state.chapter - 1];
         const task = chapter?.tasks.find((one) => R.taskCount(state, one) < one.count);
@@ -5908,6 +5917,20 @@
         const [extra] = task ? [] : extras();
         if (extra && chapter) line[1] = 'You\'ve done all of it! You can press Go on at the top. But there\'s something you could get first.';
         startTalk(null, extra ? [line, TREE[extra].tempts] : [line]);
+    }
+
+    const AT_HOME = [ // what he says when the player taps his house, one of them each time
+        `Can I help you? Open Progress and press Ask ${CONFIG.owner.name}, and I'll come over.`,
+        `Do you need help? Then open Progress and press Ask ${CONFIG.owner.name}.`,
+    ];
+    let calls = 0; // how many times they have
+
+    /** Whether a tap on his house, while he's in it, gets him out: not before they have Progress, or when he's turned off, as there's no button to ask him with then. */
+    const canCallOwner = () => settings.story && isShown('progress') && !talk;
+
+    /** The player taps his house: he comes out and says how to ask him. */
+    function callOwner() {
+        if (canCallOwner()) startTalk(null, [['happy', AT_HOME[calls++ % AT_HOME.length]]], true);
     }
 
     find('talk-next').addEventListener('click', nextLine);
@@ -6601,7 +6624,7 @@
             const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
             canvas.classList.toggle('is-on-tile', hover !== -1); // the pointing hand, only while the mouse marks a tile (farm.css)
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
-            canvas.classList.toggle('is-on-building', Boolean(mouse) && hover === -1 && !isMarking() && scene.buildingAt(state, ...mouse) !== null);
+            canvas.classList.toggle('is-on-building', Boolean(mouse) && hover === -1 && !isMarking() && clickableAt(...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
             scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, draft: isDrafting, covered: document.querySelector('dialog[open]') !== null, talks: talk !== null && !talkBox.hidden });
         }
