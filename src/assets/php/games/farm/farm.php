@@ -158,7 +158,7 @@ const HBHUB_FARM_SHOP = [
     // keyboard, so nothing in the tree needs it
     'grip' => ['name' => 'Steady Grip', 'text' => 'Hold Space while you walk to use your tool on every tile you step on', 'costs' => [2500]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
-    'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertiliser, sprinklers and scarecrows instead of 300', 'costs' => [3000]],
+    'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertiliser, sprinklers and scarecrows instead of 300, then 5,000 with the next one', 'costs' => [3000, 50000]],
     'truck' => ['name' => 'Truck', 'text' => 'Opens Contracts: the factories order crops from you and pay extra for them', 'costs' => [5000]],
     'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertiliser by itself, every time the market moves', 'costs' => [8000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
@@ -1181,9 +1181,9 @@ const HBHUB_FARM_WEEDS_FIRST = 3; // how many harvests someone new has before th
 // come by themselves once the first ones have been pulled. A save from before there was such a thing has all of it (hbHubFarmNormalize())
 const HBHUB_FARM_SHOWN = ['can', 'progress', 'shovel', 'weeder', 'weeds', 'crow', 'mole', 'book', 'weather', 'build', 'golden'];
 const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000, 20000, 50000, 100000]; // crops it holds, before the bigger silo and after each one bought (the prices from the 3rd on are first picks, not tuned with the sim)
-// What the barn holds before and after the Bigger Barn: seeds, fertiliser and the sprinklers and scarecrows not put down, all
+// What the barn holds before the Bigger Barn and after each one bought: seeds, fertiliser and the sprinklers and scarecrows not put down, all
 // counted together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
-const HBHUB_FARM_BARN = [300, 1000];
+const HBHUB_FARM_BARN = [300, 1000, 5000];
 
 // The harvest combo: each harvest within COMBO_MS of the last adds that many percent to what the next ones pay on top,
 // up to COMBO_MAX
