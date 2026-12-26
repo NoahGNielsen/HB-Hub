@@ -5099,7 +5099,7 @@
      */
     function goal() {
         const saveUp = (id, price, does) => {
-            const percent = Math.min(100, Math.floor(state.coins / price * 100));
+            const percent = price ? Math.min(100, Math.floor(state.coins / price * 100)) : 100; // the first sprinkler is free
             return { percent, button: 'Buy', isOff: state.coins < price, does, text: percent === 100 ? `You can buy: ${SHOP[id].name}` : `Next: ${SHOP[id].name}, ${percent}% of ${plural(price, 'coin')}` };
         };
         const chapter = CHAPTERS[state.chapter - 1];

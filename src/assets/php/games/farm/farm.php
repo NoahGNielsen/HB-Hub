@@ -111,7 +111,7 @@ const HBHUB_FARM_RESIDUE_SLOW = 500; // thousandths more growing time with Purge
 // What there's one or a few of. The ones in HBHUB_FARM_TREE without a cost there are upgrades, which are bought under Progress
 // (the move "unlock"). The rest is bought in the Shop (the move "b"): More Land, and what's put down on the farm
 // (HBHUB_FARM_PLACED), once that's unlocked. costs: the price of the 1st, 2nd, 3rd... one, and
-// there are no more after the last. The sprinkler's go up 15% each. tools/farm/sim.mjs says how long it takes to buy it all.
+// there are no more after the last. The sprinkler's go up 15% each, after the first one, which is free. tools/farm/sim.mjs says how long it takes to buy it all.
 // More Land has one cost for each size after the first in HBHUB_FARM_SIZES: up to 6x6 by 20,000, from there to 10x10
 // about 35% more each, and then 100 more up to 60x60, from 300,000 and 4.5% more each (to 3 figures), so the last is
 // 23.4 million and all of them together about 537 million (first picks, not tuned with the sim).
@@ -129,9 +129,10 @@ const HBHUB_FARM_SHOP = [
         22400000, 23400000,
     ]],
     'hoe' => ['name' => 'Better Hoe', 'text' => 'Tills two tiles at a time', 'costs' => [150]],
-    // 99 of them, each round(300 * 1.15^n), so the last ones cost far more than anyone earns: the price is the real cap
+    // 99 of them, each round(300 * 1.15^n), so the last ones cost far more than anyone earns: the price is the real cap. The first
+    // one is free (the owner's idea), but still has to be got in the Shop once it's unlocked
     'sprinkler' => ['name' => 'Sprinkler', 'text' => 'Keeps the 8 tiles around it wet. Takes up a tile', 'costs' => [
-        300, 345, 397, 456, 525, 603, 694, 798, 918, 1055, 1214, 1396, 1605, 1846, 2123, 2441, 2807, 3228, 3713, 4270,
+        0, 345, 397, 456, 525, 603, 694, 798, 918, 1055, 1214, 1396, 1605, 1846, 2123, 2441, 2807, 3228, 3713, 4270,
         4910, 5646, 6493, 7467, 8588, 9876, 11357, 13061, 15020, 17273, 19864, 22843, 26270, 30210, 34741, 39953, 45946,
         52837, 60763, 69877, 80359, 92413, 106275, 122216, 140549, 161631, 185875, 213757, 245820, 282693, 325097, 373862,
         429941, 494432, 568597, 653887, 751970, 864765, 994480, 1143652, 1315200, 1512480, 1739352, 2000254, 2300292,
@@ -623,7 +624,7 @@ const HBHUB_FARM_CHAPTERS = [
         ['text' => 'Harvest carrots', 'what' => 'picked', 'id' => 'carrot', 'count' => 25,
             'help' => 'Carrots come after radishes under Progress. They take a while, so plant a lot of them at once and keep the soil wet.'],
         ['text' => 'Buy a Sprinkler', 'what' => 'bought', 'id' => 'sprinkler', 'count' => 1,
-            'help' => 'Unlock the Sprinkler under Progress first. Then buy one in the Shop, and choose it under Build to put it down.'],
+            'help' => 'Unlock the Sprinkler under Progress first. Then get one in the Shop, where the first is free, and choose it under Build to put it down.'],
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 2,
             'help' => 'Another piece of land from the Shop. It costs more than the last one. It always does.'],
     ]],
@@ -843,7 +844,7 @@ const HBHUB_FARM_STORY = [
         ['happy', 'So the next thing on the list is a sprinkler. Then the water comes by itself. Save up, and unlock it under Progress.'],
     ]],
     'build' => ['chapter' => 2, 'when' => ['what' => 'opened', 'id' => 'sprinkler', 'count' => 1], 'opens' => ['build'], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['happy', 'There we go. Now the Shop has sprinklers, under Farm.'],
+        ['happy', 'There we go. Now the Shop has sprinklers, under Farm. The first one is free.'],
         ['happy', 'And you have a new tool: Build. What you buy for the farm is in there. Choose the sprinkler, and tap a tile in the middle of your crops to put it down.'],
         ['happy', 'If it ends up in the wrong place, the shovel takes it up again.'],
     ]],
