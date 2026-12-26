@@ -1,6 +1,6 @@
-// Growth out of hand's chat: the Chat popup, which is the notice board (data-farm-popup="chat" in
-// games/growth-out-of-hand/index.php, its look is in farmChat.css), and the number of unread messages on its button. One chat for everyone who plays. farm.js opens and closes the popup like all the others, and
-// this does the rest, apart from the game: it doesn't need the farm to be loaded.
+// Growth out of hand's chat: the Chat popup (data-farm-popup="chat" in games/growth-out-of-hand/index.php, its look is in
+// farmChat.css), and the number of unread messages on its button. One chat for everyone who plays. farm.js opens and closes the
+// popup like all the others, and this does the rest, apart from the game: it doesn't need the farm to be loaded.
 //
 // Its JSON is games/growth-out-of-hand/chat.php, asked every 3 seconds while the popup is open and the page is in view. While
 // it's closed, only the number is asked for, along with the nav bar's request every 15 seconds (nav:poll and nav:update,
@@ -15,7 +15,8 @@
     const CHAT_URL = '/games/growth-out-of-hand/chat';
     const POLL_MS = 3000;
     const UNREAD_MAX = 50; // more than this is shown as 50+ (HBHUB_FARM_CHAT_SHOWN in assets/php/games/farm/chat.php)
-    const PINS = 6; // the colours of the pins ([data-pin] in farmChat.css)
+    const COLOURS = 6; // the colours of the names ([data-colour] in farmChat.css)
+    const TOGETHER_MS = 5 * 60 * 1000; // messages from the same person are kept together when there's less than this between them
     const SEEN_KEY = 'hbHubFarmChatSeen:' + root.dataset.user;
     const find = (name) => root.querySelector(`[data-farm-chat-${name}]`);
     const list = find('list');
@@ -157,46 +158,56 @@
         const last = Number(list.lastElementChild?.dataset.message ?? 0);
         const added = chat.messages.filter((entry) => entry.id > last);
         list.append(...added.map(chatItem));
-        if (added.length > 0 && (atBottom || last === 0 || added.at(-1).isYou)) list.scrollTop = list.scrollHeight;
+        keepTogether(chat.messages);
+        if (added.length > 0 && (atBottom || last === 0 || added.at(-1).isYou)) {
+            list.scrollTop = list.scrollHeight;
+            // The first time, the font comes a moment later, and can make them longer
+            if (document.fonts.status === 'loading') document.fonts.ready.then(() => { list.scrollTop = list.scrollHeight; });
+        }
 
         if (popup.open && !document.hidden) setSeen(chat.messages.at(-1)?.id ?? 0);
     }
 
-    /** Which of the pins' colours (farmChat.css) someone with that name has: always the same one. */
-    function pinOf(name) {
+    /** Marks the messages that go on from the one above, so only the first has the picture, the name and the time. */
+    function keepTogether(entries) {
+        const byId = new Map(entries.map((entry) => [String(entry.id), entry]));
+        let above = null;
+        for (const item of list.children) {
+            const entry = byId.get(item.dataset.message);
+            item.classList.toggle('is-more', above !== null && above.name === entry.name
+                && new Date(entry.time) - new Date(above.time) < TOGETHER_MS);
+            above = entry;
+        }
+    }
+
+    /** Which of the names' colours (farmChat.css) someone with that name has: always the same one. */
+    function colourOf(name) {
         let sum = 0;
         for (const letter of name) sum = (sum * 31 + letter.codePointAt(0)) % 9973;
-        return sum % PINS;
+        return sum % COLOURS;
     }
 
     // Built with textContent, as it's all typed in by users. The text comes cut up into its @mentions (parts), which get a
-    // span each, and someone else's message that mentions the player lights up. Everyone's notes have a pin in their own colour.
+    // span each, and someone else's message that mentions the player lights up. The player's own have no picture, and their name is
+    // only there for screen readers.
     function chatItem(entry) {
         const item = document.createElement('li');
         item.className = 'farm-chat-item' + (entry.isYou ? ' is-own' : entry.parts.some((part) => part.isYou) ? ' is-mention' : '');
         item.dataset.message = entry.id;
-        item.dataset.pin = pinOf(entry.name);
+        item.dataset.colour = colourOf(entry.name);
+        if (!entry.isYou) item.append(chatPicture(entry));
 
         const head = document.createElement('div');
         head.className = 'farm-chat-head';
         const name = document.createElement('span');
-        name.className = 'farm-chat-name';
-        name.textContent = entry.name + (entry.isYou ? ' (you)' : '');
+        name.className = entry.isYou ? 'games-visually-hidden' : 'farm-chat-name';
+        name.textContent = entry.isYou ? 'You' : entry.name;
         const at = new Date(entry.time);
         const time = document.createElement('time');
         time.className = 'farm-chat-time';
         time.dateTime = entry.time;
         time.textContent = (at.toDateString() === new Date().toDateString() ? timeFormat : dayFormat).format(at);
         head.append(name, time);
-        if (entry.canDelete) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'farm-chat-delete';
-            button.textContent = 'Delete';
-            button.setAttribute('aria-label', `Delete the message from ${entry.isYou ? 'you' : entry.name}`);
-            button.addEventListener('click', () => remove(entry));
-            head.append(button);
-        }
 
         const words = document.createElement('p');
         words.className = 'farm-chat-text';
@@ -209,7 +220,32 @@
         }));
 
         item.append(head, words);
+        if (entry.canDelete) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'farm-chat-delete';
+            button.textContent = 'Delete';
+            button.setAttribute('aria-label', `Delete the message from ${entry.isYou ? 'you' : entry.name}`);
+            button.addEventListener('click', () => remove(entry));
+            item.append(button);
+        }
         return item;
+    }
+
+    /** The profile picture of whoever wrote it, or their first letter. The picture waits its turn (pictureQueue.js). */
+    function chatPicture(entry) {
+        const picture = document.createElement('span');
+        picture.className = 'casino-avatar';
+        picture.setAttribute('aria-hidden', 'true');
+        if (entry.avatar === null) {
+            picture.textContent = [...entry.name][0].toUpperCase();
+        } else {
+            const img = document.createElement('img');
+            img.alt = '';
+            img.dataset.queuedPicture = entry.avatar;
+            picture.append(img);
+        }
+        return picture;
     }
 
     async function remove(entry) {

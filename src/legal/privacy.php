@@ -454,7 +454,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Din klasses gruppechat</strong> (alle, der startede på HTX samme år på samme studieretning) kan se, at du er medlem, og de beskeder, du sender dér. Du tilføjes automatisk ved oprettelse og klasseskift og fjernes fra din tidligere klasses chat. Chatten har ingen gruppeadmins, så kun side-admins kan fjerne medlemmer eller slette beskeder.</li>
                             <li><strong>Deltagere i en chat</strong> kan se chattens beskeder og reaktioner og åbne dens vedhæftede filer, bortset fra indhold fra spøgelsesudelukkede konti. Gruppeejere og -admins kan slette beskeder og fjerne medlemmer. Fjerner de en side-admin, kan side-adminen fortryde det via sin notifikation, hvorefter beskeden om det i chatten slettes.</li>
                             <li><strong>Medspillere</strong> kan se dine træk og spillets chat.</li>
-                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, i op til 30 dage, og se dit navn på listen over spillere, der kan nævnes med @.</li>
+                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, med dit navn og profilbillede, i op til 30 dage, og se dit navn på listen over spillere, der kan nævnes med @.</li>
                             <li>
                                 <strong>Side-admins</strong> kan i adminpanelet se alle oplysninger om en konto, herunder beskeder i
                                 alle chats (også slettede beskeder i 3 dage), IP-adresser, logins, bandlyste billeder, feedback, nedbrudsrapporter,

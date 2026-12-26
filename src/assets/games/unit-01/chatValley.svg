@@ -1,0 +1,12 @@
+<!-- What's behind the messages in the Chat popup in Growth out of hand (.farm-chat-window in farmChat.css): the valley in the evening, with light in
+     the windows of the other farms. It's stretched to the popup's width -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="230" viewBox="0 0 1000 230" preserveAspectRatio="none">
+<path d="M0 84Q170 22 340 70T660 50T1000 78V230H0Z" fill="#26406a"/>
+<g fill="#1a2c4e"><path d="M214 50V36L226 27L238 36V50ZM238 50V41H254V50ZM742 53V39L755 29L768 39V53ZM724 53V44H742V53ZM733 44V30Q738 25 742 30V44Z"/></g>
+<path d="M222 38H230V44H222ZM751 41H759V47H751Z" fill="#ffd97a"/>
+<path d="M0 132Q200 76 420 122T800 106T1000 128V230H0Z" fill="#1d3358"/>
+<g fill="#13233f"><path d="M96 113V94L113 81L130 94V113ZM130 113V100H156V113ZM560 124V104L577 91L594 104V124ZM534 124V111H560V124ZM884 112V96L899 85L914 96V112Z"/>
+<ellipse cx="172" cy="100" rx="11" ry="14"/><ellipse cx="514" cy="114" rx="12" ry="15"/><ellipse cx="614" cy="112" rx="13" ry="17"/><ellipse cx="866" cy="102" rx="10" ry="13"/></g>
+<path d="M103 97H110V105H103ZM116 97H123V105H116ZM567 107H574V115H567ZM580 107H587V115H580ZM895 98H903V106H895Z" fill="#ffd97a"/>
+<path d="M0 176Q260 136 520 170T1000 160V230H0Z" fill="#162746"/>
+</svg>

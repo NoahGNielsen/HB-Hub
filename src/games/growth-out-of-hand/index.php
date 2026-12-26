@@ -1106,10 +1106,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The chat with everyone who plays (farmChat.js). A notice board: a shingled roof instead of the awning, on two posts, the messages
-             as notes pinned to the cork, and a shelf to write the next one at. The look is in farmChat.css. Trade doesn't do anything yet -->
-        <dialog class="farm-window farm-notices" data-farm-popup="chat" aria-labelledby="farm-chat-title">
-            <div class="farm-notice-roof" aria-hidden="true"></div>
+        <!-- The chat with everyone who plays (farmChat.js): an evening in the valley, with a string of lights instead of the awning, and the
+             messages as speech bubbles. The look is in farmChat.css. Trade doesn't do anything yet -->
+        <dialog class="farm-window farm-chat-window" data-farm-popup="chat" aria-labelledby="farm-chat-title">
+            <div class="farm-chat-lights" aria-hidden="true"></div>
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-chat-title">Chat</h2>
@@ -1117,7 +1117,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
-                <div class="farm-cork">
+                <div class="farm-chat-room">
                     <ol class="farm-window-scroll farm-chat" aria-label="Messages" aria-live="polite" tabindex="0" data-farm-chat-list></ol>
                     <p class="farm-chat-empty" data-farm-chat-empty hidden>Nothing written yet. Say hi!</p>
                 </div>
@@ -1179,6 +1179,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <script src="/assets/games/unit-01/farmScene.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmScene.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farm.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.js') ?>" defer></script>
     <script src="/assets/js/mentions.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/mentions.js') ?>" defer></script>
+    <script src="/assets/js/pictureQueue.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/pictureQueue.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmChat.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmChat.js') ?>" defer></script>
 </body>
 </html>

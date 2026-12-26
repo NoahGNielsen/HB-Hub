@@ -1,0 +1,10 @@
+<!-- The string of lights over the Chat popup in Growth out of hand (.farm-chat-lights in farmChat.css): one length of it, between two of the
+     points it hangs from. It's repeated from side to side -->
+<svg xmlns="http://www.w3.org/2000/svg" width="254" height="72" viewBox="0 0 254 72">
+<defs>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffd97a" stop-opacity=".55"/><stop offset=".45" stop-color="#ffd97a" stop-opacity=".16"/><stop offset="1" stop-color="#ffd97a" stop-opacity="0"/></radialGradient>
+<g id="bulb"><circle cy="11" r="24" fill="url(#glow)"/><path d="M-3.500 -1H3.500V5H-3.500Z" fill="#0c1428"/><path d="M-3.500 5H3.500C4 8 6.500 9 6.500 13A6.500 6.500 0 0 1-6.500 13C-6.500 9-4 8-3.500 5Z" fill="#ffd97a"/><circle cx="-1.500" cy="12" r="2.500" fill="#fff6d8"/></g>
+</defs>
+<path d="M0 6Q127 58 254 6" fill="none" stroke="#5d6f9e" stroke-width="2"/>
+<use href="#bulb" x="25.400" y="15.400"/><use href="#bulb" x="76.200" y="27.800"/><use href="#bulb" x="127" y="32"/><use href="#bulb" x="177.800" y="27.800"/><use href="#bulb" x="228.600" y="15.400"/>
+</svg>

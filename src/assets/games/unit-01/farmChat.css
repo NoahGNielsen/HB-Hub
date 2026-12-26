@@ -1,226 +1,266 @@
-/* Growth out of hand's chat, in its popup (farmChat.js fills it in). The popup has the look of the game's other windows (.farm-window
-   in farm.css), and this is what makes it the notice board. Loaded after farm.css and mentions.css, whose @Name and list of names
-   have their own colours here.
+/* Growth out of hand's chat, in its popup (farmChat.js fills it in). The popup has the size and the parts of the game's other windows
+   (.farm-window in farm.css), and this is its own look. Loaded after farm.css and mentions.css, whose @Name and list of names have
+   their own colours here.
 
-   The notice board: a roof of green shingles on two posts, planks behind it, and the messages as paper notes pinned to the cork,
-   the newest last. The player's own are to the right on yellow paper, everyone's pins have their own colour, and an @Name is
-   marked with a highlighter. The next note is written at the shelf under it */
-.farm-notices {
-  --farm-roof: var(--farm-awning-height, 84px);
-  --farm-ink: #2e1b0e; /* the text on paper */
-  --farm-paper: #fffaf0;
-  --farm-marker: #ffe14d; /* the highlighter */
-  --text: #fff4e0;
-  --secondary: #6d4629;
-  min-height: var(--farm-window-most); /* so the shelf stays where it is, however many notes there are */
+   An evening in the valley: a dark blue sky under a string of lights between two posts, and light in the windows of the other farms. The
+   messages are speech bubbles, the newest last. The player's own are to the right and as yellow as the lights, everyone else has
+   their picture and a name in their own colour, and what someone writes in one go is kept together under it */
+.farm-chat-window {
+  --farm-lights: var(--farm-awning-height, 72px);
+  --farm-ink: #17213d; /* the text in the bubbles */
+  --farm-bubble: #eef2fb;
+  --farm-lamp: #ffd97a;
+  --text: #f2f5ff;
+  --farm-dim: #b6c3e3; /* the quiet text on the sky */
+  min-height: var(--farm-window-most); /* so the message box stays where it is, however many messages there are */
 }
 
-/* The posts, with a foot of stone on each */
-.farm-notices::before,
-.farm-notices::after {
+/* The posts */
+.farm-chat-window::before,
+.farm-chat-window::after {
   content: "";
-  width: var(--farm-awning-out);
+  width: 10px;
   position: absolute;
-  top: var(--farm-roof);
+  top: 0;
   bottom: 0;
-  background:
-    linear-gradient(transparent calc(100% - 14px), #8b96a6 0),
-    linear-gradient(90deg, #a5754b, #8a5a34 45%, #5f3c20);
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(90deg, #6f5a55, #4b3b3d 60%, #352a30);
 }
 
-.farm-notices::before {
+.farm-chat-window::before {
   right: 100%;
 }
 
-.farm-notices::after {
+.farm-chat-window::after {
   left: 100%;
 }
 
-.farm-notice-roof {
-  height: var(--farm-roof);
-  margin: 0 calc(-1 * var(--farm-awning-out));
+/* It hangs in front of the sky */
+.farm-chat-lights {
+  height: var(--farm-lights);
+  margin-bottom: calc(-1 * var(--farm-lights));
   position: relative;
   z-index: 1;
   flex: none;
-  background: url("/assets/games/unit-01/noticeRoof.svg") 0 0 / 100% 100%;
+  background: url("/assets/games/unit-01/chatLights.svg") 0 0 / auto 100% round no-repeat;
+  pointer-events: none;
 }
 
-/* The planks, with the roof's shade on the top one */
-.farm-notices .farm-window-body {
+.farm-chat-window .farm-window-body {
+  padding-top: calc(var(--farm-lights) - 14px);
   border-radius: 0;
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.35), transparent 14px),
-    linear-gradient(#54341d 2px, transparent 0) 0 0 / 100% 34px,
-    var(--secondary);
+  background: linear-gradient(#121b36, #2f4a7a 85%);
 }
 
-.farm-notices .farm-window-head {
-  padding-top: 14px;
+.farm-chat-window .farm-window-head {
+  padding-bottom: 4px;
 }
 
-/* The cork, in a frame */
-.farm-cork {
+.farm-chat-room {
   min-height: 0;
-  margin: 0 24px 16px;
-  position: relative;
   display: flex;
   flex: 1;
-  border: 7px solid #a5754b;
-  border-radius: 4px;
-  background:
-    radial-gradient(circle at 7px 9px, rgba(110, 66, 28, 0.16) 1.5px, transparent 2px) 0 0 / 31px 27px,
-    radial-gradient(circle at 19px 5px, rgba(255, 232, 190, 0.2) 1.5px, transparent 2px) 0 0 / 43px 37px,
-    radial-gradient(circle at 11px 23px, rgba(110, 66, 28, 0.12) 2px, transparent 2.5px) 0 0 / 53px 47px,
-    #c9985f;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
-}
-
-.farm-cork::after { /* the frame's shade on the cork, over the notes that scroll under it */
-  content: "";
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 5px 6px -2px rgba(46, 27, 14, 0.45);
-  pointer-events: none;
+  background: url("/assets/games/unit-01/chatValley.svg") 50% 100% / 100% 230px no-repeat;
 }
 
 .farm-chat {
   margin: 0;
-  padding: 20px 20px 16px;
+  padding-top: 20px;
+  padding-bottom: 20px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
   border-top: none;
-  color: var(--farm-ink);
   list-style: none;
-  scrollbar-color: rgba(46, 27, 14, 0.55) transparent;
+  mask: linear-gradient(transparent, #000 20px); /* what scrolls up fades into the sky */
 }
 
-.farm-chat:empty {
-  display: none;
-}
-
-/* A note. The room at the top is the pin's */
-.farm-chat-item,
-.farm-chat-empty {
-  --pin: #d8412f;
-  max-width: min(78%, 62ch);
-  padding: 14px 16px 10px;
-  position: relative;
-  box-sizing: border-box;
-  flex: none;
-  border-radius: 2px;
-  background: var(--farm-paper);
-  box-shadow: 0 2px 4px rgba(46, 27, 14, 0.4);
-  color: var(--farm-ink);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.farm-chat-item {
-  min-width: 200px;
-}
-
-.farm-chat-item[data-pin="1"] { --pin: #2f7fb0; }
-.farm-chat-item[data-pin="2"] { --pin: #4c8a34; }
-.farm-chat-item[data-pin="3"] { --pin: #7d56b8; }
-.farm-chat-item[data-pin="4"] { --pin: #d97a12; }
-.farm-chat-item[data-pin="5"] { --pin: #c2417f; }
-
-.farm-chat-item::before,
-.farm-chat-empty::before {
+.farm-chat::before { /* a few messages are at the bottom, by the message box */
   content: "";
-  width: 14px;
-  height: 14px;
-  position: absolute;
-  top: -6px;
-  left: calc(50% - 7px);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.75) 2px, transparent 3px), var(--pin);
-  box-shadow: 1px 3px 2px rgba(46, 27, 14, 0.45);
+  margin-top: auto;
 }
 
-.farm-chat-item.is-own {
-  align-self: flex-end;
-  background: #fdeeb0;
+/* A message: the picture, then who and when over the bubble, and Delete beside it */
+.farm-chat-item {
+  --who: #ffb3a1;
+  margin-top: 16px;
+  display: grid;
+  flex: none;
+  grid-template-columns: 36px fit-content(min(62ch, 72%)) auto;
+  align-items: center;
+  justify-content: start;
+  gap: 4px 10px;
 }
 
-/* Someone else's note that @mentions the player */
-.farm-chat-item.is-mention {
-  background: #ffe3c2;
-  box-shadow: 0 0 0 3px var(--accent), 0 4px 8px 2px rgba(46, 27, 14, 0.4);
+.farm-chat-item[data-colour="1"] { --who: #8fd0ff; }
+.farm-chat-item[data-colour="2"] { --who: #a9e08f; }
+.farm-chat-item[data-colour="3"] { --who: #cdb5ff; }
+.farm-chat-item[data-colour="4"] { --who: #ffc76e; }
+.farm-chat-item[data-colour="5"] { --who: #ffa9d3; }
+
+.farm-chat .casino-avatar {
+  width: 36px;
+  height: 36px;
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: start;
+  background: var(--who);
+  color: var(--farm-ink);
+  font-size: 1rem;
+  font-weight: 800;
 }
 
 .farm-chat-head {
   display: flex;
+  grid-area: 1 / 2 / 2 / 4;
   align-items: baseline;
-  gap: 10px;
-  font-size: 0.8rem;
+  gap: 8px;
 }
 
 .farm-chat-name {
-  font-size: 0.95rem;
+  color: var(--who);
   font-weight: 800;
+  overflow-wrap: anywhere;
 }
 
 .farm-chat-time {
-  margin-left: auto;
   flex: none;
-  color: #6b5240;
+  color: var(--farm-dim);
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
-}
-
-.farm-chat-delete {
-  flex: none;
-  padding: 2px 4px;
-  border: none;
-  border-radius: 4px;
-  background: none;
-  color: #6b5240;
-  font: inherit;
-  text-decoration: underline;
-  cursor: var(--farm-point);
-}
-
-.farm-chat-delete:is(:hover, :focus-visible) {
-  color: var(--farm-ink);
 }
 
 .farm-chat .farm-chat-text { /* over .farm-window-scroll's own paragraphs */
   max-width: none;
-  margin: 2px 0 0;
+  margin: 0;
+  padding: 8px 14px;
+  grid-area: 2 / 2;
+  border-radius: 4px 16px 16px;
+  background: var(--farm-bubble);
+  color: var(--farm-ink);
+  font-weight: 500;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
-/* An @Name: a stroke of the highlighter, and the player's own is orange */
+/* The next one from the same person: only the bubble. Who and when is still there for screen readers */
+.farm-chat-item.is-more {
+  margin-top: 4px;
+  row-gap: 0;
+}
+
+.farm-chat-item.is-more .casino-avatar {
+  display: none;
+}
+
+.farm-chat-item.is-more .farm-chat-head {
+  width: 1px;
+  height: 1px;
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.farm-chat-item.is-more .farm-chat-text {
+  border-radius: 16px;
+}
+
+.farm-chat-item.is-own {
+  grid-template-columns: auto fit-content(min(62ch, 72%));
+  justify-content: end;
+}
+
+.farm-chat-item.is-own .farm-chat-head {
+  grid-area: 1 / 1 / 2 / 3;
+  justify-content: flex-end;
+}
+
+.farm-chat-item.is-own .farm-chat-text {
+  border-radius: 16px 4px 16px 16px;
+  background: var(--farm-lamp);
+}
+
+.farm-chat-item.is-own.is-more .farm-chat-text {
+  border-radius: 16px;
+}
+
+/* Someone else's message that @mentions the player */
+.farm-chat-item.is-mention .farm-chat-text {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.farm-chat-item.is-mention.is-more {
+  margin-top: 8px;
+}
+
+/* Delete comes up when the mouse is on the message, or it's tabbed to */
+.farm-chat-delete {
+  padding: 6px 8px;
+  grid-area: 2 / 3;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--farm-dim);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0;
+  cursor: var(--farm-point);
+}
+
+.farm-chat-item.is-own .farm-chat-delete {
+  grid-area: 2 / 1;
+}
+
+.farm-chat-item:hover .farm-chat-delete,
+.farm-chat-delete:focus-visible {
+  opacity: 1;
+}
+
+.farm-chat-delete:hover {
+  background: rgba(18, 27, 54, 0.7);
+  color: var(--text);
+}
+
+@media (hover: none) {
+  .farm-chat-delete {
+    opacity: 1;
+  }
+}
+
+/* An @Name, and the player's own is orange */
 .farm-chat .chat-mention {
-  padding: 1px 4px;
-  border-radius: 6px 3px 7px 2px;
-  background: var(--farm-marker);
-  color: var(--farm-ink);
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #cbdcff;
+  color: #1c3f91;
   font-weight: 800;
   box-decoration-break: clone;
 }
 
-.farm-chat .chat-mention.is-you {
-  background: #ffa14f;
+.farm-chat .is-own .chat-mention {
+  background: #ffefc0;
+  color: #6b4000;
 }
 
-/* The only note on an empty board */
+.farm-chat .chat-mention.is-you {
+  background: #ff9a56;
+  color: var(--farm-ink);
+}
+
 .farm-chat-empty {
   margin: auto;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
-/* The shelf */
-.farm-notices .farm-window-foot {
+/* The message box */
+.farm-chat-window .farm-window-foot {
   gap: 8px;
-  border-top: 6px solid #a5754b;
-  background: linear-gradient(rgba(0, 0, 0, 0.3), transparent 12px), #4a2e1a;
+  border-top: none;
+  background: #0f1a33;
 }
 
 .farm-chat-message {
-  color: #ffc9b8;
+  color: #ffc0ae;
 }
 
 .farm-chat-message:empty {
@@ -236,23 +276,22 @@
   min-width: 0;
   min-height: 44px;
   flex: 1;
-  border-radius: 4px;
-  background: var(--farm-paper);
+  background: var(--farm-bubble);
   color: var(--farm-ink);
 }
 
 .farm-chat-form .casino-input::placeholder {
-  color: #7a614d;
+  color: #55628a;
   opacity: 1;
 }
 
 .farm-chat-form .casino-btn {
   min-height: 44px;
-  border-radius: 8px;
   cursor: var(--farm-point);
 }
 
 .farm-chat-about {
+  color: var(--farm-dim);
   font-size: 0.8rem;
   font-weight: 500;
 }
@@ -265,8 +304,8 @@
 
 .farm-trade .casino-btn,
 .farm-trade .casino-btn:hover {
-  background: #77695d;
-  color: #cfc4b8;
+  background: #27355a;
+  color: #98a6cb;
   cursor: not-allowed;
 }
 
@@ -276,9 +315,9 @@
   right: 0;
   bottom: calc(100% + 10px);
   z-index: 1;
-  border-radius: 4px;
-  background: var(--farm-paper);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+  background: var(--farm-bubble);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
   color: var(--farm-ink);
   font-size: 0.85rem;
   white-space: nowrap;
@@ -291,7 +330,7 @@
   top: 100%;
   right: 30px;
   border: 7px solid transparent;
-  border-top-color: var(--farm-paper);
+  border-top-color: var(--farm-bubble);
   border-bottom: none;
 }
 
@@ -300,27 +339,24 @@
 }
 
 /* The names that come up while typing an @ (mentions.js) */
-.farm-notices .mentions-list {
-  --background: var(--farm-paper);
+.farm-chat-window .mentions-list {
+  --background: var(--farm-bubble);
   --text: var(--farm-ink);
-  border-radius: 4px;
 }
 
-.farm-notices .mentions-option {
-  border-radius: 4px;
+.farm-chat-window .mentions-option {
   cursor: var(--farm-point);
 }
 
-.farm-notices .mentions-option:is(:hover, [aria-selected="true"]) {
-  background: var(--farm-marker);
+.farm-chat-window .mentions-option:is(:hover, [aria-selected="true"]) {
+  background: #cbdcff;
 }
 
-.farm-window.farm-notices button:focus-visible {
-  outline-color: var(--text);
+.farm-window.farm-chat-window button:focus-visible {
+  outline-color: var(--farm-lamp);
 }
 
-.farm-window.farm-notices .farm-chat-delete:focus-visible,
 .farm-chat:focus-visible {
-  outline: 2px solid var(--farm-ink);
+  outline: 2px solid var(--farm-lamp);
   outline-offset: -2px;
 }

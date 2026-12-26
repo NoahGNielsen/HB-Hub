@@ -17,6 +17,7 @@
 require_once __DIR__ . '/../../database.php';
 require_once __DIR__ . '/../../urlBlacklist.php'; // IP loggers and other links that can't be sent
 require_once __DIR__ . '/../../mentions.php';
+require_once __DIR__ . '/../../userAvatar.php';
 require_once __DIR__ . '/../../userSettings.php';
 
 const HBHUB_FARM_CHAT_MAX = 300; // chatText column
@@ -112,14 +113,15 @@ function hbHubFarmChatVisibleSql(array $user): string
 
 /**
  * The chat as the user sees it: its newest messages, the oldest first, with the text cut up into its @mentions
- * (hbHubMentionParts()) and the time in UTC (ISO 8601), and who can be @mentioned (for mentions.js).
+ * (hbHubMentionParts()), the time in UTC (ISO 8601) and the address of the writer's profile picture (null without one), and who can
+ * be @mentioned (for mentions.js).
  *
- * @return array{messages: list<array{id: int, name: string, parts: list<array>, time: string, isYou: bool, canDelete: bool}>,
+ * @return array{messages: list<array{id: int, name: string, avatar: ?string, parts: list<array>, time: string, isYou: bool, canDelete: bool}>,
  *     mentions: list<array{name: string, userName: string}>}
  */
 function hbHubFarmChat(PDO $db, array $user): array
 {
-    $rows = $db->query('SELECT c.chatMessageId, c.userId, u.userName, c.chatText, c.chatTimestamp
+    $rows = $db->query('SELECT c.chatMessageId, c.userId, u.userName, u.userAvatarAttachmentId, c.chatText, c.chatTimestamp
         FROM `HBHub-FarmChat` c
         JOIN `HBHub-Users` u ON u.userId = c.userId
         WHERE ' . hbHubFarmChatVisibleSql($user) . '
@@ -135,6 +137,7 @@ function hbHubFarmChat(PDO $db, array $user): array
         'messages' => array_reverse(array_map(static fn (array $row): array => [
             'id' => (int) $row['chatMessageId'],
             'name' => $row['userName'],
+            'avatar' => hbHubAvatarUrl((int) $row['userId'], $row['userAvatarAttachmentId'] !== null ? (int) $row['userAvatarAttachmentId'] : null),
             'parts' => hbHubMentionParts($row['chatText'], $lookup),
             'time' => str_replace(' ', 'T', $row['chatTimestamp']) . 'Z',
             'isYou' => (int) $row['userId'] === $userId,
