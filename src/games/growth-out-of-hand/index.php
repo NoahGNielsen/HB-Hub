@@ -1111,16 +1111,16 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 
         <!-- The chat with everyone who plays (farmChat.js, and its look is in farmChat.css). Trade doesn't do anything yet -->
         <dialog class="farm-window farm-chat-window" data-farm-popup="chat" aria-labelledby="farm-chat-title">
-            <div class="farm-window-body">
-                <div class="farm-window-head">
-                    <div class="farm-chat-heading">
-                        <h2 id="farm-chat-title">Chat</h2>
-                        <p class="farm-chat-about">Everyone who plays can read this. Messages are deleted after <?= HBHUB_FARM_CHAT_KEEP_DAYS ?> days.</p>
-                    </div>
-                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                    </button>
+            <div class="farm-window-head">
+                <div class="farm-chat-heading">
+                    <h2 id="farm-chat-title">Chat</h2>
+                    <p class="farm-chat-about">Everyone who plays can read this. Messages are deleted after <?= HBHUB_FARM_CHAT_KEEP_DAYS ?> days.</p>
                 </div>
+                <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <div class="farm-window-body">
                 <ol class="farm-window-scroll farm-chat" aria-label="Messages" aria-live="polite" tabindex="0" data-farm-chat-list></ol>
                 <p class="farm-chat-empty" data-farm-chat-empty hidden>No messages yet. Say hi to the other farmers!</p>
                 <div class="farm-window-foot">

@@ -235,9 +235,12 @@
             return mention;
         }));
 
-        item.append(name);
+        const note = document.createElement('div');
+        note.className = 'farm-chat-note';
+        note.append(name, words, time);
+
         if (!entry.isYou) item.append(chatPicture(entry));
-        item.append(words);
+        item.append(note);
         if (entry.canDelete) {
             const button = document.createElement('button');
             button.type = 'button';
@@ -247,7 +250,6 @@
             button.addEventListener('click', () => remove(entry));
             item.append(button);
         }
-        item.append(time);
         return item;
     }
 
