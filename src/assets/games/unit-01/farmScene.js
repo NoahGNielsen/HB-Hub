@@ -964,22 +964,89 @@
         },
     };
 
-    /** What's left of the heart when it has fallen: its dried stump, torn open, with a few dead vines around it. It stands off the patch. */
-    function paintStump(ctx) {
+    /**
+     * The picnic table that's set where the heart's stump would be when it has fallen, around 0, 0: a checked cloth with Ulla's pumpkin pie, two
+     * mugs, Unit 02's notebook and a sprig of Vine Berries in a jar. It stands off the patch, along its edge, with a bench on each side.
+     */
+    function paintPicnic(ctx) {
         const p = pen(ctx);
-        const dry = [COLOURS.dried, COLOURS.driedDark, COLOURS.driedLight];
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        p.blob(0, 5, 74, 27, COLOURS.shadow);
-        for (const [x, y, up] of [[-68, -8, 22], [66, -10, 24], [-34, -22, 18], [38, -23, 18]]) limb(p, 9, [x, y], [x * 0.5, y - up], [0, -14], dry);
-        for (const [low, by, high] of [[-20, 30, -16], [20, -32, 17], [0, 20, 1]]) limb(p, 19, [low, 4], [by, -20], [high, -40], dry);
-        p.shape(COLOURS.driedDark, [-31, -34], [-36, -62], [-24, -49], [-15, -72], [-4, -50], [8, -66], [15, -48], [29, -64], [32, -34], [18, -24], [-18, -24]); // the torn rim, and the hollow in it
-        p.shape(COLOURS.dried, [-29, -31], [-33, -52], [-23, -42], [-13, -60], [-3, -42], [8, -56], [15, -40], [27, -54], [29, -32], [17, -21], [-17, -21]);
-        p.blob(0, -34, 19, 7, COLOURS.driedDark);
-        for (const [x, y, up] of [[-52, 16, 24], [50, 17, 26], [-8, 23, 20]]) limb(p, 10, [x, y], [x * 0.55, y - up], [x * 0.1, -16], dry);
-        tendril(p, [-26, -6], [-22, -16], 6, -1, COLOURS.driedLight, 2.4);
-        tendril(p, [28, -4], [20, -10], 5, 1, COLOURS.driedLight, 2.4);
-        for (const [x, y, turn] of [[-36, 4, -0.8], [36, 4, 0.8]]) p.leaf(x, y, 12, 2.6, turn, COLOURS.label);
+        const at = (along, out, up = 0) => [(along - out) * TILE_W / 2, (along + out) * TILE_H / 2 - up]; // in tiles from the middle, and pixels up
+        const flat = (colour, [from, to], [back, front], up) => p.shape(colour, at(from, back, up), at(to, back, up), at(to, front, up), at(from, front, up));
+        const post = (along, out, high) => {
+            const [x, y] = at(along, out);
+            p.box(COLOURS.woodDark, x - 2.6, y - high, 5.2, high + 1.5, 1.5);
+            p.box(COLOURS.wood, x - 2.6, y - high, 2.6, high + 1.5, 1.5);
+        };
+        /** A top of planks that high up, with the two sides of it that can be seen. */
+        const planks = (long, [back, front], up, thick, count) => {
+            p.shape(COLOURS.wood, at(-long, front, up), at(long, front, up), at(long, front, up - thick), at(-long, front, up - thick));
+            p.shape(COLOURS.woodDark, at(long, back, up), at(long, front, up), at(long, front, up - thick), at(long, back, up - thick));
+            flat(COLOURS.woodLight, [-long, long], [back, front], up);
+            for (let n = 1; n < count; n++) {
+                const out = back + (front - back) * n / count;
+                p.line(COLOURS.wood, 1.2, at(-long, out, up), at(long, out, up));
+            }
+        };
+        const bench = (out) => {
+            for (const along of [-0.6, 0.6]) post(along, out, 13);
+            planks(0.8, [out - 0.11, out + 0.11], 15, 3.5, 2);
+        };
+
+        for (const [long, out, half] of [[0.82, -0.6, 0.15], [0.88, 0.03, 0.36], [0.82, 0.66, 0.15]]) flat(COLOURS.shadow, [-long, long + 0.04], [out - half, out + half], 0);
+        bench(-0.62);
+        for (const out of [-0.24, 0.24]) for (const along of [-0.62, 0.62]) post(along, out, 26);
+        const [high, side] = [30, 0.36]; // the table's height, and half its width
+        planks(0.84, [-side, side], high, 4.5, 4);
+
+        // The cloth, that hangs down over the side that can be seen
+        const [cloth, wide, deep] = [0.56, 10, 6]; // half its length, and how many squares it has each way
+        const checks = (n, m) => ((n + m) % 2 ? COLOURS.barnTrim : COLOURS.barn);
+        for (let n = 0; n < wide; n++) {
+            const [from, to] = [n, n + 1].map((k) => -cloth + 2 * cloth * k / wide);
+            for (let m = 0; m < deep; m++) flat(checks(n, m), [from, to], [m, m + 1].map((k) => -side + 2 * side * k / deep), high + 0.6);
+            for (const m of [0, 1]) p.shape(checks(n, deep + m), at(from, side, high + 0.6 - m * 5), at(to, side, high + 0.6 - m * 5), at(to, side, high - 4.4 - m * 5), at(from, side, high - 4.4 - m * 5));
+        }
+        p.shape(COLOURS.shadow, at(-cloth, side, high + 0.6), at(cloth, side, high + 0.6), at(cloth, side, high - 9.4), at(-cloth, side, high - 9.4));
+
+        // The jar with the berries, furthest back
+        const [jarX, jarY] = at(-0.36, -0.1, high);
+        for (const [x, y] of [[-6, -23], [1, -28], [7, -21]]) p.bend(COLOURS.vine, 1.6, [jarX, jarY - 6], [jarX + x * 0.2, jarY - 16], [jarX + x, jarY + y]);
+        for (const [x, y, turn] of [[-3, -15, -1], [3, -17, 0.9], [0, -20, -0.5]]) p.leaf(jarX + x, jarY + y, 9, 3.2, turn, COLOURS.vineLight);
+        for (const [x, y] of [[-6, -23], [1, -28], [7, -21], [-2, -22], [4, -25]]) {
+            p.blob(jarX + x, jarY + y, 3.3, 3.3, FRUIT.vineBerry[1]);
+            p.blob(jarX + x - 0.5, jarY + y - 0.5, 2.5, 2.5, FRUIT.vineBerry[0]);
+            p.blob(jarX + x - 1.2, jarY + y - 1.3, 0.8, 0.7, COLOURS.shine);
+        }
+        p.box(COLOURS.waterDark, jarX - 5, jarY - 11, 10, 13, 3);
+        p.box(COLOURS.waterLight, jarX - 5, jarY - 11, 6.5, 13, 3);
+        p.blob(jarX, jarY - 11, 5, 1.8, COLOURS.water);
+
+        const [pieX, pieY] = at(0.02, 0.02, high);
+        p.blob(pieX, pieY + 1.5, 16, 8, COLOURS.shadow);
+        p.blob(pieX, pieY - 1, 14.5, 7.4, FRUIT.pie[1]);
+        p.blob(pieX, pieY - 4, 15.5, 7.8, FRUIT.pie[0]);
+        p.blob(pieX, pieY - 4.4, 12, 5.7, FRUIT.pumpkin[1]);
+        p.blob(pieX - 0.6, pieY - 4.8, 11, 5, FRUIT.pumpkin[0]);
+        p.blob(pieX, pieY - 6, 3.6, 2, COLOURS.barnTrim); // a bit of cream
+
+        for (const [along, out] of [[-0.1, 0.25], [0.34, -0.2]]) {
+            const [x, y] = at(along, out, high);
+            p.bend(COLOURS.androidDark, 1.8, [x + 3.5, y - 7], [x + 9, y - 5], [x + 3.5, y - 2]);
+            p.box(COLOURS.androidShade, x - 4, y - 8.5, 8, 10, 2);
+            p.box(COLOURS.android, x - 4, y - 8.5, 5, 10, 2);
+            p.blob(x, y - 8.5, 4, 1.7, COLOURS.woodDark);
+        }
+
+        // The notebook, open, with a pencil on it
+        flat(COLOURS.denimDark, [0.3, 0.6], [0.02, 0.29], high + 1);
+        flat(COLOURS.paper, [0.32, 0.445], [0.04, 0.27], high + 2);
+        flat(COLOURS.paper, [0.455, 0.58], [0.04, 0.27], high + 2);
+        for (const page of [0.34, 0.475]) for (const out of [0.09, 0.15, 0.21]) p.line(COLOURS.androidDark, 0.9, at(page, out, high + 2), at(page + 0.085, out, high + 2));
+        p.line(COLOURS.light, 1.8, at(0.47, 0.26, high + 3), at(0.6, 0.12, high + 3));
+
+        bench(0.62);
     }
 
     /**
@@ -3726,7 +3793,7 @@
             drawSiloPipes(s);
             drawFence(cols, rows);
             drawSides(cols, rows);
-            if (s.vines.won > 0) drawStump(cols, rows);
+            if (s.vines.won > 0) drawPicnic(cols, rows);
             soil.forEach((kind, i) => { if (kind) drawSoil(i, kind); });
         }
 
@@ -4053,7 +4120,7 @@
         // ----- The vines (chapter 9, see "The vines" in farmRules.js). What a vine is on stands still under it, and is drawn as it was
         // then, with the stems and leaves over it. A new one creeps in from the tile it grew from, and when they're cut they dry up one after
         // the other. A root's bulb is open, and glows, when it can be hit, and has its husk folded over it while it can't. The
-        // heart is a big one. When it falls that takes a moment, and then its stump stands in front of the patch for good. In
+        // heart is a big one. When it falls that takes a moment, and then a picnic table stands in front of the patch for good. In
         // drone view a covered tile is dark, with a line along the stems, and a root beats in the crop's colour
 
         let covers = new Map(); // each covered tile => when it was covered, in this frame
@@ -4379,12 +4446,12 @@
             }
         }
 
-        /** Its stump, in front of the patch, from the day it fell. */
-        function drawStump(cols, rows) {
+        /** The picnic table, in front of the patch, from the day the heart fell. */
+        function drawPicnic(cols, rows) {
             const [x, y] = place(cols * 0.42, rows + 1.15);
             ground.save();
             ground.translate(x, y);
-            paintStump(ground);
+            paintPicnic(ground);
             ground.restore();
         }
 
