@@ -15,9 +15,6 @@
     const CHAT_URL = '/games/growth-out-of-hand/chat';
     const POLL_MS = 3000;
     const UNREAD_MAX = 50; // more than this is shown as 50+ (HBHUB_FARM_CHAT_SHOWN in assets/php/games/farm/chat.php)
-    const STATIONS = 8; // the most names on the dial, and how many when it's narrower than STATIONS_WIDTH pixels
-    const STATIONS_NARROW = 5;
-    const STATIONS_WIDTH = 700;
     const TOGETHER_MS = 5 * 60 * 1000; // messages from the same person are kept together when there's less than this between them
     const SEEN_KEY = 'hbHubFarmChatSeen:' + root.dataset.user;
     const find = (name) => root.querySelector(`[data-farm-chat-${name}]`);
@@ -27,9 +24,6 @@
     const form = find('form');
     const text = find('text');
     const unread = find('unread');
-    const dial = find('dial');
-    const stations = find('stations');
-    const needle = find('needle');
 
     let shown = { messages: [], mentions: [] }; // the chat as the server sent it
     let version = ''; // the chat as it's shown, so the server only sends it when it's another one
@@ -174,7 +168,6 @@
         const added = chat.messages.filter((entry) => entry.id > last);
         list.append(...added.map(chatItem));
         arrange();
-        tune();
         if (added.length > 0 && (atBottom || last === 0 || added.at(-1).isYou)) {
             list.scrollTop = list.scrollHeight;
             // The first time, the font comes a moment later, and can make them longer
@@ -213,69 +206,15 @@
         }
     }
 
-    // ----- The dial
-
-    /**
-     * Puts the names on the dial, from A to Z so they stay where they are, and the needle on whoever wrote last. It's those who have
-     * written, the newest first, and then the others who can be mentioned until it's full. Someone who can't be (the player, or
-     * someone who's banned now) is only a name, and the rest are buttons that put an @ in the message.
-     */
-    function tune() {
-        const width = dial.clientWidth;
-        if (width === 0) return; // closed, or no room for it: done when it's there (the ResizeObserver below)
-        const canMention = new Set(shown.mentions.map((person) => person.userName));
-        const wrote = shown.messages.map((entry) => entry.name).reverse();
-        const you = shown.messages.find((entry) => entry.isYou)?.name;
-        const names = [...new Set([...wrote, ...canMention])].slice(0, width < STATIONS_WIDTH ? STATIONS_NARROW : STATIONS)
-            .sort((a, b) => a.localeCompare(b));
-
-        const now = [...stations.children].map((station) => station.dataset.name);
-        if (now.join('\n') !== names.join('\n')) {
-            const focused = stations.contains(document.activeElement) ? document.activeElement.dataset.name : null;
-            stations.replaceChildren(...names.map((name, i) => {
-                const station = document.createElement(canMention.has(name) ? 'button' : 'span');
-                station.className = 'farm-chat-station';
-                station.dataset.name = name;
-                station.style.gridColumn = i + 1; // the rows take turns (farmChat.css), so each has the room of two
-                station.textContent = name === you ? 'You' : name;
-                if (canMention.has(name)) {
-                    station.type = 'button';
-                    station.title = `Mention ${name}`;
-                }
-                return station;
-            }));
-            if (focused !== null) [...stations.children].find((station) => station.dataset.name === focused)?.focus();
-        }
-
-        let at = 0;
-        for (const station of stations.children) {
-            const isOn = station.dataset.name === wrote[0];
-            station.classList.toggle('is-on', isOn);
-            if (isOn) at = station.offsetLeft + station.offsetWidth / 2;
-        }
-        needle.style.setProperty('--at', `${at}px`);
-    }
-
-    new ResizeObserver(tune).observe(dial); // also when the popup is opened
-    document.fonts.addEventListener('loadingdone', tune); // the names get another width
-
-    stations.addEventListener('click', (event) => {
-        const name = event.target.closest('button')?.dataset.name;
-        if (name === undefined) return;
-        const start = text.selectionStart;
-        const words = (start > 0 && !/\s/.test(text.value[start - 1]) ? ' ' : '') + `@${name} `;
-        text.focus();
-        if (text.value.length - (text.selectionEnd - start) + words.length > text.maxLength) return;
-        text.setRangeText(words, start, text.selectionEnd, 'end');
-    });
-
     // ----- A message
 
     // Built with textContent, as it's all typed in by users. The text comes cut up into its @mentions (parts), which get a
     // span each, and someone else's message that mentions the player lights up.
     function chatItem(entry) {
         const item = document.createElement('li');
-        item.className = 'farm-chat-item' + (!entry.isYou && entry.parts.some((part) => part.isYou) ? ' is-mention' : '');
+        item.className = 'farm-chat-item';
+        item.classList.toggle('is-own', entry.isYou);
+        item.classList.toggle('is-mention', !entry.isYou && entry.parts.some((part) => part.isYou));
         item.dataset.message = entry.id;
         const name = document.createElement('span');
         name.className = 'farm-chat-name';
@@ -296,7 +235,9 @@
             return mention;
         }));
 
-        item.append(name, chatPicture(entry), words);
+        item.append(name);
+        if (!entry.isYou) item.append(chatPicture(entry));
+        item.append(words);
         if (entry.canDelete) {
             const button = document.createElement('button');
             button.type = 'button';
