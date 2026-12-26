@@ -2167,10 +2167,10 @@
         const half = size / 2 - inside;
         const upAt = (c) => roofUp(col - last / 2 + c, half);
         const pane = (colour) => (light === 'dark' ? COLOURS.glassDark : colour);
-        /** The sky in a pane: a wide stripe and a thin one, across it from the bottom to the top. at(along, up), both from 0 to 1. */
+        /** The sky in a pane: a wide stripe and a thin one, across it all the way from its bottom to its top. at(along, up), both from 0 to 1. */
         const shine = (at) => {
-            b.shape(COLOURS.glassShine, at(0.16, 0.08), at(0.36, 0.08), at(0.66, 0.92), at(0.46, 0.92));
-            b.shape(COLOURS.glassShine, at(0.46, 0.08), at(0.53, 0.08), at(0.83, 0.92), at(0.76, 0.92));
+            b.shape(COLOURS.glassShine, at(0.14, 0), at(0.32, 0), at(0.66, 1), at(0.48, 1));
+            b.shape(COLOURS.glassShine, at(0.42, 0), at(0.48, 0), at(0.82, 1), at(0.76, 1));
         };
         const bricks = ([fromX, fromY], [toX, toY], colour) => {
             const on = (along, up) => [fromX + (toX - fromX) * along, fromY + (toY - fromY) * along - up];
@@ -2195,17 +2195,18 @@
             const [high, low] = isRight ? [left, right] : [right, left]; // its upper and its lower side
             const on = (along, down) => at(high + (low - high) * down, from + (to - from) * along);
             const hasVent = isRight && isEdge && row > 0 && row < last;
-            b.shape(pane(isRight ? COLOURS.glassTop : COLOURS.glass), on(0, 0), on(1, 0), on(1, 1), on(0, 1));
+            if (!hasVent) b.shape(pane(isRight ? COLOURS.glassTop : COLOURS.glass), on(0, 0), on(1, 0), on(1, 1), on(0, 1));
             if (isRight && !hasVent && (row + col) % 2) shine((along, up) => on(1 - along, 1 - up));
-            b.line(COLOURS.glassBar, 1.4, on(0.5, 0), on(0.5, 1));
+            if (!hasVent) b.line(COLOURS.glassBar, 1.4, on(0.5, 0), on(0.5, 1));
             if (row > 0) paintBeam(b, 2.6, on(0, 0), on(0, 1));
-            if (hasVent) { // held open by a stick: hinged where the roof bends, with its lower edge up in the air
-                const [far, near] = [0.14, 0.86];
-                const flap = (along, down) => at(high + (low - high) * down * 0.78, from + (to - from) * along, 3 + down * 17);
-                b.line(COLOURS.metalDark, 1.6, on(0.5, 0.8), flap(0.5, 1));
-                b.shape(COLOURS.glassTop, flap(far, 0), flap(near, 0), flap(near, 1), flap(far, 1));
+            if (hasVent) { // the whole pane is a window, hinged where the roof bends and open a little: with more, or a smaller one, it no longer looks like a part of the roof
+                const [far, near] = [0.05, 0.95];
+                const flap = (along, down) => at(high + (low - high) * down * 0.97, from + (to - from) * along, 1 + down * 8);
+                for (const along of [0.2, 0.8]) b.line(COLOURS.metalDark, 1.6, on(along, 0.97), flap(along, 1)); // what holds it open
+                b.shape(pane(COLOURS.glassTop), flap(far, 0), flap(near, 0), flap(near, 1), flap(far, 1));
                 shine((along, up) => flap(near - along * (near - far), 1 - up));
-                for (const [one, other] of [[flap(far, 0), flap(far, 1)], [flap(far, 0), flap(near, 0)], [flap(near, 0), flap(near, 1)], [flap(far, 1), flap(near, 1)]]) paintBeam(b, 2.4, one, other);
+                b.line(COLOURS.glassBar, 1.4, flap(0.5, 0), flap(0.5, 1));
+                for (const [one, other] of [[flap(far, 0), flap(far, 1)], [flap(near, 0), flap(near, 1)], [flap(far, 1), flap(near, 1)]]) paintBeam(b, 2.4, one, other);
             }
             if (isEdge) paintBeam(b, 4, on(0, 1), on(1, 1)); // the gutter
             else paintBeam(b, 3, on(0, 1), on(1, 1)); // where it bends
@@ -2253,7 +2254,7 @@
     const HOUSE_PLATE = 58; // how high up the middle of the plate with its number is
 
     /**
-     * Its door in the middle of the front, which is on the left edge of its tile: two leaves in the barn's red with a cross at the bottom and glass at the top.
+     * Its door in the middle of the front, which is on the left edge of its tile: two leaves in the barn's red with a low panel at the bottom and clear glass, as in the walls, over it.
      * Over it is the plate with its number and a lamp: green while it has power, red when there isn't enough.
      */
     function paintDoor(ctx, number, lamp) {
@@ -2262,20 +2263,24 @@
         const at = (c, up) => beside(-0.5 + c, 0.5 - HOUSE.inside, up);
         const box = (colour, [from, to], [low, high]) => b.shape(colour, at(from, low), at(to, low), at(to, high), at(from, high));
         b.shape(COLOURS.concrete, beside(-0.8, 0.5 - HOUSE.inside), beside(-0.2, 0.5 - HOUSE.inside), beside(-0.2, 0.54), beside(-0.8, 0.54)); // the step
-        box(COLOURS.woodDark, [-0.31, 0.32], [0, 45]);
-        box(COLOURS.barnTrim, [-0.3, 0.3], [0, 44]);
-        box(COLOURS.barnLine, [-0.25, 0.25], [0, 41]);
-        for (const [from, to] of [[-0.24, -0.01], [0.01, 0.24]]) {
-            box(COLOURS.barn, [from, to], [0.5, 40]);
-            box(COLOURS.barnTrim, [from + 0.025, to - 0.025], [19, 38]);
-            box(COLOURS.water, [from + 0.05, to - 0.05], [21.5, 35.5]);
-            b.shape(COLOURS.waterLight, at(from + 0.06, 21.5), at(from + 0.12, 21.5), at(to - 0.06, 35.5), at(to - 0.12, 35.5));
-            const trim = [COLOURS.barnTrim, 1.5];
-            b.line(...trim, at(from + 0.03, 3), at(to - 0.03, 16.5));
-            b.line(...trim, at(to - 0.03, 3), at(from + 0.03, 16.5));
-            b.line(...trim, at(from + 0.03, 3), at(to - 0.03, 3), at(to - 0.03, 16.5), at(from + 0.03, 16.5), at(from + 0.03, 3));
+        /** A frame with nothing in it, so what's behind the glass is seen: its outside, and how thick its sides, its bottom and its top are. */
+        const frame = (colour, [from, to], [low, high], side, under, over = under) => {
+            box(colour, [from, from + side], [low, high]);
+            box(colour, [to - side, to], [low, high]);
+            box(colour, [from, to], [low, low + under]);
+            box(colour, [from, to], [high - over, high]);
+        };
+        frame(COLOURS.woodDark, [-0.33, 0.34], [0, 45], 0.06, 0, 4);
+        frame(COLOURS.barnTrim, [-0.32, 0.32], [0, 44], 0.05, 0, 3);
+        for (const [from, to] of [[-0.27, -0.003], [0.003, 0.27]]) {
+            box(COLOURS.glassTop, [from, to], [12, 40]);
+            b.shape(COLOURS.glassShine, at(from + 0.05, 13), at(from + 0.11, 13), at(to - 0.05, 38), at(to - 0.11, 38));
+            frame(COLOURS.barnLine, [from, to], [0.5, 41], 0.042, 13.5, 3.6);
+            frame(COLOURS.barn, [from, to], [0.5, 41], 0.032, 12.5, 2.6);
+            b.line(COLOURS.barnTrim, 1.4, at(from + 0.05, 3.5), at(to - 0.05, 3.5), at(to - 0.05, 10), at(from + 0.05, 10), at(from + 0.05, 3.5));
         }
-        for (const side of [-1, 1]) b.blob(...at(side * 0.03, 18), 1.3, 1.3, COLOURS.golden);
+        b.line(COLOURS.barnLine, 1.2, at(0, 0.5), at(0, 41)); // where they meet
+        for (const side of [-1, 1]) b.blob(...at(side * 0.025, 20), 1.3, 1.3, COLOURS.golden);
         ctx.save();
         ctx.transform(1, TILE_H / TILE_W, 0, 1, ...at(0, HOUSE_PLATE)); // along the wall
         b.box(COLOURS.visor, -15, -9.5, 30, 19, 3.5);
