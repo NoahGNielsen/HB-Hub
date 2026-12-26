@@ -946,9 +946,9 @@ const HBHUB_FARM_STORY = [
     ]],
 
     'gone' => ['chapter' => 9, 'unless' => ['what' => 'sprout', 'count' => 1], 'lines' => [
-        ['worried', 'Unit 01, we have to talk. I count the seeds in the lab every evening. There were 40.'],
-        ['worried', 'Last night the tray was empty, and the window was open. I should have said something when there were 39.'],
-        ['worried', 'Something moved in the grass this morning. Stay close to the edge of the field, and keep your tools ready.'],
+        ['worried', 'Unit 01, we have to talk. Something is missing from the lab, and I should have told you sooner.'],
+        ['sad', 'I kept hoping it would turn up again. This morning something moved in the grass, and it wasn\'t the wind.'],
+        ['worried', 'Stay close to the edge of the field, and keep your tools ready.'],
     ]],
     'notes' => ['chapter' => 9, 'when' => ['what' => 'sprout', 'count' => 1], 'lines' => [
         ['worried', 'You found one of my lab notes. Yes, they\'re mine. I write everything down when I can\'t sleep.'],
@@ -956,9 +956,9 @@ const HBHUB_FARM_STORY = [
         ['worried', 'There are more roots under there. If you find more of my notes, read them. They\'re in the DNA Lab.'],
     ]],
     'floor' => ['chapter' => 9, 'when' => ['what' => 'roots', 'count' => 9], 'lines' => [
-        ['worried', 'It\'s under my bedroom floor now. I\'ve moved the bed. Twice.'],
-        ['worried', 'And somebody has been standing by the fence at night. There are footprints, and they\'re not mine. I don\'t have feet like that.'],
-        ['happy', 'But you\'re winning. I can tell, because I slept for two hours.'],
+        ['worried', 'My house has started making sounds at night. It never used to. I\'ve checked the pipes twice.'],
+        ['worried', 'And I keep feeling that somebody is watching us. Have you noticed anything?'],
+        ['happy', 'But you\'re winning. I can tell, because last night I slept for two whole hours.'],
     ]],
     'fallen' => ['chapter' => 9, 'when' => ['what' => 'heart', 'count' => 1], 'lines' => [
         ['surprised', 'Is it over? Is it really over?'],
@@ -1447,7 +1447,8 @@ const HBHUB_FARM_VINE_STORY = [
 
 // The lab notes: one for each of VINE_WAVES, found under the last root of that wave, and one in the heart's stump (see strike() in farmRules.js). They tell how the
 // player's strain got out, and go from dry to worried. {name} is as in VINE_STORY. The last one is in another handwriting (`by`): Unit 02's, which only the
-// end of the story introduces, so nothing before it may say who it is. They can be read again in the DNA Lab.
+// end of the story introduces, so nothing before it may say who it is. They can be read again in the DNA Lab. What they tell is theirs to tell: Niels's talks in
+// chapter 9 only hint at it (the seeds, the open window, what's under his floor, the footprints), or there's nothing left to find out.
 const HBHUB_FARM_VINE_NOTES = [
     ['title' => 'Lab note: routine check', 'text' => 'Sample: {name}. Growth as expected. Leaves as expected. Seeds counted twice, 40 both times. Stored in tray 3. Nothing to report.'],
     ['title' => 'Lab note: small deviation', 'text' => 'Tray 3 counted again: 39 seeds. Most likely a counting error. The {name} in the test pot has turned away from the lamp and towards the door. Noted.'],
