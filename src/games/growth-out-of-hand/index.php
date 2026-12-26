@@ -8,12 +8,12 @@
 //
 // The farm fills the whole page, and everything else is on top of it (data-farm-hud): the coins and the weather at the
 // top with the goal under them, a button for the Shop, Progress and each place and popup down the sides (one strip that scrolls on small
-// screens), and the tools at the bottom, where the Omni-tool also opens the seeds and the fertiliser, and Build the sprinklers, the greenhouses and the rest of what goes on the farm. data-farm-clear is
+// screens), and the tools at the bottom, where the Omni-tool also opens the seeds and the fertilizer, and Build the sprinklers, the greenhouses and the rest of what goes on the farm. data-farm-clear is
 // the part in the middle with nothing over it, where farm.js puts the farm.
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
-// farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertiliser,
+// farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertilizer,
 // the weather, the goal, Niels' talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
 // Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 //
@@ -75,7 +75,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-menu" role="group" aria-label="Your farm">
                     <button type="button" class="farm-tile" data-farm-open="silo" data-farm-hint="silo" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('silo') ?> Silo <span class="farm-tile-count" data-farm-silo-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-silo-fill></span></span></button>
-                    <!-- The seeds, the fertiliser and what's not put down yet of what goes on the farm, which buying stops at (see "The barn" in farmRules.js) -->
+                    <!-- The seeds, the fertilizer and what's not put down yet of what goes on the farm, which buying stops at (see "The barn" in farmRules.js) -->
                     <button type="button" class="farm-tile" data-farm-open="barn" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('redBarn') ?> Barn <span class="farm-tile-count" data-farm-barn-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-barn-fill></span></span></button>
                     <!-- Once there's a mill, a press or a kitchen (renderGoods() in farm.js). It shows how full the pantry is -->
                     <button type="button" class="farm-tile" data-farm-open="goods" data-farm-hint="goods" data-farm-goods-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('pantry') ?> Goods <span class="farm-tile-count" data-farm-goods-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-goods-fill></span></span></button>
@@ -162,12 +162,12 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <p class="games-visually-hidden" aria-live="polite" data-farm-talk-said></p>
                     <!-- What just happened, what's on the tile, or what to do next, which has Niels' face while he teaches someone new -->
                     <p class="farm-note"><canvas class="farm-note-face" width="64" height="64" aria-hidden="true" data-farm-note-face hidden></canvas><span aria-live="polite" data-farm-note></span></p>
-                    <!-- The seeds and the fertiliser there are, in one row that scrolls. Only there while choosing (openSeeds() in farm.js) -->
+                    <!-- The seeds and the fertilizer there are, in one row that scrolls. Only there while choosing (openSeeds() in farm.js) -->
                     <div class="farm-belt" id="farm-seed-row" data-farm-seed-row hidden>
-                        <h2 class="games-visually-hidden">Seeds and fertiliser</h2>
+                        <h2 class="games-visually-hidden">Seeds and fertilizer</h2>
                         <p class="farm-belt-empty" data-farm-seeds-empty hidden>You have no seeds. Get some in the Shop.</p>
                         <ul class="farm-cards" aria-label="Seeds" data-farm-seeds></ul>
-                        <ul class="farm-cards" aria-label="Fertiliser" data-farm-fertilisers></ul>
+                        <ul class="farm-cards" aria-label="Fertilizer" data-farm-fertilisers></ul>
                     </div>
                     <!-- What's bought and not put down yet, and what's paid for when it's built, in the same kind of row, for the Build tool -->
                     <div class="farm-belt" id="farm-build-row" data-farm-build-row hidden>
@@ -181,14 +181,14 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <h2 class="games-visually-hidden">What to plan</h2>
                     <div class="farm-belt"><ul class="farm-cards" data-farm-plan-brushes></ul></div>
                     <p class="casino-hint farm-plan-hint">
-                        Crops and fertiliser that look faint aren't planned: you put them there yourself last, and the drones do
+                        Crops and fertilizer that look faint aren't planned: you put them there yourself last, and the drones do
                         the same again. <span class="farm-plan-mouse">Drag with the right mouse button to clear.</span>
                     </p>
                 </div>
                 <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
                     <!-- Someone new only has the first one, and gets the others from Niels one at a time (renderTools() in farm.js) -->
                     <!-- It also opens the row to choose what it plants or puts on, and says which that is now (renderHand() in farm.js) -->
-                    <button type="button" class="farm-tool farm-held" aria-pressed="true" aria-expanded="false" aria-controls="farm-seed-row" aria-keyshortcuts="1" title="Till, plant and harvest (1), and choose what to plant or a fertiliser" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> <span>Omni-tool <span class="farm-held-now"><span class="farm-held-name" data-farm-held></span> <span data-farm-held-count></span></span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+                    <button type="button" class="farm-tool farm-held" aria-pressed="true" aria-expanded="false" aria-controls="farm-seed-row" aria-keyshortcuts="1" title="Till, plant and harvest (1), and choose what to plant or a fertilizer" data-farm-tool="hand" data-farm-hint="hand"><?= hbHubFarmIcon('hand') ?> <span>Omni-tool <span class="farm-held-now"><span class="farm-held-name" data-farm-held></span> <span data-farm-held-count></span></span></span> <svg class="farm-held-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="2" title="Water the soil (2, or the right mouse button)" data-farm-tool="can" data-farm-hint="can"><?= hbHubFarmIcon('can') ?> Watering can</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="3" title="Dig up a crop, or take up something you built (3)" data-farm-tool="shovel" data-farm-hint="shovel"><?= hbHubFarmIcon('shovel') ?> Shovel</button>
                     <button type="button" class="farm-tool" aria-pressed="false" aria-keyshortcuts="4" title="Pull weeds (4)" data-farm-tool="weeder" data-farm-hint="weeder"><?= hbHubFarmIcon('weeder') ?> Weeder</button>
@@ -200,7 +200,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <!-- The parts of the drone plan, instead of the tools while planning (see "The drone plan" in farm.js) -->
                 <div class="farm-tools" role="group" aria-label="Drone controller" data-farm-plan-tools hidden>
                     <button type="button" class="farm-tool" aria-pressed="true" data-farm-plan-layer="planCrop"><?= hbHubFarmIcon('seedBag') ?> Crops</button>
-                    <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="planFed"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser</button>
+                    <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="planFed"><?= hbHubFarmIcon('quickGrow') ?> Fertilizer</button>
                     <button type="button" class="farm-tool" aria-pressed="false" data-farm-plan-layer="avoid"><?= hbHubFarmIcon('noWork') ?> No-work zones</button>
                     <button type="button" class="casino-btn casino-btn-primary" data-farm-plan-done>Done</button>
                 </div>
@@ -235,14 +235,14 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-shop-tabs" role="tablist" aria-label="Shop" data-farm-shop-tabs>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-seeds" aria-controls="farm-shop-seeds" aria-selected="true" data-farm-shop-tab="seeds"><?= hbHubFarmIcon('seedBag') ?> Seeds</button>
-                    <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-fertiliser" aria-controls="farm-shop-fertiliser" aria-selected="false" tabindex="-1" data-farm-shop-tab="fertiliser"><?= hbHubFarmIcon('quickGrow') ?> Fertiliser</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-fertiliser" aria-controls="farm-shop-fertiliser" aria-selected="false" tabindex="-1" data-farm-shop-tab="fertiliser"><?= hbHubFarmIcon('quickGrow') ?> Fertilizer</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-farm" aria-controls="farm-shop-farm" aria-selected="false" tabindex="-1" data-farm-shop-tab="farm"><?= hbHubFarmIcon('sprinkler') ?> Farm</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-drones" aria-controls="farm-shop-drones" aria-selected="false" tabindex="-1" data-farm-shop-tab="drones"><?= hbHubFarmIcon('drone') ?> Drones</button>
                 </div>
                 <div class="farm-window-scroll" data-farm-shop-scroll>
                     <section id="farm-shop-seeds" role="tabpanel" aria-labelledby="farm-shop-tab-seeds">
                         <p>Planting uses up one seed for each tile. Wheat seeds are free.</p>
-                        <!-- Once the Auto Trader is unlocked, for the field on each seed and fertiliser (writeKeep() in farm.js) -->
+                        <!-- Once the Auto Trader is unlocked, for the field on each seed and fertilizer (writeKeep() in farm.js) -->
                         <p data-farm-auto-buy hidden>With <strong>Auto buy up to</strong>, your Auto Trader buys what's missing once a minute to have that many, as far as your coins and the room in the barn go. 0 buys none.</p>
                         <ul class="farm-shelf" data-farm-shop-seeds></ul>
                     </section>
@@ -263,7 +263,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <summary>How drones work</summary>
                             <p>
                                 On a tile where you planted a crop by hand, they plant the same crop again with your seeds, and the
-                                fertiliser you put there by hand again with yours. Digging a crop up makes them forget that tile.
+                                fertilizer you put there by hand again with yours. Digging a crop up makes them forget that tile.
                                 With the <strong>Drone controller</strong>, the last of your tools, you draw what goes where yourself,
                                 and where they stay away.
                             </p>
@@ -466,7 +466,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </section>
                     <!-- What each level of a gene costs (HBHUB_FARM_GENES), before a strain can have it -->
                     <section id="farm-lab-research" role="tabpanel" aria-labelledby="farm-lab-tab-research" hidden>
-                        <p>Research a gene before you use it in a strain, one level at a time. It takes coins, crops from your silo and, for most genes, fertiliser from your barn, and the higher the level, the longer it takes. The lab researches one level at a time, also while the game is closed.</p>
+                        <p>Research a gene before you use it in a strain, one level at a time. It takes coins, crops from your silo and, for most genes, fertilizer from your barn, and the higher the level, the longer it takes. The lab researches one level at a time, also while the game is closed.</p>
                         <p tabindex="-1" data-farm-lab-researching></p>
                         <p data-farm-lab-selling hidden>Your Auto Trader is selling crops by itself, also the ones you save up for research. You can turn that off in the Silo.</p>
                         <ul class="farm-flasks" aria-label="Genes to research" data-farm-lab-research></ul>
@@ -631,7 +631,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <ul class="farm-boards" data-farm-barn-seeds-list></ul>
                         </section>
                         <section aria-labelledby="farm-barn-sacks-title" data-farm-barn-sacks>
-                            <h3 class="farm-shelf-name" id="farm-barn-sacks-title">Fertiliser <span data-farm-barn-sacks-count></span></h3>
+                            <h3 class="farm-shelf-name" id="farm-barn-sacks-title">Fertilizer <span data-farm-barn-sacks-count></span></h3>
                             <ul class="farm-boards" data-farm-barn-sacks-list></ul>
                         </section>
                         <section aria-labelledby="farm-barn-things-title" data-farm-barn-things>
@@ -641,7 +641,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </div>
                     <div data-farm-barn-empty>
                         <div class="farm-boards is-bare" aria-hidden="true"></div>
-                        <p class="farm-barn-empty">Empty. The seeds, the fertiliser and what you buy to put on the farm are kept here.</p>
+                        <p class="farm-barn-empty">Empty. The seeds, the fertilizer and what you buy to put on the farm are kept here.</p>
                     </div>
                 </div>
                 <div class="farm-window-foot">

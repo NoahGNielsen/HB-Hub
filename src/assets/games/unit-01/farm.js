@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertiliser, and the popups: Progress, the Shop, the DNA Lab, the Collection Book, the Market (with a graph of each crop's price), Your drones, Contracts, Goods (the mill, the press, the kitchen and the pantry), the Power House (what the greenhouses run on), the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertilizer, and the popups: Progress, the Shop, the DNA Lab, the Collection Book, the Market (with a graph of each crop's price), Your drones, Contracts, Goods (the mill, the press, the kitchen and the pantry), the Power House (what the greenhouses run on), the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -11,7 +11,7 @@
 // On the canvas, a tap uses the chosen tool on the tile. With a mouse it counts when the button goes down, and the right
 // button always waters. On a touch screen it counts when the finger goes up again, since it may turn into a drag (which
 // moves the picture) or a pinch (which zooms). With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
-// planted, fertilised or harvested does the same to every tile on the way. Sprinklers, scarecrows, solar panels, wind turbines and greenhouses are put down with the Build tool, where one of them is chosen first. In drone view the hands can't reach: only golden crops,
+// planted, fertilized or harvested does the same to every tile on the way. Sprinklers, scarecrows, solar panels, wind turbines and greenhouses are put down with the Build tool, where one of them is chosen first. In drone view the hands can't reach: only golden crops,
 // crows, sprinklers and scarecrows work there, and a tap on anything else goes down to it. A tap on a crow shoos it with any tool, from anywhere. With the keyboard, Enter or Space uses the tool on
 // the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on. Space never presses a button on
 // the farm, also not the one that was clicked last: Enter does that.
@@ -75,7 +75,7 @@
     const LIST = new Intl.ListFormat('en-GB'); // "wheat, corn and onion"
     const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }); // "14:30", in this computer's time zone
     const STEADY = 20; // thousandths a price can have moved since the last round and still be called steady
-    const PACKS = [1, 10, 100]; // how many each button for seeds and fertiliser in the Shop buys (the rest there has one button), up to HBHUB_FARM_SEEDS_AT_ONCE in farm.php for the seeds
+    const PACKS = [1, 10, 100]; // how many each button for seeds and fertilizer in the Shop buys (the rest there has one button), up to HBHUB_FARM_SEEDS_AT_ONCE in farm.php for the seeds
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
 
     const SAVE_URL = '/games/growth-out-of-hand/save';
@@ -101,7 +101,7 @@
     let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine, fence, greenhouse or fertiliser
     const isShown = (what) => R.isShown(state, what); // whether someone new has been told about that yet (see "What a new player is shown" in farmRules.js)
     let seed = 'wheat';
-    let fertiliser = null; // the one the fertiliser tool puts on
+    let fertiliser = null; // the one the fertilizer tool puts on
     let mouse = null; // where the mouse is on the canvas, [x, y]
     let isByKeys = false; // the keyboard was used last, so the tile the android stands on has the outline
     let isDirty = true; // something changed that the picture has to show now
@@ -193,10 +193,10 @@
         barnFull: 'There is no room for that in the barn. Plant or use some of what you have, or throw some out, first.', // also when it isn't full, only too full for that many
         cantThrow: 'You don\'t have that many of it in the barn.',
         cantWater: 'Only tilled soil can be watered.',
-        cantFertilise: 'Only tilled soil can be fertilised.',
-        onlyDrones: 'Only a Fertiliser Drone can put that on the farm.',
-        isFed: 'There is fertiliser here already. It works until the harvest.',
-        isRipe: 'This crop is ripe, so fertiliser does nothing for it. Harvest it first.',
+        cantFertilise: 'Only tilled soil can be fertilized.',
+        onlyDrones: 'Only a Fertilizer Drone can put that on the farm.',
+        isFed: 'There is fertilizer here already. It works until the harvest.',
+        isRipe: 'This crop is ripe, so fertilizer does nothing for it. Harvest it first.',
         isSick: 'This tile is sick. Dig it up with the shovel first.',
         isWilted: 'This crop has wilted. Dig it up with the shovel first.',
         isDying: 'Purge Powder is still working here. Wait until it is done.',
@@ -521,7 +521,7 @@
         const modified = dna ? `${huge} Modified: ${genesText(dna.genes)}.${dna.failed === 'stunted' ? ' It failed and is stunted, so it only gives half the harvest.' : ''}` : '';
         const left = residue ? ` There is Purge Powder left in the soil: ${crop === null ? 'the next crop' : 'this crop'} ${slower}.` : '';
         const glass = glassText(tile);
-        const added = (fed ? ` Fertiliser: ${FERTILISERS[fed].name}.` : '') + modified + left + glass;
+        const added = (fed ? ` Fertilizer: ${FERTILISERS[fed].name}.` : '') + modified + left + glass;
         if (crop === null) return tilled ? `Tilled soil, ${isWet ? 'wet' : 'dry'}. Ready to plant.${added}` : `Grass. It can be tilled.${left}`;
         if (R.hasCrow(state, tile, now)) return `${CROPS[crop].name}: a crow is about to eat it! Tap it to shoo it away.`;
         if (R.hasMole(state, tile, now)) return `${CROPS[crop].name}: a mole is digging it up! Tap it to chase it away.`;
@@ -674,7 +674,7 @@
                     tool = 'hand';
                     say(`That was your last ${FERTILISERS[fertiliser].name}. Buy more in the Shop.`);
                 }
-                if (result.sick && isSicknessNew()) say(`That fertiliser was bad! It made ${state.tiles[tile].crop === null ? 'the soil' : `your ${CROPS[state.tiles[tile].crop].name.toLowerCase()}`} sick. Dig it up with the shovel before it spreads.`);
+                if (result.sick && isSicknessNew()) say(`That fertilizer was bad! It made ${state.tiles[tile].crop === null ? 'the soil' : `your ${CROPS[state.tiles[tile].crop].name.toLowerCase()}`} sick. Dig it up with the shovel before it spreads.`);
             }
         } else {
             useHand(tile);
@@ -953,7 +953,7 @@
         if (tool === 'shovel') return isTaken || crop !== null || sick;
         if (CONFIG.wide.includes(tool)) return R.hasRoom(state, wideSpot(tile, tool), tool);
         if (PLACED.includes(tool)) return !isTaken && crop === null && !sick;
-        return dragged(tile) !== null; // the Omni-tool and the fertiliser
+        return dragged(tile) !== null; // the Omni-tool and the fertilizer
     }
 
     /** Space is held with the Steady Grip: uses the tool when the android has stepped on another tile. */
@@ -1072,7 +1072,7 @@
 
     document.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
-        const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's, 6 the Drone controller's and F the fertiliser's
+        const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's, 6 the Drone controller's and F the fertilizer's
         const isF = event.key.toLowerCase() === 'f';
         if (isPlaying && (event.key === '5' || isF)) setPlanning(false); // also when there's none to choose. setTool() does it for the others
         if (isPlaying && isF) setDrafting(false);
@@ -1093,7 +1093,7 @@
         renderBuild();
     }
 
-    // What there's more than one of is only shown while choosing: the seeds and the fertiliser, and what can be built. The
+    // What there's more than one of is only shown while choosing: the seeds and the fertilizer, and what can be built. The
     // The Omni-tool and Build say which is in use, and open the row with all of them over the tools. Choosing one closes it again, and
     // so does anything else that's pressed
 
@@ -1144,7 +1144,7 @@
         if (use.getAttribute('href') !== picture) use.setAttribute('href', picture);
     }
 
-    /** The Omni-tool's button: what it plants now, or the fertiliser when that's what it puts on, and how many there are left. */
+    /** The Omni-tool's button: what it plants now, or the fertilizer when that's what it puts on, and how many there are left. */
     function renderHand() {
         const isFed = tool === 'fertiliser';
         setPicture(handButton, isFed ? fertiliser : 'hand');
@@ -1204,7 +1204,7 @@
         });
     }
 
-    // ----- Lists of buttons: the seeds, the fertiliser, the silo and the Shop. The buttons stay the same ones while the list changes, so
+    // ----- Lists of buttons: the seeds, the fertilizer, the silo and the Shop. The buttons stay the same ones while the list changes, so
     // a click is never lost because the button was swapped under it
 
     // The coins, over the farm and in the popups. They count up or down to what the player has, so a sale or a purchase can be
@@ -1385,7 +1385,7 @@
         });
     }
 
-    // The fertiliser the player has, as cards that choose it like a tool (F on the keyboard goes through them)
+    // The fertilizer the player has, as cards that choose it like a tool (F on the keyboard goes through them)
 
     const handFertilisers = Object.keys(FERTILISERS).filter((id) => id !== CONFIG.purge); // Purge Powder is only for the drones
     const fertilisersLeft = () => handFertilisers.filter((id) => state.fertilisers[id] > 0);
@@ -1412,9 +1412,9 @@
         });
     }
 
-    // ----- The Shop: one popup with a tab for the seeds, the fertiliser, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab). Each
+    // ----- The Shop: one popup with a tab for the seeds, the fertilizer, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab). Each
     // thing on sale stands on a bit of the farm, with a button for each of PACKS under it, or one button when the next one costs
-    // more. With the Auto Trader, the seeds and the fertiliser have a field over the buttons too (addKeep()). What it sells is unlocked under Progress, and the next one to unlock is there too. Only the tab that's
+    // more. With the Auto Trader, the seeds and the fertilizer have a field over the buttons too (addKeep()). What it sells is unlocked under Progress, and the next one to unlock is there too. Only the tab that's
     // open is written, and only while the popup is
 
     /**
@@ -1468,7 +1468,7 @@
         if (id === CONFIG.purge) {
             if (act('c', id, count)) {
                 tipDone('purgePowder');
-                say(`You got ${number(count)} ${FERTILISERS[id].name}. ${canPurge() ? 'Your Fertiliser Drones use it' : 'You need a Fertiliser Drone to use it'} when a tile gets sick.`);
+                say(`You got ${number(count)} ${FERTILISERS[id].name}. ${canPurge() ? 'Your Fertilizer Drones use it' : 'You need a Fertilizer Drone to use it'} when a tile gets sick.`);
             }
         } else if (act('c', id, count)) {
             fertiliser = id; // and it's in the hand, ready to use
@@ -1540,7 +1540,7 @@
         }
     }
 
-    /** What opens that thing in the shop, crop, fertiliser...: "Unlock it under Progress". */
+    /** What opens that thing in the shop, crop, fertilizer...: "Unlock it under Progress". */
     function howToOpen(id) {
         if (CROPS[id]?.stump) return state.chapter < CONFIG.vineChapter ? `Opens in chapter ${CONFIG.vineChapter}, under Progress` : 'It is somewhere in the vines';
         const { needs } = FERTILISERS[id] ?? {}; // the upgrade it comes with, instead of being in the tree itself
@@ -2498,11 +2498,11 @@
         const left = state.fertilisers[CONFIG.purge];
         const { name } = FERTILISERS[CONFIG.purge];
         if (purgesSeen !== null && count > purgesSeen && burns > burnsSeen) {
-            say(`A Fertiliser Drone put ${name} on a root: that's a hit, and the vines around it are gone. The crops there wilt.${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
+            say(`A Fertilizer Drone put ${name} on a root: that's a hit, and the vines around it are gone. The crops there wilt.${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
         } else if (purgesSeen !== null && count > purgesSeen) {
             const healthy = state.sickAt === 0 ? ' Your farm is healthy again.' : '';
             const clearing = state.drones.some(({ kind }) => DRONES[kind].clears) ? 'your Tiller Drone clears it' : 'it has to be dug up, by you or a Tiller Drone';
-            say(`A Fertiliser Drone purged a sick tile. What grows there and around it wilts in ${duration(CONFIG.purgeMs)}, and then ${clearing}. The next crop there grows slower and is low quality.${healthy}${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
+            say(`A Fertilizer Drone purged a sick tile. What grows there and around it wilts in ${duration(CONFIG.purgeMs)}, and then ${clearing}. The next crop there grows slower and is low quality.${healthy}${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
         }
         purgesSeen = count;
         burnsSeen = burns;
@@ -2518,7 +2518,7 @@
                 const { jobs } = DRONES[id];
                 let how = ` ${DRONES[id].text}.`;
                 if (jobs.includes('p')) how = ' On each tile it plants the crop you last planted there again, with your seeds.';
-                else if (jobs.includes('f')) how = ' On each tile it puts the fertiliser you last put there again after the harvest, from yours.';
+                else if (jobs.includes('f')) how = ' On each tile it puts the fertilizer you last put there again after the harvest, from yours.';
                 openTip('plan');
                 toast(`Your first drone is at work!${how} It works until ${duration(CONFIG.droneShiftMs)} after your last move, and charges in the barn after ${number(CONFIG.droneCharge)} jobs.`);
                 openTip('drones');
@@ -2567,7 +2567,7 @@
         return row;
     }
 
-    // ----- The drone plan (see "The drone plan" in farmRules.js): what the drones plant and fertilise on each tile, and where
+    // ----- The drone plan (see "The drone plan" in farmRules.js): what the drones plant and fertilize on each tile, and where
     // they don't work. The Drone controller, the last of the tools, shows once there's a drone. While planning, the picture shows the
     // plan (drawPlan() in farmScene.js), and the tools and seeds make way for the three parts of it (data-farm-plan-layer)
     // and the brushes for the chosen one. A drag on the farm marks the tiles from corner to corner, and letting go plans all
@@ -2617,7 +2617,7 @@
                 if (value.length) say(`${isForAll(value) ? 'All drones' : droneNames(value)} stay away from ${where} now.`);
                 else say(`Every drone can work on ${where} now.`);
             } else if (value === null) {
-                say(`Took the ${layer === 'planCrop' ? 'crop' : 'fertiliser'} off the plan on ${where}.`);
+                say(`Took the ${layer === 'planCrop' ? 'crop' : 'fertilizer'} off the plan on ${where}.`);
             } else if (layer === 'planCrop') {
                 say(`The drones plant ${planName(value)} on ${where} now.${R.hasSeed(state, value) ? '' : ` You have no seeds for it: get some in ${seedShop(value)}.`}`);
             } else {
@@ -2665,8 +2665,8 @@
             if (hasDroneFor('p')) return `Drag over the tiles where the drones should plant ${planName(brush)}.${R.needsGlass(state, brush) ? ' It only grows in a greenhouse.' : ''}`;
             return 'You have no drone that plants yet. A Farm Drone or a Planter Drone does.';
         }
-        if (brush === null) return 'Drag to take fertiliser off the plan. The drones then use what you last put there yourself.';
-        return hasDroneFor('f') ? `Drag over the tiles that should always get ${planName(brush)}.` : 'Only a Fertiliser Drone puts fertiliser down, and you have none yet. You can plan for it already.';
+        if (brush === null) return 'Drag to take fertilizer off the plan. The drones then use what you last put there yourself.';
+        return hasDroneFor('f') ? `Drag over the tiles that should always get ${planName(brush)}.` : 'Only a Fertilizer Drone puts fertilizer down, and you have none yet. You can plan for it already.';
     }
 
     /** Chooses a brush: an id, "all" or "clear". One kind of drone joins the others that are chosen, or leaves them again. */
@@ -2952,7 +2952,7 @@
 
     const UPGRADES = CONFIG.droneUpgrades;
     const SKINS = CONFIG.droneSkins;
-    const JOBS = [['h', 'Harvested'], ['t', 'Tilled'], ['p', 'Planted'], ['x', 'Weeded'], ['f', 'Fertilised'], ['w', 'Watered'], ['k', 'Purged'], ['v', 'Vines cut']]; // in the order they're shown
+    const JOBS = [['h', 'Harvested'], ['t', 'Tilled'], ['p', 'Planted'], ['x', 'Weeded'], ['f', 'Fertilized'], ['w', 'Watered'], ['k', 'Purged'], ['v', 'Vines cut']]; // in the order they're shown
     let chosenDrone = null; // the number of the one that's shown
 
     const droneName = (drone) => `${DRONES[drone.kind].name} #${drone.no}`;
@@ -3189,7 +3189,7 @@
     }
 
     // The Auto Trader ('trader' in the shop, see "The Auto Trader" in farmRules.js): once it's unlocked,
-    // what it sells at is under the crops in the Silo popup, and how many it keeps of each seed and fertiliser is a field on
+    // what it sells at is under the crops in the Silo popup, and how many it keeps of each seed and fertilizer is a field on
     // that one in the Shop, or in the DNA Lab for a strain's seeds. A change is a move ("o" and "k"), sent when the field is
     // left or Enter is pressed. Only written while its popup is open, and a field being typed in is left alone
 
@@ -3228,10 +3228,10 @@
         render();
     }
 
-    /** The name of a seed or a fertiliser, as the barn's rows and the field for how many to keep call it. */
+    /** The name of a seed or a fertilizer, as the barn's rows and the field for how many to keep call it. */
     const keepName = (id) => (isSeed(id) ? `${seedName(id)} seeds` : FERTILISERS[id].name);
 
-    /** Puts the field for how many the Auto Trader keeps of that seed or fertiliser over the buttons of its item in the Shop. */
+    /** Puts the field for how many the Auto Trader keeps of that seed or fertilizer over the buttons of its item in the Shop. */
     function addKeep(item, id) {
         const words = isSeed(id) && !isCrop(id) ? 'Auto make up to' : 'Auto buy up to'; // a strain's seeds are made
         const label = make('label', `${words} `, 'farm-item-keep');
@@ -4465,12 +4465,12 @@
         shownWeather = now.kind;
     }
 
-    // ----- The Barn popup: a shelf for each kind of thing in it, with a crate for each seed and fertiliser, and for the sprinklers and
+    // ----- The Barn popup: a shelf for each kind of thing in it, with a crate for each seed and fertilizer, and for the sprinklers and
     // scarecrows not put down. The chosen crate is at the bottom, with the buttons that throw some of it out (the move "j"). Only written while the popup is open
 
     const THROWS = [1, 10, 'all']; // how many each button throws out
 
-    /** How many of a seed, a fertiliser or something in PLACED there are in the barn. */
+    /** How many of a seed, a fertilizer or something in PLACED there are in the barn. */
     const inBarn = (id) => (PLACED.includes(id) ? R.spare(state, id) : (isSeed(id) ? state.seeds : state.fertilisers)[id] ?? 0);
 
     /** What each shelf can have on it, in the order of the Shop. The names are the ones in data-farm-barn-<shelf>. */
@@ -4480,7 +4480,7 @@
         things: () => PLACED,
     };
 
-    let crate = null; // the chosen one: a seed, a fertiliser or something in PLACED
+    let crate = null; // the chosen one: a seed, a fertilizer or something in PLACED
 
     /** "10 wheat seeds", "10 Quick Grow" or "10 sprinklers", for the message and screen readers. */
     const throwName = (id, count) => (PLACED.includes(id) ? plural(count, placedName(id)) : isSeed(id) ? plural(count, `${seedCalled(id)} seed`) : `${number(count)} ${FERTILISERS[id].name}`);
@@ -4959,7 +4959,7 @@
         if (isPlaying) render();
     }
 
-    /** What the game says about that thing in the tree: a crop, a fertiliser, a drone, something in the shop...: {name, text, icon}. */
+    /** What the game says about that thing in the tree: a crop, a fertilizer, a drone, something in the shop...: {name, text, icon}. */
     function aboutThing(id) {
         const { name, text, icon: picture = id } = TREE[id].name ? TREE[id] : CROPS[id] ?? FERTILISERS[id] ?? DRONES[id] ?? CHARGERS[id] ?? SHOP[id] ?? { ...TREE[id], name: GOODS[id].name }; // a recipe's text is in the tree
         return { name, icon: picture, text: isCrop(id) ? `${ripeAfter(id, CROPS[id].grow).replace('r', 'R')}, sells for about ${plural(CROPS[id].sells, 'coin')}` : text };
@@ -5564,7 +5564,7 @@
                 : ['vineRoot', `A root can't be hit while vines grow right out of it, and it shuts for ${shut(CONFIG.vineShutMs)} after each hit. When it's out, all of its vines let go.`],
             ['fibre', `What you cut leaves fibre, and a thick stem leaves ${CONFIG.fibre[1] + R.vineGene(state, 'fibre')}. Pay for fences with it, press it into rope or sell it in your pantry under Goods.`],
             ['weedDrone', drones ? 'Your Weeder Drones cut vines by themselves, but leave the roots to you.' : 'A Weeder Drone would cut vines for you, but not the roots.'],
-            ...(R.has(state, 'purgeTank') ? [['purge', 'With Purge Powder, your Fertiliser Drones hit the open roots and clear 3×3 tiles, with the crops there. The last hit is yours.']] : []),
+            ...(R.has(state, 'purgeTank') ? [['purge', 'With Purge Powder, your Fertilizer Drones hit the open roots and clear 3×3 tiles, with the crops there. The last hit is yours.']] : []),
             ...(R.isReached(state, SPRAY) ? [[SPRAY, 'Weedkiller from the Kitchen makes a root open again sooner. It is under Build when you have some.']] : []),
             ['vineFence', `A fence around a root holds back the next ${CONFIG.vineFenceHolds - R.vineGene(state, 'fence')} vines it sends out. Crops with ${GENES.weeds.name} hold them back too.${['fence', 'shears'].every((id) => R.isReached(state, id)) ? '' : ' Fences and Shears are under Progress.'}`],
             ['drought', `In a drought the stems are brittle, and one cut takes any of them. Rain makes the vines spread ${CONFIG.vineRain + R.vineGene(state, 'rain')}% faster.`],
@@ -5857,28 +5857,28 @@
     const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it]
         can: ['Tap tilled soil to water it. It stays wet for a minute, and dry crops only grow at half speed.', 'w'],
         shovel: ['Tap a crop to dig it up, also a sick one, or a sprinkler or scarecrow to pick it up again.', 'd'],
-        weeder: ['Tap weeds to pull them. They come up around some crops, more often with fertiliser, drink their water and take half the harvest.', 'x'],
-        fertiliser: ['Tap tilled soil or a growing crop to put the fertiliser on it. One works until the harvest. Now and then one is bad and makes the tile sick.', 'f'],
+        weeder: ['Tap weeds to pull them. They come up around some crops, more often with fertilizer, drink their water and take half the harvest.', 'x'],
+        fertiliser: ['Tap tilled soil or a growing crop to put the fertilizer on it. One works until the harvest. Now and then one is bad and makes the tile sick.', 'f'],
         land: ['Your farm got bigger. Till the new tiles to plant on them.', 't'],
         hoe: ['Better Hoe: tilling a tile now also tills one next to it.', 't'],
         bigCan: ['Big Watering Can: it now also waters the tile on each side.', 'w'],
         gloves: ['Gloves: your combo grows twice as fast now. Harvest quickly one after another.', 'h'],
         arms: ['Long Arms: you reach the tiles two steps away now, so you can work on more of the farm without walking.', 'h'],
         silo: ['Your silo holds more now, so you can wait for better prices.', 'v'],
-        barn: ['Your barn holds more now, so you can keep more seeds, fertiliser and things to build.', 'g'],
-        seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row. It works with fertiliser too.', 'dragPlant'],
+        barn: ['Your barn holds more now, so you can keep more seeds, fertilizer and things to build.', 'g'],
+        seedBag: ['Seed Bag: hold down on tilled soil and drag to plant. Walk along while you do it to plant a whole row. It works with fertilizer too.', 'dragPlant'],
         grip: ['Steady Grip: hold Space and walk. The tool you have chosen is used on every tile you step on.', 'grip'],
         wheelbarrow: ['Wheelbarrow: hold down on a ripe crop and drag to harvest. Walk along while you do it to harvest a whole row.', 'dragHarvest'],
-        purgeTank: ['Purge Tank: buy Purge Powder in the Shop, under Fertiliser. Your Fertiliser Drones put it on a tile as soon as it gets sick, and a Tiller Drone can clear what wilts from it.', 'purgePowder'],
+        purgeTank: ['Purge Tank: buy Purge Powder in the Shop, under Fertilizer. Your Fertilizer Drones put it on a tile as soon as it gets sick, and a Tiller Drone can clear what wilts from it.', 'purgePowder'],
         tiller: ['Hand Tiller: the soil is tilled again by itself, so you can plant right after a harvest.', 'h'],
         boots: ['Jump Boots: you walk 50% faster now. Try a lap around the farm.', 'h'],
         backpack: ['Battery Backpack: a drone with a flat battery can charge at your back now. It finds you by itself, wherever you are.', 'h'],
         paintShop: ['Paint jobs: open Android by the Market to give your android new colours and hats, or to take off what it has on.', 'android', 'android'],
-        lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertiliser, and when it is done, modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
+        lab: ['DNA Lab: open it by the Shop. Research a gene with coins, crops and fertilizer, and when it is done, modify a crop with it, so it grows faster, gives more or stays well.', 'openLab', 'lab'],
         progress: ['Open Progress by the Shop to see what to do in this chapter, and what you can unlock.', 'openProgress', 'progress'],
         book: ['Collection Book: open it by the Shop to see the stickers you have, and how to get the rest. A full row makes a crop sell for more.', 'book', 'book'],
         market: ['Prices move all the time. Open Market to see how, and when it is a good time to sell.', 'market', 'market'],
-        trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertiliser it buys for you is on each of them in the Shop.', 'trader', 'silo'],
+        trader: ['Auto Trader: open the Silo to choose when it sells your crops. How many seeds and fertilizer it buys for you is on each of them in the Shop.', 'trader', 'silo'],
         drones: ['Your first drone is at work. Open Drones by the Market to see how it is doing, upgrade it or give it a new skin.', 'drones', 'drones'],
         plan: ['Drone controller: choose it with your tools to draw what your drones plant where, and where they stay away.', 'plan', 'plan'],
         truck: ['Truck: open Contracts by the Market and take one of the orders there. You get part of the money right away.', 'contracts', 'contracts'],
@@ -5946,7 +5946,7 @@
             const sick = state.tiles.filter((tile) => tile?.sick).length;
             const isPurging = canPurge() && state.fertilisers[CONFIG.purge] > 0;
             const [them, it] = sick === 1 ? ['A tile is', 'it'] : [`${number(sick)} tiles are`, 'them'];
-            const text = `${them} sick, and it spreads! ${isPurging ? `Your Fertiliser Drones purge ${it} when they can, or dig ${it} up yourself` : `Dig ${it} up`} with the shovel.`;
+            const text = `${them} sick, and it spreads! ${isPurging ? `Your Fertilizer Drones purge ${it} when they can, or dig ${it} up yourself` : `Dig ${it} up`} with the shovel.`;
             return { text, tile: closestTile((tile) => tile.sick), press: tool === 'shovel' ? undefined : 'shovel' };
         }
         if (R.siloCount(state) >= R.siloCap(state)) {
@@ -6194,7 +6194,7 @@
         const { h, t, p, x, f, w, k, v } = state.droneDone;
         const drones = state.dronesMade ? [
             ['Harvested by drones', number(h)], ['Tilled by drones', number(t)], ['Planted by drones', number(p)],
-            ['Weeded by drones', number(x)], ['Fertilised by drones', number(f)], ['Watered by drones', number(w)],
+            ['Weeded by drones', number(x)], ['Fertilized by drones', number(f)], ['Watered by drones', number(w)],
             ...(R.has(state, 'purgeTank') ? [['Sick tiles purged by drones', number(k)]] : []),
             ...(v ? [['Vines cut by drones', number(v)]] : []),
         ] : [];
@@ -6598,14 +6598,14 @@
         watchSickness(); // before one that came while they were away
         R.advance(state, now); // the drones' and the Auto Trader's work until now, which the server doesn't do until a move comes
         if (state.harvests === 0 || away < AWAY_MS) return;
-        const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilised'], ['w', 'watered'], ['k', 'used Purge Powder'], ['v', 'cut vines']]
+        const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilized'], ['w', 'watered'], ['k', 'used Purge Powder'], ['v', 'cut vines']]
             .filter(([job]) => state.droneDone[job] > before[job]).map(([job, verb]) => `${verb} ${plural(state.droneDone[job] - before[job], 'time')}`);
         const drones = did.length ? ` Your drones ${LIST.format(did)}.` : '';
         const made = WARES.filter((id) => (state.made[id] ?? 0) > (madeBefore[id] ?? 0)).map((id) => `${number(state.made[id] - (madeBefore[id] ?? 0))} ${wareName(id).toLowerCase()}`);
         const stopped = MACHINES.filter((id) => state.machines[id].waits).map((id) => SHOP[id].name);
         const goods = `${made.length ? ` Your machines made ${LIST.format(made)}.` : ''}${stopped.length ? ` The pantry is full, so the ${LIST.format(stopped)} ${stopped.length === 1 ? 'waits' : 'wait'}.` : ''}`;
         const [sold, soldGoods, got, spent] = ['sold', 'goods', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);
-        const deals = [sold || soldGoods ? `sold ${LIST.format([sold ? plural(sold, 'crop') : '', soldGoods ? `${number(soldGoods)} goods` : ''].filter(Boolean))} for ${plural(got, 'coin')}` : '', spent ? `spent ${plural(spent, 'coin')} on seeds and fertiliser` : ''].filter(Boolean);
+        const deals = [sold || soldGoods ? `sold ${LIST.format([sold ? plural(sold, 'crop') : '', soldGoods ? `${number(soldGoods)} goods` : ''].filter(Boolean))} for ${plural(got, 'coin')}` : '', spent ? `spent ${plural(spent, 'coin')} on seeds and fertilizer` : ''].filter(Boolean);
         const trader = deals.length ? ` Your Auto Trader ${LIST.format(deals)}.` : '';
         const paid = state.owned.reduce((sum, one) => sum + one.got, 0) - paidBefore;
         const farms = paid ? ` Your farms paid you ${plural(paid, 'coin')}.` : '';

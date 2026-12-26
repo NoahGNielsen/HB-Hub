@@ -11,14 +11,14 @@
 //   shown: what a new player has been shown so far of the tools, the pests and the rest that isn't there from the start (see "What a new player is shown"). opened: {id: the playing time it was unlocked at}, for what the
 //   tree has besides upgrades. picked: {crop: how many have been harvested} (see "Progress")
 // - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop or strain: how many are left to plant}.
-//   fertilisers: {fertiliser: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
+//   fertilisers: {fertilizer: how many are left to use}. silo: {crop: how many}. tasty: {crop: how many of those are tasty}.
 //   poor: {crop: how many of them are low quality} (see "Sickness")
-//   The seeds, the fertiliser and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
+//   The seeds, the fertilizer and the sprinklers and scarecrows not put down are kept in the barn (see "The barn")
 // - tiles: one for each number up to the stride squared, null for the ones that aren't part of the patch yet:
 //   {tilled, sprinkler, giantSprinkler, scarecrow, panel, turbine, wetUntil, crop, grown, at, left, fed, replant, refeed, planCrop, planFed, avoid, weeds, weedsAt, sick, dying, residue, dna, spreads, late}. crop is an id or null, left how many
-//   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertiliser on it or null,
+//   times it can still grow back, grown how far it was at the time at (see "Growing"), fed the fertilizer on it or null,
 //   replant the seed (a crop's or a strain's id) the player last planted there, which the drones plant again, or null, refeed the same for the
-//   fertiliser the player last put there, planCrop and planFed the crop and the fertiliser the plan has for it, or null, avoid
+//   fertilizer the player last put there, planCrop and planFed the crop and the fertilizer the plan has for it, or null, avoid
 //   the kinds of drones that don't work there, [] for none (see "The drone plan"), and weeds and weedsAt whether
 //   and when weeds come up around the crop (see "Weeds"), sick whether it's sick and dying until when Purge
 //   Powder is killing what's there, or 0, residue whether there's powder left in the soil for the next crop (see "Sickness"), and dna what the DNA
@@ -286,7 +286,7 @@
         /** Whether vines are on some of the tiles of the giant sprinkler on tile i (see "The vines"). */
         const isTangled = (s, i) => under(s, cornerOf(s, i), 'giantSprinkler').some((n) => s.tiles[n].vine);
 
-        /** What the fertiliser on that tile does of that kind (speed, wet, more...): 0 without one, or when it does something else. */
+        /** What the fertilizer on that tile does of that kind (speed, wet, more...): 0 without one, or when it does something else. */
         const fed = (tile, does) => (tile.fed === null ? 0 : Number(FERTILISERS[tile.fed][does] ?? 0));
 
         const isWet = (s, i, at) => s.tiles[i].wetUntil > at || fed(s.tiles[i], 'wet') > 0 || roofOf(s, i) === LAMPS || sprinkled(s, i);
@@ -315,7 +315,7 @@
         }
 
         // ----- Growing. A crop grows by 1 each ms, by 1 more while it's wet, by GROWTH_EXTRA more during a growth boost, by
-        // sunSpeed more in the sun (see "Weather") and by what a fertiliser for it gives, and is ripe at twice its growing time (so in that time when it's wet). With Purge Powder left in the soil it needs residueSlow thousandths more. A tile only keeps how far it was
+        // sunSpeed more in the sun (see "Weather") and by what a fertilizer for it gives, and is ripe at twice its growing time (so in that time when it's wet). With Purge Powder left in the soil it needs residueSlow thousandths more. A tile only keeps how far it was
         // at one moment, and the rest is worked out from there, so anything that changes the speed settles it first. In a greenhouse
         // with power it's always wet and always in the sun, and in one without the sun does nothing (see "Greenhouses").
 
@@ -368,7 +368,7 @@
         const isDying = (tile, at) => tile.dying > at;
 
         // A level of a gene has to be researched (the move "research") before a strain can have it, one level after the other.
-        // Each costs coins, crops from the silo and, for most genes, a fertiliser from the barn (research in CONFIG.genes).
+        // Each costs coins, crops from the silo and, for most genes, a fertilizer from the barn (research in CONFIG.genes).
         // Then it takes a while (researchMs()), one level in the lab at a time (inResearch()), beside the strain it's making. It's in
         // s.researched from the start, but doesn't count until doneAt. As with a strain, advance() doesn't stop there.
 
@@ -487,9 +487,9 @@
         }
 
         // ----- Weeds. Each crop that starts growing (planted, or growing back after a harvest) rolls a number from 0 to 99,
-        // and weeds come up around it when that's under the chance for its tile: CONFIG.weeds[1] percent with fertiliser on
+        // and weeds come up around it when that's under the chance for its tile: CONFIG.weeds[1] percent with fertilizer on
         // it, CONFIG.weeds[0] without. They come up at weedsAt, weedsAfter thousandths of its growing time after it started,
-        // or right away when fertiliser put on after that makes them due. They drink the water, so the crop grows as if it
+        // or right away when fertilizer put on after that makes them due. They drink the water, so the crop grows as if it
         // was dry (also with a sprinkler, Water Gel or when it needs no water), and the harvest gives weedyHarvest thousandths
         // of what it would have, rounded up or down by luck. The Weeder pulls them (the move "x"), which sets weeds to
         // NO_WEEDS. Only a move or the crop getting sick (then they don't matter any more) changes whether they're due, and
@@ -516,7 +516,7 @@
         const wetGrowthEnd = (s, i) => (weedsDue(s.tiles[i]) ? Math.min(wetEnd(s, i), s.tiles[i].weedsAt) : wetEnd(s, i));
 
         // A crop with `night` (the Moonmelon) sleeps while the sun is up (isDay()), and nothing makes it grow then: not
-        // fertiliser, and not a growth boost, which goes to waste on it by day. At night it grows like any other. So of all the
+        // fertilizer, and not a growth boost, which goes to waste on it by day. At night it grows like any other. So of all the
         // time it's grown for, only the part when the sun was down counts (nightMs()), and ripeAt() goes from one night to the
         // next. The weeds and a strain's failures come after so much time as for other crops, also by day.
 
@@ -595,7 +595,7 @@
             s.sown++;
         }
 
-        // ----- Sickness (the numbers are explained at HBHUB_FARM_SICK_CHANCE in farm.php). Now and then the fertiliser put on a
+        // ----- Sickness (the numbers are explained at HBHUB_FARM_SICK_CHANCE in farm.php). Now and then the fertilizer put on a
         // tile, by the player or a drone, is bad (spoil()), and makes the tile sick. A sick crop stops growing, also a ripe
         // one, and can't be harvested, so a giant pumpkin with a sick tile can't either, and golden crops and crows want
         // nothing to do with it. When there was only soil the soil is sick, and nothing can be planted or put there. Every
@@ -603,7 +603,7 @@
         // (spread()), so bare soil, grass, sprinklers and scarecrows keep it from getting any further that way. But each time there's
         // also a small chance (sickJump, one for the whole field, however much of it is sick) that it jumps to a random tile
         // anywhere on the farm, with a crop or only tilled soil. It never goes away by itself: the shovel (the move "d") takes
-        // it away, with the crop and its fertiliser, and so does a Fertiliser Drone with Purge Powder (purge()), once the
+        // it away, with the crop and its fertilizer, and so does a Fertilizer Drone with Purge Powder (purge()), once the
         // player has bought the Purge Tank and some of the powder. The other drones leave a sick tile alone.
         // The powder ends the sickness at once, but takes purgeMs to kill what grows there: tile.dying is when it's done.
         // Until then nothing can be planted, put or dug up on the tile and it can't get sick. After that the crop has
@@ -614,7 +614,7 @@
         // one, which sells for poorLoss thousandths less. One that's both is an ordinary harvest. The crop takes the powder
         // with it when it's harvested or eaten by a crow (harvested()), also when it grows back, but not when it's dug up.
         // The spreading stands still sickAwayMs after the last move, so a night away doesn't cost the farm, and goes on from
-        // the next one. A drone's bad fertiliser can still make its tile sick meanwhile. A modified crop can also get sick by
+        // the next one. A drone's bad fertilizer can still make its tile sick meanwhile. A modified crop can also get sick by
         // failing, and one with the gene for it gets sick less often, whichever way (see "The DNA Lab").
 
         /** Makes tile i sick. A golden crop on it, or on the giant it's part of, is lost. */
@@ -629,7 +629,7 @@
         /** That chance of getting sick, for what's on that tile: less when its genes resist it. */
         const sickChance = (tile, chance) => Math.floor(chance * (100 - gene(tile, 'health')) / 100);
 
-        /** Fertiliser was just put on tile i: gives back whether it was bad, and made the tile sick. */
+        /** Fertilizer was just put on tile i: gives back whether it was bad, and made the tile sick. */
         function spoil(s, i) {
             const isBad = roll(s.seed, s.sickRolls++, SALT_BAD_FERTILISER, 1000) < sickChance(s.tiles[i], CONFIG.sickChance);
             if (isBad) sicken(s, i);
@@ -670,9 +670,9 @@
 
         /**
          * A drone puts Purge Powder on tile i: everything on it and the 8 tiles around it starts dying, also what's healthy
-         * (see "Sickness"). The fertiliser and the sickness are gone at once, and so is a golden crop on one of them or on a
+         * (see "Sickness"). The fertilizer and the sickness are gone at once, and so is a golden crop on one of them or on a
          * giant that reaches in. What's dying or has wilted there already stays as it is. Soil with nothing on it stays
-         * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilise there again. All of
+         * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilize there again. All of
          * the soil has some of the powder left in it for the next crop. Vines on them are gone first, so what was under them gets
          * it as well, and a root or the heart there takes a hit (see "The vines").
          */
@@ -683,7 +683,7 @@
             if (s.golden && (giantOf(s, s.golden.tile) ?? [s.golden.tile]).some((n) => area.includes(n))) nextGolden(s, s.time);
             for (const n of area) {
                 const tile = s.tiles[n];
-                settle(s, n); // before the fertiliser goes, which changes how fast it grew
+                settle(s, n); // before the fertilizer goes, which changes how fast it grew
                 tile.fed = null;
                 tile.sick = false;
                 if (!isWilted(tile) && !isDying(tile, s.time)) tile.dying = s.time + CONFIG.purgeMs;
@@ -1784,7 +1784,7 @@
         const siloCap = (s) => CONFIG.silo[has(s, 'silo')];
         const siloCount = (s) => sumOf(s.silo);
 
-        // The barn: the seeds, the fertiliser and the sprinklers and scarecrows that aren't put down, together up to barnCap().
+        // The barn: the seeds, the fertilizer and the sprinklers and scarecrows that aren't put down, together up to barnCap().
         // Buying stops at that, in the Shop and the Auto Trader. A sprinkler or scarecrow picked up again always fits,
         // like the silo's last harvest, and a game from before the barn can have more in it than there's room for: then
         // nothing more can be bought until it's used. All of it can be thrown out to make room (the move "j").
@@ -1793,7 +1793,7 @@
         const barnRoom = (s) => Math.max(0, barnCap(s) - barnCount(s));
         const isUnlocked = (s, crop) => isOpen(s, crop) && (!CROPS[crop].stump || s.vines.won > 0); // that one opens when the heart has fallen
         const hasSeed = (s, crop) => (s.seeds[crop] ?? 0) > 0;
-        /** Whether the Shop sells that fertiliser now: it has been unlocked, or the upgrade it needs has been bought. */
+        /** Whether the Shop sells that fertilizer now: it has been unlocked, or the upgrade it needs has been bought. */
         const isOnSale = (s, fertiliser) => isOpen(s, fertiliser) && (!FERTILISERS[fertiliser].needs || has(s, FERTILISERS[fertiliser].needs) > 0);
         const tasty = (s, crop) => s.tasty[crop] ?? 0; // how many of them in the silo are (Flavour Feed)
         const poor = (s, crop) => s.poor[crop] ?? 0; // and how many are low quality (what's left of Purge Powder)
@@ -1951,11 +1951,11 @@
         // game is in chapters, and each has tasks: once they're all done, the player can start the next one (the move
         // "chapter"), which opens more of the tree. What's in the tree is unlocked for coins (the move "unlock"), after what
         // it needs. Some of it is upgrades, which the player then has (s.bought), and the rest is what the Shop sells from
-        // then on (s.opened): seeds, fertiliser, drones, and things to put down on the farm. The tasks are counted from the rest
+        // then on (s.opened): seeds, fertilizer, drones, and things to put down on the farm. The tasks are counted from the rest
         // of the game, so nothing about them is saved. After the last chapter, s.chapter is one more than there are, so
         // a player who has done everything goes on in the next one that's added.
 
-        /** Whether the player can have that thing in the shop, crop, fertiliser, kind of drone...: it has been unlocked, or it isn't in the tree. Not for an upgrade, which isn't opened but bought (has()). The Weeder comes when the player has been told about it. */
+        /** Whether the player can have that thing in the shop, crop, fertilizer, kind of drone...: it has been unlocked, or it isn't in the tree. Not for an upgrade, which isn't opened but bought (has()). The Weeder comes when the player has been told about it. */
         const isOpen = (s, id) => (id === 'weeder' ? isShown(s, 'weeder') : isKey(s.opened, id) || !isKey(CONFIG.tree, id));
 
         /** Whether that part of the tree is an upgrade, with a price for each level in the shop. */
@@ -2175,15 +2175,15 @@
         // ----- The Auto Trader ('trader' in the shop). Right after each round of the market it sells what's in the silo of
         // every crop that pays at least s.sellAt percent of its usual price (null: it sells nothing), with the hot crop and a
         // golden crop's better prices but not tasty or low quality, one at a time, so it stops once its own selling has taken the price
-        // under that. It leaves what the player keeps back of each (s.reserve), and sells the goods in the pantry the same way, at s.sellGoodsAt. Then it buys what's missing of each seed and fertiliser the player wants kept (s.keep: {id: how
+        // under that. It leaves what the player keeps back of each (s.reserve), and sells the goods in the pantry the same way, at s.sellGoodsAt. Then it buys what's missing of each seed and fertilizer the player wants kept (s.keep: {id: how
         // many}), in the order of the Shop, as many as the coins and the room in the barn go to. s.traded counts what it did: {sold: crops, goods, got:
-        // coins for both, spent: coins on seeds and fertiliser}. It changes the silo, the seeds and the fertiliser the drones
+        // coins for both, spent: coins on seeds and fertilizer}. It changes the silo, the seeds and the fertilizer the drones
         // use, so advance() takes the rounds and the drones' turns in the order they happen, and the drones wake when it
         // did something. As it comes with the market's rounds, it stops when the market does, an hour after the last move.
 
         const keeps = (s) => [...CROP_IDS, ...s.strains.map(({ id }) => id), ...Object.keys(FERTILISERS)]; // what it can keep, in the order it buys them
 
-        /** Whether that seed or fertiliser can be bought now, and so kept by the Auto Trader. */
+        /** Whether that seed or fertilizer can be bought now, and so kept by the Auto Trader. */
         const canKeep = (s, id) => (isKey(FERTILISERS, id) ? isOnSale(s, id) : seedOf(s, id) !== null && isMade(s, id));
 
         /** The Auto Trader's turn, at s.time: sell, then buy. */
@@ -2225,7 +2225,7 @@
                 s.traded.spent += price * count;
                 did = true;
             }
-            if (did) s.drones.forEach((drone) => wake(drone, s.time + 1)); // a silo with room, or new seeds or fertiliser, can be work for them
+            if (did) s.drones.forEach((drone) => wake(drone, s.time + 1)); // a silo with room, or new seeds or fertilizer, can be work for them
         }
 
         // ----- Goods (CONFIG.goods; the numbers are explained at HBHUB_FARM_GOODS in farm.php). The mill, the press and the
@@ -2679,17 +2679,17 @@
         // ----- Drones (CONFIG.drones). Each one looks for work every `every` ms of its kind: from the tile it's on, through
         // the tiles in order, it does the first of its jobs that a tile needs: harvest a ripe crop ("h", not a golden one,
         // and only with room in the silo or a contract that needs it), till grass ("t"), plant tilled soil with the crop the plan has for it, or else the one the player last
-        // planted there ("p", with the player's seeds), pull weeds ("x"), put the plan's fertiliser, or else the one the player
-        // last put there, on a tile once it has none ("f", with the player's fertiliser, on tilled soil or a crop that isn't ripe yet), or water
+        // planted there ("p", with the player's seeds), pull weeds ("x"), put the plan's fertilizer, or else the one the player
+        // last put there, on a tile once it has none ("f", with the player's fertilizer, on tilled soil or a crop that isn't ripe yet), or water
         // a growing crop that's dry ("w"), or cut a vine ("v", see "The vines"). They work in their shift: up to droneShiftMs after the player's last move, and then finish the job they're on.
         // It flies there first (droneSeek()), works on it for the rest of `every`, and only then is the job done (droneWork())
         // and does it look for the next one: until then nothing on the tile has changed. How long the flight takes doesn't
         // depend on how far it is. The tile is taken (aimedAt()): no other drone sets off for it meanwhile. The player can still
         // do anything there, so it looks again when it's done: it does what the tile needs by then, or nothing.
-        // One job goes before all others, wherever on the farm it is: a drone that can purge ("k", the Fertiliser Drone) goes
+        // One job goes before all others, wherever on the farm it is: a drone that can purge ("k", the Fertilizer Drone) goes
         // to the first sick tile while the player has Purge Powder (purge()), and only does the rest when nothing is sick.
         // After that it goes to the first tile where something grows, also wherever it is, and to the first one with only
-        // tilled soil when no crop needs fertiliser.
+        // tilled soil when no crop needs fertilizer.
         //
         // They run on electricity: each job uses one charge of a drone's battery, and a full one has droneCharge. After the
         // last one it goes to the charger that has it full again soonest (plugIn()): the barn's own plug, or a charging
@@ -2699,7 +2699,7 @@
         //
         // A drone that finds nothing to do sleeps until the first moment it could have something, if nothing else changes
         // (a crop getting ripe or dry, weeds coming up, a golden crop fading). A move wakes them all again. A drone's job only changes its
-        // own tile (and fills the silo or uses a seed or fertiliser, which only ever takes work away), but for a giant's and a purge, so it only wakes one of each kind that
+        // own tile (and fills the silo or uses a seed or fertilizer, which only ever takes work away), but for a giant's and a purge, so it only wakes one of each kind that
         // tile has work for now or sooner than it'd look (none when it stays there for its own next job). That keeps
         // hours of drones cheap to play again. Its looks stay on its own beat: next is always that many ms after the time
         // it was bought (or a job it did with other upgrades).
@@ -2715,10 +2715,10 @@
         // a tile none of them do anything there, and the ones with work there afterwards wait for it.
 
         const cropFor = (tile) => tile.planCrop ?? tile.replant; // the seed the drones plant there (a crop's or a strain's id), or null
-        const fertiliserFor = (tile) => tile.planFed ?? tile.refeed; // and what the Fertiliser Drone puts there
+        const fertiliserFor = (tile) => tile.planFed ?? tile.refeed; // and what the Fertilizer Drone puts there
 
         /**
-         * Whether the Fertiliser Drone can put its fertiliser (fertiliserFor()) on that tile, but for a ripe crop: it has
+         * Whether the Fertilizer Drone can put its fertilizer (fertiliserFor()) on that tile, but for a ripe crop: it has
          * none now, and the player has one of it.
          */
         const canRefeed = (s, tile) => tile.tilled && tile.fed === null && fertiliserFor(tile) !== null && (s.fertilisers[fertiliserFor(tile)] ?? 0) > 0;
@@ -2731,7 +2731,7 @@
 
         /**
          * Whether a drone that does only that job can pass tile i by without droneLook(): only when it would find
-         * nothing there, now or later. It's the same, only much quicker on a big farm, where a Weeder or Fertiliser Drone
+         * nothing there, now or later. It's the same, only much quicker on a big farm, where a Weeder or Fertilizer Drone
          * goes through thousands of tiles for each job.
          */
         function droneSkips(s, i, job, room) {
@@ -2762,7 +2762,7 @@
         const lookOf = () => ({ of: null, ready: {}, soil: [], ripe: [], first: null, none: {}, till: {}, idle: {}, supplies: null });
 
         /**
-         * What the drones' work goes by that isn't on the tiles, as one text: the seeds they can plant, the fertiliser they
+         * What the drones' work goes by that isn't on the tiles, as one text: the seeds they can plant, the fertilizer they
          * can use, whether there's room for a harvest (or else what the contract still needs) and the golden crop.
          */
         function supplies(s, room) {
@@ -3001,7 +3001,7 @@
             if (job === 'h') {
                 gather(s, i);
             } else if (job === 't') {
-                if (crop !== null) setCrop(s, i, null, 0); // a wilted one: its fertiliser stays in the soil, and it's planted again, as after the shovel
+                if (crop !== null) setCrop(s, i, null, 0); // a wilted one: its fertilizer stays in the soil, and it's planted again, as after the shovel
                 tile.tilled = true;
             } else if (job === 'p') {
                 sow(s, i, cropFor(tile));
@@ -3036,7 +3036,7 @@
         }
 
         /**
-         * Drone n looks for work, at its time (s.time), and sets off for the first tile that has some. Fertiliser goes to a
+         * Drone n looks for work, at its time (s.time), and sets off for the first tile that has some. Fertilizer goes to a
          * crop before it goes to soil with nothing in it, however far away that crop is. look: lookOf().
          */
         function droneSeek(s, n, look) {
@@ -3186,7 +3186,7 @@
         const no = (why) => ({ no: why });
         const isKey = (list, id) => typeof id === 'string' && Object.hasOwn(list, id); // ["wheat"] would pass for "wheat"
 
-        /** Why no fertiliser can be put on tile i now, or null when it can. */
+        /** Why no fertilizer can be put on tile i now, or null when it can. */
         function cantFertilise(s, i) {
             const tile = s.tiles[i];
             if (!tile?.tilled) return 'cantFertilise';
@@ -3277,8 +3277,8 @@
             },
 
             // ["d", tile]: dig up the crop, or take the sprinkler, scarecrow, solar panel or wind turbine back to put somewhere else (it goes in the barn, also a full
-            // one). Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it.
-            // It's also what takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it. Digging up a
+            // one). Fertilizer stays in the soil, and the drones don't plant or fertilize there again without a plan for it.
+            // It's also what takes a sickness away, from a crop or bare soil, and then the fertilizer goes with it. Digging up a
             // wilted crop is only clearing up, so there the drones do go on. One that's still dying has to wilt first
             d(s, i) {
                 if (!isShown(s, 'shovel')) return no('noTool');
@@ -3416,7 +3416,7 @@
             },
 
             // ["s", tile, "scarecrow", "giantSprinkler", "panel" or "turbine"]: put one there, or a sprinkler without a name. One of 2x2 tiles
-            // gets that tile as its top left one. Fertiliser in the soil is lost
+            // gets that tile as its top left one. Fertilizer in the soil is lost
             s(s, i, id = null) {
                 const what = id ?? 'sprinkler';
                 if (!CONFIG.placed.includes(what) || spare(s, what) < 1) return no('cantPlace');
@@ -3441,7 +3441,7 @@
                 return { tiles };
             },
 
-            // ["f", tile, fertiliser]: put one on it, which can make it sick. The Fertiliser Drone puts the same one there again
+            // ["f", tile, fertilizer]: put one on it, which can make it sick. The Fertilizer Drone puts the same one there again
             // after the harvest. Purge Powder is only for the drones
             f(s, i, id) {
                 if (id === CONFIG.purge) return no('onlyDrones');
@@ -3488,7 +3488,7 @@
                 return { coins: -price * count };
             },
 
-            // ["c", fertiliser, how many]: get that many of it in the Shop
+            // ["c", fertilizer, how many]: get that many of it in the Shop
             c(s, id, count) {
                 if (!isKey(FERTILISERS, id) || !isOnSale(s, id) || !Number.isInteger(count) || count < 1) return no('cantBuy');
                 const { price } = FERTILISERS[id];
@@ -3499,7 +3499,7 @@
                 return { coins: -price * count };
             },
 
-            // ["j", seed, fertiliser or something to put down (CONFIG.placed), how many]: throw that many of it out of the barn, to make
+            // ["j", seed, fertilizer or something to put down (CONFIG.placed), how many]: throw that many of it out of the barn, to make
             // room. Nothing comes back for it. Only sprinklers and scarecrows not put down can go, and they count as never
             // bought, so the next one costs what they did
             j(s, id, count) {
@@ -3601,7 +3601,7 @@
             },
 
             // ["research", gene]: start researching the next level of that gene in the DNA Lab. It takes the coins, the crops out
-            // of the silo (the low quality ones first and the tasty ones last) and the fertiliser out of the barn right away, and
+            // of the silo (the low quality ones first and the tasty ones last) and the fertilizer out of the barn right away, and
             // then a while, one level at a time
             research(s, id) {
                 if (!has(s, 'lab')) return no('noLab');
@@ -3663,7 +3663,7 @@
             },
 
             // ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan"). what: "planCrop" with a crop
-            // that's open or a strain (only in greenhouses for one that needs it), "planFed" with a fertiliser that's on sale (not Purge Powder), or "avoid" with a list of the kinds of drones that
+            // that's open or a strain (only in greenhouses for one that needs it), "planFed" with a fertilizer that's on sale (not Purge Powder), or "avoid" with a list of the kinds of drones that
             // don't work there. null, or [] for avoid, takes that part of the plan away
             l(s, tiles, what, value = null) {
                 if (!s.drones.length) return no('noDrones');
@@ -3709,7 +3709,7 @@
                 return { coins: -price };
             },
 
-            // ["k", seed or fertiliser, how many]: the Auto Trader keeps that many of it from now on, and none with 0
+            // ["k", seed or fertilizer, how many]: the Auto Trader keeps that many of it from now on, and none with 0
             k(s, id, count) {
                 if (!has(s, 'trader')) return no('noTrader');
                 if (!canKeep(s, id) || !Number.isInteger(count) || count < 0 || count > CONFIG.traderKeepMost) return no('cantKeep');
@@ -3979,7 +3979,7 @@
         /**
          * Plays the game forward to that time. Crops need nothing for it (see "Growing"), only the golden ones, the crows,
          * the drones, the market (with the Auto Trader after each round), the weather, a sickness that spreads, modified crops
-         * that fail, the vines, the Vine Berries, the power and the machines (one time for each batch) do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather
+         * that fail, the vines, the Vine Berries, the power and the machines (one time for each batch) do. The drones, the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertilizer the drones use, and the weather
          * how fast the crops grow, so they all take turns in the order they happen. A crow lands (or a mole comes up) before anything else
          * happens (that only says where it is, or that it was kept away), and eats the crop at its time like the others. At the
          * same moment the drones go first, then the crow, the market, the weather, the sickness, the failures, the vines, the Vine Berries, the power and the machines.

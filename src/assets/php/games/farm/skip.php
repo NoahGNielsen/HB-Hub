@@ -83,7 +83,7 @@ function hbHubFarmSkipTask(array &$state, array $task): void
                 hbHubFarmSkipFree($state, static fn (array &$state): ?string => hbHubFarmMoveBuyDrone($state, $kinds[0]));
             }
             return;
-        case 'research': // the first levels of different genes, without the crops and fertiliser it takes
+        case 'research': // the first levels of different genes, without the crops and fertilizer it takes
             for ($left = $task['count'] - hbHubFarmTaskCount($state, $task); $left > 0; $left--) {
                 $genes = array_filter(array_keys(HBHUB_FARM_GENES), static fn (string $gene): bool => !isset(HBHUB_FARM_GENES[$gene]['rare'])
                     && hbHubFarmResearched($state, $gene) < HBHUB_FARM_GENES[$gene]['most']);

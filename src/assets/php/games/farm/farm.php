@@ -80,14 +80,14 @@ const HBHUB_FARM_BERRY_MS = 60000;
 const HBHUB_FARM_BERRY_LATE = 2;
 const HBHUB_FARM_BERRY_AWAY_MS = 300000;
 
-// The fertiliser the Shop sells, once it's unlocked under Progress (HBHUB_FARM_TREE). id => price: what one costs. One goes on a tile, in tilled soil or on a crop that isn't ripe yet, and works until that tile's next
+// The fertilizer the Shop sells, once it's unlocked under Progress (HBHUB_FARM_TREE). id => price: what one costs. One goes on a tile, in tilled soil or on a crop that isn't ripe yet, and works until that tile's next
 // harvest, also for a crop that ripens again. Then there's room for a new one. The rest is what it does:
 // speed: how much more the crop grows each ms, where a wet crop grows by 2 and a dry one by 1 (so 1 is 50% faster when wet).
 // wet: the tile stays wet. more: how many more crops the harvest gives. tasty: they sell for TASTY_BONUS more.
 // again: after the crop's last harvest it grows back once, so this one waits for the last harvest. The id is also the name
 // of its icon in icons.svg, and its colour on the farm is in farmScene.js (FERTILISER).
 // needs: the upgrade (HBHUB_FARM_SHOP) that opens it instead, as it isn't in the tree itself.
-// HBHUB_FARM_PURGE is another sort: it's never put on a tile to work there, by hand or in the drone plan. The Fertiliser
+// HBHUB_FARM_PURGE is another sort: it's never put on a tile to work there, by hand or in the drone plan. The Fertilizer
 // Drones spread it on sick tiles by themselves, before anything else, and it kills all that grows on the tile and the 8
 // around it, and the sickness with it (see "Sickness" in farmRules.js). The crops take PURGE_MS to die, and then they've
 // wilted and have to be cleared by a Tiller Drone (or the shovel). That's the owner's idea, the prices are untuned.
@@ -100,7 +100,7 @@ const HBHUB_FARM_FERTILISERS = [
     'flavourFeed' => ['name' => 'Flavour Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'price' => 20, 'tasty' => true],
     'boneMeal' => ['name' => 'Bone Meal', 'text' => 'One more crop from the harvest', 'price' => 50, 'more' => 1],
     'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'price' => 20, 'again' => true],
-    'purge' => ['name' => 'Purge Powder', 'text' => 'Fertiliser Drones put it on sick tiles. Everything there and on the 8 tiles around wilts, and a Tiller Drone can clear it. The next crop there grows 50% slower and is low quality: it sells for 50% less', 'price' => 40, 'needs' => 'purgeTank'],
+    'purge' => ['name' => 'Purge Powder', 'text' => 'Fertilizer Drones put it on sick tiles. Everything there and on the 8 tiles around wilts, and a Tiller Drone can clear it. The next crop there grows 50% slower and is low quality: it sells for 50% less', 'price' => 40, 'needs' => 'purgeTank'],
 ];
 const HBHUB_FARM_PURGE = 'purge';
 const HBHUB_FARM_PURGE_MS = 10000; // the owner's number
@@ -154,14 +154,14 @@ const HBHUB_FARM_SHOP = [
         105078, 120840, 138966, 159811,
     ]],
     'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, then 1,000, 2,500, 8,000, 20,000, 50,000 and 100,000 with the next ones', 'costs' => [1500, 15000, 40000, 120000, 400000, 1000000, 2000000]],
-    'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
+    'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertilizer by dragging over the tiles', 'costs' => [2000]],
     // Only the page uses this one too (see "Walking" in farm.js): each tile is an ordinary move. It needs a
     // keyboard, so nothing in the tree needs it
     'grip' => ['name' => 'Steady Grip', 'text' => 'Hold Space while you walk to use your tool on every tile you step on', 'costs' => [2500]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
-    'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertiliser, sprinklers and scarecrows instead of 300, then 5,000 with the next one', 'costs' => [3000, 50000]],
+    'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertilizer, sprinklers and scarecrows instead of 300, then 5,000 with the next one', 'costs' => [3000, 50000]],
     'truck' => ['name' => 'Truck', 'text' => 'Opens Contracts: the factories order crops from you and pay extra for them', 'costs' => [5000]],
-    'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertiliser by itself, every time the market moves', 'costs' => [8000]],
+    'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertilizer by itself, every time the market moves', 'costs' => [8000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
     // Only the page uses the boots, as with Long Arms: the server isn't told where the android is. The backpack is one more
     // charger for the drones (HBHUB_FARM_BACKPACK_CHARGE_MS). Untuned first picks, also what they cost
@@ -178,7 +178,7 @@ const HBHUB_FARM_SHOP = [
         115956767, 133350282,
     ]],
     // Opens HBHUB_FARM_PURGE
-    'purgeTank' => ['name' => 'Purge Tank', 'text' => 'Your Fertiliser Drones can stop a sickness with Purge Powder, which the Shop then sells', 'costs' => [10000]],
+    'purgeTank' => ['name' => 'Purge Tank', 'text' => 'Your Fertilizer Drones can stop a sickness with Purge Powder, which the Shop then sells', 'costs' => [10000]],
     // The machines and the pantry (HBHUB_FARM_GOODS below). Each level of a machine has its speed and queue in HBHUB_FARM_MACHINE_SPEED
     // and HBHUB_FARM_MACHINE_QUEUE, and each pantry its room in HBHUB_FARM_PANTRY
     'mill' => ['name' => 'Mill', 'text' => 'Grinds wheat into flour and corn into cornmeal. The next levels are faster and have a longer queue', 'costs' => [60000, 150000, 400000]],
@@ -209,14 +209,14 @@ const HBHUB_FARM_SHOP = [
 // each level does:
 // speed: percent less growing time, also for growing back. yield: percent more crops from each harvest. weather: ms the crop
 // goes on growing as a wet one after the soil has dried, so a drought does less to it (a crop that never needs water can't
-// have it). health: percent less chance that it gets sick, of a bad fertiliser, a sick neighbour or by failing. weeds:
+// have it). health: percent less chance that it gets sick, of a bad fertilizer, a sick neighbour or by failing. weeds:
 // percent less chance of weeds. crows: percent of the crows that turn back from it, on top of a scarecrow's. taste: the
 // chance in percent that a harvest is tasty, like with Flavour Feed. titan: the chance in percent that a seed grows into a
 // giant (see HBHUB_FARM_TITAN_HARVEST). wildRoots: the chance in percent that it grows back once more. stable: nothing but its risk.
 // rare: it takes more than coins to research it.
 // research: what it costs to research each level, one after the other, before a strain can have it (the owner's idea, also
-// that it takes crops and a fertiliser that has to do with the gene, when there is one): coins, crops from the silo and
-// fertilisers from the barn. There's one for each level up to most. Nobody has the coins for a level before its crops are
+// that it takes crops and a fertilizer that has to do with the gene, when there is one): coins, crops from the silo and
+// fertilizers from the barn. There's one for each level up to most. Nobody has the coins for a level before its crops are
 // open, and the crops for the first levels fit in the smallest silo. Disease Resistance takes Purge Powder, so it needs
 // the Purge Tank too.
 // A seed's risk is RISK_BASE and its genes', and never under RISK_LEAST: no strain is quite safe.
@@ -324,7 +324,7 @@ const HBHUB_FARM_OUTDOORS = ['giantSprinkler', 'panel', 'turbine'];
 // tile they're on, through the tiles in order, each does the first of its jobs a tile needs. jobs: h harvests a ripe crop
 // (not a golden one, and only with room in the silo), t tills grass, p plants tilled soil with the crop the player
 // planned for it, or else last planted there and didn't dig up (with the player's seeds), x pulls weeds, f puts the
-// fertiliser the player planned for a tile, or else last put there, on it once it has none (with the player's fertiliser, on
+// fertilizer the player planned for a tile, or else last put there, on it once it has none (with the player's fertilizer, on
 // tilled soil or a crop that isn't ripe), w waters a growing crop that's dry, and v cuts a vine (see "The vines" in farmRules.js). None of them works on a tile where the plan
 // keeps its kind away (see "The drone plan" in farmRules.js). It flies to the tile first and then works on it, half of `every`
 // each, and only at the end of that is the job done (hbHubFarmDroneTurn()). The Farm Drone does h, t, p and w;
@@ -341,7 +341,7 @@ const HBHUB_FARM_DRONES = [
     'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, also where a crop has wilted, twice as fast as a Farm Drone', 'jobs' => ['t'], 'clears' => true, 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
     'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
     'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up, and cuts vines', 'jobs' => ['x', 'v'], 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
-    'feedDrone' => ['name' => 'Fertiliser Drone', 'text' => 'On each tile, puts the fertiliser you planned there, or last put there yourself, and tiles with a crop go first. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'costs' => [5000, 7500, 11250, 17000, 25000]],
+    'feedDrone' => ['name' => 'Fertilizer Drone', 'text' => 'On each tile, puts the fertilizer you planned there, or last put there yourself, and tiles with a crop go first. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'costs' => [5000, 7500, 11250, 17000, 25000]],
 ];
 // The drones' shift: how long they go on after the player's last move, also with the game closed. Then they wait until the
 // next move. Like the draft's 2-hour shifts: a night away isn't worth more than an evening of playing, and it's never more
@@ -485,10 +485,10 @@ const HBHUB_FARM_GLASS_STICKERS = [
 // The Auto Trader (the shop's 'trader'; see "The Auto Trader" in farmRules.js). Right after each round of the market it
 // sells what's in the silo of every crop that pays at least the player's sellAt percent of its usual price (the hot crop
 // and a golden crop's better prices count, tasty and low quality don't), one at a time, so it stops once its own selling has taken the
-// price under that. Then it buys what's missing of each seed and fertiliser the player wants kept (keep), as many as
+// price under that. Then it buys what's missing of each seed and fertilizer the player wants kept (keep), as many as
 // the coins and the room in the barn go to. So it works as long as the market moves: until HBHUB_FARM_MARKET_AWAY_MS after the last move.
 // The price and these two are first picks, not tuned with the sim.
-const HBHUB_FARM_TRADER_KEEP_MOST = 1000; // the most of one seed or fertiliser it can keep
+const HBHUB_FARM_TRADER_KEEP_MOST = 1000; // the most of one seed or fertilizer it can keep
 const HBHUB_FARM_TRADER_PERCENT_MOST = 1000; // the highest sellAt
 const HBHUB_FARM_RESERVE_MOST = 100000; // the most of one crop or good that can be kept back from it: as many as the biggest silo holds
 
@@ -1021,12 +1021,12 @@ const HBHUB_FARM_WEEDY_TALK = [
 
 // The tree under Progress: everything that's unlocked there, once the player is in its chapter and has what it needs.
 // id => chapter: its number in HBHUB_FARM_CHAPTERS, from 1. needs: the ids that have to be unlocked first. cost: what
-// unlocking it costs, for what's then bought in the Shop as often as the player likes: a crop's seeds, a fertiliser, a kind of
+// unlocking it costs, for what's then bought in the Shop as often as the player likes: a crop's seeds, a fertilizer, a kind of
 // drone or charging station, something to put down on the farm, or the other farms (buyout). What has no cost here is an upgrade in
 // HBHUB_FARM_SHOP, with a price for each of its levels there: unlocking it buys the first, and then the next ones. A good
 // is its recipe (HBHUB_FARM_GOODS), and its text here is what the page says about it.
 // place: where the page draws it, [column, row], with the rows counted from the top of its chapter. The columns are the
-// crops (1 and 2), the fertiliser (3), tools (4 and 5), sprinklers (6), storage and trade (7) and drones (8 to 10). A thing
+// crops (1 and 2), the fertilizer (3), tools (4 and 5), sprinklers (6), storage and trade (7) and drones (8 to 10). A thing
 // goes under the one it needs or beside it, with nothing in between, as a line is drawn from one to the other.
 // about: a small description of it, shown under what it does when it's chosen in the tree. It says what it's good for or what to look
 // out for, so keep it true when the rules or numbers change, and to a line or two.
@@ -1048,7 +1048,7 @@ const HBHUB_FARM_TREE = [
 
     'potato' => ['chapter' => 3, 'needs' => ['lettuce'], 'cost' => 300, 'place' => [1, 1], 'about' => 'Each tile gives two to four of them, so keep an eye on the room in your silo.', 'says' => ['proud', 'Potatoes! Now we\'re talking. Boiled, with brown gravy. You don\'t know what you\'re missing.']],
     'squash' => ['chapter' => 3, 'needs' => ['lettuce'], 'cost' => 400, 'place' => [2, 1], 'about' => 'Plant it before you go to bed and harvest it in the morning. It never needs water.', 'says' => ['happy', 'You plant it, you go to bed, and it does the rest. The only crop that ever let me sleep in.'], 'tempts' => ['happy', 'Nobody is waiting for Winter Squash. But plant some before you go to bed, and in the morning each one usually sells for more than 40 potatoes.']],
-    'quickGrow' => ['chapter' => 3, 'needs' => ['waterGel'], 'cost' => 300, 'place' => [3, 1], 'about' => 'Does most for the slow crops. Weeds like fertiliser too, so look out for them.', 'says' => ['worried', 'It makes everything grow faster, it says on the bag. Don\'t get any on your feet.'], 'tempts' => ['happy', 'We don\'t have to buy Quick Grow. But it makes a crop grow 50% faster, and the sooner it\'s ripe, the sooner you can plant the next one.']],
+    'quickGrow' => ['chapter' => 3, 'needs' => ['waterGel'], 'cost' => 300, 'place' => [3, 1], 'about' => 'Does most for the slow crops. Weeds like fertilizer too, so look out for them.', 'says' => ['worried', 'It makes everything grow faster, it says on the bag. Don\'t get any on your feet.'], 'tempts' => ['happy', 'We don\'t have to buy Quick Grow. But it makes a crop grow 50% faster, and the sooner it\'s ripe, the sooner you can plant the next one.']],
     'arms' => ['chapter' => 3, 'needs' => ['gloves'], 'place' => [4, 1], 'about' => 'Get more done from where you stand, before you have to take a step.', 'says' => ['surprised', 'Your arms got longer. I\'m not saying anything. But I did take a small step back.'], 'tempts' => ['happy', 'You can manage with the arms you have. But with Long Arms you reach the tiles two steps away, and that saves a lot of walking.']],
     'seedBag' => ['chapter' => 3, 'needs' => ['arms'], 'place' => [4, 2], 'about' => 'Walk along while you drag, and you can plant a whole row in one go.', 'says' => ['proud', 'You just drag it along, and the row is planted. I did it on my knees, one seed at a time.'], 'tempts' => ['happy', 'You can go on planting one tile at a time. Or you can get the Seed Bag, and plant a whole row in one go. It\'s up to you.']],
     'grip' => ['chapter' => 3, 'needs' => ['arms'], 'place' => [5, 1], 'about' => 'Made for the keyboard: walk down a row, and the work is done as you go.', 'says' => ['happy', 'Hold on tight and keep walking. That\'s how I got through most of the eighties.'], 'tempts' => ['happy', 'Steady Grip is an extra. But you hold Space and walk, and the work is done on every tile you step on. Try going back to the old way after that.']],
@@ -1074,7 +1074,7 @@ const HBHUB_FARM_TREE = [
     'tillDrone' => ['chapter' => 5, 'needs' => ['plantDrone'], 'cost' => 2000, 'place' => [8, 3], 'about' => 'It gets the soil ready, so your other drones have somewhere to plant.', 'says' => ['proud', 'It tills all day and never stops to look at the view. More view for me, then.'], 'tempts' => ['happy', 'You can do without a Tiller Drone. But it tills twice as fast as a Farm Drone, and it clears what has wilted too.']],
     'waterDrone' => ['chapter' => 5, 'needs' => ['drone'], 'cost' => 2000, 'place' => [9, 1], 'about' => 'It looks after the crops your sprinklers do not reach.', 'says' => ['worried', 'A watering can that flies. If it starts watering me, I\'m going inside.'], 'tempts' => ['happy', 'Dry crops only grow at half speed. Nobody says you need a Water Drone, but your harvests will come sooner with one.']],
     'weedDrone' => ['chapter' => 5, 'needs' => ['waterDrone'], 'cost' => 2000, 'place' => [9, 2], 'about' => 'Weeds drink the water and take half the harvest, so it is good to be rid of them early.', 'says' => ['happy', 'It takes the weeds while they\'re small. I used to wait until they were taller than me. That was a mistake.'], 'tempts' => ['happy', 'Weeds take half the harvest, and a Weeder Drone pulls them as soon as they come up. Nobody is making you get one, but I would.']],
-    'feedDrone' => ['chapter' => 5, 'needs' => ['weedDrone'], 'cost' => 3000, 'place' => [9, 3], 'about' => 'It takes the fertiliser from your barn, so keep some in stock.', 'says' => ['worried', 'It drops the fertiliser from up there? Good to know. I\'m moving my chair.'], 'tempts' => ['happy', 'You can spread the fertiliser yourself. But a Fertiliser Drone knows what you put on each tile, and does it again for the next crop.']],
+    'feedDrone' => ['chapter' => 5, 'needs' => ['weedDrone'], 'cost' => 3000, 'place' => [9, 3], 'about' => 'It takes the fertilizer from your barn, so keep some in stock.', 'says' => ['worried', 'It drops the fertilizer from up there? Good to know. I\'m moving my chair.'], 'tempts' => ['happy', 'You can spread the fertilizer yourself. But a Fertilizer Drone knows what you put on each tile, and does it again for the next crop.']],
     'fastCharger' => ['chapter' => 5, 'needs' => ['charger'], 'cost' => 3000, 'place' => [10, 1], 'about' => 'For when you have so many drones that most of them are waiting for a plug.', 'says' => ['surprised', 'Full again already? I need two hours for a nap, and I\'m still tired afterwards.'], 'tempts' => ['happy', 'An ordinary Charging Station does the job. But a fast one fills a battery in two minutes, and a drone that\'s charging isn\'t earning anything.']],
 
     'peanut' => ['chapter' => 6, 'needs' => ['tomato'], 'cost' => 6000, 'place' => [1, 1], 'about' => 'A bit of a gamble: a tile gives anything from one to nine.', 'says' => ['happy', 'Peanuts! You never know how many you get until you pull them up. My father called that gambling. He loved it.']],
@@ -1082,7 +1082,7 @@ const HBHUB_FARM_TREE = [
     'lab' => ['chapter' => 6, 'needs' => [], 'place' => [5, 1], 'about' => 'Research takes time, coins and crops, and the stronger you make a strain, the more of its seeds fail.', 'says' => ['worried', 'That\'s a lot of glass for one room. I haven\'t touched anything. Well, one thing. It was like that when I got here.']],
     'boots' => ['chapter' => 6, 'needs' => ['tiller'], 'place' => [4, 1], 'about' => 'A big farm is a long walk. With Steady Grip, a row is done before you know it.', 'says' => ['surprised', 'Did you just hop? You did. You hop now. No, no, don\'t stop, it suits you.'], 'tempts' => ['happy', 'Nobody has to have Jump Boots. But you walk 50% faster in them, and the time you save, you can spend on something that pays.']],
     'giantSprinkler' => ['chapter' => 6, 'needs' => ['scarecrow'], 'cost' => 8000, 'place' => [6, 1], 'about' => 'It waters as many tiles as seven small ones, and takes up less of your land.', 'says' => ['surprised', 'That\'s not a sprinkler, that\'s a fountain! I\'ll go and find my swimming trunks.'], 'tempts' => ['happy', 'The small sprinklers do the job. But a giant one waters 56 tiles and only takes up four, so there\'s more room for what we can sell.']],
-    'purgeTank' => ['chapter' => 6, 'needs' => ['feedDrone'], 'place' => [9, 1], 'about' => 'The powder also kills the healthy crops next to a sick tile, but that is better than losing the field.', 'says' => ['worried', 'That powder kills the sickness, and everything next to it. Read the label. And then read it again.'], 'tempts' => ['worried', 'I\'d get the Purge Tank before we need it, and not after. With it, your Fertiliser Drones can stop a sickness before it takes the field.']],
+    'purgeTank' => ['chapter' => 6, 'needs' => ['feedDrone'], 'place' => [9, 1], 'about' => 'The powder also kills the healthy crops next to a sick tile, but that is better than losing the field.', 'says' => ['worried', 'That powder kills the sickness, and everything next to it. Read the label. And then read it again.'], 'tempts' => ['worried', 'I\'d get the Purge Tank before we need it, and not after. With it, your Fertilizer Drones can stop a sickness before it takes the field.']],
 
     'pumpkin' => ['chapter' => 7, 'needs' => ['peanut'], 'cost' => 20000, 'place' => [1, 1], 'about' => 'Plant nine in a square of 3×3, and they grow into a giant one that gives twice as many.', 'says' => ['proud', 'Pumpkins! I won first prize with one in 1987. It had its own chair in the car on the way home.']],
     'moonmelon' => ['chapter' => 7, 'needs' => ['pumpkin'], 'cost' => 60000, 'place' => [1, 2], 'about' => 'It sleeps all day and grows in the dark, so plant it before you go to bed. It never needs water.', 'says' => ['happy', 'It only grows when it\'s dark. So do my worries, but nobody pays me for those.'], 'tempts' => ['happy', 'We can live well on pumpkins. But one Moonmelon usually sells for as much as four of them, and it grows at night, while you do nothing.']],
@@ -1197,7 +1197,7 @@ const HBHUB_FARM_SUN = [
 const HBHUB_FARM_YEAR_MS = 31556952000;
 const HBHUB_FARM_SUN_SPEED = 1;
 
-// Weeds (see "Weeds" in farmRules.js): the chance in percent that they come up around a crop, [without fertiliser on its
+// Weeds (see "Weeds" in farmRules.js): the chance in percent that they come up around a crop, [without fertilizer on its
 // tile, with]. They come up WEEDS_AFTER thousandths of the crop's growing time after it started, drink its water so it
 // grows as if it was dry, and leave WEEDY_HARVEST thousandths of its harvest, until the Weeder pulls them.
 const HBHUB_FARM_WEEDS = [5, 49];
@@ -1210,7 +1210,7 @@ const HBHUB_FARM_WEEDS_FIRST = 3; // how many harvests someone new has before th
 // come by themselves once the first ones have been pulled. A save from before there was such a thing has all of it (hbHubFarmNormalize())
 const HBHUB_FARM_SHOWN = ['can', 'progress', 'shovel', 'weeder', 'weeds', 'crow', 'mole', 'book', 'weather', 'build', 'golden'];
 const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000, 20000, 50000, 100000]; // crops it holds, before the bigger silo and after each one bought (the 3rd and 4th prices are tuned with a sim of whole games, the ones after them are first picks)
-// What the barn holds before the Bigger Barn and after each one bought: seeds, fertiliser and the sprinklers and scarecrows not put down, all
+// What the barn holds before the Bigger Barn and after each one bought: seeds, fertilizer and the sprinklers and scarecrows not put down, all
 // counted together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
 const HBHUB_FARM_BARN = [300, 1000, 5000];
 
@@ -1380,7 +1380,7 @@ const HBHUB_FARM_SCARECROW_STOPS = 50;
 const HBHUB_FARM_MOLE_WAIT = [180000, 360000];
 const HBHUB_FARM_MOLE_MS = 10000;
 
-// Sickness (see "Sickness" in farmRules.js): the chance in thousandths that a fertiliser put on a tile, by hand or by a
+// Sickness (see "Sickness" in farmRules.js): the chance in thousandths that a fertilizer put on a tile, by hand or by a
 // drone, is bad and makes the tile sick. Every SICK_SPREAD_MS each sick tile makes each crop right next to it (not
 // diagonally) sick too, SICK_SPREAD times in a thousand, and SICK_JUMP times in a thousand one random tile anywhere on the
 // farm, with a crop or only tilled soil, gets sick as well (one chance for the whole field, not one for each sick tile).
@@ -2077,7 +2077,7 @@ function hbHubFarmSpare(array $state, string $id): int
 // ----- Growing (see "Growing" in farmRules.js)
 
 /**
- * What the fertiliser on that tile does of that kind (speed, wet, more...): 0 without one, or when it does something else.
+ * What the fertilizer on that tile does of that kind (speed, wet, more...): 0 without one, or when it does something else.
  */
 function hbHubFarmFed(array $tile, string $does): int
 {
@@ -2493,7 +2493,7 @@ function hbHubFarmRipeAt(array $state, int $i, ?int $wet = null): int
 }
 
 /**
- * Whether tile $i is wet at that time: watered, with fertiliser that keeps it wet, in a greenhouse with power or next to a sprinkler.
+ * Whether tile $i is wet at that time: watered, with fertilizer that keeps it wet, in a greenhouse with power or next to a sprinkler.
  */
 function hbHubFarmIsWet(array $state, int $i, int $at): bool
 {
@@ -2576,7 +2576,7 @@ function hbHubFarmSickChance(array $tile, int $chance): int
 }
 
 /**
- * Fertiliser was just put on tile $i: when it was bad, it makes the tile sick.
+ * Fertilizer was just put on tile $i: when it was bad, it makes the tile sick.
  */
 function hbHubFarmSpoil(array &$state, int $i): void
 {
@@ -2641,9 +2641,9 @@ function hbHubFarmHasPurge(array $state): bool
 
 /**
  * A drone puts Purge Powder on tile $i: everything on it and the 8 tiles around it starts dying, also what's healthy (see
- * "Sickness" in farmRules.js). The fertiliser and the sickness are gone at once, and so is a golden crop on one of them or
+ * "Sickness" in farmRules.js). The fertilizer and the sickness are gone at once, and so is a golden crop on one of them or
  * on a giant that reaches in. What's dying or has wilted there already stays as it is. Soil with nothing on it stays
- * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilise there again. All
+ * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilize there again. All
  * of the soil has some of the powder left in it for the next crop. Vines on them are gone first, so what was under them
  * gets it as well, and a root or the heart there takes a hit (see "The vines").
  */
@@ -2664,7 +2664,7 @@ function hbHubFarmPurge(array &$state, int $i): void
         hbHubFarmNextGolden($state, $state['time']);
     }
     foreach ($area as $n) {
-        hbHubFarmSettle($state, $n); // before the fertiliser goes, which changes how fast it grew
+        hbHubFarmSettle($state, $n); // before the fertilizer goes, which changes how fast it grew
         $state['tiles'][$n]['fed'] = null;
         $state['tiles'][$n]['sick'] = false;
         if (!hbHubFarmIsWilted($state['tiles'][$n]) && !hbHubFarmIsDying($state['tiles'][$n], $state['time'])) {
@@ -4258,7 +4258,7 @@ function hbHubFarmSiloCount(array $state): int
     return array_sum($state['silo']);
 }
 
-// The barn (see "The barn" in farmRules.js): the seeds, the fertiliser and the sprinklers and scarecrows not put
+// The barn (see "The barn" in farmRules.js): the seeds, the fertilizer and the sprinklers and scarecrows not put
 // down, up to its cap.
 
 function hbHubFarmBarnCap(array $state): int
@@ -4752,7 +4752,7 @@ function hbHubFarmCommissionOf(int $worth): int
 // ----- The Auto Trader (see "The Auto Trader" in farmRules.js and HBHUB_FARM_TRADER_KEEP_MOST)
 
 /**
- * Whether the Shop sells that fertiliser now: it has been unlocked, or the upgrade it needs has been bought.
+ * Whether the Shop sells that fertilizer now: it has been unlocked, or the upgrade it needs has been bought.
  */
 function hbHubFarmIsOnSale(array $state, string $id): bool
 {
@@ -4761,7 +4761,7 @@ function hbHubFarmIsOnSale(array $state, string $id): bool
 }
 
 /**
- * Whether that seed or fertiliser can be bought now, and so kept by the Auto Trader.
+ * Whether that seed or fertilizer can be bought now, and so kept by the Auto Trader.
  */
 function hbHubFarmCanKeep(array $state, string $id): bool
 {
@@ -4770,7 +4770,7 @@ function hbHubFarmCanKeep(array $state, string $id): bool
 
 /**
  * The Auto Trader's turn, right after a round of the market, at $state['time']: sell, then buy. When it did anything,
- * the drones wake, as a silo with room or new seeds or fertiliser can be work for them.
+ * the drones wake, as a silo with room or new seeds or fertilizer can be work for them.
  */
 function hbHubFarmTrade(array &$state): void
 {
@@ -5451,7 +5451,7 @@ function hbHubFarmCropFor(array $tile): ?string
 }
 
 /**
- * What the Fertiliser Drone puts on that tile: as hbHubFarmCropFor(), but the fertiliser.
+ * What the Fertilizer Drone puts on that tile: as hbHubFarmCropFor(), but the fertilizer.
  */
 function hbHubFarmFertiliserFor(array $tile): ?string
 {
@@ -5459,7 +5459,7 @@ function hbHubFarmFertiliserFor(array $tile): ?string
 }
 
 /**
- * Whether the Fertiliser Drone can put its fertiliser (hbHubFarmFertiliserFor()) on that tile, but for a ripe crop: it has
+ * Whether the Fertilizer Drone can put its fertilizer (hbHubFarmFertiliserFor()) on that tile, but for a ripe crop: it has
  * none now, and the player has one of it.
  */
 function hbHubFarmCanRefeed(array $state, array $tile): bool
@@ -5497,7 +5497,7 @@ function hbHubFarmLookOf(): array
 }
 
 /**
- * What the drones' work goes by that isn't on the tiles, as one text: the seeds they can plant, the fertiliser they can
+ * What the drones' work goes by that isn't on the tiles, as one text: the seeds they can plant, the fertilizer they can
  * use, whether there's room for a harvest (or else what the contract still needs) and the golden crop.
  */
 function hbHubFarmSupplies(array $state, bool $room): string
@@ -5682,7 +5682,7 @@ function hbHubFarmDroneLook(array $state, string $kind, int $i, bool $room, arra
 
 /**
  * Whether a drone that does only that job can pass tile $i by without hbHubFarmDroneLook(): only when it would find
- * nothing there, now or later. It's the same, only much quicker on a big farm, where a Weeder or Fertiliser Drone goes
+ * nothing there, now or later. It's the same, only much quicker on a big farm, where a Weeder or Fertilizer Drone goes
  * through thousands of tiles for each job.
  */
 function hbHubFarmDroneSkips(array $state, int $i, string $job, bool $room): bool
@@ -5903,7 +5903,7 @@ function hbHubFarmDroneWork(array &$state, int $n, array &$look): bool
     if ($job === 'h') {
         hbHubFarmGather($state, $i);
     } elseif ($job === 't') {
-        if ($crop !== null) { // a wilted one: its fertiliser stays in the soil, and it's planted again, as after the shovel
+        if ($crop !== null) { // a wilted one: its fertilizer stays in the soil, and it's planted again, as after the shovel
             hbHubFarmSetCrop($state, $i, null, 0);
         }
         $state['tiles'][$i]['tilled'] = true;
@@ -5944,7 +5944,7 @@ function hbHubFarmDroneWork(array &$state, int $n, array &$look): bool
 }
 
 /**
- * Drone $n looks for work, at its time ($state['time']), and sets off for the first tile that has some. Fertiliser goes to a
+ * Drone $n looks for work, at its time ($state['time']), and sets off for the first tile that has some. Fertilizer goes to a
  * crop before it goes to soil with nothing in it, however far away that crop is. $look: hbHubFarmLookOf().
  */
 function hbHubFarmDroneSeek(array &$state, int $n, array &$look): void
@@ -6240,8 +6240,8 @@ function hbHubFarmMoveHarvest(array &$state, int $i): ?string
 
 /**
  * ["d", tile]: dig up the crop, or take the sprinkler, scarecrow, solar panel or wind turbine back to put somewhere else (it goes in the barn, also a full one).
- * Fertiliser stays in the soil, and the drones don't plant or fertilise there again without a plan for it. It's also what
- * takes a sickness away, from a crop or bare soil, and then the fertiliser goes with it. Digging up a wilted crop is only
+ * Fertilizer stays in the soil, and the drones don't plant or fertilize there again without a plan for it. It's also what
+ * takes a sickness away, from a crop or bare soil, and then the fertilizer goes with it. Digging up a wilted crop is only
  * clearing up, so there the drones do go on. One that's still dying has to wilt first.
  */
 function hbHubFarmMoveDig(array &$state, int $i): ?string
@@ -6505,7 +6505,7 @@ function hbHubFarmMovePullWeeds(array &$state, int $i): ?string
 
 /**
  * ["s", tile, "scarecrow", "giantSprinkler", "panel" or "turbine"]: put one there, or a sprinkler without a name. One of 2x2 tiles gets that
- * tile as its top left one. Fertiliser in the soil is lost.
+ * tile as its top left one. Fertilizer in the soil is lost.
  */
 function hbHubFarmMovePlace(array &$state, int $i, mixed $id): ?string
 {
@@ -6546,7 +6546,7 @@ function hbHubFarmMovePlace(array &$state, int $i, mixed $id): ?string
 }
 
 /**
- * ["f", tile, fertiliser]: put one on it, which can make it sick. The Fertiliser Drone puts the same one there again after
+ * ["f", tile, fertilizer]: put one on it, which can make it sick. The Fertilizer Drone puts the same one there again after
  * the harvest. Purge Powder is only for the drones.
  */
 function hbHubFarmMoveFertilise(array &$state, int $i, mixed $id): ?string
@@ -6637,7 +6637,7 @@ function hbHubFarmMoveGetSeeds(array &$state, mixed $id, mixed $count): ?string
 }
 
 /**
- * ["c", fertiliser, how many]: get that many of it in the Shop.
+ * ["c", fertilizer, how many]: get that many of it in the Shop.
  */
 function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?string
 {
@@ -6657,7 +6657,7 @@ function hbHubFarmMoveGetFertiliser(array &$state, mixed $id, mixed $count): ?st
 }
 
 /**
- * ["j", seed, fertiliser, "sprinkler", "giantSprinkler" or "scarecrow", how many]: throw that many of it out of the barn, to make room.
+ * ["j", seed, fertilizer, "sprinkler", "giantSprinkler" or "scarecrow", how many]: throw that many of it out of the barn, to make room.
  * Nothing comes back for it. Only sprinklers and scarecrows not put down can go, and they count as never bought, so the
  * next one costs what they did.
  */
@@ -6870,7 +6870,7 @@ function hbHubFarmMoveHat(array &$state, mixed $hat): ?string
 
 /**
  * ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan" in farmRules.js). $what: 'planCrop' with
- * a crop that's open or a strain (only in greenhouses for one that needs it), 'planFed' with a fertiliser that's on sale (not Purge Powder), or 'avoid' with a list of the kinds of drones that don't
+ * a crop that's open or a strain (only in greenhouses for one that needs it), 'planFed' with a fertilizer that's on sale (not Purge Powder), or 'avoid' with a list of the kinds of drones that don't
  * work there. null, or [] for avoid, takes that part of the plan away.
  */
 function hbHubFarmMovePlan(array &$state, mixed $tiles, mixed $what, mixed $value): ?string
@@ -6951,7 +6951,7 @@ function hbHubFarmMoveBuyFarm(array &$state, mixed $n): ?string
 }
 
 /**
- * ["k", seed or fertiliser, how many]: the Auto Trader keeps that many of it from now on, and none with 0.
+ * ["k", seed or fertilizer, how many]: the Auto Trader keeps that many of it from now on, and none with 0.
  */
 function hbHubFarmMoveKeep(array &$state, mixed $id, mixed $count): ?string
 {
@@ -7218,7 +7218,7 @@ function hbHubFarmGet(array &$state, string $id): void
 // ----- Progress (see "Progress" in farmRules.js, and HBHUB_FARM_CHAPTERS and HBHUB_FARM_TREE)
 
 /**
- * Whether the player can have that thing in the shop, crop, fertiliser, kind of drone...: it has been unlocked, or it isn't
+ * Whether the player can have that thing in the shop, crop, fertilizer, kind of drone...: it has been unlocked, or it isn't
  * in the tree. Not for an upgrade, which isn't opened but bought (hbHubFarmHas()). The Weeder comes when the player has been told about it.
  */
 function hbHubFarmIsOpen(array $state, string $id): bool
@@ -7351,7 +7351,7 @@ function hbHubFarmMoveUnlock(array &$state, mixed $id): ?string
 
 /**
  * ["research", gene]: start researching the next level of that gene in the DNA Lab. It takes the coins, the crops out of the
- * silo (the low quality ones first and the tasty ones last) and the fertiliser out of the barn right away, and then a while,
+ * silo (the low quality ones first and the tasty ones last) and the fertilizer out of the barn right away, and then a while,
  * one level at a time.
  */
 function hbHubFarmMoveResearch(array &$state, mixed $gene): ?string
@@ -7520,7 +7520,7 @@ function hbHubFarmGoldensBy(array &$state, int $to, array &$look): void
 /**
  * Plays the game forward to that time. Crops need nothing for it, only the golden ones, the crows, the drones, the market
  * (with the Auto Trader after each round), the weather, a sickness that spreads, modified crops that fail, the vines, the power and the machines (one time for each batch) do. The drones,
- * the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertiliser the drones use, and the weather how fast the crops grow, so they
+ * the crows, the sickness, the failures and the golden crops change the same tiles, the Auto Trader the silo, seeds and fertilizer the drones use, and the weather how fast the crops grow, so they
  * all take turns in the order they happen. A crow lands (or a mole comes up) before anything else happens (that only says where it is, or that
  * it was kept away), and eats the crop at its time like the others. At the same moment the drones go first, then the crow,
  * the market, the weather, the sickness, the failures, the vines, the power and the machines.

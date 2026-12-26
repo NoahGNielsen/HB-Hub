@@ -16,7 +16,7 @@ You are a farm android. You start with a 3×3 patch of dirt and your own two han
 goes into making that work go away. First come **small tools and machines** (a sprinkler, a seed bag), then
 **workers** who do the clicking for you, then **big machines** (tractors, combines) that do a whole field at once but
 need a worker to drive them, then **better workers** (operators, foremen, managers) who run whole fields, then
-**automation** (greenhouses, drones, robot harvesters). New **crops**, **fertilisers** and **processing** (mill,
+**automation** (greenhouses, drones, robot harvesters). New **crops**, **fertilizers** and **processing** (mill,
 press, bakery) open up along the way. At the end you **sell the farm** for Heirloom Seeds and start again in a new
 region with permanent bonuses. Up close you see your android at work; zoom out and you switch to **drone view**.
 
@@ -29,7 +29,7 @@ region with permanent bonuses. Up close you see your android at work; zoom out a
 3. **Zooming out.** Zoom in and you are the android; zoom out and the camera lifts into **drone view**. As you grow,
    there is more to see from up there: one patch → a farm of fields → a county map of farms. You stop clicking tiles and
    start making decisions about fields. That "look how big it got" feeling is the hook.
-4. **Short loops inside long loops.** Seconds: click ripe crops, catch golden crops. Minutes: orders, fertiliser,
+4. **Short loops inside long loops.** Seconds: click ripe crops, catch golden crops. Minutes: orders, fertilizer,
    replanting. Hours: next machine, next crop, next field. Days: prestige.
 5. **Small surprises.** Golden crops, weather, crows, a giant pumpkin, a worker levelling up and getting a trait.
 6. **A reason to come back.** From the first day: a slow **overnight crop** to plant before you leave, and a new **hot
@@ -40,13 +40,13 @@ region with permanent bonuses. Up close you see your android at work; zoom out a
 ```text
   plant ──► grow (real time) ──► harvest ──► sell / fill orders / process ──► coins
     ▲                                                                           │
-    └──────────── buy seeds, fertiliser, land, machines, workers ◄─────────────┘
+    └──────────── buy seeds, fertilizer, land, machines, workers ◄─────────────┘
 ```
 
 - **Plant**: buy seeds in the Shop, choose a crop, put a seed on a tilled tile.
 - **Grow**: real time, worked out from `plantedAt` timestamps (no ticking on the server, which suits our hosting:
   growth is computed lazily, like the other games' timers). Crops grow at full speed while you're away too. A crop's
-  speed is set when it's planted (fertiliser, soil, season), and only water changes it afterwards.
+  speed is set when it's planted (fertilizer, soil, season), and only water changes it afterwards.
 - **Harvest**: by hand at first, with a **combo**: harvesting ripe tiles quickly one after another builds up to ×2
   (stops after 1.5 s without a harvest). The crop goes in the silo as usual, and the combo's extra is paid in coins on the
   spot. It keeps the hand era fun and gives fast clickers a reward.
@@ -64,7 +64,7 @@ Every era is unlocked by the previous one and keeps its things working. The time
 | **2. Small machines** | 5 min-1.5 h | Sprinklers, seed bag, wheelbarrow, compost bin, patch up to 6×6 | Watering, then planting a row at once |
 | **3. Workers** | 1.5-3 h played (day 1) | Farmhands (each one a job: plant, water or pick), a bunkhouse, a second field | The clicking, one worker per job |
 | **4. Big machines** | 3-7.5 h played (day 2-3) | Tractor, combine, irrigation pivot, crop sprayer; fields of 10×10 | Whole fields in one pass, **if** a worker drives |
-| **5. Better workers** | 7.5-9 h played (day 3) | Operators, foremen, specialists, farm managers, worker levels and traits | Running a field without you: replant, fertilise, sell |
+| **5. Better workers** | 7.5-9 h played (day 3) | Operators, foremen, specialists, farm managers, worker levels and traits | Running a field without you: replant, fertilize, sell |
 | **6. Automation** | 9-11 h played (day 3-4) | Greenhouses, drone fleet, robot harvesters, hydroponics, the county map | Machines without drivers, crops without seasons |
 | **7. Agri-empire** | 11-12 h played (day 4-5) | Vertical farms, a weather station, a research lab, exports | Whole farms; you set the plan, it runs |
 | **Prestige: Sell the Farm** | Day 5 the first time | Heirloom Seeds, a new region | Everything resets except prestige stuff |
@@ -132,7 +132,7 @@ Sprinklers and Giant Sprinklers can be bought several times, costing 15% more ea
 | Tractor | 100,000 | Tills and plants a whole field in one pass (30 s) | A driver |
 | Irrigation Pivot | 120,000 | Keeps a whole field watered | Nothing |
 | Combine Harvester | 200,000 | Harvests a whole **grain** field (wheat, corn, beans) in one pass | A driver |
-| Crop Sprayer | 300,000 | Spreads fertiliser on a whole field | A driver |
+| Crop Sprayer | 300,000 | Spreads fertilizer on a whole field | A driver |
 | Grain Silo | 200,000 | Holds 20,000 crops | Nothing |
 | Fields 3 and 4 | 200,000 and 800,000 | More land | Nothing |
 | Bigger fields | 400,000, then 1 million | Every field 8×8, then 10×10 (the first field can already grow to 10×10 by itself with Patch expansion) | Nothing |
@@ -156,7 +156,7 @@ get attached to "their" workers.
 | Operator | Training (50,000) | Drives machines 25% faster than a farmhand |
 | Specialist | Training (200,000) | Picks hand-only crops 2× faster |
 | Foreman | 2 million | +25% speed to every worker on their field |
-| Farm Manager | 4 million | Runs the farm alone: replants the chosen crop, uses fertiliser, sells by your rule ("sell when price ≥ 90%"). Shifts last 6 hours |
+| Farm Manager | 4 million | Runs the farm alone: replants the chosen crop, uses fertilizer, sells by your rule ("sell when price ≥ 90%"). Shifts last 6 hours |
 | Agronomist | 10 million | Plans crop rotation and soil care on all fields |
 
 **Traits** (examples): *Green Thumb* (+10% gold-quality chance), *Early Bird* (works at full speed while you're
@@ -216,7 +216,7 @@ harvested), **Watermelon** (30,000, one more for every 3 minutes it waits, up to
 
 Extra crop mechanics:
 
-- **Quality**: every harvest rolls **Normal / Silver (×1.25) / Gold (×1.5) / Prize (×3)**. Fertiliser, worker
+- **Quality**: every harvest rolls **Normal / Silver (×1.25) / Gold (×1.5) / Prize (×3)**. Fertilizer, worker
   traits and soil health raise the odds.
 - **Seasons** (a real-time cycle, each season 30 min): each crop has a home season and grows +50% faster in it. It's
   a bonus, never a ban, so nobody is ever stuck. Greenhouses ignore seasons.
@@ -227,21 +227,21 @@ Extra crop mechanics:
 - **Crop collection book**: every crop at every quality is a sticker to collect, with small permanent bonuses for a
   full row.
 
-## 6. Soil and fertiliser
+## 6. Soil and fertilizer
 
-**Soil health** (0-100%, per field) is the resource that makes fertiliser matter:
+**Soil health** (0-100%, per field) is the resource that makes fertilizer matter:
 
 - Every harvest takes some soil health (hungry crops take more). Below 50%, growth and yield drop.
 - Planting the **same crop again and again** takes more. **Crop rotation** (a different crop than last time) takes
   less and gives +10% yield. Clover and beans give soil back. A field left empty recovers slowly.
 
-**Built 17 Dec 2026, before soil health:** Water Gel, Quick Grow, Flavour Feed, Bone Meal and Root Booster, from a Fertiliser shop
+**Built 17 Dec 2026, before soil health:** Water Gel, Quick Grow, Flavour Feed, Bone Meal and Root Booster, from a Fertilizer shop
 in Era 2. Each one works for one harvest. Their numbers are in `farm.php` (`HBHUB_FARM_FERTILISERS`). Quick Grow took Basic
-Fertiliser's place in the table below, and the other rows but Bone Meal are still to come.
+Fertilizer's place in the table below, and the other rows but Bone Meal are still to come.
 
-**Fertilisers** (one per tile per harvest, put on by hand, then by the Crop Sprayer, then by the Agronomist):
+**Fertilizers** (one per tile per harvest, put on by hand, then by the Crop Sprayer, then by the Agronomist):
 
-| Fertiliser | Unlock | How you get it | Effect |
+| Fertilizer | Unlock | How you get it | Effect |
 |---|---|---|---|
 | Compost | Compost Bin | Free from crop scraps, slow | +15 soil health |
 | Quick Grow | Era 2 | Shop | Grows 50% faster |
@@ -251,7 +251,7 @@ Fertiliser's place in the table below, and the other rows but Bone Meal are stil
 | Pest Guard | Era 4 | Shop | No pest events on that tile |
 | Super-Gro | Era 6 | Research Lab | All of the above at once, pricey |
 
-Fertiliser is the second money sink, and choosing which one to use on which crop is a real decision. Later, managers
+Fertilizer is the second money sink, and choosing which one to use on which crop is a real decision. Later, managers
 make it for you once you've set their rules.
 
 ## 7. Selling, orders and processing
@@ -265,7 +265,7 @@ make it for you once you've set their rules.
   new crop has to go into some of the factories too (`HBHUB_FARM_FACTORIES`).
 - **Hot crop of the day**: one crop sells at ×2 today (same for everyone on the site, from the date).
 - **Orders board** (Era 2+): 3 orders at a time, e.g. "40 carrots and 20 potatoes in 10 min → 1.8× + 50 coins".
-  Finishing one fills a bar toward a **crate** (a random reward: fertiliser, a rare seed, a worker with a trait).
+  Finishing one fills a bar toward a **crate** (a random reward: fertilizer, a rare seed, a worker with a trait).
 - **Processing** (Era 4+): buildings that turn crops into goods worth 40-60% more, with a timer:
   Mill (wheat → flour), Press (grapes → juice, apples later), Bakery (flour → bread), Jam Kitchen (strawberries → jam),
   Popper (corn → popcorn), Roaster (coffee), Chocolatier (cacao). Goods give **Research Points** for the lab.
@@ -351,7 +351,7 @@ Each phase is playable on its own, so it can go live on dev early and get feedba
 | Phase | Contents | Goal |
 |---|---|---|
 | **1. MVP** | Era 1-2 in 2.5D with the android and drone view, 12 crops with the overnight crop, golden crops, market selling, the hot crop of the day, the silo, saving and the server replay | Is the hand → sprinkler loop fun? |
-| **2. Workers** | Era 3, wages and shifts, orders board and crates, soil health + the first fertilisers, quality | Does hiring feel like a big moment? |
+| **2. Workers** | Era 3, wages and shifts, orders board and crates, soil health + the first fertilizers, quality | Does hiring feel like a big moment? |
 | **3. Machines** | Era 4, the driver rule, hand-only crops, processing, events/weather | Do workers and machines lean on each other? |
 | **4. Management** | Era 5-6, levels and traits, managers, greenhouses, seasons, the county map, achievements | Can a farm run itself in a satisfying way? |
 | **5. Prestige** | Sell the Farm, Heirloom shop, regions, leaderboard | Is the second run faster and different? |

@@ -164,7 +164,7 @@
     const BACK_LOW = 0.35; // how much of that one is down while it hovers at the android's back, on the cable from its backpack
     const DRONE_DIP_MS = 110; // two thirds of the way down, or up again, after this long
     const GRAINS = [[-37, 0], [-30, -4], [-29, 5], [37, 0], [30, -4], [29, 5], [-7, -17], [7, -17], [0, -20]]; // where they lie on a tile, out by its corners
-    const RESIDUE = [[-24, 8], [-18, -11], [22, -9], [4, 18]]; // the few grains of Purge Powder left in the soil, where a fertiliser's don't cover them
+    const RESIDUE = [[-24, 8], [-18, -11], [22, -9], [4, 18]]; // the few grains of Purge Powder left in the soil, where a fertilizer's don't cover them
     const SPOTS = [[0, -12], [-21, 0], [21, 0], [0, 12]]; // where the four plants on a tile stand, back to front
     const WEEDS = [[-34, 2, 1], [33, -1, 0.85], [11, 15, 1.1]]; // where weeds come up on a tile, between the plants: [x, y, size]
     const MOULD = [[-30, 1, 5], [-13, 9, 4], [6, 15, 5.5], [24, 5, 4.5], [13, -10, 4], [-12, -11, 4.5], [0, 1, 3.5]]; // the spots on a sick tile: [x, y, size]
@@ -1282,7 +1282,7 @@
 
     /**
      * The shed on the far side of the biggest barn, from the middle of the barn's front as paintBarn(): open to the front between its
-     * posts, with bales of hay and sacks of fertiliser in it, under a steel roof that slopes down from the barn.
+     * posts, with bales of hay and sacks of fertilizer in it, under a steel roof that slopes down from the barn.
      */
     function paintBarnWing(b, barnWide, { wide, long, behind, high: [inner, outer] }) {
         const at = (part, r, up = 0) => beside(-barnWide / 2 - wide * part, r - behind, up); // part: 0 at the barn, 1 at the shed's outer edge
@@ -4091,7 +4091,7 @@
             ctx.globalAlpha = 1;
         }
 
-        /** The grains of the fertiliser on a tile, or the few of Purge Powder left in its soil (isResidue). */
+        /** The grains of the fertilizer on a tile, or the few of Purge Powder left in its soil (isResidue). */
         function drawFertiliser(id, x, y, isResidue = false) {
             const picture = pictureOf(`${isResidue ? 'residue' : 'fertiliser'} ${id}`, SOIL_BOX, (brush) => {
                 const b = pen(brush);
@@ -6602,7 +6602,7 @@
         }
 
         // ----- The drone plan (the plan option): what the drones are told to do on each tile instead of what's there now. A
-        // planned crop stands there ripe on a tile in its colour, and a planned fertiliser is a sack in its own. What the player
+        // planned crop stands there ripe on a tile in its colour, and a planned fertilizer is a sack in its own. What the player
         // only put there by hand, which the drones do again without a plan, is faint. A no-work zone has red stripes, with a
         // dot in the colour of each kind of drone it's for, and none when it's for all of them
 
@@ -6635,7 +6635,7 @@
             });
         }
 
-        /** A small sack of that fertiliser, at the tile's right corner. */
+        /** A small sack of that fertilizer, at the tile's right corner. */
         function drawSack(id, x, y) {
             const size = Math.max(1, 0.62 / camera.scale);
             const [left, top] = [x + 27 - 7 * size, y - 10 * size];

@@ -1,5 +1,5 @@
 <!-- Growth out of hand's icons, drawn for the game: one <symbol> per icon, by name. The tools' are named as in data-farm-tool (hand is the Omni-tool), and the
-     shop's as its ids in HBHUB_FARM_SHOP (assets/php/games/farm/farm.php). Then a sack for each fertiliser, as their ids in
+     shop's as its ids in HBHUB_FARM_SHOP (assets/php/games/farm/farm.php). Then a sack for each fertilizer, as their ids in
      HBHUB_FARM_FERTILISERS there, and a small quadcopter for each drone, as their ids in HBHUB_FARM_DRONES there,
      carrying what shows its job, its body in another colour when it's painted (the variables droneIcon() in farm.js sets) with
      droneStripes or droneSpots over it, then what upgrades it, as the ids in HBHUB_FARM_DRONE_UPGRADES there, and a charging post on its pad for each charger in HBHUB_FARM_CHARGERS there. Then the crops', as their ids in HBHUB_FARM_CROPS
