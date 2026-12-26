@@ -745,7 +745,7 @@ const HBHUB_FARM_STORY = [
     ]],
     // Before the arrow goes on to the other tiles (isNielsFirst() in farm.js), so nobody wonders why it does
     'rest' => ['chapter' => 1, 'when' => ['what' => 'room', 'count' => 1], 'unless' => ['what' => 'harvested', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['proud', 'That\'s better. A crop grows twice as fast when it\'s had some water.'],
+        ['proud', 'That\'s better. A crop only grows at half speed when it doesn\'t have water.'],
         ['happy', 'But one crop doesn\'t make a farm. While it grows, till the rest of the field and plant wheat there too. You can get more seeds in the Shop.'],
     ]],
     'ripe' => ['chapter' => 1, 'when' => ['what' => 'ripe', 'count' => 1], 'unless' => ['what' => 'harvested', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
