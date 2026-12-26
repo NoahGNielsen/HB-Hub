@@ -106,6 +106,7 @@
         android: '#f1f4f8', androidShade: '#c5cdd8', androidDark: '#8794a4', visor: '#1b2530', eye: '#ff9445', light: '#f0701f', number: '#dc2626',
         straw: '#e9c46a', strawDark: '#c79b3f', band: '#d9542b', wood: '#9b6a3e', woodDark: '#70492a', woodLight: '#b98451',
         barn: '#b5402f', barnDark: '#8f2f23', barnTrim: '#f0e4d4', barnTrimDark: '#cbb9a3', barnLine: '#6f2219', roof: '#5b6472', roofLight: '#717b8a', roofTop: '#8b96a6',
+        logEdge: '#3a2416', logCut: '#f3d9a4', logCutDark: '#d9b277', // the vine fence: around each log, and its sharpened tip
         trunk: '#6b4a2f', tree: '#3f7f3a', treeLight: '#58a04d', treeDark: '#2f662f', stone: '#8b929a',
         bar: 'rgba(0, 0, 0, 0.45)', barFill: '#c8f08f', outline: 'rgba(255, 255, 255, 0.9)', area: 'rgba(143, 211, 255, 0.35)',
         reach: 'rgba(255, 255, 255, 0.24)', tooFar: 'rgba(255, 255, 255, 0.5)',
@@ -969,25 +970,54 @@
     }
 
     /**
-     * The fence around a root (wide: 1) or the heart (2 tiles): pointed stakes along two of its edges, the back ones or the front
-     * ones. left: how many vines it still holds back, and that many out of `most` of its stakes stand.
+     * The fence around a root (wide: 1) or the heart (2 tiles), along two of its edges, the back ones or the front ones: a palisade of
+     * thick logs with pale, sharpened tips, tied together with rope, and a taller one in each corner. Pale and with dark edges, so it
+     * stands out from the soil and the vines. left: how many vines it still holds back, and that many out of `most` of its logs
+     * stand. The others are snapped off, and the rope hangs down over them. It looks like the vineFence icon in icons.svg, so change them together.
      */
     function paintStakes(ctx, left, most, isFront, wide) {
         const p = pen(ctx);
-        const [side, tip] = [wide * TILE_W / 2 - 4, (isFront ? 1 : -1) * (wide * TILE_H / 2 - 2)];
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const [side, tip] = [wide * TILE_W / 2 - 5, (isFront ? 1 : -1) * (wide * TILE_H / 2 - 2.5)];
+        const count = most * wide;
+        const [size, half] = wide > 1 ? [1.4, 4.4] : [1, 3.5]; // the heart's is higher, how thick a log is
+        const log = (x, y, high, half) => {
+            const top = y - high;
+            p.shape(COLOURS.logEdge, [x - half - 1.3, y + 2.6], [x - half - 1.3, top - 0.6], [x, top - half * 2 - 2], [x + half + 1.3, top - 0.6], [x + half + 1.3, y + 2.6]);
+            p.shape(COLOURS.woodLight, [x - half, y + 1.4], [x - half, top], [x + half, top], [x + half, y + 1.4]);
+            p.shape(COLOURS.wood, [x + half * 0.25, y + 1.4], [x + half * 0.25, top], [x + half, top], [x + half, y + 1.4]);
+            p.shape(COLOURS.logCut, [x - half, top], [x, top - half * 2], [x + half, top], [x + half * 0.25, top + 1.8]);
+            p.shape(COLOURS.logCutDark, [x + half * 0.25, top + 1.8], [x, top - half * 2], [x + half, top]);
+        };
+        const stump = (x, y) => {
+            const torn = (out, up) => [[x - half - out, y - 5 - up], [x - half * 0.4, y - 10 - up * 2], [x, y - 6 - up], [x + half * 0.5, y - 8.5 - up * 2], [x + half + out, y - 3.5 - up]];
+            p.shape(COLOURS.logEdge, [x - half - 1.3, y + 2.6], ...torn(1.3, 0.8), [x + half + 1.3, y + 2.6]);
+            p.shape(COLOURS.logCut, [x - half, y + 1.4], ...torn(0, 0), [x + half, y + 1.4]);
+            p.shape(COLOURS.wood, [x - half, y + 1.4], [x - half, y - 3], [x, y - 4], [x + half, y - 2], [x + half, y + 1.4]);
+        };
         for (const way of [-1, 1]) {
             const at = (part) => [way * side * (1 - part), tip * part];
-            const stand = (n) => (n * 3 + (way > 0 ? 1 : 0) + (isFront ? 2 : 0)) % most < left;
-            for (const up of [6, 12]) {
-                p.line(COLOURS.woodDark, 3.4, [at(0)[0], at(0)[1] - up + 0.8], [at(1)[0], at(1)[1] - up + 0.8]);
-                p.line(COLOURS.woodLight, 1.8, [at(0)[0], at(0)[1] - up], [at(1)[0], at(1)[1] - up]);
+            const stands = (n) => (n * 3 + (way > 0 ? 1 : 0) + (isFront ? 2 : 0)) % most < left;
+            const all = Array.from({ length: count }, (_, n) => ({ at: at((n + 1) / (count + 1)), isUp: stands(n) }));
+            for (const { at: [x, y], isUp } of isFront ? all : [...all].reverse()) { // the ones furthest away first
+                if (isUp) log(x, y, 17 * size, half);
+                else stump(x, y);
             }
-            for (let n = 0; n < most * wide; n++) {
-                const [x, y] = at((n + 0.5) / (most * wide));
-                const lean = stand(n) ? 0 : (n % 2 ? 7 : -7);
-                const high = stand(n) ? 19 : 8;
-                p.shape(COLOURS.woodDark, [x - 3.2, y + 2], [x - 3.2 + lean, y - high], [x + lean, y - high - (stand(n) ? 5 : 1)], [x + 3.2 + lean, y - high], [x + 3.2, y + 2]);
-                p.shape(COLOURS.wood, [x - 2.2, y + 1], [x - 2.2 + lean, y - high + 0.4], [x + lean, y - high - (stand(n) ? 3.4 : 0)], [x + 1.4 + lean, y - high + 0.4], [x + 1.4, y + 1]);
+            // The rope, from each log that stands to the next one, as the ones in the corners always do
+            const ends = [at(0), ...all.filter(({ isUp }) => isUp).map((one) => one.at), at(1)];
+            for (let n = 1; n < ends.length; n++) {
+                const [[fromX, fromY], [toX, toY]] = [ends[n - 1], ends[n]];
+                const sag = Math.abs(toX - fromX) > side / (count + 1) * 1.5 ? 9 : 1.5;
+                const up = 11 * size;
+                for (const [colour, thick] of [[COLOURS.logEdge, 4.4], [COLOURS.straw, 2.4]]) p.bend(colour, thick, [fromX, fromY - up], [(fromX + toX) / 2, (fromY + toY) / 2 - up + sag], [toX, toY - up]);
+            }
+        }
+        for (const [x, y] of isFront ? [[-side, 0], [side, 0], [0, tip]] : [[0, tip]]) {
+            log(x, y, 21 * size, half + 0.9);
+            for (const up of [11 * size - 1.5, 11 * size + 1.5]) {
+                p.line(COLOURS.logEdge, 3.8, [x - half - 0.7, y - up], [x + half + 0.7, y - up]);
+                p.line(COLOURS.straw, 2.2, [x - half - 0.7, y - up], [x + half + 0.7, y - up]);
             }
         }
     }
@@ -3883,10 +3913,10 @@
             ground.restore();
         }
 
-        /** The stakes of the fence around a root or the heart (wide: 1 or 2 tiles) with its middle at x, y: the ones behind it, or the ones in front of it. */
+        /** The logs of the fence around a root or the heart (wide: 1 or 2 tiles) with its middle at x, y: the ones behind it, or the ones in front of it. */
         function drawStakes({ fence }, wide, x, y, isFront) {
             if (fence === 0) return;
-            const box = { left: -wide * 48 - 6, top: -wide * 24 - 30, width: wide * 96 + 12, height: wide * 48 + 36 };
+            const box = { left: -wide * 48 - 6, top: -wide * 24 - 44, width: wide * 96 + 12, height: wide * 48 + 50 };
             copyPicture(ctx, lens, pictureOf(`stakes ${fence} ${wide} ${isFront}`, box, (brush) => paintStakes(brush, fence, CONFIG.vineFenceHolds, isFront, wide)), box, x, y);
         }
 
