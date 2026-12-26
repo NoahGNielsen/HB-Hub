@@ -1,4 +1,4 @@
-/* Growth out of hand's chat (farmChat.js fills it in): a panel down the right side of the farm, that stays open while they play. It's
+/* Growth out of hand's chat (farmChat.js fills it in): a panel down the left side of the farm, where its button is, that stays open while they play. It's
    the ground under the farm, as Progress is (farm.css): turf over the top, soil, and wood and paper for what's written. Everyone's
    picture is their own android, with the hat and the paint job it has on. The others are on the left on boards, and the player is on
    the right on light paper. Loaded after farm.css and mentions.css, which
@@ -20,7 +20,7 @@
   width: min(var(--farm-chat-width), 100%);
   box-sizing: border-box;
   position: absolute;
-  inset: 14px 0 0 auto; /* under the grass, which is see-through between the blades */
+  inset: 14px auto 0 0; /* under the grass, which is see-through between the blades */
   display: flex;
   flex-direction: column;
   background:
@@ -36,24 +36,24 @@
   content: "";
   height: 56px; /* as high as turf.svg */
   position: absolute;
-  inset: -14px 0 auto calc(-1 * var(--farm-turf-out));
+  inset: -14px calc(-1 * var(--farm-turf-out)) auto 0;
   background: url("/assets/games/unit-01/turf.svg") 50% 0 / auto 100% repeat-x;
   pointer-events: none;
 }
 
 @keyframes farm-chat-in {
-  from { transform: translateX(calc(100% + var(--farm-turf-out))); }
+  from { transform: translateX(calc(-100% - var(--farm-turf-out))); }
 }
 
 /* The farm's own buttons make room for it, and the camera goes along (sizePicture() in farm.js), so nothing is behind it. On a
    smaller screen there's no room for that, and it's on top of what's in that side */
 @media (min-width: 1221px) {
   .farm-hud {
-    transition: right 0.2s ease-out;
+    transition: left 0.2s ease-out;
   }
 
   .is-chatting .farm-hud {
-    right: var(--farm-chat-width);
+    left: var(--farm-chat-width);
   }
 }
 
