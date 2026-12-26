@@ -105,7 +105,7 @@ The game is drawn in 2.5D. You can scroll between the two views at any time, fro
 | Wheelbarrow | 4,000 | Harvest a whole row by dragging |
 | Compost Bin | 4,000 | Turns crop scraps (free, from every harvest) into Compost (see §6) |
 | Hand Tiller | 15,000 | Tiles re-till themselves after a harvest |
-| Patch expansion | 100 → ×3 each to 20,000 (6×6), then 30,000 → about ×1.35 each to 240,000 (10×10), then 300,000 → ×1.045 each to 23.4 million | +1 row or column, 114 times, up to 60×60 (21 Dec 2026: was 14 times, up to 10×10; 18 Dec 2026: was 6 times, up to 6×6) |
+| Patch expansion | 100 → ×3 each to 20,000 (6×6), then 25,000 → about ×1.3 each to 170,000 (10×10), then 210,000 to 342,000 for four more, and ×1.045 each to 23.4 million (26 Dec 2026: was 30,000 to 240,000, then from 300,000) | +1 row or column, 114 times, up to 60×60 (21 Dec 2026: was 14 times, up to 10×10; 18 Dec 2026: was 6 times, up to 6×6) |
 | Bigger silo | 1,500, then 15,000 | Holds 250 crops instead of 100, then 1,000 (18 Dec 2026: the second one moved here from Era 3). Five more later, up to 100,000 crops for 2 million (23 Dec 2026) |
 
 Sprinklers and Giant Sprinklers can be bought several times, costing 15% more each (like Ore Mining Inc.'s buildings). The rest are bought once.

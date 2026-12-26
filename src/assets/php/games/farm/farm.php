@@ -113,13 +113,13 @@ const HBHUB_FARM_RESIDUE_SLOW = 500; // thousandths more growing time with Purge
 // (HBHUB_FARM_PLACED), once that's unlocked. costs: the price of the 1st, 2nd, 3rd... one, and
 // there are no more after the last. The sprinkler's go up 15% each, after the first one, which is free. tools/farm/sim.mjs says how long it takes to buy it all.
 // More Land has one cost for each size after the first in HBHUB_FARM_SIZES: up to 6x6 by 20,000, from there to 10x10
-// about 35% more each, and then 100 more up to 60x60, from 300,000 and 4.5% more each (to 3 figures), so the last is
-// 23.4 million and all of them together about 537 million (first picks, not tuned with the sim).
+// about 30% more each to 170,000, then 210,000 to 342,000 over the next four, and from there up to 60x60 4.5% more each (to 3 figures), so the last is
+// 23.4 million and all of them together about 538 million. The ones up to 295,000 are tuned with a sim of whole games (26 Dec 2026), the rest are first picks.
 // The id is also the name of its icon in icons.svg, unless it has an icon.
 const HBHUB_FARM_SHOP = [
     'land' => ['name' => 'More Land', 'text' => 'One more row or column for your farm', 'costs' => [
-        100, 300, 900, 2700, 8100, 20000, 30000, 40000, 55000, 75000, 100000, 135000, 180000, 240000,
-        300000, 314000, 328000, 342000, 358000, 374000, 391000, 408000, 427000, 446000, 466000, 487000, 509000, 532000,
+        100, 300, 900, 2700, 8100, 20000, 25000, 32000, 42000, 55000, 75000, 100000, 130000, 170000,
+        210000, 250000, 295000, 342000, 358000, 374000, 391000, 408000, 427000, 446000, 466000, 487000, 509000, 532000,
         556000, 581000, 607000, 634000, 663000, 692000, 724000, 756000, 790000, 826000, 863000, 902000, 942000, 985000,
         1030000, 1080000, 1120000, 1170000, 1230000, 1280000, 1340000, 1400000, 1460000, 1530000, 1600000, 1670000, 1740000, 1820000,
         1910000, 1990000, 2080000, 2170000, 2270000, 2370000, 2480000, 2590000, 2710000, 2830000, 2960000, 3090000, 3230000, 3380000,
@@ -153,7 +153,7 @@ const HBHUB_FARM_SHOP = [
         12914, 14851, 17078, 19640, 22586, 25974, 29870, 34350, 39503, 45428, 52242, 60079, 69091, 79454, 91372,
         105078, 120840, 138966, 159811,
     ]],
-    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, then 1,000, 2,500, 8,000, 20,000, 50,000 and 100,000 with the next ones', 'costs' => [1500, 15000, 50000, 150000, 400000, 1000000, 2000000]],
+    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, then 1,000, 2,500, 8,000, 20,000, 50,000 and 100,000 with the next ones', 'costs' => [1500, 15000, 40000, 120000, 400000, 1000000, 2000000]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertiliser by dragging over the tiles', 'costs' => [2000]],
     // Only the page uses this one too (see "Walking" in farm.js): each tile is an ordinary move. It needs a
     // keyboard, so nothing in the tree needs it
@@ -656,7 +656,7 @@ const HBHUB_FARM_CHAPTERS = [
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 6,
             'help' => 'Six pieces in all. Let the drones work, and put the money in the ground. That\'s what my father did, and he was wrong about everything else.'],
     ]],
-    ['name' => 'Better by design', 'text' => 'Why settle for the crops you have? In the DNA Lab you make your own, for better or worse.', 'reward' => 20000, 'tasks' => [
+    ['name' => 'Better by design', 'text' => 'Why settle for the crops you have? In the DNA Lab you make your own, for better or worse.', 'reward' => 50000, 'tasks' => [
         ['text' => 'Research gene levels', 'what' => 'research', 'count' => 3,
             'help' => 'Open the DNA Lab and find Research. Each level costs coins and crops, and then it takes a few minutes. Start one before you go and water.'],
         ['text' => 'Make a strain in the DNA Lab', 'what' => 'strains', 'count' => 1,
@@ -675,13 +675,13 @@ const HBHUB_FARM_CHAPTERS = [
             'help' => 'Fourteen pieces in all. I never had that much myself, so you\'ll have to work out the rest.'],
     ]],
     ['name' => 'Something\'s cooking', 'plant' => 'onion', 'text' => 'All day the factories turn your crops into something better, and keep the difference. You have a mill to build, and a kitchen to try.', 'reward' => 250000, 'tasks' => [
-        ['text' => 'Make flour', 'what' => 'made', 'id' => 'flour', 'count' => 400,
+        ['text' => 'Make flour', 'what' => 'made', 'id' => 'flour', 'count' => 800,
             'help' => 'Build the Mill, open Goods and put wheat in its queue. It grinds by itself, also while you\'re away.'],
-        ['text' => 'Cook dishes', 'what' => 'dishes', 'count' => 400,
+        ['text' => 'Cook dishes', 'what' => 'dishes', 'count' => 800,
             'help' => 'You need the Kitchen for that. Bread is the easiest: flour from the Mill, and cornmeal. Keep the queue full.'],
         ['text' => 'Finish a contract for goods', 'what' => 'goodsContracts', 'count' => 1,
             'help' => 'Some of the contracts ask for goods and not crops. They pay well. Look for one with something you make already.'],
-        ['text' => 'Bake pumpkin pies', 'what' => 'made', 'id' => 'pie', 'count' => 150,
+        ['text' => 'Bake pumpkin pies', 'what' => 'made', 'id' => 'pie', 'count' => 300,
             'help' => 'The recipe is under Progress, after the soup. It takes as many pumpkins as flour, so keep the Mill going.'],
     ]],
     ['name' => 'It got out', 'plant' => 'vine', 'text' => 'You made it, you named it, and now it is not where you left it. Something is growing at the edge of the farm.', 'reward' => 500000, 'tasks' => [
@@ -697,11 +697,11 @@ const HBHUB_FARM_CHAPTERS = [
     ['name' => 'Under glass', 'plant' => 'strawberry', 'text' => 'Since the night the heart fell, there has been a light on at the farm next door. It comes from a house made of glass, and it is summer in there all night long. So that is what all the writing was for. You can build one too.', 'teaser' => 'It is always summer in a house made of glass. Soon you can build one too.', 'reward' => 1000000, 'tasks' => [
         ['text' => 'Build a greenhouse', 'what' => 'bought', 'id' => 'greenhouse', 'count' => 1,
             'help' => 'Unlock the Greenhouse under Progress. It takes four by four tiles, and you choose it under Build. If it ends up in the wrong place, you can move it.'],
-        ['text' => 'Harvest strawberries', 'what' => 'picked', 'id' => 'strawberry', 'count' => 400,
+        ['text' => 'Harvest strawberries', 'what' => 'picked', 'id' => 'strawberry', 'count' => 1000,
             'help' => 'They only grow under glass, and only with power. One seed gives seven harvests, so it\'s worth the wait.'],
-        ['text' => 'Make power (kWh)', 'what' => 'power', 'count' => 40,
+        ['text' => 'Make power (kWh)', 'what' => 'power', 'count' => 100,
             'help' => 'Solar panels by day, a wind turbine day and night. Put them outside, and look under Power to see what they make.'],
-        ['text' => 'Harvest vanilla', 'what' => 'picked', 'id' => 'vanilla', 'count' => 150,
+        ['text' => 'Harvest vanilla', 'what' => 'picked', 'id' => 'vanilla', 'count' => 400,
             'help' => 'It\'s worth more than anything else we grow, but it takes its time. Plant it under glass, make sure the lamps have power all night, and don\'t stand there staring at it.'],
     ]],
 ];
@@ -1087,15 +1087,15 @@ const HBHUB_FARM_TREE = [
     'chili' => ['chapter' => 7, 'needs' => ['cabbage'], 'cost' => 12000, 'place' => [2, 1], 'about' => 'The seeds are expensive, but each one grows back ten times.', 'says' => ['worried', 'Chili. I put a whole one in my soup once. I don\'t remember the rest of that week.'], 'tempts' => ['happy', 'Chili is up to you. The seeds are expensive, but you only pay once and harvest eleven times. After that, the rest is profit.']],
     'backpack' => ['chapter' => 7, 'needs' => ['boots'], 'place' => [4, 1], 'about' => 'One more plug for when your drones stand in line. They find you wherever you are, also when you are away.', 'says' => ['surprised', 'So now they come and charge on your back? Mine complains if I carry the newspaper.'], 'tempts' => ['happy', 'You can do without the Battery Backpack. But a drone is full again in four minutes on your back, and the next one is always waiting.']],
     'paintShop' => ['chapter' => 7, 'needs' => ['backpack'], 'cost' => 10000, 'place' => [5, 1], 'name' => 'Paint jobs', 'text' => 'Paint your android in new colours, and give it a new hat', 'icon' => 'paintShop', 'about' => 'Only for the looks. A colour or a hat you have bought is yours, so you can change back and forth.', 'says' => ['happy', 'So you want to look nice? Good for you. I\'ve had this shirt since 1998, and it still has most of its buttons.'], 'tempts' => ['happy', 'This one won\'t earn us anything, so I\'ll be honest: it\'s paint and hats. But you\'ve worked hard, and you should have something just because it\'s nice.']],
-    'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 50000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres', 'about' => 'They go on farming as before, and you get coins each time one of them sells a load.', 'says' => ['surprised', 'You can buy the neighbours now? Their farms, I mean. Don\'t tell them I got excited.']],
+    'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 30000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres', 'about' => 'They go on farming as before, and you get coins each time one of them sells a load.', 'says' => ['surprised', 'You can buy the neighbours now? Their farms, I mean. Don\'t tell them I got excited.']],
 
     'mill' => ['chapter' => 8, 'needs' => [], 'place' => [1, 1], 'about' => 'Wheat and corn are worth more as flour and cornmeal, and the kitchen bakes with both.', 'says' => ['proud', 'Look at it turn! I could stand here and watch it all day. I think I will.']],
     'press' => ['chapter' => 8, 'needs' => ['mill'], 'place' => [3, 1], 'about' => 'Presses oil out of peanuts and juice out of tomatoes. The kitchen fries in the oil.', 'says' => ['happy', 'Oil from peanuts, and juice from tomatoes! I\'ve only ever pressed flowers. They were for Ulla.']],
     'pantry' => ['chapter' => 8, 'needs' => ['mill'], 'place' => [1, 2], 'about' => 'When the pantry is full, the machines wait with what they have made until there is room.', 'says' => ['happy', 'More shelves. Ulla always said you can\'t have too many. She was right about most things.'], 'tempts' => ['happy', 'We have room for what we need. But the machines stop when the pantry is full, and with more shelves they can go on for a lot longer.']],
     'kitchen' => ['chapter' => 8, 'needs' => ['press'], 'place' => [3, 2], 'about' => 'Bakes bread from flour and cornmeal as soon as it stands. The other recipes are unlocked here.', 'says' => ['sad', 'There\'s a kitchen here again. I\'d forgotten what it\'s like to hear somebody in there.']],
     'crisps' => ['chapter' => 8, 'needs' => ['kitchen'], 'cost' => 100000, 'place' => [5, 2], 'text' => 'A recipe for the kitchen: potatoes fried in peanut oil', 'about' => 'They take a lot of potatoes, so give a few drones a field of them.', 'says' => ['happy', 'Crisps! My doctor says I can\'t have any. So put a bowl by the door, and we won\'t talk about it.'], 'tempts' => ['happy', 'Nobody has told you to make crisps. But they usually sell for about 50% more than bread, and you get 40 from every batch.']],
-    'soup' => ['chapter' => 8, 'needs' => ['kitchen'], 'cost' => 180000, 'place' => [3, 3], 'text' => 'A recipe for the kitchen: carrots, onions and tomatoes', 'about' => 'All three crops go into the same pot, so keep some of each back in the silo.', 'says' => ['happy', 'Soup! Ulla made that when I was ill. Sometimes I was only a little bit ill.']],
-    'pie' => ['chapter' => 8, 'needs' => ['soup'], 'cost' => 250000, 'place' => [5, 3], 'text' => 'A recipe for the kitchen: pumpkins and flour', 'about' => 'The dish that sells for the most. It takes as many pumpkins as flour, so keep the mill going.', 'says' => ['sad', 'That\'s Ulla\'s recipe. See the stain in the corner? It\'s from the first one she ever made me.']],
+    'soup' => ['chapter' => 8, 'needs' => ['kitchen'], 'cost' => 130000, 'place' => [3, 3], 'text' => 'A recipe for the kitchen: carrots, onions and tomatoes', 'about' => 'All three crops go into the same pot, so keep some of each back in the silo.', 'says' => ['happy', 'Soup! Ulla made that when I was ill. Sometimes I was only a little bit ill.']],
+    'pie' => ['chapter' => 8, 'needs' => ['soup'], 'cost' => 190000, 'place' => [5, 3], 'text' => 'A recipe for the kitchen: pumpkins and flour', 'about' => 'The dish that sells for the most. It takes as many pumpkins as flour, so keep the mill going.', 'says' => ['sad', 'That\'s Ulla\'s recipe. See the stain in the corner? It\'s from the first one she ever made me.']],
 
     'fence' => ['chapter' => 9, 'needs' => [], 'cost' => 50000, 'place' => [1, 1], 'name' => 'Vine fence', 'text' => 'Put a fence around a root, and it holds back the next vines the root sends out', 'icon' => 'vineFence', 'about' => 'Put it up before you hit the root, as each hit makes it send out more. It goes around the heart too.', 'says' => ['worried', 'I\'ve built fences all my life, but only to keep cows in. A cow has never tried to climb one.'], 'tempts' => ['worried', 'You can pull a root out without a Vine fence. But put one around it before you hit it, and the fence holds back the next vines that come out.']],
     'shears' => ['chapter' => 9, 'needs' => [], 'place' => [3, 1], 'about' => 'Cut a vine close to its root, and all that has grown from it withers.', 'says' => ['worried', 'Those are sharp! Cut close to the root, and stay away from my trousers.'], 'tempts' => ['happy', 'You can cut the vines one at a time. Or you can get the Shears, and then every cut takes the ones around it too, so you\'re done a lot sooner.']],
@@ -1110,7 +1110,7 @@ const HBHUB_FARM_TREE = [
     'strawberry' => ['chapter' => 10, 'needs' => ['greenhouse'], 'cost' => 200000, 'place' => [5, 1], 'about' => 'It only grows in a greenhouse with power, and gives seven harvests from one seed.', 'says' => ['happy', 'Strawberries! You take care of the berries, and I\'ll take care of the cream.']],
     'jam' => ['chapter' => 10, 'needs' => ['strawberry'], 'cost' => 350000, 'place' => [7, 1], 'text' => 'A recipe for the kitchen: strawberries, and nothing else', 'about' => 'A good home for all the berries when the factories have had enough of them.', 'says' => ['happy', 'Jam! One jar for the factory, and one for me. That\'s a good system. Let\'s not change it.'], 'tempts' => ['happy', 'You can sell the strawberries as they are. But three of them make a jar of jam, and that usually sells for about 50% more than the berries do.']],
     'vanilla' => ['chapter' => 10, 'needs' => ['strawberry'], 'cost' => 600000, 'place' => [5, 2], 'about' => 'The most valuable crop there is, and one of the slowest. It only grows in a greenhouse with power.', 'says' => ['worried', 'One pod of that costs more than my first tractor did. Whatever you do, don\'t sneeze.']],
-    'cake' => ['chapter' => 10, 'needs' => ['vanilla', 'jam'], 'cost' => 800000, 'place' => [7, 2], 'text' => 'A recipe for the kitchen: flour, strawberries and a little vanilla', 'about' => 'The finest thing your kitchen can make. A few pods of vanilla go a long way.', 'says' => ['proud', 'A cake with everything in it! It isn\'t my birthday. But it could be, if anybody asks.'], 'tempts' => ['happy', 'You don\'t have to bake a cake. Nobody has to bake a cake. But it sells for more than anything else from your kitchen, and I\'m right here.']],
+    'cake' => ['chapter' => 10, 'needs' => ['vanilla', 'jam'], 'cost' => 650000, 'place' => [7, 2], 'text' => 'A recipe for the kitchen: flour, strawberries and a little vanilla', 'about' => 'The finest thing your kitchen can make. A few pods of vanilla go a long way.', 'says' => ['proud', 'A cake with everything in it! It isn\'t my birthday. But it could be, if anybody asks.'], 'tempts' => ['happy', 'You don\'t have to bake a cake. Nobody has to bake a cake. But it sells for more than anything else from your kitchen, and I\'m right here.']],
 ];
 
 // Until 24 Dec 2026 these opened by themselves once that many coins had been earned in all. Only for the saves from then:
@@ -1200,7 +1200,7 @@ const HBHUB_FARM_WEEDS_FIRST = 3; // how many harvests someone new has before th
 // tools, what can go wrong, and some of the page's buttons. `opens` in HBHUB_FARM_STORY says which talk each comes with, but for weeds, which
 // come by themselves once the first ones have been pulled. A save from before there was such a thing has all of it (hbHubFarmNormalize())
 const HBHUB_FARM_SHOWN = ['can', 'progress', 'shovel', 'weeder', 'weeds', 'crow', 'mole', 'book', 'weather', 'build', 'golden'];
-const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000, 20000, 50000, 100000]; // crops it holds, before the bigger silo and after each one bought (the prices from the 3rd on are first picks, not tuned with the sim)
+const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000, 20000, 50000, 100000]; // crops it holds, before the bigger silo and after each one bought (the 3rd and 4th prices are tuned with a sim of whole games, the ones after them are first picks)
 // What the barn holds before the Bigger Barn and after each one bought: seeds, fertiliser and the sprinklers and scarecrows not put down, all
 // counted together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
 const HBHUB_FARM_BARN = [300, 1000, 5000];
@@ -1309,10 +1309,11 @@ const HBHUB_FARM_FARM_LEAST = 400;
 // themselves, only the market's price counts, not the hot crop or the golden crops. As it comes with the market's rounds,
 // it stands still with the market. In a new market, a load is worth about 4,000 coins at the usual prices (from 208 for wheat to 20,800 for
 // winter squash), and in 20 games of 10 hours a bought farm paid 17,800 an hour of play on average (10,300 to 27,500), so
-// the first one pays for itself in about 28 hours and the last ones never do. That was before the market grew: now it's up to MARKET_MOST as much. The 17.25% and that buying one is very
-// expensive are the owner's; the prices are first picks, not tuned with the sim.
+// the first one pays for itself in about 22 hours and the last ones never do. That was before the market grew: now it's up to MARKET_MOST as much. The 17.25% and that buying one is very
+// expensive are the owner's. The first price is tuned with a sim of whole games (26 Dec 2026), so it's by far the most expensive thing in its chapter, but
+// a slow player usually goes at most 35-40 minutes there without buying anything (52 in the worst game). The rest are first picks.
 const HBHUB_FARM_BUYOUT_COSTS = [
-    500000, 750000, 1100000, 1700000, 2500000, 3800000, 5700000, 8500000, 13000000, 19000000, 29000000, 43000000, 65000000,
+    400000, 600000, 950000, 1500000, 2400000, 3700000, 5700000, 8500000, 13000000, 19000000, 29000000, 43000000, 65000000,
     97000000, 146000000,
 ];
 const HBHUB_FARM_COMMISSION = 1725; // ten-thousandths of what a load sells for, so 17.25%
