@@ -762,7 +762,7 @@ const HBHUB_FARM_STORY = [
     ]],
     'weeds' => ['chapter' => 1, 'when' => ['what' => 'weeds', 'count' => 1], 'opens' => ['shovel'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['worried', 'Stop! See what\'s coming up around that crop? Weeds. They drink its water and take half the harvest.'],
-        ['happy', 'Here\'s my shovel. Dig it all up, the weeds and the crop. Then plant the crop again.'],
+        ['happy', 'Here\'s my shovel. Dig it all up. Then plant a new seed again.'],
     ]],
     'weeder' => ['chapter' => 1, 'when' => ['what' => 'weedsGone', 'count' => 1], 'opens' => ['weeder'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'Gone! And so is the crop. That\'s the trouble with a shovel.'],
