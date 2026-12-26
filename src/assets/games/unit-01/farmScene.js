@@ -127,6 +127,7 @@
         tileOld: '#8f6150', tileOldLight: '#a07261', tileOldDark: '#754c3e', moss: '#6c8240', tarp: '#4a86b8', tarpDark: '#356a96',
         cabDark: '#c4520e', // the truck's side, as light is its front
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
+        crowDark: '#0f161e', crowLight: '#38495e', crowShine: '#5f7a99', beakDark: '#c26a1d', // and its far wing, its feathers, the light on them and under its beak
         mole: '#77646e', moleDark: '#4d3f48', moleLight: '#9a8690', moleSkin: '#f0a3ad', mound: '#7a5534', moundDark: '#543820',
         firefly: '#f2ffb0', coldFly: '#c4ecff', moonFlower: '#eef4ff', moonFlowerDark: '#b9c8ea', melonUnripe: '#7f9fc0', melonUnripeDark: '#56749a', crater: '#86b2dc',
         vine: '#47683d', vineDark: '#1b2c24', vineLight: '#8fb163', vineTip: '#c3dc85', thorn: '#efe3b8', husk: '#2c4a37', huskLight: '#557b4c', // the vines of chapter 9, darker than any crop
@@ -5213,6 +5214,8 @@
         const CROW_FLY_MS = 600; // flying in to its tile, or away from it
         const CROW_SEES = 1.4; // how many tiles away the drone is when it flies off: CONFIG.crowScare, and a bit as the drones hover beside the middle of a tile
         const CROW_SEES_MS = 2500; // or after this long, when the drone has gone another way
+        const CROW_SIZE = 1.2; // how many times as big as it's drawn below
+        const CROW_PECK_MS = 1900; // it pecks twice, and then looks up for the rest of this
         const CROWS_ABOVE = 4; // how many circle over it
         const CROWS_ROUND_MS = 4000; // once around
         const CROWS_WIDE = 100; // how far from the middle of the tile they are, in world pixels, and half of it up and down
@@ -5228,46 +5231,92 @@
             return [x + 8, y - 4, i % 2 ? 1 : -1];
         };
 
-        /** A crow standing at x, y, looking that way (1 is right). It pecks now and then, or flaps its wings when flying. */
-        function drawCrow(x, y, way, now, still, isFlying = false) {
-            const dip = !still && !isFlying && (now % 900) < 160 ? 4 : 0; // a peck
-            if (!isFlying) {
-                p.blob(x, y + 1, 11, 3.5, COLOURS.shadow);
-                p.line(COLOURS.beak, 1.4, [x - 2 * way, y - 6], [x - 2 * way, y], [x - 4 * way, y]);
-                p.line(COLOURS.beak, 1.4, [x + 2 * way, y - 6], [x + 2 * way, y], [x, y]);
-            }
-            p.shape(COLOURS.crow, [x - 9 * way, y - 10], [x - 19 * way, y - 7], [x - 17 * way, y - 12]); // the tail
-            p.blob(x, y - 10, 11, 6.5, COLOURS.crow, -0.25 * way);
-            const [headX, headY] = [x + 9 * way, y - 16 + dip];
-            p.blob(headX, headY, 5.5, 5, COLOURS.crow);
-            p.shape(COLOURS.beak, [headX + 4 * way, headY - 1.5], [headX + 11 * way, headY + 1 + dip / 2], [headX + 4 * way, headY + 2]);
-            p.blob(headX + 2 * way, headY - 1.5, 1.2, 1.2, COLOURS.android);
-            if (isFlying) {
-                const up = still ? 0 : Math.sin(now / 45) * 9;
-                for (const side of [-1, 1]) p.shape(COLOURS.crow, [x - 4, y - 12], [x + 4, y - 12], [x + side * 3, y - 14 - 14 + up]);
-            }
+        /** The crow's head, its middle at x, y, looking right with a cross eye. open: how far its beak is open, from 0 to 1. */
+        function drawCrowHead(x, y, open) {
+            p.shape(COLOURS.crow, [x - 1, y - 5.5], [x - 7.5, y - 7], [x - 5.5, y - 4], [x - 9.5, y - 2.5], [x - 5, y + 2]); // ruffled at the back
+            p.shape(COLOURS.beakDark, [x + 4, y + 0.5], [x + 12, y + 2 + open * 3], [x + 4, y + 4]);
+            p.shape(COLOURS.beak, [x + 4, y - 3], [x + 10, y - 1.8], [x + 15, y + 2], [x + 4, y + 1.6]);
+            p.blob(x, y, 6.4, 5.9, COLOURS.crow);
+            p.blob(x - 1.5, y - 3.4, 3, 1.3, COLOURS.crowLight, -0.35);
+            p.blob(x + 2.4, y - 0.8, 2.3, 2.2, COLOURS.android);
+            p.blob(x + 3.1, y - 0.5, 1.1, 1.2, COLOURS.crowDark);
+            p.line(COLOURS.crowDark, 1.5, [x - 0.4, y - 3.6], [x + 5, y - 1.8]);
         }
 
-        /** A crow in the air at x, y. turn: which way it flies, from -1 (left) to 1, and narrower in between, when it's seen from the front or behind. */
-        function drawCrowInAir(x, y, turn, size, now, still) {
+        /** A crow standing at x, y, looking that way (1 is right). It pecks twice, leaning over its feet, and looks up in between. */
+        function drawCrow(x, y, way, now, still) {
+            const part = (now % CROW_PECK_MS) / CROW_PECK_MS;
+            const lean = still || part > 0.5 ? 0 : Math.sin(part * Math.PI * 4) ** 2;
             ctx.save();
             ctx.translate(x, y);
-            ctx.scale(size * Math.max(0.7, Math.abs(turn)), size);
-            drawCrow(0, 0, turn < 0 ? -1 : 1, now, still, true);
+            ctx.scale(way * CROW_SIZE, CROW_SIZE);
+            p.blob(-1, 1, 14, 4, COLOURS.shadow);
+            for (const [foot, colour] of [[3.5, COLOURS.beakDark], [-1.5, COLOURS.beak]]) { // the far leg and the near one
+                p.line(colour, 1.5, [foot - 1.5, -7], [foot, 0]);
+                for (const toe of [-3, 2.5, 4.5]) p.line(colour, 1.3, [foot, 0], [foot + toe, toe === 2.5 ? 1.8 : 0.4]);
+            }
+            ctx.translate(0, -8);
+            ctx.rotate(lean * 0.75);
+            p.shape(COLOURS.crowDark, [-8, -5], [-24, 1], [-24.5, 3.5], [-20.5, 3.2], [-20, 5.2], [-16, 4], [-7, 2]); // the tail
+            ctx.beginPath(); // the body, from the neck down the chest and back along the belly
+            ctx.moveTo(10, -13);
+            ctx.bezierCurveTo(14, -4, 8, 4, -1, 4);
+            ctx.bezierCurveTo(-7, 4, -11, 1, -15, -1);
+            ctx.bezierCurveTo(-10, -8, -4, -13, 3, -16);
+            ctx.fillStyle = COLOURS.crow;
+            ctx.fill();
+            p.shape(COLOURS.crowLight, [4, -11], [6, -6.5], [3, -2], [-3, 0.6], [-6, -0.4], [-9, 1.6], [-11.5, 0.2], [-19, 1.6], [-10, -5.5], [-3, -10.5]); // the wing, folded
+            p.bend(COLOURS.crowShine, 1.3, [3.4, -10.4], [-5, -9], [-13, -2]);
+            p.line(COLOURS.crow, 1, [2, -5], [-6, -1.2]);
+            p.line(COLOURS.crow, 1, [-1, -7.6], [-11, -1]);
+            drawCrowHead(9.5, -15.5, lean);
+            ctx.restore();
+        }
+
+        /** One wing of a crow flying to the right, from its shoulder at x, y. lift: how high its tip is, from -1 (down) to 1. ahead: how far forward it leans. */
+        function drawCrowWing(x, y, lift, ahead, colour, tips) {
+            const at = (back, out) => [x - back + out * ahead, y - out * lift - (1 - Math.abs(lift)) * out * 0.12]; // never quite flat, so it's always there
+            p.shape(tips, at(-5, 0), at(-6, 13), at(0, 24), at(7, 31), at(7.5, 26), at(12.5, 28), at(11.5, 22), at(16.5, 22), at(14, 16), at(17.5, 14), at(13, 8), at(8, 0)); // with its feathers spread like fingers
+            p.shape(colour, at(-5, 0), at(-6, 13), at(0, 23), at(5, 22), at(9, 16), at(10, 8), at(7, 0));
+            p.blob(x - 1, y, 6, 2.6, colour);
+        }
+
+        /**
+         * A crow in the air at x, y. turn: which way it flies, from -1 (left) to 1, and narrower in between, when it's seen from
+         * the front or behind. One that glides holds its wings out between a few flaps.
+         */
+        function drawCrowInAir(x, y, turn, size, now, still, glides = false) {
+            const flaps = glides ? Math.min(1, Math.max(0, 0.5 + 1.6 * Math.sin(now / 420))) : 1;
+            const lift = still ? 0.6 : 0.5 * (1 - flaps) + flaps * (0.1 + 0.85 * Math.sin(now / (glides ? 75 : 50)));
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale((turn < 0 ? -1 : 1) * size * CROW_SIZE * Math.max(0.7, Math.abs(turn)), size * CROW_SIZE);
+            ctx.translate(0, -10 - (still ? 0 : lift * -1.5)); // the body goes down a bit as the wings go up
+            drawCrowWing(6, -3, lift * 0.9, 0.4, COLOURS.crow, COLOURS.crowDark);
+            p.shape(COLOURS.crowDark, [-8, -3], [-22, -5], [-21, -2], [-24, -1], [-21.5, 1], [-23, 3], [-8, 3]); // the tail, spread
+            p.line(COLOURS.beakDark, 1.5, [-3, 3], [-11, 5.5]); // its feet, tucked in
+            p.blob(0, 0, 12.5, 5.6, COLOURS.crow, -0.12);
+            drawCrowHead(12, -4, 0);
+            drawCrowWing(0, -2, lift, -0.12, COLOURS.crowLight, COLOURS.crow);
             ctx.restore();
         }
 
         /** The same from above, in drone view, with its beak towards angle. */
         function drawCrowFromAbove(x, y, angle, size, now, still) {
-            const reach = still ? 16 : 14.5 + Math.sin(now / 45) * 2.5; // how far out its wings are
+            const reach = still ? 1 : 0.92 + Math.sin(now / 75) * 0.12; // how far out its wings are
             ctx.save();
             ctx.translate(x, y);
             ctx.rotate(angle);
             ctx.scale(size, size);
-            for (const side of [-1, 1]) p.shape(COLOURS.crow, [5, 0], [-1, side * reach], [-6, side * reach * 0.8], [-4, 0]);
-            p.shape(COLOURS.crow, [-4, 0], [-13, -4], [-13, 4]);
-            p.blob(0, 0, 8, 3.8, COLOURS.crow);
-            p.shape(COLOURS.beak, [7, -2], [12, 0], [7, 2]);
+            p.shape(COLOURS.crowDark, [-5, -2], [-15, -5], [-14, -2], [-17, 0], [-14, 2], [-15, 5], [-5, 2]);
+            for (const side of [-1, 1]) {
+                const at = (ahead, out) => [ahead, side * out * reach];
+                p.shape(COLOURS.crow, at(5, 1), at(7, 9), at(3, 17), at(-3, 22), at(-3, 18), at(-7, 19), at(-6, 14.5), at(-9.5, 14), at(-7, 9), at(-5, 1));
+                p.shape(COLOURS.crowLight, at(4, 2), at(5.4, 9), at(2, 15), at(-2, 14), at(-3.5, 8), at(-3, 2));
+            }
+            p.blob(0, 0, 9, 3.8, COLOURS.crow);
+            p.shape(COLOURS.beak, [10, -2], [16, 0], [10, 2]);
+            p.blob(8, 0, 4, 3.6, COLOURS.crow);
             ctx.restore();
         }
 
@@ -5350,14 +5399,14 @@
             if (still) crowsGone = [];
             for (const one of crowsGone) {
                 const part = (now - one.born) / (CROW_FLY_MS * 1.5);
-                drawCrowInAir(one.x - one.left * part * 260, one.y - part * 220, -one.left, one.size, now, still);
+                drawCrowInAir(one.x - one.left * part * 260, one.y - part * 220, -one.left, one.size, now + one.x, still); // each with its own flapping
             }
             const over = sits ? crowShown : crowWaits; // the one that sits there, or that only looks like it still does
-            if (over) for (const one of crowsAbove(over.tile, over.landed, now, still)) drawCrowInAir(one.x, one.y, one.turn, one.size, one.now, still);
+            if (over) for (const one of crowsAbove(over.tile, over.landed, now, still)) drawCrowInAir(one.x, one.y, one.turn, one.size, one.now, still, true);
             const part = landedPart(now, still);
             if (!sits || part === 1) return;
             const [x, y, way] = crowSpot(sits.tile);
-            drawCrow(x + way * (1 - part) * 260, y - (1 - part) * 220, way, now, still, true);
+            drawCrowInAir(x - way * (1 - part) * 260, y - (1 - part) * 220, way, 1, now, still);
         }
 
         // ----- The moles (see "Moles" in farmRules.js), which come at night instead of the crows. One pushes up a mound at the
