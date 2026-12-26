@@ -1446,16 +1446,16 @@ const HBHUB_FARM_VINE_STORY = [
 ];
 
 // The lab notes: one for each of VINE_WAVES, found under the last root of that wave, and one in the heart's stump (see strike() in farmRules.js). They tell how the
-// player's strain got out, and go from dry to worried. {name} is as in VINE_STORY. The last one is in another handwriting (`by`): Unit 02's, which only the
+// player's strain got out, and go from dry to worried, and so do the titles: numbers from the lab's archive, until he stops filing them. {name} is as in VINE_STORY. The last one is in another handwriting (`by`): Unit 02's, which only the
 // end of the story introduces, so nothing before it may say who it is. They can be read again in the DNA Lab. What they tell is theirs to tell: Niels's talks in
 // chapter 9 only hint at it (the seeds, the open window, what's under his floor, the footprints), or there's nothing left to find out.
 const HBHUB_FARM_VINE_NOTES = [
-    ['title' => 'Lab note: routine check', 'text' => 'Sample: {name}. Growth as expected. Leaves as expected. Seeds counted twice, 40 both times. Stored in tray 3. Nothing to report.'],
-    ['title' => 'Lab note: small deviation', 'text' => 'Tray 3 counted again: 39 seeds. Most likely a counting error. The {name} in the test pot has turned away from the lamp and towards the door. Noted.'],
-    ['title' => 'Lab note: tray 3', 'text' => '38 seeds. There is a scratch in the lid of the tray, and it was made from the inside. The lid has been changed for a heavier one. There is soil on the floor, and nobody has carried any in.'],
-    ['title' => 'Lab note: last night', 'text' => 'The lamps were out from 02:10 to 02:40. This morning the tray was empty, the lid was on the floor and the window was open. I locked that window myself. A trail of soil goes over the sill and stops in the grass.'],
-    ['title' => 'Not for the archive', 'text' => 'I can hear it under the floor. It does not grow at random: it goes around the stones, and it goes towards the farm. It is not a mistake in the genes of the {name}. I checked them four times. It wants something, and it is learning how to get it.'],
-    ['title' => 'Whoever finds this', 'text' => 'All the roots go down to the same place. I shone a light into the hole, and something down there turned towards it. And one more thing: there are footprints by the fence, and they are not ours. They stop where you can see into the lab.'],
+    ['title' => 'Document 827a', 'text' => 'Sample: {name}. Growth as expected. Leaves as expected. Seeds counted twice, 40 both times. Stored in tray 3. Nothing to report.'],
+    ['title' => 'Document 827b', 'text' => 'Tray 3 counted again: 39 seeds. Most likely a counting error. The {name} in the test pot has turned away from the lamp and towards the door. Noted.'],
+    ['title' => 'Document 827c', 'text' => '38 seeds. There is a scratch in the lid of the tray, and it was made from the inside. The lid has been changed for a heavier one. There is soil on the floor, and nobody has carried any in.'],
+    ['title' => 'Incident report 31', 'text' => 'The lamps were out from 02:10 to 02:40. This morning the tray was empty, the lid was on the floor and the window was open. I locked that window myself. A trail of soil goes over the sill and stops in the grass.'],
+    ['title' => 'Document 828 (not filed)', 'text' => 'I can hear it under the floor. It does not grow at random: it goes around the stones, and it goes towards the farm. It is not a mistake in the genes of the {name}. I checked them four times. It wants something, and it is learning how to get it.'],
+    ['title' => 'Loose sheet, no number', 'text' => 'All the roots go down to the same place. I shone a light into the hole, and something down there turned towards it. And one more thing: there are footprints by the fence, and they are not ours. They stop where you can see into the lab.'],
     ['title' => 'Page 212', 'text' => 'It climbed out of the window at 02:31. I was standing at the fence, and I could have said something. I wrote it down instead. I have written everything down since: every root you pulled out, every night you stayed up. I thought you would give up at the third one. You take good care of that farm, Unit 01. I would like to learn how.', 'by' => 'Unit 02'],
 ];
 
