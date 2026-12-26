@@ -1,0 +1,14 @@
+<!-- The moon and the stars behind the messages in the Chat popup in Growth out of hand at night (.farm-chat-window in farmChat.css). The moon is beside the
+     Close button, over where the messages scroll, so no text is ever on it. Kept at its own size, from the right -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430">
+<defs><radialGradient id="shine"><stop offset="0" stop-color="#cfdcff" stop-opacity=".5"/><stop offset=".4" stop-color="#cfdcff" stop-opacity=".16"/><stop offset="1" stop-color="#cfdcff" stop-opacity="0"/></radialGradient></defs>
+<g fill="none" stroke="#fff" stroke-linecap="round">
+<path d="M471 341h0M885 371h0M484 148h0M883 207h0M197 309h0M495 226h0M100 185h0M919 256h0M50 210h0M413 393h0M677 277h0M673 44h0M23 323h0M72 20h0M202 348h0M622 15h0M613 329h0M539 68h0M309 168h0M678 83h0M572 409h0M868 25h0M268 96h0M243 174h0M38 23h0M792 31h0M118 331h0M403 22h0M8 61h0M957 364h0M733 127h0M326 102h0M427 287h0M128 38h0M731 30h0M69 154h0M506 50h0M580 54h0M757 292h0M437 232h0M127 126h0M225 12h0M830 209h0M914 13h0" stroke-width="2" stroke-opacity=".5"/>
+<path d="M199 125h0M157 61h0M272 12h0M632 101h0M604 229h0M388 222h0M138 390h0M503 324h0M195 225h0M326 363h0M765 225h0M980 123h0M439 18h0M745 399h0M638 219h0M294 61h0M944 58h0M429 146h0M920 148h0M346 238h0M715 178h0M977 40h0" stroke-width="2.600" stroke-opacity=".75"/>
+<path d="M43 371h0M76 273h0M334 39h0M140 304h0M944 105h0M519 200h0M100 230h0M271 348h0" stroke="#ffe9b8" stroke-width="3.400"/>
+<path d="M452 118h0M492 104h0M524 116h0M556 132h0M566 166h0M614 170h0M622 134h0" stroke-width="3.400" stroke-opacity=".9"/>
+</g>
+<circle cx="862" cy="98" r="95" fill="url(#shine)"/>
+<circle cx="862" cy="98" r="25" fill="#fff4d6"/>
+<path d="M848 92a5 5 0 1 0 10 0a5 5 0 1 0-10 0ZM864 107a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0ZM868 86a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0ZM853 110a3 3 0 1 0 6 0a3 3 0 1 0-6 0Z" fill="#ead9ae"/>
+</svg>

@@ -2,8 +2,9 @@
    (.farm-window in farm.css), and this is its own look. Loaded after farm.css and mentions.css, whose @Name and list of names have
    their own colours here.
 
-   The valley with the other farms, under a line between two posts. While the sun is down in the game it's evening: a dark blue sky, a string of
-   lights, and light in the farms' windows. While it's up (.is-day, which farm.js puts on the page) it's a blue sky, with bunting on the line. The
+   The valley with the other farms, under a line between two posts. While the sun is down in the game it's a clear night: the moon and
+   the stars, a string of lights, green hills in the moonlight, light in the farms' windows and fireflies. It's meant to be cosy, so nothing in it is
+   black or grey. While it's up (.is-day, which farm.js puts on the page) it's a blue sky, with bunting on the line. The
    messages are speech bubbles, the newest last. The player's own are to the right and as yellow as the lights, everyone else has
    their picture and a name in their own colour, and what someone writes in one go is kept together under it */
 .farm-chat-window {
@@ -12,13 +13,14 @@
   --farm-bubble: #eef2fb;
   --farm-lamp: #ffd97a;
   --text: #f2f5ff;
-  --farm-dim: #b6c3e3; /* the quiet text on the sky */
+  --farm-dim: #d3dcf7; /* the quiet text on the sky */
   --farm-line-up: url("/assets/games/unit-01/chatLights.svg"); /* what hangs on the line */
   --farm-valley: url("/assets/games/unit-01/chatValley.svg");
-  --farm-sky: linear-gradient(#121b36, #2f4a7a 85%);
-  --farm-post: linear-gradient(90deg, #6f5a55, #4b3b3d 60%, #352a30);
-  --farm-ground: #0f1a33; /* the message box is on it */
-  --farm-over: rgba(18, 27, 54, 0.7); /* under Delete, with the mouse on it */
+  --farm-stars: url("/assets/games/unit-01/chatSky.svg");
+  --farm-sky: linear-gradient(#1d2260, #36408f 45%, #484b92 80%);
+  --farm-post: linear-gradient(90deg, #96694f, #79513f 60%, #583a35);
+  --farm-ground: #183938; /* the message box is on it */
+  --farm-over: rgba(29, 34, 96, 0.7); /* under Delete, with the mouse on it */
   --farm-on-who: var(--farm-ink); /* the letter of someone without a picture */
   --farm-focus: var(--farm-lamp);
   min-height: var(--farm-window-most); /* so the message box stays where it is, however many messages there are */
@@ -30,6 +32,7 @@
   --farm-dim: #2f4259;
   --farm-line-up: url("/assets/games/unit-01/chatBunting.svg");
   --farm-valley: url("/assets/games/unit-01/chatValleyDay.svg");
+  --farm-stars: none;
   --farm-sky: linear-gradient(#7cc0e8, #cdeaf5 85%);
   --farm-post: linear-gradient(90deg, #b98a5e, #99693f 60%, #74502f);
   --farm-ground: #2c6236;
@@ -72,7 +75,7 @@
 .farm-chat-window .farm-window-body {
   padding-top: calc(var(--farm-lights) - 14px);
   border-radius: 0;
-  background: var(--farm-sky);
+  background: var(--farm-stars) 100% calc(var(--farm-lights) - 72px) no-repeat, var(--farm-sky); /* the moon stays level with the title */
 }
 
 .farm-chat-window .farm-window-head {
@@ -108,7 +111,7 @@
 
 /* A message: the picture, then who and when over the bubble, and Delete beside it */
 .farm-chat-item {
-  --who: #ffb3a1;
+  --who: #ffbcac;
   margin-top: 16px;
   display: grid;
   flex: none;
@@ -120,9 +123,9 @@
 
 .farm-chat-item[data-colour="1"] { --who: #8fd0ff; }
 .farm-chat-item[data-colour="2"] { --who: #a9e08f; }
-.farm-chat-item[data-colour="3"] { --who: #cdb5ff; }
+.farm-chat-item[data-colour="3"] { --who: #d8c6ff; }
 .farm-chat-item[data-colour="4"] { --who: #ffc76e; }
-.farm-chat-item[data-colour="5"] { --who: #ffa9d3; }
+.farm-chat-item[data-colour="5"] { --who: #ffb9db; }
 
 /* Dark ones on the light sky */
 .farm.is-day .farm-chat-item { --who: #97201a; }
@@ -349,8 +352,8 @@
 
 .farm-trade .casino-btn,
 .farm-trade .casino-btn:hover {
-  background: #27355a;
-  color: #98a6cb;
+  background: #2b5553;
+  color: #a3c4c0;
   cursor: not-allowed;
 }
 
