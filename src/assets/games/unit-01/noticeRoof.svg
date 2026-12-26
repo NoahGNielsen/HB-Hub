@@ -1,0 +1,16 @@
+<!-- The roof of the notice board, on the Chat popup in Growth out of hand (.farm-notice-roof in farmChat.css): green shingles on a cream
+     board. It's stretched to the popup's width -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="84" viewBox="0 0 1000 84" preserveAspectRatio="none">
+<defs>
+<clipPath id="roof"><path d="M0 70 70 0H930L1000 70Z"/></clipPath>
+<pattern id="shingles" width="50" height="35" patternUnits="userSpaceOnUse">
+<path d="M0 0H50V35H0Z" fill="#4f8a45"/>
+<path d="M0 0H24V15H0ZM26 17.500H49V32.500H26Z" fill="#5a9a4e"/>
+<path d="M0 15H50V17.500H0ZM0 32.500H50V35H0ZM24 0H26V15H24ZM49 0H50V15H49ZM12 17.500H14V32.500H12ZM37 17.500H39V32.500H37Z" fill="#35662f"/>
+</pattern>
+</defs>
+<path d="M0 0H1000V70H0Z" fill="url(#shingles)" clip-path="url(#roof)"/>
+<path d="M66 0H934L940 6H60Z" fill="#83bf72"/>
+<path d="M0 70H1000V81H0Z" fill="#f0e4d4"/>
+<path d="M0 78H1000V84H0Z" fill="#b89f82"/>
+</svg>

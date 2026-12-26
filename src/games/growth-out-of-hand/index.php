@@ -1106,23 +1106,35 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The chat with everyone who plays (farmChat.js) -->
-        <dialog class="games-dialog farm-popup" data-farm-popup="chat" aria-labelledby="farm-chat-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
+        <!-- The chat with everyone who plays (farmChat.js). A notice board: a shingled roof instead of the awning, on two posts, the messages
+             as notes pinned to the cork, and a shelf to write the next one at. The look is in farmChat.css. Trade doesn't do anything yet -->
+        <dialog class="farm-window farm-notices" data-farm-popup="chat" aria-labelledby="farm-chat-title">
+            <div class="farm-notice-roof" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
                     <h2 id="farm-chat-title">Chat</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <ol class="farm-chat" aria-label="Messages" aria-live="polite" tabindex="0" data-farm-chat-list></ol>
-                <p class="casino-hint" data-farm-chat-empty hidden>Nothing written yet. Say hi!</p>
-                <p class="casino-error farm-chat-message" role="alert" data-farm-chat-message></p>
-                <form class="farm-chat-form casino-inline" data-farm-chat-form>
-                    <label class="games-visually-hidden" for="farm-chat-text">Message</label>
-                    <input type="text" id="farm-chat-text" class="casino-input" maxlength="<?= HBHUB_FARM_CHAT_MAX ?>"
-                           placeholder="Write a message" autocomplete="off" required data-farm-chat-text data-mentions="[]">
-                    <button type="submit" class="casino-btn casino-btn-primary">Send</button>
-                </form>
-                <p class="casino-hint">Everyone who plays can read this. Messages are deleted after <?= HBHUB_FARM_CHAT_KEEP_DAYS ?> days.</p>
+                <div class="farm-cork">
+                    <ol class="farm-window-scroll farm-chat" aria-label="Messages" aria-live="polite" tabindex="0" data-farm-chat-list></ol>
+                    <p class="farm-chat-empty" data-farm-chat-empty hidden>Nothing written yet. Say hi!</p>
+                </div>
+                <div class="farm-window-foot">
+                    <p class="farm-chat-message" role="alert" data-farm-chat-message></p>
+                    <form class="farm-chat-form" data-farm-chat-form>
+                        <label class="games-visually-hidden" for="farm-chat-text">Message</label>
+                        <input type="text" id="farm-chat-text" class="casino-input" maxlength="<?= HBHUB_FARM_CHAT_MAX ?>"
+                               placeholder="Write a message, or @ someone" autocomplete="off" required data-farm-chat-text data-mentions="[]">
+                        <button type="submit" class="casino-btn casino-btn-primary">Send</button>
+                        <span class="farm-trade">
+                            <button type="button" class="casino-btn" aria-disabled="true" aria-describedby="farm-trade-soon">Trade</button>
+                            <span class="farm-trade-soon" role="tooltip" id="farm-trade-soon">Coming soon</span>
+                        </span>
+                    </form>
+                    <p class="farm-chat-about">Everyone who plays can read this. Messages are deleted after <?= HBHUB_FARM_CHAT_KEEP_DAYS ?> days.</p>
+                </div>
             </div>
         </dialog>
 

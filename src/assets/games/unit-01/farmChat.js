@@ -1,10 +1,11 @@
-// Growth out of hand's chat: the Chat popup (data-farm-popup="chat" in games/growth-out-of-hand/index.php) and the number of
-// unread messages on its button. One chat for everyone who plays. farm.js opens and closes the popup like all the others, and
+// Growth out of hand's chat: the Chat popup, which is the notice board (data-farm-popup="chat" in
+// games/growth-out-of-hand/index.php, its look is in farmChat.css), and the number of unread messages on its button. One chat for everyone who plays. farm.js opens and closes the popup like all the others, and
 // this does the rest, apart from the game: it doesn't need the farm to be loaded.
 //
 // Its JSON is games/growth-out-of-hand/chat.php, asked every 3 seconds while the popup is open and the page is in view. While
 // it's closed, only the number is asked for, along with the nav bar's request every 15 seconds (nav:poll and nav:update,
-// navUpdates.js): farmChat= is the newest message seen, and the answer's farmChat is how many there are after it.
+// navUpdates.js): farmChat= is the newest message seen, and the answer's farmChat is how many there are after it. When one of
+// those @mentions the player (farmChatPinged), the button has an @ instead of the number.
 // Which message that is, is kept in this browser (localStorage, SEEN_KEY + the player's number).
 (() => {
     const root = document.querySelector('[data-farm]');
@@ -14,6 +15,7 @@
     const CHAT_URL = '/games/growth-out-of-hand/chat';
     const POLL_MS = 3000;
     const UNREAD_MAX = 50; // more than this is shown as 50+ (HBHUB_FARM_CHAT_SHOWN in assets/php/games/farm/chat.php)
+    const PINS = 6; // the colours of the pins ([data-pin] in farmChat.css)
     const SEEN_KEY = 'hbHubFarmChatSeen:' + root.dataset.user;
     const find = (name) => root.querySelector(`[data-farm-chat-${name}]`);
     const list = find('list');
@@ -50,14 +52,15 @@
         } catch { /* storage blocked: only until the page is closed */ }
     }
 
-    function showUnread(count) {
+    function showUnread(count, isPinged = false) {
         unread.hidden = count === 0;
         unread.replaceChildren();
         if (count === 0) return;
+        const number = count > UNREAD_MAX ? UNREAD_MAX + '+' : String(count);
         const label = document.createElement('span');
         label.className = 'games-visually-hidden';
-        label.textContent = ' unread';
-        unread.append(count > UNREAD_MAX ? UNREAD_MAX + '+' : String(count), label);
+        label.textContent = isPinged ? ` You were mentioned, ${number} unread` : ' unread';
+        unread.append(isPinged ? '@' : number, label);
     }
 
     document.addEventListener('nav:poll', (event) => {
@@ -65,7 +68,7 @@
     });
     document.addEventListener('nav:update', (event) => {
         // Not one that was asked for before the popup was opened
-        if (!popup.open && Number.isInteger(event.detail.farmChat)) showUnread(event.detail.farmChat);
+        if (!popup.open && Number.isInteger(event.detail.farmChat)) showUnread(event.detail.farmChat, event.detail.farmChatPinged === true);
     });
 
     // ----- Asking the server
@@ -92,6 +95,15 @@
         }
     }
 
+    const isAtBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+
+    /** Writes that over the message box. It takes room from the notes, so the newest is kept in view when it was. */
+    function tell(words) {
+        const atBottom = isAtBottom();
+        message.textContent = words;
+        if (atBottom) list.scrollTop = list.scrollHeight;
+    }
+
     let hasTrouble = false; // the message is about the loading, so it goes when that works again
 
     async function poll() {
@@ -106,10 +118,10 @@
         isAsking = false;
         if (data === null) {
             hasTrouble = true;
-            message.textContent = 'Couldn\'t load the chat. Trying again…';
+            tell('Couldn\'t load the chat. Trying again…');
         } else if (hasTrouble) {
             hasTrouble = false;
-            message.textContent = '';
+            tell('');
         }
     }
 
@@ -117,10 +129,10 @@
     async function post(fields, failed) {
         isSending = true;
         hasTrouble = false;
-        message.textContent = '';
+        tell('');
         const data = await request(CHAT_URL, { method: 'POST', body: new URLSearchParams(fields) });
         isSending = false;
-        message.textContent = data === null ? failed : data.error ?? '';
+        tell(data === null ? failed : data.error ?? '');
         return data !== null && !data.error;
     }
 
@@ -137,7 +149,7 @@
         text.dataset.mentions = JSON.stringify(chat.mentions); // who the @ list offers (mentions.js)
         empty.hidden = chat.messages.length > 0;
 
-        const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+        const atBottom = isAtBottom();
         const ids = new Set(chat.messages.map((entry) => String(entry.id)));
         for (const item of [...list.children]) {
             if (!ids.has(item.dataset.message)) item.remove();
@@ -150,12 +162,20 @@
         if (popup.open && !document.hidden) setSeen(chat.messages.at(-1)?.id ?? 0);
     }
 
+    /** Which of the pins' colours (farmChat.css) someone with that name has: always the same one. */
+    function pinOf(name) {
+        let sum = 0;
+        for (const letter of name) sum = (sum * 31 + letter.codePointAt(0)) % 9973;
+        return sum % PINS;
+    }
+
     // Built with textContent, as it's all typed in by users. The text comes cut up into its @mentions (parts), which get a
-    // span each, and someone else's message that mentions the player lights up.
+    // span each, and someone else's message that mentions the player lights up. Everyone's notes have a pin in their own colour.
     function chatItem(entry) {
         const item = document.createElement('li');
-        item.className = 'farm-chat-item' + (!entry.isYou && entry.parts.some((part) => part.isYou) ? ' is-mention' : '');
+        item.className = 'farm-chat-item' + (entry.isYou ? ' is-own' : entry.parts.some((part) => part.isYou) ? ' is-mention' : '');
         item.dataset.message = entry.id;
+        item.dataset.pin = pinOf(entry.name);
 
         const head = document.createElement('div');
         head.className = 'farm-chat-head';

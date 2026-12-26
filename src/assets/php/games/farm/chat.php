@@ -11,7 +11,8 @@
 // - what someone writes while they're ghost banned is saved with chatIsGhost, and only they see it (assets/php/chat.php)
 // - messages from someone the user has blocked (chatBlocked in their settings) aren't shown to them
 //
-// @mentions (assets/php/mentions.php) are of the people who wrote the messages that are shown. They light up, but nobody
+// @mentions (assets/php/mentions.php) are of anyone who has a farm (hbHubFarmChatPeople()), also when they've never written
+// here. They light up, and the Chat button has an @ on it until the one who's mentioned has opened the chat, but nobody
 // gets a notification, as anyone could then send one to any player.
 require_once __DIR__ . '/../../database.php';
 require_once __DIR__ . '/../../urlBlacklist.php'; // IP loggers and other links that can't be sent
@@ -24,6 +25,7 @@ const HBHUB_FARM_CHAT_BURST = 5; // the most messages someone can send in HBHUB_
 const HBHUB_FARM_CHAT_BURST_SECONDS = 10;
 const HBHUB_FARM_CHAT_KEEP_DAYS = 30; // also promised in legal/privacy.php
 const HBHUB_FARM_CHAT_ROLE_ADMIN = 2; // userRole in HBHub-Users: a site admin, who can delete anyone's message
+const HBHUB_FARM_CHAT_STATUS_BANNED = 4; // userStatus in HBHub-Users
 
 /**
  * The user writes $text (as sent) in the chat. Returns null when it's sent, otherwise why not.
@@ -56,13 +58,53 @@ function hbHubFarmSay(PDO $db, array $user, mixed $text): ?string
 }
 
 /**
+ * The ids of everyone the user has blocked (chatBlocked in their settings).
+ *
+ * @return list<int>
+ */
+function hbHubFarmChatBlockedIds(array $user): array
+{
+    $blocked = hbHubUserSettings($user['userSettings'] ?? null)['chatBlocked'] ?? null;
+    return is_array($blocked) ? array_map('intval', array_keys($blocked, true, true)) : [];
+}
+
+/**
+ * Everyone but the user who can be @mentioned: whoever has a farm, on the main site or the test sites, as they share the
+ * chat. Not those the user has blocked, and not the banned and the ghost banned, who can't be told apart from someone who
+ * isn't there. The ones who wrote last are first, and then the rest from A to Z.
+ *
+ * @return list<array{userId: int, userName: string}>
+ */
+function hbHubFarmChatPeople(PDO $db, array $user): array
+{
+    $leftOut = [(int) $user['userId'], ...hbHubFarmChatBlockedIds($user)];
+    return $db->query('SELECT u.userId, u.userName FROM `HBHub-Users` u
+        WHERE u.userStatus <> ' . HBHUB_FARM_CHAT_STATUS_BANNED . ' AND u.userGhostBannedTimestamp IS NULL
+            AND u.userId NOT IN (' . implode(',', $leftOut) . ')
+            AND (EXISTS (SELECT 1 FROM `HBHub-FarmSaves` s WHERE s.userId = u.userId)
+                OR EXISTS (SELECT 1 FROM `HBHub-FarmDevSaves` d WHERE d.userId = u.userId))
+        ORDER BY (SELECT MAX(c.chatMessageId) FROM `HBHub-FarmChat` c WHERE c.userId = u.userId) DESC, u.userNameLower')->fetchAll();
+}
+
+/**
+ * The lookup for the @mentions in the chat (hbHubMentionLookup()): $people from hbHubFarmChatPeople(), and the user.
+ */
+function hbHubFarmChatLookup(array $user, array $people): array
+{
+    $named = [(int) $user['userId'] => ['name' => $user['userName'], 'names' => [$user['userName']], 'isYou' => true]];
+    foreach ($people as $person) {
+        $named[(int) $person['userId']] = ['name' => $person['userName'], 'names' => [$person['userName']], 'isYou' => false];
+    }
+    return hbHubMentionLookup($named);
+}
+
+/**
  * The SQL for which rows of HBHub-FarmChat (as c) the user sees: not too old, not written by someone else while they were
  * ghost banned, and not from someone the user has blocked. The ids are put in as numbers, so it needs no parameters.
  */
 function hbHubFarmChatVisibleSql(array $user): string
 {
-    $blocked = hbHubUserSettings($user['userSettings'] ?? null)['chatBlocked'] ?? null;
-    $blockedIds = is_array($blocked) ? array_map('intval', array_keys($blocked, true, true)) : [];
+    $blockedIds = hbHubFarmChatBlockedIds($user);
     return 'c.chatTimestamp > UTC_TIMESTAMP() - INTERVAL ' . HBHUB_FARM_CHAT_KEEP_DAYS . ' DAY
         AND (c.chatIsGhost = 0 OR c.userId = ' . (int) $user['userId'] . ')'
         . ($blockedIds !== [] ? ' AND c.userId NOT IN (' . implode(',', $blockedIds) . ')' : '');
@@ -86,16 +128,8 @@ function hbHubFarmChat(PDO $db, array $user): array
     $userId = (int) $user['userId'];
     $isAdmin = (int) $user['userRole'] === HBHUB_FARM_CHAT_ROLE_ADMIN;
 
-    // The user can be mentioned without having written anything themselves
-    $people = [$userId => ['name' => $user['userName'], 'names' => [$user['userName']], 'isYou' => true]];
-    $mentions = [];
-    foreach ($rows as $row) {
-        if (!isset($people[(int) $row['userId']])) {
-            $people[(int) $row['userId']] = ['name' => $row['userName'], 'names' => [$row['userName']], 'isYou' => false];
-            $mentions[] = ['name' => $row['userName'], 'userName' => $row['userName']];
-        }
-    }
-    $lookup = hbHubMentionLookup($people);
+    $people = hbHubFarmChatPeople($db, $user);
+    $lookup = hbHubFarmChatLookup($user, $people);
 
     return [
         'messages' => array_reverse(array_map(static fn (array $row): array => [
@@ -106,7 +140,7 @@ function hbHubFarmChat(PDO $db, array $user): array
             'isYou' => (int) $row['userId'] === $userId,
             'canDelete' => $isAdmin || (int) $row['userId'] === $userId,
         ], $rows)),
-        'mentions' => $mentions,
+        'mentions' => array_map(static fn (array $person): array => ['name' => $person['userName'], 'userName' => $person['userName']], $people),
     ];
 }
 
@@ -121,6 +155,30 @@ function hbHubFarmChatUnread(PDO $db, array $user, int $afterId): int
         LIMIT ' . (HBHUB_FARM_CHAT_SHOWN + 1) . ') unread');
     $statement->execute([$afterId, $user['userId']]);
     return (int) $statement->fetchColumn();
+}
+
+/**
+ * Whether one of the messages hbHubFarmChatUnread() counts @mentions the user, for the @ on the Chat button (navUpdates.php).
+ */
+function hbHubFarmChatPinged(PDO $db, array $user, int $afterId): bool
+{
+    // The database finds the ones that could, and mentions.php says which do: "@Anna Sofie" isn't a mention of Anna
+    $statement = $db->prepare('SELECT c.chatText FROM `HBHub-FarmChat` c
+        WHERE c.chatMessageId > ? AND c.userId <> ? AND LOCATE(?, c.chatText) > 0 AND ' . hbHubFarmChatVisibleSql($user) . '
+        ORDER BY c.chatMessageId DESC
+        LIMIT ' . HBHUB_FARM_CHAT_SHOWN);
+    $statement->execute([$afterId, $user['userId'], '@' . $user['userName']]);
+    $texts = $statement->fetchAll(PDO::FETCH_COLUMN);
+    if ($texts === []) {
+        return false;
+    }
+    $lookup = hbHubFarmChatLookup($user, hbHubFarmChatPeople($db, $user));
+    foreach ($texts as $text) {
+        if (in_array(true, array_column(hbHubMentionParts($text, $lookup), 'isYou'), true)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /**
