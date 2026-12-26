@@ -1156,13 +1156,13 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <label class="farm-setting"><input type="checkbox" data-farm-setting="story"> <?= HBHUB_FARM_OWNER['name'] ?> comes by and tells you things</label>
                 <label class="farm-setting"><input type="checkbox" data-farm-setting="tips"> Show tips on what to do next</label>
                 <label class="farm-setting"><input type="checkbox" data-farm-setting="bars"> Show how far the crops are with a bar</label>
+                <label class="farm-setting"><input type="checkbox" data-farm-setting="music"> Play music</label>
+                <label class="farm-setting">Music volume <input type="range" min="0" max="100" step="5" data-farm-volume></label>
                 <p class="casino-hint">
                     These are saved in this browser. How much the farm moves is the <strong>Effects</strong> choice under
                     <a href="/settings#block">Gambling and Games</a> in your settings.
                 </p>
             </div>
-                <label class="farm-setting"><input type="checkbox" data-farm-setting="music"> Play music</label>
-                <label class="farm-setting">Music volume <input type="range" min="0" max="100" step="5" data-farm-volume></label>
         </dialog>
 
         <dialog class="games-dialog" data-farm-other-tab aria-labelledby="farm-other-tab-title">
@@ -1187,10 +1187,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>
     <script src="/assets/games/unit-01/farmRules.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmRules.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmScene.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmScene.js') ?>" defer></script>
+    <script src="/assets/games/unit-01/farmMusic.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmMusic.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farm.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.js') ?>" defer></script>
     <script src="/assets/js/mentions.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/mentions.js') ?>" defer></script>
     <script src="/assets/js/pictureQueue.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/pictureQueue.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmChat.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmChat.js') ?>" defer></script>
 </body>
-    <script src="/assets/games/unit-01/farmMusic.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmMusic.js') ?>" defer></script>
 </html>
