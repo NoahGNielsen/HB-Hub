@@ -4,8 +4,8 @@
 // window.hbHubFarmScene(canvas, R, CONFIG) gives back (R is the rules):
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, covered, talks}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
-//     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away
-//     (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to it and to a
+//     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away,
+//     with a few more circling over it (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to it and to a
 //     golden crop (see "The fireflies"). The vines of chapter 9 creep over the tiles (see "The vines"), with an arrow at the edge of the
 //     picture to each root that's outside it. Trucks come to the loading station by the silo for a contract, and are filled there with what's
 //     delivered (see "The trucks"). The greenhouses of chapter 10 stand over the tiles, and glow at night while they have power (see "The greenhouses")
@@ -4654,14 +4654,21 @@
         // with a red bar for the time it has left. It flies in to its tile when it lands, and away when it's shooed, eats
         // the crop or finds it harvested: that's only drawn, from what changed since the last frame. One that a drone scares
         // off (s.scared) is gone in the game when the drone sets off, but here it sits there until the drone it sees coming
-        // is close. In drone view it's a dark dot in a red ring
+        // is close. In drone view it's a dark dot in a red ring.
+        // A few more (CROWS_ABOVE) come with it and circle over its tile for as long as it sits there, so it's easier to spot, in
+        // drone view too. They're only drawn: they don't land or eat anything, and a tap on one is a tap on the tile behind it
 
         const CROW_FLY_MS = 600; // flying in to its tile, or away from it
         const CROW_SEES = 1.4; // how many tiles away the drone is when it flies off: CONFIG.crowScare, and a bit as the drones hover beside the middle of a tile
         const CROW_SEES_MS = 2500; // or after this long, when the drone has gone another way
+        const CROWS_ABOVE = 4; // how many circle over it
+        const CROWS_ROUND_MS = 4000; // once around
+        const CROWS_WIDE = 100; // how far from the middle of the tile they are, in world pixels, and half of it up and down
+        const CROWS_HIGH = 72; // how high over the tile
+        const CROWS_JOIN_MS = 900; // how long they take to get there
         let crowShown = { crows: -1, tile: -1, landed: 0, scared: 0 }; // the crow drawn last: which one (s.crows), since when it's flying in and what s.scared was
-        let crowWaits = null; // the one a drone is on its way to: {tile, until}
-        let crowsGone = []; // the ones flying away: {x, y, left, born}
+        let crowWaits = null; // the one a drone is on its way to: {tile, until, landed}
+        let crowsGone = []; // the ones flying away: {x, y, left, born, size}
 
         /** Where a crow on tile i stands, and which way it looks: to the right on every second tile. */
         const crowSpot = (i) => {
@@ -4689,23 +4696,70 @@
             }
         }
 
+        /** A crow in the air at x, y. turn: which way it flies, from -1 (left) to 1, and narrower in between, when it's seen from the front or behind. */
+        function drawCrowInAir(x, y, turn, size, now, still) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(size * Math.max(0.7, Math.abs(turn)), size);
+            drawCrow(0, 0, turn < 0 ? -1 : 1, now, still, true);
+            ctx.restore();
+        }
+
+        /** The same from above, in drone view, with its beak towards angle. */
+        function drawCrowFromAbove(x, y, angle, size, now, still) {
+            const reach = still ? 16 : 14.5 + Math.sin(now / 45) * 2.5; // how far out its wings are
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.scale(size, size);
+            for (const side of [-1, 1]) p.shape(COLOURS.crow, [5, 0], [-1, side * reach], [-6, side * reach * 0.8], [-4, 0]);
+            p.shape(COLOURS.crow, [-4, 0], [-13, -4], [-13, 4]);
+            p.blob(0, 0, 8, 3.8, COLOURS.crow);
+            p.shape(COLOURS.beak, [7, -2], [12, 0], [7, 2]);
+            ctx.restore();
+        }
+
+        /**
+         * The ones circling over tile i, whose crow came at landed (0: a while ago): [{x, y, turn, angle, size, now}]. turn is for
+         * drawCrowInAir() and angle for drawCrowFromAbove(), and now is their own, so they don't all flap at once.
+         */
+        function crowsAbove(i, landed, now, still) {
+            const [x, y] = placeOf(i);
+            const isAbove = isDrone();
+            const size = isAbove ? Math.max(1.4, 0.55 / camera.scale) : 1;
+            const away = still ? 0 : (1 - Math.min(1, (now - landed) / CROWS_JOIN_MS)) ** 2; // further out and higher up while they come
+            return Array.from({ length: CROWS_ABOVE }, (_, n) => {
+                const at = ((still ? 0.1 : now / CROWS_ROUND_MS) + n / CROWS_ABOVE) % 1 * Math.PI * 2;
+                const wide = (CROWS_WIDE * (n % 2 ? 0.8 : 1) + away * 300) * (isAbove ? size / 1.4 : 1);
+                return {
+                    x: x + Math.cos(at) * wide,
+                    y: y + Math.sin(at) * wide / 2 - (isAbove ? 0 : CROWS_HIGH + (n % 2) * 10 + away * 160),
+                    turn: -Math.sin(at),
+                    angle: Math.atan2(Math.cos(at) / 2, -Math.sin(at)),
+                    size: isAbove ? size : 0.9,
+                    now: now + n * 71,
+                };
+            });
+        }
+
         /**
          * Works out, before the tiles are drawn, which crow sits where now, and starts the flight away of one that left
          * since the last frame. Gives back the one sitting, or null.
          */
-        function watchCrows(s, now) {
+        function watchCrows(s, now, still) {
             const sits = s.crow && R.hasCrow(s, s.crow.tile, now) ? s.crow : null;
-            const leave = (tile) => {
+            const leave = (tile, landed) => { // and the ones over it go on the way they were flying
                 const [x, y, way] = crowSpot(tile);
-                crowsGone.push({ x, y, left: way, born: now });
+                crowsGone.push({ x, y, left: way, born: now, size: 1 });
+                for (const one of crowsAbove(tile, landed, now, still)) crowsGone.push({ x: one.x, y: one.y, left: one.turn < 0 ? 1 : -1, born: now, size: one.size });
             };
             if (crowShown.tile !== -1 && (!sits || s.crows !== crowShown.crows)) { // it left
-                if (s.scared > crowShown.scared) crowWaits = { tile: crowShown.tile, until: now + CROW_SEES_MS };
-                else leave(crowShown.tile);
+                if (s.scared > crowShown.scared) crowWaits = { tile: crowShown.tile, until: now + CROW_SEES_MS, landed: crowShown.landed };
+                else leave(crowShown.tile, crowShown.landed);
                 crowShown = { crows: -1, tile: -1, landed: 0, scared: 0 };
             }
             if (crowWaits && (sits || now > crowWaits.until || s.tiles[crowWaits.tile].crop === null || isDroneBy(crowWaits.tile))) {
-                leave(crowWaits.tile);
+                leave(crowWaits.tile, crowWaits.landed);
                 crowWaits = null;
             }
             if (sits && crowShown.tile === -1) crowShown = { crows: s.crows, tile: sits.tile, landed: now, scared: s.scared };
@@ -4731,20 +4785,23 @@
             drawBar(x - 8, y + 18, (sits.until - now) / CONFIG.crowMs, COLOURS.zone);
         }
 
-        /** In the air, after everything on the ground: the crow flying in and the ones flying away. In drone view the ring. */
+        /** In the air, after everything on the ground: the crow flying in, the ones circling over its tile and the ones flying away. In drone view the ring too. */
         function drawFlyingCrows(sits, now, still) {
             if (isDrone()) {
                 crowsGone = [];
                 crowWaits = null;
                 if (!sits) return;
                 drawPestRing(sits.tile, COLOURS.crow, now, still);
+                for (const one of crowsAbove(sits.tile, crowShown.landed, now, still)) drawCrowFromAbove(one.x, one.y, one.angle, one.size, one.now, still);
                 return;
             }
             if (still) crowsGone = [];
             for (const one of crowsGone) {
                 const part = (now - one.born) / (CROW_FLY_MS * 1.5);
-                drawCrow(one.x - one.left * part * 260, one.y - part * 220, -one.left, now, still, true);
+                drawCrowInAir(one.x - one.left * part * 260, one.y - part * 220, -one.left, one.size, now, still);
             }
+            const over = sits ? crowShown : crowWaits; // the one that sits there, or that only looks like it still does
+            if (over) for (const one of crowsAbove(over.tile, over.landed, now, still)) drawCrowInAir(one.x, one.y, one.turn, one.size, one.now, still);
             const part = landedPart(now, still);
             if (!sits || part === 1) return;
             const [x, y, way] = crowSpot(sits.tile);
@@ -5798,7 +5855,7 @@
             const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
             const howUnder = { ...how, still: true, bars: false }; // for what's under a vine
             const later = new Map(); // the vines on a ripe giant pumpkin or behind a giant sprinkler, by the tile they're drawn after
-            const crow = watchCrows(s, now);
+            const crow = watchCrows(s, now, still);
             const mole = watchMoles(s, now);
             glows = [];
             const roofs = new Map(); // the tiles in a greenhouse that's drawn as one: [the house, column, row in it]
