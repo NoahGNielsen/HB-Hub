@@ -17,6 +17,7 @@
 //     bars: whether growing crops have their bar
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
+//     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome())
 //     talks: Niels is saying something, so there's a small bubble over him
 //     covered: a popup is over the farm, so the truck for a new contract waits with driving in until it can be seen
 //   resize(open)                   the canvas has another size on the page. open: {left, top, width, height}, the part of it (CSS
@@ -25,7 +26,7 @@
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
 //   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'powerHouse' (the same too), 'station' (the
 //                                  loading station or its truck, once the truck is bought) or null
-//   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station beside it once the truck
+//   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station and Niels' house beside it once the truck
 //                                  is bought, and the DNA Lab behind it (not on a small canvas). The mill, the press and the kitchen are beside the patch, where there's room for them already. glide: moves there instead of
 //                                  jumping. isWhole: all of a big patch, however small that makes it
 //   zoom(factor, x, y, glide), pan(x, y)      moves the camera, zooming around that point
@@ -46,7 +47,7 @@
 //   takeContract(contract)         the player just took that one: its trucks can then be filled even when the silo had all of it,
 //                                  so that it's over before it's drawn
 //   isFalling()                    whether the heart of the vines is still about falling
-//   ownerComes(), ownerLeaves()    Niels, who owns the farm, comes walking to the android from outside the picture, or goes home again (see "Niels").
+//   ownerComes(), ownerLeaves()    Niels, who owns the farm, comes walking to the android from his house (or from outside the picture, when that's closer), or goes home again (see "Niels").
 //                                  While he's there he comes along when the android walks away from him
 //   isOwnerHere(), isOwnerAround() whether he stands by the android, and whether he's on the farm at all
 //   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, and ownerPicture(canvas, face) Niels' face, for his talks)
@@ -122,6 +123,8 @@
         wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop (and one that's dying of Purge Powder, more and more), and the label on a stick by a modified one
         road: '#8a7c68', roadEdge: '#5f5747', roadRut: '#75684f', dust: 'rgba(196, 180, 150, 0.5)', concrete: '#9aa1a8', concreteEdge: '#747b83',
         plaster: '#e6e2d6', plasterDark: '#c5c0b0', plasterEdge: '#b3ad9b', barnLight: '#cf6350', brick: '#c9694a', brickDark: '#a5492f', brickEdge: 'rgba(90, 34, 20, 0.4)', doorGreen: '#3f6b4a', smoke: 'rgba(236, 238, 240, 0.6)', // the mill, the press and the kitchen
+        home: '#e8b84f', homeDark: '#c18f34', homeOld: '#c4b68f', homeOldDark: '#9d9170', tile: '#c4553a', tileLight: '#d66d4f', tileShade: '#a84430', tileDark: '#74301f', // Niels' house, and then the old roof and what's over it
+        tileOld: '#8f6150', tileOldLight: '#a07261', tileOldDark: '#754c3e', moss: '#6c8240', tarp: '#4a86b8', tarpDark: '#356a96',
         cabDark: '#c4520e', // the truck's side, as light is its front
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
         mole: '#77646e', moleDark: '#4d3f48', moleLight: '#9a8690', moleSkin: '#f0a3ad', mound: '#7a5534', moundDark: '#543820',
@@ -178,8 +181,9 @@
     // and for how long of one, how near the android can come before it's gone, in tiles, and how far away it has to be when it comes, and how fast it fades
     const WATCHER = { out: -1.32, piece: 240000, often: 45, stays: 130000, shy: 4.2, far: 5.2, fadeMs: 1400, goneMs: 260 };
     // Niels (see "Niels"): world pixels a ms when he walks and when he hurries after the android, how many tiles away it can go before he comes
-    // along, how close to the field's edge it has to be for him to stand beside the field and not in it, and how far he walks at most, in world pixels
-    const OWNER = { walk: 0.15, hurry: 0.32, far: 4.4, beside: 3.4, away: 900, close: 210, behind: 300, fade: 90 };
+    // along, how close to the field's edge it has to be for him to stand beside the field and not in it, and in world pixels how far he walks at most when
+    // his house is further away than that (close: when they meet), and at least, how far behind it he hurries, and how far from his door he fades in and out
+    const OWNER = { walk: 0.15, hurry: 0.32, far: 4.4, beside: 3.4, away: 1270, close: 300, least: 280, behind: 300, fade: 90 };
     const VINE_SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // the tiles a vine can go on to: [columns, rows]
     const VINE_CREEP_MS = 1500; // a new vine is this long about reaching its tile
     const VINE_GONE_MS = 1100; // and a cut one about drying up
@@ -215,7 +219,7 @@
         return [col, row, Math.min(1, Math.hypot(across / 2.6, along / 5.6))];
     }).sort((a, b) => a[2] - b[2]);
     const HEAP_ORDER = HEAP.map((_, n) => n).sort((a, b) => HEAP[a][0] + HEAP[a][1] - HEAP[b][0] - HEAP[b][1]); // and from the back to the front
-    const STATION_ROOM = 3.6 * TILE_W / 2; // how far past the patch's right corner the loading station goes, in world pixels
+    const ROADSIDE = 4.55 * TILE_W / 2; // how far past the patch's right corner Niels' house goes, in world pixels, which is a bit further than the loading station
     const TRUCK_BOX = { left: -80, top: -82, width: 160, height: 136 }; // what the truck's picture covers around its middle
     const STATION_BOX = { left: -80, top: -200, width: 144, height: 236 }; // and the front of the loading station's, with the pipe from its lift
     // The loading station: how far its legs are from its middle (in columns and rows), how high up its deck, the top of its bin
@@ -240,6 +244,12 @@
     const MILL = { at: [-6.4, 0.6], wide: [29, 19], high: 86, hub: 84, sail: 50, turnMs: 1100 };
     const PRESS = { at: [-3.45, -0.6], barrel: 24, plate: [25, 42], beam: 62, pressMs: 2600 };
     const KITCHEN = { at: [-3.5, 2.45], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
+    // Niels' house, on the other side of the road: the middle of its floor, in columns from the middle of the road and in rows, half its size in tiles, and in
+    // pixels its walls and its roof over them, and how high up its chimney's top is. out: how far the roof goes out over the walls, chimney: the column it's in,
+    // door: from and to a column, gate: where the path from the door comes to the road, tiles: how many there are along the roof and up it, and stages: how many
+    // chapters he's about fixing it. It's as close to the road as it can be without covering the trucks, and far enough down it not to cover the loading station
+    const HOME = { at: [3.05, 1.2], half: [1, 0.66], high: 38, roof: 36, top: 90, out: 0.1, chimney: -0.5, door: [-0.15, 0.15], gate: [-2.2, 1.15], tiles: [18, 6], stages: 6 };
+    const HOME_BOX = { left: -184, top: -114, width: 284, height: 198 }; // what its picture covers around that, with the garden
     // The power house of chapter 10, behind the fence between the lab and the silos: the column and row of its middle, half its size in tiles, which
     // grows along the fence with each level (more batteries), and in pixels its walls and its roof over them. cells: how many lamps show how full the batteries are
     const POWER_HOUSE = { at: [0.15, -3.1], half: [0.56, 0.62], grows: 0.13, high: 46, roof: 26, cells: 5 };
@@ -1519,6 +1529,281 @@
         }
     }
 
+    // ----- Niels' house, on the other side of the road: yellow walls and a red tile roof. It's a ruin when Unit 01 comes, and he does something about it in
+    // each of the first chapters (homeStage()), so what he's working on lies around it until the next one
+
+    /** Its windows, as KITCHEN_WINDOWS: two in the front, with the door between them, and one in the gable. */
+    const HOME_WINDOWS = [['front', -0.82, -0.46], ['front', 0.46, 0.82], ['side', -0.2, 0.16]];
+    const homeWindow = ([wall, from, to], [low, high] = [14, 28]) => {
+        const at = (along, up) => (wall === 'side' ? beside(HOME.half[0], along, up) : beside(along, HOME.half[1], up));
+        return [at(from, low), at(to, low), at(to, high), at(from, high)];
+    };
+
+    /** How far he is with it in that game: 0 is the ruin, and HOME.stages - 1 the finished house. */
+    const homeStage = (s) => Math.min(s.chapter, HOME.stages) - 1;
+
+    /**
+     * The house at that stage, with the middle of its floor at 0, 0. 0: holes in the roof, half a chimney and boards for windows. 1: the door hangs straight and
+     * there's a tarpaulin over the biggest hole. 2: a new roof and chimney. 3: glass in the windows and the holes in the walls filled. 4: the front is
+     * painted, and the gable is next. 5: all of it is, and there's a garden.
+     */
+    function paintHome(ctx, stage) {
+        const b = pen(ctx);
+        const at = beside;
+        const { half: [wide, long], high, roof, out, chimney, top, door: [doorFrom, doorTo], tiles: [across, down], gate } = HOME;
+        const [isRuin, hasRoof, hasGlass, hasPaint, isDone] = [stage === 0, stage >= 2, stage >= 3, stage >= 4, stage >= 5];
+        const front = (colour, [from, to], [low, up]) => b.shape(colour, at(from, long, low), at(to, long, low), at(to, long, up), at(from, long, up));
+        const side = (colour, [from, to], [low, up]) => b.shape(colour, at(wide, from, low), at(wide, to, low), at(wide, to, up), at(wide, from, up));
+        const luck = (n, salt) => (n * 37 + salt * 61) % 100; // the same every time it's drawn
+
+        // The path from the door to the road: trodden mud, and flat stones in the end
+        const bend = (part) => { // from the door (0) to the road (1)
+            const [from, by, to] = [(1 - part) ** 2, 2 * part * (1 - part), part ** 2];
+            return at(-0.25 * by + (gate[0] - 0.2) * to, (long + 0.1) * from + gate[1] * (by + to));
+        };
+        const steps = Array.from({ length: 13 }, (_, n) => bend(n / 12));
+        b.line(COLOURS.roadEdge, 15, ...steps);
+        b.line(COLOURS.road, 12, ...steps);
+        if (isDone) {
+            for (let n = 0; n < 12; n++) {
+                const [x, y] = bend((n + 0.5) / 12);
+                b.blob(x, y + 1, 6.6, 3.6, COLOURS.concreteEdge);
+                b.blob(x, y, 6.2, 3.2, COLOURS.concrete);
+            }
+        }
+
+        // The walls. The old paint has gone grey, and the new is on the front first
+        b.shape(COLOURS.shadow, at(-wide, -long, -3), at(wide + 0.18, -long, -3), at(wide + 0.18, long + 0.18, -3), at(-wide, long + 0.18, -3));
+        b.shape(isDone ? COLOURS.homeDark : COLOURS.homeOldDark, at(wide, -long), at(wide, long), at(wide, long, high), at(wide, 0, high + roof - 2), at(wide, -long, high));
+        front(hasPaint ? COLOURS.home : COLOURS.homeOld, [-wide, wide], [0, high]);
+
+        // Where the plaster has come off, so the bricks show, and then where it has been filled
+        const scar = ([wall, along, up, size]) => {
+            const spot = (dx, dy) => (wall === 'side' ? at(wide, along + dx * size * 0.12, up + dy * size * 5) : at(along + dx * size * 0.12, long, up + dy * size * 5));
+            const edge = [[-1, -0.5], [-0.2, -1], [0.8, -0.8], [1.1, 0.2], [0.4, 1], [-0.6, 0.7]].map(([dx, dy]) => spot(dx, dy));
+            b.shape(hasGlass ? COLOURS.plaster : COLOURS.brick, ...edge);
+            if (hasGlass) return;
+            for (const dy of [-0.45, 0.1]) b.line(COLOURS.brickEdge, 0.9, spot(-0.8, dy), spot(0.85, dy));
+            for (const [dx, dy] of [[-0.1, -0.7], [0.4, -0.2], [-0.4, -0.2], [0.1, 0.4]]) b.line(COLOURS.brickEdge, 0.9, spot(dx, dy - 0.2), spot(dx, dy + 0.3));
+        };
+        if (!hasPaint) [['front', -0.9, 9, 1], ['front', 0.31, 27, 1.1], ['front', 0.7, 6, 0.9], ['front', -0.3, 31, 0.7]].forEach(scar);
+        if (!isDone) [['side', 0.42, 10, 1.1], ['side', -0.4, 26, 1.2], ['side', 0.12, 47, 1]].forEach(scar);
+        if (!hasGlass) {
+            b.line(COLOURS.woodDark, 0.9, at(-0.42, long, 37), at(-0.36, long, 30), at(-0.4, long, 24), at(-0.31, long, 15));
+            b.line(COLOURS.woodDark, 0.9, at(wide, 0.3, 40), at(wide, 0.36, 32), at(wide, 0.28, 26));
+        }
+        // Its foot, and with new paint white corners too
+        front(isDone ? COLOURS.metalDark : COLOURS.stone, [-wide, wide], [0, 4]);
+        side(COLOURS.metalDark, [-long, long], [0, 4]);
+        if (hasPaint) for (const from of [-wide, wide - 0.05]) front(COLOURS.barnTrim, [from, from + 0.05], [4, high]);
+        if (isDone) for (const from of [-long, long - 0.05]) side(COLOURS.barnTrimDark, [from, from + 0.05], [4, high]);
+        front(COLOURS.shadow, [-wide, wide], [high - 5, high]); // the shade under the roof
+
+        // The door, on a step: hanging from one hinge, then in new planks, and then green
+        b.shape(COLOURS.concrete, at(doorFrom - 0.05, long + 0.13), at(doorTo + 0.05, long + 0.13), at(doorTo + 0.05, long), at(doorFrom - 0.05, long));
+        front(hasPaint ? COLOURS.barnTrim : COLOURS.woodDark, [doorFrom - 0.035, doorTo + 0.035], [0, 32]);
+        front(COLOURS.visor, [doorFrom, doorTo], [0, 30]);
+        const lean = isRuin ? 1 : 0;
+        const plank = (part, up) => at(doorFrom + (doorTo - doorFrom) * part + lean * (0.075 - up * 0.0026), long, up - lean * (part * 4 - 1)); // it has sunk to the right
+        b.shape(hasPaint ? COLOURS.doorGreen : isRuin ? COLOURS.wood : COLOURS.woodLight, plank(0, 0), plank(1, 0), plank(1, 29), plank(0, 29));
+        for (const part of [0.33, 0.66]) b.line(hasPaint ? COLOURS.wellyDark : COLOURS.woodDark, 0.9, plank(part, 1), plank(part, 28));
+        if (!hasPaint) for (const up of [7, 22]) b.line(COLOURS.woodDark, 1.8, plank(0.05, up), plank(0.95, up));
+        b.blob(...plank(0.82, 14), 1.4, 1.4, hasPaint ? COLOURS.golden : COLOURS.metalDark);
+
+        // The windows: boards over two of them and a broken pane in the third, until there's glass in them all
+        HOME_WINDOWS.forEach((one, n) => {
+            const [wall, from, to] = one;
+            b.shape(hasGlass ? COLOURS.plaster : COLOURS.woodDark, ...homeWindow([wall, from - 0.04, to + 0.04], [12, 30]));
+            b.shape(COLOURS.visor, ...homeWindow(one));
+            if (hasGlass) {
+                paintHomePanes(b, one);
+                return;
+            }
+            if (n === 0) { // what's left of the glass
+                const [low, right, up, left] = homeWindow(one);
+                const part = ([x, y], [toX, toY], much) => [x + (toX - x) * much, y + (toY - y) * much];
+                b.shape(COLOURS.waterDark, low, part(low, right, 0.55), part(low, left, 0.5));
+                b.shape(COLOURS.waterDark, up, part(up, left, 0.5), part(up, right, 0.4));
+                return;
+            }
+            for (const [low, askew] of [[15.5, 2], [20, -1.5], [24.5, 1.5]]) {
+                const [start, end, endUp, startUp] = homeWindow([wall, from - 0.06, to + 0.06], [low, low + 3.4]);
+                b.shape(low === 20 ? COLOURS.woodLight : COLOURS.wood, start, [end[0], end[1] - askew], [endUp[0], endUp[1] - askew], startUp);
+            }
+        });
+
+        // The roof: the dark under it, its rafters and laths, and then the tiles that are left on it. It hangs in the middle until it's new
+        const sag = [9, 7][stage] ?? 0;
+        const over = long + out;
+        const end = wide + out;
+        const eave = high - 4;
+        const ridge = (col) => high + roof + 2 - sag * (1 - (col / end) ** 2);
+        const slope = (col, part) => at(col, over * (1 - part), eave + (ridge(col) - eave) * part); // part: from the eave (0) to the ridge (1)
+        const ridgeLine = Array.from({ length: 13 }, (_, n) => -end + 2 * end * n / 12);
+        b.shape(hasRoof ? COLOURS.tileDark : COLOURS.visor, slope(-end, 0), slope(end, 0), ...ridgeLine.toReversed().map((col) => slope(col, 1)));
+        if (!hasRoof) {
+            for (let n = 0; n <= 10; n++) b.line(COLOURS.woodDark, 2.2, slope(-end + 2 * end * n / 10, 0), slope(-end + 2 * end * n / 10, 1));
+            for (let n = 0; n < down; n++) b.line(COLOURS.wood, 1.2, ...ridgeLine.map((col) => slope(col, n / down)));
+        }
+        const holes = [[10, 13, 2, 4], [11, 14, 3, 5], [1, 2, 0, 1], [2, 3, 1, 1], [6, 6, 3, 3], [8, 8, 0, 0], [15, 15, 1, 1]]; // from and to a column, and from and to a row, from the eave
+        const isGone = (col, row) => !hasRoof && holes.some(([left, right, low, up]) => col >= left && col <= right && row >= low && row <= up);
+        const [tile, light, dark] = hasRoof ? [COLOURS.tile, COLOURS.tileLight, COLOURS.tileShade] : [COLOURS.tileOld, COLOURS.tileOldLight, COLOURS.tileOldDark];
+        for (let row = 0; row < down; row++) {
+            for (let col = 0; col < across; col++) {
+                if (isGone(col, row)) continue;
+                const [from, to] = [col, col + 1].map((n) => -end + 2 * end * n / across);
+                const n = luck(col * 3 + row * 7, row + 1);
+                const colour = !hasRoof && n > 88 ? COLOURS.moss : n > 66 ? light : n < 24 ? dark : tile;
+                const slips = !hasRoof && n % 9 === 0 ? 0.05 : 0;
+                b.shape(colour, slope(from + 0.008, row / down + 0.02 - slips), slope(to - 0.008, row / down + 0.02), slope(to - 0.008, (row + 1) / down), slope(from + 0.008, (row + 1) / down - slips));
+            }
+        }
+        const edgeColour = isDone ? COLOURS.barnTrim : hasRoof ? COLOURS.woodLight : COLOURS.woodDark;
+        b.line(edgeColour, 2.4, at(end, over, eave), at(end, 0, ridge(end)), at(end, -long, eave + (ridge(end) - eave) * out / over)); // the board along the gable
+        b.line(hasRoof ? COLOURS.tileShade : COLOURS.tileOldDark, 3.4, ...ridgeLine.map((col) => slope(col, 1)));
+        if (hasRoof) b.line(COLOURS.tileLight, 1.2, ...ridgeLine.map((col) => { const [x, y] = slope(col, 1); return [x, y - 1]; }));
+        if (stage === 1) { // the tarpaulin, with laths to hold it down
+            b.shape(COLOURS.tarp, slope(0.06, 0.24), slope(0.88, 0.2), slope(0.9, 0.97), slope(0.46, 1.01), slope(0.04, 0.97));
+            for (const col of [0.22, 0.5, 0.74]) b.line(COLOURS.tarpDark, 1.2, slope(col, 0.24), slope(col - 0.03, 0.96));
+            for (const part of [0.36, 0.78]) b.line(COLOURS.woodLight, 2.4, slope(-0.02, part), slope(0.95, part));
+        }
+
+        // The chimney, through the ridge: the top of the old one has fallen down
+        const thick = 0.12;
+        const [left, right] = [chimney - thick, chimney + thick];
+        const foot = ridge(chimney);
+        const low = foot - (foot - eave) * thick / over;
+        const upTo = hasRoof ? top - 4 : foot + 6;
+        b.shape(COLOURS.brickDark, at(right, thick, low), at(right, 0, foot), at(right, -thick, foot - 2), at(right, -thick, upTo), at(right, thick, upTo));
+        b.shape(COLOURS.brick, at(left, thick, low), at(right, thick, low), at(right, thick, upTo), at(left, thick, upTo));
+        for (let up = low + 4; up < upTo; up += 4) b.line(COLOURS.brickEdge, 0.9, at(left, thick, up), at(right, thick, up), at(right, -thick, up));
+        const lid = (by, up) => [[left - by, -thick - by], [right + by, -thick - by], [right + by, thick + by], [left - by, thick + by]].map(([col, row]) => at(col, row, up));
+        if (hasRoof) {
+            paintBlock(b, [left - 0.03, right + 0.03], [-thick - 0.03, thick + 0.03], [top - 5, top], [COLOURS.plaster, COLOURS.plaster, COLOURS.plasterDark]);
+            b.shape(COLOURS.visor, ...lid(-0.04, top));
+        } else {
+            b.shape(COLOURS.visor, ...lid(-0.02, upTo));
+            paintBlock(b, [left, left + 0.1], [-thick, thick], [upTo - 1, upTo + 7], [COLOURS.brick, COLOURS.brick, COLOURS.brickDark]);
+            paintBlock(b, [left + 0.1, left + 0.17], [0, thick], [upTo - 1, upTo + 3], [COLOURS.brick, COLOURS.brick, COLOURS.brickDark]);
+        }
+
+        // What lies around it
+        const weed = (col, row, size = 1) => {
+            const [x, y] = at(col, row);
+            for (const [turn, tall, colour] of [[-0.8, 11, COLOURS.weed], [0.75, 10, COLOURS.weed], [-0.3, 15, COLOURS.weedLight], [0.35, 13, COLOURS.weedLight]]) b.leaf(x, y, tall * size, 2.2 * size, turn, colour);
+        };
+        const planks = (col, row, count) => { // a pile of them along the front
+            b.shape(COLOURS.shadow, at(col - 0.04, row - 0.12, -2), at(col + 0.74, row - 0.12, -2), at(col + 0.74, row + 0.2, -2), at(col - 0.04, row + 0.2, -2));
+            for (let n = 0; n < count; n++) {
+                const start = col + (n % 2) * 0.05;
+                paintBlock(b, [start, start + 0.64], [row - 0.1, row + 0.12], [n * 3, n * 3 + 2.4], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
+            }
+        };
+        const stack = (col, row, count, [face, shade, up]) => { // roof tiles on top of each other
+            b.shape(COLOURS.shadow, at(col - 0.12, row - 0.12, -2), at(col + 0.2, row - 0.12, -2), at(col + 0.2, row + 0.2, -2), at(col - 0.12, row + 0.2, -2));
+            for (let n = 0; n < count; n++) paintBlock(b, [col - 0.1, col + 0.12], [row - 0.1, row + 0.12], [n * 2.4, n * 2.4 + 1.8], [up, face, shade]);
+        };
+        const ladder = (feet, head) => { // feet, head: [column, row, up] of the left side, and how far the right one is from it
+            const [[col, row], [toCol, toRow, up], [asideCol, asideRow]] = [feet, head, feet[2]];
+            const rail = (part, isRight) => at(col + (toCol - col) * part + isRight * asideCol, row + (toRow - row) * part + isRight * asideRow, up * part);
+            for (let n = 1; n < 9; n++) b.line(COLOURS.wood, 1.6, rail(n / 9, 0), rail(n / 9, 1));
+            for (const isRight of [0, 1]) b.line(COLOURS.straw, 2.2, rail(0, isRight), rail(1, isRight));
+        };
+        const bucket = (col, row, colour) => {
+            const [x, y] = at(col, row);
+            b.blob(x + 1, y + 1, 6, 3, COLOURS.shadow);
+            b.shape(COLOURS.metalDark, [x - 4.6, y - 9], [x + 4.6, y - 9], [x + 3.6, y], [x - 3.6, y]);
+            b.shape(COLOURS.metal, [x - 4.6, y - 9], [x, y - 9], [x - 0.4, y + 0.8], [x - 3.6, y]);
+            b.blob(x, y - 9, 4.8, 2.4, COLOURS.metal);
+            b.blob(x, y - 9, 3.7, 1.7, colour);
+        };
+        const post = (col, row, tall, colours = [COLOURS.wood, COLOURS.woodDark], tilt = 0) => {
+            const [x, y] = at(col, row);
+            b.line(colours[1], 4, [x, y], [x + tilt, y - tall]);
+            b.line(colours[0], 2.2, [x - 0.8, y], [x + tilt - 0.8, y - tall]);
+        };
+        const [sideCol, frontRow, endCol] = [gate[0] + 0.1, 1.5, wide + 0.35]; // the garden's fence: along the road with a gap for the path, and in front
+
+        if (isRuin) {
+            for (const [col, row, size] of [[-0.98, 0.74, 1.1], [-0.6, 0.76, 0.8], [0.42, 0.75, 1], [0.86, 0.76, 1.2], [1.08, 0.3, 1], [1.1, -0.35, 1.2], [-1.5, 0.3, 1], [0.6, 1.35, 1.1], [-0.9, 1.5, 0.9]]) weed(col, row, size);
+            for (const [col, row] of [[0.24, 0.92], [0.36, 1.06], [0.62, 0.95], [-0.72, 0.95], [-0.5, 0.88], [0.5, 1.12]]) { // tiles that fell down
+                b.shape(COLOURS.shadow, at(col, row, -1), at(col + 0.14, row, -1), at(col + 0.14, row + 0.09, -1), at(col, row + 0.09, -1));
+                b.shape(COLOURS.tileOld, at(col, row, 1), at(col + 0.12, row + 0.02, 1), at(col + 0.12, row + 0.1, 1), at(col, row + 0.08, 1));
+            }
+            // What's left of the fence: a few posts, and a rail that has fallen down on one side
+            b.line(COLOURS.woodDark, 2.6, at(sideCol, -0.45, 11), at(sideCol, 0.1, 1));
+            for (const [col, row, tall, tilt] of [[sideCol, -0.5, 15, 1], [sideCol, 0.1, 13, -5], [-1.2, frontRow, 14, 4], [0.2, frontRow, 10, -2], [endCol, frontRow, 15, 3]]) post(col, row, tall, undefined, tilt);
+            b.line(COLOURS.woodDark, 2.6, at(-1.05, frontRow + 0.06), at(-0.4, frontRow - 0.03, 1));
+        } else if (stage === 1) {
+            for (const [col, row] of [[1.08, 0.3], [1.1, -0.35], [-1.5, 0.3]]) weed(col, row);
+            ladder([0.5, long + 0.5, [0.17, 0]], [0.5, over, eave + 9]);
+            planks(0.7, 1.25, 4);
+            stack(-0.72, 1.02, 5, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
+            stack(-1, 1.02, 3, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
+        } else if (stage === 2) {
+            stack(1.36, 0.4, 3, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]); // the old tiles
+            stack(1.36, 0.05, 5, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]);
+            planks(0.7, 1.25, 2);
+            for (const col of [0.36, 0.44]) { // new window frames against the wall
+                const [from, to] = [col, col + 0.3];
+                b.line(COLOURS.plaster, 2.2, at(from, long + 0.2), at(to, long + 0.2), at(to, long + 0.06, 17), at(from, long + 0.06, 17), at(from, long + 0.2));
+            }
+        } else if (stage === 3) {
+            // A trestle with a board on it, and mortar
+            for (const col of [0.52, 1.02]) {
+                b.line(COLOURS.woodDark, 2, at(col, 1.08), at(col, 1.18, 11), at(col, 1.3));
+            }
+            paintBlock(b, [0.42, 1.12], [1.09, 1.27], [11, 13], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
+            bucket(0.24, 1.2, COLOURS.plasterDark);
+            const [x, y] = at(0.72, 1.18, 13);
+            b.blob(x, y, 5, 2.6, COLOURS.plasterDark);
+        } else if (stage === 4) {
+            ladder([wide + 0.5, -0.02, [0, 0.17]], [wide + 0.06, -0.02, 46]);
+            for (const [col, row] of [[0.62, 1.04], [0.86, 1.12], [1.42, 0.42]]) bucket(col, row, COLOURS.home);
+        } else {
+            for (const one of HOME_WINDOWS) { // flower boxes
+                const [wall, from, to] = one;
+                const spot = (along, up) => (wall === 'side' ? at(wide + 0.07, along, up) : at(along, long + 0.07, up));
+                b.shape(COLOURS.woodDark, spot(from - 0.03, 8), spot(to + 0.03, 8), spot(to + 0.03, 12.5), spot(from - 0.03, 12.5));
+                for (let n = 0; n < 6; n++) {
+                    const [x, y] = spot(from + (to - from) * (n + 0.5) / 6, 13.5 + (n % 2) * 1.6);
+                    b.blob(x, y + 1.4, 2.8, 2, COLOURS.leafDark);
+                    b.blob(x, y - 0.6, 1.9, 1.8, n % 2 ? COLOURS.band : COLOURS.petal);
+                }
+            }
+            // Hollyhocks at the corners, as by every old Danish house
+            for (const [col, row, tall, colour] of [[-0.95, 0.78, 25, FLOWERS[2]], [-0.36, 0.76, 21, FLOWERS[0]], [0.3, 0.76, 24, FLOWERS[2]], [0.97, 0.76, 22, FLOWERS[1]]]) {
+                const [x, y] = at(col, row);
+                b.line(COLOURS.stem, 1.6, [x, y], [x + 1, y - tall]);
+                for (const turn of [-1.1, 1.1]) b.leaf(x, y - 2, 8, 2.6, turn, COLOURS.leafDark);
+                for (let n = 0; n < 4; n++) b.blob(x + 1 + (n % 2 ? 1.8 : -1.8), y - tall + n * 4.2, 2.8 - (3 - n) * 0.4, 2.5 - (3 - n) * 0.35, colour);
+            }
+            // A bench under the window, for sitting and looking at the farm
+            b.shape(COLOURS.shadow, at(0.42, 1.0, -1), at(0.9, 1.0, -1), at(0.9, 1.22, -1), at(0.42, 1.22, -1));
+            for (const col of [0.46, 0.84]) b.line(COLOURS.woodDark, 2, at(col, 1.15), at(col, 1.15, 7));
+            paintBlock(b, [0.4, 0.9], [1.02, 1.18], [7, 9], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
+            // The white fence
+            const white = [COLOURS.barnTrim, COLOURS.barnTrimDark];
+            const [gapFrom, gapTo] = [gate[1] - 0.24, gate[1] + 0.24];
+            const run = (from, to) => {
+                const count = Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / 0.17);
+                for (const up of [5, 10]) b.line(white[1], 2, at(...from, up), at(...to, up));
+                for (let n = 0; n <= count; n++) post(from[0] + (to[0] - from[0]) * n / count, from[1] + (to[1] - from[1]) * n / count, n % 4 ? 12 : 15, white);
+            };
+            run([sideCol, -long], [sideCol, gapFrom]);
+            run([sideCol, gapTo], [sideCol, frontRow]);
+            run([sideCol, frontRow], [endCol, frontRow]);
+        }
+    }
+
+    /** The bars across one of its windows, over the light in it too. */
+    function paintHomePanes(p, one) {
+        const [low, right, high, left] = homeWindow(one);
+        const half = (from, to) => [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+        p.line(COLOURS.plaster, 1.5, half(low, right), half(left, high));
+        p.line(COLOURS.plaster, 1.5, half(low, left), half(right, high));
+    }
+
     // ----- What chapter 10 builds: the solar panel, the wind turbine, the power house and the greenhouse, in the wood, brick and steel the rest of the farm has
 
     /** A solar panel around 0, 0, the middle of its tile: a steel frame with dark blue cells on wooden legs, leaning back, on two bricks. */
@@ -2728,7 +3013,7 @@
 
         function fit(s, isGliding = false, isWhole = false) {
             measure(s);
-            const right = edge[2] + (R.has(s, 'truck') && view.width >= SMALL ? STATION_ROOM : 0);
+            const right = edge[2] + (R.has(s, 'truck') && view.width >= SMALL ? ROADSIDE : 0);
             const hasLab = R.has(s, 'lab') && view.width >= SMALL;
             const labTop = place(...LAB.at)[1] + LAB.tower.at[1] - LAB.tower.high - TILE_H / 2; // with its antenna
             const all = Math.min(whole, open.width / (right - edge[0] + TILE_W / 2), hasLab ? open.height / (edge[3] - labTop + TILE_H / 2) : Infinity);
@@ -2736,7 +3021,10 @@
             let y = (edge[1] + edge[3]) / 2 - TILE_H / 4;
             // Up to the lab, but no further than the patch's front corner stays in the picture when there isn't room for both
             if (hasLab) y = Math.max(edge[1], (labTop + edge[3]) / 2, Math.min(y, edge[3] + TILE_H / 2 - open.height / 2 / scale));
-            goTo({ x: (edge[0] + right) / 2, y, scale }, isGliding);
+            // Before the truck, the patch is in the middle, and only as far to the left of it as there's room for when that shows more of Niels' house
+            const half = open.width / 2 / scale;
+            const x = view.width < SMALL || right > edge[2] ? (edge[0] + right) / 2 : Math.max((edge[0] + right) / 2, Math.min(edge[2] + ROADSIDE - half, edge[0] - TILE_W / 4 + half));
+            goTo({ x, y, scale }, isGliding);
         }
 
         function zoom(factor, x = middle[0], y = middle[1], isGliding = false) {
@@ -2973,6 +3261,43 @@
             }
         }
 
+        /** Where something is that far from the middle of Niels' house, in columns and rows. */
+        const homePlace = (cols, col = 0, row = 0) => place(cols + ROAD.aside + HOME.at[0] + col, HOME.at[1] + row);
+
+        /** Niels' house as far as he is with it, on the other side of the road. A small picture, as its roof is a lot of tiles to draw each time the ground is. */
+        function drawHome(s) {
+            const stage = homeStage(s);
+            copyPicture(ground, groundAt.lens, pictureOf(`home ${stage}`, HOME_BOX, (brush) => paintHome(brush, stage)), HOME_BOX, ...homePlace(R.size(s)[0]));
+        }
+
+        /** The light in its windows at night, once there's glass in them, and the smoke once it has a chimney. */
+        function drawHomeLife(s, now, still) {
+            const stage = homeStage(s);
+            const [x, y] = homePlace(R.size(s)[0]);
+            if (stage < 2 || x + 160 < sight[0] || x - 160 > sight[2] || y + 80 < sight[1] || y - 170 > sight[3]) return;
+            ctx.save();
+            ctx.translate(x, y);
+            if (stage >= 3 && !R.isDay(now)) {
+                for (const one of HOME_WINDOWS) {
+                    p.shape(COLOURS.golden, ...homeWindow(one));
+                    paintHomePanes(p, one);
+                }
+            }
+            drawSmoke(...beside(HOME.chimney, 0, HOME.top), now, still);
+            ctx.restore();
+        }
+
+        /** Smoke from a chimney with its top there. */
+        function drawSmoke(x, y, now, still) {
+            const puffs = isDrone() || isPlain() ? 0 : 6;
+            for (let n = 0; n < puffs; n++) {
+                const part = still ? (n + 0.5) / puffs : (now / 4200 + n / puffs) % 1;
+                ctx.globalAlpha = Math.min(1, part * 6) * (1 - part);
+                p.blob(x + part * part * 26 + Math.sin(part * 7 + n) * 3, y - part * 56, 4.5 + part * 11, 4 + part * 9, COLOURS.smoke);
+            }
+            ctx.globalAlpha = 1;
+        }
+
         /** The power house, once it's bought: as wide as its level, with its left end where it always was. */
         const powerPlace = (level) => place(POWER_HOUSE.at[0] + powerWide(level) - powerWide(1), POWER_HOUSE.at[1]);
 
@@ -3026,14 +3351,7 @@
                 if (id === 'kitchen' && isOn) {
                     for (const one of KITCHEN_WINDOWS) p.shape(COLOURS.golden, ...kitchenWindow(one));
                     paintPanes(p);
-                    const [smokeX, smokeY] = beside(...KITCHEN.chimney, KITCHEN.top);
-                    const puffs = isDrone() || isPlain() ? 0 : 6;
-                    for (let n = 0; n < puffs; n++) {
-                        const part = still ? (n + 0.5) / puffs : (now / 4200 + n / puffs) % 1;
-                        ctx.globalAlpha = Math.min(1, part * 6) * (1 - part);
-                        p.blob(smokeX + part * part * 26 + Math.sin(part * 7 + n) * 3, smokeY - part * 56, 4.5 + part * 11, 4 + part * 9, COLOURS.smoke);
-                    }
-                    ctx.globalAlpha = 1;
+                    drawSmoke(...beside(...KITCHEN.chimney, KITCHEN.top), now, still);
                 }
                 ctx.restore();
             }
@@ -3217,7 +3535,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !(tile.vine?.under ?? tile).tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, homeStage(s), isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -3246,6 +3564,7 @@
             drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawCharger(s.chargers[n], at));
             drawRoad(s);
+            drawHome(s);
             silosOf(s).reverse().forEach(drawSilo); // the newest is furthest back
             drawStationBack(s);
             drawSiloPipes(s);
@@ -4498,11 +4817,11 @@
             android.goY = y / long;
         }
 
-        // ----- Niels, who owns the farm. He comes walking from outside the picture to where the android is, stands there while he talks (farm.js
+        // ----- Niels, who owns the farm. He comes out of his house and walks to where the android is, stands there while he talks (farm.js
         // says when, and what), comes along when it walks away, and goes home again. When it's close to one of the two edges at the front he stands
         // beside the field, so he isn't in the way. It's only a picture: the rules know nothing about it
 
-        const owner = { is: 'gone', x: 0, y: 0, to: [0, 0], left: false, away: false, walks: false }; // is: gone, coming, here or leaving
+        const owner = { is: 'gone', x: 0, y: 0, by: [], to: [0, 0], from: null, left: false, away: false, walks: false }; // is: gone, coming, here or leaving. by: the points he walks past on the way to `to`, from: where he came from
 
         const ownerWay = ([x, y]) => Math.hypot(x - owner.x, (y - owner.y) * 2); // how far he has to walk there, as the ground is seen at an angle
 
@@ -4521,16 +4840,29 @@
             return place(...spots.find(isFree) ?? spots[0]);
         }
 
-        /** The way he comes from and goes home to: down to the right, just outside the picture. */
-        function outside([x, y]) {
-            const out = Math.min(OWNER.away, Math.max(200, sight[2] + 60 - x), Math.max(200, (sight[3] + 90 - y) * 2));
-            return [x + out, y + out / 2];
+        const homeGate = () => homePlace(patch[0], ...HOME.gate);
+        const isInGarden = (x) => x > homeGate()[0] + 1; // the house is to the right of its gate, and everywhere he talks is to the left
+
+        /**
+         * The way home from there, as the points on it: through the gate by the road and in at his door, or only to just outside the picture when that's
+         * closer. isClose: no further than that either.
+         */
+        function wayHome([x, y], isClose = false) {
+            const [gate, door] = [homeGate(), homePlace(patch[0], 0, HOME.half[1] + 0.12)];
+            if (isInGarden(x)) return [door];
+            const long = Math.hypot(gate[0] - x, (gate[1] - y) * 2);
+            const [right, down] = [(gate[0] - x) / long, (gate[1] - y) / long];
+            const until = (way, at, least, most) => (way > 0 ? (most - at) / way : way < 0 ? (least - at) / way : Infinity);
+            const out = Math.max(OWNER.least, Math.min(until(right, x, sight[0] - 60, sight[2] + 60), until(down, y, sight[1] - 30, sight[3] + 90)));
+            const most = Math.min(OWNER.away, isClose ? OWNER.close : out);
+            return most < long ? [[x + right * most, y + down * most]] : [gate, door];
         }
 
-        /** isClose: from close by and not from outside the picture, for those who meet him the first time. */
+        /** isClose: from close by, for those who meet him the first time. */
         function ownerComes(isClose = false) {
             if (owner.is === 'here' || owner.is === 'coming') return;
-            owner.isNew = owner.is === 'gone'; // or he turns around on his way home
+            owner.isNew = owner.is === 'gone';
+            owner.turns = !owner.isNew; // on his way home
             owner.isClose = isClose;
             owner.is = 'coming';
         }
@@ -4538,7 +4870,10 @@
         function ownerLeaves() {
             if (owner.is === 'gone' || owner.is === 'leaving') return;
             if (owner.is === 'coming' && owner.isNew) owner.is = 'gone'; // he never set off
-            else Object.assign(owner, { is: 'leaving', to: outside([owner.x, owner.y]) });
+            else {
+                const way = wayHome([owner.x, owner.y]);
+                Object.assign(owner, { is: 'leaving', to: way.pop(), by: way });
+            }
         }
 
         /** Walks on from the last frame. Without movement he's just there, or gone. */
@@ -4548,21 +4883,33 @@
             if (owner.isNew) {
                 owner.isNew = false;
                 owner.to = ownerPlace(s);
-                [owner.x, owner.y] = owner.isClose ? [owner.to[0] + OWNER.close, owner.to[1] + OWNER.close / 2] : outside(owner.to);
+                owner.by = wayHome(owner.to, owner.isClose).reverse();
+                owner.from = owner.by.shift();
+                [owner.x, owner.y] = owner.from;
+            }
+            if (owner.turns) {
+                Object.assign(owner, { turns: false, to: ownerPlace(s), by: isInGarden(owner.x) ? [homeGate()] : [] });
             }
             const isGoing = owner.is === 'leaving';
             const tilesOff = ([x, y]) => { const [c, r] = spotOf({ x, y }); return fromAndroid([c, r]); };
             if (!isGoing && !isDrone() && tilesOff(owner.to) > OWNER.far) owner.to = ownerPlace(s);
-            const long = ownerWay(owner.to);
-            const step = still ? long : Math.min(100, Math.max(0, now - drawn)) * (!isGoing && long > OWNER.behind ? OWNER.hurry : OWNER.walk);
+            if (still) owner.by = [];
+            const next = owner.by[0] ?? owner.to;
+            const long = ownerWay(next);
+            const step = still ? long : Math.min(100, Math.max(0, now - drawn)) * (!isGoing && ownerWay(owner.to) > OWNER.behind ? OWNER.hurry : OWNER.walk);
             if (long > step) {
-                const [goX, goY] = [owner.to[0] - owner.x, owner.to[1] - owner.y];
+                const [goX, goY] = [next[0] - owner.x, next[1] - owner.y];
                 owner.x += goX * step / long;
                 owner.y += goY * step / long;
                 Object.assign(owner, { walks: true, left: goX < 0, away: goY < 0 && -goY * 2 > Math.abs(goX) * 0.5 });
                 return;
             }
-            [owner.x, owner.y] = owner.to;
+            [owner.x, owner.y] = next;
+            if (owner.by.length) {
+                owner.by.shift();
+                owner.walks = true;
+                return;
+            }
             if (isGoing) {
                 owner.is = 'gone';
                 return;
@@ -4575,7 +4922,7 @@
         function drawOwner(now, still) {
             const { x, y } = owner;
             const isNight = !R.isDay(now);
-            const far = owner.is === 'leaving' ? ownerWay(owner.to) : Infinity;
+            const far = owner.is === 'leaving' && !owner.by.length ? ownerWay(owner.to) : owner.is === 'coming' && owner.from ? ownerWay(owner.from) + 12 : Infinity; // from his door, or from what's outside the picture
             ctx.save();
             ctx.globalAlpha = Math.min(1, far / OWNER.fade);
             if (isDrone()) { // from above, as the android: his cap
@@ -5716,6 +6063,13 @@
             const lamps = R.wears(s, 'light') ? [[android.x, android.y - 20, 170, 0.8]] : [];
             if (owner.is !== 'gone') lamps.push([owner.x, owner.y - 24, 150, 0.8]); // his lantern
             if (moleShown.tile !== -1) lamps.push([...placeOf(moleShown.tile), 70, 0.7]);
+            const stage = homeStage(s);
+            const [homeX, homeY] = homePlace(cols);
+            for (const one of HOME_WINDOWS) { // Niels' windows: a candle behind the broken one until there's glass in them
+                if (stage < 3 && one !== HOME_WINDOWS[0]) continue;
+                const [[x, y]] = homeWindow(one);
+                lamps.push([homeX + x + 8, homeY + y - 6, stage < 3 ? 62 : 80, stage < 3 ? 0.5 : 0.8]);
+            }
             const { side, wide, long, high } = barnOf(s);
             const [doorX, doorY] = place(side - wide / 2, rows + BARN_ROW);
             const [wallX, wallY] = place(side, rows + BARN_ROW - long / 2);
@@ -5921,6 +6275,7 @@
             driveTrucks(s, now, still, covered);
             if (plan) { // without the drones and the android, as they'd be in the way
                 drawStation(s, now, still);
+                drawHomeLife(s, now, still);
                 bits = [];
                 drawPlan(s, plan, hover, now, still);
                 drawFrame(ratio);
@@ -6034,6 +6389,7 @@
             if (isDrone()) drawHousesAbove(false);
             if (house) drawHouseGhost(house);
             drawStation(s, now, still); // the road is in front of the patch
+            drawHomeLife(s, now, still); // and Niels' house in front of that
             if (owner.is !== 'gone' && isPastRoad) drawOwner(now, still);
             for (const [rig, x, y] of watering) drawWater(rig, x, y, now, still);
             drawFlyingCrows(crow, now, still);
@@ -6064,7 +6420,7 @@
             [heartFall, hadWon] = [null, null];
             withering.clear();
             if (owner.is === 'leaving') owner.is = 'gone';
-            else if (owner.is === 'coming' && !owner.isNew) [owner.x, owner.y] = owner.to;
+            else if (owner.is === 'coming' && !owner.isNew) Object.assign(owner, { x: owner.to[0], y: owner.to[1], by: [] });
             [crowWaits, crowsGone, molesGone] = [null, [], []];
             const sits = s.crow && R.hasCrow(s, s.crow.tile, now);
             crowShown = sits ? { crows: s.crows, tile: s.crow.tile, landed: 0, scared: s.scared } : { crows: -1, tile: -1, landed: 0, scared: 0 };
