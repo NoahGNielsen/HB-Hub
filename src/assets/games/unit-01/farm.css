@@ -3715,7 +3715,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   justify-self: end;
 }
 
-/* The pages found under the vines: typed on paper, a bit crooked, and the last one written by hand. Only fonts the computer has */
+/* The pages found under the vines: typed on paper, a bit crooked, and the last two written by hand. Only fonts the computer has */
 .farm-notes {
   margin: 0;
   padding: 4px;
@@ -3755,6 +3755,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-note-page p {
   margin: 0;
+  line-height: inherit; /* the site has one of its own for p, which would miss the lines on the paper */
 }
 
 .farm-note-page.is-missing {
@@ -3766,16 +3767,25 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   text-align: center;
 }
 
+/* By hand on lined paper: the padding at the top is what puts the words on the lines. Niels's hand on his own paper, and Unit 02's on a page from its notebook */
 .farm-note-page.is-handwritten {
-  border-top-color: #cfe0ec;
-  background: repeating-linear-gradient(#f5f9fc 0 25px, #cfe0ec 25px 26px);
-  color: #17324a;
-  font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  --paper: #fbf7ea;
+  --line: #e4dcc4;
+  padding-top: 24px;
+  border-top-color: var(--line);
+  background: repeating-linear-gradient(var(--paper) 0 25px, var(--line) 25px 26px);
+  font-family: "Segoe Script", "Noteworthy", "Comic Sans MS", cursive;
   line-height: 26px;
 }
 
+.farm-note-page.is-signed {
+  --paper: #f5f9fc;
+  --line: #cfe0ec;
+  color: #17324a;
+  font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+}
+
 .farm-note-by {
-  margin-top: 8px;
   text-align: right;
 }
 

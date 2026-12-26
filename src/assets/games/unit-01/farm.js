@@ -2017,10 +2017,15 @@
         put('lab-notes-found', notes < all.length
             ? `You have found ${notes} of ${all.length} pages. There is one under the last root of each wave, and one in the heart.`
             : 'You have found all the pages. The last one is in another handwriting.');
-        fillRows('lab-notes', all.map(({ title, text, by }, n) => (n < notes ? [title, storyText({ text }), by ?? ''] : [n + 1])), ([title, text, by]) => {
-            const page = make('li', '', `farm-note-page${by ? ' is-handwritten' : ''}${text ? '' : ' is-missing'}`);
-            if (!text) page.append(make('p', `Page ${title} is still out there.`));
-            else page.append(make('h3', title), make('p', text), ...(by ? [make('p', by, 'farm-note-by')] : []));
+        fillRows('lab-notes', all.map(({ title, text, by }, n) => (n < notes ? { title, text: storyText({ text }), by } : { missing: n + 1 })), ({ title, text, by, missing }) => {
+            if (missing) {
+                const gap = make('li', '', 'farm-note-page is-missing');
+                gap.append(make('p', `Page ${missing} is still out there.`));
+                return gap;
+            }
+            // Without a title it's written by hand: by Niels, or by the one who signed it
+            const page = make('li', '', `farm-note-page${title ? '' : ' is-handwritten'}${by ? ' is-signed' : ''}`);
+            page.append(...(title ? [make('h3', title)] : []), make('p', text), ...(by ? [make('p', by, 'farm-note-by')] : []));
             return page;
         });
     }
@@ -2031,7 +2036,8 @@
         if (!notes || settings.seen.includes(`noteSaid${notes}`) || (won && !settings.seen.includes(`vines${STORY_END}`))) return;
         see(`noteSaid${notes}`);
         if (won) return toast(`Someone left ${notes} pages about how your ${plantCalled()} got out. You can read them in the DNA Lab, under Lab notes.`);
-        toast(`There was a page under the last root: "${CONFIG.vineNotes[notes - 1].title}". You can read it in the DNA Lab.`);
+        const { title } = CONFIG.vineNotes[notes - 1];
+        toast(`There was a ${title ? `page under the last root: "${title}"` : 'handwritten page under the last root'}. You can read it in the DNA Lab.`);
     }
 
     function renderStrains() {
@@ -5304,7 +5310,7 @@
             return [
                 ['wildRoots', `${GENES.wildRoots.name}: ${lower(geneDoes('wildRoots', 1))}. You can research it in the DNA Lab now, and use it in a strain.`],
                 [berry, `${name}: the stump had ${stump} seeds in it, and the Shop sells them now. It pays well and leaves fibre.`],
-                ['labNote', `The last page: "${CONFIG.vineNotes.at(-1).title}". It is in another handwriting. All ${CONFIG.vineNotes.length} pages are in the DNA Lab, under Lab notes.`],
+                ['labNote', `The last page is in another handwriting. All ${CONFIG.vineNotes.length} pages are in the DNA Lab, under Lab notes.`],
                 ['vine', `Harvest ${name} soon after it's ripe. After ${duration(CONFIG.berryLate * CONFIG.berryMs)} or so it spreads to free tilled soil next to it, up to ${spreads} times from each one you plant. It never takes a tile with something on it, and stops while you are away.`],
             ];
         }
