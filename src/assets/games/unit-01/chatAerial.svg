@@ -1,0 +1,14 @@
+<!-- The aerial of the radio that is the Chat popup in Growth out of hand (.farm-chat-top in farmChat.css), pulled out and leaning to the left.
+     Its foot is at the bottom right, on the radio -->
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="64" viewBox="0 0 300 64" stroke-linecap="round">
+<path d="M12 9L120 29" stroke="#8d9aa3" stroke-width="3"/>
+<path d="M12 8L120 28" stroke="#e9eff2" stroke-width="1.500"/>
+<path d="M106 26.500L206 45" stroke="#8d9aa3" stroke-width="5"/>
+<path d="M106 25.500L206 44" stroke="#e9eff2" stroke-width="2"/>
+<path d="M192 42.500L270 57" stroke="#8d9aa3" stroke-width="8"/>
+<path d="M192 41L270 55.500" stroke="#e9eff2" stroke-width="3"/>
+<circle cx="11" cy="8.500" r="6" fill="#f0701f"/>
+<circle cx="9.500" cy="7" r="2" fill="#ffb27d"/>
+<path d="M252 64V58Q252 46 264 46H278Q290 46 290 58V64Z" fill="#12352a"/>
+<circle cx="271" cy="56" r="4" fill="#8d9aa3"/>
+</svg>

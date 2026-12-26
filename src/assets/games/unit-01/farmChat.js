@@ -15,7 +15,9 @@
     const CHAT_URL = '/games/growth-out-of-hand/chat';
     const POLL_MS = 3000;
     const UNREAD_MAX = 50; // more than this is shown as 50+ (HBHUB_FARM_CHAT_SHOWN in assets/php/games/farm/chat.php)
-    const COLOURS = 6; // the colours of the names ([data-colour] in farmChat.css)
+    const STATIONS = 8; // the most names on the dial, and how many when it's narrower than STATIONS_WIDTH pixels
+    const STATIONS_NARROW = 5;
+    const STATIONS_WIDTH = 700;
     const TOGETHER_MS = 5 * 60 * 1000; // messages from the same person are kept together when there's less than this between them
     const SEEN_KEY = 'hbHubFarmChatSeen:' + root.dataset.user;
     const find = (name) => root.querySelector(`[data-farm-chat-${name}]`);
@@ -25,7 +27,11 @@
     const form = find('form');
     const text = find('text');
     const unread = find('unread');
+    const dial = find('dial');
+    const stations = find('stations');
+    const needle = find('needle');
 
+    let shown = { messages: [], mentions: [] }; // the chat as the server sent it
     let version = ''; // the chat as it's shown, so the server only sends it when it's another one
     let asked = 0; // requests sent, and the newest of them that was answered: an older answer is thrown away
     let answered = 0;
@@ -98,7 +104,7 @@
 
     const isAtBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 40;
 
-    /** Writes that over the message box. It takes room from the notes, so the newest is kept in view when it was. */
+    /** Writes that over the message box. It takes room from the messages, so the newest is kept in view when it was. */
     function tell(words) {
         const atBottom = isAtBottom();
         message.textContent = words;
@@ -140,13 +146,22 @@
     // ----- Showing it
 
     const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
-    const dayFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    /** "Today", "Yesterday" or "Wednesday 23 December". */
+    function dayOf(at) {
+        const day = new Date();
+        if (at.toDateString() === day.toDateString()) return 'Today';
+        day.setDate(day.getDate() - 1);
+        return at.toDateString() === day.toDateString() ? 'Yesterday' : dayFormat.format(at);
+    }
 
     // Only takes out what's gone and puts what's new at the end, so the rest stays as it is while it's read, and a screen reader
     // only reads out the new ones. It stays at the bottom when it was there already (or the newest is the player's own),
     // otherwise where they scrolled to.
     function render(chat) {
         version = chat.v;
+        shown = chat;
         text.dataset.mentions = JSON.stringify(chat.mentions); // who the @ list offers (mentions.js)
         empty.hidden = chat.messages.length > 0;
 
@@ -158,7 +173,8 @@
         const last = Number(list.lastElementChild?.dataset.message ?? 0);
         const added = chat.messages.filter((entry) => entry.id > last);
         list.append(...added.map(chatItem));
-        keepTogether(chat.messages);
+        arrange();
+        tune();
         if (added.length > 0 && (atBottom || last === 0 || added.at(-1).isYou)) {
             list.scrollTop = list.scrollHeight;
             // The first time, the font comes a moment later, and can make them longer
@@ -168,46 +184,107 @@
         if (popup.open && !document.hidden) setSeen(chat.messages.at(-1)?.id ?? 0);
     }
 
-    /** Marks the messages that go on from the one above, so only the first has the picture, the name and the time. */
-    function keepTogether(entries) {
-        const byId = new Map(entries.map((entry) => [String(entry.id), entry]));
+    /**
+     * Writes the day over the first message of each day, and marks the ones that go on from the one above, so only the first has the
+     * picture and the name. Also done when the chat is opened, as yesterday's messages can still say Today.
+     */
+    function arrange() {
+        const byId = new Map(shown.messages.map((entry) => [String(entry.id), entry]));
         let above = null;
+        let dayAbove = null;
         for (const item of list.children) {
             const entry = byId.get(item.dataset.message);
-            item.classList.toggle('is-more', above !== null && above.name === entry.name
+            const day = dayOf(new Date(entry.time));
+            let label = item.querySelector('.farm-chat-day');
+            if (day === dayAbove) {
+                label?.remove();
+            } else {
+                if (!label) {
+                    label = document.createElement('p');
+                    label.className = 'farm-chat-day';
+                    item.prepend(label);
+                }
+                if (label.textContent !== day) label.textContent = day;
+            }
+            item.classList.toggle('is-more', day === dayAbove && above.name === entry.name
                 && new Date(entry.time) - new Date(above.time) < TOGETHER_MS);
             above = entry;
+            dayAbove = day;
         }
     }
 
-    /** Which of the names' colours (farmChat.css) someone with that name has: always the same one. */
-    function colourOf(name) {
-        let sum = 0;
-        for (const letter of name) sum = (sum * 31 + letter.codePointAt(0)) % 9973;
-        return sum % COLOURS;
+    // ----- The dial
+
+    /**
+     * Puts the names on the dial, from A to Z so they stay where they are, and the needle on whoever wrote last. It's those who have
+     * written, the newest first, and then the others who can be mentioned until it's full. Someone who can't be (the player, or
+     * someone who's banned now) is only a name, and the rest are buttons that put an @ in the message.
+     */
+    function tune() {
+        const width = dial.clientWidth;
+        if (width === 0) return; // closed, or no room for it: done when it's there (the ResizeObserver below)
+        const canMention = new Set(shown.mentions.map((person) => person.userName));
+        const wrote = shown.messages.map((entry) => entry.name).reverse();
+        const you = shown.messages.find((entry) => entry.isYou)?.name;
+        const names = [...new Set([...wrote, ...canMention])].slice(0, width < STATIONS_WIDTH ? STATIONS_NARROW : STATIONS)
+            .sort((a, b) => a.localeCompare(b));
+
+        const now = [...stations.children].map((station) => station.dataset.name);
+        if (now.join('\n') !== names.join('\n')) {
+            const focused = stations.contains(document.activeElement) ? document.activeElement.dataset.name : null;
+            stations.replaceChildren(...names.map((name, i) => {
+                const station = document.createElement(canMention.has(name) ? 'button' : 'span');
+                station.className = 'farm-chat-station';
+                station.dataset.name = name;
+                station.style.gridColumn = i + 1; // the rows take turns (farmChat.css), so each has the room of two
+                station.textContent = name === you ? 'You' : name;
+                if (canMention.has(name)) {
+                    station.type = 'button';
+                    station.title = `Mention ${name}`;
+                }
+                return station;
+            }));
+            if (focused !== null) [...stations.children].find((station) => station.dataset.name === focused)?.focus();
+        }
+
+        let at = 0;
+        for (const station of stations.children) {
+            const isOn = station.dataset.name === wrote[0];
+            station.classList.toggle('is-on', isOn);
+            if (isOn) at = station.offsetLeft + station.offsetWidth / 2;
+        }
+        needle.style.setProperty('--at', `${at}px`);
     }
 
+    new ResizeObserver(tune).observe(dial); // also when the popup is opened
+    document.fonts.addEventListener('loadingdone', tune); // the names get another width
+
+    stations.addEventListener('click', (event) => {
+        const name = event.target.closest('button')?.dataset.name;
+        if (name === undefined) return;
+        const start = text.selectionStart;
+        const words = (start > 0 && !/\s/.test(text.value[start - 1]) ? ' ' : '') + `@${name} `;
+        text.focus();
+        if (text.value.length - (text.selectionEnd - start) + words.length > text.maxLength) return;
+        text.setRangeText(words, start, text.selectionEnd, 'end');
+    });
+
+    // ----- A message
+
     // Built with textContent, as it's all typed in by users. The text comes cut up into its @mentions (parts), which get a
-    // span each, and someone else's message that mentions the player lights up. The player's own have no picture, and their name is
-    // only there for screen readers.
+    // span each, and someone else's message that mentions the player lights up.
     function chatItem(entry) {
         const item = document.createElement('li');
-        item.className = 'farm-chat-item' + (entry.isYou ? ' is-own' : entry.parts.some((part) => part.isYou) ? ' is-mention' : '');
+        item.className = 'farm-chat-item' + (!entry.isYou && entry.parts.some((part) => part.isYou) ? ' is-mention' : '');
         item.dataset.message = entry.id;
-        item.dataset.colour = colourOf(entry.name);
-        if (!entry.isYou) item.append(chatPicture(entry));
-
-        const head = document.createElement('div');
-        head.className = 'farm-chat-head';
         const name = document.createElement('span');
-        name.className = entry.isYou ? 'games-visually-hidden' : 'farm-chat-name';
+        name.className = 'farm-chat-name';
         name.textContent = entry.isYou ? 'You' : entry.name;
         const at = new Date(entry.time);
         const time = document.createElement('time');
         time.className = 'farm-chat-time';
         time.dateTime = entry.time;
-        time.textContent = (at.toDateString() === new Date().toDateString() ? timeFormat : dayFormat).format(at);
-        head.append(name, time);
+        time.textContent = timeFormat.format(at);
 
         const words = document.createElement('p');
         words.className = 'farm-chat-text';
@@ -219,7 +296,7 @@
             return mention;
         }));
 
-        item.append(head, words);
+        item.append(name, chatPicture(entry), words);
         if (entry.canDelete) {
             const button = document.createElement('button');
             button.type = 'button';
@@ -229,6 +306,7 @@
             button.addEventListener('click', () => remove(entry));
             item.append(button);
         }
+        item.append(time);
         return item;
     }
 
@@ -265,6 +343,7 @@
     root.querySelector('[data-farm-open="chat"]').addEventListener('click', () => {
         if (!popup.open) return;
         showUnread(0);
+        arrange();
         list.scrollTop = list.scrollHeight;
         text.focus();
         poll();
@@ -273,6 +352,7 @@
     setInterval(poll, POLL_MS);
     document.addEventListener('visibilitychange', () => {
         if (document.hidden || !popup.open) return;
+        arrange();
         setSeen(Number(list.lastElementChild?.dataset.message ?? 0)); // what came just as the page was hidden
         poll();
     });

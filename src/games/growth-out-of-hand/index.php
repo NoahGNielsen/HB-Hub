@@ -1109,20 +1109,25 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The chat with everyone who plays (farmChat.js): the valley by day or in the evening, as it is in the game, with bunting or a string of
-             lights instead of the awning, and the messages as speech bubbles. The look is in farmChat.css. Trade doesn't do anything yet -->
+        <!-- The chat with everyone who plays (farmChat.js): the farm's radio, with the other players' names on its dial, the needle on
+             whoever wrote last, and the messages under it. The look is in farmChat.css. Trade doesn't do anything yet -->
         <dialog class="farm-window farm-chat-window" data-farm-popup="chat" aria-labelledby="farm-chat-title">
-            <div class="farm-chat-lights" aria-hidden="true"></div>
+            <div class="farm-chat-top" aria-hidden="true"></div>
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-chat-title">Chat</h2>
+                    <span class="farm-chat-speaker" aria-hidden="true"></span>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
-                <div class="farm-chat-room">
+                <div class="farm-chat-glass">
+                    <div class="farm-chat-dial" data-farm-chat-dial>
+                        <span class="farm-chat-needle" aria-hidden="true" data-farm-chat-needle></span>
+                        <div class="farm-chat-stations" role="group" aria-label="Mention a player" data-farm-chat-stations></div>
+                    </div>
                     <ol class="farm-window-scroll farm-chat" aria-label="Messages" aria-live="polite" tabindex="0" data-farm-chat-list></ol>
-                    <p class="farm-chat-empty" data-farm-chat-empty hidden>Nothing written yet. Say hi!</p>
+                    <p class="farm-chat-empty" data-farm-chat-empty hidden>Nothing written yet. Say hi to the other farmers!</p>
                 </div>
                 <div class="farm-window-foot">
                     <p class="farm-chat-message" role="alert" data-farm-chat-message></p>
