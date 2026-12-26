@@ -10,6 +10,7 @@
     },
     "profileEducation": null,
     "profileShowDiscord": true,
+    "gameTester": false,
     "profileBanner": {
         "color1": "default",
         "color2": "default",

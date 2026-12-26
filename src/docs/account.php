@@ -27,7 +27,8 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         <p>
                             Alle, der er logget ind, kan åbne din profil, fra chatten, en rangliste eller et spil, og skrive til dig
                             derfra. Klikker man på et profilbillede eller bannerbillede dér, bliver det vist stort. Ved din klasse og
-                            uddannelse viser den et Site admin-mærke for side-admins, og om du er online. Billeder skal følge
+                            uddannelse viser den et <strong>Site admin</strong>-mærke for side-admins, et <strong>Game tester</strong>-mærke for
+                            dem, der hjælper med at teste spillene (det gives af en side-admin), og om du er online. Billeder skal følge
                             <a href="/legal/code-of-conduct">adfærdskodekset</a> ligesom alt andet: et profilbillede eller
                             bannerbillede, der får en konto udelukket, bliver også bandlyst, på alle konti, både som profilbillede og
                             som banner. Side-admins kan også fjerne en status, et bannerbillede eller et GIF-banner, der bryder reglerne.

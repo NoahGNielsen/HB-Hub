@@ -4,9 +4,9 @@
 // A card with the banner along the top (a picture, a GIF, or the colors they picked: assets/php/profile.php), the profile
 // picture over its bottom edge with a dot for online (hover it for how long they've been offline), their status next to
 // it, and on the right a Message button (someone else) or the settings cog (your own). Under it the name, badges
-// (Site admin, class, education, Engine Crew for giving parts to Ore Mining Inc.'s Cosmic Engine once its Crew Deck is
-// built, and their linked Discord username unless they turned it off: assets/php/discord.php), the bio and when they
-// joined. Everything on it is changed in settings (otherPages/settings.php).
+// (Site admin, Game tester if a site admin gave it to them, class, education, Engine Crew for giving parts to Ore Mining
+// Inc.'s Cosmic Engine once its Crew Deck is built, and their linked Discord username unless they turned it off:
+// assets/php/discord.php), the bio and when they joined. Everything on it is changed in settings (otherPages/settings.php).
 // On your own profile the status can be clicked to change it in a popup (or, without a status, a greyed out "Click here
 // to add a status!" only you see). The popup is a form POSTed back here with action=status (and clear=1 for Clear
 // status), which saves only the status and comes back with a toast. Without JS the status links to settings instead.
@@ -16,7 +16,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userSettings.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/schoolClass.php'; // "2.X", "Graduate (X)" or "Not HTX"
-require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/profile.php'; // banner, status and education badge
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/profile.php'; // banner, status, and the education and Game tester badges
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spaceOreMiner/miner.php'; // the Engine badges and weekly medals (engine.php)
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/discord.php'; // the Discord badge
 
@@ -84,6 +84,7 @@ $profileCanMessage = !$profileIsOwn && $profile['userStatus'] !== null && (int) 
 $profileSettings = hbHubUserSettings($profile['userSettings']);
 $profileClass = hbHubClassOf($profileSettings);
 $profileEducation = hbHubProfileEducation($profileSettings);
+$profileIsGameTester = hbHubProfileIsGameTester($profileSettings); // given in the admin panel (admin/user.php)
 // Their linked Discord account's username, null when none is linked or they hid it in settings
 $profileDiscord = $profile['userDiscordName'] !== null && hbHubDiscordShowsOnProfile($profileSettings) ? $profile['userDiscordName'] : null;
 $profileStatus = hbHubProfileStatus($profileSettings);
@@ -213,10 +214,13 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
 
                 <h1 class="profile-name" id="profile-name"><?= htmlspecialchars($profile['userName']) ?></h1>
 
-                <?php if ($profileIsAdmin || $profileClass !== null || $profileEducation !== null || $profileEngineBadges !== [] || $profileMedals !== [] || $profileAnomalyLevel > 1 || $profileDiscord !== null): ?>
+                <?php if ($profileIsAdmin || $profileIsGameTester || $profileClass !== null || $profileEducation !== null || $profileEngineBadges !== [] || $profileMedals !== [] || $profileAnomalyLevel > 1 || $profileDiscord !== null): ?>
                     <ul class="profile-badges" aria-label="Badges">
                         <?php if ($profileIsAdmin): ?>
                             <li class="profile-badge is-admin"><img src="/assets/images/icons/admin.svg" alt="">Site admin</li>
+                        <?php endif; ?>
+                        <?php if ($profileIsGameTester): ?>
+                            <li class="profile-badge" title="Helps test the games on HB Hub"><span aria-hidden="true"><?= hbHubIcon('gamepad') ?></span>Game tester</li>
                         <?php endif; ?>
                         <?php if ($profileClass !== null): ?>
                             <li class="profile-badge" title="Class"><span aria-hidden="true"><?= hbHubIcon('graduate') ?></span><?= htmlspecialchars($profileClass['label']) ?></li>

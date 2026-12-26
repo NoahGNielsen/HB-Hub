@@ -1,6 +1,7 @@
 <?php
 // What a profile shows besides the name, picture and bio: the banner along the top, the status under the name and the
 // education badge. Set in settings (otherPages/settings.php), shown on profiles (otherPages/profile.php).
+// The Game tester badge is here too, but only a site admin can give it (admin/user.php).
 //
 // Saved in userSettings (database/defaultUserSettings.json):
 // - profileStatus: { emoji, text, expires } - one emoji and up to HBHUB_PROFILE_STATUS_TEXT_MAX characters on up to
@@ -10,6 +11,8 @@
 //   status (or the profile in settings) writes over it. Statuses from before this have no expires and don't clear.
 //   It's set in settings, or in the popup on your own profile (otherPages/profile.php, hbHubProfileSaveStatus()).
 // - profileEducation: which kind of education they're taking, a key of HBHUB_PROFILE_EDUCATIONS, or null
+// - gameTester: true when a site admin has given them the Game tester badge, otherwise false or missing. It's only a
+//   badge: it doesn't let them do anything other users can't.
 // - profileBanner: { color1, color2, gradientAngle } - the banner's gradient, made like a chat's background (Change
 //   background in the chat, chatBackgroundOf() in chat.php). "default" colors for the site's own one.
 //   gifId: a Giphy GIF id when the banner is a GIF (picked in settings through the chat's GIF search, /chat/gifs),
@@ -250,6 +253,29 @@ function hbHubProfileEducation(array $settings): ?array
     return is_string($key) && isset(HBHUB_PROFILE_EDUCATIONS[$key])
         ? [$key, HBHUB_PROFILE_EDUCATIONS[$key][0], HBHUB_PROFILE_EDUCATIONS[$key][1]]
         : null;
+}
+
+/**
+ * Whether the user has the Game tester badge on their profile (gameTester in their settings).
+ */
+function hbHubProfileIsGameTester(array $settings): bool
+{
+    return ($settings['gameTester'] ?? false) === true;
+}
+
+/**
+ * Gives the user the Game tester badge, or takes it away. Only the admin panel does this (admin/user.php).
+ */
+function hbHubProfileSetGameTester(PDO $db, int $userId, bool $on): void
+{
+    hbHubChangeUserSettings($db, $userId, function (array $settings) use ($on): array {
+        if ($on) {
+            $settings['gameTester'] = true;
+        } else {
+            unset($settings['gameTester']);
+        }
+        return $settings;
+    });
 }
 
 /**

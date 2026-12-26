@@ -130,6 +130,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h3>Konto og profil</h3>
                         <ul>
                             <li>Dit brugernavn og, hvis du tilføjer dem, profilbillede, bio, status (emoji, kort tekst og udløbstidspunkt), uddannelsesmærke og banner (to farver og en retning, et billede eller en GIF fra Giphy, som gemmes som GIF'ens id).</li>
+                            <li>Om en side-admin har givet dig mærket Game tester, som vises på din profil. Side-admins kan fjerne det igen.</li>
                             <li>Din klasse: det år, du startede på HTX, og din studieretning, eller at du ikke går på HTX. Din årgang beregnes ud fra startåret. Går du på HTX, bliver du automatisk medlem af din klasses gruppechat.</li>
                             <li>Dine indstillinger, fx hvilke chats du har gjort lydløse, skjult eller blokeret, dine notifikationsvalg, om Casino og Spil er blokeret (af dig eller af en side-admin), og om dine spil tæller på ranglisterne, og hvor mange effekter spillene og casinoet viser (Effects).</li>
                             <li>Hvornår kontoen blev oprettet, og hvornår du sidst var aktiv.</li>
@@ -427,7 +428,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                     <section id="see" aria-labelledby="privacy-see">
                         <h2 id="privacy-see">4. Hvem har adgang</h2>
                         <ul>
-                            <li><strong>Alle med en konto</strong> kan se din profil: navn, profilbillede, banner, bio, status, klasse (fx "2.X", "Graduate (X)" eller "Not HTX"), uddannelsesmærke, om du er side-admin, dit Discord-brugernavn (medmindre du har slået det fra), hvornår du sidst var online og blev medlem, dine placeringer på ranglisterne samt dine bidrag, tider, medaljer, titler og mærker i Ore Mining Inc. Spillere uden konto kan se Project Starbounds fremgang, men ikke hvem der har bidraget.</li>
+                            <li><strong>Alle med en konto</strong> kan se din profil: navn, profilbillede, banner, bio, status, klasse (fx "2.X", "Graduate (X)" eller "Not HTX"), uddannelsesmærke, om du er side-admin eller har mærket Game tester, dit Discord-brugernavn (medmindre du har slået det fra), hvornår du sidst var online og blev medlem, dine placeringer på ranglisterne samt dine bidrag, tider, medaljer, titler og mærker i Ore Mining Inc. Spillere uden konto kan se Project Starbounds fremgang, men ikke hvem der har bidraget.</li>
                             <li><strong>Din klasses gruppechat</strong> (alle, der startede på HTX samme år på samme studieretning) kan se, at du er medlem, og de beskeder, du sender dér. Du tilføjes automatisk ved oprettelse og klasseskift og fjernes fra din tidligere klasses chat. Chatten har ingen gruppeadmins, så kun side-admins kan fjerne medlemmer eller slette beskeder.</li>
                             <li><strong>Deltagere i en chat</strong> kan se chattens beskeder og reaktioner og åbne dens vedhæftede filer, bortset fra indhold fra spøgelsesudelukkede konti. Gruppeejere og -admins kan slette beskeder og fjerne medlemmer. Fjerner de en side-admin, kan side-adminen fortryde det via sin notifikation, hvorefter beskeden om det i chatten slettes.</li>
                             <li><strong>Medspillere</strong> kan se dine træk og spillets chat.</li>
@@ -519,7 +520,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         </ul>
                         <p>
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
-                            Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
+                            Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, Game tester-mærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
                             browserfingeraftryk, dit Ore Mining Inc.-spil og dine nedbrudsrapporter, dine fejlrapporter, dine
                             Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes

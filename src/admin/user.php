@@ -10,7 +10,7 @@
 // anonymised (&adminLog=1). The actions are one form per card, like the settings page:
 // ghost ban or lift it (what they do in chats only shows to themselves, see the top of assets/php/chat.php),
 // ban or unban, change the name, bio or status (or remove them), remove the picture or the banner picture (or remove
-// and ban it), set the gambling block (straight away, without the wait),
+// and ban it), give or take away the Game tester badge on their profile, set the gambling block (straight away, without the wait),
 // block Gambling and Games with an admin block they can't lift themselves (or lift it, see block.php),
 // reset the password (they choose the new one on the login page, see passwordReset.php), remove two-factor login, log out every session, add or remove chips, delete messages, delete
 // attachments (one or all, which frees their tickets), add or take away attachment tickets, reset their progress in one
@@ -45,7 +45,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/loginLimit.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/progress.php'; // what each game has saved, and resetting it
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/urlBlacklist.php'; // IP loggers and other links that can't be in a bio
-require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/profile.php'; // their banner and status
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/profile.php'; // their banner, status and Game tester badge
 $siteConfig = require dirname($_SERVER['DOCUMENT_ROOT']) . '/hbHubSiteConfig.php';
 
 const ADMIN_TRANSACTIONS_SHOWN = 25;
@@ -586,6 +586,16 @@ switch ($adminAction) {
         adminLog($db, $adminId, 'user.status', $targetId, null, ['removed' => !hbHubProfileHasStatus($statusToSave)]);
         adminRedirect($targetId, 'adminSaved', 'profile');
 
+    case 'gameTester':
+    case 'gameTesterRemove':
+        // The Game tester badge on their profile (profile.php). Pressed twice or from an old page, nothing changes.
+        $gameTesterOn = $adminAction === 'gameTester';
+        if ($gameTesterOn !== hbHubProfileIsGameTester($adminSettingsSaved)) {
+            hbHubProfileSetGameTester($db, $targetId, $gameTesterOn);
+            adminLog($db, $adminId, $gameTesterOn ? 'user.gameTester' : 'user.gameTesterRemove', $targetId);
+        }
+        adminRedirect($targetId, 'adminSaved', 'profile');
+
     case 'block':
         // Straight away either way (adminAccountBlock())
         $blockMode = $_POST['block'] ?? null;
@@ -772,6 +782,7 @@ adminLogView($db, $adminId, 'user.view', $targetId, null);
 chatDeletedMessagesSweep($db); // a message deleted over 3 days ago never shows its text here, even before the night's clean-up
 $adminSettings = $adminSettingsSaved;
 $adminClass = hbHubClassOf($adminSettings);
+$adminIsGameTester = hbHubProfileIsGameTester($adminSettings);
 $adminBlock = hbHubBlockSettings($adminSettings);
 $adminBlockIsAdmin = hbHubBlockIsAdmin($adminSettings);
 $adminAvatarSrc = hbHubAvatarUrl($targetId, $target['userAvatarAttachmentId'] !== null ? (int) $target['userAvatarAttachmentId'] : null);
@@ -927,12 +938,12 @@ $adminMessageCounts = $statement->fetch();
                 </section>
 
                 <?php if ($adminCanChange): ?>
-                    <!-- Profile: name, bio and picture -->
+                    <!-- Profile: name, bio, status, Game tester badge, picture and banner -->
                     <section class="card settings-card" id="profile" aria-labelledby="admin-profile-heading">
                         <div class="settings-card-head">
                             <div>
                                 <h2 id="admin-profile-heading">Profile</h2>
-                                <p class="settings-intro">Their name, bio, status, picture and banner, for when something on their profile breaks the rules.</p>
+                                <p class="settings-intro">Their name, bio, status, picture and banner, for when something on their profile breaks the rules, and their Game tester badge.</p>
                             </div>
                         </div>
 
@@ -1002,6 +1013,29 @@ $adminMessageCounts = $statement->fetch();
                                 <?php endif; ?>
                                 <button type="submit" class="btn btn-compact btn-primary">Save status</button>
                             </div>
+                        </form>
+
+                        <hr class="settings-divider">
+
+                        <!-- Game tester badge (assets/php/profile.php): only given here, they can't add or remove it themselves -->
+                        <form class="settings-item" action="/admin/user?user=<?= $targetId ?>#profile" method="post"
+                              data-confirm="<?= $adminIsGameTester ? 'Take the Game tester badge from ' . htmlspecialchars($target['userName']) . '?' : 'Give ' . htmlspecialchars($target['userName']) . ' the Game tester badge?' ?>">
+                            <input type="hidden" name="action" value="<?= $adminIsGameTester ? 'gameTesterRemove' : 'gameTester' ?>">
+                            <div class="settings-item-text">
+                                <span class="settings-label">Game tester badge</span>
+                                <p class="settings-hint">
+                                    <?php if ($adminIsGameTester): ?>
+                                        They have the Game tester badge on their profile, where everyone can see it. They can't remove it themselves.
+                                    <?php else: ?>
+                                        Shows a Game tester badge on their profile, where everyone can see it. It's only a badge: it doesn't give them access to anything.
+                                    <?php endif; ?>
+                                </p>
+                            </div>
+                            <?php if ($adminIsGameTester): ?>
+                                <button type="submit" class="btn btn-compact btn-danger btn-outline">Remove badge</button>
+                            <?php else: ?>
+                                <button type="submit" class="btn btn-compact btn-primary">Give badge</button>
+                            <?php endif; ?>
                         </form>
 
                         <?php if ($adminAvatarSrc !== null): ?>
