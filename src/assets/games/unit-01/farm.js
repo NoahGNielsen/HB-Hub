@@ -5920,8 +5920,8 @@
     }
 
     const AT_HOME = [ // what he says when the player taps his house, one of them each time
-        `Can I help you? Open Progress and press Ask ${CONFIG.owner.name}, and I'll come over.`,
-        `Do you need help? Then open Progress and press Ask ${CONFIG.owner.name}.`,
+        `Can I help you? Open Progress and tap Ask ${CONFIG.owner.name}, and I'll come over.`,
+        `Do you need help? Then open Progress and tap Ask ${CONFIG.owner.name}.`,
     ];
     let calls = 0; // how many times they have
 
