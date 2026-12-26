@@ -18,7 +18,7 @@
 //     bars: whether growing crops have their bar
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
-//     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome())
+//     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome()), and about the barn (paintBarn())
 //     talks: Niels is saying something, so there's a small bubble over him
 //     covered: a popup is over the farm, so the truck for a new contract waits with driving in until it can be seen
 //   resize(open)                   the canvas has another size on the page. open: {left, top, width, height}, the part of it (CSS
@@ -127,6 +127,8 @@
         plaster: '#e6e2d6', plasterDark: '#c5c0b0', plasterEdge: '#b3ad9b', barnLight: '#cf6350', brick: '#c9694a', brickDark: '#a5492f', brickEdge: 'rgba(90, 34, 20, 0.4)', doorGreen: '#3f6b4a', smoke: 'rgba(236, 238, 240, 0.6)', // the mill, the press and the kitchen
         home: '#e8b84f', homeDark: '#c18f34', homeOld: '#c4b68f', homeOldDark: '#9d9170', tile: '#c4553a', tileLight: '#d66d4f', tileShade: '#a84430', tileDark: '#74301f', // Niels' house, and then the old roof and what's over it
         tileOld: '#8f6150', tileOldLight: '#a07261', tileOldDark: '#754c3e', moss: '#6c8240', tarp: '#4a86b8', tarpDark: '#356a96',
+        barnOld: '#9a6655', barnOldDark: '#79493c', barnOldLine: '#532f26', trimOld: '#b9ab95', trimOldDark: '#998b77', boardOld: '#8f8474', boardOldDark: '#736959', // the barn before he has painted it, and its boards with no paint left
+        rust: '#8a5a40', rustLight: '#a06d4c', rustDark: '#623d2c', steelOld: '#7b7672', steelOldLight: '#918b85', // and its old roof
         cabDark: '#c4520e', // the truck's side, as light is its front
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
         crowDark: '#0f161e', crowLight: '#38495e', crowShine: '#5f7a99', beakDark: '#c26a1d', // and its far wing, its feathers, the light on them and under its beak
@@ -237,6 +239,7 @@
     // Its roof is steep at the bottom and flatter from the knee up, as in its icon: how far the knee is from the middle (0.5 is the
     // wall), how much of the roof's height is under it, and how far the roof goes out over the walls, in tiles
     const BARN_ROOF = { knee: 0.34, part: 0.66, out: 0.11 };
+    const BARN_STAGES = 4; // how many chapters Niels is about fixing the first barn (barnStage()). A bigger one is new when it's bought
     // The DNA Lab: the column and row of its middle, half as wide and as high as its round house, and its glass tower with the DNA
     // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is
     const LAB = { at: [-3.2, -3.7], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
@@ -1281,6 +1284,36 @@
     /** A point beside a building's middle, in tiles, and that high up. */
     const beside = (col, row, up = 0) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2 - up];
 
+    /** What lies around a building Niels is fixing: weeds, a pile of planks, a ladder against it and a bucket, each at a column and row from the building's middle. */
+    function yardPen(b) {
+        const weed = (col, row, size = 1) => {
+            const [x, y] = beside(col, row);
+            for (const [turn, tall, colour] of [[-0.8, 11, COLOURS.weed], [0.75, 10, COLOURS.weed], [-0.3, 15, COLOURS.weedLight], [0.35, 13, COLOURS.weedLight]]) b.leaf(x, y, tall * size, 2.2 * size, turn, colour);
+        };
+        const planks = (col, row, count) => { // a pile of them along the front
+            b.shape(COLOURS.shadow, beside(col - 0.04, row - 0.12, -2), beside(col + 0.74, row - 0.12, -2), beside(col + 0.74, row + 0.2, -2), beside(col - 0.04, row + 0.2, -2));
+            for (let n = 0; n < count; n++) {
+                const start = col + (n % 2) * 0.05;
+                paintBlock(b, [start, start + 0.64], [row - 0.1, row + 0.12], [n * 3, n * 3 + 2.4], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
+            }
+        };
+        const ladder = (feet, head) => { // feet, head: [column, row, up] of the left side, and how far the right one is from it
+            const [[col, row], [toCol, toRow, up], [asideCol, asideRow]] = [feet, head, feet[2]];
+            const rail = (part, isRight) => beside(col + (toCol - col) * part + isRight * asideCol, row + (toRow - row) * part + isRight * asideRow, up * part);
+            for (let n = 1; n < 9; n++) b.line(COLOURS.wood, 1.6, rail(n / 9, 0), rail(n / 9, 1));
+            for (const isRight of [0, 1]) b.line(COLOURS.straw, 2.2, rail(0, isRight), rail(1, isRight));
+        };
+        const bucket = (col, row, colour) => {
+            const [x, y] = beside(col, row);
+            b.blob(x + 1, y + 1, 6, 3, COLOURS.shadow);
+            b.shape(COLOURS.metalDark, [x - 4.6, y - 9], [x + 4.6, y - 9], [x + 3.6, y], [x - 3.6, y]);
+            b.shape(COLOURS.metal, [x - 4.6, y - 9], [x, y - 9], [x - 0.4, y + 0.8], [x - 3.6, y]);
+            b.blob(x, y - 9, 4.8, 2.4, COLOURS.metal);
+            b.blob(x, y - 9, 3.7, 1.7, colour);
+        };
+        return { weed, planks, ladder, bucket };
+    }
+
     /**
      * The shed on the far side of the biggest barn, from the middle of the barn's front as paintBarn(): open to the front between its
      * posts, with bales of hay and sacks of fertilizer in it, under a steel roof that slopes down from the barn.
@@ -1332,12 +1365,72 @@
     }
 
     /**
+     * The barn's roof before Niels puts a new one on: rusty plates, some of them gone, so its rafters show, and then a tarpaulin over the biggest hole and a new
+     * plate in the small one. on: the point on it from the eave (0) over the bend (1) to the ridge (2), and from the back (0) to the front (1), on the side to the
+     * farm, or on the far side with way -1.
+     */
+    function paintOldRoof(b, isRuin, on) {
+        const steps = [0, 0.2, 0.4, 0.6, 0.8, 1];
+        const strip = (colour, from, to, way) => b.shape(colour, ...steps.map((along) => on(from, along, way)), ...steps.toReversed().map((along) => on(to, along, way)));
+        strip(COLOURS.rustDark, 1, 2, -1);
+        strip(COLOURS.visor, 0, 1);
+        strip(COLOURS.visor, 1, 2);
+        for (let n = 0; n <= 10; n++) b.line(COLOURS.woodDark, 1.8, on(0, n / 10), on(1, n / 10), on(2, n / 10));
+        for (const part of [0.5, 1, 1.5]) b.line(COLOURS.wood, 1.5, ...steps.map((along) => on(part, along)));
+        // The plates, from the back: [the lower one's colours, the upper one's], as [steel, the rust along its bottom], or null where it's gone
+        const [steel, light, rust] = [[COLOURS.steelOld, COLOURS.rust], [COLOURS.steelOldLight, COLOURS.rustLight], [COLOURS.rust, COLOURS.rustDark]];
+        const plates = [[steel, light], [isRuin ? null : [COLOURS.roofLight, COLOURS.roofLight], [COLOURS.rustLight, COLOURS.rust]], [rust, null], [null, null], [steel, light]];
+        plates.forEach((pair, n) => pair.forEach((colours, part) => {
+            if (!colours) return;
+            const [from, to] = [n / plates.length + 0.008, (n + 1) / plates.length - 0.008];
+            const slips = isRuin && n === 2 ? 0.16 : 0; // it hangs loose at one corner
+            b.shape(colours[0], on(Math.max(0, part - slips), from), on(part, to), on(part + 0.98, to), on(part + 0.98 - slips, from));
+            const middle = (from + to) / 2;
+            b.shape(colours[1], on(Math.max(0, part - slips), from), on(part, to), on(part + 0.32, to), on(part + 0.16, middle), on(part + 0.42 - slips, from)); // the rust has come up from below
+        }));
+        b.line(COLOURS.rustDark, 2.2, ...steps.map((along) => on(0, along)));
+        b.line(COLOURS.rustLight, 1.8, ...steps.map((along) => on(2, along)));
+        if (isRuin) return;
+        b.shape(COLOURS.tarp, on(0.1, 0.38), on(0.06, 0.84), on(1, 0.85), on(2.02, 0.84), on(2.02, 0.36), on(1, 0.37));
+        b.line(COLOURS.tarpDark, 1.3, on(1, 0.37), on(1, 0.85));
+        for (const along of [0.52, 0.69]) b.line(COLOURS.tarpDark, 1.1, on(0.1, along), on(1, along), on(1.98, along + 0.02));
+        for (const part of [0.45, 1.5]) b.line(COLOURS.woodLight, 2.2, on(part, 0.32), on(part, 0.88)); // laths to hold it down
+    }
+
+    /** What lies around the first barn while Niels is fixing it, with the middle of its front at 0, 0. half: half as wide as it is. */
+    function paintBarnYard(b, stage, half, long) {
+        const { weed, planks, ladder, bucket } = yardPen(b);
+        if (stage === 0) {
+            for (const [col, row, size] of [[half + 0.16, -0.95, 0.9], [half + 0.17, -0.45, 1.1], [half + 0.15, 0.08, 0.9], [0.42, 0.2, 1], [-0.42, 0.16, 1.1], [-half - 0.14, -0.1, 0.9]]) weed(col, row, size);
+            for (const [from, to] of [[[-0.62, 0.34], [-0.2, 0.42]], [[-0.5, 0.52], [-0.14, 0.32]]]) { // boards that fell off the front
+                b.line(COLOURS.shadow, 5, beside(...from, -2), beside(...to, -2));
+                b.line(COLOURS.barnOldDark, 4.4, beside(...from), beside(...to));
+                b.line(COLOURS.barnOld, 2.6, beside(...from, 1), beside(...to, 1));
+            }
+            b.shape(COLOURS.shadow, beside(0.3, 0.42, -2), beside(0.62, 0.42, -2), beside(0.62, 0.66, -2), beside(0.3, 0.66, -2)); // and a plate off the roof
+            b.shape(COLOURS.rust, beside(0.3, 0.4, 1), beside(0.6, 0.36, 3), beside(0.62, 0.6, 1), beside(0.32, 0.64));
+            b.line(COLOURS.steelOld, 1.4, beside(0.4, 0.39, 1.6), beside(0.42, 0.63, 0.4));
+        } else if (stage === 1) {
+            for (const [col, row] of [[half + 0.17, -0.45], [half + 0.16, -0.95]]) weed(col, row, 0.9);
+            planks(0.06, 0.54, 4);
+        } else {
+            ladder([half + 0.23, -0.27, [0, 0.17]], [half + 0.1, -0.27, 27]);
+            for (const [col, row] of [[0.34, 0.32], [0.54, 0.26]]) bucket(col, row, COLOURS.barn);
+        }
+    }
+
+    /**
      * The barn, one of BARNS, with the middle of its front on the ground at 0, 0, as its icon in icons.svg and its popup: red boards on a
      * concrete floor, a door with white crosses, hay in the loft with a hoist over it, and a steel roof. The big one also has a vent with a weathercock, and
      * the biggest a shed on its far side (paintBarnWing()).
+     * stage: how far Niels is with fixing the first one. 0: holes in its walls and its rusty roof, and the door hangs from one end of its rail. 1: planks over the
+     * holes, a tarpaulin on the roof and the door straight. 2: a new roof, glass in the window and the front painted. 3: the side is too, so it's finished.
      */
-    function paintBarn(ctx, { wide, long, high, roof, door, leaves, windows, hasVent, wing }) {
+    function paintBarn(ctx, { wide, long, high, roof, door, leaves, windows, hasVent, wing }, stage = BARN_STAGES - 1) {
         const b = pen(ctx);
+        const [isRuin, hasRoof, isDone] = [stage === 0, stage >= 2, stage >= 3]; // the front is painted along with the roof
+        const [red, redDark, redLine, trim] = hasRoof ? [COLOURS.barn, COLOURS.barnDark, COLOURS.barnLine, COLOURS.barnTrim] : [COLOURS.barnOld, COLOURS.barnOldDark, COLOURS.barnOldLine, COLOURS.trimOld]; // of the front
+        const [sideRed, sideLine, sideTrim] = isDone ? [COLOURS.barnDark, COLOURS.barnLine, COLOURS.barnTrimDark] : [COLOURS.barnOldDark, COLOURS.barnOldLine, COLOURS.trimOldDark];
         if (wing) paintBarnWing(b, wide, wing); // the barn is in front of it
         const size = high / BARNS[0].high;
         const thin = Math.sqrt(size); // lines and small things don't grow as much as the barn
@@ -1353,28 +1446,51 @@
         paintBlock(b, [-wide / 2 - 0.06, wide / 2 + 0.06], [-long - 0.06, 0.06], [-2, floor], [COLOURS.concrete, COLOURS.concrete, COLOURS.concreteEdge]);
 
         // The walls, with their boards, and the shade under the roof
-        side(COLOURS.barnDark, [0, 1], [floor, high]);
+        side(sideRed, [0, 1], [floor, high]);
         const boards = (tiles) => Math.round(tiles * 5.5);
-        for (let n = 1; n < boards(long); n++) b.line(COLOURS.barnLine, 1.1, at(1, n / boards(long), floor), at(1, n / boards(long), high));
+        for (let n = 1; n < boards(long); n++) b.line(sideLine, 1.1, at(1, n / boards(long), floor), at(1, n / boards(long), high));
+        // Boards along a wall that aren't as the rest of it: [which one, from how high up, to how high up]
+        const some = (wall, count, list, colour, more = 0) => list.forEach(([n, low, up]) => wall(colour, [n / count + 0.012 - more, (n + 1) / count - 0.012 + more], [low, up]));
+        const patch = (wall, count, list, [colour, edge]) => { // the holes, and then the planks he has nailed over them
+            some(wall, count, list, isRuin ? COLOURS.visor : edge, isRuin ? 0 : 0.022);
+            if (!isRuin) some(wall, count, list.map(([n, low, up]) => [n, low + 1, up - 0.6]), colour, 0.012);
+        };
+        if (!isDone) {
+            some(side, boards(long), [[0, 9, 26], [2, floor, 10], [4, floor, 9]], COLOURS.boardOldDark); // no paint left
+            patch(side, boards(long), [[1, 7, 21], [5, floor, 17]], [COLOURS.wood, COLOURS.woodDark]);
+        }
         side(COLOURS.shadow, [0, 1], [high - 5 * thin, high]);
         const gable = [at(0, 1, floor), at(1, 1, floor), at(1, 1, high), at(0.5 + knee, 1, high + roof * part - 2), at(0.5, 1, high + roof), at(0.5 - knee, 1, high + roof * part - 2), at(0, 1, high)];
-        b.shape(COLOURS.barn, ...gable);
+        b.shape(red, ...gable);
         ctx.save();
         ctx.clip(); // to the front it just filled
-        for (let n = 1; n < boards(wide); n++) b.line(COLOURS.barnDark, 1.1, at(n / boards(wide), 1, floor), at(n / boards(wide), 1, high + roof));
+        for (let n = 1; n < boards(wide); n++) b.line(redDark, 1.1, at(n / boards(wide), 1, floor), at(n / boards(wide), 1, high + roof));
+        if (!hasRoof) {
+            some(front, boards(wide), [[0, floor, 19], [1, 31, high + roof], [4, 38, high + roof], [5, 24, high]], COLOURS.boardOld);
+            patch(front, boards(wide), [[5, floor + 2, 19], [1, 37, 47]], [COLOURS.woodLight, COLOURS.woodDark]);
+        }
         b.line(COLOURS.shadow, 11 * thin, ...gable.slice(2)); // the shade under the roof's edge
         ctx.restore();
-        front(COLOURS.barnTrim, [0, 0.04], [floor, high]); // the corners
-        front(COLOURS.barnTrim, [0.96, 1], [floor, high]);
-        side(COLOURS.barnTrimDark, [1 - 0.04 * wide / long, 1], [floor, high - 2]);
-        side(COLOURS.barnTrimDark, [0, 0.04 * wide / long], [floor, high - 2]);
-        b.line(COLOURS.barnTrim, 2 * thin, at(0.04, 1, high), at(0.96, 1, high));
+        front(trim, [0, 0.04], [floor, high]); // the corners
+        front(trim, [0.96, 1], [floor, high]);
+        side(sideTrim, [1 - 0.04 * wide / long, 1], [floor, high - 2]);
+        side(sideTrim, [0, 0.04 * wide / long], [floor, high - 2]);
+        b.line(trim, 2 * thin, at(0.04, 1, high), at(0.96, 1, high));
 
-        // The windows, with light in them, a frame and a sill
+        // The windows, with light in them, a frame and a sill: a broken one with boards across it until there's new glass
         for (const [from, to] of windows) {
             const [low, up] = [high - 23 * size, high - 11 * size];
             const edge = 0.045 * thin / long;
-            side(COLOURS.barnTrimDark, [from - edge, to + edge], [low - 2 * thin, up + 2 * thin]);
+            side(hasRoof ? COLOURS.barnTrimDark : COLOURS.trimOldDark, [from - edge, to + edge], [low - 2 * thin, up + 2 * thin]);
+            if (!hasRoof) {
+                side(COLOURS.visor, [from, to], [low, up]);
+                b.shape(COLOURS.waterDark, at(1, from, low), at(1, from + (to - from) * 0.5, low), at(1, from, up - 5));
+                b.shape(COLOURS.waterDark, at(1, to, up), at(1, to - (to - from) * 0.4, up), at(1, to, low + 6));
+                for (const [start, end, colour] of [[low + 1, up - 5, COLOURS.wood], [up - 4, low + 5, COLOURS.woodLight]]) {
+                    b.shape(colour, at(1, from - edge * 1.6, start), at(1, to + edge * 1.6, end), at(1, to + edge * 1.6, end + 3), at(1, from - edge * 1.6, start + 3));
+                }
+                continue;
+            }
             side(COLOURS.golden, [from, to], [low, up]);
             b.shape(COLOURS.sparkle, at(1, from + (to - from) * 0.5, up), at(1, from + (to - from) * 0.85, up), at(1, from + (to - from) * 0.45, low), at(1, from + (to - from) * 0.1, low));
             b.line(COLOURS.barnTrimDark, 1.3 * thin, at(1, (from + to) / 2, low), at(1, (from + to) / 2, up));
@@ -1386,55 +1502,67 @@
         const [left, right] = [0.29, 0.71];
         b.shape(COLOURS.concreteEdge, at(left, 1 + 0.06 / long, -2), at(right, 1 + 0.06 / long, -2), at(right, 1 + 0.2 / long, -2), at(left, 1 + 0.2 / long, -2));
         b.shape(COLOURS.concrete, at(left, 1, floor), at(right, 1, floor), at(right, 1 + 0.18 / long, -1), at(left, 1 + 0.18 / long, -1));
-        front(COLOURS.barnLine, [left, right], [floor, door]);
+        front(hasRoof ? redLine : COLOURS.visor, [left, right], [floor, door]);
+        const [drop, swing] = isRuin ? [4.5, 0.075] : [0, 0]; // it has come off the rail at one end, so it hangs from the other
         const leaf = (right - left) / leaves;
         for (let n = 0; n < leaves; n++) {
             const inset = 0.022 / Math.sqrt(leaves);
             const [from, to] = [left + leaf * n + inset, left + leaf * (n + 1) - inset];
             const [low, up] = [floor + 1.5 * thin, door - 1.5 * thin];
-            front(COLOURS.barnDark, [from, to], [low, up]);
-            const trim = [COLOURS.barnTrim, 2 * thin];
-            b.line(...trim, at(from, 1, low), at(to, 1, up));
-            b.line(...trim, at(to, 1, low), at(from, 1, up));
-            b.line(...trim, at(from, 1, low), at(from, 1, up), at(to, 1, up), at(to, 1, low), at(from, 1, low));
+            const hung = (c, r, upTo) => at(c + swing * (up - upTo) / (up - low), r, upTo - drop * (c - from) / (to - from));
+            b.shape(redDark, hung(from, 1, low), hung(to, 1, low), hung(to, 1, up), hung(from, 1, up));
+            const lath = [trim, 2 * thin];
+            b.line(...lath, hung(from, 1, low), hung(to, 1, up));
+            if (!isRuin) b.line(...lath, hung(to, 1, low), hung(from, 1, up)); // one of them has fallen off
+            b.line(...lath, hung(from, 1, low), hung(from, 1, up), hung(to, 1, up), hung(to, 1, low), hung(from, 1, low));
         }
-        b.line(COLOURS.metalDark, 2.6 * thin, at(left - 0.07, 1, door + 1.5 * thin), at(right + 0.07, 1, door + 1.5 * thin));
-        b.line(COLOURS.metal, 1.1 * thin, at(left - 0.07, 1, door + 2 * thin), at(right + 0.07, 1, door + 2 * thin));
+        b.line(hasRoof ? COLOURS.metalDark : COLOURS.rustDark, 2.6 * thin, at(left - 0.07, 1, door + 1.5 * thin), at(right + 0.07, 1, door + 1.5 * thin - drop));
+        b.line(hasRoof ? COLOURS.metal : COLOURS.rustLight, 1.1 * thin, at(left - 0.07, 1, door + 2 * thin), at(right + 0.07, 1, door + 2 * thin - drop));
 
         // The loft's hatch, with hay in it
         const loft = [high + 2 * thin, high + roof * 0.52];
-        front(COLOURS.barnTrim, [0.375, 0.625], [loft[0] - 2 * thin, loft[1] + 2 * thin]);
+        front(trim, [0.375, 0.625], [loft[0] - 2 * thin, loft[1] + 2 * thin]);
         front(COLOURS.visor, [0.41, 0.59], loft);
         ctx.save();
         ctx.clip(); // to the hatch it just filled
         const hay = 0.09 * wide * TILE_W / 2;
-        b.blob(...at(0.55, 1, loft[0]), hay * 1.1, hay * 1.1, COLOURS.strawDark);
-        b.blob(...at(0.45, 1, loft[0]), hay, hay * 0.9, COLOURS.straw);
+        if (!isRuin) {
+            b.blob(...at(0.55, 1, loft[0]), hay * 1.1, hay * 1.1, COLOURS.strawDark);
+            b.blob(...at(0.45, 1, loft[0]), hay, hay * 0.9, COLOURS.straw);
+        }
         ctx.restore();
 
         // The roof: the far side's top, and both parts of the side to the farm, with the seams between its steel plates
         const [back, over] = [-outR, 1 + outR];
         const edges = [[0.5 + outC, high - 4 * thin], [knee, high + roof * part], [0, high + roof + 3]]; // from the middle, and how high up
-        const slope = (colour, way, [fromC, fromUp], [toC, toUp]) => b.shape(colour, at(0.5 + way * fromC, back, fromUp), at(0.5 + way * fromC, over, fromUp), at(0.5 + way * toC, over, toUp), at(0.5 + way * toC, back, toUp));
-        slope(COLOURS.roof, -1, edges[1], edges[2]);
-        slope(COLOURS.roofLight, 1, edges[0], edges[1]);
-        slope(COLOURS.roofTop, 1, edges[1], edges[2]);
-        const plates = Math.round(long * 4);
-        for (let n = 1; n < plates; n++) {
-            const r = back + (over - back) * n / plates;
-            const [eave, bend, ridge] = edges.map(([c, up]) => at(0.5 + c, r, up));
-            b.line(COLOURS.roof, 1.2, eave, bend);
-            b.line(COLOURS.roofLight, 1.2, bend, ridge);
-        }
         const [[eaveC, eaveUp], [, bendUp], [, ridgeUp]] = edges;
-        b.line(COLOURS.roof, 2.2 * thin, at(0.5 + eaveC, back, eaveUp), at(0.5 + eaveC, over, eaveUp));
-        b.line(COLOURS.roof, 1.2, at(0.5 + knee, back, bendUp), at(0.5 + knee, over, bendUp));
+        const slope = (colour, way, [fromC, fromUp], [toC, toUp]) => b.shape(colour, at(0.5 + way * fromC, back, fromUp), at(0.5 + way * fromC, over, fromUp), at(0.5 + way * toC, over, toUp), at(0.5 + way * toC, back, toUp));
+        if (hasRoof) {
+            slope(COLOURS.roof, -1, edges[1], edges[2]);
+            slope(COLOURS.roofLight, 1, edges[0], edges[1]);
+            slope(COLOURS.roofTop, 1, edges[1], edges[2]);
+            const plates = Math.round(long * 4);
+            for (let n = 1; n < plates; n++) {
+                const r = back + (over - back) * n / plates;
+                const [eave, bend, ridge] = edges.map(([c, up]) => at(0.5 + c, r, up));
+                b.line(COLOURS.roof, 1.2, eave, bend);
+                b.line(COLOURS.roofLight, 1.2, bend, ridge);
+            }
+            b.line(COLOURS.roof, 2.2 * thin, at(0.5 + eaveC, back, eaveUp), at(0.5 + eaveC, over, eaveUp));
+            b.line(COLOURS.roof, 1.2, at(0.5 + knee, back, bendUp), at(0.5 + knee, over, bendUp));
+        } else {
+            paintOldRoof(b, isRuin, (part, along, way = 1) => { // part: 0 at the eave, 1 at the bend and 2 at the ridge. It hangs in the middle
+                const low = Math.min(1, Math.floor(part));
+                const [c, up] = [0, 1].map((n) => edges[low][n] + (edges[low + 1][n] - edges[low][n]) * (part - low));
+                return at(0.5 + way * c, back + (over - back) * along, up - (isRuin ? 2.6 : 2) * part * (1 - (2 * along - 1) ** 2));
+            });
+        }
         // Its edge over the front: white boards under the steel
         const along = (down) => [[-eaveC, eaveUp], [-knee, bendUp], [0, ridgeUp], [knee, bendUp], [eaveC, eaveUp]].map(([c, up]) => at(0.5 + c, over, up - down));
         const band = (colour, from, to) => b.shape(colour, ...along(from), ...along(to).reverse());
-        band(COLOURS.barnTrim, 2 * thin, 6 * thin);
-        band(COLOURS.roof, -0.5, 2.4 * thin);
-        b.line(COLOURS.androidShade, 1.8 * thin, at(0.5, back, ridgeUp), at(0.5, over, ridgeUp));
+        band(trim, 2 * thin, 6 * thin);
+        band(hasRoof ? COLOURS.roof : COLOURS.rustDark, -0.5, 2.4 * thin);
+        if (hasRoof) b.line(COLOURS.androidShade, 1.8 * thin, at(0.5, back, ridgeUp), at(0.5, over, ridgeUp));
 
         // The hoist: a beam out over the hatch, with a rope and a hook
         const beamUp = high + roof * 0.78;
@@ -1445,9 +1573,11 @@
         b.shape(COLOURS.woodLight, beam(-1, 0, 1), beam(1, 0, 1), beam(1, reach, 1), beam(-1, reach, 1));
         b.shape(COLOURS.wood, beam(-1, reach, -1), beam(1, reach, -1), beam(1, reach, 1), beam(-1, reach, 1));
         const [ropeX, ropeY] = at(0.5, beamR(reach * 0.75), beamUp - 2 * thin);
-        b.blob(ropeX, ropeY + 1.6 * thin, 1.6 * thin, 1.8 * thin, COLOURS.metalDark);
-        b.line(COLOURS.barnTrim, 1.1 * thin, [ropeX, ropeY + 2 * thin], [ropeX, ropeY + 6 * thin]);
-        b.bend(COLOURS.metal, 1.3 * thin, [ropeX, ropeY + 6 * thin], [ropeX + 3.6 * thin, ropeY + 9.6 * thin], [ropeX - 1.6 * thin, ropeY + 9.2 * thin]);
+        if (hasRoof) {
+            b.blob(ropeX, ropeY + 1.6 * thin, 1.6 * thin, 1.8 * thin, COLOURS.metalDark);
+            b.line(COLOURS.barnTrim, 1.1 * thin, [ropeX, ropeY + 2 * thin], [ropeX, ropeY + 6 * thin]);
+            b.bend(COLOURS.metal, 1.3 * thin, [ropeX, ropeY + 6 * thin], [ropeX + 3.6 * thin, ropeY + 9.6 * thin], [ropeX - 1.6 * thin, ropeY + 9.2 * thin]);
+        }
 
         // Bales of hay beside the door
         const bale = (c, r, up) => {
@@ -1457,8 +1587,11 @@
             for (const band of [-0.45, 0.45]) b.line(COLOURS.wood, 0.9 * thin, beside(x + band * half, y - deep, up + tall), beside(x + band * half, y + deep, up + tall), beside(x + band * half, y + deep, up));
         };
         const baleR = 0.06 + 0.1 * thin;
-        b.shape(COLOURS.shadow, ...[[-0.14, -0.1], [0.17, -0.1], [0.17, 0.13], [-0.14, 0.13]].map(([c, r]) => beside(-0.36 * wide + c * thin, baleR + r * thin, -2)));
-        bale(0.14, baleR, -2);
+        if (!isRuin) {
+            b.shape(COLOURS.shadow, ...[[-0.14, -0.1], [0.17, -0.1], [0.17, 0.13], [-0.14, 0.13]].map(([c, r]) => beside(-0.36 * wide + c * thin, baleR + r * thin, -2)));
+            bale(0.14, baleR, -2);
+        }
+        if (!isDone) paintBarnYard(b, stage, wide / 2, long);
         if (!hasVent) return;
 
         // The vent on top of the roof: a small house of its own, with slats in its side, and a weathercock on it
@@ -1857,34 +1990,10 @@
         }
 
         // What lies around it
-        const weed = (col, row, size = 1) => {
-            const [x, y] = at(col, row);
-            for (const [turn, tall, colour] of [[-0.8, 11, COLOURS.weed], [0.75, 10, COLOURS.weed], [-0.3, 15, COLOURS.weedLight], [0.35, 13, COLOURS.weedLight]]) b.leaf(x, y, tall * size, 2.2 * size, turn, colour);
-        };
-        const planks = (col, row, count) => { // a pile of them along the front
-            b.shape(COLOURS.shadow, at(col - 0.04, row - 0.12, -2), at(col + 0.74, row - 0.12, -2), at(col + 0.74, row + 0.2, -2), at(col - 0.04, row + 0.2, -2));
-            for (let n = 0; n < count; n++) {
-                const start = col + (n % 2) * 0.05;
-                paintBlock(b, [start, start + 0.64], [row - 0.1, row + 0.12], [n * 3, n * 3 + 2.4], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
-            }
-        };
+        const { weed, planks, ladder, bucket } = yardPen(b);
         const stack = (col, row, count, [face, shade, up]) => { // roof tiles on top of each other
             b.shape(COLOURS.shadow, at(col - 0.12, row - 0.12, -2), at(col + 0.2, row - 0.12, -2), at(col + 0.2, row + 0.2, -2), at(col - 0.12, row + 0.2, -2));
             for (let n = 0; n < count; n++) paintBlock(b, [col - 0.1, col + 0.12], [row - 0.1, row + 0.12], [n * 2.4, n * 2.4 + 1.8], [up, face, shade]);
-        };
-        const ladder = (feet, head) => { // feet, head: [column, row, up] of the left side, and how far the right one is from it
-            const [[col, row], [toCol, toRow, up], [asideCol, asideRow]] = [feet, head, feet[2]];
-            const rail = (part, isRight) => at(col + (toCol - col) * part + isRight * asideCol, row + (toRow - row) * part + isRight * asideRow, up * part);
-            for (let n = 1; n < 9; n++) b.line(COLOURS.wood, 1.6, rail(n / 9, 0), rail(n / 9, 1));
-            for (const isRight of [0, 1]) b.line(COLOURS.straw, 2.2, rail(0, isRight), rail(1, isRight));
-        };
-        const bucket = (col, row, colour) => {
-            const [x, y] = at(col, row);
-            b.blob(x + 1, y + 1, 6, 3, COLOURS.shadow);
-            b.shape(COLOURS.metalDark, [x - 4.6, y - 9], [x + 4.6, y - 9], [x + 3.6, y], [x - 3.6, y]);
-            b.shape(COLOURS.metal, [x - 4.6, y - 9], [x, y - 9], [x - 0.4, y + 0.8], [x - 3.6, y]);
-            b.blob(x, y - 9, 4.8, 2.4, COLOURS.metal);
-            b.blob(x, y - 9, 3.7, 1.7, colour);
         };
         const post = (col, row, tall, colours = [COLOURS.wood, COLOURS.woodDark], tilt = 0) => {
             const [x, y] = at(col, row);
@@ -3690,6 +3799,9 @@
         /** The barn as big as it is now: one of BARNS. */
         const barnOf = (s) => BARNS[Math.min(R.has(s, 'barn'), BARNS.length - 1)];
 
+        /** How far Niels is with fixing it: 0 when it's falling apart, and BARN_STAGES - 1 when it's finished, as a Bigger Barn always is. */
+        const barnStage = (s) => (R.has(s, 'barn') ? BARN_STAGES : Math.min(s.chapter, BARN_STAGES)) - 1;
+
         /** The middle of the barn's door, on the ground. */
         function barnDoor(s) {
             const { side, wide } = barnOf(s);
@@ -3722,7 +3834,7 @@
         function drawBarn(s) {
             ground.save();
             ground.translate(...barnDoor(s));
-            paintBarn(ground, barnOf(s));
+            paintBarn(ground, barnOf(s), barnStage(s));
             ground.restore();
         }
 
@@ -6797,7 +6909,8 @@
             const { side, wide, long, high } = barnOf(s);
             const [doorX, doorY] = place(side - wide / 2, rows + BARN_ROW);
             const [wallX, wallY] = place(side, rows + BARN_ROW - long / 2);
-            lamps.push([doorX, doorY - high * 0.4, 70 + high, 0.7], [wallX, wallY - high * 0.55, 50 + high, 0.7]);
+            lamps.push([doorX, doorY - high * 0.4, 70 + high, 0.7]);
+            if (barnStage(s) >= 2) lamps.push([wallX, wallY - high * 0.55, 50 + high, 0.7]); // its window, once it isn't boarded up
             if (R.has(s, 'lab')) {
                 const [x, y] = place(...LAB.at);
                 lamps.push([x + 12, y - 8, 125, 0.8], [x + LAB.tower.at[0], y - (LAB.tower.glass[0] + LAB.tower.glass[1]) / 2, 80, 0.8]);
