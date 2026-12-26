@@ -758,7 +758,7 @@ const HBHUB_FARM_STORY = [
     'sold' => ['chapter' => 1, 'when' => ['what' => 'sold', 'count' => 1], 'opens' => ['progress'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'Money! It\'s been a while since any of that came in instead of going out.'],
         ['happy', 'See the new button by the Shop? That\'s Progress. It shows you what to do next, and it\'s where you unlock new things.'],
-        ['happy', 'Save up for the radishes. They sell for a lot more than wheat.'],
+        ['happy', 'Open it and have a look. I\'ll wait here.'],
     ]],
     'weeds' => ['chapter' => 1, 'when' => ['what' => 'weeds', 'count' => 1], 'opens' => ['shovel'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['worried', 'Stop! See what\'s coming up around that crop? Weeds. They drink its water and take half the harvest.'],
@@ -771,6 +771,29 @@ const HBHUB_FARM_STORY = [
     'weederBought' => ['chapter' => 1, 'when' => ['what' => 'bought', 'id' => 'weeder', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['proud', 'That\'s the one. The next time weeds come up, choose the Weeder and tap them. It\'s faster than the shovel, and it keeps the crop.'],
     ]],
+    // The chapter's list, one thing at a time, once the player has looked at it under Progress (LOOKS in farm.js). They may be done with the wheat before their
+    // first look, and then he goes straight to the radishes, or have unlocked those before the wheat is done
+    'wheat' => ['chapter' => 1, 'when' => ['what' => 'wants', 'id' => 'wheat', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['happy', 'So, that\'s our list. Looks like we need to grow some more wheat, 10 in all.'],
+        ['happy', 'Till the soil again where you\'ve harvested, and fill the whole field with wheat. The seeds are still free in the Shop.'],
+    ]],
+    'wheatDone' => ['chapter' => 1, 'after' => 'wheat', 'when' => ['what' => 'finished', 'id' => 'wheat', 'count' => 1], 'unless' => ['what' => 'isNext', 'id' => 'radish', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['proud', 'That\'s all the wheat we needed. Well done!'],
+        ['happy', 'Let\'s take a look at what we need to do next. Open Progress, by the Shop.'],
+    ]],
+    'wheatKnown' => ['chapter' => 1, 'after' => 'wheat', 'when' => ['what' => 'isNext', 'id' => 'radish', 'count' => 1], 'unless' => ['what' => 'told', 'id' => 'wheatDone', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['proud', 'That\'s all the wheat we needed. Next on the list is 10 radishes, and you\'ve unlocked them already.'],
+        ['happy', 'The seeds are in the Shop. Fill the field with them, and water them just like the wheat.'],
+    ]],
+    'radishes' => ['chapter' => 1, 'when' => ['what' => 'wants', 'id' => 'radish', 'count' => 1], 'unless' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['happy', 'Radishes! That\'s what we need now, 10 of them. They take a bit longer than wheat, but they sell for a lot more.'],
+        ['happy', 'Go back into Progress and unlock them. If you don\'t have enough coins yet, sell some more wheat first.'],
+    ]],
+    'radish' => ['chapter' => 1, 'when' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+        ['happy', 'There we go. My grandmother ate radishes on rye bread, with far too much salt.'],
+        ['happy', 'The seeds are in the Shop now. Buy some, and plant them just like the wheat. And don\'t forget to water them.'],
+        ['happy', 'The goal at the top right says what comes next. Ten of each, and then a bit more land.'],
+    ]],
     // The pests: the one for the time of day it is once the player knows about weeds, and the other the first time they play in the other half of the day
     'crow' => ['chapter' => 1, 'anytime' => true, 'when' => ['what' => 'day', 'count' => 1], 'opens' => ['crow'], 'isLesson' => true, 'lines' => [
         ['worried', 'Look up. There\'s a crow, and it\'s looking at your ripe crops the way I look at cake.'],
@@ -779,10 +802,6 @@ const HBHUB_FARM_STORY = [
     'mole' => ['chapter' => 1, 'anytime' => true, 'when' => ['what' => 'night', 'count' => 1], 'opens' => ['mole'], 'isLesson' => true, 'lines' => [
         ['worried', 'Quiet. Did you hear that? A mole. They come when it\'s dark.'],
         ['worried', 'They dig up anything that grows, ripe or not. Tap the mole before it\'s done, and it goes away. You can do that from anywhere, with any tool in your hand.'],
-    ]],
-    'radish' => ['chapter' => 1, 'when' => ['what' => 'opened', 'id' => 'radish', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
-        ['happy', 'Radishes. My grandmother ate them on rye bread, with far too much salt. The seeds are in the Shop now.'],
-        ['happy', 'The goal at the top right says what comes next. Ten of each, and then a bit more land.'],
     ]],
     'book' => ['chapter' => 1, 'when' => ['what' => 'picked', 'id' => 'radish', 'count' => 1], 'opens' => ['book'], 'isLesson' => true, 'lines' => [
         ['proud', 'Your first radish! That one goes in the book.'],
@@ -805,7 +824,7 @@ const HBHUB_FARM_STORY = [
         ['happy', 'Some days the rain does it for you, and in a drought the soil dries much faster. You can see the weather at the top, and what\'s on its way.'],
         ['happy', 'But first, let\'s see what this chapter wants from us. Open Progress, by the Shop, and have a look. I\'ll wait here.'],
     ]],
-    // Then one thing on the chapter's list at a time, once the player has seen it (looked in farm.js). They may have unlocked the carrots in chapter 1
+    // Then one thing on the chapter's list at a time, once the player has seen it (LOOKS in farm.js). They may have unlocked the carrots in chapter 1
     'carrots' => ['chapter' => 2, 'when' => ['what' => 'wants', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'opened', 'id' => 'carrot', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'So, did you see the list? Looks like we need to farm some carrots. 25 of them.'],
         ['happy', 'Go back into Progress and unlock them. They come right after the radishes.'],
