@@ -382,7 +382,9 @@ until the parity test passes and saves from the release before still load.
   `gather()` and `catchGolden()`, and `nightCaught` counts the golden crops caught at night. There's no move for it, and
   no migration is needed. A harvest that the weeds have eaten all of gives no sticker. The 5% goes on top of the hot crop's
   bonus in `priceBonus()`. Which stickers are new is only known by the page (`settings.stickers` in `farm.js`). An old
-  save that's opened for the first time in a browser shows none of them as new.
+  save that's opened for the first time in a browser shows none of them as new. Since 26 Dec 2026 **Night life** and **Genes**
+  are hidden until they matter too, as the vines and **Under glass** were (the owner's idea): the genes until the DNA Lab's
+  chapter, and the night life until Niels has told about the moles, as it has no chapter of its own (`HAS_PAGE` in `farm.js`).
 - A field sown by a tractor is saved as one batch, not as 100 tiles. That keeps the save small and the replay fast.
 - **Gate:** players keep hiring after they buy a tractor.
 

@@ -2682,6 +2682,7 @@ button.farm-bay:hover {
   --mark: #63a34a;
   padding: 0 26px;
   align-items: end;
+  grid-auto-columns: minmax(0, 292px); /* a third of the book at most, as there's only one or two at first */
   gap: 8px;
 }
 

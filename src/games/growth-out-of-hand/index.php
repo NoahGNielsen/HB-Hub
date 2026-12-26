@@ -482,7 +482,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 
         <!-- The Collection Book (see "The Collection Book" in farm.js, which puts the stickers in): an album with a denim cover, two paper pages beside each
              other, and bookmarks for tabs. The crops go on for more than two pages, so there are buttons that turn them, on both sides of what's
-             said about the chosen sticker. The page about the vines is a surprise until chapter 9 -->
+             said about the chosen sticker. All parts but the crops are hidden until the player knows about what they're for (HAS_PAGE in farm.js) -->
         <dialog class="farm-window farm-book" data-farm-popup="book" aria-labelledby="farm-book-title">
             <div class="farm-window-body">
                 <div class="farm-window-head">
@@ -494,8 +494,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-shop-tabs" role="tablist" aria-label="Collection Book" data-farm-book-tabs>
                     <button type="button" class="farm-tool" role="tab" id="farm-book-tab-crops" aria-controls="farm-book-crops" aria-selected="true" data-farm-book-tab="crops"><?= hbHubFarmIcon('wheat') ?> Crops <span class="farm-new" data-farm-book-new="crops" hidden></span></button>
-                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-genes" aria-controls="farm-book-genes" aria-selected="false" tabindex="-1" data-farm-book-tab="genes"><?= hbHubFarmIcon('testTube') ?> Genes <span class="farm-new" data-farm-book-new="genes" hidden></span></button>
-                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-night" aria-controls="farm-book-night" aria-selected="false" tabindex="-1" data-farm-book-tab="night"><?= hbHubFarmIcon('clearNight') ?> Night life <span class="farm-new" data-farm-book-new="night" hidden></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-genes" aria-controls="farm-book-genes" aria-selected="false" tabindex="-1" data-farm-book-tab="genes" hidden><?= hbHubFarmIcon('testTube') ?> Genes <span class="farm-new" data-farm-book-new="genes" hidden></span></button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-book-tab-night" aria-controls="farm-book-night" aria-selected="false" tabindex="-1" data-farm-book-tab="night" hidden><?= hbHubFarmIcon('clearNight') ?> Night life <span class="farm-new" data-farm-book-new="night" hidden></span></button>
                     <button type="button" class="farm-tool" role="tab" id="farm-book-tab-vines" aria-controls="farm-book-vines" aria-selected="false" tabindex="-1" data-farm-book-tab="vines" hidden><?= hbHubFarmIcon('vines') ?> The vines <span class="farm-new" data-farm-book-new="vines" hidden></span></button>
                     <button type="button" class="farm-tool" role="tab" id="farm-book-tab-glass" aria-controls="farm-book-glass" aria-selected="false" tabindex="-1" data-farm-book-tab="glass" hidden><?= hbHubFarmIcon('greenhouse') ?> Under glass <span class="farm-new" data-farm-book-new="glass" hidden></span></button>
                 </div>

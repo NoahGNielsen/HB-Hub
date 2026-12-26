@@ -2110,7 +2110,8 @@
     // the genes, the night life, the vines and the greenhouses. The crops take more than the two pages there's room for, so the buttons at the bottom turn them,
     // on through the other parts too. A sticker they don't have is only its shape, printed on the page, and the line at the bottom says how to get
     // the chosen one. A sticker is called "corn.tasty", "gene.speed", "night.mole", "vine.heart" or "glass.power". Which ones they have looked at is in
-    // settings.stickers, and the rest are counted on the button and the bookmarks until their page has been open
+    // settings.stickers, and the rest are counted on the button and the bookmarks until their page has been open. The parts after the crops only
+    // come once the player knows about what they're for, and until then nothing in the book says that they're there (HAS_PAGE)
 
     const STICKERS = CONFIG.stickers;
     const BOOK_ROWS = 4; // how many crops there's room for on a page, and one less on the first, which has the title
@@ -2158,20 +2159,30 @@
     /** Whether there's a page about the vines, which are a surprise until their chapter. */
     const hasVinePage = () => state.chapter >= CONFIG.vineChapter || state.vines.won > 0;
 
-    /** And about the greenhouses, which is there from their chapter. */
-    const hasGlassPage = () => state.chapter >= TREE[HOUSE].chapter;
+    /** Whether each part of the book is there yet: the genes and the greenhouses from their chapters, and the night life once they've heard of the moles. */
+    const HAS_PAGE = {
+        crops: () => true,
+        genes: () => state.chapter >= TREE.lab.chapter,
+        night: () => isShown('mole'),
+        vines: hasVinePage,
+        glass: () => state.chapter >= TREE[HOUSE].chapter,
+    };
+    const BOOK_PARTS = Object.keys(HAS_PAGE); // in the order they're in
 
     /** The crops with a row in it. What grows in the vines is a surprise here too. */
     const bookCrops = () => Object.keys(CROPS).filter((id) => R.isTraded(state, id) || hasVinePage());
 
-    /** The stickers there are, for each part of the book. The rare gene isn't there before the vines are either. */
-    const bookStickers = () => ({
-        crops: bookCrops().flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)),
-        genes: Object.keys(GENES).filter((id) => !GENES[id].rare || hasVinePage()).map((id) => `gene.${id}`),
-        night: Object.keys(CONFIG.nightStickers).map((id) => `night.${id}`),
-        vines: hasVinePage() ? Object.keys(CONFIG.vineStickers).map((id) => `vine.${id}`) : [],
-        glass: hasGlassPage() ? Object.keys(CONFIG.glassStickers).map((id) => `glass.${id}`) : [],
-    });
+    /** The stickers there are, for each part of the book, and none for a part that isn't there yet. The rare gene isn't there before the vines are either. */
+    function bookStickers() {
+        const all = {
+            crops: bookCrops().flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)),
+            genes: Object.keys(GENES).filter((id) => !GENES[id].rare || hasVinePage()).map((id) => `gene.${id}`),
+            night: Object.keys(CONFIG.nightStickers).map((id) => `night.${id}`),
+            vines: Object.keys(CONFIG.vineStickers).map((id) => `vine.${id}`),
+            glass: Object.keys(CONFIG.glassStickers).map((id) => `glass.${id}`),
+        };
+        return Object.fromEntries(BOOK_PARTS.map((part) => [part, HAS_PAGE[part]() ? all[part] : []]));
+    }
 
     /** The crops on each page. */
     function cropPages() {
@@ -2182,9 +2193,8 @@
     }
 
     /** What the book opens at, two pages at a time: [the part, which two of its pages]. */
-    const bookSpreads = () => [
-        ...Array.from({ length: Math.ceil(cropPages().length / 2) }, (_, n) => ['crops', n]), ['genes', 0], ['night', 0], ...(hasVinePage() ? [['vines', 0]] : []), ...(hasGlassPage() ? [['glass', 0]] : []),
-    ];
+    const bookSpreads = () => BOOK_PARTS.filter((part) => HAS_PAGE[part]())
+        .flatMap((part) => Array.from({ length: part === 'crops' ? Math.ceil(cropPages().length / 2) : 1 }, (_, n) => [part, n]));
 
     /** Everything about a sticker: {kind: its shape, name, of: the crop's name or '', text: how to get it, got and needs: how far they are, has}. */
     function aboutSticker(sticker) {
@@ -2360,7 +2370,7 @@
     }
 
     function renderBook() {
-        if ((bookTab === 'vines' && !hasVinePage()) || (bookTab === 'glass' && !hasGlassPage())) { // the game was reset with the book open there
+        if (!HAS_PAGE[bookTab]()) { // the game was reset with the book open there
             bookShown = null;
             showBookTab('crops');
         }
@@ -2401,8 +2411,7 @@
         const unseen = own.filter((sticker) => !settings.stickers.includes(sticker));
         markNew('all', unseen.length);
         for (const tab of Object.keys(all)) markNew(tab, unseen.filter((sticker) => partOf(sticker) === tab).length);
-        root.querySelector('[data-farm-book-tab="vines"]').hidden = !hasVinePage();
-        root.querySelector('[data-farm-book-tab="glass"]').hidden = !hasGlassPage();
+        for (const part of BOOK_PARTS) root.querySelector(`[data-farm-book-tab="${part}"]`).hidden = !HAS_PAGE[part]();
     }
 
     /** The line at the bottom: what the chosen sticker is, how to get it and how far they are. */
