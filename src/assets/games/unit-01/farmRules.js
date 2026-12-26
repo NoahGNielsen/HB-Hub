@@ -102,8 +102,8 @@
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
-// - owned: the other farms the player has bought, in the order they were: {farm, paid, got}, its number in CONFIG.farms,
-//   what it cost and the coins its commission has paid so far (see "Buying farms")
+// - owned: the other farms the player has bought, in the order they were: {farm, paid, got, avoids}, its number in CONFIG.farms,
+//   what it cost, the coins its commission has paid so far and the crops the player asked it to stay out of (see "Buying farms")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
@@ -2129,7 +2129,6 @@
                 if (s.prices[id].length > CONFIG.pricesKept) s.prices[id].shift();
             }
             const chances = CROP_IDS.map((id) => (isTraded(s, id) ? Math.max(1, s.pricesBefore[id] - CONFIG.farmLeast) ** 2 : 0));
-            const total = chances.reduce((sum, chance) => sum + chance, 0);
 
             CONFIG.factories.forEach(({ uses }, n) => {
                 if (roll(s.seed, counter + n, SALT_FACTORY, CONFIG.factoryRounds) !== 0) return;
@@ -2148,9 +2147,12 @@
             drift(s, counter);
 
             CONFIG.farms.forEach((farm, n) => {
-                if (roll(s.seed, counter + n, SALT_FARM, CONFIG.farmRounds) !== 0) return;
-                let left = roll(s.seed, counter + n, SALT_FARM_CROP, total);
-                s.farms[n] = CROP_IDS[chances.findIndex((chance) => (left -= chance) < 0)];
+                const avoids = avoidsOf(s, n);
+                const hasToChange = avoids.includes(s.farms[n]); // it was asked to stay out of what it grows
+                if (!hasToChange && roll(s.seed, counter + n, SALT_FARM, CONFIG.farmRounds) !== 0) return;
+                const own = chances.map((chance, k) => (avoids.includes(CROP_IDS[k]) ? 0 : chance));
+                let left = roll(s.seed, counter + n, SALT_FARM_CROP, own.reduce((sum, chance) => sum + chance, 0));
+                s.farms[n] = CROP_IDS[own.findIndex((chance) => (left -= chance) < 0)];
             });
             s.farms.forEach((id, n) => {
                 if ((s.rounds + n) % CONFIG.farmHarvest !== 0) return;
@@ -2174,10 +2176,15 @@
         // player has unlocked it under Progress (isBuyoutOpen()), the other farms can be bought, each for the next of buyoutCosts, and s.owned
         // has the ones that are. A bought farm goes on as before: it picks its crop and brings its loads to the factory that
         // pays the most, like the others. For each load the player gets commission ten-thousandths of what it sells for, in
-        // marketRound(), so it stands still with the market. The coins count as earned, as they're the farm's harvest.
+        // marketRound(), so it stands still with the market. The coins count as earned, as they're the farm's harvest. The
+        // player can ask each bought farm to stay out of up to CONFIG.avoidsMost crops (the move "avoid"), so it doesn't sell what they live off
+        // themselves: it never picks those, and if it grows one of them, it picks another in the next round, before its next load.
 
         const isFarmOwned = (s, n) => s.owned.some((one) => one.farm === n);
         const isBuyoutOpen = (s) => isOpen(s, 'buyout');
+
+        /** The crops farm n stays out of, as the player asked it to: none for one they haven't bought. */
+        const avoidsOf = (s, n) => s.owned.find((one) => one.farm === n)?.avoids ?? [];
         const isPaintOpen = (s) => isOpen(s, 'paintShop'); // the android's paint jobs
 
         /** The price of the next farm bought, or null when there are no more. */
@@ -3747,9 +3754,20 @@
                 if (price === null) return no('soldOut');
                 if (s.coins < price) return no('coins');
                 s.coins -= price;
-                s.owned.push({ farm: n, paid: price, got: 0 });
+                s.owned.push({ farm: n, paid: price, got: 0, avoids: [] });
                 s.milestones[`buyout${s.owned.length}`] = s.played;
                 return { coins: -price };
+            },
+
+            // ["avoid", farm, crops]: ask that bought farm to stay out of those crops from now on, at most CONFIG.avoidsMost of
+            // them and none with []. If it grows one of them, it picks another in the market's next round, before its next load
+            avoid(s, n, crops) {
+                if (!Number.isInteger(n) || !isFarmOwned(s, n)) return no('notYours');
+                if (!Array.isArray(crops) || crops.length > CONFIG.avoidsMost || !crops.every((id) => isKey(CROPS, id) && isTraded(s, id))) return no('cantAvoid');
+                const avoids = CROP_IDS.filter((id) => crops.includes(id)); // always in the same order, and each of them once
+                if (avoids.join() === avoidsOf(s, n).join()) return no('cantAvoid');
+                s.owned.find((one) => one.farm === n).avoids = avoids;
+                return {};
             },
 
             // ["e", kind]: buy the next charging station of that kind in the Shop. The drones in line for a charger choose again
@@ -4097,7 +4115,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'avoid', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -4162,7 +4180,7 @@
             needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherFor, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
-            isFarmOwned, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
+            isFarmOwned, avoidsOf, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
             seedOf, researched, researchedLevels, researchCost, researchMs, inResearch, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, creepsTo, creepsAt, outbreakWorth, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, isTraded, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins, income,
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,

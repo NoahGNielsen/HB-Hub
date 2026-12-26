@@ -164,7 +164,7 @@
     const seedName = (id) => (isCrop(id) ? CROPS[id].name : `${CROPS[seedOf(id).crop].name} X-${id.slice(1)}`);
 
     /** The same in the middle of a sentence: "corn" or "corn X-3". */
-    const seedCalled = (id) => seedName(id).replace(/^\S+/, (word) => word.toLowerCase());
+    const seedCalled = (id) => seedName(id).replace(/^.*?(?= X-|$)/, (name) => name.toLowerCase());
 
     /** Where that seed is bought, or made when it's a strain's. */
     const seedShop = (id) => (isCrop(id) ? 'the Shop' : 'the DNA Lab');
@@ -771,6 +771,9 @@
         return building === 'home' && !canCallOwner() ? null : building;
     }
 
+    // While the player visits another farm (see "Visiting a farm") the picture is of that one, so the camera and the walking are its scene's
+    const sceneShown = () => visit?.scene ?? scene;
+
     const spot = (event) => {
         const box = canvas.getBoundingClientRect();
         return [event.clientX - box.left, event.clientY - box.top];
@@ -801,6 +804,12 @@
         isByKeys = false;
         isDirty = true;
         const isMouse = event.pointerType === 'mouse';
+        if (visit) { // there's nothing to do on their field, only to look at
+            if (isMouse && event.button !== 0) return;
+            canvas.setPointerCapture(event.pointerId);
+            fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, moved: false, does: null, isDone: false });
+            return;
+        }
         if (isMarking()) {
             if (isMouse && event.button !== 0 && event.button !== 2) return;
             canvas.setPointerCapture(event.pointerId);
@@ -845,10 +854,10 @@
             other.moved = true;
             const before = Math.hypot(lastX - other.x, lastY - other.y);
             const after = Math.hypot(x - other.x, y - other.y);
-            if (before > 0) scene.zoom(after / before, (x + other.x) / 2, (y + other.y) / 2);
-            scene.pan((x - lastX) / 2, (y - lastY) / 2);
+            if (before > 0) sceneShown().zoom(after / before, (x + other.x) / 2, (y + other.y) / 2);
+            sceneShown().pan((x - lastX) / 2, (y - lastY) / 2);
         } else {
-            scene.pan(x - lastX, y - lastY);
+            sceneShown().pan(x - lastX, y - lastY);
         }
         renderView();
     });
@@ -856,6 +865,7 @@
     canvas.addEventListener('pointerup', (event) => {
         const finger = fingers.get(event.pointerId);
         fingers.delete(event.pointerId);
+        if (visit) return;
         if (isMarking()) {
             if (planDrag?.id !== event.pointerId) return;
             const { isErasing } = planDrag;
@@ -887,13 +897,13 @@
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
     canvas.addEventListener('wheel', (event) => {
         event.preventDefault();
-        scene.zoom(Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.04 : 0.0015)), ...spot(event)); // Firefox counts in lines
+        sceneShown().zoom(Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.04 : 0.0015)), ...spot(event)); // Firefox counts in lines
         renderView();
     }, { passive: false });
 
     for (const [name, factor] of [['zoom-in', ZOOM_STEP], ['zoom-out', 1 / ZOOM_STEP]]) {
         find(name).addEventListener('click', () => {
-            scene.zoom(factor, undefined, undefined, true);
+            sceneShown().zoom(factor, undefined, undefined, true);
             renderView();
         });
     }
@@ -906,13 +916,13 @@
 
     function renderView() {
         isDirty = true;
-        const view = scene.isDrone() ? 'Drone view' : 'Android view';
-        put('view', isPlanning ? 'Drone controller' : isDrafting ? (editing === -1 ? 'Drawing a greenhouse' : `Editing greenhouse ${editedPlace() + 1}`) : view);
+        const view = sceneShown().isDrone() ? 'Drone view' : 'Android view';
+        put('view', visit ? `Visiting ${CONFIG.farms[visit.n].name}` : isPlanning ? 'Drone controller' : isDrafting ? (editing === -1 ? 'Drawing a greenhouse' : `Editing greenhouse ${editedPlace() + 1}`) : view);
     }
 
     // While Niels talks, Enter is his Next button, unless another button has the focus. Before the keys below, where it uses the tool
     document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter' || !talk || talkBox.hidden || event.target.closest('button, a, input, select, textarea, summary') || document.querySelector('dialog[open]')) return;
+        if (event.key !== 'Enter' || !talk || talkBox.hidden || visit || event.target.closest('button, a, input, select, textarea, summary') || document.querySelector('dialog[open]')) return;
         event.preventDefault();
         event.stopPropagation();
         if (!event.repeat) nextLine();
@@ -940,7 +950,7 @@
     function steer() {
         // Two keys for the same way (W and up) count as one
         const way = (n) => Math.sign([...held].reduce((sum, code) => sum + WALK_KEYS[code][n], 0)) + stickWay[n];
-        scene.steer(way(0), way(1));
+        sceneShown().steer(way(0), way(1));
         isDirty = true;
     }
 
@@ -992,6 +1002,8 @@
             held.add(event.code);
             isByKeys = true;
             steer();
+        } else if (visit && (event.key === ' ' || event.key === 'Enter')) {
+            if (event.key === ' ' && (isHere || isOnPage)) event.preventDefault(); // no tool to use there, so on a button it presses that
         } else if ((event.key === ' ' && isOnFarm) || (event.key === 'Enter' && (isHere || (isOnPage && isByKeys)))) {
             event.preventDefault();
             if (!isHere) keys.focus({ preventScroll: true }); // before Space goes up again, which is what presses a button
@@ -1013,7 +1025,7 @@
         }
         if (!held.delete(event.code)) return;
         steer();
-        if (!isPlaying || held.size || mouse || document.activeElement !== keys) return;
+        if (!isPlaying || visit || held.size || mouse || document.activeElement !== keys) return;
         const tile = keyTile();
         R.advance(state, clock());
         const there = isPlanning ? describePlan(tile) || 'Nothing is planned here.' : `${drawing.has(tile) && isDrafting ? 'In your drawing. ' : ''}${describe(tile)}`;
@@ -1082,7 +1094,7 @@
     }
 
     document.addEventListener('keydown', (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
+        if (visit || event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
         const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's, 6 the Drone controller's and F the fertilizer's
         const isF = event.key.toLowerCase() === 'f';
         if (isPlaying && (event.key === '5' || isF)) setPlanning(false); // also when there's none to choose. setTool() does it for the others
@@ -2734,6 +2746,7 @@
 
     function setPlanning(isOn) {
         if (isOn === isPlanning) return;
+        if (isOn) goHome();
         if (isOn) setDrafting(false);
         isPlanning = isOn;
         if (isOn) {
@@ -3682,7 +3695,7 @@
 
     // Buying farms (see "Buying farms" in farmRules.js): its button by the Market shows once they can be bought. Its popup
     // has a row for each of the other farms, like Your drones' upgrades: what it sells and what one of its loads pays the player now,
-    // with a Buy button for the price of the next one, or what it has paid since it was bought. All farms cost the same, the
+    // with a Buy button for the price of the next one, or what it has paid since it was bought and a Visit button (see "Visiting a farm"). All farms cost the same, the
     // next price, so that's in the row too. Only written while the popup is open
 
     const COMMISSION = `${CONFIG.commission / 100}%`; // 17.25%
@@ -3692,7 +3705,7 @@
 
     function buyFarm(n) {
         const result = act('q', n);
-        if (result) say(`You bought ${CONFIG.farms[n].name} for ${plural(-result.coins, 'coin')}. From now on you get ${COMMISSION} of what each of its loads sells for.`);
+        if (result) say(`You bought ${CONFIG.farms[n].name} for ${plural(-result.coins, 'coin')}. From now on you get ${COMMISSION} of what each of its loads sells for. Press Visit to go there.`);
         render();
     }
 
@@ -3704,7 +3717,7 @@
         const packs = make('div', '', 'farm-packs');
         const button = make('button', 'Buy', 'casino-btn');
         button.type = 'button';
-        button.addEventListener('click', () => buyFarm(n));
+        button.addEventListener('click', () => (R.isFarmOwned(state, n) ? visitFarm(n) : buyFarm(n)));
         packs.append(button);
         row.append(packs);
         return row;
@@ -3726,14 +3739,14 @@
                 'farm-item-name': name,
                 'farm-pack-own': owned ? 'Yours' : plural(price, 'coin'),
                 'farm-item-text': owned
-                    ? `Sells ${crop} · has paid you ${plural(owned.got, 'coin')} · a load pays you about ${plural(loadPays(n), 'coin')} now`
+                    ? `Sells ${crop}${owned.avoids.length ? ` · stays out of ${cropList(owned.avoids)}` : ''} · has paid you ${plural(owned.got, 'coin')} · a load pays you about ${plural(loadPays(n), 'coin')} now`
                     : `Sells ${crop} · a load would pay you about ${plural(loadPays(n), 'coin')} now`,
             });
-            row.querySelector('.farm-packs').hidden = Boolean(owned); // so with every farm bought, there's no price left to show
-            if (owned) return;
             const button = row.querySelector('button');
-            button.disabled = state.coins < price;
-            button.setAttribute('aria-label', `Buy ${name} for ${plural(price, 'coin')}`);
+            const does = owned ? 'Visit' : 'Buy';
+            if (button.textContent !== does) button.textContent = does;
+            button.disabled = !owned && state.coins < price;
+            button.setAttribute('aria-label', owned ? `Visit ${name}` : `Buy ${name} for ${plural(price, 'coin')}`);
         });
         const got = state.owned.reduce((sum, one) => sum + one.got, 0);
         const count = state.owned.length;
@@ -3741,6 +3754,113 @@
             ? `So far ${count === 1 ? 'your farm has' : `your ${number(count)} farms have`} paid you ${plural(got, 'coin')}.`
             : 'You don\'t own any of them yet.');
     }
+
+    // ----- Visiting a farm: the player can go to each of the other farms they've bought, from the Farms popup. The picture is of that farm then (farmVisit.js has
+    // what's on it, and it has a scene of its own), and in the place of the tools there's a box with what its farmer says, what the farm is about, and a
+    // card for each crop to ask it to stay out of (the move "avoid"). The android walks around there as at home, but there's nothing to do in the field.
+    // The player's own farm goes on meanwhile, and only isn't drawn. Escape goes home too, and so does what only works at home, as the Drone controller
+
+    const FADE_MS = 350; // how long the new farm is about coming into the picture
+    const BUBBLE_MS = 3500; // how long the farmer has a bubble over the head after saying something
+
+    let visit = null; // what hbHubFarmVisit() gave back, with {says, talksUntil}, or null at home
+
+    /** Those crops in the middle of a sentence: "corn and pumpkin". */
+    const cropList = (ids) => LIST.format(ids.map(seedCalled));
+
+    /** What the farmer there says now. */
+    function farmerSays(text) {
+        visit.says = text;
+        visit.talksUntil = performance.now() + BUBBLE_MS;
+    }
+
+    /** Shows the tools or what's there on a visit, with the whole farm in the picture. */
+    function showFarm() {
+        root.classList.toggle('is-visiting', visit !== null);
+        find('tools').hidden = visit !== null;
+        find('visit').hidden = visit === null;
+        render();
+        sizePicture(); // they don't take the same room
+        if (visit) visit.scene.fit(visit.farm);
+        else {
+            scene.resume(state, clock()); // nothing has been drawn for a while
+            scene.fit(state, true);
+        }
+        renderView();
+        if (!hbHubEffects.reducedMotion.matches) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
+    }
+
+    function visitFarm(n) {
+        if (!isPlaying || !R.isFarmOwned(state, n)) return;
+        find('buyout').closest('dialog').close();
+        setPlanning(false);
+        setDrafting(false);
+        closeRows();
+        letGo(); // so the android at home doesn't walk on
+        fingers.clear();
+        visit = hbHubFarmVisit(canvas, CONFIG, state, n);
+        farmerSays(visit.hello);
+        visit.drawFarmer(find('visit-face'));
+        put('visit-name', CONFIG.farms[n].name);
+        showFarm();
+    }
+
+    function goHome() {
+        if (!visit) return;
+        const hadFocus = find('visit').contains(document.activeElement);
+        letGo();
+        fingers.clear();
+        visit = null;
+        showFarm();
+        if (hadFocus) keys.focus({ preventScroll: true });
+    }
+
+    /** Asks the farm to stay out of that crop, or lets it grow it again when it does already. */
+    function askToAvoid(id) {
+        const avoids = R.avoidsOf(state, visit.n);
+        const isBack = avoids.includes(id);
+        const name = seedCalled(id);
+        if (!isBack && avoids.length >= CONFIG.avoidsMost) {
+            farmerSays(`We already stay out of ${cropList(avoids)} for you. Let us grow one of those again first.`);
+        } else if (act('avoid', visit.n, isBack ? avoids.filter((one) => one !== id) : [...avoids, id])) {
+            farmerSays(isBack ? `All right. We'll grow ${name} again when it pays well.`
+                : state.farms[visit.n] === id ? `No more ${name}, then. We'll plant something else within a minute.`
+                    : `${seedName(id)} is all yours. We'll stay out of it.`);
+        }
+        render();
+    }
+
+    function renderVisit() {
+        if (!visit) return;
+        const { n } = visit;
+        if (!R.isFarmOwned(state, n)) { // the game was reset
+            goHome();
+            return;
+        }
+        const now = clock();
+        const avoids = R.avoidsOf(state, n);
+        const at = roundTime(state.rounds + 1, now) === null ? null : R.nextLoad(state, n);
+        put('visit-says', visit.says);
+        put('visit-facts', `Grows ${seedCalled(state.farms[n])} · the next load pays you about ${plural(loadPays(n), 'coin')}${at === null ? ', but the market waits for your next move' : ` in ${duration(at - now)}`}`);
+        put('visit-ask', avoids.length // the cards of the ones that are chosen can be out of sight
+            ? `Stays out of ${cropList(avoids)} for you · ${number(avoids.length)} of ${number(CONFIG.avoidsMost)}`
+            : `Choose up to ${number(CONFIG.avoidsMost)} crops for them to stay out of, so you can sell those yourself`);
+        find('visit-next').hidden = state.owned.length < 2;
+        fillList(find('visit-crops'), Object.keys(CROPS).filter((id) => R.isTraded(state, id)),
+            (id) => makeButton('farm-fertiliser', seedIcon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => askToAvoid(id)), (button, id) => {
+                button.setAttribute('aria-pressed', String(avoids.includes(id)));
+                write(button, { 'farm-fertiliser-name': seedName(id), 'farm-fertiliser-count': R.sellers(state, id) === 1 ? '1 farm sells it' : `${number(R.sellers(state, id))} farms sell it` });
+            });
+    }
+
+    find('visit-home').addEventListener('click', goHome);
+    find('visit-next').addEventListener('click', () => {
+        const farms = state.owned.map((one) => one.farm).sort((one, other) => one - other); // as they are in the popup
+        visitFarm(farms[(farms.indexOf(visit.n) + 1) % farms.length]);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && visit && !document.querySelector('dialog[open]')) goHome();
+    });
 
     // ----- The silo: how full it is on its button, and in its popup a layer for each crop in the window up its side (in the same order as
     // the plates beside it, which sell them). The popup is only written while it's open
@@ -5876,6 +5996,7 @@
     /** Every frame: he starts on what there is to say, goes on with it, and goes home. Nothing starts while a popup is open or the drones are planned. */
     function watchTalk(time) {
         const now = performance.now();
+        if (visit) return; // he waits at home
         if (talk && talk.n >= 0) {
             if (!talk.isTyped) typeTo(Math.floor((now - talk.from) / TYPE_MS));
             if (!hbHubEffects.reducedMotion.matches) drawFace(time);
@@ -5904,6 +6025,7 @@
     /** The player asks him what to do: he explains the first task that isn't done, or what more they could get when they all are. */
     function askOwner() {
         progressPopup.close();
+        goHome(); // he's there
         if (talk?.isAtHome) endTalk(); // they did what he's saying, so he comes over
         if (talk) return; // he's on his way with something already
         const chapter = CHAPTERS[state.chapter - 1];
@@ -6200,7 +6322,7 @@
     let pressed = null; // the button it had the ring around then
 
     function renderNote() {
-        step = isPlanning ? { text: planHint() } : isDrafting ? { text: draftHint() } : nextStep();
+        step = visit ? { text: '' } : isPlanning ? { text: planHint() } : isDrafting ? { text: draftHint() } : nextStep();
         if ((step.tile ?? -1) !== -1 && !step.anywhere && !scene.canReach(step.tile)) step.text = `Walk to the arrow with ${HOW_TO_WALK}. ${step.text}`;
         const isSaid = message.until > clock();
         const isTalking = talk !== null && (!talkBox.hidden || Boolean(STORY[talk.id]?.isLesson)); // or he's on his way to say it
@@ -6256,6 +6378,7 @@
         renderAndroid();
         renderContracts();
         renderBuyout();
+        renderVisit();
         renderPlan();
         renderDrawing();
         renderVines();
@@ -6596,7 +6719,7 @@
     function sizePicture() {
         const whole = canvas.getBoundingClientRect();
         const { left, top, width, height } = find('clear').getBoundingClientRect();
-        scene.resize({ left: left - whole.left, top: top - whole.top, width, height });
+        for (const one of new Set([scene, sceneShown()])) one.resize({ left: left - whole.left, top: top - whole.top, width, height });
         isDirty = true;
     }
 
@@ -6616,6 +6739,7 @@
         R.advance(state, now);
         if (time - framed > BACK_MS) { // everything is shown as it is now, and doesn't move there from where it was
             scene.resume(state, now);
+            visit?.scene.resume(visit.farm, now);
             Object.assign(counting, { coins: null, shown: null });
         }
         framed = time;
@@ -6631,6 +6755,7 @@
         watchPower();
         const still = hbHubEffects.reducedMotion.matches;
         countCoins(time, still);
+        if (visit?.scene.isWalking()) isDirty = true;
         if (scene.isWalking()) {
             isDirty = true;
             // Holding down and walking goes on to the tiles that come under the finger or close enough
@@ -6649,12 +6774,14 @@
         if (!still || isDirty || time - painted > STILL_MS) {
             painted = time;
             isDirty = false;
-            const hover = mouse ? scene.tileAt(state, ...mouse) : -1;
+            const isCovered = document.querySelector('dialog[open]') !== null;
+            const hover = mouse && !visit ? scene.tileAt(state, ...mouse) : -1;
             canvas.classList.toggle('is-on-tile', hover !== -1); // the pointing hand, only while the mouse marks a tile (farm.css)
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
-            canvas.classList.toggle('is-on-building', Boolean(mouse) && hover === -1 && !isMarking() && clickableAt(...mouse) !== null);
+            canvas.classList.toggle('is-on-building', Boolean(mouse) && !visit && hover === -1 && !isMarking() && clickableAt(...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
-            scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, draft: isDrafting, covered: document.querySelector('dialog[open]') !== null, talks: talk !== null && !talkBox.hidden });
+            if (visit) visit.draw(state, now, { still, bars: settings.bars, covered: isCovered, talks: time < visit.talksUntil });
+            else scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, draft: isDrafting, covered: isCovered, talks: talk !== null && !talkBox.hidden });
         }
         if (time - rendered > RENDER_MS) {
             rendered = time;
@@ -6697,6 +6824,7 @@
             if (canvas.clientWidth === fitted) return;
             fitted = canvas.clientWidth;
             scene.fit(state, false, isMarking());
+            visit?.scene.fit(visit.farm);
             renderView();
         });
         for (const part of [canvas, find('clear')]) resized.observe(part);

@@ -1088,7 +1088,7 @@ const HBHUB_FARM_TREE = [
     'chili' => ['chapter' => 7, 'needs' => ['cabbage'], 'cost' => 12000, 'place' => [2, 1], 'about' => 'The seeds are expensive, but each one grows back ten times.', 'says' => ['worried', 'Chili. I put a whole one in my soup once. I don\'t remember the rest of that week.'], 'tempts' => ['happy', 'Chili is up to you. The seeds are expensive, but you only pay once and harvest eleven times. After that, the rest is profit.']],
     'backpack' => ['chapter' => 7, 'needs' => ['boots'], 'place' => [4, 1], 'about' => 'One more plug for when your drones stand in line. They find you wherever you are, also when you are away.', 'says' => ['surprised', 'So now they come and charge on your back? Mine complains if I carry the newspaper.'], 'tempts' => ['happy', 'You can do without the Battery Backpack. But a drone is full again in four minutes on your back, and the next one is always waiting.']],
     'paintShop' => ['chapter' => 7, 'needs' => ['backpack'], 'cost' => 10000, 'place' => [5, 1], 'name' => 'Paint jobs', 'text' => 'Paint your android in new colours, and give it a new hat', 'icon' => 'paintShop', 'about' => 'Only for the looks. A colour or a hat you have bought is yours, so you can change back and forth.', 'says' => ['happy', 'So you want to look nice? Good for you. I\'ve had this shirt since 1998, and it still has most of its buttons.'], 'tempts' => ['happy', 'This one won\'t earn us anything, so I\'ll be honest: it\'s paint and hats. But you\'ve worked hard, and you should have something just because it\'s nice.']],
-    'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 30000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres', 'about' => 'They go on farming as before, and you get coins each time one of them sells a load.', 'says' => ['surprised', 'You can buy the neighbours now? Their farms, I mean. Don\'t tell them I got excited.']],
+    'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 30000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres', 'about' => 'They go on farming as before, and you get coins each time one of them sells a load. You can visit them, and ask them to leave a crop or two to you.', 'says' => ['surprised', 'You can buy the neighbours now? Their farms, I mean. Don\'t tell them I got excited.']],
 
     'mill' => ['chapter' => 8, 'needs' => [], 'place' => [1, 1], 'about' => 'Wheat and corn are worth more as flour and cornmeal, and the kitchen bakes with both.', 'says' => ['proud', 'Look at it turn! I could stand here and watch it all day. I think I will.']],
     'press' => ['chapter' => 8, 'needs' => ['mill'], 'place' => [3, 1], 'about' => 'Presses oil out of peanuts and juice out of tomatoes. The kitchen fries in the oil.', 'says' => ['happy', 'Oil from peanuts, and juice from tomatoes! I\'ve only ever pressed flowers. They were for Ulla.']],
@@ -1313,7 +1313,7 @@ const HBHUB_FARM_FARM_ROUNDS = 5;
 const HBHUB_FARM_FARM_LEAST = 400;
 
 // Buying out the other farms (see "Buying farms" in farmRules.js). Once that's unlocked under Progress ('buyout' in HBHUB_FARM_TREE), each of
-// the farms above can be bought. BUYOUT_COSTS: the price of the 1st, 2nd, 3rd... one bought, whichever farm it is, one for
+// the farms above can be bought, and visited (farmVisit.js). BUYOUT_COSTS: the price of the 1st, 2nd, 3rd... one bought, whichever farm it is, one for
 // each farm, so every one costs more than the last. A bought farm goes on as before, picking its own crop and bringing it
 // to the factory that pays the most, and pays the player COMMISSION ten-thousandths of what each of its loads sells for: as
 // many of the crop as FARM_LOAD fills (more as the market grows), at what that factory pays right before the load lowers its price. Like for the farms
@@ -1328,6 +1328,7 @@ const HBHUB_FARM_BUYOUT_COSTS = [
     97000000, 146000000,
 ];
 const HBHUB_FARM_COMMISSION = 1725; // ten-thousandths of what a load sells for, so 17.25%
+const HBHUB_FARM_AVOIDS_MOST = 2; // how many crops the player can ask a bought farm to stay out of, so nobody but the player and the farms that aren't theirs sells those
 
 // The hot crop of the day sells for twice as much, whichever factory buys it; it changes at midnight UTC, the same for
 // everyone.
@@ -1760,6 +1761,7 @@ function hbHubFarmConfig(): array
         'farmLeast' => HBHUB_FARM_FARM_LEAST,
         'buyoutCosts' => HBHUB_FARM_BUYOUT_COSTS,
         'commission' => HBHUB_FARM_COMMISSION,
+        'avoidsMost' => HBHUB_FARM_AVOIDS_MOST,
         'hotSeed' => HBHUB_FARM_HOT_SEED,
         'hotBonus' => HBHUB_FARM_HOT_BONUS,
         'goldenWait' => HBHUB_FARM_GOLDEN_WAIT,
@@ -4708,11 +4710,14 @@ function hbHubFarmMarketRound(array &$state): void
     hbHubFarmDrift($state, $counter);
 
     foreach (HBHUB_FARM_FARMS as $n => $farm) {
-        if (hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FARM, HBHUB_FARM_FARM_ROUNDS) !== 0) {
+        $avoids = hbHubFarmAvoidsOf($state, $n);
+        $hasToChange = in_array($state['farms'][$n], $avoids, true); // it was asked to stay out of what it grows
+        if (!$hasToChange && hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FARM, HBHUB_FARM_FARM_ROUNDS) !== 0) {
             continue;
         }
-        $left = hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FARM_CROP, array_sum($chances));
-        foreach ($chances as $id => $chance) {
+        $own = array_diff_key($chances, array_flip($avoids));
+        $left = hbHubFarmRoll($state['seed'], $counter + $n, HBHUB_FARM_SALT_FARM_CROP, array_sum($own));
+        foreach ($own as $id => $chance) {
             $left -= $chance;
             if ($left < 0) {
                 $state['farms'][$n] = $id;
@@ -4750,6 +4755,14 @@ function hbHubFarmMarketRound(array &$state): void
 function hbHubFarmIsFarmOwned(array $state, int $n): bool
 {
     return in_array($n, array_column($state['owned'], 'farm'), true);
+}
+
+/**
+ * The crops farm $n stays out of, as the player asked it to: none for one they haven't bought.
+ */
+function hbHubFarmAvoidsOf(array $state, int $n): array
+{
+    return array_find($state['owned'], static fn (array $one): bool => $one['farm'] === $n)['avoids'] ?? [];
 }
 
 function hbHubFarmIsBuyoutOpen(array $state): bool
@@ -7036,8 +7049,29 @@ function hbHubFarmMoveBuyFarm(array &$state, mixed $n): ?string
         return 'coins';
     }
     $state['coins'] -= $price;
-    $state['owned'][] = ['farm' => $n, 'paid' => $price, 'got' => 0];
+    $state['owned'][] = ['farm' => $n, 'paid' => $price, 'got' => 0, 'avoids' => []];
     $state['milestones']['buyout' . count($state['owned'])] = $state['played'];
+    return null;
+}
+
+/**
+ * ["avoid", farm, crops]: ask that bought farm to stay out of those crops from now on, at most HBHUB_FARM_AVOIDS_MOST of them and none with [].
+ * If it grows one of them, it picks another in the market's next round, before its next load.
+ */
+function hbHubFarmMoveAvoid(array &$state, mixed $n, mixed $crops): ?string
+{
+    if (!is_int($n) || !hbHubFarmIsFarmOwned($state, $n)) {
+        return 'notYours';
+    }
+    if (!is_array($crops) || !array_is_list($crops) || count($crops) > HBHUB_FARM_AVOIDS_MOST
+        || array_any($crops, static fn (mixed $id): bool => !is_string($id) || !isset(HBHUB_FARM_CROPS[$id]) || !hbHubFarmIsTraded($state, $id))) {
+        return 'cantAvoid';
+    }
+    $avoids = array_values(array_intersect(array_keys(HBHUB_FARM_CROPS), $crops)); // always in the same order, and each of them once
+    if ($avoids === hbHubFarmAvoidsOf($state, $n)) {
+        return 'cantAvoid';
+    }
+    $state['owned'][array_find_key($state['owned'], static fn (array $one): bool => $one['farm'] === $n)]['avoids'] = $avoids;
     return null;
 }
 
@@ -7679,10 +7713,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'cut', 'fence', 'spray', 'help', 'glass', 'shift', 'redraw', 'raze', 'lamps', 'rank', 'back'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'avoid', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'cut', 'fence', 'spray', 'help', 'glass', 'shift', 'redraw', 'raze', 'lamps', 'rank', 'back'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'avoid', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -7723,6 +7757,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'n' => hbHubFarmMoveBreakContract($state),
         'l' => hbHubFarmMovePlan($state, $first, $move[2] ?? null, $move[3] ?? null),
         'q' => hbHubFarmMoveBuyFarm($state, $first),
+        'avoid' => hbHubFarmMoveAvoid($state, $first, $move[2] ?? null),
         'paint' => hbHubFarmMovePaint($state, $first),
         'wear' => hbHubFarmMoveWear($state, $first, $move[2] ?? null),
         'hat' => hbHubFarmMoveHat($state, $first),
@@ -7947,6 +7982,7 @@ function hbHubFarmNormalize(array $saved): array
     $state['machines'] += $new['machines'];
     $state['loose'] += $new['loose'];
     $state['contracted'] = array_intersect_key($state['contracted'], $new['contracted']) + $new['contracted']; // and the contracts
+    $state['owned'] = array_map(static fn (array $one): array => $one + ['avoids' => []], $state['owned']); // bought before they could be asked to stay out of a crop
     $state['offers'] = array_map(static fn (array $offer): array => $offer + ['rounds' => HBHUB_FARM_CONTRACT_ROUNDS], $state['offers']); // drawn before reputation
     $state['reputation'] += $new['reputation']; // and factories that are new
     foreach ($new['stores'] as $n => $store) { // and the crops each factory uses now

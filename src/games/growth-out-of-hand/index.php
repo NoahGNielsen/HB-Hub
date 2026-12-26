@@ -13,7 +13,7 @@
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
-// farm on data-farm-canvas (with the drones and the plan for them), and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertilizer,
+// farm on data-farm-canvas (with the drones and the plan for them), farmVisit.js has what the other farms look like when the player visits one, and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertilizer,
 // the weather, the goal, Niels' talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
 // Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 //
@@ -187,6 +187,23 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         Crops and fertilizer that look faint aren't planned: you put them there yourself last, and the drones do
                         the same again. <span class="farm-plan-mouse">Drag with the right mouse button to clear.</span>
                     </p>
+                </div>
+                <!-- On one of the other farms the player has bought, instead of the tools: what its farmer says, in the same kind of box as Niels', and the crops it can be asked to stay out of (see "Visiting a farm" in farm.js) -->
+                <div class="farm-visit" data-farm-visit hidden>
+                    <section class="farm-talk" aria-labelledby="farm-visit-name">
+                        <canvas class="farm-talk-face" width="224" height="224" aria-hidden="true" data-farm-visit-face></canvas>
+                        <div class="farm-talk-main">
+                            <h2 class="farm-talk-name" id="farm-visit-name" data-farm-visit-name></h2>
+                            <p class="farm-talk-text" aria-live="polite" data-farm-visit-says></p>
+                            <p class="farm-visit-facts" data-farm-visit-facts></p>
+                            <div class="farm-talk-buttons">
+                                <button type="button" class="casino-btn" data-farm-visit-next>Next farm</button>
+                                <button type="button" class="casino-btn casino-btn-primary" aria-keyshortcuts="Escape" title="Back to your own farm (Esc)" data-farm-visit-home>Go home</button>
+                            </div>
+                        </div>
+                    </section>
+                    <p class="casino-hint farm-plan-hint" id="farm-visit-ask" data-farm-visit-ask></p>
+                    <div class="farm-belt" role="group" aria-labelledby="farm-visit-ask"><ul class="farm-cards" data-farm-visit-crops></ul></div>
                 </div>
                 <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
                     <!-- Someone new only has the first one, and gets the others from Niels one at a time (renderTools() in farm.js) -->
@@ -1089,6 +1106,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     the first costs <?= number_format(HBHUB_FARM_BUYOUT_COSTS[0]) ?> coins, and each one after it costs more.
                 </p>
                 <p>
+                    You can visit the ones you own, and ask each of them to stay out of up to <?= HBHUB_FARM_AVOIDS_MOST ?> crops. Then it doesn't
+                    sell what you live off yourself, so the price stays higher. One farm makes a small difference, and many make a big one.
+                </p>
+                <p>
                     Like the market, they stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last
                     move, also with the game closed, and go on with your next one.
                 </p>
@@ -1178,6 +1199,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>
     <script src="/assets/games/unit-01/farmRules.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmRules.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmScene.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmScene.js') ?>" defer></script>
+    <script src="/assets/games/unit-01/farmVisit.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmVisit.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmMusic.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmMusic.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farm.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.js') ?>" defer></script>
     <script src="/assets/js/mentions.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/mentions.js') ?>" defer></script>
