@@ -1,27 +1,48 @@
-/* Growth out of hand's chat (farmChat.js fills it in): a panel down the right side of the farm, that stays open while they play. It
-   looks like the other panels on the farm (farm.css), and everyone's picture is their own android, with the hat and the paint job
-   it has on. The others are on the left, and the player is on the right in orange. Loaded after farm.css and mentions.css, which
+/* Growth out of hand's chat (farmChat.js fills it in): a panel down the right side of the farm, that stays open while they play. It's
+   the ground under the farm, as Progress is (farm.css): turf over the top, soil, and wood and paper for what's written. Everyone's
+   picture is their own android, with the hat and the paint job it has on. The others are on the left on boards, and the player is on
+   the right on light paper. Loaded after farm.css and mentions.css, which
    has the @Name and the list of names */
 .casino.farm {
   --farm-chat-width: 360px;
 }
 
 .farm-chat-panel {
-  --farm-dim: color-mix(in srgb, var(--text) 70%, transparent); /* the quiet text */
+  --farm-turf-out: 8px; /* how far the turf sticks out over the farm */
+  --farm-wood: #d3a871;
+  --farm-ink: #2e1b0e; /* the text on wood and paper */
+  --farm-paper: #f8ecd2;
+  --text: #fff4e0;
+  --secondary: #5b3d28;
+  --background: #2a1a10; /* the message box */
+  --farm-dim: color-mix(in srgb, var(--text) 82%, transparent); /* the quiet text */
   --farm-line: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
   width: min(var(--farm-chat-width), 100%);
   box-sizing: border-box;
   position: absolute;
-  inset: 0 0 0 auto;
+  inset: 14px 0 0 auto; /* under the grass, which is see-through between the blades */
   display: flex;
   flex-direction: column;
-  border-left: var(--farm-line);
-  background: var(--secondary);
+  background:
+    linear-gradient(transparent 45%, rgba(30, 20, 20, 0.5)),
+    url("/assets/games/unit-01/ground.svg") 40px -30px,
+    var(--secondary);
+  color: var(--text);
   animation: farm-chat-in 0.2s ease-out;
 }
 
+/* The turf, as on Progress */
+.farm-chat-panel::before {
+  content: "";
+  height: 56px; /* as high as turf.svg */
+  position: absolute;
+  inset: -14px 0 auto calc(-1 * var(--farm-turf-out));
+  background: url("/assets/games/unit-01/turf.svg") 50% 0 / auto 100% repeat-x;
+  pointer-events: none;
+}
+
 @keyframes farm-chat-in {
-  from { transform: translateX(100%); }
+  from { transform: translateX(calc(100% + var(--farm-turf-out))); }
 }
 
 /* The farm's own buttons make room for it, and the camera goes along (sizePicture() in farm.js), so nothing is behind it. On a
@@ -51,7 +72,7 @@
 }
 
 .farm-chat-head {
-  padding: 10px 8px 10px 16px;
+  padding: 34px 8px 10px 16px; /* the turf hangs down over it */
   display: flex;
   flex: none;
   align-items: start;
@@ -149,7 +170,7 @@
   display: none;
 }
 
-/* The time is at the end of the last line when there's room, or under it */
+/* A board with a nail in the corner, or paper for the player's own. The time is at the end of the last line when there's room, or under it */
 .farm-chat-note {
   max-width: 100%;
   padding: 6px 12px 8px;
@@ -157,28 +178,21 @@
   position: relative;
   grid-area: 2 / 2;
   display: flow-root;
-  border-radius: 14px;
-  background: var(--background);
+  border-radius: 6px;
+  background:
+    radial-gradient(circle, rgba(46, 27, 14, 0.5) 2px, transparent 2.5px) 100% 0 / 14px 14px no-repeat,
+    linear-gradient(transparent calc(100% - 4px), rgba(46, 27, 14, 0.25) 0),
+    var(--farm-board, var(--farm-wood));
+  color: var(--farm-ink);
 }
 
 .is-own .farm-chat-note {
+  --farm-board: var(--farm-paper);
   grid-column: 1;
-  background: var(--accent);
-  color: #fff;
 }
 
-.farm-chat-item:not(.is-more) .farm-chat-note {
-  border-top-left-radius: 4px;
-}
-
-.farm-chat-item.is-own:not(.is-more) .farm-chat-note {
-  border-radius: 14px 4px 14px 14px;
-}
-
-/* In the colour of their android (--paint, from farmChat.js), lighter so a dark one can be read too */
 .farm-chat-name {
   display: block;
-  color: color-mix(in srgb, var(--paint, #fff) 50%, #fff);
   font-size: 0.85rem;
   font-weight: 800;
   line-height: 1.4;
@@ -189,6 +203,7 @@
   display: inline;
   margin: 0;
   font-size: 0.95rem;
+  font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -196,26 +211,41 @@
 .farm-chat-time {
   margin: 5px 0 0 10px;
   float: right;
-  color: var(--farm-dim);
+  color: color-mix(in srgb, var(--farm-ink) 85%, transparent);
   font-size: 0.72rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.is-own .farm-chat-time {
-  color: inherit;
-}
-
 /* Someone else's message that @mentions the player */
 .is-mention .farm-chat-note {
-  background: color-mix(in srgb, var(--accent) 18%, var(--background));
+  --farm-board: #f0bd7c;
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-/* On the player's own messages, which are orange already */
-.is-own .chat-mention {
-  background: color-mix(in srgb, #fff 22%, transparent);
+/* Orange can't be read on wood */
+.farm-chat .chat-mention {
+  background: rgba(46, 27, 14, 0.14);
   color: inherit;
+  font-weight: 700;
+}
+
+.farm-chat .chat-mention.is-you {
+  background: var(--farm-ink);
+  color: var(--farm-paper);
+}
+
+/* The list of names while typing an @ (mentions.js). It's outside the panel, right in the page */
+.mentions-list {
+  --text: #fff4e0;
+  --background: #2a1a10;
+  border-radius: 6px;
+}
+
+.mentions-option {
+  border-radius: 4px;
+  cursor: var(--farm-point, pointer);
 }
 
 /* The player's own and the next one from the same person: only what they wrote. Who is still there for screen readers */
@@ -272,7 +302,7 @@
 }
 
 .farm-chat-panel :is(button, .farm-chat):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
@@ -282,14 +312,15 @@
 
 /* The message box, over its buttons */
 .farm-chat-foot {
-  padding: 12px 14px 14px;
+  padding: 12px 14px 16px;
   flex: none;
   border-top: var(--farm-line);
+  background: rgba(42, 26, 16, 0.55);
 }
 
 .farm-chat-message {
   margin: 0 0 8px;
-  color: #ff9d8f;
+  color: #ffc2b5;
   font-size: 0.9rem;
 }
 
@@ -306,7 +337,7 @@
 .farm-chat-form .casino-input {
   min-height: 44px;
   grid-column: 1 / -1;
-  border-radius: 12px;
+  border-radius: 6px;
   font-weight: 500;
 }
 
@@ -318,7 +349,17 @@
 .farm-chat-form .casino-btn {
   width: 100%;
   min-height: 40px;
-  border-radius: 12px;
+  border-radius: 6px;
+}
+
+/* As on Progress */
+.farm-chat-form .casino-btn-primary:enabled {
+  box-shadow: 0 4px #a8450c;
+}
+
+.farm-chat-form .casino-btn-primary:active:enabled {
+  box-shadow: 0 1px #a8450c;
+  transform: translateY(3px);
 }
 
 /* Trade, which isn't there yet. It can still be tabbed to, so it says so to everyone */
@@ -359,8 +400,11 @@
     display: none;
   }
 
-  .farm-chat-head,
+  .farm-chat-head {
+    padding-block: 26px 4px;
+  }
+
   .farm-chat-foot {
-    padding-block: 4px 8px;
+    padding-block: 8px 12px;
   }
 }

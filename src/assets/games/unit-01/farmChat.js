@@ -227,7 +227,6 @@
             item.dataset.looks = looks;
             const skin = PAINTS[look.skin];
             const hat = HATS[look.hat] ? look.hat : null; // one that this page doesn't know yet is the straw hat
-            item.style.setProperty('--paint', skin?.body ?? '#fff');
             hbHubFarmScene.androidPicture(item.querySelector('.farm-chat-android'), { skin, hat, hatLook: HATS[hat], light: false, isHead: true });
         }
     }
