@@ -220,10 +220,10 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                             <li class="profile-badge is-admin"><img src="/assets/images/icons/admin.svg" alt="">Site admin</li>
                         <?php endif; ?>
                         <?php if ($profileIsGameTester): ?>
-                            <li class="profile-badge" title="Helps test the games on HB Hub"><span aria-hidden="true"><?= hbHubIcon('bug') ?></span>Game tester</li>
+                            <li class="profile-badge" title="Helps test the games on HB Hub"><span aria-hidden="true">🐛</span>Game tester</li>
                         <?php endif; ?>
                         <?php if ($profileClass !== null): ?>
-                            <li class="profile-badge" title="Class"><span aria-hidden="true"><?= hbHubIcon('book') ?></span><?= htmlspecialchars($profileClass['label']) ?></li>
+                            <li class="profile-badge" title="Class"><span aria-hidden="true">📖</span><?= htmlspecialchars($profileClass['label']) ?></li>
                         <?php endif; ?>
                         <?php if ($profileEducation !== null): ?>
                             <li class="profile-badge" title="Education"><span aria-hidden="true"><?= $profileEducation[1] ?></span><?= htmlspecialchars($profileEducation[2]) ?></li>
