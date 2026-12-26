@@ -497,7 +497,7 @@
     function describeTile(tile) {
         const { crop, sprinkler, giantSprinkler, scarecrow, panel, turbine, tilled, fed, sick, dying, residue, dna } = state.tiles[tile];
         const off = R.weatherFor(state, clock()) === 'rain' ? ' It is off while it rains, as the rain waters every tile.' : ''; // farmScene.js draws it like that
-        if (sprinkler) return `A sprinkler: the 8 tiles around it stay wet.${off}`;
+        if (sprinkler) return `A sprinkler: The 8 tiles around it stay wet.${off}`;
         if (giantSprinkler) return `A giant sprinkler: the tiles up to 3 away from it stay wet, except in the corners.${off}`;
         if (panel) return `A solar panel: it makes ${madeBy('panel')} kW now, ${R.isDay(clock()) ? `and nothing after the sun sets at ${CLOCK.format(R.sunTurn(clock()))}` : `and starts when the sun rises at ${CLOCK.format(R.sunTurn(clock()))}`}.`;
         if (turbine) return `A wind turbine: it makes ${madeBy('turbine')} kW now. It blows the most in the rain, and a bit more at night.`;
