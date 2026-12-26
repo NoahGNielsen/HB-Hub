@@ -132,7 +132,7 @@
         firefly: '#f2ffb0', coldFly: '#c4ecff', moonFlower: '#eef4ff', moonFlowerDark: '#b9c8ea', melonUnripe: '#7f9fc0', melonUnripeDark: '#56749a', crater: '#86b2dc',
         vine: '#47683d', vineDark: '#1b2c24', vineLight: '#8fb163', vineTip: '#c3dc85', thorn: '#efe3b8', husk: '#2c4a37', huskLight: '#557b4c', // the vines of chapter 9, darker than any crop
         spray: '#ffe9df', sprayDark: '#d9542b',
-        glass: 'rgba(222, 241, 244, 0.13)', glassTop: 'rgba(236, 248, 250, 0.2)', glassDark: 'rgba(74, 104, 124, 0.2)', glassShine: 'rgba(255, 255, 255, 0.2)', glassFrame: '#f4f6f4', glassFrameDark: '#c3cdca', glassLit: 'rgba(255, 214, 128, 0.13)', // the greenhouses of chapter 10
+        glass: 'rgba(150, 226, 244, 0.13)', glassTop: 'rgba(170, 234, 248, 0.2)', glassDark: 'rgba(44, 74, 106, 0.32)', glassShine: 'rgba(255, 255, 255, 0.3)', glassBar: 'rgba(240, 228, 212, 0.6)', // the greenhouses of chapter 10, with their frame in the barn's trim
         warm: '255, 176, 72', trickle: 'rgba(214, 238, 255, 0.95)', isOn: '#8ff06a', isOut: '#ff5a48', isOff: '#59636f', refused: 'rgba(229, 72, 77, 0.4)', allowed: 'rgba(143, 240, 106, 0.3)',
         cell: '#234a7d', cellLight: '#3f6ea6', cellLine: '#9db8d6', ceramic: '#f1ece0', // the solar panels, and the power house's insulators
         vineTint: 'rgba(16, 34, 28, 0.42)', vineTile: '#16241f', dried: '#9a8260', driedDark: '#5f4c36', driedLight: '#bfa67c', driedTint: 'rgba(110, 84, 54, 0.8)',
@@ -261,9 +261,10 @@
     const PANEL_BOX = { left: -48, top: -60, width: 96, height: 92 }; // a solar panel's, around its tile's middle
     const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
     // A greenhouse: how far inside the edge of its tiles its walls are, in tiles, and in pixels how high its brick foot, its walls and its roof over them
-    // are. It's drawn a tile at a time, so what's in front of it, in it and behind it comes in the right order (see "The greenhouses")
-    const HOUSE = { inside: 0.06, foot: 7, wall: 48, roof: 42 };
-    const HOUSE_BOX = { left: -54, top: -122, width: 108, height: 152 }; // what one of its parts covers around its tile's middle
+    // are. The roof is bent as the barn's: that many tiles from the ridge, where two tiles meet, it has come down to that part of its height. It's
+    // drawn a tile at a time, so what's in front of it, in it and behind it comes in the right order (see "The greenhouses")
+    const HOUSE = { inside: 0.06, foot: 12, wall: 46, roof: 48, knee: 1, part: 0.76 };
+    const HOUSE_BOX = { left: -60, top: -134, width: 120, height: 166 }; // what one of its parts covers around its tile's middle
     const DOOR_BOX = { left: -74, top: -78, width: 76, height: 104 }; // and its door, which is beside its tile's middle
     const ONE_PLANT = ['squash', 'pumpkin', 'moonmelon', 'vineBerry']; // the crops with one big plant on a tile, instead of four
 
@@ -2068,13 +2069,26 @@
         }
     }
 
-    /** How high up a greenhouse's roof is over a point that many tiles from its ridge. half: half as wide as it is. */
-    const roofUp = (aside, half) => HOUSE.wall + HOUSE.roof * (1 - Math.min(1, Math.abs(aside) / half));
+    /** How high up a greenhouse's roof is over a point that many tiles from its ridge: steep from its edge to where it bends. half: half as wide as it is. */
+    const roofUp = (aside, half) => {
+        const { wall, roof, knee, part } = HOUSE;
+        const out = Math.min(half, Math.abs(aside));
+        return wall + roof * (out < knee ? 1 - (1 - part) * out / knee : part * (half - out) / (half - knee));
+    };
+
+    /** A painted beam from one point to another: a dark edge under it, its side in the shade and the light on it. isFar: one at the back, which is thinner and has no light. */
+    function paintBeam(b, wide, from, to, isFar = false) {
+        const lower = ([x, y]) => [x + 0.5, y + 0.9];
+        b.line(COLOURS.woodDark, wide + 1.6, lower(from), lower(to));
+        b.line(COLOURS.barnTrimDark, wide, from, to);
+        if (!isFar) b.line(COLOURS.barnTrim, wide * 0.62, [from[0] - wide * 0.14, from[1] - wide * 0.16], [to[0] - wide * 0.14, to[1] - wide * 0.16]);
+    }
 
     /**
-     * One part of a greenhouse, around the middle of the tile it's over. The house stands over size x size tiles, with its ridge along the rows, so
-     * its gables are to the back and to the front, where the door is. part: 'back' or 'left' for its walls there, 'roof', 'front' or 'right'.
-     * col, row: which of its tiles. light: 'lit', 'dark' without power, or 'ghost' for one that isn't there yet.
+     * One part of a greenhouse, around the middle of the tile it's over: the barn's little sister in glass, with its bent roof and cream timber on a brick
+     * foot. The house stands over size x size tiles, with its ridge along the rows, so its gables are to the back and to the front, where the door is.
+     * part: 'back' or 'left' for its walls there, 'roof', 'front' or 'right', and 'footFront' or 'footRight' for the bricks under those two.
+     * col, row: which of its tiles. light: 'lit', 'dark' without power, or 'ghost' for one that isn't there yet, which looks as a lit one.
      */
     function paintGlass(ctx, part, col, row, size, light) {
         const b = pen(ctx);
@@ -2085,75 +2099,118 @@
         const [left, right, back, front] = [edge(col, -1), edge(col, 1), edge(row, -1), edge(row, 1)];
         const half = size / 2 - inside;
         const upAt = (c) => roofUp(col - last / 2 + c, half);
-        const [frame, frameDark] = [COLOURS.glassFrame, COLOURS.glassFrameDark];
-        const pane = (colour) => (light === 'lit' ? COLOURS.glassLit : light === 'dark' ? COLOURS.glassDark : colour);
-        const bricks = (points, colour) => {
-            const [[fromX, fromY], [toX, toY]] = points;
-            b.shape(colour, [fromX, fromY], [toX, toY], [toX, toY - foot], [fromX, fromY - foot]);
-            b.line(COLOURS.brickEdge, 0.9, [fromX, fromY - foot / 2], [toX, toY - foot / 2]);
-            for (let n = 0.12; n < 1; n += 0.25) for (const [aside, low] of [[0, 0], [0.12, foot / 2]]) {
-                const [x, y] = [fromX + (toX - fromX) * (n + aside), fromY + (toY - fromY) * (n + aside)];
-                b.line(COLOURS.brickEdge, 0.9, [x, y - low], [x, y - low - foot / 2]);
-            }
-            b.line(COLOURS.concrete, 1.6, [fromX, fromY - foot], [toX, toY - foot]);
+        const pane = (colour) => (light === 'dark' ? COLOURS.glassDark : colour);
+        /** The sky in a pane: a wide stripe and a thin one, across it from the bottom to the top. at(along, up), both from 0 to 1. */
+        const shine = (at) => {
+            b.shape(COLOURS.glassShine, at(0.16, 0.08), at(0.36, 0.08), at(0.66, 0.92), at(0.46, 0.92));
+            b.shape(COLOURS.glassShine, at(0.46, 0.08), at(0.53, 0.08), at(0.83, 0.92), at(0.76, 0.92));
         };
+        const bricks = ([fromX, fromY], [toX, toY], colour) => {
+            const on = (along, up) => [fromX + (toX - fromX) * along, fromY + (toY - fromY) * along - up];
+            b.shape(colour, on(0, 0), on(1, 0), on(1, foot), on(0, foot));
+            const course = (foot - 2) / 2;
+            b.line(COLOURS.brickEdge, 0.9, on(0, course), on(1, course));
+            for (let n = 0; n < 4; n++) {
+                b.line(COLOURS.brickEdge, 0.9, on(n / 4 + 0.06, 0), on(n / 4 + 0.06, course));
+                b.line(COLOURS.brickEdge, 0.9, on(n / 4 + 0.185, course), on(n / 4 + 0.185, course * 2));
+            }
+            b.line(COLOURS.concreteEdge, 3.4, on(0, foot - 0.6), on(1, foot - 0.6)); // the sill the timber stands on
+            b.line(COLOURS.concrete, 2.2, on(0, foot), on(1, foot));
+        };
+        if (part === 'footFront') return bricks(beside(left, front), beside(right, front), COLOURS.brick);
+        if (part === 'footRight') return bricks(beside(right, back), beside(right, front), COLOURS.brickDark);
+
         if (part === 'roof') {
-            const at = (c, r) => beside(c, r, upAt(c));
+            const at = (c, r, up = 0) => beside(c, r, upAt(c) + up);
             const isRight = col > last / 2;
-            const out = [row === 0 ? back - 0.03 : back, row === last ? front + 0.03 : front];
-            b.shape(pane(isRight ? COLOURS.glassTop : COLOURS.glass), at(left, out[0]), at(right, out[0]), at(right, out[1]), at(left, out[1]));
-            if (isRight && (row + col) % 2) b.shape(COLOURS.glassShine, at(left, -0.1), at(right, -0.34), at(right, -0.12), at(left, 0.12)); // the sky in it
-            b.line(frameDark, 1.2, at(left, 0), at(right, 0));
-            b.line(frame, 2.2, at(left, out[1]), at(right, out[1]));
-            if (row === 0) b.line(frame, 2.2, at(left, out[0]), at(right, out[0]));
-            if (col === 0 || col === last) b.line(frame, 2.6, at(col ? right : left, out[0]), at(col ? right : left, out[1])); // the gutter
-            else if (col === last / 2 + 0.5) b.line(frame, 3.4, at(left, out[0]), at(left, out[1])); // and the ridge
-            else b.line(frameDark, 1.2, at(right, out[0]), at(right, out[1]));
+            const isEdge = col === 0 || col === last;
+            const [from, to] = [row === 0 ? back - 0.05 : back, row === last ? front + 0.05 : front];
+            const [high, low] = isRight ? [left, right] : [right, left]; // its upper and its lower side
+            const on = (along, down) => at(high + (low - high) * down, from + (to - from) * along);
+            const hasVent = isRight && isEdge && row > 0 && row < last;
+            b.shape(pane(isRight ? COLOURS.glassTop : COLOURS.glass), on(0, 0), on(1, 0), on(1, 1), on(0, 1));
+            if (isRight && !hasVent && (row + col) % 2) shine((along, up) => on(1 - along, 1 - up));
+            b.line(COLOURS.glassBar, 1.4, on(0.5, 0), on(0.5, 1));
+            if (row > 0) paintBeam(b, 2.6, on(0, 0), on(0, 1));
+            if (hasVent) { // held open by a stick: hinged where the roof bends, with its lower edge up in the air
+                const [far, near] = [0.14, 0.86];
+                const flap = (along, down) => at(high + (low - high) * down * 0.78, from + (to - from) * along, 3 + down * 17);
+                b.line(COLOURS.metalDark, 1.6, on(0.5, 0.8), flap(0.5, 1));
+                b.shape(COLOURS.glassTop, flap(far, 0), flap(near, 0), flap(near, 1), flap(far, 1));
+                shine((along, up) => flap(near - along * (near - far), 1 - up));
+                for (const [one, other] of [[flap(far, 0), flap(far, 1)], [flap(far, 0), flap(near, 0)], [flap(near, 0), flap(near, 1)], [flap(far, 1), flap(near, 1)]]) paintBeam(b, 2.4, one, other);
+            }
+            if (isEdge) paintBeam(b, 4, on(0, 1), on(1, 1)); // the gutter
+            else paintBeam(b, 3, on(0, 1), on(1, 1)); // where it bends
+            if (row === 0) paintBeam(b, 3.6, on(0, 0), on(0, 1), true);
+            if (row === last) paintBeam(b, 5, on(1, 0), on(1, 1)); // the boards on the front gable
+            if (col !== last / 2 + 0.5) return;
+            b.line(COLOURS.barnLine, 7, at(left, from, -0.5), at(left, to, -0.5)); // and the ridge, in the barn's red
+            b.line(COLOURS.barn, 5, at(left, from, 1), at(left, to, 1));
+            b.line(COLOURS.barnLight, 1.6, at(left, from, 2.4), at(left, to, 2.4));
+            if (row !== last) return;
+            const [x, y] = at(left, to);
+            b.line(COLOURS.barnLine, 4, [x, y + 5], [x, y - 9]);
+            b.blob(x, y - 11, 3.8, 3.8, COLOURS.barnLine);
+            b.blob(x - 0.4, y - 11.5, 2.9, 2.9, COLOURS.barnLight);
             return;
         }
+
         if (part === 'front' || part === 'back') {
-            const r = part === 'front' ? front : back;
-            const at = (c, up) => beside(c, r, up);
             const isBack = part === 'back';
+            const at = (c, up) => beside(c, isBack ? back : front, up);
             b.shape(pane(isBack ? COLOURS.glass : COLOURS.glassTop), at(left, foot), at(right, foot), at(right, upAt(right)), at(left, upAt(left)));
-            b.line(frameDark, 1.2, at(0, foot), at(0, upAt(0)));
-            b.line(isBack ? frameDark : frame, 1.8, at(left, wall), at(right, wall));
-            b.line(isBack ? frameDark : frame, 2.6, at(left, upAt(left)), at(right, upAt(right)));
-            if (col === 0) b.line(frame, 3, at(left, foot), at(left, upAt(left)));
-            else b.line(isBack ? frameDark : frame, 1.8, at(left, foot), at(left, upAt(left)));
-            if (col === last) b.line(frame, 3, at(right, foot), at(right, upAt(right)));
-            bricks([at(left, 0), at(right, 0)], isBack ? COLOURS.brickDark : COLOURS.brick);
+            if (!isBack && (col === 0 || col === last)) shine((along, up) => at(left + (right - left) * along, foot + (wall - foot) * up));
+            const thick = isBack ? 2.4 : 3.4;
+            if (!isBack) b.line(COLOURS.glassBar, 1.6, at(0, foot + 1), at(0, upAt(0)));
+            if (col > 0) paintBeam(b, thick, at(left, foot + 1), at(left, upAt(left)), isBack);
+            paintBeam(b, thick, at(left, wall), at(right, wall), isBack);
+            paintBeam(b, isBack ? 3.4 : 4, at(left, upAt(left)), at(right, upAt(right)), isBack);
+            if (col === 0) paintBeam(b, 5, at(left, foot + 1), at(left, wall), isBack);
+            if (col === last) paintBeam(b, 5, at(right, foot + 1), at(right, wall), isBack);
+            if (isBack) bricks(at(left, 0), at(right, 0), COLOURS.brickDark);
             return;
         }
-        const c = part === 'right' ? right : left;
-        const at = (r, up) => beside(c, r, up);
+
         const isFar = part === 'left';
+        const at = (r, up) => beside(isFar ? left : right, r, up);
         b.shape(pane(COLOURS.glass), at(back, foot), at(front, foot), at(front, wall), at(back, wall));
-        if (!isFar && row % 2) b.shape(COLOURS.glassShine, at(-0.1, foot), at(0.12, foot), at(0.34, wall), at(0.12, wall));
-        b.line(frameDark, 1.2, at(0, foot), at(0, wall));
-        b.line(frameDark, 1.2, at(back, (foot + wall) / 2 + 6), at(front, (foot + wall) / 2 + 6));
-        b.line(isFar ? frameDark : frame, 1.8, at(back, foot), at(back, wall));
-        b.line(isFar ? frameDark : frame, 2.6, at(back, wall), at(front, wall));
-        if (row === last) b.line(frame, 3, at(front, foot), at(front, wall));
-        bricks([at(back, 0), at(front, 0)], COLOURS.brickDark);
+        if (!isFar && row % 2) shine((along, up) => at(front + (back - front) * along, foot + (wall - foot) * up));
+        if (!isFar) b.line(COLOURS.glassBar, 1.6, at(0, foot + 1), at(0, wall));
+        if (row > 0) paintBeam(b, isFar ? 2.4 : 3.4, at(back, foot + 1), at(back, wall), isFar);
+        paintBeam(b, isFar ? 3.4 : 4, at(back, wall), at(front, wall), isFar);
+        if (row === last) paintBeam(b, 5, at(front, foot + 1), at(front, wall));
+        if (isFar) bricks(at(back, 0), at(front, 0), COLOURS.brickDark);
     }
 
-    /** Its door in the middle of the front, which is on the left edge of its tile, and over it the plate with its number and a lamp: green while it has power, red when there isn't enough. */
+    const HOUSE_PLATE = 58; // how high up the middle of the plate with its number is
+
+    /**
+     * Its door in the middle of the front, which is on the left edge of its tile: two leaves in the barn's red with a cross at the bottom and glass at the top.
+     * Over it is the plate with its number and a lamp: green while it has power, red when there isn't enough.
+     */
     function paintDoor(ctx, number, lamp) {
         const b = pen(ctx);
         ctx.lineJoin = 'round';
         const at = (c, up) => beside(-0.5 + c, 0.5 - HOUSE.inside, up);
-        const box = (colour, half, low, high) => b.shape(colour, at(-half, low), at(half, low), at(half, high), at(-half, high));
-        box(COLOURS.glassFrame, 0.27, 0, 41);
-        box(COLOURS.doorGreen, 0.22, 0, 38);
-        for (const side of [-1, 1]) {
-            b.shape(COLOURS.waterLight, at(side * 0.03, 17), at(side * 0.18, 17), at(side * 0.18, 34), at(side * 0.03, 34));
-            b.line(COLOURS.glassFrameDark, 1, at(side * 0.03, 25), at(side * 0.18, 25));
+        const box = (colour, [from, to], [low, high]) => b.shape(colour, at(from, low), at(to, low), at(to, high), at(from, high));
+        b.shape(COLOURS.concrete, beside(-0.8, 0.5 - HOUSE.inside), beside(-0.2, 0.5 - HOUSE.inside), beside(-0.2, 0.54), beside(-0.8, 0.54)); // the step
+        box(COLOURS.woodDark, [-0.31, 0.32], [0, 45]);
+        box(COLOURS.barnTrim, [-0.3, 0.3], [0, 44]);
+        box(COLOURS.barnLine, [-0.25, 0.25], [0, 41]);
+        for (const [from, to] of [[-0.24, -0.01], [0.01, 0.24]]) {
+            box(COLOURS.barn, [from, to], [0.5, 40]);
+            box(COLOURS.barnTrim, [from + 0.025, to - 0.025], [19, 38]);
+            box(COLOURS.water, [from + 0.05, to - 0.05], [21.5, 35.5]);
+            b.shape(COLOURS.waterLight, at(from + 0.06, 21.5), at(from + 0.12, 21.5), at(to - 0.06, 35.5), at(to - 0.12, 35.5));
+            const trim = [COLOURS.barnTrim, 1.5];
+            b.line(...trim, at(from + 0.03, 3), at(to - 0.03, 16.5));
+            b.line(...trim, at(to - 0.03, 3), at(from + 0.03, 16.5));
+            b.line(...trim, at(from + 0.03, 3), at(to - 0.03, 3), at(to - 0.03, 16.5), at(from + 0.03, 16.5), at(from + 0.03, 3));
         }
-        b.line(COLOURS.visor, 1.1, at(0, 0), at(0, 38));
-        b.blob(...at(0.05, 15), 1.3, 1.3, COLOURS.golden);
+        for (const side of [-1, 1]) b.blob(...at(side * 0.03, 18), 1.3, 1.3, COLOURS.golden);
         ctx.save();
-        ctx.transform(1, TILE_H / TILE_W, 0, 1, ...at(0, 54)); // along the wall
+        ctx.transform(1, TILE_H / TILE_W, 0, 1, ...at(0, HOUSE_PLATE)); // along the wall
         b.box(COLOURS.visor, -15, -9.5, 30, 19, 3.5);
         b.box(COLOURS.android, -13.6, -8.1, 27.2, 16.2, 2.5);
         ctx.font = '800 15px Raleway, sans-serif';
@@ -4686,6 +4743,8 @@
         /** And what's over it and in front of it. The lamps hang under the ridge. */
         function drawHouseFront(house, col, row, x, y, light = house.lit ? 'lit' : 'dark') {
             if (col === SIZE / 2 && row % 2 === 1) drawHouseLamp(house, x - TILE_W / 4, y - TILE_H / 4 - TILE_H / 4);
+            if (row === SIZE - 1) drawGlass('footFront', col, row, x, y, light); // the bricks never fade: they're too low to hide anything
+            if (col === SIZE - 1) drawGlass('footRight', col, row, x, y, light);
             ctx.globalAlpha = house.see;
             drawGlass('roof', col, row, x, y, light);
             if (row === SIZE - 1) drawGlass('front', col, SIZE - 1, x, y, light);
@@ -4737,17 +4796,17 @@
         /** The corners of what the greenhouse with that middle stands over, as wide as that part of it. */
         const houseCorners = ({ col, row }, part = 1) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([c, r]) => corner(col + (SIZE - 1) / 2 + c * SIZE / 2 * part, row + (SIZE - 1) / 2 + r * SIZE / 2 * part));
 
-        /** The greenhouses from drone view and in the drone plan: a white frame with the ridge, and the number in the front corner. */
+        /** The greenhouses from drone view and in the drone plan: a cream frame with the ridge, and the number in the front corner. */
         function drawHousesAbove(isDark) {
             for (const house of housesHere) {
                 const corners = houseCorners(house, 0.985);
                 const thick = Math.max(4, 1.8 / camera.scale);
                 p.shape(isDark ? 'rgba(222, 241, 244, 0.06)' : house.lit ? 'rgba(255, 214, 120, 0.16)' : 'rgba(150, 190, 214, 0.24)', ...corners);
                 p.line(COLOURS.visor, thick * 1.7, ...corners, corners[0]);
-                p.line(COLOURS.glassFrame, thick, ...corners, corners[0]);
+                p.line(COLOURS.barnTrim, thick, ...corners, corners[0]);
                 const middleOf = ([x, y], [toX, toY]) => [(x + toX) / 2, (y + toY) / 2];
                 ctx.globalAlpha = 0.55;
-                p.line(COLOURS.glassFrame, thick * 0.7, middleOf(corners[0], corners[1]), middleOf(corners[2], corners[3]));
+                p.line(COLOURS.barnTrim, thick * 0.7, middleOf(corners[0], corners[1]), middleOf(corners[2], corners[3]));
                 ctx.globalAlpha = 1;
                 drawHouseNumber(house, corners[2]);
             }
@@ -4797,7 +4856,7 @@
                 const [x, y] = place(house.col + (SIZE - 1) / 2, house.row + (SIZE - 1) / 2);
                 const at = (c, r, up) => { const [aside, down] = beside(c, r, up); return [x + aside, y + down]; };
                 if (!house.lit) {
-                    if (house.on && !isDrone()) p.blob(...at(0.13, half, 54 + 0.2), 2.9, 2.9, COLOURS.isOut);
+                    if (house.on && !isDrone()) p.blob(...at(0.13, half, HOUSE_PLATE + 0.2), 2.9, 2.9, COLOURS.isOut);
                     continue;
                 }
                 if (isPlain()) {
@@ -4811,7 +4870,8 @@
                 ctx.globalAlpha = 0.2 * how;
                 ctx.drawImage(warmLight, x - 400, y - 250, 800, 480); // out on the field
                 if (!isDrone()) {
-                    const { wall, roof, foot } = HOUSE;
+                    const { wall, roof, foot, knee, part } = HOUSE;
+                    const bend = wall + roof * part;
                     const warm = (see, ...points) => { // brightest by the lamps at the ridge, and warmer down the wall
                         const light = ctx.createLinearGradient(0, y - wall - roof - TILE_H, 0, y + TILE_H * half);
                         light.addColorStop(0, `rgba(255, 184, 84, ${see * how})`);
@@ -4823,9 +4883,9 @@
                     };
                     const see = 0.35 + 0.65 * house.see;
                     ctx.globalAlpha = see;
-                    warm(0.1, at(-half, -half, wall), at(0, -half, wall + roof), at(0, half, wall + roof), at(-half, half, wall));
-                    warm(0.17, at(half, -half, wall), at(0, -half, wall + roof), at(0, half, wall + roof), at(half, half, wall));
-                    warm(0.16, at(-half, half, foot), at(half, half, foot), at(half, half, wall), at(0, half, wall + roof), at(-half, half, wall));
+                    warm(0.1, at(-half, -half, wall), at(-knee, -half, bend), at(0, -half, wall + roof), at(0, half, wall + roof), at(-knee, half, bend), at(-half, half, wall));
+                    warm(0.17, at(half, -half, wall), at(knee, -half, bend), at(0, -half, wall + roof), at(0, half, wall + roof), at(knee, half, bend), at(half, half, wall));
+                    warm(0.16, at(-half, half, foot), at(half, half, foot), at(half, half, wall), at(knee, half, bend), at(0, half, wall + roof), at(-knee, half, bend), at(-half, half, wall));
                     warm(0.1, at(half, -half, foot), at(half, half, foot), at(half, half, wall), at(half, -half, wall));
                 }
                 for (const row of [-1, 1]) {
