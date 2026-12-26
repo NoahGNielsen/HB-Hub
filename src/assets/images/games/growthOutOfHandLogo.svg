@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="940" height="410" viewBox="0 -28 940 410" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="472" viewBox="0 -90 940 472" role="img" aria-labelledby="title">
     <title id="title">Growth out of hand</title>
     <!-- The logo of Growth out of hand (games/growth-out-of-hand/). Every letter is a drawn line, so it needs no font: the
-         word gets taller as it goes, its O is a giant pumpkin and a vine climbs up the H. Each part is written once in
+         word gets taller as it goes, its O is a giant pumpkin, a vine climbs up the H and the
+         android looks up from behind the R and waves. Each part is written once in
          <defs> and drawn several times: wide and dark for the outline, then in its own colour. It's also in the game's
          picture on the Games home (growthOutOfHandCover.jpg), so make that again when this changes -->
     <defs>
@@ -34,10 +35,40 @@
         </g>
         <path id="vineBehind" d="M816 176C816 150 884 148 884 122M816 82C816 56 884 60 884 32"/>
         <path id="vineFront" d="M872 262C890 248 896 226 884 212C872 198 816 200 816 176M884 122C884 100 816 106 816 82"/>
-        <path id="tendril" d="M94 96C104 66 138 58 150 76C158 90 142 102 134 92"/>
+        <!-- The android, in its straw hat like on the farm: its waving arm, and its head tilted a little -->
+        <path id="arm" d="M160 120C136 104 122 72 118 34"/>
+        <g id="hand"><circle cx="117" cy="22" r="15"/><path d="M106 14L98 2M116 8L115 -6M127 12L134 0"/></g>
+        <g id="head" transform="rotate(-6 226 50)">
+            <path id="antenna" d="M250 -30L262 -54"/>
+            <circle id="bulb" cx="264" cy="-58" r="9"/>
+            <rect id="face" x="176" y="-4" width="100" height="84" rx="32"/>
+            <path id="crown" d="M184 2C184 -28 200 -42 226 -42S268 -28 268 2Z"/>
+            <ellipse id="brim" cx="226" cy="3" rx="78" ry="15"/>
+        </g>
     </defs>
     <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <!-- The dark outline round everything, a little lower too so it has some depth -->
+        <!-- The android, behind the letters -->
+        <g fill="#17331f" stroke="#17331f">
+            <use href="#arm" fill="none" stroke-width="42"/>
+            <use href="#hand" stroke-width="32"/>
+            <use href="#head" stroke-width="24"/>
+        </g>
+        <use href="#arm" stroke="#c5cdd8" stroke-width="20"/>
+        <use href="#hand" fill="#8794a4" stroke="#8794a4" stroke-width="10"/>
+        <g transform="rotate(-6 226 50)">
+            <use href="#antenna" stroke="#8794a4" stroke-width="8"/>
+            <use href="#bulb" fill="#f0701f"/>
+            <use href="#face" fill="#c5cdd8"/>
+            <rect x="176" y="-4" width="86" height="84" rx="30" fill="#f1f4f8"/>
+            <rect x="184" y="18" width="72" height="40" rx="15" fill="#1b2530"/>
+            <rect x="197" y="25" width="15" height="26" rx="7" fill="#ff9445"/>
+            <rect x="228" y="25" width="15" height="26" rx="7" fill="#ff9445"/>
+            <use href="#brim" y="4" fill="#c79b3f"/>
+            <use href="#brim" fill="#e9c46a"/>
+            <use href="#crown" fill="#f0d083"/>
+            <path d="M184 0C184 -7 185 -13 187 -18Q226 -8 265 -18C267 -13 268 -7 268 0Q226 10 184 0Z" fill="#d9542b"/>
+        </g>
+        <!-- The dark outline round everything else, a little lower too so it has some depth -->
         <g stroke="#17331f">
             <g id="outline">
                 <use href="#growth" stroke-width="56"/>
@@ -47,12 +78,10 @@
                 <use href="#leaves" fill="#17331f" stroke-width="28"/>
                 <use href="#vineBehind" stroke-width="30"/>
                 <use href="#vineFront" stroke-width="30"/>
-                <use href="#tendril" stroke-width="26"/>
             </g>
             <use href="#outline" y="10"/>
         </g>
         <use href="#vineBehind" stroke="#4f9a3a" stroke-width="10"/>
-        <use href="#tendril" stroke="#6fbf4b" stroke-width="7"/>
         <!-- The letters: a darker one below for the thickness -->
         <use href="#growth" y="5" stroke="#d9b877" stroke-width="34"/>
         <use href="#growth" stroke="#fff6dc" stroke-width="34"/>
@@ -70,6 +99,11 @@
         <path d="M330 106C314 136 314 212 330 240M382 106C398 136 398 212 382 240" stroke="#bf5a14" stroke-width="5"/>
         <use href="#pumpkin" stroke="#bf5a14" stroke-width="5"/>
         <ellipse cx="320" cy="132" rx="6" ry="13" transform="rotate(22 320 132)" fill="#ffd9ae"/>
+        <!-- The android's other hand, holding on to the R -->
+        <g fill="#8794a4">
+            <path d="M262 92V104M275 94V108M288 100V112" stroke="#17331f" stroke-width="24"/>
+            <path d="M262 92V104M275 94V108M288 100V112" stroke="#8794a4" stroke-width="11"/>
+        </g>
         <!-- The vine where it goes in front of the H -->
         <use href="#vineFront" stroke="#17331f" stroke-width="20"/>
         <use href="#vineFront" stroke="#6fbf4b" stroke-width="10"/>
