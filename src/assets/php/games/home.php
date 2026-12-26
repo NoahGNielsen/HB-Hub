@@ -112,10 +112,10 @@ const HBHUB_GAMES_HOME_GAMES = [
         'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Click the asteroid for ore and build a mining empire.',
     ],
-    'unit01' => [ // being built. Its cover is the game's own picture of a farm (farmScene.js), with its logo (growthOutOfHandLogo.svg) on top
+    'unit01' => [ // being built. Its cover is a drawn farm with a copy of its logo (growthOutOfHandLogo.svg) in it
         'name' => 'Growth out of hand', 'href' => '/games/growth-out-of-hand/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Grow a tiny field into a huge farm, with drones to do the work.',
-        'foot' => '', 'cover' => '/assets/images/games/growthOutOfHandCover.jpg',
+        'foot' => '', 'cover' => '/assets/images/games/growthOutOfHandCover.svg',
     ],
 ];
 

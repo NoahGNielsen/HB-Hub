@@ -3,8 +3,8 @@
     <!-- The logo of Growth out of hand (games/growth-out-of-hand/). Every letter is a drawn line, so it needs no font: the
          word gets taller as it goes, its O is a giant pumpkin, a vine climbs up the H and the
          android looks up from behind the R and waves. Each part is written once in
-         <defs> and drawn several times: wide and dark for the outline, then in its own colour. It's also in the game's
-         picture on the Games home (growthOutOfHandCover.jpg), so make that again when this changes -->
+         <defs> and drawn several times: wide and dark for the outline, then in its own colour. There's a copy in the game's
+         picture on the Games home (growthOutOfHandCover.svg), so change it there too -->
     <defs>
         <g id="growth">
             <path d="M125 137Q109 112 84 112C54 112 40 139 40 171C40 205 56 230 86 230C112 230 128 212 128 181H98"/>
