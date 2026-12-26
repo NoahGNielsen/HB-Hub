@@ -5574,7 +5574,7 @@
         if (talk) return; // he's on his way with something already
         const chapter = CHAPTERS[state.chapter - 1];
         const task = chapter?.tasks.find((one) => R.taskCount(state, one) < one.count);
-        const line = !chapter ? ['proud', 'You ask me? You own the place now. Buy more land, if you ask me. There can never be enough of it.']
+        const line = !chapter ? ['proud', 'You\'re asking me? You own the place now. But I\'d buy more land. You can never have enough of it.']
             : task ? ['happy', task.help]
                 : ['proud', 'You\'ve done all of it! Press Go on at the top, and we\'ll see what comes next.'];
         const [extra] = task ? [] : extras();
