@@ -100,7 +100,8 @@
         rain: 'rgba(200, 225, 250, 0.6)', rainTint: 'rgba(40, 60, 90, 0.22)', sunGlow: 'rgba(255, 225, 120, 0.45)', sunTint: 'rgba(255, 235, 160, 0.1)',
         droughtTint: 'rgba(225, 140, 50, 0.2)', droughtGlow: 'rgba(255, 160, 60, 0.3)', glowEnd: 'rgba(0, 0, 0, 0)',
         night: 'rgba(12, 20, 56, 0.56)', moonGlow: 'rgba(150, 185, 255, 0.24)', dusk: 'rgba(255, 122, 48, 0.22)',
-        unripe: '#9cc75c', unripeDark: '#6e993d', petal: '#f3eefc', squashFlower: '#ffc93c', shine: 'rgba(255, 255, 255, 0.55)',
+        unripe: '#9cc75c', unripeDark: '#6e993d', petal: '#f3eefc', squashFlower: '#ffc93c', giantLight: '#ff9c42', giantPale: '#ffd49a', giantGolden: '#ffe98f', // the last three are a giant pumpkin's
+        shine: 'rgba(255, 255, 255, 0.55)',
         water: '#8fd3ff', waterDark: '#5fa8d6', waterLight: '#c9ebff', metal: '#c3ccd6', metalDark: '#6e7a88',
         android: '#f1f4f8', androidShade: '#c5cdd8', androidDark: '#8794a4', visor: '#1b2530', eye: '#ff9445', light: '#f0701f', number: '#dc2626',
         straw: '#e9c46a', strawDark: '#c79b3f', band: '#d9542b', wood: '#9b6a3e', woodDark: '#70492a', woodLight: '#b98451',
@@ -164,7 +165,7 @@
     const WILTING = 8; // the steps a crop wilts in while Purge Powder is killing it
     const STAGES = 3; // while it grows, and the ripe one after them
     const BOX = { left: -48, top: -58, width: 96, height: 84 }; // what a crop's picture covers around the tile's middle
-    const GIANT_BOX = { left: -130, top: -110, width: 260, height: 175 }; // and a giant pumpkin's, around the middle of its 3x3
+    const GIANT_BOX = { left: -142, top: -116, width: 284, height: 192 }; // and a giant pumpkin's, around the middle of its 3x3
     const TITAN_BOX = { left: -76, top: -142, width: 152, height: 172 }; // and that of a giant of Giant Growth, around its tile's middle
     const TITAN_SIZE = [1.7, 2.2, 2.7, 3.1]; // how many times as big as the others its one plant is, by stage, so it outgrows them more and more
     const RIG_BOX = { left: -72, top: -112, width: 156, height: 150 }; // and a giant sprinkler's, around the middle of its 2x2
@@ -667,24 +668,86 @@
     /** What's painted for the crop on a tile, and what that covers: a tile's worth of it, or one giant of Giant Growth. */
     const plantsOn = (tile) => (tile.dna?.titan ? [paintTitan, TITAN_BOX, ' titan'] : [paintCrop, BOX, '']);
 
-    /** A giant pumpkin around 0, 0, the middle of its 3x3, on a vine over the nine tiles (see "Giant pumpkins" in farmRules.js). */
+    /** One of the giant pumpkin's big leaves, with five lobes and its veins, from where its stalk ends at x, y. turn: where it points (0 is straight up). */
+    function giantLeaf(p, c, x, y, size, turn, colour) {
+        const far = (aside, long) => [x + Math.sin(turn + aside) * long * size, y - Math.cos(turn + aside) * long * size * 0.72]; // it lies down, so it's flatter than it's wide
+        const lobes = [[-1.75, 13], [1.75, 13], [-0.85, 18], [0.85, 18], [0, 22]];
+        for (const [grow, paint] of [[1.8, c.leafDark], [0, colour]]) {
+            for (const [aside, long] of lobes) p.blob(...far(aside, long), 10.5 * size + grow, 8 * size + grow, paint);
+            p.blob(...far(0, 9), 13 * size + grow, 10 * size + grow, paint);
+        }
+        for (const [aside, long] of lobes) p.line(c.leafDark, 1.3, [x, y], far(aside, long + 3));
+    }
+
+    /** One rib of the giant pumpkin, from where they all meet, in the dip around the stem: up over its shoulder and out, and heavy at the bottom, where it has sunk. */
+    function giantRib(ctx, colour, [topX, top], [x, bottom], wide) {
+        ctx.beginPath();
+        ctx.moveTo(topX, top);
+        const over = topX + (x - topX) * 0.75;
+        ctx.bezierCurveTo(over - wide * 1.2, top - 19, x - wide * 1.5, bottom, x, bottom);
+        ctx.bezierCurveTo(x + wide * 1.5, bottom, over + wide * 1.2, top - 19, topX, top);
+        ctx.fillStyle = colour;
+        ctx.fill();
+    }
+
+    /**
+     * A giant pumpkin around 0, 0, the middle of its 3x3 (see "Giant pumpkins" in farmRules.js). It isn't a big one of
+     * pumpkinFruit(), but like the ones at a show: so heavy that it has sunk and leans to one side, with deep ribs, pale scars
+     * where the skin has stretched, and a stem as thick as a branch. The soil has cracked under it, and a small green one (golden with the rest of it) shows its size.
+     */
     function paintGiant(ctx, golden) {
         const p = pen(ctx);
-        const [fruit, fruitDark] = golden ? [COLOURS.golden, COLOURS.goldenDark] : FRUIT.pumpkin;
-        const c = golden
-            ? { fruit, fruitDark, leaf: COLOURS.goldenLeaf, leafDark: fruitDark, leafLight: COLOURS.sparkle, stem: fruitDark }
-            : { fruit, fruitDark, leaf: COLOURS.leaf, leafDark: COLOURS.leafDark, leafLight: COLOURS.leafLight, stem: COLOURS.stem };
+        const c = plantColours('pumpkin', golden);
+        const [light, pale] = golden ? [COLOURS.giantGolden, COLOURS.sparkle] : [COLOURS.giantLight, COLOURS.giantPale];
+        const bark = [c.stem, c.leafDark, c.leafLight];
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        p.blob(0, 10, 96, 38, COLOURS.shadow);
+        // The soil: cracks out from under it, and what it has pushed up around it
+        for (const points of [[[-30, 44], [-36, 50], [-30, 53], [-34, 56]], [[4, 46], [0, 54], [7, 58], [4, 65]], [[24, 44], [28, 52], [36, 53]], [[-92, 14], [-106, 12], [-112, 15]], [[90, 14], [104, 10], [110, 14]]]) {
+            p.line(COLOURS.wetRow, 2.4, ...points);
+        }
+        p.blob(3, 27, 100, 31, COLOURS.shadow);
+        mounds(p, 11, [[-84, 20], [88, 17], [-62, 33], [66, 32], [-34, 41], [38, 41], [2, 44]]);
+        // Its vine, over the ground to both sides, and the leaves behind it
+        limb(p, 6, [-128, 6], [-104, -20], [-60, -8], bark);
+        limb(p, 6, [126, 2], [106, -24], [60, -10], bark);
+        giantLeaf(p, c, -74, -20, 1.15, -0.75, c.leaf);
+        giantLeaf(p, c, 78, -22, 1.2, 0.8, c.leaf);
+        giantLeaf(p, c, -98, -2, 1, -1.5, c.leafLight);
+        giantLeaf(p, c, 100, -6, 1, 1.45, c.leafLight);
+        // The pumpkin: the ribs from the back to the front, each with a dark edge, which is the groove between it and the next
+        const ribs = [[-12, -50, -60, 25, 29], [16, -46, 63, 28, 29], [-9, -51, -36, 34, 28], [12, -48, 40, 36, 28], [1, -47, 1, 39, 27]]; // [x and y of its top, x and y of its bottom, how wide]
+        for (const [topX, top, x, bottom, wide] of ribs) {
+            giantRib(ctx, c.fruitDark, [topX, top - 2], [x, bottom + 2], wide + 2.5);
+            giantRib(ctx, c.fruit, [topX, top], [x - 0.5, bottom - 1.5], wide);
+            giantRib(ctx, light, [topX + (x - topX) * 0.3 - 2, top + 3], [x - wide * 0.2, bottom - 17], wide * 0.56);
+        }
+        // The scars, the pale side it has lain on, and the shine
+        for (const [from, by, to] of [[[-49, 12], [-44, 4], [-46, -6]], [[-45, 3], [-38, 2], [-35, -5]], [[-52, 5], [-55, 0], [-54, -6]], [[44, 24], [50, 16], [47, 6]], [[49, 14], [57, 13], [59, 5]], [[47, 18], [41, 13], [40, 7]], [[-6, 32], [-3, 25], [-6, 18]], [[-4, 25], [3, 23], [4, 17]]]) {
+            p.bend(pale, 1.7, from, by, to);
+        }
+        p.blob(-45, -37, 9, 5, COLOURS.shine, -0.7);
+        p.blob(-60, -23, 3.6, 2.4, COLOURS.shine, -0.95);
+        // Its stem, with a foot over the ribs, bent over and cut off
+        p.blob(1, -51, 21, 7, c.fruitDark);
+        for (const [x, y] of [[-14, -49], [-6, -44], [7, -44], [16, -48]]) p.bend(c.leafDark, 8, [2, -61], [x * 0.5, -54], [x, y]);
+        for (const [x, y] of [[-13, -50], [-5.5, -45.5], [7, -45.5], [15, -49]]) p.bend(c.stem, 4.6, [2, -63], [x * 0.5, -55], [x, y]);
+        limb(p, 14, [1, -58], [-1, -78], [20, -83], bark);
+        p.bend(c.leafDark, 1.5, [4, -56], [4, -72], [20, -79.5]);
+        p.blob(22, -83, 4.8, 8, c.leafDark, 0.2);
+        p.blob(22.8, -83, 3.1, 5.8, COLOURS.woodLight, 0.2);
+        // In front of it: leaves, a flower, and the small one that never got any bigger
+        limb(p, 4.5, [-112, 12], [-92, 32], [-54, 37], bark);
+        giantLeaf(p, c, -82, 25, 0.8, -1.2, c.leafLight);
+        giantLeaf(p, c, -58, 37, 0.7, 1.9, c.leaf);
+        for (const turn of [-1.3, -0.65, 0, 0.65, 1.3]) p.leaf(-70, 31, 14, 6, turn, COLOURS.squashFlower);
+        p.blob(-70, 28, 3.4, 2.8, COLOURS.goldenDark);
+        limb(p, 4, [112, 8], [106, 30], [62, 36], bark);
+        giantLeaf(p, c, 88, 24, 0.7, 1.3, c.leaf);
         ctx.save();
-        ctx.scale(3, 2.4);
-        vine(p, c, 1);
-        ctx.restore();
-        ctx.save();
-        ctx.translate(0, 16);
-        ctx.scale(3.4, 3.4);
-        pumpkinFruit(p, c, 1, true);
+        ctx.translate(56, 43);
+        p.blob(0, 0, 17, 6, COLOURS.shadow);
+        pumpkinFruit(p, c, 0.8, golden);
         ctx.restore();
     }
 
@@ -3205,8 +3268,8 @@
             copyPicture(ctx, lens, picture, SOIL_BOX, x, y);
         }
 
-        /** The weeds around a crop: jagged dark leaves, one with a dandelion. In drone view only a dark patch on each corner. */
-        function drawWeeds(x, y) {
+        /** The weeds around a crop, that big: jagged dark leaves, one with a dandelion. In drone view only a dark patch on each corner. */
+        function drawWeeds(x, y, size = 1) {
             if (isDrone()) {
                 for (const [dx, dy] of WEEDS) p.blob(x + dx * 0.8, y + dy * 0.8, 7, 4, COLOURS.weed);
                 return;
@@ -3224,7 +3287,8 @@
                     }
                 });
             });
-            copyPicture(ctx, lens, picture, BOX, x, y);
+            if (size === 1) copyPicture(ctx, lens, picture, BOX, x, y);
+            else stretchPicture(picture, BOX, x, y, { wide: size, high: size });
         }
 
         function drawBar(x, y, part, colour) {
@@ -3278,16 +3342,24 @@
                 return;
             }
             if (golden) fillDiamond(x, y, 2.9, COLOURS.golden, still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120));
-            for (const n of square) if (R.hasWeeds(s, n, now)) drawWeeds(...placeOf(n)); // under it, so the front ones show
-            const bob = still ? 0 : Math.abs(Math.sin(now / 480 + corner)) * 3;
+            const weedy = square.filter((n) => R.hasWeeds(s, n, now));
+            const isBehind = (n) => n === corner + STRIDE + 1 || placeOf(n)[1] < y - 1; // or under it
+            for (const n of weedy) if (isBehind(n)) drawWeeds(...placeOf(n));
+            const swell = still ? 1 : 1 + 0.018 * Math.sin(now / 480 + corner); // it's too heavy to hop like the small ones
             const picture = pictureOf(`giant ${golden}`, GIANT_BOX, (brush) => paintGiant(brush, golden));
-            if (isInHouse(corner)) stretchPicture(picture, GIANT_BOX, x, y - bob, { wide: 0.86, high: 0.68 }); // so it's under the roof
-            else copyPicture(ctx, lens, picture, GIANT_BOX, x, y - bob);
+            const [wide, high] = isInHouse(corner) ? [0.86, 0.68] : [1, 1]; // so it's under the roof
+            stretchPicture(picture, GIANT_BOX, x, y, { wide, high: high * swell });
+            for (const n of weedy) { // the rest are in front of it, or it would hide them
+                if (isBehind(n)) continue;
+                const [weedX, weedY] = placeOf(n);
+                if (Math.abs(weedX - x) < 1) drawWeeds(weedX, weedY); // the front tile, which it doesn't reach
+                else drawWeeds(x + (weedX - x) * (weedY > y + 1 ? 1.3 : 1.1), y + (weedY - y) * 1.4, 0.7); // it reaches over these, so they're moved out to its foot
+            }
             if (golden) {
-                drawBar(x, y + 40, goldenPart(s.golden, now), COLOURS.golden);
+                drawBar(x, y + 50, goldenPart(s.golden, now), COLOURS.golden);
             } else {
                 const twinkle = (n) => (still ? 0 : 3 * Math.sin(now / 240 + corner + n * 2));
-                stars.push([x + 62, y - 80, 7 + twinkle(0)], [x - 58, y - 52, 6 + twinkle(1)], [x + 36, y - 14, 5 + twinkle(2)]);
+                stars.push([x + 60, y - 56, 7 + twinkle(0)], [x - 58, y - 52, 6 + twinkle(1)], [x + 36, y - 14, 5 + twinkle(2)]);
             }
         }
 
