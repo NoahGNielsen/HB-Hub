@@ -600,9 +600,8 @@ const HBHUB_FARM_OUTBREAK_BONUS = 500;
 // Progress (see "Progress" in farmRules.js, and the popup of that name). The game is in chapters, one after the other: a
 // chapter's tasks have to be done before the player can start the next one, and each chapter opens more of the tree below.
 // A save has the number of the chapter it's in, from 1, so a new one goes at the end: whoever had done all of them is in it
-// right away. name and text: what the page calls it and says about it, which is where a story can go later (text can be
-// as long as it needs to be). teaser: what the list of chapters says until the player is in it, for a text that would give away
-// how the chapter before it ends (without one, the list shows the text). tasks: each has a text, how many it takes (count) and what's counted (what, see
+// right away. name and text: what the page calls it and says about it, in a line or two. The list of
+// chapters shows the text from the start, so it can't give away how the chapter before it ends. tasks: each has a text, how many it takes (count) and what's counted (what, see
 // hbHubFarmTaskCount()): picked is how many of the crop id have been harvested, by hand or by drones, and bought how many
 // of id from the shop the player has. The rest is of everything: caught (golden crops), drones (bought), jobs (that drones have
 // done), contracts (done), traded (crops the Auto Trader sold), research (gene levels), strains (made), farms (bought), dishes (cooked) and
@@ -686,7 +685,7 @@ const HBHUB_FARM_CHAPTERS = [
         ['text' => 'Bake pumpkin pies', 'what' => 'made', 'id' => 'pie', 'count' => 300,
             'help' => 'The recipe is under Progress, after the soup. It takes as many pumpkins as flour, so keep the Mill going.'],
     ]],
-    ['name' => 'It got out', 'plant' => 'vine', 'text' => 'You made it, you named it, and now it is not where you left it. Something is growing at the edge of the farm.', 'reward' => 500000, 'tasks' => [
+    ['name' => 'It got out', 'plant' => 'vine', 'text' => 'The crop you made in the lab has escaped, and it is growing at the edge of the farm.', 'reward' => 500000, 'tasks' => [
         ['text' => 'Pull out the strange sprout', 'what' => 'sprout', 'count' => 1,
             'help' => 'Cut the vines that grow right out of it first. Then hit the sprout itself, whenever it opens.'],
         ['text' => 'Clear vines', 'what' => 'vines', 'count' => 400,
@@ -696,7 +695,7 @@ const HBHUB_FARM_CHAPTERS = [
         ['text' => 'Bring down the heart', 'what' => 'heart', 'count' => 1,
             'help' => 'It comes when the last root is out. Pull out the roots it calls for, and hit it when it opens. Weedkiller works on it too.'],
     ]],
-    ['name' => 'Under glass', 'plant' => 'strawberry', 'text' => 'Since the night the heart fell, there has been a light on at the farm next door. It comes from a house made of glass, and it is summer in there all night long. So that is what all the writing was for. You can build one too.', 'teaser' => 'It is always summer in a house made of glass. Soon you can build one too.', 'reward' => 1000000, 'tasks' => [
+    ['name' => 'Under glass', 'plant' => 'strawberry', 'text' => 'It is always summer in a house made of glass. Time to build one of your own.', 'reward' => 1000000, 'tasks' => [
         ['text' => 'Build a greenhouse', 'what' => 'greenhouses', 'id' => 'greenhouse', 'count' => 1,
             'help' => 'Unlock the Greenhouse under Progress. It takes four by four tiles, and you choose it under Build. If it ends up in the wrong place, you can move it.'],
         ['text' => 'Harvest strawberries', 'what' => 'picked', 'id' => 'strawberry', 'count' => 1000,

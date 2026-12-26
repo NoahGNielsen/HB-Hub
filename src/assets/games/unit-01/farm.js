@@ -5276,11 +5276,9 @@
             row.append(root, knot, make('span', '', 'farm-chapter-title'), make('span', '', 'farm-tree-state'), make('span', '', 'farm-chapter-story'));
             return row;
         }, (row, key) => {
-            const { name, text, teaser } = CHAPTERS[key - 1];
+            const { name, text } = CHAPTERS[key - 1];
             markChapter(row, Number(key));
-            // One that's still to come has its teaser instead, when its text gives away how the one before it ends
-            const story = key > state.chapter ? teaser ?? text : text;
-            write(row, { 'farm-chapter-title': `Chapter ${key}: ${name}`, 'farm-tree-state': stateOf(Number(key)), 'farm-chapter-story': key < state.chapter && Number(key) === CONFIG.vineChapter && state.vines.plant ? `${story} ${storyText(CONFIG.vineStory.at(-1))}` : story });
+            write(row, { 'farm-chapter-title': `Chapter ${key}: ${name}`, 'farm-tree-state': stateOf(Number(key)), 'farm-chapter-story': text });
         });
 
         if (!tree.clientWidth) return; // the other tab is open
