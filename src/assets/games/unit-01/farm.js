@@ -109,13 +109,15 @@
 
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
     // player's number in the key, so the next one on a school computer gets the tips too. story: whether Niels comes by. seen: the tips that are done
-    // (see "Tips"). stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser
+    // (see "Tips"). stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser. music and
+    // volume (0 to 100): see "The music"
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
-    const settings = { tips: true, bars: true, story: true, seen: [], stickers: null };
+    const settings = { tips: true, bars: true, story: true, music: true, volume: 50, seen: [], stickers: null };
     try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) ?? {};
-        for (const key of ['tips', 'bars', 'story']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
+        for (const key of ['tips', 'bars', 'story', 'music']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
+        if (saved.volume >= 0 && saved.volume <= 100) settings.volume = Number(saved.volume);
         if (Array.isArray(saved.seen)) settings.seen = saved.seen;
         if (Array.isArray(saved.stickers)) settings.stickers = saved.stickers;
     } catch {
@@ -6378,9 +6380,39 @@
                 isWeedy = false;
                 if (talk) endTalk();
             }
+            playMusic();
             if (isPlaying) render();
         });
     }
+
+    const volume = find('volume');
+    volume.value = settings.volume;
+    volume.addEventListener('input', () => {
+        settings.volume = Number(volume.value);
+        playMusic();
+    });
+    volume.addEventListener('change', saveSettings); // when it's let go of
+
+    // ----- The music (farmMusic.js, and the songs in assets/php/games/farm/music.php): what kind of song fits the farm now. When a song may be
+    // stopped for another one, and how long it's quiet between them, is up to farmMusic.js
+
+    const music = hbHubFarmMusic(JSON.parse(root.dataset.music));
+    const ENDING = 'keys'; // the talk where he gives the farm away, in STORY
+
+    /** What the music should be like: a mood in HBHUB_FARM_MUSIC. */
+    function musicMood() {
+        if (talk?.id === ENDING && talk.n >= 0) return 'ending';
+        if (state.vines.on.length) return R.vineHeads(state).some((r) => vineOn(r).kind === 'heart') ? 'heart' : 'vines';
+        return R.isDay(clock()) ? 'day' : 'night';
+    }
+
+    /** Tells it what to play, and how loud. Without a game to play, as before it's there or when it's played somewhere else, that's nothing. */
+    function playMusic() {
+        volume.disabled = !settings.music;
+        if (isPlaying) music.update(musicMood(), settings.music, settings.volume);
+        else music.update(null, false, settings.volume);
+    }
+    playMusic();
 
     // Playing somewhere else: there's no way back to the game here but the button, which loads the page again
     const otherTab = find('other-tab');
@@ -6544,6 +6576,7 @@
         isPlaying = false;
         pending = [];
         inflight = [];
+        playMusic();
         setStatus('Stopped: playing somewhere else.', true);
         otherTab.showModal();
     }
@@ -6631,6 +6664,7 @@
         if (time - rendered > RENDER_MS) {
             rendered = time;
             render();
+            playMusic();
         }
         requestAnimationFrame(frame);
     }

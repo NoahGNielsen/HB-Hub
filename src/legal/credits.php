@@ -1,11 +1,12 @@
 <?php
-// Credits: the third-party icons, code, link lists, dictionaries and fonts HB Hub uses, and who made them. Built like the frontpage (index.php) - its
+// Credits: the third-party icons, code, link lists, dictionaries, fonts and music HB Hub uses, and who made them. Built like the frontpage (index.php) - its
 // top bar (homeNav.php), a dark hero, a grid of cards and a dark last call - with homepage.css plus legal.css.
 // Open to everyone, like the frontpage, and so in Danish like every public page. The Flaticon attributions ('text',
 // 'title') stay word for word as Flaticon gives them.
 $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/music.php'; // HBHUB_FARM_MUSIC
 
 $creditsUser = $hbHubUser ?? null;
 
@@ -449,6 +450,35 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                 <div class="credits-library-text">
                     <h3>Digital Dismay</h3>
                     <p>Af NALGames. Den røde minetæller og det ur, der står over Minesweepers bræt.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Music: the songs in Growth out of hand, straight from the game's own list (HBHUB_FARM_MUSIC), so a new one is here too -->
+        <section class="credits-section" id="music" aria-labelledby="credits-music-title">
+            <p class="home-kicker credits-kicker">Musik</p>
+            <h2 id="credits-music-title">Sangene på gården.</h2>
+            <p class="credits-section-lead">Musikken i spillet Growth out of hand. Alle sangene er fundet på OpenGameArt og ligger på HB Hubs egen server.</p>
+            <div class="credits-library">
+                <!-- A record with a green label, turning on hover -->
+                <div class="credits-record" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="94" height="94">
+                        <circle class="credits-record-disc" cx="32" cy="32" r="30"/>
+                        <circle class="credits-record-groove" cx="32" cy="32" r="24"/>
+                        <circle class="credits-record-groove" cx="32" cy="32" r="18"/>
+                        <circle class="credits-record-label" cx="32" cy="32" r="11"/>
+                        <path class="credits-record-note" d="M30 36V26L37 24V34 M28.5 36.5H29.500 M35.5 34.5H36.500"/>
+                    </svg>
+                </div>
+                <div class="credits-library-text">
+                    <h3>Growth out of hand</h3>
+                    <p>Tak til dem, der har lavet sangene og givet dem fri. Vi har lavet filerne om til MP3, gjort dem lige høje og klippet stilheden i enderne af.</p>
+                    <ul class="credits-songs">
+                        <?php foreach (HBHUB_FARM_MUSIC as $creditsSong): ?>
+                            <li><a href="https://opengameart.org/content/<?= htmlspecialchars($creditsSong['page']) ?>?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($creditsSong['name']) ?></a> af <?= htmlspecialchars($creditsSong['by']) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <p class="credits-license">CC0 1.0 (public domain)</p>
                 </div>
             </div>
         </section>

@@ -17,12 +17,15 @@
 // the weather, the goal, Niels' talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
 // Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 //
+// The music is farmMusic.js, and data-music has its songs (hbHubFarmMusicFiles() in assets/php/games/farm/music.php).
+//
 // The Chat popup is a chat with everyone who plays, and farmChat.js does all of it but opening and closing it. Its JSON is
 // chat.php, next to this file.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/chat.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/music.php';
 hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 ?>
 <!DOCTYPE html>
@@ -41,7 +44,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games farm" data-farm data-tab="<?= bin2hex(random_bytes(16)) ?>" data-user="<?= (int) $hbHubUser['userId'] ?>"
-          data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>" data-rules="<?= hbHubFarmRulesId() ?>">
+          data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>" data-rules="<?= hbHubFarmRulesId() ?>" data-music="<?= htmlspecialchars(json_encode(hbHubFarmMusicFiles())) ?>">
         <h1 class="games-visually-hidden">Growth out of hand</h1>
         <!-- On a phone this is all there is: farm.css hides the rest, and farm.js doesn't start the game -->
         <p class="farm-phone">Please use a computer.</p>
@@ -1153,6 +1156,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <a href="/settings#block">Gambling and Games</a> in your settings.
                 </p>
             </div>
+                <label class="farm-setting"><input type="checkbox" data-farm-setting="music"> Play music</label>
+                <label class="farm-setting">Music volume <input type="range" min="0" max="100" step="5" data-farm-volume></label>
         </dialog>
 
         <dialog class="games-dialog" data-farm-other-tab aria-labelledby="farm-other-tab-title">
@@ -1182,4 +1187,5 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <script src="/assets/js/pictureQueue.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/pictureQueue.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmChat.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmChat.js') ?>" defer></script>
 </body>
+    <script src="/assets/games/unit-01/farmMusic.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmMusic.js') ?>" defer></script>
 </html>
