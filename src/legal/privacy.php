@@ -281,13 +281,15 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 antallet af nylige gemninger (for at forhindre overbelastning) og et tilfældigt id for fanen. Mens du
                                 spiller, sendes dine handlinger og deres tidspunkter hvert 30. sekund, og når siden skjules eller lukkes,
                                 så serveren kan kontrollere dem; kun resultatet gemmes. Der er ingen rangliste, og andre brugere ser ikke
-                                dit spil. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk) har du et spil for sig,
+                                dit spil, bortset fra din androids hat og maling, når du skriver i spillets chat. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk) har du et spil for sig,
                                 som de deler, og som aldrig ændrer dit rigtige spil. Begge slettes sammen med din konto.
                             </li>
                             <li>
                                 Chatten i Growth out of hand er fælles for alle, der spiller, også på vores testsider: dine beskeder, og
                                 hvornår du skrev dem. Alle med adgang til spillet kan læse dem og se dit navn, undtagen personer, der har
-                                blokeret dig. Skriver du, mens din konto er spøgelsesudelukket, gemmes det med beskeden, og kun du ser den i chatten. En
+                                blokeret dig. Ved dine beskeder vises også din android, som den ser ud nu i dit spil: dens hat og maling. Det gemmes
+                                ikke med beskeden, men hentes fra dit gemte spil, når chatten vises. Skriver du, mens din konto er
+                                spøgelsesudelukket, gemmes det med beskeden, og kun du ser den i chatten. En
                                 besked slettes efter 30 dage, eller når du eller en side-admin sletter den, og så er den væk med det
                                 samme, også for side-admins. Sletter en side-admin din besked, noteres det i adminloggen uden beskedens tekst.
                                 Skriver nogen @ i chatten, foreslås navnene på alle, der har et spil i Growth out of hand, så andre spillere
@@ -454,7 +456,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Din klasses gruppechat</strong> (alle, der startede på HTX samme år på samme studieretning) kan se, at du er medlem, og de beskeder, du sender dér. Du tilføjes automatisk ved oprettelse og klasseskift og fjernes fra din tidligere klasses chat. Chatten har ingen gruppeadmins, så kun side-admins kan fjerne medlemmer eller slette beskeder.</li>
                             <li><strong>Deltagere i en chat</strong> kan se chattens beskeder og reaktioner og åbne dens vedhæftede filer, bortset fra indhold fra spøgelsesudelukkede konti. Gruppeejere og -admins kan slette beskeder og fjerne medlemmer. Fjerner de en side-admin, kan side-adminen fortryde det via sin notifikation, hvorefter beskeden om det i chatten slettes.</li>
                             <li><strong>Medspillere</strong> kan se dine træk og spillets chat.</li>
-                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, med dit navn og profilbillede, i op til 30 dage, og se dit navn på listen over spillere, der kan nævnes med @.</li>
+                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, med dit navn og din androids hat og maling, i op til 30 dage, og se dit navn på listen over spillere, der kan nævnes med @.</li>
                             <li>
                                 <strong>Side-admins</strong> kan i adminpanelet se alle oplysninger om en konto, herunder beskeder i
                                 alle chats (også slettede beskeder i 3 dage), IP-adresser, logins, bandlyste billeder, feedback, nedbrudsrapporter,

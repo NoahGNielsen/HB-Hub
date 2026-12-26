@@ -1,22 +1,27 @@
-// Growth out of hand's chat: the Chat popup (data-farm-popup="chat" in games/growth-out-of-hand/index.php, its look is in
-// farmChat.css), and the number of unread messages on its button. One chat for everyone who plays. farm.js opens and closes the
-// popup like all the others, and this does the rest, apart from the game: it doesn't need the farm to be loaded.
+// Growth out of hand's chat: the panel beside the farm (data-farm-chat in games/growth-out-of-hand/index.php, its look is in
+// farmChat.css), and the number of unread messages on its button. One chat for everyone who plays. It's not a popup, so the game goes
+// on with it open: .is-chatting on the page makes room for it, and the keys are the chat's while something in it has the focus and
+// the farm's otherwise. It's apart from the game and doesn't need the farm to be loaded, but the androids are drawn by farmScene.js.
 //
-// Its JSON is games/growth-out-of-hand/chat.php, asked every 3 seconds while the popup is open and the page is in view. While
-// it's closed, only the number is asked for, along with the nav bar's request every 15 seconds (nav:poll and nav:update,
+// Its JSON is games/growth-out-of-hand/chat.php, asked every 3 seconds while the chat is open and the page is in view, or every 10
+// when it's been quiet for a while, as it can be open for hours. While it's closed, only the number is asked for, along with the nav bar's request every 15 seconds (nav:poll and nav:update,
 // navUpdates.js): farmChat= is the newest message seen, and the answer's farmChat is how many there are after it. When one of
 // those @mentions the player (farmChatPinged), the button has an @ instead of the number.
 // Which message that is, is kept in this browser (localStorage, SEEN_KEY + the player's number).
 (() => {
     const root = document.querySelector('[data-farm]');
-    const popup = root?.querySelector('[data-farm-popup="chat"]');
-    if (!popup) return;
+    const panel = root?.querySelector('[data-farm-chat]');
+    if (!panel) return;
 
     const CHAT_URL = '/games/growth-out-of-hand/chat';
     const POLL_MS = 3000;
+    const QUIET_POLL_MS = 10000; // when nothing new has come for QUIET_MS, and they aren't in the message box
+    const QUIET_MS = 2 * 60 * 1000;
     const UNREAD_MAX = 50; // more than this is shown as 50+ (HBHUB_FARM_CHAT_SHOWN in assets/php/games/farm/chat.php)
     const TOGETHER_MS = 5 * 60 * 1000; // messages from the same person are kept together when there's less than this between them
+    const ANDROID_PX = 52; // --android in farmChat.css
     const SEEN_KEY = 'hbHubFarmChatSeen:' + root.dataset.user;
+    const { androidSkins: PAINTS, androidHats: HATS } = JSON.parse(root.dataset.config);
     const find = (name) => root.querySelector(`[data-farm-chat-${name}]`);
     const list = find('list');
     const empty = find('empty');
@@ -24,6 +29,8 @@
     const form = find('form');
     const text = find('text');
     const unread = find('unread');
+    const opener = find('open');
+    const isOpen = () => !panel.hidden;
 
     let shown = { messages: [], mentions: [] }; // the chat as the server sent it
     let version = ''; // the chat as it's shown, so the server only sends it when it's another one
@@ -65,11 +72,11 @@
     }
 
     document.addEventListener('nav:poll', (event) => {
-        if (!popup.open) event.detail.params.set('farmChat', seen());
+        if (!isOpen()) event.detail.params.set('farmChat', seen());
     });
     document.addEventListener('nav:update', (event) => {
-        // Not one that was asked for before the popup was opened
-        if (!popup.open && Number.isInteger(event.detail.farmChat)) showUnread(event.detail.farmChat, event.detail.farmChatPinged === true);
+        // Not one that was asked for before the chat was opened
+        if (!isOpen() && Number.isInteger(event.detail.farmChat)) showUnread(event.detail.farmChat, event.detail.farmChatPinged === true);
     });
 
     // ----- Asking the server
@@ -105,11 +112,14 @@
         if (atBottom) list.scrollTop = list.scrollHeight;
     }
 
+    let polled = 0; // when it was last asked for, and when something new last came
+    let stirred = 0;
     let hasTrouble = false; // the message is about the loading, so it goes when that works again
 
     async function poll() {
-        if (!popup.open || document.hidden || isAsking || isSending) return;
+        if (!isOpen() || document.hidden || isAsking || isSending) return;
         isAsking = true;
+        polled = performance.now();
         const params = new URLSearchParams({ v: version });
         const ride = { params: null };
         document.dispatchEvent(new CustomEvent('nav:ride', { detail: ride }));
@@ -167,6 +177,7 @@
         const last = Number(list.lastElementChild?.dataset.message ?? 0);
         const added = chat.messages.filter((entry) => entry.id > last);
         list.append(...added.map(chatItem));
+        dress();
         arrange();
         if (added.length > 0 && (atBottom || last === 0 || added.at(-1).isYou)) {
             list.scrollTop = list.scrollHeight;
@@ -174,7 +185,8 @@
             if (document.fonts.status === 'loading') document.fonts.ready.then(() => { list.scrollTop = list.scrollHeight; });
         }
 
-        if (popup.open && !document.hidden) setSeen(chat.messages.at(-1)?.id ?? 0);
+        if (added.length > 0) stirred = performance.now();
+        if (isOpen() && !document.hidden) setSeen(chat.messages.at(-1)?.id ?? 0);
     }
 
     /**
@@ -203,6 +215,20 @@
                 && new Date(entry.time) - new Date(above.time) < TOGETHER_MS);
             above = entry;
             dayAbove = day;
+        }
+    }
+
+    /** Draws everyone's android as it looks now, so a new hat is on their old messages too. Only the ones that have changed. */
+    function dress() {
+        for (const [n, { look }] of shown.messages.entries()) {
+            const item = list.children[n];
+            const looks = `${look.skin}/${look.hat}`;
+            if (item.dataset.looks === looks) continue;
+            item.dataset.looks = looks;
+            const skin = PAINTS[look.skin];
+            const hat = HATS[look.hat] ? look.hat : null; // one that this page doesn't know yet is the straw hat
+            item.style.setProperty('--paint', skin?.body ?? '#fff');
+            hbHubFarmScene.androidPicture(item.querySelector('.farm-chat-android'), { skin, hat, hatLook: HATS[hat], light: false, isHead: true });
         }
     }
 
@@ -239,8 +265,12 @@
         note.className = 'farm-chat-note';
         note.append(name, words, time);
 
-        if (!entry.isYou) item.append(chatPicture(entry));
-        item.append(note);
+        const android = document.createElement('canvas'); // drawn by dress()
+        android.className = 'farm-chat-android';
+        android.width = android.height = 2 * ANDROID_PX;
+        android.setAttribute('aria-hidden', 'true');
+
+        item.append(android, note);
         if (entry.canDelete) {
             const button = document.createElement('button');
             button.type = 'button';
@@ -251,22 +281,6 @@
             item.append(button);
         }
         return item;
-    }
-
-    /** The profile picture of whoever wrote it, or their first letter. The picture waits its turn (pictureQueue.js). */
-    function chatPicture(entry) {
-        const picture = document.createElement('span');
-        picture.className = 'casino-avatar';
-        picture.setAttribute('aria-hidden', 'true');
-        if (entry.avatar === null) {
-            picture.textContent = [...entry.name][0].toUpperCase();
-        } else {
-            const img = document.createElement('img');
-            img.alt = '';
-            img.dataset.queuedPicture = entry.avatar;
-            picture.append(img);
-        }
-        return picture;
     }
 
     async function remove(entry) {
@@ -282,19 +296,44 @@
         if (await post({ action: 'say', text: words }, 'Couldn\'t send it. Please try again.') && text.value.trim() === words) text.value = '';
     });
 
-    // After farm.js's own listener on the button, which opened the popup
-    root.querySelector('[data-farm-open="chat"]').addEventListener('click', () => {
-        if (!popup.open) return;
+    // ----- Opening and closing it
+
+    function open() {
+        panel.hidden = false;
+        root.classList.add('is-chatting');
+        opener.setAttribute('aria-expanded', 'true');
         showUnread(0);
         arrange();
         list.scrollTop = list.scrollHeight;
-        text.focus();
+        stirred = performance.now();
+        text.focus({ preventScroll: true }); // or the page scrolls to the panel while it's still coming in
         poll();
+    }
+
+    function close() {
+        panel.hidden = true;
+        root.classList.remove('is-chatting');
+        opener.setAttribute('aria-expanded', 'false');
+        opener.focus({ preventScroll: true }); // the farm's keys work from there
+    }
+
+    opener.addEventListener('click', () => (isOpen() ? close() : open()));
+    find('close').addEventListener('click', close);
+
+    // The farm's keys are on the document, and don't hear the ones pressed in here. Escape goes back to the farm with the chat still
+    // open, but only closes the list of names when that's there (mentions.js, which takes it first)
+    panel.addEventListener('keydown', (event) => {
+        event.stopPropagation();
+        if (event.key === 'Escape' && !event.defaultPrevented) root.querySelector('[data-farm-keys]').focus({ preventScroll: true });
     });
 
-    setInterval(poll, POLL_MS);
+    setInterval(() => {
+        const now = performance.now();
+        const isQuiet = now - stirred > QUIET_MS && document.activeElement !== text;
+        if (!isQuiet || now - polled >= QUIET_POLL_MS) poll();
+    }, POLL_MS);
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden || !popup.open) return;
+        if (document.hidden || !isOpen()) return;
         arrange();
         setSeen(Number(list.lastElementChild?.dataset.message ?? 0)); // what came just as the page was hidden
         poll();

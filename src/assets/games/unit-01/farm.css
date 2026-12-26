@@ -1338,7 +1338,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts and the Chat (farmChat.css) have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power and Contracts have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -3131,7 +3131,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn, the Market, Power, Contracts and the Chat have it */
+/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn, the Market, Power and Contracts have it */
 .farm-window-foot {
   padding: 12px 24px;
   display: grid;

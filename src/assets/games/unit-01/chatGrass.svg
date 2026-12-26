@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320">
-  <!-- What the chat in Growth out of hand is on (farmChat.css): the farm's own grass, repeated both ways. The tiles are laid as on the
-       farm, every other one a bit darker, with the same colours (COLOURS in farmScene.js) and tufts -->
-  <path fill="#4f8e46" d="M0 0h640v320H0z"/>
-  <path fill="#57984c" d="M80 0l80 40-80 40-80-40zM240 0l80 40-80 40-80-40zM400 0l80 40-80 40-80-40zM560 0l80 40-80 40-80-40zM80 80l80 40-80 40-80-40zM240 80l80 40-80 40-80-40zM400 80l80 40-80 40-80-40zM560 80l80 40-80 40-80-40zM80 160l80 40-80 40-80-40zM240 160l80 40-80 40-80-40zM400 160l80 40-80 40-80-40zM560 160l80 40-80 40-80-40zM80 240l80 40-80 40-80-40zM240 240l80 40-80 40-80-40zM400 240l80 40-80 40-80-40zM560 240l80 40-80 40-80-40z"/>
-  <path fill="none" stroke="#79b863" stroke-width="1.600" stroke-linecap="round" d="M72 52v-7M70 52l-3-5M74 52l3-5M214 22v-7M212 22l-3-5M216 22l3-5M300 96v-7M298 96l-3-5M302 96l3-5M420 60v-7M418 60l-3-5M422 60l3-5M566 30v-7M564 30l-3-5M568 30l3-5M38 150v-7M36 150l-3-5M40 150l3-5M180 190v-7M178 190l-3-5M182 190l3-5M352 212v-7M350 212l-3-5M354 212l3-5M486 158v-7M484 158l-3-5M488 158l3-5M610 226v-7M608 226l-3-5M612 226l3-5M110 286v-7M108 286l-3-5M112 286l3-5M262 262v-7M260 262l-3-5M264 262l3-5M440 298v-7M438 298l-3-5M442 298l3-5M560 120v-7M558 120l-3-5M562 120l3-5"/>
-</svg>

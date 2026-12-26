@@ -1,59 +1,97 @@
-/* Growth out of hand's chat, in its popup (farmChat.js fills it in): a plain group chat that looks the way talking already does in the
-   game. A message is a note on the same paper as Niels's box (.farm-talk in farm.css), and the picture of whoever wrote it has his wooden
-   frame. They're on the farm's own grass, between the boards from Progress. The others are on the left, and the player is on the right
-   in orange. Loaded after farm.css and mentions.css, which has the @Name and the list of names */
-.farm-chat-window {
-  --farm-wood: #d3a871; /* these three are Niels's box's */
-  --farm-ink: #2e1b0e;
-  --farm-paper: #f8ecd2;
-  --farm-board-out: 14px; /* how far the board at the top sticks out on each side */
-  width: min(720px, calc(100vw - 48px)); /* narrower than the other windows, so the two sides of a conversation stay together */
-  min-height: var(--farm-window-most); /* so the message box stays where it is, however many messages there are */
+/* Growth out of hand's chat (farmChat.js fills it in): a panel down the right side of the farm, that stays open while they play. It
+   looks like the other panels on the farm (farm.css), and everyone's picture is their own android, with the hat and the paint job
+   it has on. The others are on the left, and the player is on the right in orange. Loaded after farm.css and mentions.css, which
+   has the @Name and the list of names */
+.casino.farm {
+  --farm-chat-width: 360px;
 }
 
-.farm-chat-window .farm-window-body {
-  background: #57984c url("/assets/games/unit-01/chatGrass.svg") 50% 0 / 640px 320px;
+.farm-chat-panel {
+  --farm-dim: color-mix(in srgb, var(--text) 70%, transparent); /* the quiet text */
+  --farm-line: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  width: min(var(--farm-chat-width), 100%);
+  box-sizing: border-box;
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  border-left: var(--farm-line);
+  background: var(--secondary);
+  animation: farm-chat-in 0.2s ease-out;
 }
 
-/* The boards: dark text */
-.farm-chat-window :is(.farm-window-head, .farm-window-foot) {
-  --text: var(--farm-ink);
-  color: var(--text);
+@keyframes farm-chat-in {
+  from { transform: translateX(100%); }
 }
 
-/* The one at the top is nailed on in front of the rest, as the chapter's sign */
-.farm-chat-window .farm-window-head {
-  margin: 0 calc(-1 * var(--farm-board-out));
-  padding: 12px 24px 16px 38px;
-  position: relative;
-  z-index: 1;
-  border-radius: 8px;
-  background:
-    radial-gradient(circle, rgba(46, 27, 14, 0.5) 3px, transparent 3.5px) 4px 50% / 28px 28px no-repeat,
-    radial-gradient(circle, rgba(46, 27, 14, 0.5) 3px, transparent 3.5px) calc(100% - 4px) 50% / 28px 28px no-repeat,
-    linear-gradient(transparent calc(100% - 6px), rgba(46, 27, 14, 0.25) 0),
-    var(--farm-wood);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+/* The farm's own buttons make room for it, and the camera goes along (sizePicture() in farm.js), so nothing is behind it. On a
+   smaller screen there's no room for that, and it's on top of what's in that side */
+@media (min-width: 1221px) {
+  .farm-hud {
+    transition: right 0.2s ease-out;
+  }
+
+  .is-chatting .farm-hud {
+    right: var(--farm-chat-width);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-chat-panel {
+    animation: none;
+  }
+
+  .farm-hud {
+    transition: none;
+  }
+}
+
+.farm-tile[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.farm-chat-head {
+  padding: 10px 8px 10px 16px;
+  display: flex;
+  flex: none;
+  align-items: start;
+  gap: 8px;
+  border-bottom: var(--farm-line);
 }
 
 .farm-chat-heading {
   min-width: 0;
-  margin-right: auto;
+  padding-top: 4px;
+  flex: 1;
+}
+
+.farm-chat-heading h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
 
 .farm-chat-about {
-  font-size: 0.85rem;
-  font-weight: 500;
+  margin: 0;
+  color: var(--farm-dim);
+  font-size: 0.8rem;
   line-height: 1.35;
 }
 
 /* The messages */
 .farm-chat {
+  min-height: 0;
   margin: 0;
+  padding: 12px 14px 16px;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  border-top: none;
-  scrollbar-color: var(--farm-paper) transparent;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
   list-style: none;
 }
 
@@ -66,178 +104,149 @@
   margin-top: auto;
 }
 
-/* A message: the picture, the note, and Delete beside it. The day is over the first one of each day */
+/* A message: the android, and what they wrote. The day is over the first one of each day */
 .farm-chat-item {
-  padding-top: 18px;
+  --android: 52px;
+  padding-top: 12px;
   display: grid;
   flex: none;
-  grid-template-columns: 44px fit-content(76%) auto minmax(0, 1fr);
-  column-gap: 12px;
-  align-items: center;
+  grid-template-columns: var(--android) minmax(0, 1fr);
+  column-gap: 6px;
+  align-items: start;
+  justify-items: start;
 }
 
-.farm-chat-item.is-own { /* the same from the other side, without a picture */
-  grid-template-columns: minmax(0, 1fr) auto fit-content(76%);
+.farm-chat-item.is-own { /* the same from the other side */
+  grid-template-columns: minmax(0, 1fr) var(--android);
+  justify-items: end;
 }
 
 .farm-chat-item.is-more {
-  padding-top: 8px;
+  padding-top: 4px;
 }
 
-/* A small board with a nail in each end, as the tabs under Progress */
-.farm-chat .farm-chat-day { /* over .farm-window-scroll's own paragraphs */
-  margin: 4px 0 18px;
-  padding: 4px 24px 6px;
+.farm-chat-day {
+  margin: 4px 0 12px;
   grid-area: 1 / 1 / 2 / -1;
   justify-self: center;
-  border-radius: 6px;
-  background:
-    radial-gradient(circle, rgba(46, 27, 14, 0.5) 2px, transparent 2.5px) 0 50% / 20px 20px no-repeat,
-    radial-gradient(circle, rgba(46, 27, 14, 0.5) 2px, transparent 2.5px) 100% 50% / 20px 20px no-repeat,
-    linear-gradient(transparent calc(100% - 3px), rgba(46, 27, 14, 0.25) 0),
-    var(--farm-wood);
-  color: var(--farm-ink);
-  font-size: 0.85rem;
+  color: var(--farm-dim);
+  font-size: 0.8rem;
   font-weight: 700;
-  line-height: 1.3;
 }
 
-.farm-chat .casino-avatar {
-  width: 44px;
-  height: 44px;
-  box-sizing: border-box;
+.farm-chat-android {
+  width: var(--android);
+  height: var(--android);
+  margin-bottom: -14px; /* so the next one is close to a message of one line too */
   grid-area: 2 / 1;
-  align-self: start;
-  border: 4px solid var(--farm-wood);
-  border-radius: 8px;
-  background: var(--farm-paper);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
-  color: var(--farm-ink);
-  font-size: 1.05rem;
-  font-weight: 800;
 }
 
-.farm-chat .casino-avatar img {
-  border-radius: 3px;
+.is-own .farm-chat-android {
+  grid-column: 2;
+}
+
+.farm-chat-item.is-more .farm-chat-android {
+  display: none;
 }
 
 /* The time is at the end of the last line when there's room, or under it */
 .farm-chat-note {
-  --paper: var(--farm-paper);
-  min-width: 0;
-  padding: 7px 14px 9px;
+  max-width: 100%;
+  padding: 6px 12px 8px;
+  box-sizing: border-box;
   position: relative;
   grid-area: 2 / 2;
   display: flow-root;
-  border-radius: 12px;
-  background: var(--paper);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
-  color: var(--farm-ink);
+  border-radius: 14px;
+  background: var(--background);
 }
 
 .is-own .farm-chat-note {
-  --paper: var(--accent);
-  grid-column: 3;
+  grid-column: 1;
+  background: var(--accent);
+  color: #fff;
 }
 
-/* It points at whoever wrote it */
-.farm-chat-item:not(.is-more) .farm-chat-note::before {
-  content: "";
-  width: 9px;
-  height: 14px;
-  position: absolute;
-  top: 14px;
-  right: calc(100% - 1px);
-  background: var(--paper);
-  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+.farm-chat-item:not(.is-more) .farm-chat-note {
+  border-top-left-radius: 4px;
 }
 
-.farm-chat-item.is-own:not(.is-more) .farm-chat-note::before {
-  right: auto;
-  left: calc(100% - 1px);
-  transform: scaleX(-1);
+.farm-chat-item.is-own:not(.is-more) .farm-chat-note {
+  border-radius: 14px 4px 14px 14px;
 }
 
+/* In the colour of their android (--paint, from farmChat.js), lighter so a dark one can be read too */
 .farm-chat-name {
   display: block;
-  font-size: 0.9rem;
+  color: color-mix(in srgb, var(--paint, #fff) 50%, #fff);
+  font-size: 0.85rem;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.farm-chat .farm-chat-text {
+.farm-chat-text {
   display: inline;
-  font-weight: 500;
+  margin: 0;
+  font-size: 0.95rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .farm-chat-time {
-  margin: 5px 0 0 12px;
+  margin: 5px 0 0 10px;
   float: right;
-  font-size: 0.75rem;
-  font-weight: 600;
+  color: var(--farm-dim);
+  font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+.is-own .farm-chat-time {
+  color: inherit;
+}
+
 /* Someone else's message that @mentions the player */
 .is-mention .farm-chat-note {
-  --paper: #ffdcae;
-  box-shadow: 0 0 0 3px var(--accent), 0 6px 0 rgba(0, 0, 0, 0.25);
+  background: color-mix(in srgb, var(--accent) 18%, var(--background));
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.farm-chat-item.is-mention:not(.is-more) .farm-chat-note::before {
-  background: var(--accent);
-}
-
-/* On the paper, where the site's orange text is too light */
-.farm-chat .chat-mention {
-  background: rgba(46, 27, 14, 0.14);
+/* On the player's own messages, which are orange already */
+.is-own .chat-mention {
+  background: color-mix(in srgb, #fff 22%, transparent);
   color: inherit;
-  font-weight: 700;
-}
-
-.farm-chat .chat-mention.is-you {
-  background: var(--accent);
-}
-
-.farm-chat .is-own .chat-mention {
-  background: rgba(255, 255, 255, 0.28);
 }
 
 /* The player's own and the next one from the same person: only what they wrote. Who is still there for screen readers */
-.farm-chat-item.is-more .casino-avatar {
-  display: none;
-}
-
 .farm-chat-item:is(.is-more, .is-own) .farm-chat-name {
   width: 1px;
   height: 1px;
-  margin: 0;
   position: absolute;
   overflow: hidden;
   clip-path: inset(50%);
 }
 
-/* Delete comes up when the mouse is on the message, or it's tabbed to */
+/* Delete comes up on the corner of the message when the mouse is on it, or it's tabbed to */
 .farm-chat-delete {
-  padding: 4px 10px;
-  grid-area: 2 / 3;
-  border: none;
+  margin: -16px -4px 0 0;
+  padding: 3px 8px;
+  z-index: 1;
+  grid-area: 2 / 2;
+  justify-self: end;
+  border: var(--farm-line);
   border-radius: 8px;
-  background: var(--farm-ink);
-  color: var(--farm-paper);
+  background: var(--secondary);
+  color: var(--text);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
   opacity: 0;
   cursor: var(--farm-point);
 }
 
 .is-own .farm-chat-delete {
-  grid-column: 2;
+  grid-column: 1;
 }
 
 .farm-chat-item:hover .farm-chat-delete,
@@ -246,7 +255,7 @@
 }
 
 .farm-chat-delete:hover {
-  background: #52341f;
+  background: var(--farm-panel-hover);
 }
 
 @media (hover: none) {
@@ -257,38 +266,30 @@
 
 .farm-chat-empty {
   margin: auto;
-  padding: 12px 20px;
-  border-radius: 12px;
-  background: var(--farm-paper);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
-  color: var(--farm-ink);
-  font-weight: 600;
+  padding: 16px;
+  color: var(--farm-dim);
+  text-align: center;
 }
 
-/* On the grass and the boards the orange ring is hard to see */
-.farm-window.farm-chat-window :is(button, .farm-chat):focus-visible {
-  outline: 2px solid var(--farm-ink);
+.farm-chat-panel :is(button, .farm-chat):focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.farm-window.farm-chat-window :is(.farm-chat, .farm-chat-delete):focus-visible {
-  outline-color: var(--farm-paper);
+.farm-chat-panel .farm-chat:focus-visible {
+  outline-offset: -2px;
 }
 
-.farm-window.farm-chat-window .farm-chat:focus-visible {
-  outline-offset: -4px;
-}
-
-/* The message box, on a board across the bottom as under Progress */
-.farm-chat-window .farm-window-foot {
-  padding-block: 14px 18px;
-  gap: 10px;
-  border-top: 4px solid #ebc995;
-  background: var(--farm-wood);
+/* The message box, over its buttons */
+.farm-chat-foot {
+  padding: 12px 14px 14px;
+  flex: none;
+  border-top: var(--farm-line);
 }
 
 .farm-chat-message {
-  color: #7a1408;
+  margin: 0 0 8px;
+  color: #ff9d8f;
   font-size: 0.9rem;
 }
 
@@ -297,39 +298,27 @@
 }
 
 .farm-chat-form {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
 .farm-chat-form .casino-input {
-  min-width: 0;
-  min-height: 46px;
-  padding-inline: 16px;
-  flex: 1;
-  border-color: transparent;
+  min-height: 44px;
+  grid-column: 1 / -1;
   border-radius: 12px;
-  background: var(--farm-paper);
-  color: var(--farm-ink);
   font-weight: 500;
 }
 
-.farm-chat-form .casino-input:focus {
-  border-color: var(--farm-ink);
-  outline: none;
-}
-
 .farm-chat-form .casino-input::placeholder {
-  color: color-mix(in srgb, var(--farm-ink) 75%, transparent);
+  color: var(--farm-dim);
   opacity: 1;
 }
 
 .farm-chat-form .casino-btn {
-  min-height: 46px;
+  width: 100%;
+  min-height: 40px;
   border-radius: 12px;
-}
-
-.farm-chat-form .casino-btn-primary {
-  box-shadow: 0 4px #a8450c; /* as the buttons on Progress's boards */
 }
 
 /* Trade, which isn't there yet. It can still be tabbed to, so it says so to everyone */
@@ -340,8 +329,8 @@
 
 .farm-chat-form .farm-trade .casino-btn,
 .farm-chat-form .farm-trade .casino-btn:hover {
-  background: rgba(46, 27, 14, 0.14);
-  color: color-mix(in srgb, var(--farm-ink) 80%, transparent);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--farm-dim);
   filter: none;
   cursor: not-allowed;
 }
@@ -353,8 +342,8 @@
   bottom: calc(100% + 8px);
   z-index: 1;
   border-radius: 8px;
-  background: var(--farm-ink);
-  color: var(--farm-paper);
+  background: var(--text);
+  color: var(--background);
   font-size: 0.85rem;
   white-space: nowrap;
   visibility: hidden;
@@ -364,53 +353,14 @@
   visibility: visible;
 }
 
-/* The names that come up while typing @, on paper too */
-.farm-chat-window .mentions-list {
-  --text: var(--farm-ink);
-  border: 4px solid var(--farm-wood);
-  background: var(--farm-paper);
-}
-
-.farm-chat-window .mentions-option {
-  cursor: var(--farm-point);
-}
-
-/* A narrow one: more of the width is for what they wrote */
-@media (max-width: 640px) {
-  .farm-chat-window {
-    --farm-board-out: 8px;
-  }
-
-  .farm-chat-window .farm-chat {
-    padding-inline: 14px;
-  }
-
-  .farm-chat-item {
-    grid-template-columns: 40px fit-content(86%) auto minmax(0, 1fr);
-    column-gap: 10px;
-  }
-
-  .farm-chat-item.is-own {
-    grid-template-columns: minmax(0, 1fr) auto fit-content(86%);
-  }
-
-  .farm-chat .casino-avatar {
-    width: 40px;
-    height: 40px;
-  }
-
-  .farm-chat-window .farm-window-foot {
-    padding-inline: 14px;
-  }
-}
-
 /* A low window: the room is for the messages */
 @media (max-height: 560px) {
-  .farm-chat-window .farm-window-head {
-    padding-block: 4px 8px;
+  .farm-chat-about {
+    display: none;
   }
 
-  .farm-chat-window .farm-window-foot {
-    padding-block: 8px 12px;
+  .farm-chat-head,
+  .farm-chat-foot {
+    padding-block: 4px 8px;
   }
 }

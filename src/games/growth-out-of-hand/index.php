@@ -19,7 +19,7 @@
 //
 // The music is farmMusic.js, and data-music has its songs (hbHubFarmMusicFiles() in assets/php/games/farm/music.php).
 //
-// The Chat popup is a chat with everyone who plays, and farmChat.js does all of it but opening and closing it. Its JSON is
+// The chat with everyone who plays is a panel beside the farm, and farmChat.js does all of it. Its JSON is
 // chat.php, next to this file.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
@@ -96,7 +96,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-menu farm-menu-game" role="group" aria-label="The game">
                     <!-- With how many messages they haven't read yet on its picture (farmChat.js) -->
-                    <button type="button" class="farm-tile" data-farm-open="chat" aria-haspopup="dialog"><?= hbHubFarmIcon('chat') ?> Chat <span class="farm-new" data-farm-chat-unread hidden></span></button>
+                    <button type="button" class="farm-tile" data-farm-chat-open aria-expanded="false" aria-controls="farm-chat"><?= hbHubFarmIcon('chat') ?> Chat <span class="farm-new" data-farm-chat-unread hidden></span></button>
                     <button type="button" class="farm-tile" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('stats') ?> Stats</button>
                     <button type="button" class="farm-tile" data-farm-open="settings" aria-haspopup="dialog"><?= hbHubFarmIcon('settings') ?> Settings</button>
                     <button type="button" class="farm-tile" data-farm-open="help" aria-haspopup="dialog"><?= hbHubFarmIcon('help') ?> How to play</button>
@@ -1109,35 +1109,33 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The chat with everyone who plays (farmChat.js, and its look is in farmChat.css). Trade doesn't do anything yet -->
-        <dialog class="farm-window farm-chat-window" data-farm-popup="chat" aria-labelledby="farm-chat-title">
-            <div class="farm-window-head">
+        <!-- The chat with everyone who plays (farmChat.js, and its look is in farmChat.css): a panel beside the farm, not a popup, so they can play with it open. Trade doesn't do anything yet -->
+        <aside class="farm-chat-panel" id="farm-chat" aria-labelledby="farm-chat-title" data-farm-chat hidden>
+            <div class="farm-chat-head">
                 <div class="farm-chat-heading">
                     <h2 id="farm-chat-title">Chat</h2>
                     <p class="farm-chat-about">Everyone who plays can read this. Messages are deleted after <?= HBHUB_FARM_CHAT_KEEP_DAYS ?> days.</p>
                 </div>
-                <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                <button type="button" class="farm-window-close" data-farm-chat-close aria-label="Close the chat">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
-            <div class="farm-window-body">
-                <ol class="farm-window-scroll farm-chat" aria-label="Messages" aria-live="polite" tabindex="0" data-farm-chat-list></ol>
-                <p class="farm-chat-empty" data-farm-chat-empty hidden>No messages yet. Say hi to the other farmers!</p>
-                <div class="farm-window-foot">
-                    <p class="farm-chat-message" role="alert" data-farm-chat-message></p>
-                    <form class="farm-chat-form" data-farm-chat-form>
-                        <label class="games-visually-hidden" for="farm-chat-text">Message</label>
-                        <input type="text" id="farm-chat-text" class="casino-input" maxlength="<?= HBHUB_FARM_CHAT_MAX ?>"
-                               placeholder="Write a message, or @ someone" autocomplete="off" required data-farm-chat-text data-mentions="[]">
-                        <button type="submit" class="casino-btn casino-btn-primary">Send</button>
-                        <span class="farm-trade">
-                            <button type="button" class="casino-btn" aria-disabled="true" aria-describedby="farm-trade-soon">Trade</button>
-                            <span class="farm-trade-soon" role="tooltip" id="farm-trade-soon">Coming soon</span>
-                        </span>
-                    </form>
-                </div>
+            <ol class="farm-chat" aria-label="Messages" aria-live="polite" tabindex="0" data-farm-chat-list></ol>
+            <p class="farm-chat-empty" data-farm-chat-empty hidden>No messages yet. Say hi to the other farmers!</p>
+            <div class="farm-chat-foot">
+                <p class="farm-chat-message" role="alert" data-farm-chat-message></p>
+                <form class="farm-chat-form" data-farm-chat-form>
+                    <label class="games-visually-hidden" for="farm-chat-text">Message</label>
+                    <input type="text" id="farm-chat-text" class="casino-input" maxlength="<?= HBHUB_FARM_CHAT_MAX ?>"
+                           placeholder="Write a message, or @ someone" autocomplete="off" required data-farm-chat-text data-mentions="[]">
+                    <button type="submit" class="casino-btn casino-btn-primary">Send</button>
+                    <span class="farm-trade">
+                        <button type="button" class="casino-btn" aria-disabled="true" aria-describedby="farm-trade-soon">Trade</button>
+                        <span class="farm-trade-soon" role="tooltip" id="farm-trade-soon">Coming soon</span>
+                    </span>
+                </form>
             </div>
-        </dialog>
+        </aside>
 
         <!-- Settings: kept in this browser only (localStorage, see "Settings" in farm.js) -->
         <dialog class="games-dialog farm-popup" data-farm-popup="settings" aria-labelledby="farm-settings-title">

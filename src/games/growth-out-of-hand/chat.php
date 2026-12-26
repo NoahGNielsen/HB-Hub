@@ -1,8 +1,8 @@
 <?php
-// The JSON of Growth out of hand's chat, for farmChat.js (the popup is in index.php, and what's saved and who sees what is
+// The JSON of Growth out of hand's chat, for farmChat.js (the panel is in index.php, and what's saved and who sees what is
 // in assets/php/games/farm/chat.php):
 // - GET ?v=version is the chat: {"v": version, "messages": [...], "mentions": [...]} (hbHubFarmChat()). When it's still that
-//   version it's just {"v": version, "same": true}. The page asks every 3 seconds while the popup is open. About every 15
+//   version it's just {"v": version, "same": true}. The page asks every 3 seconds while the chat is open, or every 10 when nobody writes. About every 15
 //   seconds navUpdates.js sends the nav bar's request along (?nav=), and then either answer has "nav" too (hbHubNavRide()).
 // - POST action=say (text) writes in it, and action=delete (message: its id) deletes a message. Both answer with the chat, and
 //   with "error" (a message to show) when it couldn't be done. Any other action is a 400 {"error": "badRequest"}.

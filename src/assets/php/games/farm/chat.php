@@ -1,6 +1,6 @@
 <?php
 // Growth out of hand's chat (HBHub-FarmChat): one for everyone who plays the game, unlike the chats in chess, Matador and
-// UNO, which belong to a room. The page's Chat popup shows it (games/growth-out-of-hand/index.php and farmChat.js), and
+// UNO, which belong to a room. The page's chat panel shows it (games/growth-out-of-hand/index.php and farmChat.js), and
 // games/growth-out-of-hand/chat.php is its JSON. dev and dev2 have the same chat as the main site.
 //
 // A message is there for HBHUB_FARM_CHAT_KEEP_DAYS and is then deleted (the nightly clean-up, cron/nightly.php; until it has
@@ -17,7 +17,7 @@
 require_once __DIR__ . '/../../database.php';
 require_once __DIR__ . '/../../urlBlacklist.php'; // IP loggers and other links that can't be sent
 require_once __DIR__ . '/../../mentions.php';
-require_once __DIR__ . '/../../userAvatar.php';
+require_once __DIR__ . '/../../devSite.php';
 require_once __DIR__ . '/../../userSettings.php';
 
 const HBHUB_FARM_CHAT_MAX = 300; // chatText column
@@ -112,16 +112,42 @@ function hbHubFarmChatVisibleSql(array $user): string
 }
 
 /**
- * The chat as the user sees it: its newest messages, the oldest first, with the text cut up into its @mentions
- * (hbHubMentionParts()), the time in UTC (ISO 8601) and the address of the writer's profile picture (null without one), and who can
- * be @mentioned (for mentions.js).
+ * What those users' androids look like now, by their id: the paint job (HBHUB_FARM_ANDROID_SKINS in farm.php) and the hat
+ * (HBHUB_FARM_ANDROID_HATS), or null for the ones everyone starts with. It's from their game on this site, or from the one on the test
+ * sites (or the main site, seen from those) when they have none here. Whoever has no game isn't there.
  *
- * @return array{messages: list<array{id: int, name: string, avatar: ?string, parts: list<array>, time: string, isYou: bool, canDelete: bool}>,
+ * @param list<int|string> $userIds
+ * @return array<int, array{skin: ?string, hat: ?string}>
+ */
+function hbHubFarmChatLooks(PDO $db, array $userIds): array
+{
+    $ids = array_values(array_unique(array_map('intval', $userIds)));
+    if ($ids === []) {
+        return [];
+    }
+    $looks = [];
+    // This site's own is last, so it's the one that counts
+    foreach (hbHubIsDevSite() ? ['`HBHub-FarmSaves`', '`HBHub-FarmDevSaves`'] : ['`HBHub-FarmDevSaves`', '`HBHub-FarmSaves`'] as $table) {
+        $rows = $db->query("SELECT userId, NULLIF(saveState->>'$.skin', 'null') AS skin, NULLIF(saveState->>'$.hat', 'null') AS hat
+            FROM " . $table . ' WHERE userId IN (' . implode(',', $ids) . ')')->fetchAll();
+        foreach ($rows as $row) {
+            $looks[(int) $row['userId']] = ['skin' => $row['skin'], 'hat' => $row['hat']];
+        }
+    }
+    return $looks;
+}
+
+/**
+ * The chat as the user sees it: its newest messages, the oldest first, with the text cut up into its @mentions
+ * (hbHubMentionParts()), the time in UTC (ISO 8601) and what the writer's android looks like (hbHubFarmChatLooks()), and who can be
+ * @mentioned (for mentions.js).
+ *
+ * @return array{messages: list<array{id: int, name: string, look: array{skin: ?string, hat: ?string}, parts: list<array>, time: string, isYou: bool, canDelete: bool}>,
  *     mentions: list<array{name: string, userName: string}>}
  */
 function hbHubFarmChat(PDO $db, array $user): array
 {
-    $rows = $db->query('SELECT c.chatMessageId, c.userId, u.userName, u.userAvatarAttachmentId, c.chatText, c.chatTimestamp
+    $rows = $db->query('SELECT c.chatMessageId, c.userId, u.userName, c.chatText, c.chatTimestamp
         FROM `HBHub-FarmChat` c
         JOIN `HBHub-Users` u ON u.userId = c.userId
         WHERE ' . hbHubFarmChatVisibleSql($user) . '
@@ -132,12 +158,13 @@ function hbHubFarmChat(PDO $db, array $user): array
 
     $people = hbHubFarmChatPeople($db, $user);
     $lookup = hbHubFarmChatLookup($user, $people);
+    $looks = hbHubFarmChatLooks($db, array_column($rows, 'userId'));
 
     return [
         'messages' => array_reverse(array_map(static fn (array $row): array => [
             'id' => (int) $row['chatMessageId'],
             'name' => $row['userName'],
-            'avatar' => hbHubAvatarUrl((int) $row['userId'], $row['userAvatarAttachmentId'] !== null ? (int) $row['userAvatarAttachmentId'] : null),
+            'look' => $looks[(int) $row['userId']] ?? ['skin' => null, 'hat' => null],
             'parts' => hbHubMentionParts($row['chatText'], $lookup),
             'time' => str_replace(' ', 'T', $row['chatTimestamp']) . 'Z',
             'isYou' => (int) $row['userId'] === $userId,
