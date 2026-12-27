@@ -7,6 +7,7 @@
 //   hello                  what its farmer says when the player gets there
 //   draw(state, now, how)  draws it as it is now in the player's game, state. how: the scene's draw() options
 //   drawFarmer(canvas)     the farmer's face, for the box they talk in
+// hbHubFarmVisit.lookOf(icon) is that farm's part of LOOKS, for the map in the Farms popup (farmMap.js), and hbHubFarmVisit.drawFarmer(canvas, icon) its farmer's face there.
 //
 // Only two things about a farm are in the save: the crop it grows and when its next load is. So everything else here follows those: the field grows
 // from the last load to the next one, all of it is harvested when the load is sold, and it changes when the farm picks another crop. How each farm looks
@@ -122,8 +123,10 @@
     const FLIGHT = [6000, 2600]; // the ms a drone is about each tile, and the part of that it's on its way
     const BURSTS = 14; // on how many tiles something flies up when the field is harvested
 
+    const lookOf = (name) => LOOKS[name] ?? LOOKS.greenAcres; // for a new farm that has no look yet
+
     globalThis.hbHubFarmVisit = (canvas, CONFIG, state, n) => {
-        const look = LOOKS[CONFIG.farms[n].icon] ?? LOOKS.greenAcres; // for a new farm that has no look yet
+        const look = lookOf(CONFIG.farms[n].icon);
         const R = hbHubFarmRules({ ...CONFIG, sizes: [look.size] }); // the rules with a farm of that size
         const guest = { ...look, colours: coloursOf(look.colours) };
         const scene = hbHubFarmScene(canvas, R, CONFIG, guest);
@@ -214,4 +217,5 @@
         scene.ownerComes(true);
         return { n, scene, farm, hello: look.hello, draw: (game, now, how) => draw(now, how, game), drawFarmer: (face) => hbHubFarmScene.farmerPicture(face, guest) };
     };
+    Object.assign(globalThis.hbHubFarmVisit, { lookOf, drawFarmer: (face, name) => hbHubFarmScene.farmerPicture(face, { ...lookOf(name), colours: coloursOf(lookOf(name).colours) }) });
 })();
