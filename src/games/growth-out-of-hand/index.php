@@ -17,7 +17,7 @@
 // the weather, the goal, Niels' talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
 // Your drones, Market, Contracts, Farms, Stats, Settings, Save and Load, and Playing somewhere else).
 //
-// The game starts at the start screen, which is the menu Escape opens (data-farm-menu) with the farm behind it and nothing else on top (is-at-start). With #play in the
+// The game starts at the start screen, which is the menu Escape opens (data-farm-menu) with another farm behind it, where Unit 02 is at work (farmTitle.js), and nothing else on top (is-at-start). With #play in the
 // address it goes straight to the farm, as after a save slot was loaded. The slots' JSON is slots.php, next to this file.
 //
 // The music is farmMusic.js, and data-music has its songs (hbHubFarmMusicFiles() in assets/php/games/farm/music.php).
@@ -254,15 +254,15 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-post-body">
                 <h2 class="farm-post-title" id="farm-post-title"><img src="/assets/images/games/growthOutOfHandLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/growthOutOfHandLogo.svg') ?>" alt="Growth out of hand" width="940" height="472"></h2>
                 <ul class="farm-planks">
-                    <li><button type="button" class="farm-plank" data-farm-menu-go disabled><span data-farm-menu-go-text>Continue</span><span class="farm-plank-more" data-farm-menu-now></span></button></li>
-                    <li><button type="button" class="farm-plank" data-farm-menu-new disabled>New game</button></li>
+                    <li><button type="button" class="farm-plank" data-farm-menu-go><span data-farm-menu-go-text>Continue</span><span class="farm-plank-more" data-farm-menu-now></span></button></li>
+                    <li><button type="button" class="farm-plank" data-farm-menu-new>New game</button></li>
                     <li data-farm-menu-save-plank hidden><button type="button" class="farm-plank" data-farm-menu-save aria-haspopup="dialog">Save</button></li>
-                    <li><button type="button" class="farm-plank" data-farm-menu-load aria-haspopup="dialog" disabled>Load</button></li>
+                    <li><button type="button" class="farm-plank" data-farm-menu-load aria-haspopup="dialog">Load</button></li>
                     <li><button type="button" class="farm-plank" data-farm-open="settings" aria-haspopup="dialog">Settings</button></li>
                     <li><a class="farm-plank" href="/games/">Quit</a></li>
                 </ul>
                 <div class="farm-plank-wood" aria-hidden="true" data-farm-menu-wood></div>
-                <p class="farm-post-status" role="status" data-farm-menu-status>Loading your farm…</p>
+                <p class="farm-post-status" role="status" data-farm-menu-status></p>
             </div>
         </dialog>
 
@@ -1398,6 +1398,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <script src="/assets/games/unit-01/farmRules.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmRules.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmScene.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmScene.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmVisit.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmVisit.js') ?>" defer></script>
+    <script src="/assets/games/unit-01/farmTitle.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmTitle.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmMusic.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmMusic.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farm.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.js') ?>" defer></script>
     <script src="/assets/js/mentions.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/mentions.js') ?>" defer></script>

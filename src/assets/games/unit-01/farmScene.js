@@ -2,7 +2,8 @@
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG, guest) gives back (R is the rules). guest is only there for one of the other farms, when the player visits it
-// (farmVisit.js, which has what's in it: see LOOKS there): that farm's colours and what stands on it, with its farmer instead of Niels. Each farm shown has a scene of its own:
+// (farmVisit.js, which has what's in it: see LOOKS there): that farm's colours and what stands on it, with its farmer instead of Niels. Behind the start screen (farmTitle.js) its
+// own android works there instead of the player's (guest.works). Each farm shown has a scene of its own:
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, draft, covered, talks, ratio, plain}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away,
@@ -40,6 +41,7 @@
 //   stand(s), steer(x, y)          puts the android in the middle of the patch, and which way it walks from now on: right and
 //                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it (see follow()). While the
 //                                  player marks tiles (plan or draft) it stands still and the camera moves that way instead
+//   walkTo(tile, pace)             the same as steer(), towards that tile. pace: how fast, up to 1. It doesn't stop there by itself
 //   isWalking(), standsOn()        whether it walks (or the keys move the camera), and the tile it stands on
 //   isMoving()                     whether it walks or the camera is still on its way somewhere, so other tiles come under the mouse
 //   middleTile(s)                  the tile in the middle of the open part of the picture, which the keys work on while the player marks tiles
@@ -6500,7 +6502,7 @@
             if (android.left) ctx.scale(-1, 1);
             paintAndroid({
                 still, now, step, bob, held, swing, lit: still || now % 1600 < 1100, away: android.away, isLeft: android.left,
-                skin: CONFIG.androidSkins[s.skin], hat: s.hat, hatLook: CONFIG.androidHats[s.hat], light: R.wears(s, 'light'), boots, backpack: R.wears(s, 'backpack'),
+                skin: guest?.works ? guest.robot : CONFIG.androidSkins[s.skin], hat: s.hat, hatLook: CONFIG.androidHats[s.hat], light: R.wears(s, 'light'), boots, backpack: R.wears(s, 'backpack'),
             });
             ctx.restore();
         }
@@ -6517,6 +6519,13 @@
             const long = Math.max(1, Math.hypot(x, y));
             android.goX = x / long;
             android.goY = y / long;
+        }
+
+        function walkTo(tile, pace) {
+            const [x, y] = placeOf(tile);
+            const [right, down] = [x - android.x, (y - android.y) * 2]; // as steer() takes them: up and down is half as fast in the picture
+            const long = Math.hypot(right, down) || 1;
+            steer(right / long * pace, down / long * pace);
         }
 
         // ----- Niels, who owns the farm. He comes out of his house and walks to where the android is, stands there while he talks (farm.js
@@ -8302,7 +8311,7 @@
             moleShown = digs ? { moles: s.moles, tile: s.mole.tile, since: 0 } : { moles: -1, tile: -1, since: 0 };
         }
 
-        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
+        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, walkTo, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
     };
     Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture });
 })();

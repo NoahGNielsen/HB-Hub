@@ -62,6 +62,11 @@
   opacity: 0.55;
 }
 
+/* But the farm behind the start screen is there at once, as it's Unit 02's (farmTitle.js) */
+.farm.is-at-start .farm-view[inert] {
+  opacity: 1;
+}
+
 /* The farm, all over the page. Its canvas has touch-action: none, so a finger on it moves the farm */
 .farm-view {
   position: absolute;

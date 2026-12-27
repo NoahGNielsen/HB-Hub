@@ -8,6 +8,7 @@
 //   draw(state, now, how)  draws it as it is now in the player's game, state. how: the scene's draw() options
 //   drawFarmer(canvas)     the farmer's face, for the box they talk in
 // hbHubFarmVisit.lookOf(icon) is that farm's part of LOOKS, and hbHubFarmVisit.drawFarmer(canvas, icon) draws its farmer's face: both for the Farms popup.
+// hbHubFarmVisit.guestOf(icon) is what its scene takes as guest, also for the farm behind the start screen (farmTitle.js).
 //
 // Only two things about a farm are in the save: the crop it grows and when its next load is. So everything else here follows those: the field grows
 // from the last load to the next one, all of it is harvested when the load is sold, and it changes when the farm picks another crop. How each farm looks
@@ -140,11 +141,12 @@
     const BURSTS = 14; // on how many tiles something flies up when the field is harvested
 
     const lookOf = (name) => LOOKS[name] ?? LOOKS.greenAcres; // for a new farm that has no look yet
+    const guestOf = (name) => ({ ...lookOf(name), colours: coloursOf(lookOf(name).colours) });
 
     globalThis.hbHubFarmVisit = (canvas, CONFIG, state, n) => {
         const look = lookOf(CONFIG.farms[n].icon);
         const R = hbHubFarmRules({ ...CONFIG, sizes: [look.size] }); // the rules with a farm of that size
-        const guest = { ...look, colours: coloursOf(look.colours) };
+        const guest = guestOf(CONFIG.farms[n].icon);
         const scene = hbHubFarmScene(canvas, R, CONFIG, guest);
         const STRIDE = CONFIG.stride;
         const [cols, rows] = look.size;
@@ -233,5 +235,5 @@
         scene.ownerComes(true);
         return { n, scene, farm, hello: look.hello, draw: (game, now, how) => draw(now, how, game), drawFarmer: (face) => hbHubFarmScene.farmerPicture(face, guest) };
     };
-    Object.assign(globalThis.hbHubFarmVisit, { lookOf, drawFarmer: (face, name) => hbHubFarmScene.farmerPicture(face, { ...lookOf(name), colours: coloursOf(lookOf(name).colours) }) });
+    Object.assign(globalThis.hbHubFarmVisit, { lookOf, guestOf, drawFarmer: (face, name) => hbHubFarmScene.farmerPicture(face, guestOf(name)) });
 })();
