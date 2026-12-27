@@ -374,9 +374,9 @@
   list-style: none;
 }
 
-/* Build and grow: three wide tiles that fill the row, with a flatter cover so they aren't much taller than the rest */
+/* Build and grow: two wide tiles that fill the row, with a flatter cover (the farm's picture is 16:9 too) */
 .games-tiles.is-wide {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .games-tiles.is-wide .games-tile-cover {
@@ -455,7 +455,7 @@
   transition: transform 0.3s ease;
 }
 
-/* Doom's box is tall, so a wide cover only has room for its top: all of the logo, and the hero under it */
+/* Doom's box is cut from its very top, so all of the logo shows, with the hero under it */
 .games-skin-doom .games-tile-picture {
   object-position: 50% 2%;
 }
@@ -565,21 +565,9 @@
     gap: 12px;
   }
 
-  /* The first of Build and grow over both columns, and the other two under it like the rest */
+  /* Build and grow's two fill a row each */
   .games-tiles.is-wide {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .games-tiles.is-wide li:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .games-tiles.is-wide li:not(:first-child) .games-tile-cover {
-    aspect-ratio: 4 / 3;
-  }
-
-  .games-tiles.is-wide li:not(:first-child) .games-tile-cover .games-art {
-    width: 56%;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .games-tile-body {

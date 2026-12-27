@@ -32,7 +32,7 @@ require_once __DIR__ . '/farm/farm.php'; // the same, and how many chapters ther
 require_once __DIR__ . '/pengeby/pengeby.php';
 
 // The library's sections, each with a tab of its own ('group' below), in the order they're shown. "All" shows them all
-const HBHUB_GAMES_HOME_BUILD = 'build'; // the big ones at the top: two played for weeks, and Doom. Their tiles are wider
+const HBHUB_GAMES_HOME_BUILD = 'build'; // the two played for weeks, with a save that grows. Their tiles are wider
 const HBHUB_GAMES_HOME_TOGETHER = 'together'; // the multiplayer games, with what's going on at them
 const HBHUB_GAMES_HOME_PUZZLES = 'puzzles';
 const HBHUB_GAMES_HOME_ARCADE = 'arcade';
@@ -59,11 +59,6 @@ const HBHUB_GAMES_HOME_GAMES = [
     'miner' => [
         'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_BUILD,
         'short' => 'Click the asteroid for ore and build a mining empire.',
-    ],
-    'doom' => [
-        'name' => 'Doom (1993)', 'href' => '/games/doom/', 'group' => HBHUB_GAMES_HOME_BUILD,
-        'short' => 'Fight your way out of a moon base overrun by demons.',
-        'foot' => 'No scores, just play', 'cover' => '/assets/images/games/doomCover.jpg',
     ],
     'uno' => [
         'name' => 'UNO', 'href' => '/games/uno/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 6 players',
@@ -118,6 +113,11 @@ const HBHUB_GAMES_HOME_GAMES = [
     'slope' => [
         'name' => 'Slope', 'href' => '/games/slope/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Roll down an endless neon slope without falling off.',
+    ],
+    'doom' => [
+        'name' => 'Doom (1993)', 'href' => '/games/doom/', 'group' => HBHUB_GAMES_HOME_ARCADE,
+        'short' => 'Fight your way out of a moon base overrun by demons.',
+        'foot' => 'No scores, just play', 'cover' => '/assets/images/games/doomCover.jpg',
     ],
     'pengeby' => [
         'name' => 'Pengeby', 'href' => '/games/pengeby/', 'group' => HBHUB_GAMES_HOME_ARCADE, 'beta' => true,
