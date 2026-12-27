@@ -7,7 +7,7 @@
 //   hello                  what its farmer says when the player gets there
 //   draw(state, now, how)  draws it as it is now in the player's game, state. how: the scene's draw() options
 //   drawFarmer(canvas)     the farmer's face, for the box they talk in
-// hbHubFarmVisit.lookOf(icon) is that farm's part of LOOKS, for the map in the Farms popup (farmMap.js), and hbHubFarmVisit.drawFarmer(canvas, icon) its farmer's face there.
+// hbHubFarmVisit.lookOf(icon) is that farm's part of LOOKS, and hbHubFarmVisit.drawFarmer(canvas, icon) draws its farmer's face: both for the Farms popup.
 //
 // Only two things about a farm are in the save: the crop it grows and when its next load is. So everything else here follows those: the field grows
 // from the last load to the next one, all of it is harvested when the load is sold, and it changes when the farm picks another crop. How each farm looks
@@ -37,83 +37,99 @@
 
     // What each farm has. size: its field's columns and rows. barn: how many Bigger Barns, silos: how many bigger silos. things: what stands in the field, [what, column, row],
     // with the top left tile of the two that are 2x2. sprinklers: a sprinkler for every 4 tiles each way. mill: the column and row it stands on, where it's in the picture too. trees, rocks, hasStream, flowers: around the field (drawSurroundings()
-    // in farmScene.js). colours: see coloursOf(). farmer: see NIELS in farmScene.js, or robot: an android's colours
+    // in farmScene.js). colours: see coloursOf(). farmer: see NIELS in farmScene.js, or robot: an android's colours.
+    // pitch, hello: what the farmer says in the Farms popup before the player has bought it, and after that, also when they visit
     const LOOKS = {
         greenAcres: {
             size: [12, 10], barn: 1, silos: 2, sprinklers: true, trees: 6, farmer: { hat: 'cap', ...OLD },
             colours: { barn: '#3c7138', home: '#e6dfc8', roof: '#5b6472', shirt: '#57984c', hat: '#4d6b3f', hair: '#8a6a4a' },
+            pitch: 'My father ran this place, and his father before him. Buy it, and I\'ll keep it running for you.',
             hello: 'Welcome to Green Acres. We work as hard as we always did, and now you get a share of it.',
         },
         sunnySide: {
             size: [10, 10], barn: 1, silos: 1, things: [0, 2, 4, 6, 8].map((col) => ['panel', col, 0]), trees: 3, flowers: 700, farmer: { hat: 'straw', ...WOMAN },
             colours: { barn: '#e0a030', home: '#f4e3a8', roof: '#d9702f', shirt: '#f0953a', trousers: '#5d7f4a', hair: '#e2b34f' },
+            pitch: 'Sun from morning to evening, and a view too. You could do a lot worse.',
             hello: 'Hello there! The sun always gets to us first. What can we do for you?',
         },
         oldMill: {
             size: [10, 8], barn: 0, silos: 0, mill: [6.4, -2.1], trees: 5, farmer: { hat: 'cap', ...OLD },
             colours: { barn: '#9b6a3e', home: '#e6e2d6', roof: '#6d5a48', shirt: '#8794a4', trousers: '#5b4a3a', hat: '#8a7a60', hair: '#f1efe8' },
+            pitch: 'The mill still turns, and so do I. Mostly.',
             hello: 'Mind the sails. That mill is older than I am, and I\'m not young.',
         },
         windyHill: {
             size: [12, 10], barn: 1, silos: 1, things: [['turbine', 1, 1], ['turbine', 9, 1], ['turbine', 1, 7]], trees: 2, farmer: { hat: 'beanie', ...WOMAN },
             colours: { barn: '#5f8fb0', home: '#dfe8ec', roof: '#4d6b85', shirt: '#5fa8d6', hat: '#d9542b', hair: '#a5492f' },
+            pitch: 'It never stops blowing up here. The turbines love it, and so will you.',
             hello: 'Hold on to your hat! It\'s always like this up here.',
         },
         redBarn: {
             size: [10, 10], barn: 2, silos: 3, sprinklers: true, trees: 4, farmer: { hat: 'straw', hasBeard: true },
             colours: { barn: '#c52f22', home: '#f1ede2', roof: '#7a2f26', shirt: '#d9342b', hair: '#5b3d28' },
+            pitch: 'The barn needs a coat of paint. Buy the place, and I\'ll get it done.',
             hello: 'I painted the barn when I heard you were coming. It\'s red again.',
         },
         mapleFarm: {
             size: [10, 8], barn: 1, silos: 1, sprinklers: true, trees: 16, farmer: { hat: 'cap', ...WOMAN },
             colours: { barn: '#8a4a2c', home: '#e8d3ae', roof: '#8f3f28', shirt: '#e8622c', hat: '#a83a1c', hair: '#3a2416', skin: '#b67d55', meadow: '#4b5a30', tree: '#d9622a' },
+            pitch: 'It\'s prettiest in the fall. Luckily, it\'s always fall here.',
             hello: 'Don\'t mind the leaves. I stopped raking them years ago.',
         },
         riverside: {
             size: [12, 8], barn: 0, silos: 2, hasStream: true, trees: 4, farmer: { hat: 'straw', ...OLD },
             colours: { barn: '#4f7f9c', home: '#eef0ea', roof: '#48708c', shirt: '#5fa8d6', trousers: '#4a5a48', hair: '#c9c4b8' },
+            pitch: 'You can hear the stream from the porch. Whoever buys it, I\'m not going anywhere.',
             hello: 'Listen to the water for a minute. That\'s why I stayed when you bought the place.',
         },
         stonyField: {
             size: [8, 10], barn: 0, silos: 1, trees: 2, farmer: { hat: 'cap', hasBeard: true },
             rocks: [[-3.2, 3.4, 1.3], [-4.6, 4.6, 0.9], [-5.6, 2.2, 1.6], [2, -4.4, 1.5], [3.4, -5.2, 0.9], [-5, 7, 1.2], [2.6, 6.2, 1.1], [3.6, 7.2, 0.8]],
             colours: { barn: '#7d858e', home: '#c9ced3', roof: '#565e68', shirt: '#6e7a88', trousers: '#4c4f56', hat: '#4c4f56', hair: '#2b2622', meadow: '#4a5a42' },
+            pitch: 'The soil is good. There are just a few stones in it.',
             hello: 'I\'ve picked stones out of this field for thirty years. There are plenty left if you want one.',
         },
         oakHollow: {
             size: [8, 8], barn: 1, silos: 0, sprinklers: true, trees: 22, farmer: { hat: 'beanie', hasBeard: true },
             colours: { barn: '#6b4a2f', home: '#cdb78c', roof: '#3f5a34', shirt: '#3f9138', trousers: '#5b4329', hat: '#6b4a2f', hair: '#a5602f', meadow: '#24492b', tree: '#2f6b31' },
+            pitch: 'Buy it if you like, but the oaks stay.',
             hello: 'The oaks were here before any of us, so we plant around them.',
         },
         foxRun: {
             size: [12, 10], barn: 1, silos: 2, things: [['giantSprinkler', 5, 4]], trees: 8, farmer: { hat: 'cap', ...YOUNG },
             colours: { barn: '#d9641f', home: '#f1e6d6', roof: '#5b3d28', shirt: '#f0701f', trousers: '#5b3d28', hat: '#5b3d28', hair: '#d9702f' },
+            pitch: 'There\'s a fox that comes with the place. I can\'t sell you one without the other.',
             hello: 'Have you seen the fox? No? Then the fox has seen you.',
         },
         longMeadow: {
             size: [6, 18], barn: 1, silos: 1, sprinklers: true, trees: 4, flowers: 560, farmer: { hat: 'straw', ...WOMAN },
             colours: { barn: '#b5718f', home: '#f6e4ea', roof: '#8a5a74', shirt: '#e58aa8', trousers: '#6a7fae', hair: '#4a3524', skin: '#8f5d3f', meadow: '#3a6b36' },
+            pitch: 'It\'s long, it\'s narrow, and it could be all yours.',
             hello: 'It\'s a long walk from one end to the other. I sleep well at night.',
         },
         cloverFarm: {
             size: [10, 10], barn: 0, silos: 1, sprinklers: true, trees: 5, flowers: 640, farmer: { hat: 'cap', ...YOUNG },
             colours: { barn: '#f0ece0', home: '#cfe6b8', roof: '#3f9138', shirt: '#63c04e', hat: '#3f9138', hair: '#e2b34f', meadow: '#2f7038' },
+            pitch: 'They say clover brings luck. So far it has mostly brought me clover.',
             hello: 'I looked for a four-leaf clover all morning, and then you came. That\'s close enough.',
         },
         northField: {
             size: [10, 10], barn: 1, silos: 2, trees: 12, flowers: 940, farmer: { hat: 'beanie', ...OLD },
             colours: { barn: '#8f2f23', home: '#8794a4', roof: '#3b4653', shirt: '#6e7a88', trousers: '#39465a', hat: '#dc2626', hair: '#f1efe8', meadow: '#4b665f', tree: '#2d5a50' },
+            pitch: 'It\'s a bit fresh up here, but you get used to it. It only took me twenty years.',
             hello: 'Do you think it\'s cold? This is nothing. Come back in February.',
         },
         crowCreek: {
             size: [10, 8], barn: 0, silos: 1, hasStream: true, things: [['scarecrow', 2, 2], ['scarecrow', 7, 2], ['scarecrow', 2, 5], ['scarecrow', 7, 5]], trees: 7, farmer: { hat: 'straw', ...YOUNG },
             colours: { barn: '#4a4f5c', home: '#b9b4a4', roof: '#2f3540', shirt: '#38495e', trousers: '#3a3a40', hair: '#1f1a18', skin: '#c98f66', meadow: '#34543f' },
+            pitch: 'The crows come with the farm. Nobody has told them it\'s for sale.',
             hello: 'The crows were here first. We have a deal, but only one of us keeps it.',
         },
         unit02: {
             size: [12, 12], barn: 1, silos: 3, sprinklers: true, hasLab: true, chargers: ['fastCharger', 'fastCharger'], drones: ['harvestDrone', 'plantDrone', 'waterDrone', 'tillDrone', 'feedDrone'],
             robot: { body: '#d3dbe4', shade: '#9fabb8', dark: '#6e7a88', number: '#2f7fb8', band: '#5fa8d6', isSecond: true },
             colours: { barn: '#8794a4', home: '#c5cdd8', roof: '#6e7a88', shirt: '#5fa8d6', hair: '#6e7a88' },
+            pitch: 'I have calculated a fair price. It is the same as everyone else\'s.',
             hello: 'Hello, Unit 01. This farm runs at 100 percent. How is yours doing?',
         },
     };

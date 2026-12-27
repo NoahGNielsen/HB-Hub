@@ -3794,12 +3794,13 @@
         put('contracts-next', at === null ? 'They wait for your next move, like the market.' : `They come in about ${duration(Math.ceil((at - now) / 60000) * 60000)}.`);
     }
 
-    // Buying farms (see "Buying farms" in farmRules.js): its button by the Market shows once they can be bought. Its popup is a map (farmMap.js) with a
-    // button over each of the other farms, which chooses it: its name and the crop it grows. In the map's margin is the chosen one: what one of its loads
-    // pays the player now, and what it costs and how long that takes to come back, or what it has paid since it was bought and a Visit button (see
-    // "Visiting a farm"). All farms cost the same, the next price. Only written while the popup is open
+    // Buying farms (see "Buying farms" in farmRules.js): its button by the Market shows once they can be bought. Its popup is a wall with a portrait of each
+    // farmer, a button that chooses their farm, with the crop it grows and what a load of it pays the player now. Under the wall the chosen one says something,
+    // and there's what to know about the farm: how long it takes to pay for itself and a Buy button, or what it has paid back since it was bought and a
+    // Visit button (see "Visiting a farm"). All farms cost the same, the next price. Only written while the popup is open
 
     const COMMISSION = `${CONFIG.commission / 100}%`; // 17.25%
+    const PORTRAIT_SIZE = 224; // the farmers' pictures on the wall, in pixels: twice as big as they're shown
 
     /** What a load from farm n would pay the player now, at the best price for the crop it sells. */
     const loadPays = (n) => R.commissionOf(R.loadWorth(state, state.farms[n], R.marketPrice(state, state.farms[n])));
@@ -3810,37 +3811,36 @@
         render();
     }
 
-    let farmMap = null; // what hbHubFarmMap() gave back, from the first time the popup is open
     let chosenFarm = null; // its number in CONFIG.farms
-    let facedFarm = null; // whose farmer is drawn in the margin
+    let facedFarm = null; // whose farmer is drawn under the wall
 
     function chooseFarm(n) {
         chosenFarm = n;
         renderBuyout();
     }
 
-    /** The button over a farm on the map: a label with the crop it grows and its name. key: its number in CONFIG.farms. */
-    function makeMapButton(key) {
+    /** A farmer's portrait, with the farm's name, the crop it grows and what a load pays beside it. key: its number in CONFIG.farms. */
+    function makePortrait(key) {
         const n = Number(key);
-        const button = make('button', '', 'farm-map-place');
+        const button = make('button', '', 'farm-portrait');
         button.type = 'button';
-        const label = make('span', '', 'farm-map-label');
-        label.append(icon(state.farms[n]), make('b', CONFIG.farms[n].name));
-        button.append(label, make('span', '', 'games-visually-hidden'));
+        const face = document.createElement('canvas');
+        face.width = face.height = PORTRAIT_SIZE;
+        face.setAttribute('aria-hidden', 'true');
+        hbHubFarmVisit.drawFarmer(face, CONFIG.farms[n].icon);
+        const frame = make('span', '', 'farm-portrait-frame');
+        frame.append(face, make('span', 'Yours', 'farm-portrait-yours'));
+        const load = make('span', '', 'farm-portrait-load');
+        load.append(icon(state.farms[n]), make('span', '', 'games-visually-hidden'), make('span', '', 'farm-portrait-pays'));
+        button.append(frame, make('b', CONFIG.farms[n].name), load);
         button.addEventListener('click', () => chooseFarm(n));
         return button;
     }
 
-    /** Puts that right over farm n on the map, or over the player's own, 'home'. */
-    function layOver(place, n) {
-        for (const [side, part] of Object.entries(farmMap.boxOf(n))) place.style[side] = `${part}%`;
-    }
-
-    /** What there is to know about the chosen farm: [what, value, its picture or nothing]. owned: its part of state.owned, or undefined. */
+    /** What there is to know about the chosen farm: [what, value, {picture: its icon, note: a line under it, part: how full its bar is, 0 to 1}]. owned: its part of state.owned, or undefined. */
     function farmFacts(n, owned, price) {
-        const at = roundTime(state.rounds + 1, clock()) === null ? null : R.nextLoad(state, n);
         const facts = [
-            ['Sells', seedName(state.farms[n]), state.farms[n]],
+            ['Sells now', seedName(state.farms[n]), { picture: state.farms[n] }],
             [owned ? 'A load pays you' : 'A load would pay', `about ${plural(loadPays(n), 'coin')}`],
         ];
         if (!owned) {
@@ -3849,26 +3849,33 @@
             const hours = Math.max(1, Math.round(price / Math.max(1, average) * CONFIG.farmHarvest * CONFIG.marketMs / 3600000));
             return [...facts, ['Pays for itself in', `${plural(hours, 'hour')} of play`]];
         }
+        const at = roundTime(state.rounds + 1, clock()) === null ? null : R.nextLoad(state, n);
+        const part = owned.got / owned.paid;
         return [...facts,
             ['Next load', at === null ? 'waits for your next move' : `in ${duration(at - clock())}`],
-            ['Stays out of', owned.avoids.length ? cropList(owned.avoids) : 'nothing yet'],
-            ['Cost you', plural(owned.paid, 'coin')],
-            ['Has paid you', plural(owned.got, 'coin')],
+            ['Paid back', `${number(Math.floor(part * 100))}%`, { part, note: `${number(owned.got)} of ${number(owned.paid)}` }],
         ];
     }
 
     /** Writes those in the <dl>, a <div> for each. The ones that are there stay, so a text that's being read or marked isn't swapped under the player. */
     function writeFacts(list, facts) {
         while (list.children.length > facts.length) list.lastElementChild.remove();
-        facts.forEach(([what, value, picture = ''], k) => {
+        facts.forEach(([what, value, { picture = '', note = '', part = null } = {}], k) => {
             let row = list.children[k];
             if (!row) {
                 row = make('div');
-                row.append(make('dt'), make('dd'));
+                const bar = make('dd', '', 'farm-bar');
+                bar.setAttribute('aria-hidden', 'true');
+                bar.append(make('div', '', 'farm-bar-fill'));
+                row.append(make('dt'), make('dd'), bar, make('dd', '', 'farm-neighbour-note'));
                 list.append(row);
             }
-            const [name, text] = row.children;
+            const [name, text, bar, more] = row.children;
             if (name.textContent !== what) name.textContent = what;
+            if (more.textContent !== note) more.textContent = note;
+            more.hidden = !note;
+            bar.hidden = part === null;
+            if (part !== null) bar.firstElementChild.style.width = `${Math.min(100, part * 100)}%`;
             if (text.textContent === value && text.dataset.icon === picture) return;
             text.dataset.icon = picture;
             text.replaceChildren(...(picture ? [icon(picture)] : []), value);
@@ -3881,50 +3888,41 @@
         if (isOpen && opener.hidden) openTip('buyout');
         opener.hidden = !isOpen;
         if (!find('buyout').closest('dialog').open || !isOpen) return;
-        if (!farmMap) {
-            farmMap = hbHubFarmMap(find('buyout-map'), CONFIG);
-            layOver(find('buyout-home'), 'home');
-        }
-        chosenFarm ??= farmMap.order.find((n) => !R.isFarmOwned(state, n)) ?? farmMap.order[0];
+        chosenFarm ??= Math.max(0, CONFIG.farms.findIndex((farm, n) => !R.isFarmOwned(state, n)));
         const price = R.buyoutCost(state);
-        fillList(find('buyout'), farmMap.order.map(String), makeMapButton, (button, key) => {
+        fillList(find('buyout'), CONFIG.farms.map((farm, n) => String(n)), makePortrait, (button, key) => {
             const n = Number(key);
             const crop = state.farms[n];
             const isYours = R.isFarmOwned(state, n);
-            const isChosen = n === chosenFarm;
-            const place = button.parentElement;
-            if (!place.style.width) layOver(place, n);
-            farmMap.show(n, { crop, isYours, isChosen });
             button.classList.toggle('is-yours', isYours);
-            button.setAttribute('aria-pressed', String(isChosen));
+            button.querySelector('.farm-portrait-yours').hidden = !isYours;
+            button.setAttribute('aria-pressed', String(n === chosenFarm));
             const picture = button.querySelector('use');
             const link = `${root.dataset.icons}#${crop}`;
             if (picture.getAttribute('href') !== link) picture.setAttribute('href', link);
-            const more = button.querySelector('.games-visually-hidden');
-            const text = `, sells ${seedCalled(crop)}${isYours ? ', yours' : ''}`;
-            if (more.textContent !== text) more.textContent = text;
+            write(button.querySelector('.farm-portrait-load'), { 'games-visually-hidden': `, sells ${seedCalled(crop)}, a load pays `, 'farm-portrait-pays': number(loadPays(n)) });
         });
 
         const { name, icon: look } = CONFIG.farms[chosenFarm];
         const owned = state.owned.find((one) => one.farm === chosenFarm);
+        const { hello, pitch } = hbHubFarmVisit.lookOf(look);
         if (facedFarm !== chosenFarm) hbHubFarmVisit.drawFarmer(find('buyout-face'), look);
         facedFarm = chosenFarm;
         put('buyout-name', name);
-        put('buyout-whose', owned ? 'Yours' : 'For sale');
+        put('buyout-says', owned ? hello : pitch);
+        put('buyout-whose', !owned ? '' : owned.avoids.length ? `Stays out of ${cropList(owned.avoids)} for you` : 'Visit to ask it to stay out of a crop');
         writeFacts(find('buyout-facts'), farmFacts(chosenFarm, owned, price));
         const count = state.owned.length;
         const left = price === null ? 0 : price - state.coins;
         find('buyout-buy').hidden = Boolean(owned);
         find('buyout-visit').hidden = !owned;
         if (!owned) {
-            put('buyout-buy', `Buy for ${plural(price, 'coin')}`);
+            put('buyout-buy', `Buy for ${number(price)}`);
             find('buyout-buy').disabled = left > 0;
         }
-        put('buyout-why', !owned && left > 0 ? `You need ${plural(left, 'more coin')}.` : '');
-        find('buyout-bar').hidden = !owned;
-        if (owned) find('buyout-fill').style.width = `${Math.min(100, owned.got / owned.paid * 100)}%`;
-        put('buyout-count', count === 0 ? 'You don\'t own any of them yet' : count === CONFIG.farms.length ? `You own all ${number(count)} farms` : `You own ${number(count)} of ${number(CONFIG.farms.length)} farms`);
-        put('buyout-done', count ? `${count === 1 ? 'It has' : 'They have'} paid you ${plural(state.owned.reduce((sum, one) => sum + one.got, 0), 'coin')} so far` : '');
+        put('buyout-why', !owned && left > 0 ? `You need ${plural(left, 'more coin')}` : '');
+        put('buyout-count', count === 0 ? 'You don\'t own any of their farms yet'
+            : `You own ${count === CONFIG.farms.length ? `all ${number(count)}` : `${number(count)} of ${number(CONFIG.farms.length)}`} farms · ${count === 1 ? 'it has' : 'they have'} paid you ${plural(state.owned.reduce((sum, one) => sum + one.got, 0), 'coin')}`);
     }
 
     find('buyout-buy').addEventListener('click', () => {
@@ -3978,7 +3976,7 @@
         closeRows();
         letGo(); // so the android at home doesn't walk on
         fingers.clear();
-        chosenFarm = n; // the map is at the one they've been to when it's opened again
+        chosenFarm = n; // the popup is at the one they've been to when it's opened again
         visit = hbHubFarmVisit(canvas, CONFIG, state, n);
         farmerSays(visit.hello);
         visit.drawFarmer(find('visit-face'));
@@ -4036,7 +4034,7 @@
 
     find('visit-home').addEventListener('click', goHome);
     find('visit-next').addEventListener('click', () => {
-        const farms = state.owned.map((one) => one.farm).sort((one, other) => farmMap.order.indexOf(one) - farmMap.order.indexOf(other)); // as they lie on the map
+        const farms = state.owned.map((one) => one.farm).sort((one, other) => one - other); // as they hang on the wall
         visitFarm(farms[(farms.indexOf(visit.n) + 1) % farms.length]);
     });
     document.addEventListener('keydown', (event) => {

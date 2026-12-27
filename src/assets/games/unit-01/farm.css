@@ -3146,7 +3146,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn, the Market, Power, Contracts, the android and Farms have it */
+/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn, the Market, Power, Contracts and the android have it */
 .farm-window-foot {
   padding: 12px 24px;
   display: grid;
@@ -4113,23 +4113,23 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 /* The ripe crops' colours, as FRUIT in farmScene.js */
-:is(.farm-silo, .farm-market, .farm-map) [data-key="wheat"] { --crop: #f0c552; --crop-dark: #c8962f; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="radish"] { --crop: #ee4f77; --crop-dark: #bb2f55; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="carrot"] { --crop: #ff9436; --crop-dark: #d96f1c; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="lettuce"] { --crop: #a6e06a; --crop-dark: #6fae3f; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="potato"] { --crop: #d9b27c; --crop-dark: #ab8250; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="squash"] { --crop: #f0953a; --crop-dark: #c26a1d; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="onion"] { --crop: #f2e3c2; --crop-dark: #c9a56a; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="corn"] { --crop: #ffe066; --crop-dark: #dcae2c; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="cabbage"] { --crop: #9fd8c0; --crop-dark: #62a58a; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="tomato"] { --crop: #ee4534; --crop-dark: #b92a20; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="peanut"] { --crop: #d8a866; --crop-dark: #a3743a; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="chili"] { --crop: #ff5a2a; --crop-dark: #c23410; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="pumpkin"] { --crop: #f57c1f; --crop-dark: #c4520e; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="moonmelon"] { --crop: #cfe6fb; --crop-dark: #4c74b4; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="strawberry"] { --crop: #f0384a; --crop-dark: #b01c34; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="vanilla"] { --crop: #f3e4a4; --crop-dark: #6b4020; }
-:is(.farm-silo, .farm-market, .farm-map) [data-key="vineBerry"] { --crop: #b45ae6; --crop-dark: #6a2596; }
+:is(.farm-silo, .farm-market) [data-key="wheat"] { --crop: #f0c552; --crop-dark: #c8962f; }
+:is(.farm-silo, .farm-market) [data-key="radish"] { --crop: #ee4f77; --crop-dark: #bb2f55; }
+:is(.farm-silo, .farm-market) [data-key="carrot"] { --crop: #ff9436; --crop-dark: #d96f1c; }
+:is(.farm-silo, .farm-market) [data-key="lettuce"] { --crop: #a6e06a; --crop-dark: #6fae3f; }
+:is(.farm-silo, .farm-market) [data-key="potato"] { --crop: #d9b27c; --crop-dark: #ab8250; }
+:is(.farm-silo, .farm-market) [data-key="squash"] { --crop: #f0953a; --crop-dark: #c26a1d; }
+:is(.farm-silo, .farm-market) [data-key="onion"] { --crop: #f2e3c2; --crop-dark: #c9a56a; }
+:is(.farm-silo, .farm-market) [data-key="corn"] { --crop: #ffe066; --crop-dark: #dcae2c; }
+:is(.farm-silo, .farm-market) [data-key="cabbage"] { --crop: #9fd8c0; --crop-dark: #62a58a; }
+:is(.farm-silo, .farm-market) [data-key="tomato"] { --crop: #ee4534; --crop-dark: #b92a20; }
+:is(.farm-silo, .farm-market) [data-key="peanut"] { --crop: #d8a866; --crop-dark: #a3743a; }
+:is(.farm-silo, .farm-market) [data-key="chili"] { --crop: #ff5a2a; --crop-dark: #c23410; }
+:is(.farm-silo, .farm-market) [data-key="pumpkin"] { --crop: #f57c1f; --crop-dark: #c4520e; }
+:is(.farm-silo, .farm-market) [data-key="moonmelon"] { --crop: #cfe6fb; --crop-dark: #4c74b4; }
+:is(.farm-silo, .farm-market) [data-key="strawberry"] { --crop: #f0384a; --crop-dark: #b01c34; }
+:is(.farm-silo, .farm-market) [data-key="vanilla"] { --crop: #f3e4a4; --crop-dark: #6b4020; }
+:is(.farm-silo, .farm-market) [data-key="vineBerry"] { --crop: #b45ae6; --crop-dark: #6a2596; }
 
 .farm-window-scroll .farm-silo-full {
   margin: 0 0 10px;
@@ -8302,441 +8302,383 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* Farms: a map that's pulled down from its wooden roller, as at a school, with a wooden bar at the bottom. The land around the player's farm is on it, seen
-   from above (farmMap.js), in a frame of black and white as on a real map, and the chosen farm is in its margin. What's the player's has an orange edge */
-.farm-atlas {
-  --farm-tube: var(--farm-awning-height, 36px);
-  --farm-ink: #1d3226;
-  --farm-cloth: #e6eee2;
-  --farm-label: #fbfdf8;
-  --farm-wood: #6b4427;
+/* Farms: the neighbours' portraits on a wall with striped wallpaper, in a wooden frame of its own. The chosen one has a dark line around its frame, and
+   says something on the paper under the wall, as Niels does. What's the player's has an orange frame and a tag */
+.farm-neighbours {
+  --farm-wood: #a8743f;
+  --farm-wood-dark: #5b3820;
+  --farm-ink: #2e1b0e;
+  --farm-paper: #f8ecd2;
   --text: var(--farm-ink);
-  --secondary: var(--farm-cloth);
-  --background: rgba(29, 50, 38, 0.16); /* the bar */
-  --farm-growth: #3f7a35;
-  min-height: var(--farm-window-most);
+  --secondary: #efdfbb;
+  --background: #d9c08f; /* the bar */
+  --farm-growth: #4d8a35;
 }
 
-/* The roller, with a brass cap at each end and what's still rolled up on it */
-.farm-roller {
-  height: var(--farm-tube);
-  margin: 0 calc(-1 * var(--farm-awning-out));
-  position: relative;
-  z-index: 1;
-  flex: none;
-  border-radius: 9px;
-  background:
-    linear-gradient(90deg, #a87a28, #f3d483 5px, #c79a3e 11px, #7c5715 13px, transparent 0) 0 0 / 50% 100% no-repeat,
-    linear-gradient(270deg, #7c5715, #e9c568 5px, #c79a3e 11px, #7c5715 13px, transparent 0) 100% 0 / 50% 100% no-repeat,
-    linear-gradient(#8a5a35, #b98451 24%, #7a4e2d 62%, #3d2513);
-  box-shadow: 0 5px 9px rgba(12, 28, 18, 0.4);
+.farm-neighbours .farm-window-body {
+  border: 10px solid #8a5a35;
+  border-radius: 14px;
+  background: repeating-linear-gradient(90deg, var(--secondary) 0 38px, #e9d6ab 38px 76px);
+  box-shadow: inset 0 0 0 3px var(--farm-wood-dark);
 }
 
-.farm-roller::before {
-  content: "";
-  position: absolute;
-  inset: -3px calc(var(--farm-awning-out) + 6px) -5px;
-  border-radius: 5px;
-  background: linear-gradient(#b9c7b6, #f4f8f1 26%, #d3dfce 60%, #8fa18d);
+.farm-neighbours .farm-window-head {
+  padding: 14px 12px 10px 22px;
 }
 
-.farm-atlas .farm-window-body {
-  border-radius: 0 0 6px 6px;
-  background: linear-gradient(rgba(29, 50, 38, 0.26), transparent 18px), var(--secondary);
+.farm-neighbours-title {
+  min-width: 0;
+  margin-right: auto;
 }
 
-.farm-atlas .farm-window-head {
-  padding: 18px 14px 8px 24px;
+.farm-neighbours-title p {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
 
-.farm-atlas .farm-coins-unit {
+.farm-neighbours .farm-coins-unit {
   color: inherit;
 }
 
-.farm-atlas button:focus-visible,
-.farm-atlas summary:focus-visible {
+.farm-neighbours :is(button, summary):focus-visible {
   outline: 3px solid var(--farm-ink);
 }
 
-/* Light and dark, so it's seen on the fields */
-.farm-atlas .farm-map-place:focus-visible {
-  outline-color: #fff;
-  outline-offset: 0;
-  box-shadow: 0 0 0 6px var(--farm-ink);
-}
-
-.farm-atlas-room {
-  min-height: 0;
-  padding: 0 0 16px 24px;
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr) 316px;
-}
-
-/* The map, in its frame */
-.farm-map {
-  --frame: 7px;
-  --across: repeating-linear-gradient(90deg, var(--farm-ink) 0 40px, var(--farm-label) 0 80px);
-  --down: repeating-linear-gradient(var(--farm-ink) 0 40px, var(--farm-label) 0 80px);
-  min-height: 0;
-  position: relative;
-  border: var(--frame) solid transparent; /* the frame is behind it, so what's on the map can be placed in percent */
-  background:
-    var(--across) 0 0 / 100% var(--frame) no-repeat,
-    var(--across) 0 100% / 100% var(--frame) no-repeat,
-    var(--down) 0 0 / var(--frame) 100% no-repeat,
-    var(--down) 100% 0 / var(--frame) 100% no-repeat;
-  background-origin: border-box;
-  background-clip: border-box;
-  box-shadow: 0 0 0 1.5px var(--farm-ink);
-}
-
-.farm-map > svg,
-.farm-map > ul {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
-}
-
-.farm-map > ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.farm-map li {
-  position: absolute;
-}
-
-.farm-map :is(.farm-map-bank, .farm-map-stream, .farm-map-verge, .farm-map-road) {
-  fill: none;
-}
-
-.farm-map-bank { stroke: #4b7a38; stroke-width: 13; }
-.farm-map-stream { stroke: #6fc0e6; stroke-width: 8; }
-.farm-map-verge { stroke: #4b7a38; stroke-width: 12; }
-.farm-map-road { stroke: #eadfbd; stroke-width: 8; }
-.farm-map-ground { fill: #7db35a; }
-.farm-map-soil { fill: var(--crop-dark); }
-.farm-map-row { fill: var(--crop); }
-.farm-map-field { stroke: rgba(29, 50, 38, 0.45); stroke-width: 1.5; stroke-linejoin: round; }
-
-/* The hedge around a farm: orange when it's the player's, and with a light line in the dark one when it's chosen */
-.farm-map-edge {
-  fill: none;
-  stroke: #36622b;
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-
-.farm-map .is-yours .farm-map-edge {
-  stroke: var(--accent);
-  stroke-width: 5;
-}
-
-.farm-map .is-chosen .farm-map-edge {
-  stroke: #fff;
-  stroke-width: 5;
-  filter: drop-shadow(0 0 1px var(--farm-ink)) drop-shadow(0 0 2px var(--farm-ink));
-}
-
-/* The button is all of the farm, with its label at the bottom */
-.farm-map-place,
-.farm-map-home {
-  padding: 0 2px 6px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.farm-map .farm-map-home {
-  margin: 0;
-  position: absolute;
-  pointer-events: none;
-}
-
-.farm-map-place {
-  width: 100%;
-  height: 100%;
-  border: none;
-  background: none;
-  color: var(--farm-ink);
-  font: inherit;
-  cursor: var(--farm-point);
-}
-
-.farm-map-label {
-  max-width: 100%;
-  padding: 2px 8px 2px 4px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: 4px;
-  background: var(--farm-label);
-  box-shadow: 0 1px 3px rgba(12, 28, 18, 0.5);
-  font-size: 0.8rem;
-  line-height: 1.25;
-}
-
-.farm-map-label .farm-icon {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-
-.farm-map-home .farm-map-label,
-.farm-map-place.is-yours .farm-map-label {
-  background: #ffb27d;
-}
-
-.farm-map-place:hover .farm-map-label,
-.farm-map-place[aria-pressed="true"] .farm-map-label {
-  background: var(--farm-ink);
-  color: #fff;
-}
-
-.farm-map-place.is-yours[aria-pressed="true"] .farm-map-label {
-  color: #ffc59c;
-}
-
-/* The chosen farm, in the margin */
-.farm-atlas .farm-window-scroll {
-  padding: 0 24px 0 20px;
+.farm-neighbours .farm-window-scroll {
+  padding: 6px 22px 12px; /* the top one has room for the line around a chosen portrait */
   border-top: none;
 }
 
-.farm-deed-head {
-  margin-bottom: 12px;
+/* The wall */
+.farm-portraits {
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px 14px;
+  list-style: none;
 }
 
-.farm-deed-head canvas {
-  width: 84px;
-  height: 84px;
+.farm-portrait {
+  width: 100%;
+  padding: 0;
+  display: grid;
+  grid-template: 1fr 1fr / auto minmax(0, 1fr);
+  gap: 3px 10px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: var(--farm-point);
+}
+
+.farm-portrait-frame {
+  width: 90px;
+  height: 108px;
+  position: relative;
+  grid-row: 1 / 3;
   box-sizing: border-box;
-  border: 3px solid var(--farm-ink);
-  border-radius: 50%;
+  border: 7px solid var(--farm-wood);
+  border-radius: 4px;
+  box-shadow: 0 3px 6px rgba(60, 35, 10, 0.4);
 }
 
-.farm-atlas .farm-deed-head :is(h3, p) {
-  margin: 0;
-  line-height: 1.3;
+.farm-portrait canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
 }
 
-.farm-atlas .farm-deed-head h3 {
-  font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+.farm-portrait b {
+  align-self: end;
+  font-size: 0.95rem;
+  line-height: 1.2;
 }
 
-.farm-deed {
-  margin: 0;
+.farm-portrait-load {
+  display: flex;
+  align-self: start;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.farm-deed > div {
-  padding: 7px 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 14px;
-  border-top: 1px solid rgba(29, 50, 38, 0.2);
-}
-
-.farm-deed dt {
+.farm-portrait-load .farm-icon {
+  width: 22px;
+  height: 22px;
   flex: none;
 }
 
-.farm-deed dd {
+.farm-portrait:hover .farm-portrait-frame {
+  border-color: #c48d52;
+}
+
+.farm-portrait.is-yours .farm-portrait-frame {
+  border-color: var(--accent);
+}
+
+.farm-portrait[aria-pressed="true"] .farm-portrait-frame {
+  outline: 4px solid var(--farm-ink);
+}
+
+/* The tag on the player's own, over the bottom of the frame */
+.farm-portrait-yours {
+  padding: 1px 8px;
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+  color: var(--farm-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.35;
+  transform: translateX(-50%);
+}
+
+.farm-neighbours .farm-shop-more {
+  margin: 10px 0 0;
+}
+
+/* The chosen one */
+.farm-neighbour {
+  padding: 14px 18px 14px 14px;
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template: auto 1fr / 112px minmax(0, 1fr) auto;
+  gap: 10px 18px;
+  border-top: 3px solid var(--farm-wood-dark);
+  background: var(--farm-paper);
+}
+
+.farm-neighbour > canvas {
+  width: 112px;
+  height: 112px;
+  grid-row: 1 / 3;
+  box-sizing: border-box;
+  border: 6px solid #d3a871;
+  border-radius: 8px;
+}
+
+.farm-neighbour :is(h3, p, dl, dd) {
   margin: 0;
-  font-weight: 700;
-  text-align: right;
 }
 
-.farm-deed .farm-icon {
-  width: 22px;
-  height: 22px;
-  margin: -5px 5px -5px 0;
-  display: inline-block;
-  vertical-align: middle;
+.farm-neighbour h3 {
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.25;
 }
 
-.farm-atlas .farm-window-scroll .casino-btn {
-  width: 100%;
-  min-height: 48px;
-  margin-top: 12px;
+.farm-neighbour-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  font-size: 0.85rem;
   font-weight: 700;
+}
+
+.farm-neighbour-line {
+  min-height: 2.7em; /* two lines, so the wall stays where it is from one to the next */
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.farm-neighbour-act {
+  width: 200px;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
-.farm-atlas .farm-window-scroll .casino-btn:disabled {
-  background: rgba(29, 50, 38, 0.14);
+.farm-neighbour-act .casino-btn {
+  width: 100%;
+  min-height: 46px;
+  font-weight: 700;
+}
+
+.farm-neighbour-act .casino-btn:disabled {
+  background: #e6cfa3;
   color: var(--farm-ink);
   opacity: 1;
 }
 
-.farm-atlas .farm-deed-why {
-  margin: 6px 0 0;
-  text-align: center;
+.farm-neighbour-act p {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
-.farm-atlas .farm-shop-more {
-  margin: 14px 0 0;
+/* What there is to know about it. As high without the bar and the line under it as with them */
+.farm-neighbour-facts {
+  min-height: 66px;
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 16px;
+  font-variant-numeric: tabular-nums;
 }
 
-/* The bar it's pulled down by */
-.farm-atlas .farm-window-foot {
-  --text: #fff4e0;
-  min-height: 48px;
-  box-sizing: border-box;
-  grid-template-columns: auto minmax(0, 1fr);
-  border-top: none;
-  background: linear-gradient(#b98451, #8a5a35 5px, var(--farm-wood) 60%, #3d2513);
-  color: var(--text);
+.farm-neighbour-facts dt {
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
-.farm-atlas .farm-window-foot p:last-child {
-  text-align: right;
+.farm-neighbour-facts dd {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
 }
 
-/* Too narrow for the margin: the chosen farm is under the map, where only it scrolls, so it's seen which one was pressed */
+.farm-neighbour-facts .farm-bar {
+  height: 6px;
+  margin: 2px 0;
+}
+
+.farm-neighbour-facts .farm-bar[hidden] {
+  display: none;
+}
+
+.farm-neighbour-facts .farm-neighbour-note {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.farm-neighbour-facts .farm-icon {
+  width: 22px;
+  height: 22px;
+  margin: -4px 5px -4px 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Too narrow for the names beside the portraits: they're under them */
 @media (max-width: 860px) and (min-height: 521px) {
-  .farm-atlas-room {
-    padding: 0 14px;
-    grid-template: minmax(0, 7fr) minmax(0, 6fr) / minmax(0, 1fr);
-    gap: 14px;
+  .farm-portrait {
+    grid-template: auto auto auto / minmax(0, 1fr);
+    justify-items: center;
+    gap: 3px;
+    text-align: center;
   }
 
-  .farm-atlas .farm-window-scroll {
-    padding: 0 0 14px;
-  }
-}
-
-@media (min-width: 601px) and (max-width: 860px) and (min-height: 521px) {
-  .farm-atlas .farm-window-scroll {
-    display: grid;
-    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
-    align-content: start;
-    gap: 0 24px;
+  .farm-portrait-frame {
+    grid-row: auto;
   }
 
-  .farm-atlas :is(.farm-deed, .farm-bar) {
-    grid-column: 2;
-  }
-
-  .farm-deed {
-    grid-row: 1 / 5;
-  }
-
-  .farm-atlas .farm-bar {
-    grid-row: 5;
-  }
-
-  .farm-atlas .farm-shop-more {
+  .farm-neighbour-facts {
     grid-column: 1 / -1;
   }
-}
 
-/* The button comes right after the name, as the rest of it has to be scrolled to */
-@media (max-width: 600px), (max-height: 520px) {
-  .farm-atlas .farm-window-scroll {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .farm-atlas .farm-window-scroll > * {
-    flex: none;
-  }
-
-  .farm-atlas .farm-window-scroll > :is(.farm-deed, .farm-bar, .farm-shop-more) {
-    order: 1;
-  }
-
-  .farm-deed-head {
-    margin-bottom: 0;
-    grid-template-columns: 56px minmax(0, 1fr);
-  }
-
-  .farm-deed-head canvas {
-    width: 56px;
-    height: 56px;
-  }
-
-  .farm-atlas .farm-window-scroll .casino-btn {
-    min-height: 44px;
-    margin-block: 8px 10px;
-  }
-
-  .farm-atlas .farm-deed-why {
-    margin: 0 0 8px;
+  .farm-neighbour > canvas {
+    grid-row: 1;
   }
 }
 
 @media (max-width: 600px) {
-  .farm-map {
-    --frame: 5px;
+  .farm-neighbours .farm-window-body {
+    border-width: 6px;
   }
 
-  .farm-map-place {
-    padding-inline: 0;
+  .farm-neighbours .farm-window-head {
+    padding: 10px 4px 8px 14px;
   }
 
-  .farm-map-label {
-    max-width: none;
-    padding: 1px 3px;
-    font-size: 0.68rem;
-    white-space: nowrap;
+  .farm-neighbours .farm-window-scroll {
+    padding-inline: 14px;
   }
 
-  .farm-map-label .farm-icon {
+  .farm-portraits {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .farm-neighbour {
+    padding: 12px;
+    grid-template: auto auto auto / 64px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+
+  .farm-neighbour > canvas {
+    width: 64px;
+    height: 64px;
+    border-width: 4px;
+  }
+
+  .farm-neighbour-act {
+    width: auto;
+    grid-column: 1 / -1;
+  }
+
+  .farm-neighbour-act p:empty {
     display: none;
   }
 
-  .farm-atlas .farm-window-foot {
-    grid-template-columns: minmax(0, 1fr);
-    text-align: center;
-  }
-
-  .farm-atlas .farm-window-foot p:nth-child(n) {
-    text-align: center;
+  .farm-neighbour-facts {
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* A phone on its side: the least there can be around the map */
+/* Low: the least there can be, with small portraits */
 @media (max-height: 520px) {
-  .farm-atlas {
-    --farm-tube: 16px;
+  .farm-neighbours .farm-window-body {
+    border-width: 5px;
   }
 
-  .farm-atlas .farm-window-head {
-    padding-block: 6px 2px;
+  .farm-neighbours .farm-window-head {
+    padding-block: 4px 2px;
   }
 
-  .farm-atlas-room {
-    padding: 0 0 8px 14px;
-    grid-template-columns: minmax(0, 1fr) 280px;
+  .farm-portrait-frame {
+    width: 58px;
+    height: 66px;
+    border-width: 4px;
   }
 
-  .farm-map-label .farm-icon {
-    display: none;
+  .farm-portrait-yours {
+    padding-inline: 5px;
+    bottom: -4px;
+    font-size: 0.65rem;
   }
 
-  .farm-map-label {
-    padding: 0 5px;
-    font-size: 0.7rem;
+  .farm-portrait b,
+  .farm-portrait-load {
+    font-size: 0.8rem;
   }
 
-  .farm-deed {
-    font-size: 0.9rem;
+  .farm-neighbour {
+    padding: 8px 12px;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 4px 12px;
   }
 
-  .farm-atlas .farm-window-foot {
-    min-height: 34px;
-    padding-block: 6px;
+  .farm-neighbour > canvas {
+    width: 64px;
+    height: 64px;
+    border-width: 4px;
+  }
+
+  .farm-neighbour-line {
+    font-size: 0.85rem;
+  }
+
+  .farm-neighbour-act .casino-btn {
+    min-height: 40px;
+  }
+
+  .farm-neighbour-facts {
+    min-height: 0;
+  }
+
+  .farm-neighbour-facts dd {
+    font-size: 0.95rem;
   }
 }

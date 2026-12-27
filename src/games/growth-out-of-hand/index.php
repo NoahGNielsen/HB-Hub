@@ -13,7 +13,7 @@
 //
 // The page only has the empty spaces. data-config has the game's numbers (hbHubFarmConfig() in
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
-// farm on data-farm-canvas (with the drones and the plan for them), farmVisit.js has what the other farms look like when the player visits one, farmMap.js draws the map with them, and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertilizer,
+// farm on data-farm-canvas (with the drones and the plan for them), farmVisit.js has what the other farms look like when the player visits one, and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertilizer,
 // the weather, the goal, Niels' talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
 // Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
 //
@@ -1110,60 +1110,56 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The other farms, to buy once enough has been earned (see "Buying farms" in farmRules.js and farm.js): a map on a wooden roller. The farms lie on it as
-             they do round the player's (farmMap.js), each with a button over it, and the chosen one is in the map's margin. The look is "Farms" in farm.css -->
-        <dialog class="farm-window farm-atlas" data-farm-popup="buyout" aria-labelledby="farm-buyout-title">
-            <div class="farm-roller" aria-hidden="true"></div>
+        <!-- The other farms, to buy once enough has been earned (see "Buying farms" in farmRules.js and farm.js): the farmers' portraits on a wall, each a button
+             that chooses their farm, and under them what the chosen one says and what there is to know about the farm. The look is "Farms" in farm.css -->
+        <dialog class="farm-window farm-neighbours" data-farm-popup="buyout" aria-labelledby="farm-buyout-title">
             <div class="farm-window-body">
                 <div class="farm-window-head">
-                    <h2 id="farm-buyout-title">Other farms</h2>
+                    <div class="farm-neighbours-title">
+                        <h2 id="farm-buyout-title">Neighbours</h2>
+                        <p data-farm-buyout-count></p>
+                    </div>
                     <p class="farm-coins"><span data-farm-buyout-coins>0</span> <span class="farm-coins-unit" data-farm-buyout-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
-                <div class="farm-atlas-room">
-                    <div class="farm-map">
-                        <svg aria-hidden="true" data-farm-buyout-map></svg>
-                        <ul aria-label="Choose a farm" data-farm-buyout></ul>
-                        <p class="farm-map-home" data-farm-buyout-home><span class="farm-map-label"><?= hbHubFarmIcon('android') ?> <b>Your farm</b></span></p>
-                    </div>
-                    <div class="farm-window-scroll">
-                        <div class="farm-deed-head">
-                            <canvas width="168" height="168" aria-hidden="true" data-farm-buyout-face></canvas>
-                            <div aria-live="polite">
-                                <h3 data-farm-buyout-name></h3>
-                                <p data-farm-buyout-whose></p>
-                            </div>
+                <div class="farm-window-scroll">
+                    <ul class="farm-portraits" aria-label="Choose a farm" data-farm-buyout></ul>
+                    <details class="farm-shop-more">
+                        <summary>How it works</summary>
+                        <p>
+                            The number by each farm is what a load of its crop pays you now. Each farm sells one crop, a load every <?= HBHUB_FARM_FARM_HARVEST ?> minutes
+                            to the factory that pays the most. Buy one, and it goes on as before, but you get <?= HBHUB_FARM_COMMISSION / 100 ?>% of what each of its loads
+                            sells for. Every farm you buy makes the next one cost more, whichever it is. They change crops when the prices do, so how long one
+                            takes to pay for itself is from what the loads of all the farms pay on average now.
+                        </p>
+                        <p>
+                            You can visit the ones you own, and ask each of them to stay out of up to <?= HBHUB_FARM_AVOIDS_MOST ?> crops. Then it
+                            doesn't sell what you live off yourself, so the price stays higher. One farm makes a small difference, and many make a big one.
+                        </p>
+                        <p>
+                            Like the market, they stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last move, also with
+                            the game closed, and go on with your next one.
+                        </p>
+                    </details>
+                </div>
+                <section class="farm-neighbour" aria-labelledby="farm-buyout-name">
+                    <canvas width="224" height="224" aria-hidden="true" data-farm-buyout-face></canvas>
+                    <div class="farm-neighbour-says" aria-live="polite">
+                        <div class="farm-neighbour-name">
+                            <h3 id="farm-buyout-name" data-farm-buyout-name></h3>
+                            <p data-farm-buyout-whose></p>
                         </div>
-                        <dl class="farm-deed" data-farm-buyout-facts></dl>
-                        <div class="farm-bar" aria-hidden="true" data-farm-buyout-bar hidden><div class="farm-bar-fill" data-farm-buyout-fill></div></div>
+                        <p class="farm-neighbour-line" data-farm-buyout-says></p>
+                    </div>
+                    <div class="farm-neighbour-act">
                         <button type="button" class="casino-btn casino-btn-primary" data-farm-buyout-buy></button>
                         <button type="button" class="casino-btn casino-btn-primary" data-farm-buyout-visit hidden>Visit</button>
-                        <p class="farm-deed-why" data-farm-buyout-why></p>
-                        <details class="farm-shop-more">
-                            <summary>How it works</summary>
-                            <p>
-                                Each farm sells one crop, a load every <?= HBHUB_FARM_FARM_HARVEST ?> minutes to the factory that pays the most. Buy
-                                one, and it goes on as before, but you get <?= HBHUB_FARM_COMMISSION / 100 ?>% of what each of its loads sells for.
-                                Every farm you buy makes the next one cost more, whichever it is. They change crops when the prices do, so how long one
-                                takes to pay for itself is from what the loads of all the farms pay on average now.
-                            </p>
-                            <p>
-                                You can visit the ones you own, and ask each of them to stay out of up to <?= HBHUB_FARM_AVOIDS_MOST ?> crops. Then it
-                                doesn't sell what you live off yourself, so the price stays higher. One farm makes a small difference, and many make a big one.
-                            </p>
-                            <p>
-                                Like the market, they stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last move, also with
-                                the game closed, and go on with your next one.
-                            </p>
-                        </details>
+                        <p data-farm-buyout-why></p>
                     </div>
-                </div>
-                <div class="farm-window-foot">
-                    <p data-farm-buyout-count></p>
-                    <p data-farm-buyout-done></p>
-                </div>
+                    <dl class="farm-neighbour-facts" data-farm-buyout-facts></dl>
+                </section>
             </div>
         </dialog>
 
@@ -1284,7 +1280,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <script src="/assets/games/unit-01/farmRules.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmRules.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmScene.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmScene.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmVisit.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmVisit.js') ?>" defer></script>
-    <script src="/assets/games/unit-01/farmMap.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmMap.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmMusic.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmMusic.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farm.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.js') ?>" defer></script>
     <script src="/assets/js/mentions.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/mentions.js') ?>" defer></script>
