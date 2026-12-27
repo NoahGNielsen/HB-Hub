@@ -310,7 +310,7 @@
 }
 
 /* The two sides: the Shop, Progress and the DNA Lab on the left, one for each place and what's opened later on the right, both halfway down,
-   and for the game itself (Chat, Stats, How to play, and Menu on touch screens) in the bottom left corner. Each is one panel with a thin line between
+   and for the game itself (Chat, Stats, and Menu on touch screens) in the bottom left corner. Each is one panel with a thin line between
    its buttons, and scrolls when it doesn't fit. More of the farm shows through them, and the zoom buttons, than the rest */
 .farm-menus {
   display: contents;

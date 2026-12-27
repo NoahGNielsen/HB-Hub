@@ -71,7 +71,7 @@ Phase 3 starts by checking the rest the same way.
 | File | What it does |
 |---|---|
 | `src/assets/php/games/farm/farm.php` | Crops, machines and prices, the server's rules, the replay and the saving (`hbHubFarm*`, `HBHUB_FARM_*`) |
-| `src/assets/php/games/farm/rules.php` | How to play, in Danish, for the game and the docs |
+| `src/assets/php/games/farm/rules.php` | The rules, in Danish, for the docs (not shown in the game) |
 | `src/assets/games/unit-01/farmRules.js` | The same rules for the browser, with nothing about the page, so the tests can load it as it is |
 | `src/assets/games/unit-01/farmScene.js` | The canvas: tiles, crops, android and camera. It only draws |
 | `src/assets/games/unit-01/farmVisit.js` | What the 15 other farms look like when the player visits one they've bought |
@@ -302,13 +302,13 @@ the game is built like it. Counted on 16 Dec 2026 over the 11 finished single-pl
 - [ ] **Page:** `<main class="casino games farm" data-farm>`, with `casino.css`, `games.css`, then `farm.css` (the class: 11 of 11)
 - [ ] **Back link:** `<a class="casino-back" href="/games/">&larr; Games</a>` (11 of 11)
 - [ ] **Title:** `casino-title-row` with the `<h1>` first and the buttons after it (11 of 11)
-- [ ] **Title buttons:** `casino-btn`, with `aria-haspopup="dialog"` on Stats, Settings and How to play (the reference)
+- [ ] **Title buttons:** `casino-btn`, with `aria-haspopup="dialog"` on Stats and Settings (the reference)
 - **No test site line**, unlike the reference: the owner had it removed (16 Dec 2026)
 - [ ] **Scene:** a canvas with `role="img"` and an `aria-label`, sized with `hbHubEffects.canvasRatio()` (Snake, Tetris)
 - [ ] **Coins, silo, goal and shop:** normal HTML in `casino-card`s, beside the scene on a PC and under it on a phone, never drawn on the canvas (the reference's store)
 - [ ] **Saving and errors:** one `role="status"` line, empty when all is well (the reference, and 7 of 11 have a status line)
 - [ ] **Popups:** `<dialog class="games-dialog">` with `aria-labelledby` and an `<h2>` (5 of the 5 that have popups), including "Playing somewhere else" for a second tab
-- [ ] **How to play:** `rules.php` in a popup (the reference). Seven other games have it in a card under the game, but this page should fit the screen
+- **No How to play popup**, unlike the reference: the owner had it removed (27 Dec 2026)
 - [ ] **Messages:** the site's `.toast` from `mainStyle.css`, not a copy of `miner-toast`
 - [ ] **Colours:** the variables in `mainStyle.css` and `casino.css`. The scene's own colours are constants at the top of `farmScene.js`
 - [ ] **Not copied from the reference:** the ten-view menu, news ticker, crash reports, guest parts and every `miner-*` class

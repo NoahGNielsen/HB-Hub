@@ -15,7 +15,7 @@
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), farmVisit.js has what the other farms look like when the player visits one, and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertilizer,
 // the weather, the goal, Niels' talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
-// Your drones, Market, Contracts, Farms, Stats, Settings, Save and Load, How to play and Playing somewhere else).
+// Your drones, Market, Contracts, Farms, Stats, Settings, Save and Load, and Playing somewhere else).
 //
 // The game starts at the start screen, which is the menu Escape opens (data-farm-menu) with the farm behind it and nothing else on top (is-at-start). With #play in the
 // address it goes straight to the farm, as after a save slot was loaded. The slots' JSON is slots.php, next to this file.
@@ -102,7 +102,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <!-- With how many messages they haven't read yet on its picture (farmChat.js) -->
                     <button type="button" class="farm-tile" data-farm-chat-open aria-expanded="false" aria-controls="farm-chat"><?= hbHubFarmIcon('chat') ?> Chat <span class="farm-new" data-farm-chat-unread hidden></span></button>
                     <button type="button" class="farm-tile" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('stats') ?> Stats</button>
-                    <button type="button" class="farm-tile" data-farm-open="help" aria-haspopup="dialog"><?= hbHubFarmIcon('help') ?> How to play</button>
                     <!-- As Escape does. Only on touch screens, which have no Escape -->
                     <button type="button" class="farm-tile farm-tile-touch" data-farm-menu-open aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('menu') ?> Menu</button>
                 </div>
@@ -1392,16 +1391,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="games-dialog-actions">
                 <a class="casino-btn" href="/games/">Back to Games</a>
                 <button type="button" class="casino-btn casino-btn-primary" data-farm-reload>Play here instead</button>
-            </div>
-        </dialog>
-
-        <dialog class="games-dialog farm-popup" data-farm-popup="help" aria-labelledby="farm-rules-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
-                    <h2 id="farm-rules-title">How to play</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
-                </div>
-                <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/rules.php'; ?>
             </div>
         </dialog>
     </main>
