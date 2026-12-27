@@ -281,7 +281,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 antallet af nylige gemninger (for at forhindre overbelastning) og et tilfældigt id for fanen. Mens du
                                 spiller, sendes dine handlinger og deres tidspunkter hvert 30. sekund, og når siden skjules eller lukkes,
                                 så serveren kan kontrollere dem; kun resultatet gemmes. Der er ingen rangliste, og andre brugere ser ikke
-                                dit spil, bortset fra din androids hat og maling, når du skriver i spillets chat. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk) har du et spil for sig,
+                                dit spil, bortset fra din androids hat og maling, når du skriver i spillets chat eller laver et byttetilbud, og det, du tilbyder. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk) har du et spil for sig,
                                 som de deler, og som aldrig ændrer dit rigtige spil. Begge slettes sammen med din konto.
                             </li>
                             <li>
@@ -296,6 +296,17 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 kan se, at du har et, også hvis du aldrig har skrevet i chatten. Dit navn foreslås ikke for personer, der har blokeret
                                 dig, eller hvis din konto er udelukket. Omtaler (@navn) lyser op i chatten, og knappen til chatten viser et @, når
                                 du er nævnt i en ny besked, men de giver ingen notifikation.
+                            </li>
+                            <li>
+                                Byttetilbud i Growth out of hand (Trade i spillets chat): hvad du giver, hvad du vil have for det, mønterne, der
+                                udligner forskellen, hvem tilbuddet er til, hvis det kun er til én, hvornår du lavede det, og hvem der tog
+                                det og hvornår. Et tilbud til alle kan ses af alle med adgang til spillet, og et tilbud til én kun af den
+                                spiller, begge med dit navn og din androids hat og maling. Personer, der har blokeret dig, ser ikke dine
+                                tilbud, og det gør andre heller ikke, hvis din konto er udelukket eller spøgelsesudelukket. Når nogen tager dit tilbud, får du deres navn at
+                                vide. Laver du et tilbud, kan du vælge mellem navnene på alle, der har et spil dér, så andre kan se, at du har et. Et
+                                tilbud kan tages i 48 timer. Det slettes, når du tager det ned, eller når dit spil har fået det, du skal
+                                have, dvs. næste gang dit spil gemmes, efter at tilbuddet er taget eller udløbet. Åbner du ikke spillet igen, bliver det altså liggende,
+                                til din konto slettes eller dit spil nulstilles. Der gemmes ingen historik over dine handler.
                             </li>
                             <li><strong>Synligt for alle med en konto:</strong> det højeste niveau, du har gennemført, din bedste tid på det og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil, og fra niveau 2 viser din profil dit højeste Anomaly-niveau.</li>
                             <li><strong>Synligt for alle med en konto:</strong> de Starbound Parts, du bidrager med til Project Starbound: antal, kilde (malm, Strange Matter, et Shift eller en Anomaly og din tid), hvilket byggeri og trin, og hvornår. Dit navn og dine bidrag vises i listen over seneste bidrag, top 10, ranglistens Project Starbound-faner og, når Starforges Alloy Bins er bygget, i Hall of Engines (top 3 pr. færdigt byggeri). Bidrag kan give mærker på din profil. Byggeriernes låse tæller antallet af forskellige spillere uden at vise, hvem de er. Når et trin bliver færdigt, får alle, der har lavet et Warp Jump, en notifikation, der ikke nævner, hvem der hjalp.</li>
@@ -456,7 +467,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Din klasses gruppechat</strong> (alle, der startede på HTX samme år på samme studieretning) kan se, at du er medlem, og de beskeder, du sender dér. Du tilføjes automatisk ved oprettelse og klasseskift og fjernes fra din tidligere klasses chat. Chatten har ingen gruppeadmins, så kun side-admins kan fjerne medlemmer eller slette beskeder.</li>
                             <li><strong>Deltagere i en chat</strong> kan se chattens beskeder og reaktioner og åbne dens vedhæftede filer, bortset fra indhold fra spøgelsesudelukkede konti. Gruppeejere og -admins kan slette beskeder og fjerne medlemmer. Fjerner de en side-admin, kan side-adminen fortryde det via sin notifikation, hvorefter beskeden om det i chatten slettes.</li>
                             <li><strong>Medspillere</strong> kan se dine træk og spillets chat.</li>
-                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, med dit navn og din androids hat og maling, i op til 30 dage, og se dit navn på listen over spillere, der kan nævnes med @.</li>
+                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, med dit navn og din androids hat og maling, i op til 30 dage, se dit navn på listerne over spillere, der kan nævnes med @ og få et byttetilbud, og se de byttetilbud, du laver til alle, i op til 48 timer.</li>
                             <li>
                                 <strong>Side-admins</strong> kan i adminpanelet se alle oplysninger om en konto, herunder beskeder i
                                 alle chats (også slettede beskeder i 3 dage), IP-adresser, logins, bandlyste billeder, feedback, nedbrudsrapporter,
@@ -539,6 +550,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Vedhæftede filer</strong> efter 90 dage (3 dage for filer over 25 MB), eller tidligere, hvis du sletter dem eller deres besked, en admin sletter beskeden, chatten slettes, eller din konto slettes. Derefter bevares kun en note om antal, størrelse, type og datoer, aldrig filerne eller deres navne.</li>
                             <li><strong>Teksten i slettede beskeder</strong> 3 dage efter, de blev slettet. Side-admins kan ikke se den derefter.</li>
                             <li><strong>Beskeder i chatten i Growth out of hand</strong> efter 30 dage, eller straks når de eller din konto slettes.</li>
+                            <li><strong>Byttetilbud i Growth out of hand</strong>, når du tager dem ned, eller næste gang dit spil gemmes, efter at de er taget eller er udløbet efter 48 timer, eller straks når din konto slettes.</li>
                             <li><strong>Nedbrudsrapporter og nedbrudsbeskeder</strong> fra Ore Mining Inc. efter 90 dage. Side-admins kan slette rapporter tidligere.</li>
                             <li><strong>Fejlrapporter fra browseren</strong> efter 30 dage. Rapporter sendt uden login er ikke knyttet til en konto og slettes kun på denne måde.</li>
                             <li><strong>Sidevisningstal</strong> (også dem pr. kilde) efter 90 dage. De er ikke knyttet til nogen og slettes derfor ikke sammen med din konto.</li>
@@ -548,14 +560,14 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
                             Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
-                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand, dine beskeder i chatten i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
+                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand, dine beskeder i chatten og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
                             Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
                             med "Deleted User". Udskifter eller fjerner du dit profilbillede, eller udskiftes eller fjernes en
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.
                         </p>
                         <p>
                             En side-admin kan <strong>nulstille dine fremskridt</strong> i et eller flere spil, fx efter snyd eller en
-                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand, Pengeby og Matador og
+                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand (også dine byttetilbud og det, der er i dem), Pengeby og Matador og
                             dine spil i Wordle (undtagen dagens ord), Minesweeper, Sudoku, Color Connect, Snake, Tetris og Slope straks i
                             de spil, det gælder, og det kan ikke fortrydes. Dine bidrag til Project Starbound bevares.
                             En side-admin kan også rykke dig frem til et senere kapitel i Growth out of hand, fx hvis din gård er gået

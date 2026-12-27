@@ -362,36 +362,277 @@
   transform: translateY(3px);
 }
 
-/* Trade, which isn't there yet. It can still be tabbed to, so it says so to everyone */
-.farm-trade {
+/* Trade, with the number of offers in its corner */
+.farm-trade-open {
   position: relative;
-  display: flex;
 }
 
-.farm-chat-form .farm-trade .casino-btn,
-.farm-chat-form .farm-trade .casino-btn:hover {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--farm-dim);
-  filter: none;
-  cursor: not-allowed;
-}
-
-.farm-trade-soon {
-  padding: 6px 12px;
+.farm-trade-open .farm-new {
   position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  z-index: 1;
-  border-radius: 8px;
-  background: var(--text);
-  color: var(--background);
-  font-size: 0.85rem;
-  white-space: nowrap;
-  visibility: hidden;
+  top: -6px;
+  right: -4px;
 }
 
-.farm-trade:is(:hover, :focus-within) .farm-trade-soon {
-  visibility: visible;
+/* The offers, instead of the messages (farmTrade.js). An offer is a board or paper too, with what the player gets on its left */
+.is-trading > :not(.farm-trade) {
+  display: none;
+}
+
+.farm-trade {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.farm-trade[hidden],
+.farm-trade.is-making :is(.farm-chat, .farm-chat-empty) {
+  display: none;
+}
+
+.farm-trade .farm-chat::before { /* these start at the top */
+  display: none;
+}
+
+.farm-trade .farm-chat-item {
+  padding-top: 0;
+  margin-bottom: 14px;
+}
+
+.farm-trade-offer {
+  width: 100%;
+  padding-bottom: 12px;
+}
+
+.farm-trade-name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.farm-trade-sides {
+  margin: 8px 0 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.farm-trade-side h3 {
+  margin: 0 0 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.farm-trade-side ul,
+.farm-trade-form ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.farm-trade-side li {
+  padding: 2px 0;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.farm-trade-side .farm-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.farm-trade-side .farm-trade-coins {
+  font-weight: 800;
+}
+
+.farm-trade-foot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.farm-trade-why {
+  color: color-mix(in srgb, var(--farm-ink) 85%, transparent);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.farm-trade-foot .casino-btn {
+  min-height: 34px;
+  padding: 4px 14px;
+  flex: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.farm-trade-foot .casino-btn:not(.casino-btn-primary) {
+  background: var(--secondary);
+}
+
+.farm-trade-foot .casino-btn-primary:disabled { /* see-through orange looks muddy on wood */
+  background: rgba(46, 27, 14, 0.2);
+  color: var(--farm-ink);
+  opacity: 0.75;
+}
+
+/* A new offer */
+.farm-trade-form {
+  min-height: 0;
+  padding: 12px 14px 16px;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
+}
+
+.farm-trade-form[hidden] {
+  display: none;
+}
+
+.farm-trade-form :is(label, legend) {
+  padding: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.farm-trade-form fieldset {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.farm-trade-form legend {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.farm-trade-form legend span {
+  color: var(--farm-dim);
+  font-size: 0.85rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-trade-form .casino-input {
+  min-height: 42px;
+  margin-top: 6px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.farm-trade-form select {
+  cursor: var(--farm-point, pointer);
+}
+
+.farm-trade-form :is(option, optgroup) {
+  background: var(--background);
+  color: var(--text);
+}
+
+.farm-trade-row {
+  margin-top: 6px;
+  padding: 6px 4px 6px 8px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 84px 30px;
+  gap: 8px;
+  align-items: center;
+  border-radius: 6px;
+  background: var(--farm-wood);
+  color: var(--farm-ink);
+}
+
+.farm-trade-row .farm-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.farm-trade-thing {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.farm-trade-thing small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.farm-trade-row .casino-input {
+  min-height: 36px;
+  margin: 0;
+  padding: 4px 8px;
+}
+
+.farm-trade-remove {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: var(--farm-point, pointer);
+}
+
+.farm-trade-remove:hover {
+  background: rgba(46, 27, 14, 0.15);
+}
+
+.farm-trade-sum {
+  margin: 18px 0 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.farm-trade .farm-chat-message.is-good {
+  color: #cdeaa0;
+}
+
+.farm-trade-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.farm-trade-buttons .casino-btn {
+  min-height: 40px;
+  border-radius: 6px;
+}
+
+.farm-trade-buttons .casino-btn-primary:enabled {
+  box-shadow: 0 4px #a8450c;
+}
+
+.farm-trade-buttons .casino-btn-primary:active:enabled {
+  box-shadow: 0 1px #a8450c;
+  transform: translateY(3px);
+}
+
+.farm-trade.is-making :is([data-farm-trade-new], [data-farm-trade-back]),
+.farm-trade:not(.is-making) :is([data-farm-trade-put], [data-farm-trade-cancel]) {
+  display: none;
+}
+
+.farm-trade :is(select, input):focus-visible {
+  outline-offset: 1px;
 }
 
 /* A low window: the room is for the messages */

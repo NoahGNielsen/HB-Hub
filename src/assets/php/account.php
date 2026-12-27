@@ -131,6 +131,7 @@ function hbHubDeleteAccount(PDO $db, int $userId): void
         $db->prepare('DELETE FROM `HBHub-FarmSaves` WHERE userId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-FarmDevSaves` WHERE userId = ?')->execute([$userId]); // the test sites' own
         $db->prepare('DELETE FROM `HBHub-FarmChat` WHERE userId = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM `HBHub-FarmTrades` WHERE userId = ?')->execute([$userId]); // on both. One they took is the other player's, who doesn't have it yet
         $db->prepare('DELETE FROM `HBHub-MinerAnomalyTimes` WHERE timeUserId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-MinerCrashReports` WHERE crashReportUserId = ?')->execute([$userId]);
         $db->prepare('DELETE FROM `HBHub-Watchdog` WHERE watchdogUserId = ?')->execute([$userId]);

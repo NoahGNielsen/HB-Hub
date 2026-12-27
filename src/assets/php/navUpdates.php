@@ -29,10 +29,12 @@ const HBHUB_NAV_RIDE_MAX = 200; // characters in ?nav=, which only ever holds a 
  * - with farmChat=id (Growth out of hand's page, farmChat.js): farmChat, how many messages there are in its chat after
  *   that one, the number on its Chat button (hbHubFarmChatUnread()), and farmChatPinged, whether one of them @mentions
  *   the user (hbHubFarmChatPinged())
+ * - with farmTrade=1 (the same page, farmTrade.js): farmTrade, how many offers there are to take, the ones that are only for the
+ *   user, and whether one of their own is over (hbHubFarmTradeNews())
  *
  * @param array $user $hbHubUser from session.php
  * @param array $params the fields, like $_GET
- * @return array{unread: int, unreadChats: int, tasks?: array, wallet?: array, messages?: array, farmChat?: int, farmChatPinged?: bool}
+ * @return array{unread: int, unreadChats: int, tasks?: array, wallet?: array, messages?: array, farmChat?: int, farmChatPinged?: bool, farmTrade?: array}
  */
 function hbHubNavUpdates(PDO $db, array $user, array $params): array
 {
@@ -59,6 +61,11 @@ function hbHubNavUpdates(PDO $db, array $user, array $params): array
         require_once __DIR__ . '/games/farm/chat.php'; // only this one page needs it
         $response['farmChat'] = hbHubFarmChatUnread($db, $user, (int) $params['farmChat']);
         $response['farmChatPinged'] = $response['farmChat'] > 0 && hbHubFarmChatPinged($db, $user, (int) $params['farmChat']);
+    }
+    if (($params['farmTrade'] ?? null) === '1') {
+        require_once __DIR__ . '/games/farm/chat.php'; // who has blocked whom
+        require_once __DIR__ . '/games/farm/trade.php';
+        $response['farmTrade'] = hbHubFarmTradeNews($db, $user);
     }
     return $response;
 }

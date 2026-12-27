@@ -1148,7 +1148,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The chat with everyone who plays (farmChat.js, and its look is in farmChat.css): a panel beside the farm, not a popup, so they can play with it open. Trade doesn't do anything yet -->
+        <!-- The chat with everyone who plays (farmChat.js, and its look is in farmChat.css): a panel beside the farm, not a popup, so they can play with it open. Trade shows the offers in it instead (farmTrade.js) -->
         <aside class="farm-chat-panel" id="farm-chat" aria-labelledby="farm-chat-title" data-farm-chat hidden>
             <div class="farm-chat-head">
                 <div class="farm-chat-heading">
@@ -1168,12 +1168,49 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <input type="text" id="farm-chat-text" class="casino-input" maxlength="<?= HBHUB_FARM_CHAT_MAX ?>"
                            placeholder="Write a message, or @ someone" autocomplete="off" required data-farm-chat-text data-mentions="[]">
                     <button type="submit" class="casino-btn casino-btn-primary">Send</button>
-                    <span class="farm-trade">
-                        <button type="button" class="casino-btn" aria-disabled="true" aria-describedby="farm-trade-soon">Trade</button>
-                        <span class="farm-trade-soon" role="tooltip" id="farm-trade-soon">Coming soon</span>
-                    </span>
+                    <button type="button" class="casino-btn farm-trade-open" data-farm-trade-open>Trade <span class="farm-new" data-farm-trade-count hidden></span></button>
                 </form>
             </div>
+
+            <!-- Trading with the other players (assets/php/games/farm/trade.php): the offers, or the form for a new one -->
+            <section class="farm-trade" aria-labelledby="farm-trade-title" data-farm-trade hidden>
+                <div class="farm-chat-head">
+                    <div class="farm-chat-heading">
+                        <h2 id="farm-trade-title">Trade</h2>
+                        <p class="farm-chat-about">Everything is traded at its usual price, and coins make up the difference. <span data-farm-trade-have></span></p>
+                    </div>
+                    <button type="button" class="farm-window-close" data-farm-trade-close aria-label="Close the chat">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <ul class="farm-chat" aria-label="Offers" tabindex="0" data-farm-trade-list></ul>
+                <p class="farm-chat-empty" data-farm-trade-empty hidden>There are no offers right now. Make one, and the other farmers can take it.</p>
+                <form class="farm-trade-form" id="farm-trade-form" data-farm-trade-form data-kinds="<?= HBHUB_FARM_TRADE_KINDS ?>" data-most="<?= HBHUB_FARM_TRADE_COUNT ?>" hidden>
+                    <label for="farm-trade-to">Who can take it</label>
+                    <select class="casino-input" id="farm-trade-to" data-farm-trade-to><option value="">Anyone</option></select>
+                    <?php foreach (['gives' => 'You give', 'wants' => 'You get'] as $side => $title): ?>
+                        <fieldset>
+                            <legend><?= $title ?> <span data-farm-trade-worth-<?= $side ?>></span></legend>
+                            <ul data-farm-trade-<?= $side ?>></ul>
+                            <select class="casino-input" aria-label="<?= $title ?>: add something" data-farm-trade-add-<?= $side ?>></select>
+                        </fieldset>
+                    <?php endforeach; ?>
+                    <p class="farm-trade-sum" aria-live="polite" data-farm-trade-coins></p>
+                    <p class="farm-chat-about">
+                        What you give leaves your farm now. You get it back if you take the offer down, or if nobody takes it in
+                        <?= HBHUB_FARM_TRADE_HOURS ?> hours. Low quality and tasty crops can't be traded.
+                    </p>
+                </form>
+                <div class="farm-chat-foot">
+                    <p class="farm-chat-message" role="alert" data-farm-trade-message></p>
+                    <div class="farm-trade-buttons">
+                        <button type="button" class="casino-btn casino-btn-primary" data-farm-trade-new disabled>New offer</button>
+                        <button type="button" class="casino-btn" data-farm-trade-back>Back to chat</button>
+                        <button type="submit" class="casino-btn casino-btn-primary" form="farm-trade-form" data-farm-trade-put disabled>Put it up</button>
+                        <button type="button" class="casino-btn" data-farm-trade-cancel>Cancel</button>
+                    </div>
+                </div>
+            </section>
         </aside>
 
         <!-- Settings: kept in this browser only (localStorage, see "Settings" in farm.js) -->
@@ -1223,5 +1260,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <script src="/assets/js/mentions.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/mentions.js') ?>" defer></script>
     <script src="/assets/js/pictureQueue.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/pictureQueue.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmChat.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmChat.js') ?>" defer></script>
+    <script src="/assets/games/unit-01/farmTrade.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmTrade.js') ?>" defer></script>
 </body>
 </html>

@@ -31,6 +31,7 @@
     const unread = find('unread');
     const opener = find('open');
     const isOpen = () => !panel.hidden;
+    const isReading = () => isOpen() && !panel.classList.contains('is-trading'); // the offers are there instead of the messages (farmTrade.js)
 
     let shown = { messages: [], mentions: [] }; // the chat as the server sent it
     let version = ''; // the chat as it's shown, so the server only sends it when it's another one
@@ -72,11 +73,11 @@
     }
 
     document.addEventListener('nav:poll', (event) => {
-        if (!isOpen()) event.detail.params.set('farmChat', seen());
+        if (!isReading()) event.detail.params.set('farmChat', seen());
     });
     document.addEventListener('nav:update', (event) => {
         // Not one that was asked for before the chat was opened
-        if (!isOpen() && Number.isInteger(event.detail.farmChat)) showUnread(event.detail.farmChat, event.detail.farmChatPinged === true);
+        if (!isReading() && Number.isInteger(event.detail.farmChat)) showUnread(event.detail.farmChat, event.detail.farmChatPinged === true);
     });
 
     // ----- Asking the server
@@ -117,7 +118,7 @@
     let hasTrouble = false; // the message is about the loading, so it goes when that works again
 
     async function poll() {
-        if (!isOpen() || document.hidden || isAsking || isSending) return;
+        if (!isReading() || document.hidden || isAsking || isSending) return;
         isAsking = true;
         polled = performance.now();
         const params = new URLSearchParams({ v: version });
@@ -186,7 +187,7 @@
         }
 
         if (added.length > 0) stirred = performance.now();
-        if (isOpen() && !document.hidden) setSeen(chat.messages.at(-1)?.id ?? 0);
+        if (isReading() && !document.hidden) setSeen(chat.messages.at(-1)?.id ?? 0);
     }
 
     /**
@@ -301,6 +302,12 @@
         panel.hidden = false;
         root.classList.add('is-chatting');
         opener.setAttribute('aria-expanded', 'true');
+        if (isReading()) read();
+        else panel.querySelector('[data-farm-trade-back]').focus({ preventScroll: true }); // it was closed with the offers shown
+    }
+
+    /** Shows the newest messages, when the chat is opened or the player comes back from the offers. */
+    function read() {
         showUnread(0);
         arrange();
         list.scrollTop = list.scrollHeight;
@@ -318,6 +325,7 @@
 
     opener.addEventListener('click', () => (isOpen() ? close() : open()));
     find('close').addEventListener('click', close);
+    panel.addEventListener('farm:chatting', read); // Trade was closed (farmTrade.js)
 
     // The farm's keys are on the document, and don't hear the ones pressed in here. Escape goes back to the farm with the chat still
     // open, but only closes the list of names when that's there (mentions.js, which takes it first)
@@ -332,7 +340,7 @@
         if (!isQuiet || now - polled >= QUIET_POLL_MS) poll();
     }, POLL_MS);
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden || !isOpen()) return;
+        if (document.hidden || !isReading()) return;
         arrange();
         setSeen(Number(list.lastElementChild?.dataset.message ?? 0)); // what came just as the page was hidden
         poll();

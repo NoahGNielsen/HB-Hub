@@ -10,10 +10,12 @@
 //    exactly the same game. So everything is a whole number: times in ms, coins in whole coins, prices and bonuses in
 //    thousandths or percent.
 // 3. Saving: each user has one save, a row in HBHub-FarmSaves with the whole game as JSON in saveState. dev and dev2 have
-//    their own in HBHub-FarmDevSaves (hbHubFarmSavesTable()). hbHubFarmSync() is called by games/growth-out-of-hand/save.php.
+//    their own in HBHub-FarmDevSaves (hbHubFarmSavesTable()). hbHubFarmSync() is called by games/growth-out-of-hand/save.php, and
+//    by trade.php there when the player trades with another one (trade.php here).
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../devSite.php';
+require_once __DIR__ . '/trade.php'; // every save looks for trades that are done
 
 const HBHUB_FARM_VERSION = 2; // of the save's shape (version in it). 2: tiles numbered with a stride of 60, not 10 (hbHubFarmRenumber())
 
@@ -8053,8 +8055,14 @@ function hbHubFarmSavesTable(): string
  * $claim is how a page that just opened takes over), or 'tooFast' after HBHUB_FARM_SAVES_MAX saves in
  * HBHUB_FARM_SAVES_SECONDS (nothing is saved, and the turned-away ones don't count towards it). The first claim makes a
  * new game. $from and $moves are as hbHubFarmReplay() takes them.
+ *
+ * $trade is something to do with another player after the moves (trade.php), at the time $tradeAt. It takes the game by reference, and gives
+ * back null or why it couldn't be done, which is then in 'error'. Without one the save looks for the player's own offers that are over,
+ * puts what came of them in the game and has them in 'trades' (hbHubFarmTradesDone()).
+ *
+ * @param ?callable(array): ?string $trade
  */
-function hbHubFarmSync(PDO $db, int $userId, string $tab, bool $claim, int $from, array $moves): array|string
+function hbHubFarmSync(PDO $db, int $userId, string $tab, bool $claim, int $from, array $moves, int $tradeAt = 0, ?callable $trade = null): array|string
 {
     $table = hbHubFarmSavesTable();
     $db->beginTransaction();
@@ -8087,6 +8095,14 @@ function hbHubFarmSync(PDO $db, int $userId, string $tab, bool $claim, int $from
 
         $state = hbHubFarmNormalize(json_decode($row['saveState'], true, 16, JSON_THROW_ON_ERROR));
         hbHubFarmReplay($state, $from, $moves, hbHubFarmNow());
+        $more = [];
+        if ($trade === null) {
+            $more['trades'] = hbHubFarmTradesDone($db, $userId, $state);
+        } else {
+            hbHubFarmAdvance($state, max($state['time'], min($tradeAt, hbHubFarmNow()))); // to what the player saw when they pressed the button
+            $error = $trade($state);
+            $more += $error === null ? [] : ['error' => $error];
+        }
 
         $db->prepare('UPDATE ' . $table . ' SET saveState = ?, saveTab = ?, saveCoinsAllTime = ?, saveUpdatedTimestamp = UTC_TIMESTAMP(),
                 saveRateCount = ?, saveRateTimestamp = IF(?, saveRateTimestamp, UTC_TIMESTAMP())
@@ -8100,5 +8116,5 @@ function hbHubFarmSync(PDO $db, int $userId, string $tab, bool $claim, int $from
         }
         throw $e;
     }
-    return ['state' => hbHubFarmView($state), 'now' => hbHubFarmNow()];
+    return ['state' => hbHubFarmView($state), 'now' => hbHubFarmNow()] + $more;
 }

@@ -79,6 +79,7 @@
     const RENDER_MS = 250; // how often the numbers that move by themselves are written again
 
     const SAVE_URL = '/games/growth-out-of-hand/save';
+    const TRADE_URL = '/games/growth-out-of-hand/trade';
     const TAB = root.dataset.tab;
 
     let state = null; // the game, with everything done here so far
@@ -6692,12 +6693,14 @@
 
     /**
      * claim: the page's first save, which gets the game and takes it over from any other tab. closing: the page is going
-     * away, so it doesn't wait for retryAt. evenEmpty: also with nothing to save, to find out if another tab has the game.
+     * away, so it doesn't wait for retryAt. evenEmpty: also with nothing to save, to find out if another tab has the game. trade: the fields of a trade with
+     * another player, which the server does right after these moves (see "Trading"). Gives back the server's answer, or null when there was none.
      */
-    async function save({ claim = false, closing = false, evenEmpty = false } = {}) {
-        if (isSending || (!isPlaying && !claim)) return;
-        if (!claim && !closing && performance.now() < retryAt) return;
-        if (!claim && !evenEmpty && pending.length === 0) return;
+    async function save({ claim = false, closing = false, evenEmpty = false, trade = null } = {}) {
+        if (isSending || (!isPlaying && !claim)) return null;
+        if (!claim && !closing && !trade && performance.now() < retryAt) return null;
+        if (!claim && !evenEmpty && !trade && pending.length === 0) return null;
+        let answer = null;
         isSending = true;
         inflight = pending.slice(0, CONFIG.maxMoves); // the rest goes with the next one
         pending = pending.slice(CONFIG.maxMoves);
@@ -6705,22 +6708,23 @@
         const [from, moves] = R.pack(inflight);
         const body = new URLSearchParams({ action: 'sync', tab: TAB, from, moves: JSON.stringify(moves) });
         if (claim) body.set('claim', '1');
+        for (const [name, value] of Object.entries(trade ?? {})) body.set(name, value);
         const sentAt = Date.now();
         lastSentAt = sentAt;
         let turnedAway = false;
         try {
-            const response = await fetch(SAVE_URL, {
+            const response = await fetch(trade ? TRADE_URL : SAVE_URL, {
                 method: 'POST', headers: { Accept: 'application/json' }, body,
                 keepalive: (closing || document.hidden) && body.toString().length <= KEEPALIVE_BYTES,
             });
             const data = await response.json().catch(() => ({}));
             if (response.status === 409 && data.error === 'otherTab') {
                 stop();
-                return;
+                return null;
             }
             if (response.status === 403) { // blocked, or the games were closed: the page says which
                 location.reload();
-                return;
+                return null;
             }
             // A 429 that isn't save.php's own is the hosting's bot protection, which only opening a page gets through. What
             // isn't saved is sent by the page after the reload.
@@ -6732,15 +6736,17 @@
             if (data.rules && data.rules !== root.dataset.rules) {
                 inflight = [];
                 location.reload();
-                return;
+                return null;
             }
 
+            answer = data;
             setClock(data.now, sentAt);
             // Without any moves it's the game this page has already, only as it was at the last move: going back to that would
             // mean playing everything since then once more, which took so long that the picture stood still
-            const isNew = claim || inflight.length > 0;
+            const isNew = claim || trade !== null || data.trades?.length > 0 || inflight.length > 0;
             inflight = [];
             if (isNew) adopt(data.state);
+            for (const done of data.trades ?? []) toast(tradeText(done));
             saveFailures = 0;
             retryAt = 0;
             needsReload = false;
@@ -6760,6 +6766,7 @@
         }
         // More was done while it was on its way, and nothing else will send it soon enough
         if (!saveFailures && (document.hidden || pending.length >= CONFIG.maxMoves / 2)) save();
+        return answer;
     }
 
     /** The game was opened somewhere else. What wasn't saved here never will be, since that page has the game now. */
@@ -6771,6 +6778,60 @@
         setStatus('Stopped: playing somewhere else.', true);
         otherTab.showModal();
     }
+
+    // ----- Trading with other players. farmTrade.js has what's on the page for it, and asks with these events (they're explained there).
+    // The rules are only on the server (assets/php/games/farm/trade.php), as a trade is between two saved games: it's sent with the moves that aren't saved
+    // yet, and the page carries on from the game it gets back.
+
+    /** What can be traded, as hbHubFarmTradeWorth(), hbHubFarmTradeHas() and hbHubFarmCanTradeFor() in trade.php say it. */
+    function tradeItems() {
+        const all = (list, ones, about) => Object.entries(ones).map(([id, one]) => ({
+            item: `${list}.${id}`, list, name: one.name, icon: id, worth: one.sells, has: state[list][id] ?? 0, ...about(id, one),
+        }));
+        return [
+            ...all('silo', CROPS, (id) => ({ has: Math.max(0, (state.silo[id] ?? 0) - R.poor(state, id) - R.tasty(state, id)), canGet: R.isUnlocked(state, id) })),
+            ...all('goods', GOODS, (id) => ({ canGet: R.canMake(state, id) })),
+            ...all('loose', CONFIG.loose, () => ({ canGet: state.vines.plant !== null })),
+            ...all('seeds', CROPS, (id, { name, seed }) => ({ name: `${name} Seeds`, worth: seed, canGet: R.isUnlocked(state, id) })),
+            ...all('fertilisers', FERTILISERS, (id, { price }) => ({ worth: price, canGet: R.isOnSale(state, id) })),
+        ].filter(({ worth }) => worth > 0);
+    }
+
+    /** What to tell the player about an offer of theirs that's over (hbHubFarmTradesDone()). */
+    function tradeText({ by, gives, wants, coins }) {
+        const names = new Map(tradeItems().map(({ item, name }) => [item, name.toLowerCase()]));
+        const [items, extra] = by === null ? [gives, -coins] : [wants, coins];
+        const got = LIST.format([...Object.entries(items).map(([item, count]) => `${number(count)} ${names.get(item) ?? item}`), ...(extra > 0 ? [plural(extra, 'coin')] : [])]);
+        if (by === null) return `Nobody took your offer, so you got ${got} back.`;
+        return `${by} took your offer. You got ${got}.`;
+    }
+
+    document.addEventListener('farm:stock', ({ detail }) => {
+        if (!isPlaying) return;
+        detail.stock = {
+            coins: state.coins,
+            items: tradeItems(),
+            room: {
+                silo: Math.max(0, R.siloCap(state) - R.siloCount(state)),
+                pantry: Math.max(0, R.pantryCap(state) - R.goodsCount(state)),
+                barn: R.barnRoom(state),
+            },
+        };
+    });
+    document.addEventListener('farm:trade', async ({ detail: { fields, then } }) => {
+        for (let n = 0; (isSending || pending.length > CONFIG.maxMoves) && n < 100; n++) { // a save is on its way, or there's more than one of them to send first
+            save();
+            await new Promise((done) => { setTimeout(done, 100); });
+        }
+        if (isSending || !isPlaying || pending.length > CONFIG.maxMoves) {
+            then(null);
+            return;
+        }
+        lastAt = Math.max(clock(), state.time, lastAt + 1); // so what's done from now on comes after the trade
+        then(await save({ trade: { ...fields, at: lastAt } }));
+    });
+    document.addEventListener('farm:settle', () => save({ evenEmpty: true }));
+    document.addEventListener('farm:toast', ({ detail }) => toast(detail));
 
     setInterval(() => {
         if (!isPlaying) return;

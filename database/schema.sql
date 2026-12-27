@@ -620,6 +620,25 @@ CREATE TABLE `HBHub-FarmDevSaves` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-FarmTrades`
+--
+
+CREATE TABLE `HBHub-FarmTrades` (
+  `tradeId` int UNSIGNED NOT NULL,
+  `userId` int UNSIGNED NOT NULL COMMENT 'Who made the offer',
+  `tradeToUserId` int UNSIGNED DEFAULT NULL COMMENT 'The only one who can take it, NULL for anyone',
+  `tradeIsTest` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 for the farms on the test sites (HBHub-FarmDevSaves)',
+  `tradeGives` json NOT NULL COMMENT 'What the maker gives, already taken out of their farm: {"silo.corn": 20}, the list in saveState and the id',
+  `tradeWants` json NOT NULL COMMENT 'What they want for it, the same way',
+  `tradeCoins` bigint NOT NULL COMMENT 'What makes both sides worth the same: coins the maker gets on top, or under 0 what they have paid',
+  `tradeTimestamp` datetime NOT NULL COMMENT 'UTC. It is over 48 hours later',
+  `tradeTakerId` int UNSIGNED DEFAULT NULL COMMENT 'Who took it',
+  `tradeTakenTimestamp` datetime DEFAULT NULL COMMENT 'UTC, NULL while it can be taken. The row is deleted when the maker''s farm has got what is theirs'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Offers in Growth out of hand, from one player to others (src/assets/php/games/farm/trade.php)';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-Feedback`
 --
 
@@ -1691,6 +1710,16 @@ ALTER TABLE `HBHub-FarmDevSaves`
   ADD KEY `coinsAllTime` (`saveCoinsAllTime`);
 
 --
+-- Indexes for table `HBHub-FarmTrades`
+--
+ALTER TABLE `HBHub-FarmTrades`
+  ADD PRIMARY KEY (`tradeId`),
+  ADD KEY `userTest` (`userId`,`tradeIsTest`),
+  ADD KEY `testTime` (`tradeIsTest`,`tradeTimestamp`),
+  ADD KEY `tradeTo` (`tradeToUserId`),
+  ADD KEY `tradeTaker` (`tradeTakerId`);
+
+--
 -- Indexes for table `HBHub-Feedback`
 --
 ALTER TABLE `HBHub-Feedback`
@@ -2163,6 +2192,12 @@ ALTER TABLE `HBHub-FarmChat`
   MODIFY `chatMessageId` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `HBHub-FarmTrades`
+--
+ALTER TABLE `HBHub-FarmTrades`
+  MODIFY `tradeId` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `HBHub-Feedback`
 --
 ALTER TABLE `HBHub-Feedback`
@@ -2526,6 +2561,14 @@ ALTER TABLE `HBHub-FarmSaves`
 --
 ALTER TABLE `HBHub-FarmDevSaves`
   ADD CONSTRAINT `fk_farmdevsaves_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-FarmTrades`
+--
+ALTER TABLE `HBHub-FarmTrades`
+  ADD CONSTRAINT `fk_farmtrades_taker` FOREIGN KEY (`tradeTakerId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_farmtrades_to` FOREIGN KEY (`tradeToUserId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_farmtrades_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-Feedback`

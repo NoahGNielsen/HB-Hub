@@ -6,7 +6,8 @@
 //   before at its end, like ["h", 12, 1234]; see pack() in farmRules.js and hbHubFarmReplay() in
 //   assets/php/games/farm/farm.php).
 // Plays the moves on the saved game and answers with {"state": the game, "now": the server's time in Unix ms, "rules":
-// hbHubFarmRulesId(), so a page from before an update knows it has to load again}. Moves that
+// hbHubFarmRulesId(), so a page from before an update knows it has to load again, "trades": the player's own offers that are over now,
+// with what came of them put in the game (hbHubFarmTradesDone() in assets/php/games/farm/trade.php)}. Moves that
 // couldn't have happened, or are already saved, just don't count: the page carries on from the game it gets back. Errors:
 // - 409 {"error": "otherTab"}: the game has been opened in another tab since. Nothing is saved.
 // - 429 {"error": "tooFast"}: more saves than HBHUB_FARM_SAVES_MAX in HBHUB_FARM_SAVES_SECONDS, far more than the page ever
@@ -14,7 +15,7 @@
 // - 400 {"error": "badRequest"}: no such action, a bad tab id or time, or moves that aren't a JSON list.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/saveJson.php';
 hbHubGamesJson($hbHubUser); // blocked in settings, or not open yet
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -24,30 +25,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$tab = $_POST['tab'] ?? null;
-$from = $_POST['from'] ?? null;
-$moves = json_decode(is_string($_POST['moves'] ?? null) ? $_POST['moves'] : '[]', true, 8);
-if (($_POST['action'] ?? null) !== 'sync' || !is_string($tab) || !preg_match(HBHUB_FARM_TAB_PATTERN, $tab)
-    || !is_string($from) || !preg_match('/^\d{1,15}$/', $from) || !is_array($moves) || !array_is_list($moves)) {
+if (($_POST['action'] ?? null) !== 'sync') {
     http_response_code(400);
     echo json_encode(['error' => 'badRequest']);
     exit;
 }
-
-// Playing 2 hours of a big farm with every drone can take longer than PHP's usual 30 seconds, and a save that's stopped
-// halfway would be tried again and stopped every time
-set_time_limit(120);
-$result = hbHubFarmSync(hbHubDatabase(), (int) $hbHubUser['userId'], $tab, ($_POST['claim'] ?? null) === '1', (int) $from, $moves);
-if ($result === 'otherTab') {
-    http_response_code(409);
-    echo json_encode(['error' => 'otherTab']);
-    exit;
-}
-if ($result === 'tooFast') {
-    http_response_code(429);
-    header('Retry-After: ' . HBHUB_FARM_SAVES_SECONDS);
-    echo json_encode(['error' => 'tooFast']);
-    exit;
-}
-
-echo json_encode($result + ['rules' => hbHubFarmRulesId()]);
+hbHubFarmSaveJson(hbHubDatabase(), (int) $hbHubUser['userId']);

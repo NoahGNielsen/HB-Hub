@@ -326,6 +326,10 @@ function termsNumber(int $number): string
                                 Spillet har én fælles chat, som alle, der spiller, kan læse og skrive i. Reglerne for chatten gælder også dér,
                                 du kan højst sende 5 beskeder pr. 10 sekunder, og beskederne slettes efter 30 dage. Du kan slette dine egne
                                 beskeder, og side-admins kan slette alles.
+                                Du kan bytte afgrøder, varer, frø, gødning og mønter med andre spillere. Alt regnes til sin normale pris i
+                                spillet, og spillets mønter udligner forskellen, så begge sider altid er lige meget værd. Det, du tilbyder, forlader din gård, når
+                                du laver tilbuddet, og kommer tilbage, hvis du tager det ned, eller ingen tager det inden 48 timer. En
+                                handel, der er gennemført, kan ikke fortrydes, og du må ikke handle med ting i spillet for rigtige penge eller andet uden for spillet.
                                 Serveren spiller dine handlinger igennem igen, og det, der ikke kunne være sket, tæller ikke. Fremskridt,
                                 der ikke er nået at blive gemt, forsøges gendannet næste gang, men kan gå tabt. Mønter og andet i spillet
                                 har ingen værdi uden for det og kan ikke veksles til chips. Priser og regler kan ændres, efterhånden som
