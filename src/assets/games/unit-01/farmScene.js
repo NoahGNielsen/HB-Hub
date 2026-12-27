@@ -7895,22 +7895,17 @@
                     ctx.drawImage(shade, x, y, side, side);
                 } else ctx.fill();
             } else {
-                // The low sun's light, most when it's on the edge of the sky. Clouds take half of it, and rain all of it
-                const low = Math.max(0, 1 - Math.abs(sunUp(now)) / DUSK[0]) * ({ rain: 0, clear: 0.5, cloudyNight: 0.5 }[R.weatherFor(s, now)] ?? 1);
-                if (low) {
-                    ctx.globalAlpha = low;
-                    ctx.fillStyle = COLOURS.dusk;
-                    ctx.fillRect(0, 0, width, height);
-                }
                 Object.assign(shade, { width: Math.ceil(width / SHADE_SIZE), height: Math.ceil(height / SHADE_SIZE) }); // which also clears it
                 dark.globalAlpha = how;
                 dark.fillStyle = COLOURS.night;
                 dark.fillRect(0, 0, shade.width, shade.height);
                 lampLight ??= makeLamp();
                 const from = centred();
+                const onShade = (x, y) => [((x - from.x) * camera.scale + width / 2) / SHADE_SIZE, ((y - from.y) * camera.scale + height / 2) / SHADE_SIZE];
                 const lamps = lampsOf(s).map(([x, y, far, bright]) => {
                     const size = far * camera.scale / SHADE_SIZE;
-                    return [((x - from.x) * camera.scale + width / 2) / SHADE_SIZE - size, ((y - from.y) * camera.scale + height / 2) / SHADE_SIZE - size, size * 2, bright];
+                    const [left, top] = onShade(x, y).map((middle) => middle - size);
+                    return [left, top, size * 2, bright];
                 });
                 for (const [way, strength] of [['destination-out', 1], ['source-over', 0.2 * how]]) { // the holes, and then a warm light in them
                     dark.globalCompositeOperation = way;
@@ -7919,30 +7914,71 @@
                         dark.drawImage(lampLight, x, y, size, size);
                     }
                 }
+                if (glows.length) { // on the shade too, as a field of Moonmelons has hundreds of them
+                    moonLight ??= makeLamp('150, 200, 255');
+                    dark.globalAlpha = 0.2 * how;
+                    for (const [x, y, far] of glows) {
+                        const [middleX, middleY] = onShade(x, y);
+                        const size = far * camera.scale / SHADE_SIZE;
+                        dark.drawImage(moonLight, middleX - size, middleY - size * 0.8, size * 2, size * 1.6);
+                    }
+                }
+                // The moon's light goes over that, and the low sun's under it. That's most when it's on the edge of the sky. Clouds take half of it, and rain all of it
+                const kind = R.weatherFor(s, now);
+                if (kind === 'clearNight') {
+                    dark.globalAlpha = how;
+                    dark.drawImage(skyLight(kind), 0, 0);
+                }
+                const low = Math.max(0, 1 - Math.abs(sunUp(now)) / DUSK[0]) * ({ rain: 0, clear: 0.5, cloudyNight: 0.5 }[kind] ?? 1);
+                if (low) {
+                    dark.globalCompositeOperation = 'destination-over';
+                    dark.globalAlpha = low;
+                    dark.fillStyle = COLOURS.dusk;
+                    dark.fillRect(0, 0, shade.width, shade.height);
+                }
                 ctx.globalAlpha = 1;
                 ctx.drawImage(shade, 0, 0, shade.width * SHADE_SIZE, shade.height * SHADE_SIZE);
             }
             ctx.globalAlpha = 1;
             lookThrough(ctx, lens);
-            if (glows.length && !isPlain()) {
-                moonLight ??= makeLamp('150, 200, 255');
-                ctx.globalAlpha = 0.2 * how;
-                for (const [x, y, far] of glows) ctx.drawImage(moonLight, x - far, y - far * 0.8, far * 2, far * 1.6);
-                ctx.globalAlpha = 1;
-            }
         }
 
         // ----- The weather, drawn on the screen over everything else. Rain is RAIN_DENSITY streaks to each CSS pixel, each
         // falling RAIN_FALL CSS pixels a ms (faster or slower by up to a third), and standing still with still. With the
-        // plain meadow (draw()'s plain) there's only the tint. The sun's light goes out on its way down, the moon's comes when it's dark
+        // plain meadow (draw()'s plain) there's only the tint. The sun's light goes out on its way down, the moon's comes when it's dark.
+        // Light that fades across the whole picture is slow to work out for every pixel without a graphics card, so it's drawn once on a small
+        // canvas, like the shade (see "Day and night"), and stretched. The moon's is drawn on the shade itself, so the night is still one picture
 
         const RAIN_DENSITY = 1 / 4500;
         const RAIN_FALL = 0.9;
         const RAIN_LENGTH = 14;
 
+        const sky = document.createElement('canvas');
+        let skyKey = ''; // the weather and the size it was drawn for
+
+        /** The light in the sky in that weather (sun, drought or clearNight) at its brightest, one pixel for SHADE_SIZE CSS pixels each way. */
+        function skyLight(kind) {
+            const { width, height } = view;
+            const key = `${kind} ${width} ${height}`;
+            if (skyKey === key) return sky;
+            skyKey = key;
+            Object.assign(sky, { width: Math.ceil(width / SHADE_SIZE), height: Math.ceil(height / SHADE_SIZE) }); // which also clears it
+            const brush = sky.getContext('2d');
+            brush.scale(1 / SHADE_SIZE, 1 / SHADE_SIZE);
+            const [tint, glow, x] = { sun: [COLOURS.sunTint, COLOURS.sunGlow, 0], drought: [COLOURS.droughtTint, COLOURS.droughtGlow, width / 2], clearNight: [null, COLOURS.moonGlow, 0] }[kind];
+            const light = brush.createRadialGradient(x, 0, 0, x, 0, Math.hypot(width, height) * 0.7);
+            light.addColorStop(0, glow);
+            light.addColorStop(1, COLOURS.glowEnd);
+            for (const colour of [tint, light].filter(Boolean)) {
+                brush.fillStyle = colour;
+                brush.fillRect(0, 0, width + SHADE_SIZE, height + SHADE_SIZE);
+            }
+            return sky;
+        }
+
         function drawWeather(s, now, still, ratio) {
             const kind = R.weatherFor(s, now);
-            if (kind === 'clear' || kind === 'cloudyNight') return;
+            if (kind === 'clear' || kind === 'cloudyNight' || kind === 'clearNight') return; // the moon is in drawNight()
             const how = darkness(now);
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             const { width, height } = view;
@@ -7950,25 +7986,10 @@
                 ctx.fillStyle = colour;
                 ctx.fillRect(0, 0, width, height);
             };
-            const glow = (colour, x, y) => {
-                if (isPlain()) return; // it's the slowest thing in the picture on a computer without a graphics card
-                const light = ctx.createRadialGradient(x, y, 0, x, y, Math.hypot(width, height) * 0.7);
-                light.addColorStop(0, colour);
-                light.addColorStop(1, COLOURS.glowEnd);
-                tint(light);
-            };
             if (kind !== 'rain') {
-                if (isPlain() && kind === 'clearNight') return;
-                ctx.globalAlpha = kind === 'clearNight' ? how : Math.min(1, Math.max(0, sunUp(now) / DUSK[0]));
-                if (kind === 'clearNight') {
-                    glow(COLOURS.moonGlow, 0, 0);
-                } else if (kind === 'sun') {
-                    tint(COLOURS.sunTint);
-                    glow(COLOURS.sunGlow, 0, 0);
-                } else {
-                    tint(COLOURS.droughtTint);
-                    glow(COLOURS.droughtGlow, width / 2, 0);
-                }
+                ctx.globalAlpha = Math.min(1, Math.max(0, sunUp(now) / DUSK[0]));
+                if (isPlain()) tint(kind === 'sun' ? COLOURS.sunTint : COLOURS.droughtTint);
+                else ctx.drawImage(skyLight(kind), 0, 0, sky.width * SHADE_SIZE, sky.height * SHADE_SIZE);
                 ctx.globalAlpha = 1;
                 return;
             }
