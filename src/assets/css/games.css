@@ -432,8 +432,9 @@
 }
 
 /* A game with art of its own ('cover' in HBHUB_GAMES_HOME_GAMES: Doom's box art, Pengeby's front page, Growth out of
-   hand's farm) fills the cover with it instead: cut to the 4:3 box from near the top, where Doom's logo and hero are
-   (the other two are about 4:3 already, so little of them is cut), and zoomed in a little on hover instead of tilted */
+   hand's farm) fills the cover with it instead: cut to the cover's shape from near the top (Pengeby's is about 4:3 and
+   the farm 16:9, like the covers they're on, so little of them is cut), and zoomed in a little on hover instead of
+   tilted */
 .games-tile-cover.has-picture {
   overflow: hidden;
 }
@@ -452,6 +453,11 @@
   object-fit: cover;
   object-position: 50% 12%;
   transition: transform 0.3s ease;
+}
+
+/* Doom's box is tall, so a wide cover only has room for its top: all of the logo, and the hero under it */
+.games-skin-doom .games-tile-picture {
+  object-position: 50% 2%;
 }
 
 .games-tile:hover .games-tile-picture {
