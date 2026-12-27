@@ -5015,12 +5015,22 @@
             else stretchPicture(picture, BOX, x, y, { wide: size, high: size });
         }
 
+        /** The bar for how far something is, from 0 to 1. Those on tile i start at barAt(). */
         function drawBar(x, y, part, colour) {
             ctx.fillStyle = COLOURS.bar;
             ctx.fillRect(x - 18, y, 36, 5);
             ctx.fillStyle = colour;
             ctx.fillRect(x - 17, y + 1, 34 * Math.min(1, Math.max(0, part)), 3);
         }
+
+        const BAR_UP = 22; // how much higher it is by the front wall of a greenhouse
+        let byBricks = new Set(); // the tiles in this frame with the bricks of a greenhouse's front walls in front of them
+
+        /**
+         * Where the bar on tile i goes, that far under the tile's middle at y. By the front walls of a greenhouse it's moved up over the bricks,
+         * which would hide most of it and leave its end sticking out under them.
+         */
+        const barAt = (i, y, under) => y + under - (byBricks.has(i) ? BAR_UP : 0);
 
         /** How much of its time a golden crop has left, from 1 to 0. It has more of it at night (goldenBy() in farmRules.js). */
         const goldenPart = (golden, now) => (golden.until - now) / (R.isDay(golden.until - CONFIG.goldenNightMs) ? CONFIG.goldenMs : CONFIG.goldenNightMs);
@@ -5080,7 +5090,7 @@
                 else drawWeeds(x + (weedX - x) * (weedY > y + 1 ? 1.3 : 1.1), y + (weedY - y) * 1.4, 0.7); // it reaches over these, so they're moved out to its foot
             }
             if (golden) {
-                drawBar(x, y + 50, goldenPart(s.golden, now), COLOURS.golden);
+                drawBar(x, barAt(corner + 2 * STRIDE + 2, y, 50), goldenPart(s.golden, now), COLOURS.golden);
             } else {
                 const twinkle = (n) => (still ? 0 : 3 * Math.sin(now / 240 + corner + n * 2));
                 stars.push([x + 60, y - 56, 7 + twinkle(0)], [x - 58, y - 52, 6 + twinkle(1)], [x + 36, y - 14, 5 + twinkle(2)]);
@@ -5139,7 +5149,7 @@
             fillDiamond(x, y, 0.94, FERTILISER.purge, 0.15 + 0.3 * left);
             drawFertiliser(CONFIG.purge, x, y);
             if (s.tiles[i].crop !== null) drawWilted(s, i, x, y, Math.floor((1 - left) * WILTING) / WILTING);
-            if (bars) drawBar(x, y + 15, left, FERTILISER.purge);
+            if (bars) drawBar(x, barAt(i, y, 15), left, FERTILISER.purge);
             if (still) return;
             for (let n = 0; n < 5; n++) {
                 const part = (now / 2200 + n / 5 + i * 0.13) % 1;
@@ -5240,14 +5250,14 @@
             else copyPicture(ctx, lens, picture, box, x, y - bob);
             if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
             if (golden) {
-                drawBar(x, y + 15, goldenPart(s.golden, now), COLOURS.golden);
+                drawBar(x, barAt(i, y, 15), goldenPart(s.golden, now), COLOURS.golden);
             } else if (ripe && isTitan) {
                 const twinkle = (n) => (still ? 0 : 2.5 * Math.sin(now / 240 + i + n * 2));
                 stars.push([x + 30, y - 62, 6.5 + twinkle(0)], [x - 32, y - 40, 5.5 + twinkle(1)], [x + 20, y - 18, 4.5 + twinkle(2)]);
             } else if (ripe) {
                 stars.push([x + 25, y - 22, still ? 6 : 4.5 + 3 * Math.sin(now / 240 + i * 2)], [x - 23, y - 12, still ? 4 : 3 + 2 * Math.sin(now / 240 + i * 2 + 2)]);
             } else if (bars) {
-                drawBar(x, y + 15, grown, asleep ? COLOURS.moonFlowerDark : COLOURS.barFill);
+                drawBar(x, barAt(i, y, 15), grown, asleep ? COLOURS.moonFlowerDark : COLOURS.barFill);
             }
         }
 
@@ -5410,13 +5420,13 @@
                 const high = part * (still ? 1 : 1 + 0.02 * Math.sin(now / 420));
                 stretchPicture(pictureOf(`feeder ${crop}`, ROOT_BOX, (brush) => paintFeeder(brush, crop)), ROOT_BOX, x, y, { wide: 0.5 + 0.5 * part, high });
                 embers.push([x - 4, y - 38, 4]);
-                if (hits > 0) drawBar(x, y + 17, 1 - hits / R.stemHits(s, i), COLOURS.vineTip);
+                if (hits > 0) drawBar(x, barAt(i, y, 17), 1 - hits / R.stemHits(s, i), COLOURS.vineTip);
                 return;
             }
             if (still || isPlain()) copyPicture(ctx, lens, leaves, VINE_BOX, x, y);
             else stretchPicture(leaves, VINE_BOX, x, y, { lean: 0.09 * Math.sin(now / 780 + i * 1.3), high: 1 + 0.03 * Math.sin(now / 610 + i) });
             embers.push([x - (variant ? -1 : 1) * 7, y - 7.5, 2.4]);
-            if (hits > 0) drawBar(x, y + 13, 1 - hits / R.stemHits(s, i), COLOURS.vineTip);
+            if (hits > 0) drawBar(x, barAt(i, y, 13), 1 - hits / R.stemHits(s, i), COLOURS.vineTip);
         }
 
         /** The stems that go out from a root's or the heart's tile, under it. */
@@ -5666,7 +5676,7 @@
                 p.blob(x, y + 3, 16, 7, COLOURS.dryRow);
                 p.blob(x - 1, y + 1.5, 13, 5, COLOURS.dry);
                 bud(p, x, y - 7 - (still ? 0 : 1.5 * Math.sin(now / 240)), 1.3, [fruit, fruitDark]);
-                drawBar(x, y + 13, Math.max(0, Math.min(1, (at - now) / CONFIG.vineLinkMs)), COLOURS.vineTip);
+                drawBar(x, barAt(tile, y, 13), Math.max(0, Math.min(1, (at - now) / CONFIG.vineLinkMs)), COLOURS.vineTip);
             }
         }
 
@@ -8022,13 +8032,21 @@
             const mole = watchMoles(s, now);
             glows = [];
             const roofs = new Map(); // the tiles in a greenhouse that's drawn as one: [the house, column, row in it]
+            byBricks = new Set();
             if (!isDrone()) {
                 for (const one of housesHere) {
                     if (one.look) {
-                        for (const { c, r } of one.look.inOrder) roofs.set(one.at + r * STRIDE + c, [one, c, r]);
+                        for (const { c, r, walls } of one.look.inOrder) {
+                            roofs.set(one.at + r * STRIDE + c, [one, c, r]);
+                            if (walls[1] || walls[2]) byBricks.add(one.at + r * STRIDE + c);
+                        }
                         continue;
                     }
-                    for (let n = 0; n < SIZE * SIZE; n++) roofs.set(one.at + Math.floor(n / SIZE) * STRIDE + n % SIZE, [one, n % SIZE, Math.floor(n / SIZE)]);
+                    for (let n = 0; n < SIZE * SIZE; n++) {
+                        const [c, r] = [n % SIZE, Math.floor(n / SIZE)];
+                        roofs.set(one.at + r * STRIDE + c, [one, c, r]);
+                        if (c === SIZE - 1 || r === SIZE - 1) byBricks.add(one.at + r * STRIDE + c);
+                    }
                 }
             }
             const watering = []; // [RIG or SPRINKLER, x, y] of each sprinkler, for their water
