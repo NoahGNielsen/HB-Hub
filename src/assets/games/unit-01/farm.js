@@ -8,9 +8,9 @@
 // seconds, and when the page is hidden or closed, and the server does the same moves on its own copy (see "Saving").
 // Until the first answer there is no game, so the parts marked data-farm-waits can't be used (inert).
 //
-// On the canvas, a tap uses the chosen tool on the tile. With a mouse it counts when the button goes down, and the right
-// button always waters. On a touch screen it counts when the finger goes up again, since it may turn into a drag (which
-// moves the picture) or a pinch (which zooms). With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
+// On the canvas, a tap uses the chosen tool on the tile. It counts when the finger or the mouse button goes up again, since it may turn into
+// a drag (which moves the picture) or a pinch (which zooms). Only a mouse on a tile the tool works on right now counts when the button goes
+// down (see worksAtOnce()), so quick clicks feel quick. The right button always waters, and the middle one always moves the picture. With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
 // planted, fertilized or harvested does the same to every tile on the way. Sprinklers, scarecrows, solar panels, wind turbines and greenhouses are put down with the Build tool, where one of them is chosen first. In drone view the hands can't reach: only golden crops,
 // crows, sprinklers and scarecrows work there, and a tap on anything else goes down to it. A tap on a crow shoos it with any tool, from anywhere. With the keyboard, Enter or Space uses the tool on
 // the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on. Space never presses a button on
@@ -66,6 +66,7 @@
     const scene = hbHubFarmScene(canvas, R, CONFIG);
 
     const MOVED = 8; // CSS pixels a finger can slide and still be a tap
+    const MOVED_DONE = 40; // the same after a click that counted already, so quick clicks from tile to tile don't shake the picture
     const ZOOM_STEP = 1.3; // one press on the zoom buttons
     const WHEEL_MOST = 0.4; // the most one step of the wheel zooms: e to the power of this, 1.5 times
     const MESSAGE_MS = 4000; // how long say() stays
@@ -761,7 +762,7 @@
     // ----- The canvas
 
     // pointerId => {x, y, fromX, fromY, moved, does, isDone}. moved: it's not a tap any more. does: what it does to every
-    // tile it's dragged over ("h", "p" or "f"), or null. isDone: it already counted when it went down, so it doesn't pan
+    // tile it's dragged over ("h", "p" or "f"), or null. isDone: it already counted when it went down
     const fingers = new Map();
 
     const POPUP_OF = { barn: ['barn'], silo: ['silo'], lab: ['lab'], station: ['contracts'], powerHouse: ['power'], ...Object.fromEntries(MACHINES.map((id) => [id, ['goods', id]])) }; // what a click on each building opens, the same as its button, and the tab in it
@@ -799,6 +800,17 @@
         }
     }
 
+    /**
+     * Whether a click on that tile counts already when the button goes down. Not where the tool has nothing to do or can't reach, as the
+     * player may want to drag the picture from there, and not for what a drag shouldn't do by accident: digging up, building, and going down from drone view.
+     */
+    function worksAtOnce(tile) {
+        if (hasPest(tile)) return true;
+        if (!scene.canReach(tile) || tool === 'shovel' || isBuild(tool)) return false;
+        return (!scene.isDrone() || state.golden?.tile === tile) && worksOn(tile);
+    }
+
+    canvas.addEventListener('mousedown', (event) => { if (event.button === 1) event.preventDefault(); }); // no scrolling by itself
     canvas.addEventListener('pointerdown', (event) => {
         const [x, y] = spot(event);
         const tile = scene.tileAt(state, x, y);
@@ -807,6 +819,11 @@
         isDirty = true;
         const isMouse = event.pointerType === 'mouse';
         const caught = sceneShown().grab(); // it stopped a picture that was sliding, so it's no tap on what's there
+        if (isMouse && event.button === 1) { // moves the picture from anywhere, whatever the tool or the plan would do there
+            canvas.setPointerCapture(event.pointerId);
+            fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, moved: true, does: null, isDone: false });
+            return;
+        }
         if (visit) { // there's nothing to do on their field, only to look at
             if (isMouse && event.button !== 0) return;
             canvas.setPointerCapture(event.pointerId);
@@ -827,7 +844,7 @@
         if (isMouse && event.button !== 0) return;
         canvas.setPointerCapture(event.pointerId);
         const does = fingers.size === 0 ? dragMove(tile) : null;
-        const isDone = tile !== -1 && (isMouse || does !== null);
+        const isDone = does !== null || (isMouse && tile !== -1 && worksAtOnce(tile));
         fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, moved: caught, does, isDone });
         if (isDone) use(tile);
     });
@@ -850,8 +867,8 @@
             renderNote();
             return;
         }
-        if (Math.hypot(x - finger.fromX, y - finger.fromY) > MOVED) finger.moved = true;
-        if (!finger.moved || finger.isDone) return;
+        if (Math.hypot(x - finger.fromX, y - finger.fromY) > (finger.isDone ? MOVED_DONE : MOVED)) finger.moved = true;
+        if (!finger.moved) return;
         const other = [...fingers.values()].find((one) => one !== finger);
         if (other) {
             other.moved = true;
@@ -7002,6 +7019,7 @@
             const hover = mouse && !visit ? scene.tileAt(state, ...mouse) : -1;
             canvas.classList.toggle('is-on-tile', hover !== -1); // the pointing hand, only while the mouse marks a tile (farm.css)
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
+            canvas.classList.toggle('is-dragged', [...fingers.values()].some((finger) => finger.moved && !finger.does));
             canvas.classList.toggle('is-on-building', Boolean(mouse) && !visit && hover === -1 && !isMarking() && clickableAt(...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
             if (visit) visit.draw(state, now, { still, bars: settings.bars, covered: isCovered, talks: time < visit.talksUntil });

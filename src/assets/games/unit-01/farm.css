@@ -112,6 +112,11 @@
   cursor: var(--farm-point);
 }
 
+/* The mouse is moving the picture */
+.farm-canvas.is-dragged {
+  cursor: grabbing;
+}
+
 /* Everything on top of it. Only its buttons and panels take the mouse, and between them it goes through to the farm. The part
    called clear has nothing over it, and is what the camera looks at (sizePicture() in farm.js), so the rest keeps its size
    whatever it says, or the farm would jump */
