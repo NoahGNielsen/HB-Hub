@@ -309,9 +309,9 @@
     const HOUSE_BOX = { left: -60, top: -134, width: 120, height: 166 }; // what one of its parts covers around its tile's middle
     const DOOR_BOX = { left: -74, top: -78, width: 76, height: 104 }; // and its door, which is beside its tile's middle
     // The thin hoses that hang from its roof, one over each tile, and water what grows under them: where it is from the tile's middle (where it would be behind the posts and
-    // the lamps), how many pixels long they are, how many drops are in the air under each, how far to the side those land in tiles, how long they take to fall,
+    // the lamps), how many pixels long they are, how far to the side their drops land in tiles, how long one takes to fall, which is when the next one comes,
     // and how thick they are (see addDrop()). They're short, as those behind each other look like one long cable otherwise
-    const HOSES = { spot: [-0.125, 0.125], long: 19, drops: 8, spread: 0.26, fallMs: 600, thick: 0.6 };
+    const HOSES = { spot: [-0.125, 0.125], long: 19, spread: 0.26, fallMs: 600, thick: 0.6 };
     const HOSE_BOX = { left: -4, top: -3, width: 8, height: 26 }; // what one of them covers around where it hangs from
     const ONE_PLANT = ['squash', 'pumpkin', 'moonmelon', 'vineBerry']; // the crops with one big plant on a tile, instead of four
 
@@ -6017,22 +6017,21 @@
 
         /**
          * The water from the hose over tile i, in that column and row of the greenhouse, which is why its soil is always wet: the same drops as a
-         * sprinkler's (drawWater()), that spread out a bit on the way down. Only with power, as nothing is watered in there without.
+         * sprinkler's (drawWater()), but one at a time, each a bit to its own side. Only with power, as nothing is watered in there without.
          */
         function drawDrips(house, col, row, i, x, y, now, still) {
             if (!house.lit || isPlain()) return;
-            const { spot, long, drops, spread, fallMs, thick } = HOSES;
+            const { spot, long, spread, fallMs, thick } = HOSES;
             const high = roofOver(house, col, row, ...spot) - long - 1;
+            const time = (still ? 0 : now / fallMs) + i * 0.618; // each hose has its own
+            const part = time % 1;
+            const k = Math.floor(time) % 1000 + i; // which drop it is, as they aren't all the same size and don't land in the same place
+            const out = spread * Math.sqrt((k * 0.618) % 1) * part;
+            const [aside, down] = beside(spot[0] + Math.cos(k * 2.4) * out, spot[1] + Math.sin(k * 2.4) * out);
             ctx.fillStyle = COLOURS.water;
             ctx.globalAlpha = 0.85;
-            ctx.beginPath(); // the drops, all in one go
-            for (let k = 0; k < drops; k++) {
-                const part = still ? (k + 0.5) / drops : (now / fallMs + k / drops + i * 0.618) % 1; // each hose has its own time
-                const way = k * 2.4 + i; // the drops go to all sides
-                const out = spread * Math.sqrt((k * 0.618 + 0.3) % 1) * part;
-                const [aside, down] = beside(spot[0] + Math.cos(way) * out, spot[1] + Math.sin(way) * out);
-                addDrop(x + aside, y + down - high * (1 - part * part), k, part, thick);
-            }
+            ctx.beginPath();
+            addDrop(x + aside, y + down - high * (1 - part * part), k, part, thick);
             ctx.fill();
             ctx.globalAlpha = 1;
         }
