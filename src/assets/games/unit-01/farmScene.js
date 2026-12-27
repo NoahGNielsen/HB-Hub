@@ -4104,13 +4104,16 @@
 
         /**
          * The silos and where they stand, [{x, y, ...one of SILOS}]: the one from the start, a giant one for every
-         * SILOS_PER_GIANT bigger silos that are bought, and a small one for each of the rest. They go away from the picture's
+         * SILOS_PER_GIANT bigger silos that are bought, and a small one for each of the rest. The very last one doesn't
+         * wait for a third: it turns the last small one into a giant (the owner's idea). They go away from the picture's
          * edge, so a new one is in view.
          */
         function silosOf(s) {
             const bought = R.has(s, 'silo');
-            const giants = Math.floor(bought / SILOS_PER_GIANT);
-            const kinds = [SILOS[0], ...Array(giants).fill(SILOS[1]), ...Array(bought % SILOS_PER_GIANT).fill(SILOS[0])];
+            const isLast = R.cost(s, 'silo') === null; // there are no more to buy
+            const giants = isLast ? Math.ceil(bought / SILOS_PER_GIANT) : Math.floor(bought / SILOS_PER_GIANT);
+            const small = isLast ? 0 : bought % SILOS_PER_GIANT;
+            const kinds = [SILOS[0], ...Array(giants).fill(SILOS[1]), ...Array(small).fill(SILOS[0])];
             let col = R.size(s)[0] - 1.2 + SILOS[0].room / 2;
             return kinds.map((kind) => {
                 const [x, y] = place(col - kind.room / 2, SILO_ROW);
