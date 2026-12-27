@@ -133,6 +133,7 @@
         sick: '#8e44ad', sickDark: '#5b2a73', sickLight: '#c9a2dc', sickTint: 'rgba(74, 44, 62, 0.62)',
         wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop (and one that's dying of Purge Powder, more and more), and the label on a stick by a modified one
         road: '#8a7c68', roadEdge: '#5f5747', roadRut: '#75684f', dust: 'rgba(196, 180, 150, 0.5)', concrete: '#9aa1a8', concreteEdge: '#747b83',
+        gravel: '#a3967d', gravelEdge: '#776c57', gravelLight: '#b8ac93', asphalt: '#4d5561', asphaltEdge: '#383f49', lawn: '#4a8a47', lawnEdge: '#3b7439', // the yards the buildings stand on
         plaster: '#e6e2d6', plasterDark: '#c5c0b0', plasterEdge: '#b3ad9b', barnLight: '#cf6350', brick: '#c9694a', brickDark: '#a5492f', brickEdge: 'rgba(90, 34, 20, 0.4)', doorGreen: '#3f6b4a', smoke: 'rgba(236, 238, 240, 0.6)', // the mill, the press and the kitchen
         home: '#e8b84f', homeDark: '#c18f34', homeOld: '#c4b68f', homeOldDark: '#9d9170', tile: '#c4553a', tileLight: '#d66d4f', tileShade: '#a84430', tileDark: '#74301f', // Niels' house, and then the old roof and what's over it
         tileOld: '#8f6150', tileOldLight: '#a07261', tileOldDark: '#754c3e', moss: '#6c8240', tarp: '#4a86b8', tarpDark: '#356a96',
@@ -250,35 +251,43 @@
     const BARN_ROOF = { knee: 0.34, part: 0.66, out: 0.11 };
     const BARN_STAGES = 4; // how many chapters Niels is about fixing the first barn (barnStage()). A bigger one is new when it's bought
     // The DNA Lab: the column and row of its middle, half as wide and as high as its round house, and its glass tower with the DNA
-    // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is
-    const LAB = { at: [-3.2, -3.7], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
-    // The player's own machines (HBHUB_FARM_MACHINES), out on the meadow past the fence on the patch's left side, where they can stay when it grows:
-    // the column and row of the middle of each. None of them, the lab, the power house and the barn cover each other, also on a 10x10 farm, the
-    // smallest one that can have them all, and there are only a few pixels to spare there, so look at that one after moving something. In world pixels: half the width of the mill's tower at its foot and top, how high it is, and how high up
+    // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is. yard: half the width and the height of
+    // the round paving it stands on, in world pixels
+    const LAB = { at: [-3.5, -3.5], yard: [96, 48], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
+    // The player's own machines (HBHUB_FARM_MACHINES), side by side in the goods yard past the fence on the patch's left side (YARDS), where they can stay when it
+    // grows: the column and row of the middle of each. None of them, the lab, the power house, the silos and the barn cover each other, also on a 10x10 farm, the
+    // smallest one that can have them all, and there isn't much to spare there, so look at that one, with every silo and power house level, after moving something. In world pixels: half the width of the mill's tower at its foot and top, how high it is, and how high up
     // and how long its sails are. How high the press' barrel, its plate (down and up) and its beam are. In tiles: half the kitchen's
     // size, and in pixels its walls and its roof over them
-    const MILL = { at: [-6.4, 0.6], wide: [29, 19], high: 86, hub: 84, sail: 50, turnMs: 1100 };
-    const PRESS = { at: [-3.45, -0.6], barrel: 24, plate: [25, 42], beam: 62, pressMs: 2600 };
-    const KITCHEN = { at: [-3.5, 2.45], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
+    const MILL = { at: [-7.1, 0.65], wide: [29, 19], high: 86, hub: 84, sail: 50, turnMs: 1100 };
+    const PRESS = { at: [-5, 0.65], barrel: 24, plate: [25, 42], beam: 62, pressMs: 2600 };
+    const KITCHEN = { at: [-3, 0.65], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
     // Niels' house, on the other side of the road: the middle of its floor, in columns from the middle of the road and in rows, half its size in tiles, and in
     // pixels its walls and its roof over them, and how high up its chimney's top is. out: how far the roof goes out over the walls, chimney: the column it's in,
     // door: from and to a column, gate: where the path from the door comes to the road, turn: how far from the door's column and the gate's row it starts to turn, waits: the column on that path where he stops when the player taps the house, tiles: how many there are along the roof and up it, and stages: how many
     // chapters he's about fixing it. It's as close to the road as it can be without covering the trucks, and far enough down it not to cover the loading station
     const HOME = { at: [3.05, 1.2], half: [1, 0.66], high: 38, roof: 36, top: 90, out: 0.1, chimney: -0.5, door: [-0.15, 0.15], gate: [-2.2, 1.15], turn: 0.45, waits: -1.3, tiles: [18, 6], stages: 6 };
     const HOME_BOX = { left: -204, top: -114, width: 304, height: 198 }; // what its picture covers around that, with the garden
-    // The power house of chapter 10, behind the fence between the lab and the silos: the column and row of its middle, half its size in tiles, which
-    // grows along the fence with each level (more batteries), and in pixels its walls and its roof over them. cells: how many lamps show how full the batteries are
-    const POWER_HOUSE = { at: [0.15, -3.1], half: [0.56, 0.62], grows: 0.13, high: 46, roof: 26, cells: 5 };
+    // The power house of chapter 10, along the patch's front left side beside the charging stations: the column of its left end and how many rows its middle is past the patch's
+    // last one, far enough not to cover the crops, or a drone on the last station in the line, half its size in tiles, which grows away from the stations with each level (more batteries), and in pixels its walls and its roof over them. cells: how many lamps show how full the batteries are
+    const POWER_HOUSE = { at: [5.4, 1.85], half: [0.56, 0.62], grows: 0.13, high: 46, roof: 26, cells: 5 };
     // A wind turbine, on its 2x2: how high up its hub is, how long its blades are, and how many ms one that makes 1 kW takes to turn 1 radian
     const TURBINE = { hub: 136, blade: 52, turnMs: 5200 };
     const TURBINE_BOX = { left: -62, top: -166, width: 124, height: 204 }; // and what its tower's picture covers around the middle of its 2x2
     const PANEL_BOX = { left: -48, top: -60, width: 96, height: 92 }; // a solar panel's, around its tile's middle
     // A charging station: half its deck's size in tiles, how high up its top is, and how big the plate the drone lands on is. The cabinet at the back
     // of it: from and to which column and row it stands, how high each kind is, and the window in its front that shows how full the drone's battery is
-    // is. apart: how many columns and rows there are from one to the next, so no cabinet stands in front of another one's plate or gets into its drone's rotors
-    const DOCK = { half: 0.44, high: 6, plate: 0.25, cols: [-0.07, 0.29], rows: [-0.42, -0.3], tall: { charger: 34, fastCharger: 40 }, glass: [-0.02, 0.24], cells: 4, apart: [1.1, 1.52] };
+    // is. apart: how many columns and rows there are from one to the next, so no cabinet stands in front of another one's plate or gets into its drone's rotors.
+    // first: where the first one stands, in columns, and in rows past the patch's last one, which is just far enough not to cover the crops or Niels when he stands there. line: how many there are in a line
+    const DOCK = { half: 0.44, high: 6, plate: 0.25, cols: [-0.07, 0.29], rows: [-0.42, -0.3], tall: { charger: 34, fastCharger: 40 }, glass: [-0.02, 0.24], cells: 4, apart: [1.1, 1.52], first: [0.2, 1.2], line: 4 };
     const DOCK_BOX = { left: -6, top: -66, width: 50, height: 82 }; // what the picture of its cabinet covers, with the cable
     const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
+    // What the buildings stand on, in tiles (yardsOf()). track: the track around the farm, which column and row its middle is in outside the fence, and half its width. goods: how far
+    // the goods yard goes past the machines at each end, and its first and last row. power: how far the power house's slab goes past its walls, and drones:
+    // how far the charging stations' yard goes past the middle of the outer ones
+    const YARDS = { track: [-1.8, 0.27], goods: [0.95, -0.3, 1.95], power: 0.24, drones: 0.64 };
+    // The picnic table: its middle in columns from the middle of the road, as HOME, and in rows, half the width and the height of the lawn around it in world pixels, and the tree beside it
+    const PICNIC = { at: [2.75, 5.05], lawn: [112, 56], tree: [1.3, -0.35] };
     // A greenhouse: how far inside the edge of its tiles its walls are, in tiles, and in pixels how high its brick foot, its walls and its roof over them
     // are. The roof is bent as the barn's: that many tiles from the ridge, where two tiles meet, it has come down to that part of its height. It's
     // drawn a tile at a time, so what's in front of it, in it and behind it comes in the right order (see "The greenhouses")
@@ -984,7 +993,7 @@
     };
 
     /**
-     * The picnic table that's set where the heart's stump would be when it has fallen, around 0, 0: a checked cloth with Ulla's pumpkin pie, two
+     * The picnic table that's set when the heart has fallen (PICNIC says where), around 0, 0: a checked cloth with Ulla's pumpkin pie, two
      * mugs, Unit 02's notebook and a sprig of Vine Berries in a jar. It stands off the patch, along its edge, with a bench on each side.
      */
     function paintPicnic(ctx) {
@@ -3858,16 +3867,23 @@
             if (still || isThere) goTo(target);
         }
 
+        /** How far down the power house's slab and the picnic table's lawn go, for the ones that are there: on a 10x10 farm that's a bit past its front corner. */
+        const frontsOf = (s) => [
+            R.has(s, 'powerHouse') ? place(...powerSpot(s).map((at, n) => at + [powerWide(R.has(s, 'powerHouse')), POWER_HOUSE.half[1]][n] + YARDS.power))[1] - TILE_H / 2 : -Infinity,
+            s.vines.won > 0 ? place(patch[0] + ROAD.aside + PICNIC.at[0], PICNIC.at[1])[1] + PICNIC.lawn[1] - TILE_H / 2 : -Infinity,
+        ];
+
         function fit(s, isGliding = false, isWhole = false) {
             measure(s);
             const right = edge[2] + (R.has(s, 'truck') && view.width >= SMALL ? ROADSIDE : 0);
             const hasLab = R.has(s, 'lab') && view.width >= SMALL;
             const labTop = place(...LAB.at)[1] + LAB.tower.at[1] - LAB.tower.high - TILE_H / 2; // with its antenna
-            const all = Math.min(whole, open.width / (right - edge[0] + TILE_W / 2), hasLab ? open.height / (edge[3] - labTop + TILE_H / 2) : Infinity);
+            const front = view.width < SMALL ? edge[3] : Math.max(edge[3], ...frontsOf(s)); // the patch's front corner, or what stands further down than that
+            const all = Math.min(whole, open.width / (right - edge[0] + TILE_W / 2), hasLab ? open.height / (front - labTop + TILE_H / 2) : Infinity);
             const scale = Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, all) : SCALE_DRONE, all));
             let y = (edge[1] + edge[3]) / 2 - TILE_H / 4;
             // Up to the lab, but no further than the patch's front corner stays in the picture when there isn't room for both
-            if (hasLab) y = Math.max(edge[1], (labTop + edge[3]) / 2, Math.min(y, edge[3] + TILE_H / 2 - open.height / 2 / scale));
+            if (hasLab) y = Math.max(edge[1], (labTop + front) / 2, Math.min(y, edge[3] + TILE_H / 2 - open.height / 2 / scale));
             // Before the truck, the patch is in the middle, and only as far to the left of it as there's room for when that shows more of Niels' house
             const half = open.width / 2 / scale;
             const x = view.width < SMALL || right > edge[2] ? (edge[0] + right) / 2 : Math.max((edge[0] + right) / 2, Math.min(edge[2] + ROADSIDE - half, edge[0] - TILE_W / 4 + half));
@@ -4032,7 +4048,7 @@
         /** A whole number from 0 to 999 that's always the same for that spot, so the meadow looks the same every time. */
         const spotLuck = (x, y, salt) => Math.floor(R.random(x * 7919 + y, salt, 77) * 1000);
 
-        function drawMeadow(cols, rows, docks) {
+        function drawMeadow(cols, rows, paved) {
             const [left, top] = toWorld(-view.width * MARGIN, -view.height * MARGIN);
             const [right, bottom] = toWorld(view.width * (1 + MARGIN), view.height * (1 + MARGIN));
             const drone = isDrone();
@@ -4050,7 +4066,7 @@
                         }
                         const [tileCol, tileRow] = [x / TILE_W + y / TILE_H, y / TILE_H - x / TILE_W];
                         if (tileCol > -0.8 && tileRow > -0.8 && tileCol < cols && tileRow < rows) continue; // under the patch
-                        if (docks.some(([c, r]) => Math.max(Math.abs(tileCol - c), Math.abs(tileRow - r)) < DOCK.half + 0.22)) continue; // or half under a charging station
+                        if (paved.some(([from, to, back, front]) => tileCol > from - 0.15 && tileCol < to + 0.15 && tileRow > back - 0.15 && tileRow < front + 0.2)) continue; // or half under a yard
                         if (luck > 955) {
                             g.blob(x, y + 1, 6, 3.4, COLOURS.meadowDark);
                             g.blob(x, y, 5, 3.4, COLOURS.stone);
@@ -4119,10 +4135,10 @@
         }
 
         /**
-         * Where the charging stations (s.chargers) stand: on the grass in front of the barn, two by two in the order they
-         * were bought. 0 is the barn's own plug, at its door.
+         * Where the charging stations (s.chargers) stand: in their own yard along the patch's front left side, out from the barn's door, in lines
+         * of DOCK.line in the order they were bought. 0 is the barn's own plug, at its door.
          */
-        const chargerSpots = (s) => s.chargers.map((id, n) => [-2.55 + n % 2 * DOCK.apart[0], R.size(s)[1] - 0.04 + Math.floor(n / 2) * DOCK.apart[1]]); // the column and row of each
+        const chargerSpots = (s) => s.chargers.map((id, n) => [DOCK.first[0] + n % DOCK.line * DOCK.apart[0], R.size(s)[1] + DOCK.first[1] + Math.floor(n / DOCK.line) * DOCK.apart[1]]); // the column and row of each
         const chargerPlaces = (s) => chargerSpots(s).map((spot) => place(...spot));
         /** Where a drone that charges at that plug (drone.plug) is: the barn's door, a station's plate, or for the Battery Backpack just behind the android. */
         const plugPlace = (s, plug) => (plug === 0 ? barnDoor(s) : plug === CONFIG.backpackPlug ? [android.x + (android.left ? 27 : -27), android.y + 1] : chargerPlaces(s)[plug - 1]);
@@ -4175,7 +4191,7 @@
 
         /**
          * The barn, with its door to the left. It's bigger for each Bigger Barn that's bought (BARNS), but its front is always in
-         * the same row, behind the charging stations: it grows up, back and away from the fence, also with the shed.
+         * the same row: it grows up, back and away from the fence, also with the shed.
          */
         function drawBarn(s) {
             ground.save();
@@ -4244,14 +4260,14 @@
             ctx.globalAlpha = 1;
         }
 
-        /** The power house, once it's bought: as wide as its level, with its left end where it always was. */
-        const powerPlace = (level) => place(POWER_HOUSE.at[0] + powerWide(level) - powerWide(1), POWER_HOUSE.at[1]);
+        /** The column and row of the power house's middle, once it's bought: as wide as its level, with its left end where it always was. */
+        const powerSpot = (s) => [POWER_HOUSE.at[0] + powerWide(R.has(s, 'powerHouse')), R.size(s)[1] + POWER_HOUSE.at[1]];
 
         function drawPowerHouse(s) {
             const level = R.has(s, 'powerHouse');
             if (!level) return;
             ground.save();
-            ground.translate(...powerPlace(level));
+            ground.translate(...place(...powerSpot(s)));
             paintPowerHouse(ground, level);
             ground.restore();
         }
@@ -4260,7 +4276,7 @@
         function drawCharge(s, now) {
             const level = R.has(s, 'powerHouse');
             if (!level) return;
-            const [x, y] = powerPlace(level);
+            const [x, y] = place(...powerSpot(s));
             const part = R.powerAt(s, now).stored / R.batteryCap(s);
             const lit = part <= 0 ? 0 : Math.ceil(part * POWER_HOUSE.cells);
             const picture = pictureOf(`charge ${level} ${lit}`, POWER_BOX, (brush) => {
@@ -4275,6 +4291,98 @@
                 }
             });
             copyPicture(ctx, lens, picture, POWER_BOX, x, y);
+        }
+
+        // ----- The yards: what the buildings stand on, and the track between them (YARDS)
+
+        /**
+         * The ground that's paved in that game, each as [from column, to column, from row, to row], or null when there's nothing on it yet: {goods, power, drones, door
+         * and lane (from the barn's door, and round the corner to the drones' yard and the power house), left and back (the track along those two sides of the fence)}.
+         */
+        function yardsOf(s) {
+            const [, rows] = R.size(s);
+            const yards = { goods: null, power: null, drones: null, door: null, lane: null, left: null, back: null };
+            const [middle, half] = YARDS.track;
+            const machines = guest?.mill ? [] : Object.keys(MACHINES).filter((id) => R.has(s, id)).map((id) => MACHINES[id][0].at[0]); // the Old Mill's stands by itself
+            const level = R.has(s, 'powerHouse');
+            if (machines.length) {
+                const [past, first, last] = YARDS.goods;
+                yards.goods = [Math.min(...machines) - past, middle - half, first, last];
+            }
+            if (level) {
+                const [col, row] = powerSpot(s);
+                const [wide, long] = [powerWide(level) + YARDS.power, POWER_HOUSE.half[1] + YARDS.power];
+                yards.power = [col - wide, col + wide, row - long, row + long];
+            }
+            if (machines.length || R.has(s, 'lab')) {
+                const { long } = barnOf(s);
+                const silo = silosOf(s).pop(); // the one furthest back. The track ends beside it, and the other end is behind the barn
+                yards.left = [middle - half, middle + half, middle - half, rows + BARN_ROW - long / 2];
+                yards.back = [middle - half, Math.max(middle + half, spotOf(silo)[0] - silo.room / 2 - 0.1), middle - half, middle + half];
+            }
+            if (s.chargers.length) {
+                const spots = chargerSpots(s);
+                const past = YARDS.drones;
+                const [col, row] = spots[0];
+                yards.drones = [col - past, Math.max(...spots.map(([c]) => c)) + past, row - past, spots.at(-1)[1] + past];
+            }
+            if (yards.drones || yards.power) {
+                const { side, wide } = barnOf(s);
+                const door = side - wide / 2;
+                const row = rows + DOCK.first[1];
+                yards.door = [door - half, door + half, rows + BARN_ROW, row + half];
+                yards.lane = [door - half, (yards.power ?? yards.drones)[0], row - half, row + half];
+            }
+            return yards;
+        }
+
+        function drawYards(s, { goods, power, drones, door, lane, left, back }) {
+            const strip = (colour, [from, to, first, last], past = 0) => g.shape(colour, corner(from - past, first - past), corner(to + past, first - past), corner(to + past, last + past), corner(from - past, last + past));
+            const [labX, labY] = place(...LAB.at);
+            const hasLab = R.has(s, 'lab');
+            const tracks = [left, back, door, lane].filter(Boolean);
+            const toLab = (colour, half) => g.shape(colour, [labX - half, labY], [labX + half, labY], [labX + half, corner(YARDS.track[0], YARDS.track[0])[1]], [labX - half, corner(YARDS.track[0], YARDS.track[0])[1]]);
+            // The edges of all of them first, so there are none where one goes over into the next
+            for (const track of tracks) strip(COLOURS.roadEdge, track, 0.05);
+            if (hasLab) {
+                toLab(COLOURS.roadEdge, 21);
+                g.blob(labX, labY + 2, LAB.yard[0] + 3, LAB.yard[1] + 2, COLOURS.concreteEdge);
+            }
+            if (goods) strip(COLOURS.gravelEdge, goods, 0.06);
+            if (power) strip(COLOURS.concreteEdge, power, 0.05);
+            if (drones) strip(COLOURS.asphaltEdge, drones, 0.06);
+            for (const track of tracks) strip(COLOURS.road, track);
+            if (hasLab) toLab(COLOURS.road, 18);
+            const [middle] = YARDS.track;
+            const rut = 0.11;
+            for (const side of [-rut, rut]) {
+                if (left) g.line(COLOURS.roadRut, 5, corner(middle + side, left[3]), corner(middle + side, middle + side), corner(back[1] - 0.15, middle + side));
+                if (door) g.line(COLOURS.roadRut, 5, corner(door[0] + YARDS.track[1] + side, door[2]), corner(door[0] + YARDS.track[1] + side, door[3] - YARDS.track[1] - side), corner(lane[1], door[3] - YARDS.track[1] - side));
+            }
+            if (goods) {
+                strip(COLOURS.gravel, goods);
+                const [from, to, first, last] = goods;
+                for (let n = 0; n < (to - from) * (last - first) * 9; n++) { // small stones in it
+                    const [x, y] = corner(from + 0.08 + (to - from - 0.16) * spotLuck(n, 1, 7) / 1000, first + 0.08 + (last - first - 0.16) * spotLuck(n, 2, 7) / 1000);
+                    g.blob(x, y, 2.4, 1.3, n % 3 ? COLOURS.gravelLight : COLOURS.gravelEdge);
+                }
+            }
+            if (power) strip(COLOURS.concrete, power);
+            if (hasLab) {
+                const [wide, high] = LAB.yard;
+                g.blob(labX, labY, wide, high, COLOURS.concrete);
+                g.blob(labX, labY, wide - 9, high - 4.5, COLOURS.plaster);
+                g.blob(labX, labY, wide - 12, high - 6, COLOURS.concrete);
+            }
+            if (drones) {
+                strip(COLOURS.asphalt, drones);
+                const [from, to, first, last] = drones;
+                const [near, long] = [0.09, 0.3];
+                for (const [col, row, right, down] of [[from, first, 1, 1], [to, first, -1, 1], [to, last, -1, -1], [from, last, 1, -1]]) { // a yellow mark in each corner
+                    const [c, w] = [col + right * near, row + down * near];
+                    g.line(COLOURS.golden, 2.6, corner(c + right * long, w), corner(c, w), corner(c, w + down * long));
+                }
+            }
         }
 
         const isMaking = (s, id) => s.machines[id].doneAt > 0 && !s.machines[id].waits;
@@ -4501,18 +4609,20 @@
             lookThrough(ground, groundAt.lens);
             ground.lineCap = 'round';
             ground.lineJoin = 'round';
-            if (!isPlain()) drawMeadow(cols, rows, chargerSpots(s));
+            const yards = yardsOf(s);
+            if (!isPlain()) drawMeadow(cols, rows, Object.values(yards).filter(Boolean));
+            drawYards(s, yards);
             if (guest) drawSurroundings(cols, rows);
-            if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // the press is built where it stood, after the mill
-            if (!R.has(s, 'powerHouse')) drawTree(0.3, -3, 1.15); // the same for the power house
-            if (!R.has(s, 'lab')) drawTree(-1.9, -1.8, 0.9); // it would stand in front of the lab
+            if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // the goods yard comes there with the mill
+            drawTree(0.3, -3, 1.15);
+            if (!yards.left) drawTree(-1.9, -1.8, 0.9); // where the track goes round the corner
             drawLab(s);
-            drawPowerHouse(s);
             drawMachineHouses(s);
             drawTree(cols - 0.9, -5, 1); // behind the silos and the loading station, on the far side of the road
             drawTree(-3.9, rows + 2.1, 1.1); // out of the way of the charging stations
             drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawDeck(s.chargers[n], at));
+            drawPowerHouse(s);
             drawRoad(s);
             drawHome(s);
             silosOf(s).reverse().forEach(drawSilo); // the newest is furthest back
@@ -4520,7 +4630,7 @@
             drawSiloPipes(s);
             drawFence(cols, rows);
             drawSides(cols, rows);
-            if (s.vines.won > 0) drawPicnic(cols, rows);
+            if (s.vines.won > 0) drawPicnic(cols);
             soil.forEach((kind, i) => { if (kind) drawSoil(i, kind); });
         }
 
@@ -4845,7 +4955,7 @@
         // ----- The vines (chapter 9, see "The vines" in farmRules.js). What a vine is on stands still under it, and is drawn as it was
         // then, with the stems and leaves over it. A new one creeps in from the tile it grew from, and when they're cut they dry up one after
         // the other. A root's bulb is open, and glows, when it can be hit, and has its husk folded over it while it can't. The
-        // heart is a big one. When it falls that takes a moment, and then a picnic table stands in front of the patch for good. In
+        // heart is a big one. When it falls that takes a moment, and then a picnic table stands by Niels' house for good. In
         // drone view a covered tile is dark, with a line along the stems, and a root beats in the crop's colour
 
         let covers = new Map(); // each covered tile => when it was covered, in this frame
@@ -5171,13 +5281,24 @@
             }
         }
 
-        /** The picnic table, in front of the patch, from the day the heart fell. */
-        function drawPicnic(cols, rows) {
-            const [x, y] = place(cols * 0.42, rows + 1.15);
+        /** The picnic table, under a tree on the other side of the road, down from Niels' house, from the day the heart fell. */
+        function drawPicnic(cols) {
+            const [col, row] = [cols + ROAD.aside + PICNIC.at[0], PICNIC.at[1]];
+            const [x, y] = place(col, row);
+            const [wide, high] = PICNIC.lawn;
+            const roadside = cols + ROAD.aside + ROAD.wide;
+            for (let n = 0; n < 2; n++) { // stepping stones from the road
+                const [stoneX, stoneY] = corner(roadside + 0.2 + n * 0.27, row + (n % 2 ? 0.05 : -0.05));
+                g.blob(stoneX, stoneY + 1.5, 9, 5, COLOURS.concreteEdge);
+                g.blob(stoneX, stoneY, 9, 5, COLOURS.concrete);
+            }
+            g.blob(x, y, wide, high, COLOURS.lawnEdge);
+            g.blob(x, y, wide - 5, high - 3, COLOURS.lawn);
             ground.save();
             ground.translate(x, y);
             paintPicnic(ground);
             ground.restore();
+            drawTree(col + PICNIC.tree[0], row + PICNIC.tree[1], 1.35); // in front of the end of the table
         }
 
         /** The logs of the fence around a root or the heart (wide: 1 or 2 tiles) with its middle at x, y: the ones behind it, or the ones in front of it. */
@@ -7080,8 +7201,8 @@
                 if (isOnLab) return 'lab';
             }
             const level = R.has(s, 'powerHouse');
-            const powerCol = POWER_HOUSE.at[0] + powerWide(level) - powerWide(1);
-            if (level && [0, 0.5, 0.9].some((part) => isOnBlock(point, around(powerCol, powerWide(level)), around(POWER_HOUSE.at[1], POWER_HOUSE.half[1] * (1 - part)), POWER_HOUSE.high + POWER_HOUSE.roof * part))) return 'powerHouse';
+            const [powerCol, powerRow] = powerSpot(s);
+            if (level && [0, 0.5, 0.9].some((part) => isOnBlock(point, around(powerCol, powerWide(level)), around(powerRow, POWER_HOUSE.half[1] * (1 - part)), POWER_HOUSE.high + POWER_HOUSE.roof * part))) return 'powerHouse';
             const isOver = (id, across, along, high) => {
                 const [col, row] = MACHINES[id][0].at;
                 return R.has(s, id) > 0 && isOnBlock(point, around(col, across), around(row, along), high);
@@ -7282,7 +7403,7 @@
             }
             if (R.has(s, 'powerHouse')) {
                 const level = R.has(s, 'powerHouse');
-                const [x, y] = powerPlace(level);
+                const [x, y] = place(...powerSpot(s));
                 const [doorX, doorY] = beside(powerWide(level) - 0.3, POWER_HOUSE.half[1], 22);
                 const [glassX, glassY] = beside(-powerWide(level) + 0.3, POWER_HOUSE.half[1], 24);
                 lamps.push([x + doorX, y + doorY, 90, 0.75], [x + glassX, y + glassY, 80, s.power.stored > 0 ? 0.75 : 0.35]);
