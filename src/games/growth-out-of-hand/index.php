@@ -262,6 +262,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <li><button type="button" class="farm-plank" data-farm-open="settings" aria-haspopup="dialog">Settings</button></li>
                     <li><a class="farm-plank" href="/games/">Quit</a></li>
                 </ul>
+                <div class="farm-plank-wood" aria-hidden="true" data-farm-menu-wood></div>
                 <p class="farm-post-status" role="status" data-farm-menu-status>Loading your farm…</p>
             </div>
         </dialog>

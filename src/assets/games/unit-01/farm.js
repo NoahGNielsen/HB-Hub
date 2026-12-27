@@ -1215,6 +1215,8 @@
         });
         row.append(tip, ...ends);
         let pointed = null;
+        let told = null; // the square the line is about
+        let glide = null; // the line on its way to another one
 
         const chosen = () => scroll.querySelector('.farm-pick[aria-pressed="true"]');
 
@@ -1230,6 +1232,9 @@
             const about = (pointed?.isConnected ? pointed : null) ?? focused ?? chosen();
             const [box, square] = [row, about ?? row].map((element) => element.getBoundingClientRect());
             const middle = square.left + square.width / 2 - box.left;
+            const isNext = about !== told && told !== null && !tip.hidden && !isStill() && hbHubEffects.level !== 'maxPerformance';
+            const from = isNext ? tip.getBoundingClientRect().left + parseFloat(tip.style.getPropertyValue('--at')) - box.left : 0; // it can still be on its way
+            told = about;
             tip.hidden = !about || middle < 0 || middle > box.width; // the chosen one can be scrolled out of sight
             if (tip.hidden) return;
             const parts = pickTips.get(about);
@@ -1245,11 +1250,17 @@
             }
             const left = Math.max(0, Math.min(box.width - tip.offsetWidth, middle - tip.offsetWidth / 2));
             tip.style.left = `${left}px`;
-            tip.style.setProperty('--at', `${Math.max(14, Math.min(tip.offsetWidth - 14, middle - left))}px`);
+            const at = Math.max(14, Math.min(tip.offsetWidth - 14, middle - left));
+            tip.style.setProperty('--at', `${at}px`);
+            if (isNext) { // it glides over there
+                glide?.cancel();
+                glide = tip.animate([{ translate: `${from - left - at}px` }, { translate: '0px' }], { duration: 160, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' });
+            }
         }
 
         function roll(from) {
             pointed = null; // the mouse may have been on one when the row closed
+            told = null;
             const start = from.getBoundingClientRect();
             const about = chosen();
             if (about) { // in the middle, when there's more than fits
@@ -6941,12 +6952,35 @@
         find('menu-save').disabled = isBusy;
         find('menu-go').classList.toggle('is-first', !isNew);
         find('menu-new').classList.toggle('is-first', isNew);
+        pointAt(pointedWord); // the first one can be another now
     }
 
-    /** Puts the plank on that word, or on the first one with null (.farm-plank in farm.css). */
+    const wood = find('menu-wood');
+    let pointedWord = null; // the word it's on, or null for the first one
+
+    /** Puts the plank on that word, or on the first one with null (.farm-plank-wood in farm.css). It glides there from another one. */
     function pointAt(word) {
-        for (const one of menu.querySelectorAll('.farm-plank')) one.classList.toggle('is-on', one === word);
+        pointedWord = word;
+        const on = word ?? menu.querySelector('.is-first');
+        if (!on || on.classList.contains('is-on')) return;
+        for (const one of menu.querySelectorAll('.farm-plank')) one.classList.toggle('is-on', one === on);
+        placeWood(true);
     }
+
+    /** Gives the plank the place and size of the word it's on. */
+    function placeWood(isGliding) {
+        const on = menu.querySelector('.is-on');
+        if (!on) return;
+        wood.classList.toggle('is-gliding', isGliding);
+        wood.classList.toggle('is-big', on.classList.contains('is-first'));
+        wood.style.translate = `${on.offsetLeft}px ${on.offsetTop}px`;
+        wood.style.width = `${on.offsetWidth}px`;
+        wood.style.height = `${on.offsetHeight}px`;
+    }
+
+    // Also when the menu opens. Then it's there at once
+    const wordsResized = new ResizeObserver(() => placeWood(false));
+    for (const part of [menu.firstElementChild, ...menu.querySelectorAll('.farm-plank')]) wordsResized.observe(part);
 
     function openMenu() {
         menuNote = '';
@@ -6956,6 +6990,7 @@
         else {
             menu.show(); // over the farm only, so the site's own menu can be used
             document.activeElement.blur(); // not on the first plank that can be used while the farm loads: start() has the right one
+            pointAt(null);
         }
     }
 

@@ -870,7 +870,7 @@
   pointer-events: none;
 }
 
-.farm.is-still .farm-note-space > .farm-picks {
+:is(.farm.is-still, :root[data-effects="maxPerformance"] .farm) :is(.farm-note-space > .farm-picks, .farm-pick) {
   transition: none;
 }
 
@@ -921,6 +921,7 @@
   font: inherit;
   text-align: center;
   cursor: var(--farm-point);
+  transition: background-color 0.15s, border-color 0.15s;
 }
 
 .farm-pick:hover {
@@ -7139,6 +7140,8 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  position: relative; /* for the plank */
+  isolation: isolate;
 }
 
 .farm-post-title {
@@ -7189,6 +7192,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   -webkit-text-stroke: 8px #17331f;
   paint-order: stroke fill;
   cursor: var(--farm-point);
+  transition: color 0.15s, text-shadow 0.15s, -webkit-text-stroke-color 0.15s, rotate 0.15s;
 }
 
 .farm-plank.is-first {
@@ -7199,39 +7203,52 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   font-size: calc(var(--farm-first) * 0.42);
 }
 
-/* The plank, behind the word that's pointed at or has the focus (is-on, pointAt() in farm.js), or the first one until then. It shoots out from the left, and is what shows where the focus is */
-.farm-plank::before {
+/* The plank, behind the word that's pointed at or has the focus (is-on), or the first one until then. There's one, and it glides from word to word
+   (is-gliding, pointAt() in farm.js, which also gives it its place and size). It's what shows where the focus is */
+.farm-plank-wood {
+  --glide: 0.2s cubic-bezier(0.3, 0.7, 0.2, 1);
+  --tip: 26px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  rotate: -1.5deg;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+}
+
+.farm-plank-wood.is-big {
+  --tip: 46px;
+}
+
+.farm-plank-wood::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
   background:
     linear-gradient(rgba(255, 255, 255, 0.3) 3px, transparent 3px calc(100% - 4px), rgba(46, 27, 14, 0.25) calc(100% - 4px)),
     repeating-linear-gradient(177deg, transparent 0 11px, rgba(107, 74, 48, 0.2) 11px 12px, transparent 12px 19px, rgba(107, 74, 48, 0.12) 19px 20px),
     var(--accent);
   clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%, 9px 50%);
-  transform-origin: left;
-  scale: 0 1;
-  --tip: 26px;
 }
 
-.farm-plank.is-first::before {
-  --tip: 46px;
+.farm-plank-wood.is-gliding {
+  transition: translate var(--glide), width var(--glide), height var(--glide);
 }
 
-.farm-plank.is-on,
-.farm-planks:not(:has(.is-on)) .farm-plank.is-first {
+.farm-plank-wood.is-gliding::before {
+  transition: clip-path var(--glide);
+}
+
+.farm-planks:has(.is-on:disabled) + .farm-plank-wood {
+  opacity: 0.55; /* as the word */
+}
+
+.farm-plank.is-on {
   rotate: -1.5deg;
-  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
   color: var(--farm-ink);
-  text-shadow: none;
-  -webkit-text-stroke-width: 0;
-}
-
-.farm-plank.is-on::before,
-.farm-planks:not(:has(.is-on)) .farm-plank.is-first::before {
-  scale: 1;
-  transition: scale 0.16s ease-out;
+  text-shadow: 0 0 0 transparent;
+  -webkit-text-stroke-color: transparent; /* the width would change at once */
 }
 
 .farm-plank:focus-visible {
@@ -7249,12 +7266,12 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   -webkit-text-stroke-width: 5px;
+  transition: color 0.15s, -webkit-text-stroke-color 0.15s;
 }
 
-.farm-plank.is-on .farm-plank-more,
-.farm-planks:not(:has(.is-on)) .farm-plank-more {
-  color: inherit;
-  -webkit-text-stroke-width: 0;
+.farm-plank.is-on .farm-plank-more {
+  color: var(--farm-ink);
+  -webkit-text-stroke-color: transparent;
 }
 
 .farm-plank-more:empty {
@@ -7299,13 +7316,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .farm-plank::before {
-    transition: none !important;
-  }
-}
-
-:root[data-effects="maxPerformance"] .farm-plank::before {
+:is(.farm.is-still, :root[data-effects="maxPerformance"] .farm) :is(.farm-plank, .farm-plank-more, .farm-plank-wood, .farm-plank-wood::before) {
   transition: none;
 }
 
