@@ -308,10 +308,10 @@
     const HOUSE = { inside: 0.06, foot: 12, wall: 46, roof: 48, knee: 1, part: 0.76 };
     const HOUSE_BOX = { left: -60, top: -134, width: 120, height: 166 }; // what one of its parts covers around its tile's middle
     const DOOR_BOX = { left: -74, top: -78, width: 76, height: 104 }; // and its door, which is beside its tile's middle
-    // The thin hoses that hang from its roof and drip on what grows under them: where they are over each tile, from its middle, how many pixels long they are, how
-    // long it takes from one drop to the next, and which part of that it falls from the end of the hose and has landed at. They're short and evenly
-    // spread, as those behind each other look like one long cable otherwise
-    const HOSES = { spots: [[-0.125, 0.125], [0.125, -0.125]], long: 19, dripMs: 1700, falls: 0.42, lands: 0.76 };
+    // The thin hoses that hang from its roof, one over each tile, and water what grows under them: where it is from the tile's middle (where it would be behind the posts and
+    // the lamps), how many pixels long they are, how many drops are in the air under each, how far to the side those land in tiles, how long they take to fall,
+    // and how thick they are (see addDrop()). They're short, as those behind each other look like one long cable otherwise
+    const HOSES = { spot: [-0.125, 0.125], long: 19, drops: 8, spread: 0.26, fallMs: 600, thick: 0.6 };
     const HOSE_BOX = { left: -4, top: -3, width: 8, height: 26 }; // what one of them covers around where it hangs from
     const ONE_PLANT = ['squash', 'pumpkin', 'moonmelon', 'vineBerry']; // the crops with one big plant on a tile, instead of four
 
@@ -5845,6 +5845,13 @@
             drawArms(RIG, x, y, now, still);
         }
 
+        /** Adds drop number k of some falling water to the path, when it's that part of the way down. thick: 1 for the giant sprinkler's, less for smaller drops. */
+        function addDrop(x, y, k, part, thick) {
+            const size = (1.5 + 1.9 * Math.min(1, part * 2.5)) * (0.6 + 0.4 * ((k * 0.43) % 1)) * Math.min(1, (1 - part) * 8) * (0.4 + 0.6 * thick); // gone as it lands
+            ctx.moveTo(x + size, y);
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+        }
+
         /**
          * The water from a sprinkler's arms (RIG or SPRINKLER): drops all the way from the nozzle, close together there and further
          * apart as they fall. They land anywhere from halfway out to as far as it reaches, and trail behind as the arms turn.
@@ -5866,10 +5873,7 @@
                     const luck = (k * 0.618 + n * 0.37) % 1; // the same for a drop all the way, and spread out evenly
                     const other = (k * 0.755 + n * 0.21) % 1;
                     const part = still ? (k + 0.5) / drops : (now / fallMs + k / drops + n * 0.21) % 1;
-                    const [dropX, dropY] = fall(angle, reach * (1 - 0.45 * luck * luck), part, (other - 0.5) * 0.5);
-                    const size = (1.5 + 1.9 * Math.min(1, part * 2.5)) * (0.6 + 0.4 * ((k * 0.43) % 1)) * Math.min(1, (1 - part) * 8) * (0.4 + 0.6 * thick); // gone as it lands
-                    ctx.moveTo(dropX + size, dropY);
-                    ctx.arc(dropX, dropY, size, 0, Math.PI * 2);
+                    addDrop(...fall(angle, reach * (1 - 0.45 * luck * luck), part, (other - 0.5) * 0.5), k, part, thick);
                 }
             }
             ctx.fill();
@@ -5933,7 +5937,7 @@
         // ----- The greenhouses (see "Greenhouses" in farmRules.js). One stands over its tiles, and what's in it has to be seen and hit
         // as anywhere else. So its glass is almost clear, and fades (see glassSee) while the android is in it or beside it, or the mouse is on one of its tiles.
         // It's drawn a tile at a time by draw(): its back walls before the tiles they're behind, and the roof and the front walls after the ones
-        // under them. Hoses hang from its roof over every tile, and drip on it while there's power (drawDrips()).
+        // under them. A hose hangs from its roof over every tile, and waters it while there's power (drawDrips()).
         // With power its lamps are on, and at night all of it glows, over the dark and out on the field (drawHouseLights()).
         // In drone view it's only a frame around its tiles with its number (drawHousesAbove())
 
@@ -6004,58 +6008,38 @@
         /** How high up a greenhouse's roof is over that tile of it, that far from the tile's middle. */
         const roofOver = ({ look }, col, row, c, r) => (look ? shapeRoofUp(look.tileAt(col, row), c, r) : roofUp(col - (SIZE - 1) / 2 + c, SIZE / 2 - HOUSE.inside));
 
-        /** The hoses over a tile of a greenhouse (see HOSES). They don't fade with the glass: they're too thin to hide anything. */
-        function drawHoses(house, col, row, x, y) {
+        /** The hose over a tile of a greenhouse (see HOSES). It doesn't fade with the glass: it's too thin to hide anything. */
+        function drawHose(house, col, row, x, y) {
             const picture = pictureOf('hose', HOSE_BOX, paintHose); // a small one, as there can be thousands of them
-            for (const [c, r] of HOSES.spots) {
-                const [aside, down] = beside(c, r, roofOver(house, col, row, c, r) - 1);
-                copyPicture(ctx, lens, picture, HOSE_BOX, x + aside, y + down);
-            }
+            const [aside, down] = beside(...HOSES.spot, roofOver(house, col, row, ...HOSES.spot) - 1);
+            copyPicture(ctx, lens, picture, HOSE_BOX, x + aside, y + down);
         }
 
         /**
-         * The water that drips from them on tile i, in that column and row of the greenhouse, which is why its soil is always wet: a drop grows at
-         * the end of the hose, falls, and leaves a little ring where it lands. Each hose has its own time. Only with power, as nothing is watered
-         * in there without.
+         * The water from the hose over tile i, in that column and row of the greenhouse, which is why its soil is always wet: the same drops as a
+         * sprinkler's (drawWater()), that spread out a bit on the way down. Only with power, as nothing is watered in there without.
          */
-        function drawDrips(house, houseCol, houseRow, i, x, y, now, still) {
+        function drawDrips(house, col, row, i, x, y, now, still) {
             if (!house.lit || isPlain()) return;
-            const { spots, long, dripMs, falls, lands } = HOSES;
-            const rings = [];
+            const { spot, long, drops, spread, fallMs, thick } = HOSES;
+            const high = roofOver(house, col, row, ...spot) - long - 1;
             ctx.fillStyle = COLOURS.water;
+            ctx.globalAlpha = 0.85;
             ctx.beginPath(); // the drops, all in one go
-            spots.forEach(([col, row], n) => {
-                const luck = (i * 0.618 + n * 0.41) % 1;
-                const part = still ? luck * lands : (now / (dripMs * (0.85 + 0.3 * luck)) + luck) % 1;
-                const [aside, down] = beside(col, row);
-                const [dropX, floor] = [x + aside, y + down];
-                if (part >= lands) {
-                    rings.push([dropX, floor, (part - lands) / (1 - lands)]);
-                    return;
-                }
-                const size = 2.6 * Math.min(1, part / falls);
-                const fallen = Math.max(0, (part - falls) / (lands - falls)) ** 2; // faster and faster
-                const dropY = floor - (roofOver(house, houseCol, houseRow, col, row) - long - 3) * (1 - fallen);
-                ctx.moveTo(dropX, dropY - size * 2.1); // pointed at the top
-                ctx.lineTo(dropX + size * 0.87, dropY - size * 0.5);
-                ctx.arc(dropX, dropY, size, -Math.PI / 6, Math.PI * 7 / 6);
-                ctx.closePath();
-            });
-            ctx.fill();
-            for (const [ringX, ringY, part] of rings) {
-                ctx.globalAlpha = 0.9 * (1 - part);
-                ctx.strokeStyle = COLOURS.waterLight;
-                ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.ellipse(ringX, ringY, 2 + 8 * part, 1 + 4 * part, 0, 0, Math.PI * 2);
-                ctx.stroke();
+            for (let k = 0; k < drops; k++) {
+                const part = still ? (k + 0.5) / drops : (now / fallMs + k / drops + i * 0.618) % 1; // each hose has its own time
+                const way = k * 2.4 + i; // the drops go to all sides
+                const out = spread * Math.sqrt((k * 0.618 + 0.3) % 1) * part;
+                const [aside, down] = beside(spot[0] + Math.cos(way) * out, spot[1] + Math.sin(way) * out);
+                addDrop(x + aside, y + down - high * (1 - part * part), k, part, thick);
             }
+            ctx.fill();
             ctx.globalAlpha = 1;
         }
 
-        /** And what's over it and in front of it. The lamps hang under the ridge, and the hoses over every tile. */
+        /** And what's over it and in front of it. The lamps hang under the ridge, and a hose over every tile. */
         function drawHouseFront(house, col, row, x, y, light = house.lit ? 'lit' : 'dark') {
-            drawHoses(house, col, row, x, y);
+            drawHose(house, col, row, x, y);
             if (house.look) {
                 const tile = house.look.tileAt(col, row);
                 if (tile.lamp) drawHouseLamp(house, x, y, tile.lamp);
