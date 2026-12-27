@@ -6778,7 +6778,7 @@
     playMusic();
 
     // ----- The menu: a signpost (data-farm-menu). The game starts at it, with the player's farm going on behind it as while they're away: nothing in the game can be
-    // done until they press Continue or New game (play()). While playing, Escape opens the same one, and so does the Menu button.
+    // done until they press Continue or New game (play()). While playing, Escape opens the same one, and so does the Menu button on touch screens.
     // A game can't be stopped for a while, so the farm goes on behind the menu, as it does behind the popups.
     //
     // Save and Load open the save slots, which are copies of the farm on the server (assets/php/games/farm/slots.php). The farm they play is saved by itself

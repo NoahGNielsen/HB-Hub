@@ -103,8 +103,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-chat-open aria-expanded="false" aria-controls="farm-chat"><?= hbHubFarmIcon('chat') ?> Chat <span class="farm-new" data-farm-chat-unread hidden></span></button>
                     <button type="button" class="farm-tile" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('stats') ?> Stats</button>
                     <button type="button" class="farm-tile" data-farm-open="help" aria-haspopup="dialog"><?= hbHubFarmIcon('help') ?> How to play</button>
-                    <!-- As Escape does, for the mouse and for a tablet, which has no Escape -->
-                    <button type="button" class="farm-tile" data-farm-menu-open aria-haspopup="dialog" aria-keyshortcuts="Escape" title="Menu (Esc)" data-farm-waits inert><?= hbHubFarmIcon('menu') ?> Menu</button>
+                    <!-- As Escape does. Only on touch screens, which have no Escape -->
+                    <button type="button" class="farm-tile farm-tile-touch" data-farm-menu-open aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('menu') ?> Menu</button>
                 </div>
             </div>
 
